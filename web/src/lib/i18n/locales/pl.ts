@@ -22542,6 +22542,7 @@ const pl: Translations = {
   "account.delete.waiting": "Potwierdź w oknie Google…",
   "account.delete.cancel": "Anuluj, niczego nie usuwaj",
   "account.delete.alternative": "Nie możesz zalogować się przez Google? Napisz na contact@stabileo.com z adresu konta.",
+  "account.delete.byMail": "Na razie usunięcia obsługujemy mailowo. Napisz na contact@stabileo.com z adresu konta: zamkniemy konto, usuniemy Twoje dane i napiszemy o wyniku.",
   "account.delete.err.reauth": "Nie udało się potwierdzić przez Google, że to Ty. Spróbuj ponownie lub napisz na contact@stabileo.com z adresu konta.",
   "account.delete.done.title": "Twoje konto zostało usunięte",
   "account.delete.done.body": "Usunęliśmy Twoje konto i jego dane z naszej bazy danych. Sprawdzamy też kopie zapasowe, logi serwera i inne systemy, które mogą przechowywać kopie. Zachowaj kod zgłoszenia, na wypadek gdybyś chciał o nie zapytać.",

@@ -27,7 +27,8 @@ defmodule StabileoWeb.HealthController do
       checks: %{
         database: format_db_check(db_check),
         migrations: format_migrations_check(migrations_check),
-        privacy_gate: %{status: if(open?, do: "pass", else: "held")}
+        privacy_gate: %{status: if(open?, do: "pass", else: "held")},
+        privacy_register: %{status: privacy_register(db_check)}
       }
     })
   end
@@ -83,6 +84,17 @@ defmodule StabileoWeb.HealthController do
       end
     end)
   end
+
+  # Never a reason to answer 503: the service works without the register, and only erasures wait.
+  defp privacy_register({:ok, _elapsed, _versions}) do
+    case StabileoPrivacy.Register.status().status do
+      "ok" -> "pass"
+      "failing" -> "warn"
+      "off" -> "off"
+    end
+  end
+
+  defp privacy_register(_db_check), do: "unknown"
 
   defp overall_status(db_check, migrations_check) do
     cond do

@@ -22542,6 +22542,7 @@ const vi: Translations = {
   "account.delete.waiting": "Hãy xác nhận trong cửa sổ Google…",
   "account.delete.cancel": "Hủy, không xóa gì",
   "account.delete.alternative": "Không đăng nhập được bằng Google? Hãy viết cho contact@stabileo.com từ địa chỉ của tài khoản.",
+  "account.delete.byMail": "Hiện tại chúng tôi xử lý việc xóa qua email. Hãy viết cho contact@stabileo.com từ địa chỉ của tài khoản: chúng tôi đóng tài khoản, xóa dữ liệu của bạn và viết lại cho bạn kết quả.",
   "account.delete.err.reauth": "Chúng tôi không xác nhận được qua Google rằng đó là bạn. Hãy thử lại hoặc viết cho contact@stabileo.com từ địa chỉ của tài khoản.",
   "account.delete.done.title": "Tài khoản của bạn đã bị xóa",
   "account.delete.done.body": "Chúng tôi đã xóa tài khoản và dữ liệu của nó khỏi cơ sở dữ liệu. Chúng tôi cũng kiểm tra bản sao lưu, nhật ký máy chủ và các hệ thống khác có thể giữ bản sao. Hãy giữ mã yêu cầu nếu bạn muốn hỏi về nó.",

@@ -2,61 +2,77 @@
 
 A backup taken before an erasure holds the erased account, its projects, its comments, its
 conversion jobs and the audit rows that named it, and no trace of the request. Restoring it would
-undo the erasure. What prevents that is a record kept outside the database, and a node that does
-not work until it has compared the two.
+undo the erasure. What prevents that is a record kept in private storage outside the machine, and a
+node that does not work until it has compared the two.
 
-## The two files
+## The ledger and the register
 
-| File | Default | Holds |
-|------|---------|-------|
-| Ledger, `PRIVACY_LEDGER_PATH` | `/srv/stabileo/privacy-ledger/erasures.log` | One signed line per step, numbered and chained to the one before |
-| Witness, `PRIVACY_LEDGER_WITNESS_PATH` | `/srv/stabileo/privacy-witness/head` | The number and signature of the ledger's last line |
+| Where | Holds |
+|-------|-------|
+| **Ledger**, table `privacy_ledger_entries` | One signed line per step, numbered and chained to the one before, written in the same transaction as the step |
+| **Register**, a private bucket with the S3 interface (Cloudflare R2), one per environment | A copy of each line, `entries/<number>`, that cannot be replaced or deleted, and `head`: a token this database issued, renewed every five minutes |
 
 A line has the request's reference, the SHA-256 of the account id, the stage (`restricted`,
 `separable` while reviews are pending, `final` once the account is deleted or pseudonymized), the
 outcome, the dates and each review decision with the internal ids it erased. No email, name or free
-text.
+text, and the object names are only numbers.
 
-An erasure writes its **intent**, synced to disk, as the last thing before its `COMMIT`. If the
-intent cannot be written nothing is erased and the answer is 503 `ledger_unavailable`. After the
-`COMMIT` it writes the **confirmation**. If the process dies in between:
+An erasure goes in this order:
 
-- the database has the step: the next check finds it by its operation id and confirms it;
-- the database does not have it: the intent is **uncertain**. It never erases anything on its own.
-  Reconciling restricts the account and leaves the request for a person to decide. Every
-  reconciliation names it in `uncertain`, and the inbox marks it, until a later step of that same
-  request is confirmed. Look at the account: if the step is missing, repeat it from the inbox.
+1. one transaction records the order and the line that announces it, the **intent**;
+2. the intent is published. **Without an answer from the register nothing is erased**: the request
+   stays restricted and ordered, and the person is told it is not finished;
+3. another transaction erases and writes the **confirmation**, which is published next.
 
-A restriction is different: it protects the person, so it is applied even when the ledger cannot be
-written, and the ledger catches up later.
+If the process dies or the storage does not answer, the node looks again every minute, later every
+quarter of an hour, and finishes the order in the name of whoever gave it. A write whose answer was
+lost is repeated: the object is there with the same content, or it is not. An execution that fails
+for a reason of its own (another review appeared, the account became an administrator's) is withdrawn
+and left to a person. A review decision taken while the register is down is not kept: it has to be
+taken again.
 
-## Setting up a server, once
+A restriction is different. It protects the person, so it is applied even when the register does not
+answer, and published later.
 
-Creating the ledger is an operator's act. No deploy does it, because a deploy cannot tell a new
-environment from one that lost its files. As root, once per server:
+## Setting it up, once per environment
 
-```sh
-cd infra/ansible
-ansible-playbook -i inventory.yml -u root privacy-ledger-setup.yml -e first_use=true -e release_dir=/srv/stabileo/tmp-<sha>
-```
+Nothing here is done by a deploy, because a deploy cannot tell a new environment from one whose
+database was restored.
 
-It creates both directories for the `app` user, adds a systemd drop-in with `ReadWritePaths` for
-them (the service runs with `ProtectSystem=strict`), reloads systemd, and creates the two files
-with the release in `release_dir`. It does not restart the service: deploy again afterwards.
+1. **Storage.** A bucket for this environment alone, private, without a public address or a custom
+   domain, with an indefinite **bucket lock rule for the prefix `entries/`**. `head` and `probe` stay
+   outside the rule: they are rewritten.
+2. **Credentials.** Two tokens limited to that bucket: *Object Read & Write* for the service and
+   *Object Read only* for whoever recovers a copy. No administrator token on the server: it could
+   remove the rule.
+3. **Key.** `openssl rand -base64 48`, a secret of its own (`PRIVACY_REGISTER_KEY`). Keep a second
+   copy where the company keeps its secrets, away from the backups and from the bucket. Without it
+   neither the ledger nor the register can be read.
+4. **Settings** of the GitHub environment: `docs/DEPLOY.md`, "Settings". A deploy without them stops
+   at its first step.
+5. **Deploy.** It stops again, before touching anything, and leaves the release in
+   `/srv/stabileo/tmp-<sha>`. As root:
 
-**The first deploy of this version fails until that has run.** The deploy checks, before stopping
-the release in service, that both paths are writable for the unit, that no unit change is waiting
-for a reload, and that the ledger is present and intact. The release in service keeps running, and
-the one that failed stays in `/srv/stabileo/tmp-<sha>`, which is the `release_dir` above. Leave
-`first_use` out on a server that already has a ledger.
+   ```sh
+   cd infra/ansible
+   ansible-playbook -i inventory.yml -u root privacy-register-setup.yml -e first_use=true -e release_dir=/srv/stabileo/tmp-<sha>
+   ```
+
+   It prepares the unit (a drop-in: the note below survives a restart, and a release that does not
+   know the register is refused), proves with the service's own credentials that an entry can be
+   written and neither replaced nor deleted, and creates the register. It does not restart anything.
+6. **Deploy again.** Its preflight proves the same, compares, and goes on.
+
+On a server whose environment already has a register, leave `first_use` out. For a machine that is
+new in an environment with history, see "After restoring a database backup".
 
 ## The gate
 
 In production the node starts **held**. While it is held it starts no conversion worker, purge or
-other background job, and answers 503 `service_held` to everything except `GET /api/v1/health`
-(which says `privacy_gate: held`) and `POST /api/v1/privacy/requests`, so a cancellation or a
-withdrawal is still received. It opens only when the ledger is present, intact, current, writable by
-that very process and in agreement with the database. The journal says which:
+other background job, writes nothing to the register, and answers 503 `service_held` to everything
+except `GET /api/v1/health` (which says `privacy_gate: held`) and `POST /api/v1/privacy/requests`, so
+a cancellation or a withdrawal is still received. It asks again every minute and opens on its own
+when the reason goes away. The journal says which:
 
 ```sh
 journalctl -u stabileo-backend | grep "privacy gate"
@@ -64,138 +80,166 @@ journalctl -u stabileo-backend | grep "privacy gate"
 
 | Reason | What it means | What to do |
 |--------|---------------|------------|
-| `ledger_missing` | The file is not there | Restore the ledger from its own copy. Never create a new one over a lost one |
-| `witness_missing`, `witness_unreadable` | The witness is gone or damaged | Restore it. If only the witness is lost, compare the ledger's head with the off-host copy (below) before anything else |
-| `ledger_unwritable`, `witness_unwritable` | The service's sandbox or the permissions refuse the write | Run `privacy-ledger-setup.yml` without `first_use`, then restart |
-| `ledger_unreadable` | The file cannot be read | Permissions, or the disk |
-| `ledger_not_mounted` | `PRIVACY_LEDGER_SEPARATE_DEVICE=true` and the directory is not a mounted volume | Mount the volume |
-| `ledger_tampered` | A line's signature, number or chain does not match | Restore the newest intact copy. After changing a secret: see "Changing the key" |
-| `ledger_diverged` | The ledger and the witness tell different histories | Two copies were mixed. Restore a matching pair, the newest |
-| `ledger_stale` | The ledger is older than its witness, or than an erasure in the database | An old copy was put back. Find the newest one |
-| `restore_needed` | The database lacks steps the ledger has | A database backup was restored: next section |
-| `external_check_needed` | No node used the files for over an hour, so the machine may be an old copy of itself | "When the whole machine goes back in time", below |
-| `ledger_unconfigured` | No path or key | Check `.env` |
+| `register_unconfigured` | A setting is missing | `.env`, "Settings" in `docs/DEPLOY.md` |
+| `register_uninitialized` | The bucket is empty | A new environment: "Setting it up". Otherwise the wrong bucket or a lost register: "When the register is lost" |
+| `unreachable` | The storage does not answer, or rejects the credentials or the bucket's name | Nothing, if it is an outage: it opens when it ends. The log has the storage's code |
+| `refused` | The credentials may not read this bucket | The token's permissions |
+| `register_incomplete` | An entry or the head is missing | Look for what deleted it; the lock rule should have refused it. Then "When the register is lost" |
+| `register_foreign` | Something in the bucket was not written by this environment with a known key | Bucket, `DEPLOY_ENV` and keys. After changing the key: "Keys and credentials" |
+| `register_tampered`, `ledger_tampered` | A line's signature, number or chain does not match, outside or in the database | Escalate. Nothing is repaired by hand |
+| `register_conflict` | The same number says different things in each: two copies of the database worked at once | Escalate: decide which one is the real one before anything else |
+| `restore_needed` | The database lacks steps the register has | A backup was restored: next section |
+| `restored_copy` | A later state of this database wrote to the register. Nothing to repeat, but it is an old copy | Next section, from step 3 |
+
+**An ordinary restart does not depend on the storage.** An open node leaves a signed note in the
+memory of the machine (`/run/stabileo-backend/privacy-continuity`) with the boot it belongs to, the
+point the database had reached and the lines not published yet. If the register does not answer, is
+incomplete or is another one, a node that finds its own note opens, says so at `critical`, and keeps
+serving. Erasures wait. A machine that started again has lost the note, and one restored from an
+image never had it: with the storage down both stay held. That is on purpose. Nothing inside the
+machine can tell a restart after a power cut from a restored image, and there is no command to say
+"trust me".
 
 ## After restoring a database backup
 
-1. Stop the service. If it was started already nothing went out: it was held.
-2. Put in place the **newest** ledger and witness, not ones restored together with the database.
-3. `bin/stabileo eval 'IO.inspect StabileoPrivacy.Release.check_ledger()'` lists what the database lacks.
-4. `bin/stabileo eval 'IO.inspect StabileoPrivacy.Release.reconcile_after_restore()'`. For every
-   request the ledger remembers it recreates the record, with its reference, dates, decisions and
-   tasks, and takes the account to where it had got by the same steps as the first time: audit rows
-   redacted, conversion jobs cancelled or scrubbed, own comments deleted, each element chosen in a
-   review removed again and no other. It ends by checking again and answers `{:ok, …}` only if the
-   two agree. It can be run as many times as needed.
-5. Read `uncertain` in the answer: those requests came back restricted and need a person.
-6. Start the service and check the journal says `privacy gate: open`.
+**Before starting it, isolate it**: no public traffic, no way out to the advertising platforms or
+the mail, and the original stopped for good. The gate holds the jobs and the routes, but the control
+that allows the machine back into service has to live outside what was restored. Two machines with the
+same database must never run at once.
+
+1. Leave the service held or stopped. Every step can be run with the read-only credentials, given in
+   the environment instead of the service's, except step 5.
+2. `bin/stabileo eval 'StabileoPrivacy.Release.plan_restore()'` says how many lines the database
+   lacks and what they do, writing nothing. If the backup is from before this version, run
+   `StabileoRepo.Release.migrate()` first.
+3. `bin/stabileo eval 'StabileoPrivacy.Release.reconcile_after_restore()'`. For every request the
+   register remembers it recreates the record, with its reference, dates, decisions and tasks, and
+   takes the account to where it had got by the same steps as the first time: audit rows redacted,
+   conversion jobs cancelled or scrubbed, own comments deleted, each element chosen in a review
+   removed again and no other. It can be run as many times as needed. **An empty, incomplete or
+   unreadable register stops it**: it is never taken as "nothing to repeat".
+4. **Compare the cases.** What arrived after the backup and had not become a step (a request by mail
+   or by the form, a verification) is only in the mailbox and in the case file. Go through them from
+   the last moment this copy was in use, and register again what is missing with its original
+   reception time. Read `uncertain` in the answer of step 3: those erasures were announced and never
+   confirmed. They came back restricted and need a person.
+5. With the service's credentials, say from when the cases were compared:
+
+   ```sh
+   bin/stabileo eval 'StabileoPrivacy.Release.reopen_after_restore(cases_reviewed_since: "2027-01-05T09:00:00Z")'
+   ```
+
+   A time later than the last use of this copy is refused, with the one it has to reach. It gives the
+   register a head of its own, which is what tells this database from the one it replaced.
+6. Start the service, check the journal says `privacy gate: open`, and open the traffic.
 7. In the inbox, review what came back. The ledger holds no contact address, notes, evidence or
    closure, so a request that had been closed returns as executed, with its tasks open. Answer
    nobody twice: check the case file.
+
+Restoring the same backup again later is the same again: it lacks the head written in step 5.
 
 An erasure made by hand before this release is in the ledger only once `import_manual_erasure/2` has
 recorded it. If the case file has a receipt that was never imported and the restored copy has the
 account, do not erase by the receipt: `requests-procedure.md`, "An erasure made by hand earlier".
 
-## When the whole machine goes back in time
+### What is lost if the database goes while the storage is down
 
-If the ledger, the witness and the database come from the same snapshot, the three agree. What gives
-it away is time: every five minutes a node writes in the witness that it is alive. If the ledger has
-erasures and that mark is over an hour old, the node starts held with `external_check_needed`. It
-also happens after a stop of over an hour: the way out is the same.
+Erasures cannot be: without the register nothing is erased. Restrictions and requests can. On the
+same machine, without having restarted, step 3 takes them from the note. On another machine they are
+only in the case file and in the mailbox, which is why step 4 is not optional and why **a request is
+written in the case file the day it arrives**, whatever the page says.
 
-1. Leave the service held or stopped. It receives cancellations and withdrawals, and sends nothing.
-2. Get the newest copy of the ledger and the witness kept **outside** the machine, and its head: the
-   number and signature of its last line, as each start writes it in the journal
-   (`ledger line 42 9f3c…`). The journal of the restored machine does not serve: it went back too.
-3. Stop the service and compare:
+### The limit
 
-   ```sh
-   bin/stabileo eval 'StabileoPrivacy.Release.verify_external_head("42 9f3c…")'
-   ```
+A copy is told from the original by the head, which changes every five minutes, and by the lines,
+which are published at once. A copy younger than the last head, with no step since, is taken for the
+original. It lacks no erasure or restriction, and may lack the other data of those minutes. If the
+original is still running, the first to renew the head closes the other.
 
-   - It ends without an error: the ledger contains that line. Start the service.
-   - `external_copy_ahead`: this machine is the old one. Put the external ledger and witness in
-     place and follow "After restoring a database backup".
-   - `ledger_diverged`: they tell different histories. Do not open; escalate.
+## When the register is lost
 
-**A snapshot under an hour old is not detected.** Whoever restores any snapshot runs step 3 before
-starting the service, however recent it is. And without a copy outside the machine there is nothing
-to compare with: that copy, made after every erasure or at least daily, is the operator's.
+Only if the bucket is gone or damaged, and **only with the database that was in service**, never with
+a restored one: what a lost register knew beyond this database is gone for good. With an empty bucket,
+prepared as in "Setting it up":
 
-A volume of its own for the ledger, which the machine's snapshots do not include, with
-`PRIVACY_LEDGER_SEPARATE_DEVICE=true`, reduces the case to losing that volume.
+```sh
+bin/stabileo eval 'StabileoPrivacy.Release.rebuild_register(current_database: true)'
+```
+
+It writes the whole ledger again and can be repeated if it is cut half way. It refuses a bucket with
+another register. It is also how to change buckets. If the database is a restored copy too, the
+erasures made after that backup are in neither: they have to be recovered from the case file, the
+receipts and the mailbox, by hand. Record who decided it and why.
+
+## Keys and credentials
+
+- **To change the key**: the new one in `PRIVACY_REGISTER_KEY`, the old one added to
+  `PRIVACY_REGISTER_PREVIOUS_KEYS` (separated by commas), and deploy. Written entries cannot be signed
+  again, so an old key stays in that list for as long as an entry it signed exists. If a key leaks,
+  change it: whoever has it could write believable lines, but only with the credentials too.
+- **To change the credentials**: new token, change the two secrets, deploy, then revoke the old one.
+- `SECRET_KEY_BASE` has nothing to do with it.
 
 ## Rolling back
 
 A release from before this module ignores restrictions, sends conversions of restricted accounts and
 does not know the requests. So:
 
-- `rollback.yml` looks at the target before stopping anything. If the target does not know the
-  ledger, it goes ahead only when there are no requests, no restricted or erased accounts and no
-  erasures in the ledger. It checks again after the stop, and starts the live release if something
-  arrived in between.
-- The unit's drop-in, which `privacy-ledger-setup.yml` installs, refuses to start such a release over
-  a ledger with erasures, however it got there: a deploy of an old commit, or by hand.
+- a deploy leaves a mark on the server, `/srv/stabileo/privacy-register-in-use`, and with it the unit
+  refuses to start such a release, however it got there;
+- `rollback.yml` asks the release in service before stopping anything. If the target does not know the
+  register, it goes ahead only when there are no requests, no restricted or erased accounts and nothing
+  in the ledger. It checks again after the stop, removes the mark only then, and starts the live
+  release if something arrived in between.
 
 When it is refused, there is no safe way back to that release. **Recover with a compatible version**:
 revert the faulty change on `main`, keeping the privacy module, and deploy it. Between two releases
-that have the module, `rollback.yml` works as always. Never empty the ledger or the tables to get
-past the check. If the live release cannot run its check either, the rollback stops there, with the
-service as it was: deploy forward.
+that have the module, `rollback.yml` works as always. Never empty the ledger or the tables to get past
+the check.
 
-## When every copy is lost
+Undoing the migrations (`rollback_db`) with nothing recorded is allowed, and leaves a database that
+lost its ledger: the next deploy stops with `restore_needed`, and it is reconciled and reopened as
+above from `/srv/stabileo/tmp-<sha>`.
 
-Only after confirming that no copy exists anywhere:
+## Who finds out
 
-```sh
-bin/stabileo eval 'StabileoPrivacy.Release.init_ledger(accept_loss: true)'
-```
+The register is `failing` when it has not answered for a quarter of an hour, when a line waits for it
+that long, or when the daily comparison of the whole register finds something wrong. Then:
 
-It keeps aside whatever was left and starts another ledger from what the database still knows. If
-the database is also a restored copy, erasures made after that backup are not in either: they have
-to be recovered from the receipts and the mailbox, by hand. Record who decided it and why.
+- the journal says it at `critical`;
+- `/api/v1/health` says `privacy_register: warn`, still with 200, because the service works;
+- the inbox shows it, and each request that waits;
+- the hourly `production-health.yml` fails and opens its issue, which names the check and nothing else.
 
-## Changing the key
+The daily comparison reads the list of the bucket, so an entry deleted outside is noticed within a day
+even if nobody restores anything.
 
-Lines are signed under a key derived from `SECRET_KEY_BASE`, or under `PRIVACY_LEDGER_KEY` if it is
-set. No new secret is needed. Changing either without telling the ledger holds the node with
-`ledger_tampered`. To rotate:
+## What is not decided or not verified
 
-1. Set the previous one, to be accepted for reading only: `PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE`
-   when `SECRET_KEY_BASE` changes, `PRIVACY_LEDGER_PREVIOUS_KEY` when `PRIVACY_LEDGER_KEY` does.
-2. Deploy with the new one.
-3. With the service stopped: `bin/stabileo eval 'IO.inspect StabileoPrivacy.Release.resign_ledger()'`.
-4. Make a new off-host copy, then remove the previous value and deploy again.
-
-Copies of the ledger made before step 3 need the previous key to be read. Keep it, where secrets are
-kept, for as long as such a copy is.
-
-## What an operator has to validate
-
-None of this can be checked from the code, and until it is confirmed a restore is not safe:
-
-- both files have a copy outside the machine, kept at least as long as any database backup or
-  snapshot;
-- the ledger is not inside what the database's backups copy;
-- the key is kept apart from the ledger and from the database;
-- where backups and snapshots exist, who can restore them, and that they know this page.
+- **How long entries are kept.** They have to outlive every recoverable copy of the database. Today
+  none expires, and neither does the lock. An expiry needs the inventory of backups and a decision of
+  management and counsel; removing old entries is not implemented.
+- **The provider.** The lock, the permissions of both tokens and the answer to a repeated write are
+  proved against the real bucket by the preflight and by `init_register`, never assumed: until they
+  have run there, they are only what the documentation says.
+- **Backups and snapshots**: which exist, for how long, who can restore them, and what isolates the
+  restored machine. Until that is confirmed, nobody restores without the person in charge of this page.
 
 ## How it is tested
 
-- `StabileoPrivacy.RestoreTest` copies a whole PostgreSQL database, erases, restores the copy and
-  reconciles, including interrupted erasures, individual decisions and old copies of the ledger.
-- `make test.privacy.deploy`, only on CI's runner, runs the real deploy, setup and rollback playbooks
-  under systemd: a first deploy that fails without stopping the old release, the setup, the second
-  deploy, a failure after the swap, the refused rollbacks and a machine two days behind. The old
-  release is a stand-in that only answers health; the Nix import and Caddy are skipped.
-- `make test.privacy.boot` boots the production release against a lost, unwritable, old and
-  restored ledger and checks that no job ran. In CI it runs under systemd with the real unit.
+- `StabileoPrivacy.RegisterTest` and `RestoreTest` copy whole PostgreSQL databases, erase, restore and
+  reconcile, against a store in memory that fails on request: cut before and after a commit, answers
+  lost after the write, duplicates, a register that is empty, incomplete, foreign or altered.
+- `StabileoPrivacy.S3Test` checks the client against the signatures AWS publishes and against
+  `scripts/privacy/fake_s3.py`, a bucket on this machine that verifies them with another implementation.
+- `make test.privacy.boot` boots the production release against that bucket and checks that no job ran
+  while held. In CI it runs under systemd with the real unit.
+- `make test.privacy.deploy`, only on CI's runner, runs the real deploy, setup and rollback playbooks.
+  The old release is a stand-in that only answers health; the Nix import and Caddy are skipped.
+- `make e2e.privacy.integrated` drives a browser with the storage going down in the middle.
 
 ## What it does not cover
 
 - Usage events of browsers carry a random browser id and no account; they are not erased by account.
 - Copies outside the database (mail, logs, downloaded files, providers' systems) are the request's
-  tasks, not the ledger's.
-- How long ledger entries are kept is not decided: today they are never removed. The retention of
-  backups, and so of the ledger, is a decision pending for management and counsel.
+  tasks, not the register's.

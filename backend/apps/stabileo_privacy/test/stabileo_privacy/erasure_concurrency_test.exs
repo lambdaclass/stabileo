@@ -152,12 +152,27 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
     test "a notification that waited for the erasure writes nothing back and ends the subscription" do
       {account, billing} = billed()
       request = restricted(account)
-      erasing = paused(:exclusive, account.id, fn -> Erasure.execute(request) end)
+      # An execution takes the lock when it is ordered and again when it erases.
+      erasing = paused(:exclusive, account.id, fn -> Erasure.execute(request) end, 1)
       writer = Task.async(fn -> snapshot(account, billing) end)
       assert waiting?(writer)
       assert {:ok, %{status: "executed"}} = resume(erasing)
       assert {:ok, {:ok, :erased}} = Task.await(writer)
+      ended(account, billing)
+    end
 
+    test "a notification that enters between the order and the erasure is erased with the rest" do
+      {account, billing} = billed()
+      request = restricted(account)
+      ordering = paused(:exclusive, account.id, fn -> Erasure.execute(request) end)
+      writer = Task.async(fn -> snapshot(account, billing) end)
+      assert waiting?(writer)
+      assert {:ok, %{status: "executed"}} = resume(ordering)
+      assert {:ok, {:ok, _}} = Task.await(writer)
+      ended(account, billing)
+    end
+
+    defp ended(account, billing) do
       refute Repo.exists?(
                from(s in BillingSubscription,
                  where: s.external_id == ^billing.subscription.external_id

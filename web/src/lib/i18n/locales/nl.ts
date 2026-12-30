@@ -22545,6 +22545,7 @@ const nl: Translations = {
   "account.delete.waiting": "Bevestig in het Google-venster…",
   "account.delete.cancel": "Annuleren, niets verwijderen",
   "account.delete.alternative": "Kun je niet inloggen met Google? Schrijf vanaf het adres van je account naar contact@stabileo.com.",
+  "account.delete.byMail": "Voorlopig handelen we verwijderingen per e-mail af. Schrijf vanaf het adres van je account naar contact@stabileo.com: we sluiten het account, wissen je gegevens en laten je de uitkomst weten.",
   "account.delete.err.reauth": "We konden met Google niet bevestigen dat jij het bent. Probeer het opnieuw of schrijf vanaf het adres van je account naar contact@stabileo.com.",
   "account.delete.done.title": "Je account is verwijderd",
   "account.delete.done.body": "We hebben je account en de gegevens ervan uit onze database verwijderd. We controleren ook de back-ups, de serverlogs en andere systemen die kopieën kunnen bevatten. Bewaar de code van het verzoek voor het geval je ernaar wilt vragen.",

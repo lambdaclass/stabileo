@@ -1,6 +1,7 @@
 import { BUILD_FEATURES, ACCOUNTS_SKIP_REASON } from './build-features';
 import { test, expect } from './fixtures';
 import type { Page, Route } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 test.skip(!BUILD_FEATURES.accounts, ACCOUNTS_SKIP_REASON);
 
@@ -25,13 +26,13 @@ const IMPACT = {
     { key: 'projects_active', count: 2, action: 'delete' },
     { key: 'sessions', count: 1, action: 'delete' },
   ],
-  blockers: [], reviews: [], external: [], warnings: [],
+  blockers: [], reviews: [], external: [], warnings: [], self_service: true,
 };
 
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 const body = (route: Route) => (route.request().postData() ? JSON.parse(route.request().postData()!) : undefined);
 
-async function signedInEditor(page: Page) {
+async function signedInEditor(page: Page, impact: Record<string, unknown> = {}, receipt: Record<string, unknown> = {}) {
   const calls = { reauthUrls: [] as string[], erasures: [] as Record<string, unknown>[], auth: [] as (string | undefined)[] };
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
@@ -50,7 +51,7 @@ async function signedInEditor(page: Page) {
   await page.route('**/api/v1/auth/config', (r) => json(r, 200, { user_login_enabled: true, terms_version: '2026-12-22', usage_telemetry_enabled: false, cloud_projects_enabled: true, google_login: true }));
   await page.route('**/api/v1/auth/refresh', (r) => json(r, 200, { access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900, account: ACCOUNT }));
   await page.route('**/api/v1/projects**', (r) => json(r, 200, { data: [], meta: { total: 0, used: 0, limit: 100, offset: 0, max_projects: 3, max_bytes: 1 } }));
-  await page.route('**/api/v1/privacy/erasure/impact**', (r) => json(r, 200, { data: IMPACT }));
+  await page.route('**/api/v1/privacy/erasure/impact**', (r) => json(r, 200, { data: { ...IMPACT, ...impact } }));
   await page.context().route(/\/api\/v1\/auth\/google(\?|$)/, (r) => {
     const url = new URL(r.request().url());
     calls.reauthUrls.push(url.search);
@@ -60,7 +61,7 @@ async function signedInEditor(page: Page) {
   await page.route('**/api/v1/privacy/erasure', (r) => {
     calls.erasures.push(body(r));
     calls.auth.push(r.request().headers().authorization);
-    return json(r, 200, { data: { reference: 'K7QM-2XWP-A9RT', kind: 'erasure', status: 'executed', received_at: '2026-12-22T15:00:00Z', executed_at: '2026-12-22T15:00:01Z', results: {}, review_reasons: [], pending: ['backups', 'mailbox', 'server_logs'] } });
+    return json(r, 200, { data: { reference: 'K7QM-2XWP-A9RT', kind: 'erasure', status: 'executed', received_at: '2026-12-22T15:00:00Z', executed_at: '2026-12-22T15:00:01Z', confirmed: true, results: {}, review_reasons: [], pending: ['backups', 'mailbox', 'server_logs'], ...receipt } });
   });
   await page.goto('/app/basic?e2e=1');
   await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
@@ -102,6 +103,37 @@ test.describe('@smoke deleting the account from the profile', () => {
     const download = page.waitForEvent('download');
     await dialog.getByTestId('delete-account-receipt').click();
     expect((await download).suggestedFilename()).toBe('stabileo-K7QM-2XWP-A9RT.txt');
+  });
+
+  for (const [what, receipt] of Object.entries({
+    'waits for the record outside the server': { status: 'restricted', executed_at: null, confirmed: false },
+    'is not yet in the record outside the server': { status: 'executed', confirmed: false },
+  })) {
+    test(`an erasure that ${what} is not told as finished`, async ({ page }) => {
+      await signedInEditor(page, {}, receipt);
+      await page.getByTestId('account-button').click();
+      await page.getByTestId('profile-delete-account').click();
+      const dialog = page.getByTestId('delete-account-dialog');
+      await dialog.getByTestId('delete-account-understood').check();
+      await dialog.getByTestId('delete-account-confirm').click();
+      await expect(dialog.getByTestId('delete-account-result')).toContainText('La eliminación todavía no terminó');
+      await expect(dialog.getByRole('heading')).toHaveText('Cerramos tu cuenta y una parte de la solicitud sigue en curso');
+      const download = page.waitForEvent('download');
+      await dialog.getByTestId('delete-account-receipt').click();
+      const file = await (await download).path();
+      expect(readFileSync(file, 'utf8')).toContain('En curso: cuenta cerrada');
+    });
+  }
+
+  test('while erasures are only taken by mail, the profile says how and offers no button', async ({ page }) => {
+    const calls = await signedInEditor(page, { self_service: false });
+    await page.getByTestId('account-button').click();
+    await page.getByTestId('profile-delete-account').click();
+    const dialog = page.getByTestId('delete-account-dialog');
+    await expect(dialog.getByTestId('delete-account-by-mail')).toContainText('contact@stabileo.com');
+    await expect(dialog.getByTestId('delete-account-counts')).toContainText('2');
+    await expect(dialog.getByTestId('delete-account-confirm')).toHaveCount(0);
+    expect(calls.erasures).toEqual([]);
   });
 });
 

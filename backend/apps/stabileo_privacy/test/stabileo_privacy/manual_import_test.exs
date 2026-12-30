@@ -1,7 +1,7 @@
 defmodule StabileoPrivacy.ManualImportTest do
   use StabileoPrivacy.ConnCase, async: false
 
-  alias StabileoPrivacy.{Fixtures, Ledger, ManualImport, Restore, Tasks}
+  alias StabileoPrivacy.{Drill, Fixtures, Ledger, ManualImport, Register, Restore, Tasks}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, AdminAction, ErasedAccount, PrivacyRequest}
 
@@ -10,23 +10,8 @@ defmodule StabileoPrivacy.ManualImportTest do
   @erased "2026-12-02T09:00:00Z"
 
   setup do
-    path =
-      Path.join(System.tmp_dir!(), "privacy-manual-#{System.unique_integer([:positive])}.log")
-
-    previous = Application.get_env(:stabileo_privacy, :ledger)
-
-    Application.put_env(:stabileo_privacy, :ledger,
-      path: path,
-      key: "manual-privacy-ledger-key-at-least-32-bytes"
-    )
-
-    on_exit(fn ->
-      Application.put_env(:stabileo_privacy, :ledger, previous)
-      File.rm(path)
-    end)
-
-    :ok = Ledger.init()
-    %{path: path}
+    Drill.configure()
+    Drill.register()
   end
 
   defp evidence(hash, attrs \\ %{}) do
@@ -134,10 +119,7 @@ defmodule StabileoPrivacy.ManualImportTest do
     assert {:ok, []} = Ledger.read()
   end
 
-  test "a failure in the tasks imports nothing; one in the ledger imports nothing either, and the next call does both",
-       %{
-         path: path
-       } do
+  test "a failure in the tasks imports nothing, nor without a register, and the next call does it all" do
     hash = hash()
     evidence(hash)
 
@@ -153,9 +135,11 @@ defmodule StabileoPrivacy.ManualImportTest do
     assert Repo.aggregate(PrivacyRequest, :count) == 0
     Repo.query!("DROP TRIGGER fail_task ON privacy_request_tasks")
 
-    File.chmod!(path, 0o444)
-    assert {:error, {:ledger_unwritable, _}} = ManualImport.run(@reference, hash)
-    File.chmod!(path, 0o600)
+    key = Drill.config()[:key]
+    Drill.put(key: nil)
+    assert {:error, :register_unconfigured} = ManualImport.run(@reference, hash)
+    assert Repo.aggregate(PrivacyRequest, :count) == 0
+    Drill.put(key: key)
 
     assert {:ok, request} = ManualImport.run(@reference, hash)
     assert [only] = Repo.all(PrivacyRequest)
@@ -163,5 +147,8 @@ defmodule StabileoPrivacy.ManualImportTest do
     assert {:ok, entries} = Ledger.read()
     assert [%{"reference" => @reference, "stage" => "final"} = state] = Ledger.latest(entries)
     refute state["uncertain"]
+    assert Ledger.coverage(request) == "unconfirmed"
+    assert :ok = Register.sync()
+    assert Ledger.coverage(request) == "recorded"
   end
 end

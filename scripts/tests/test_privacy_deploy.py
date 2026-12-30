@@ -1,4 +1,4 @@
-"""A deploy checks the erasure ledger before it stops the service and never creates it."""
+"""A deploy checks the erasure register before it stops the service and never creates it."""
 import re
 import subprocess
 import tempfile
@@ -8,30 +8,56 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = (ROOT / 'infra/ansible/deploy-app.yml').read_text()
-SETUP = (ROOT / 'infra/ansible/privacy-ledger-setup.yml').read_text()
+SETUP = (ROOT / 'infra/ansible/privacy-register-setup.yml').read_text()
+UNIT = (ROOT / 'infra/systemd/stabileo-backend.service').read_text()
+VARS = (ROOT / 'infra/ansible/vars.yml').read_text()
+WORKFLOW = (ROOT / '.github/workflows/deploy.yml').read_text()
 
 
 class PrivacyDeploy(unittest.TestCase):
     def test_the_preflight_runs_before_anything_changes_on_the_server(self):
         stop = DEPLOY.index('systemctl stop {{ service_name }}')
-        for step in ['--property=ReadWritePaths', 'preflight_ledger()']:
+        for step in ['--property=RuntimeDirectoryPreserve', 'StabileoPrivacy.Release.preflight()']:
             self.assertLess(DEPLOY.index(step), DEPLOY.index('Install the Caddyfile'))
             self.assertLess(DEPLOY.index(step), stop)
 
-    def test_only_the_operator_playbook_creates_the_ledger_and_only_when_told(self):
-        self.assertNotIn('init_ledger', DEPLOY)
-        self.assertNotRegex(DEPLOY, r'privacy_(ledger|witness)_path[^\n]*\n\s+state: directory')
-        create = SETUP.split('- name: Create the ledger\n', 1)[1].split('\n    - name:', 1)[0]
+    def test_only_the_operator_playbook_creates_the_register_and_only_when_told(self):
+        self.assertNotIn('init_register', DEPLOY)
+        create = SETUP.split('- name: Create the register\n', 1)[1].split('\n    - name:', 1)[0]
         self.assertIn('when: first_use | bool', create)
         self.assertRegex(SETUP, r'first_use: false')
 
-    def test_every_server_gets_the_same_writable_directories(self):
-        unit = (ROOT / 'infra/systemd/stabileo-backend.service').read_text()
-        self.assertIn('ProtectSystem=strict', unit)
-        paths = re.search(r'^ReadWritePaths=.*$', unit, re.M).group()
-        self.assertEqual(paths, 'ReadWritePaths=-/srv/stabileo/privacy-ledger -/srv/stabileo/privacy-witness')
+    def test_every_setting_of_the_register_reaches_the_server_and_no_deploy_goes_without_them(self):
+        runtime = (ROOT / 'backend/config/runtime.exs').read_text()
+        settings = set(re.findall(r'PRIVACY_REGISTER_[A-Z_]+[A-Z]', runtime))
+        self.assertEqual(settings, set(re.findall(r'PRIVACY_REGISTER_[A-Z_]+[A-Z]', VARS)))
+        required = VARS.split('required_env:', 1)[1].split('optional_env:', 1)[0]
+        self.assertEqual(settings - set(re.findall(r'PRIVACY_REGISTER_[A-Z_]+[A-Z]', required)),
+                         {'PRIVACY_REGISTER_REGION', 'PRIVACY_REGISTER_PREVIOUS_KEYS'})
+        for name in settings:
+            source = 'secrets' if re.search('KEY', name) else 'vars'
+            self.assertIn('%s: ${{ %s.%s }}' % (name, source, name), WORKFLOW)
+
+    def test_the_unit_keeps_only_the_continuity_note_and_guards_the_register(self):
+        drop_in = SETUP.split('[Service]\n', 1)[1]
+        for line in ['Environment=RELEASE_TMP=/tmp', 'RuntimeDirectoryPreserve=yes']:
+            self.assertIn(line, UNIT)
+            self.assertIn(line, drop_in)
+        self.assertIn('PrivateTmp=yes', UNIT)
+        self.assertIn('RuntimeDirectory=stabileo-backend\n', UNIT)
+        guard = re.search(r"ExecStartPre=.*$", UNIT, re.M).group()
+        rendered = (re.search(r"ExecStartPre=.*$", drop_in, re.M).group()
+                    .replace('{{ deploy_dir }}', '/srv/stabileo/live')
+                    .replace('{{ privacy_marker }}', '/srv/stabileo/privacy-register-in-use'))
+        self.assertEqual(guard, rendered)
+        self.assertIn('privacy_marker: "{{ app_root }}/privacy-register-in-use"', VARS)
         for host in ['production', 'staging']:
-            self.assertIn(paths, (ROOT / f'infra/cloud-init/{host}.yaml').read_text())
+            self.assertIn(guard, (ROOT / f'infra/cloud-init/{host}.yaml').read_text())
+
+    def test_the_server_is_marked_before_a_release_that_can_record_erasures_starts(self):
+        mark = DEPLOY.index('path: "{{ privacy_marker }}"')
+        self.assertLess(DEPLOY.index('Install new deployment'), mark)
+        self.assertLess(mark, DEPLOY.index('systemctl start {{ service_name }}'))
 
     def test_a_cleanup_never_deletes_from_another_directory(self):
         for step in DEPLOY.split('    - name: ')[1:]:
@@ -41,13 +67,11 @@ class PrivacyDeploy(unittest.TestCase):
     def test_a_rollback_that_would_ignore_erasures_is_refused_before_the_stop(self):
         rollback = (ROOT / 'infra/ansible/rollback.yml').read_text()
         stop = rollback.index('systemctl stop {{ service_name }}')
-        self.assertLess(rollback.index("'recorded=yes' in privacy.stdout_lines"), stop)
+        self.assertLess(rollback.index("'marked=yes' in privacy.stdout_lines"), stop)
         self.assertLess(rollback.index('assert_rollback_safe()'), stop)
         self.assertLess(stop, rollback.index('shell: *rollback_safe'))
         self.assertLess(rollback.index('shell: *rollback_safe'), rollback.index('name: Rollback database migrations'))
-        workflow = (ROOT / '.github/workflows/rollback.yml').read_text()
-        self.assertIn('PRIVACY_LEDGER_PATH: ${{ vars.PRIVACY_LEDGER_PATH }}', workflow)
-        self.assertIn('ExecStartPre=/bin/sh', SETUP)
+        self.assertLess(rollback.rindex('shell: *rollback_safe'), rollback.index('state: absent'))
 
     def test_a_code_only_rollback_across_the_credit_migrations_is_refused_before_the_stop(self):
         rollback = (ROOT / 'infra/ansible/rollback.yml').read_text()

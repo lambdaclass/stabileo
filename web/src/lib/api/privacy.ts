@@ -13,6 +13,8 @@ export interface ErasureImpact {
   reviews: string[];
   external: { system: string; action: string; count: number | null }[];
   warnings: string[];
+  /** False while account erasure is only taken by mail. */
+  self_service: boolean;
 }
 
 export interface ErasureReceipt {
@@ -21,6 +23,8 @@ export interface ErasureReceipt {
   status: 'received' | 'verified' | 'restricted' | 'needs_review' | 'executed' | 'closed';
   received_at: string;
   executed_at: string | null;
+  /** Whether what was done is already in the record kept outside the server. */
+  confirmed: boolean;
   results: Record<string, { count: number; action: string }>;
   review_reasons: string[];
   pending: string[];

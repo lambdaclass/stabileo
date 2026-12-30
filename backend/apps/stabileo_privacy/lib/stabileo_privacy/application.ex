@@ -3,7 +3,7 @@ defmodule StabileoPrivacy.Application do
 
   use Application
 
-  alias StabileoPrivacy.{Gate, Retention}
+  alias StabileoPrivacy.{Gate, Keeper, Ledger, Retention}
   alias StabileoRepo.Hold
 
   @impl true
@@ -11,9 +11,8 @@ defmodule StabileoPrivacy.Application do
     if Hold.required?(), do: verify()
 
     children =
-      if Hold.open?() and Application.get_env(:stabileo_privacy, :retention, true),
-        do: [Retention],
-        else: []
+      if(Ledger.configured?() and Hold.required?(), do: [Keeper], else: []) ++
+        if(Hold.open?() and Retention.enabled?(), do: [Retention], else: [])
 
     Supervisor.start_link(children, strategy: :one_for_one, name: StabileoPrivacy.Supervisor)
   end

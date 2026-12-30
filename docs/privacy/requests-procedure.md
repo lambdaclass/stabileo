@@ -22,7 +22,7 @@ The clocks run independently: the GDPR month does not extend the Argentine five 
 
 - Look in the inbox, spam and quarantine. Keep the first message's date and time as the reception time.
 - One request per person and subject: later messages are added to the same request, not new ones.
-- On the admin site: Privacy requests → Register a request received by mail, with the kind, the original time, the reply address, and the account email exactly as registered (or its UUID) when it is known. The reply address may be a representative's; the account address names whose data it is. An id and an address that name different accounts are refused: resolve it before registering. If the account turns up later, link it from the request. Before the deploy, write the same facts in the restricted case file.
+- On the admin site: Privacy requests → Register a request received by mail, with the kind, the original time, the reply address, and the account email exactly as registered (or its UUID) when it is known. The reply address may be a representative's; the account address names whose data it is. An id and an address that name different accounts are refused: resolve it before registering. If the account turns up later, link it from the request. Write the same facts, the day it arrives, in the restricted case file outside Stabileo, before and after the deploy: if the database is lost, a request that had not become a step is only there (`restore.md`).
 - Keep the original message with its headers in the mailbox. Do not copy it into the repository, issues, chats or tickets.
 
 ## 2. Acknowledge receipt (the same day)
@@ -64,9 +64,11 @@ Restrict the request on the admin site (before the deploy: "Before the deploy, a
 
 On the admin site: Execute, typing the reference. From a user's page, "Manage erasure" opens the request already open for that account, or the form with its id. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
 
+If the page says that the external record did not answer, nothing was erased and the order stays: the node finishes it on its own, usually within minutes, and the request shows since when it waits. Do not answer the person that it is done until the request says Executed. A review decision has to be taken again. If it lasts more than an hour, tell whoever runs the server.
+
 ### Before the deploy, an urgent request
 
-Nothing is erased. The version in production has no account lock and no ledger, so an erasure there could race with a student or a worker, and a restored backup would undo it unnoticed.
+Nothing is erased. The version in production has no account lock and no ledger or register, so an erasure there could race with a student or a worker, and a restored backup would undo it unnoticed.
 
 1. **Diagnose**, reading only: `erasure-diagnostic.sql`, as in step 4.
 2. **Contain**: from the admin site, disable the account and force its logout. Nobody can sign in or add data. This does not stop an advertising conversion already queued for that account: the version in production has no way to hold one alone. If the diagnosis shows jobs waiting or being sent, say so when escalating. Stopping the service is the only thing that stops them, and is the operator's decision. Do not start, restart or retry anything to make a job settle: it would send it.
@@ -100,7 +102,7 @@ In a review of data that only shares the address, choose each element that is pr
 | AI provider | Whether the person used the assistant, and what the provider in production keeps. |
 | Research copies | Find and delete any downloaded copy of the person's projects (admin downloads are in the audit log). |
 | Mailbox | Keep only what the request needs; delete other messages of the person when they are not needed. |
-| Backups | Confirm how long backups live and that the erasure ledger is kept apart from them (`docs/privacy/restore.md`). |
+| Backups | Confirm how long backups live, and that whoever restores them knows `docs/privacy/restore.md`. |
 | Server logs | Caddy and journald keep IP addresses; record their real retention. |
 | One review per reason | Decide each with its own basis, after asking the course or institution where other people's work is involved. A decision never closes another review. |
 

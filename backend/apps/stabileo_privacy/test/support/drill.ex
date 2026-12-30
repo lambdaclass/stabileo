@@ -1,40 +1,67 @@
 defmodule StabileoPrivacy.Drill do
-  @moduledoc "Whole databases outside the SQL sandbox, and a ledger of their own, for tests of restores and boots."
+  @moduledoc """
+  Whole databases outside the SQL sandbox, with a register of their own in `MemoryStore`, for tests
+  of restores and boots.
+  """
 
+  alias StabileoPrivacy.{Gate, MemoryStore, Register}
   alias StabileoRepo.Repo
 
-  def config, do: Application.fetch_env!(:stabileo_privacy, :ledger)
-  def path, do: config()[:path]
-  def witness, do: config()[:witness]
+  def config, do: Application.fetch_env!(:stabileo_privacy, :register)
 
   def put(changes),
-    do: Application.put_env(:stabileo_privacy, :ledger, Keyword.merge(config(), changes))
+    do: Application.put_env(:stabileo_privacy, :register, Keyword.merge(config(), changes))
 
-  @doc "A migrated database, open as this process's repo, and a directory with room for a ledger."
+  @doc "The machine starts again: what was in its memory is gone and it has another boot id."
+  def reboot(ctx) do
+    File.rm(config()[:continuity])
+    File.write!(Path.join(ctx.dir, "boot_id"), Ecto.UUID.generate())
+  end
+
+  @doc "An empty register and a machine of its own, until the test ends."
+  def configure(
+        dir \\ Path.join(System.tmp_dir!(), "privacy-#{System.unique_integer([:positive])}")
+      ) do
+    File.mkdir_p!(dir)
+    File.write!(Path.join(dir, "boot_id"), Ecto.UUID.generate())
+    ExUnit.Callbacks.start_supervised!(MemoryStore)
+    Application.put_env(:stabileo_privacy, :boot_id_path, Path.join(dir, "boot_id"))
+
+    Application.put_env(:stabileo_privacy, :register,
+      store: MemoryStore,
+      environment: "test",
+      continuity: Path.join(dir, "continuity"),
+      key: "drill-privacy-register-key-of-32-bytes-min"
+    )
+
+    ExUnit.Callbacks.on_exit(fn ->
+      Application.delete_env(:stabileo_privacy, :register)
+      Application.delete_env(:stabileo_privacy, :boot_id_path)
+      StabileoRepo.Hold.reset()
+      File.rm_rf!(dir)
+    end)
+  end
+
+  @doc "A register in use, as an environment has it after its first deploy."
+  def register do
+    :ok = Register.init()
+    {:open, _log} = ExUnit.CaptureLog.with_log(fn -> Gate.run() end)
+    :ok = Register.sync()
+  end
+
+  @doc "A migrated database, open as this process's repo, and an empty register."
   def start do
     suffix = System.unique_integer([:positive])
     dir = Path.join(System.tmp_dir!(), "privacy-drill-#{suffix}")
-    for sub <- ~w(ledger witness), do: File.mkdir_p!(Path.join(dir, sub))
-    previous = Application.get_env(:stabileo_privacy, :ledger)
-
-    Application.put_env(:stabileo_privacy, :ledger,
-      path: Path.join(dir, "ledger/erasures.log"),
-      witness: Path.join(dir, "witness/head"),
-      key: "drill-privacy-ledger-key-at-least-32-bytes"
-    )
-
+    configure(dir)
     {:ok, admin} = Postgrex.start_link(Keyword.put(connection(), :database, "postgres"))
     ctx = %{admin: admin, db: "privacy_drill_#{suffix}", dir: dir}
 
     ExUnit.Callbacks.on_exit(fn ->
-      Application.put_env(:stabileo_privacy, :ledger, previous)
       {:ok, conn} = Postgrex.start_link(Keyword.put(connection(), :database, "postgres"))
 
       for db <- [ctx.db, ctx.db <> "_copy"],
           do: Postgrex.query!(conn, "DROP DATABASE IF EXISTS \"#{db}\" WITH (FORCE)", [])
-
-      for sub <- ["ledger", "witness"], do: File.chmod(Path.join(dir, sub), 0o700)
-      File.rm_rf!(dir)
     end)
 
     Postgrex.query!(admin, "CREATE DATABASE \"#{ctx.db}\"", [])
@@ -51,11 +78,30 @@ defmodule StabileoPrivacy.Drill do
     ctx
   end
 
-  @doc "Copies the database aside, as a backup."
-  def backup(ctx), do: swap(ctx, ctx.db, ctx.db <> "_copy")
+  @doc "Copies the database aside, as a backup, some time before what comes next."
+  def backup(ctx) do
+    age_head()
+    copy(ctx)
+    :ok = Register.sync()
+  end
 
-  @doc "Puts the copy in the database's place."
+  @doc "Copies the database aside and nothing more."
+  def copy(ctx), do: swap(ctx, ctx.db, ctx.db <> "_copy")
+
+  @doc "Makes the head old enough for the next `Register.sync/0` to move it."
+  def age_head do
+    at = DateTime.utc_now() |> DateTime.add(-600) |> DateTime.truncate(:second)
+    Repo.update_all(StabileoRepo.Schemas.PrivacyRegisterState, set: [beat_at: at])
+  end
+
+  @doc "Puts the copy in the database's place, on the same machine."
   def restore(ctx), do: swap(ctx, ctx.db <> "_copy", ctx.db)
+
+  @doc "Puts the copy in another machine, where nothing of this one's memory is left."
+  def restore_elsewhere(ctx) do
+    reboot(ctx)
+    restore(ctx)
+  end
 
   defp swap(ctx, from, to) do
     close()

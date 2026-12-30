@@ -22542,6 +22542,7 @@ const ja: Translations = {
   "account.delete.waiting": "Google のウィンドウで確認してください…",
   "account.delete.cancel": "キャンセル（何も削除しない）",
   "account.delete.alternative": "Google でログインできない場合は、アカウントのメールアドレスから contact@stabileo.com にご連絡ください。",
+  "account.delete.byMail": "現在、削除はメールで受け付けています。アカウントのメールアドレスから contact@stabileo.com にご連絡ください。アカウントを閉じてデータを削除し、結果をお知らせします。",
   "account.delete.err.reauth": "Google でご本人の確認ができませんでした。もう一度お試しいただくか、アカウントのメールアドレスから contact@stabileo.com にご連絡ください。",
   "account.delete.done.title": "アカウントを削除しました",
   "account.delete.done.body": "アカウントとそのデータをデータベースから削除しました。コピーが残っている可能性のあるバックアップ、サーバーログ、その他のシステムも確認します。お問い合わせの際のために申請コードを保管してください。",

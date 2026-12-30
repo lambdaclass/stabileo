@@ -246,7 +246,7 @@ defmodule StabileoUtils.FallbackController do
       conn,
       :service_unavailable,
       "ledger_unavailable",
-      "The erasure record cannot be written, so nothing was erased"
+      "The erasure register does not answer, so nothing was erased. An execution finishes on its own once it does"
     )
   end
 
@@ -270,6 +270,9 @@ defmodule StabileoUtils.FallbackController do
     answer_missing: "Record the answer sent to the person before closing",
     request_closed: "The request is closed",
     review_pending: "Decisions on data shared with other people are pending",
+    register_pending: "The erasure is not yet in the register a restored backup is compared with",
+    self_service_off:
+      "Accounts are not erased from the profile now; write to contact@stabileo.com",
     review_decided: "That review has already been decided",
     identity_conflict: "The account and the address given name different accounts",
     account_already_linked: "The request already names an account",

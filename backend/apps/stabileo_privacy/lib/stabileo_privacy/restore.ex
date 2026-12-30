@@ -1,47 +1,95 @@
 defmodule StabileoPrivacy.Restore do
   @moduledoc """
-  After a backup is restored, and before anything else runs against it: takes every request the
-  ledger remembers to where it had got, with its dates, decisions and tasks, by the same steps as
-  the first time. An intent nobody confirmed erases nothing: its account comes back restricted and
-  its request waits for a person; it is answered in `uncertain`, also when nothing had to be
-  replayed, until a later step of that request is confirmed. Run it through `StabileoPrivacy.Release`, with the service
-  stopped, as many times as needed.
+  After a backup is restored, and before anything else runs against it: brings the lines this
+  database lacks from the register, and takes every request they tell of to where it had got, with
+  its dates, decisions and tasks, by the same steps as the first time.
+
+  An intent without an outcome erases nothing: its account comes back restricted and its request
+  waits for a person; it is answered in `uncertain`, also when nothing had to be replayed, until a
+  later step of that request is done. For the same reason no execution stays ordered.
+
+  It only reads the register, so credentials that cannot write it are enough. A restored copy stays
+  closed after it until `StabileoPrivacy.Register.reopen/1`. Run it through `StabileoPrivacy.Release`
+  as many times as needed.
   """
 
   import Ecto.Query
 
-  alias StabileoPrivacy.{Erasure, Impact, Ledger, Requests, Tasks}
+  alias StabileoPrivacy.{Erasure, Impact, Ledger, Register, Requests, Tasks}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, PrivacyRequest}
 
-  def reconcile do
-    case Ledger.check() do
-      :ok ->
-        with({:ok, entries} <- Ledger.read(), do: summary(0, entries))
+  @doc "What `reconcile/0` would do, writing nothing: how many lines are missing and which requests."
+  def plan do
+    with {:ok, lines} <- lacking(),
+         {:ok, known} <- Ledger.read() do
+      brought =
+        for {_seq, line, _where} <- lines, {:ok, entry} <- [Ledger.verify(line)], do: entry
 
-      {:restore_needed, states} ->
-        Enum.each(states, &replay_all/1)
-        verify(states)
+      requests =
+        for state <- Ledger.unapplied(known ++ brought),
+            do: Map.take(state, ~w(reference stage outcome uncertain))
 
-      error ->
-        error
+      {:ok, %{lines: length(lines), requests: requests}}
     end
+  end
+
+  def reconcile do
+    with {:ok, lines} <- lacking() do
+      {:ok, :ok} = Repo.transaction(fn -> bring(lines) end)
+      {:ok, entries} = Ledger.read()
+      states = Ledger.unapplied(entries)
+      Enum.each(states, &replay_all/1)
+      verify(length(states))
+    end
+  end
+
+  defp lacking do
+    case Register.compare() do
+      :ok -> {:ok, []}
+      {:error, :restored_copy} -> {:ok, []}
+      {:restore_needed, lines} -> {:ok, lines}
+      {:first_use, _line} -> {:error, :register_never_used}
+      error -> error
+    end
+  end
+
+  defp bring(lines) do
+    outside = for {seq, line, :outside} <- lines, do: {seq, line}
+    unpublished = for {seq, line, :unpublished} <- lines, do: {seq, line}
+    :ok = Ledger.import!(outside, now())
+    Ledger.import!(unpublished, nil)
   end
 
   defp replay_all(state), do: {:ok, _} = Repo.transaction(fn -> replay(state) end)
 
-  defp verify(states) do
-    with :ok <- Ledger.check(), {:ok, entries} <- Ledger.read() do
-      summary(length(states), entries)
-    else
+  defp verify(replayed) do
+    case Register.compare() do
+      :ok -> summary(replayed, false)
+      {:error, :restored_copy} -> summary(replayed, true)
       other -> {:error, {:not_reconciled, other}}
     end
   end
 
-  defp summary(replayed, entries) do
-    states = Ledger.latest(entries)
-    uncertain = for %{"uncertain" => true, "reference" => r} <- states, do: r
-    {:ok, %{replayed: replayed, uncertain: uncertain, entries: length(states)}}
+  defp summary(replayed, restored?) do
+    if restored?, do: forget_orders()
+    {:ok, entries} = Ledger.read()
+
+    {:ok,
+     %{
+       replayed: replayed,
+       uncertain: Ledger.uncertain(),
+       entries: length(Ledger.latest(entries)),
+       reopen: restored?
+     }}
+  end
+
+  defp forget_orders do
+    for request <- Erasure.waiting(),
+        do:
+          request
+          |> Ecto.Changeset.change(results: Map.delete(request.results, "ordered"))
+          |> Repo.update!()
   end
 
   defp replay(state) do
@@ -118,6 +166,7 @@ defmodule StabileoPrivacy.Restore do
       Map.new(state["decisions"], fn {code, d} -> {code, Map.put(d, "restored", true)} end)
 
     results
+    |> Map.delete("ordered")
     |> Map.merge(%{
       "restored_from_ledger" => true,
       "review" => Map.merge(results["review"] || %{}, restored)

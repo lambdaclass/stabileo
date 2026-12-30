@@ -114,8 +114,11 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `X_CONVERSIONS_ACCESS_TOKEN` | secret | optional; the Conversion API token (X Events Manager → Install pixel → Manual → Conversion API → Generate access token) |
 | `X_SIGN_UP_EVENT_ID` | variable | optional; the id of the event created in X Events Manager for a new account, `ol288` or `tw-oka17-ol288`. Unset, X is told of no sign-up |
 | `X_FIRST_SAVE_EVENT_ID` | variable | optional; the same for the first saved project |
-| `PRIVACY_LEDGER_PATH`, `PRIVACY_LEDGER_WITNESS_PATH`, `PRIVACY_LEDGER_SEPARATE_DEVICE` | variable | optional; where the erasure ledger and its witness live, and whether the ledger's directory has to be a mounted volume (`docs/privacy/restore.md`) |
-| `PRIVACY_LEDGER_KEY`, `PRIVACY_LEDGER_PREVIOUS_KEY`, `PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE` | secret | optional; by default the ledger's key is derived from `SECRET_KEY_BASE`. **Changing `SECRET_KEY_BASE` needs the previous one here first** (`docs/privacy/restore.md`, "Changing the key") |
+| `PRIVACY_REGISTER_ENDPOINT`, `PRIVACY_REGISTER_BUCKET` | variable | the private bucket of the erasure register of this environment, never shared with another: `https://<account>.r2.cloudflarestorage.com` and its name (`docs/privacy/restore.md`, "Setting it up") |
+| `PRIVACY_REGISTER_ACCESS_KEY_ID`, `PRIVACY_REGISTER_SECRET_ACCESS_KEY` | secret | a token that reads and writes objects in that bucket and nothing else |
+| `PRIVACY_REGISTER_KEY` | secret | signs the ledger: `openssl rand -base64 48`, with a second copy kept outside GitHub |
+| `PRIVACY_REGISTER_PREVIOUS_KEYS` | secret | optional; the keys it had before, separated by commas, for as long as an entry they signed exists |
+| `PRIVACY_REGISTER_REGION` | variable | optional; `auto`, which is what R2 uses |
 | `PORT`, `BIND_ADDRESS`, `POOL_SIZE`, `DATABASE_SSL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_DOMAINS`, `*_TTL` | variable | optional; `backend/config/runtime.exs` is the reference |
 
 Without the Google pair the admin site shows no sign-in button; add them and redeploy.
@@ -131,16 +134,16 @@ Without the Google pair the admin site shows no sign-in button; add them and red
    with `NIX_SIGNING_KEY`;
 3. uploads the tarball to `/srv/stabileo/incoming/` and runs `infra/ansible/deploy-app.yml`,
    which imports the closure, pins it against GC, writes `.env`, boots the new runtime config
-   once (`eval ":ok"`) while the old release still serves, checks the erasure ledger (present,
-   intact, writable by the unit) and stops there if it fails, installs the Caddyfile, stops the
-   backend, migrates, swaps `live/`, starts, and waits for `/api/v1/health`.
+   once (`eval ":ok"`) while the old release still serves, checks the unit and the erasure register
+   (it answers, is protected and agrees with the database) and stops there if it fails, installs
+   the Caddyfile, stops the backend, migrates, swaps `live/`, starts, and waits for `/api/v1/health`.
 
 ## First deploy, then the first admin
 
 1. Host up, both DNS names pointing at it, settings filled: Actions -> **Deploy** -> Run
    workflow, pick the environment.
-   The first one of an environment stops at the ledger's preflight. Run
-   `infra/ansible/privacy-ledger-setup.yml` once, as root, with `first_use=true` and the
+   The first one of an environment stops at the preflight of the erasure register. Run
+   `infra/ansible/privacy-register-setup.yml` once, as root, with `first_use=true` and the
    `release_dir` the deploy left, and deploy again (`docs/privacy/restore.md`).
 2. Allow the admins on the host (Google sign-in is limited to the allowlist plus the Workspace
    domains in `ADMIN_DOMAINS`):
@@ -155,7 +158,8 @@ Logs: `journalctl -u stabileo-backend -f` (the `app` user is in `systemd-journal
 `journalctl -u caddy -f`.
 
 If `/api/v1/health` answers 503 with `privacy_gate: held`, the node is up but closed on purpose:
-the erasure ledger and the database do not agree. `journalctl -u stabileo-backend | grep "privacy
+the erasure register and the database do not agree, or the machine started again and the storage does not
+answer. `journalctl -u stabileo-backend | grep "privacy
 gate"` says why and `docs/privacy/restore.md` what to do. Do not roll back to get around it.
 
 ## Health check
@@ -166,7 +170,8 @@ https://staging.stabileo.com after every successful deploy or rollback and every
 the engine's WASM is served as `application/wasm` and instantiates, and the deployed engine (the
 module the page loaded, called through its public `solve_2d`; production carries no test hooks)
 solves a cantilever to its closed-form tip deflection, rotation and support reactions. A failing
-site opens one issue, `Production health check failing: <site>` (labels `ci-failure`,
+site, or one whose erasure register has not answered for a quarter of an hour (`privacy_register: warn`),
+opens one issue, `Production health check failing: <site>` (labels `ci-failure`,
 `production`), refreshed while it stays red and closed when it passes again.
 
     node scripts/production-health.mjs https://stabileo.com          # locally (web/ installed)
@@ -178,7 +183,7 @@ Actions -> **Rollback** (pick the environment) swaps `live/` for the newest entr
 the backend; one step back per run. Tick **rollback_db** and type `CONFIRM` only if the release
 being rolled back ran a bad migration.
 
-It refuses, before stopping the service, to go back to a release that does not know the erasure ledger once
+It refuses, before stopping the service, to go back to a release that does not know the erasure register once
 anything was recorded in it: recover by deploying a compatible version (`docs/privacy/restore.md`, "Rolling
 back").
 

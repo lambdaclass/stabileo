@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Boots the real release against a database of its own and checks what it does when the erasure
-# ledger is missing, read-only, old or ahead of a restored backup: no conversion is dispatched and no
-# route answers but health and the reception of privacy requests, until an operator reconciles.
+# Boots the real release against a database and a register of its own and checks what it does when the
+# register is missing, down, damaged or ahead of a restored backup: no conversion is dispatched and no
+# route answers but health and the reception of privacy requests, until an operator reconciles. The
+# register is scripts/privacy/fake_s3.py, on this machine.
 #
 #   boot-drill.sh plain     runs bin/stabileo directly (any machine; made-up data in a new database)
 #   boot-drill.sh systemd   installs infra/systemd/stabileo-backend.service and runs it, sandbox and
 #                           all. It writes to /srv/stabileo and /etc/systemd: only on a CI runner.
 #
-# Needs a built release (make backend.release.build), psql, pg_dump and a PostgreSQL superuser at
-# PGHOST/PGPORT/PGUSER/PGPASSWORD. No provider is contacted: none is configured.
+# Needs a built release (make backend.release.build), python3, psql, pg_dump and a PostgreSQL superuser
+# at PGHOST/PGPORT/PGUSER/PGPASSWORD. No provider is contacted: none is configured.
 set -euo pipefail
 
 mode=${1:?plain or systemd}
@@ -32,12 +33,20 @@ else
   mkdir -p "$root/live"
   ln -s "$built" "$root/live/backend"
 fi
-ledger=$root/privacy-ledger/erasures.log
-witness=$root/privacy-witness/head
+bucket=$work/bucket
 env_file=$root/live/.env
+if [ "$mode" = systemd ]; then note=/run/stabileo-backend/privacy-continuity; else note=$work/privacy-continuity; fi
+
+python3 -B -I "$repo/scripts/privacy/fake_s3.py" --dir "$bucket" > "$work/s3-port" &
+s3=$!
+for _ in $(seq 50); do [ -s "$work/s3-port" ] && break; sleep 0.1; done
+s3_port=$(cat "$work/s3-port")
+fault() { curl -s -o /dev/null -d "$1" "http://127.0.0.1:$s3_port/__fault"; }
+up='{"mode":"none"}' down='{"mode":"drop"}'
 
 cleanup() {
   stop || true
+  kill "$s3" 2>/dev/null || true
   psql -q -d postgres -c "DROP DATABASE IF EXISTS $db WITH (FORCE)" >/dev/null || true
   rm -rf "$work"
 }
@@ -58,11 +67,32 @@ API_URL=https://admin.drill.invalid
 ADMIN_FRONTEND_URL=https://admin.drill.invalid
 GEOIP_DATABASE=off
 PORT=$port
-PRIVACY_LEDGER_PATH=$ledger
-PRIVACY_LEDGER_WITNESS_PATH=$witness
 ENV
-as_root cp "$work/env" "$env_file"
-[ "$mode" = systemd ] && sudo chown -R app:app "$root" && sudo chmod 0600 "$env_file"
+[ "$mode" = systemd ] || echo "PRIVACY_CONTINUITY_PATH=$note" >> "$work/env"
+register="PRIVACY_REGISTER_ENDPOINT=http://127.0.0.1:$s3_port
+PRIVACY_REGISTER_BUCKET=register
+PRIVACY_REGISTER_KEY=drill-privacy-register-key-of-32-bytes-or-more
+PRIVACY_REGISTER_ACCESS_KEY_ID=writer
+PRIVACY_REGISTER_SECRET_ACCESS_KEY=writer-secret"
+reader="PRIVACY_REGISTER_ACCESS_KEY_ID=reader
+PRIVACY_REGISTER_SECRET_ACCESS_KEY=reader-secret"
+
+# The settings of the service, plus what is given; of a line given twice the last one counts.
+configure() {
+  { cat "$work/env"; printf '%s\n' "$@"; } > "$work/env.now"
+  as_root cp "$work/env.now" "$env_file"
+  if [ "$mode" = systemd ]; then sudo chown -R app:app "$root" && sudo chmod 0600 "$env_file"; fi
+}
+
+# A machine that started again: nothing left in memory, another boot id.
+reboot() {
+  as_root rm -f "$note"
+  python3 -c 'import uuid; print(uuid.uuid4())' > "$work/boot_id"
+}
+reboot
+configure
+# macOS has no boot id, so the plain mode brings one, and asks the register again sooner.
+[ "$mode" = systemd ] || export ELIXIR_ERL_OPTIONS="-stabileo_privacy boot_id_path \"$work/boot_id\" keeper_every 3000"
 
 evaluate() {
   # shellcheck disable=SC2016
@@ -102,11 +132,13 @@ stop() {
 }
 
 status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+contents() { (cd "$bucket" && for file in *; do cksum "$file"; done 2>/dev/null) || true; }
 untouched() { sql -c "SELECT count(*) FROM oban_jobs WHERE state = 'available' AND attempt = 0"; }
 
 expect_held() {
-  local reason=$1 waiting
+  local reason=$1 waiting outside
   waiting=$(untouched)
+  outside=$(contents)
   [ "$waiting" -ge 1 ] || fail "there is no job waiting, so nothing would show a dispatch"
   start
   [ "$code" = 503 ] || fail "$reason: health answered $code"
@@ -119,13 +151,17 @@ expect_held() {
     fail "$reason: a privacy request was not received"
   sleep 3
   [ "$(untouched)" = "$waiting" ] || fail "$reason: a held node took a job"
+  [ "$(contents)" = "$outside" ] || fail "$reason: a held node wrote to the register"
+  [ "${2:-}" = running ] && return
   stop
-  ok "held on $reason: requests received, 503 for the rest, $waiting job(s) untouched"
+  ok "held on $reason: requests received, 503 for the rest, $waiting job(s) and the register untouched"
 }
 
 expect_open() {
-  start
-  [ "$code" = 200 ] || fail "health answered $code: $(cat "$work/health")"
+  if [ "${2:-}" != running ]; then
+    start
+    [ "$code" = 200 ] || fail "health answered $code: $(cat "$work/health")"
+  fi
   grep -q "privacy gate: open" <(log) || fail "the log does not say the gate opened"
   for _ in $(seq 20); do [ "$(untouched)" = 0 ] && break; sleep 0.5; done
   [ "$(untouched)" = 0 ] || fail "an open node left jobs waiting"
@@ -151,71 +187,100 @@ if [ "$mode" = systemd ]; then
   sudo systemctl daemon-reload
 fi
 
-expect_held ledger_missing
+refused() {
+  local expected=$1 what=$2
+  shift 2
+  if evaluate "$@" > "$work/refused" 2>&1; then fail "$what was accepted"; fi
+  grep -q "$expected" "$work/refused" || { cat "$work/refused"; fail "$what was refused for another reason than $expected"; }
+}
+task() { evaluate "StabileoPrivacy.Release.$1"; }
+survives() { sql -c "SELECT count(*) FROM accounts WHERE id = '$person'"; }
 
-if evaluate 'StabileoPrivacy.Release.preflight_ledger()' > /dev/null 2>&1; then fail "the deploy's preflight passed without a ledger"; fi
-if evaluate 'StabileoPrivacy.Release.init_ledger()' > /dev/null 2>&1; then fail "the ledger was created without saying it is the first"; fi
+expect_held register_unconfigured
+refused register_unconfigured "a deploy without the register's settings" 'StabileoPrivacy.Release.preflight()'
+configure "$register"
+expect_held register_uninitialized
+refused register_uninitialized "a deploy over an empty register" 'StabileoPrivacy.Release.preflight()'
+refused say_first_use "creating the register without saying it is the first" 'StabileoPrivacy.Release.init_register()'
 
 if [ "$mode" = systemd ]; then
   printf 'app:\n  hosts:\n    localhost:\n      ansible_connection: local\n' > "$work/inventory.yml"
-  (cd "$repo/infra/ansible" && sudo env "PATH=$PATH" "$(command -v ansible-playbook)" -i "$work/inventory.yml" privacy-ledger-setup.yml -e first_use=true)
+  (cd "$repo/infra/ansible" && sudo env "PATH=$PATH" "$(command -v ansible-playbook)" -i "$work/inventory.yml" privacy-register-setup.yml -e first_use=true)
 else
-  mkdir -p "$(dirname "$ledger")" "$(dirname "$witness")"
-  evaluate 'StabileoPrivacy.Release.init_ledger(first_use: true)' > /dev/null
+  task 'init_register(first_use: true)' > /dev/null
 fi
-evaluate 'StabileoPrivacy.Release.preflight_ledger()' > /dev/null || fail "the preflight refuses a new ledger"
-ok "the ledger is created once, by hand"
+task 'preflight()' > /dev/null || fail "the preflight refuses a new register"
+refused register_exists "creating the register twice" 'StabileoPrivacy.Release.init_register(first_use: true)'
+configure "$register" "$reader"
+refused register_read_only "a deploy with credentials that only read" 'StabileoPrivacy.Release.preflight()'
+configure "$register"
+ok "the register is created once, by hand, and a deploy checks it can write to it"
 
-if [ "$mode" = systemd ]; then
-  # Reset both the unit's list and the drop-in's: what an unprepared server has.
-  sudo mkdir -p /run/systemd/system/$unit.service.d
-  printf '[Service]\nReadWritePaths=\n' | sudo tee /run/systemd/system/$unit.service.d/zz-read-only.conf > /dev/null
-  sudo systemctl daemon-reload
-  expect_held ledger_unwritable
-  sudo rm /run/systemd/system/$unit.service.d/zz-read-only.conf
-  sudo systemctl daemon-reload
-else
-  chmod 0400 "$ledger"
-  expect_held ledger_unwritable
-  chmod 0600 "$ledger"
-fi
+fault "$down"
+expect_held unreachable running
+fault "$up"
+for _ in $(seq 150); do
+  code=$(curl -s -o "$work/health" -w '%{http_code}' "http://127.0.0.1:$port/api/v1/health" || true)
+  [ "$code" = 200 ] && break
+  sleep 0.5
+done
+expect_open "a first boot with the register down, once it answers and with nobody doing anything" running
 
-expect_open "the first boot, writing the ledger from inside the service"
+as_root test -s "$note" || fail "the node left no continuity note"
+fault "$down"
+job "$person"
+expect_open "an ordinary restart with the register down"
+grep -q "open without the register" <(log) || fail "the log does not say that the register did not answer"
+job "$person"
+reboot
+expect_held unreachable
+fault "$up"
+expect_open "a machine that started again, with the register back"
 
 job "$person"
 pg_dump -Fc -d "$db" -f "$work/before.dump"
-as_root cp -p "$ledger" "$work/old-ledger"
-
 evaluate "
   {:ok, _, _} = Ecto.Migrator.with_repo(StabileoRepo.Repo, fn _ ->
     {:ok, r} = StabileoPrivacy.Requests.register(%{\"kind\" => \"erasure\", \"account_id\" => \"$person\", \"contact_email\" => \"drill@example.invalid\"})
     {:ok, r} = StabileoPrivacy.Requests.verify(r, \"registered_mailbox\", \"Answered from the account address\")
+    StabileoRepo.Hold.open!()
     {:ok, r} = StabileoPrivacy.Erasure.restrict(r)
     {:ok, %{status: \"executed\"}} = StabileoPrivacy.Erasure.execute(r)
+    :ok = StabileoPrivacy.Register.sync()
   end)" > /dev/null
-[ "$(sql -c "SELECT count(*) FROM accounts WHERE id = '$person'")" = 0 ] || fail "the account was not erased"
+[ "$(survives)" = 0 ] || fail "the account was not erased"
 
-restore_backup() {
+mkdir "$work/kept"
+cp "$bucket"/* "$work/kept/"
+for pass in first second; do
   psql -q -d postgres -c "DROP DATABASE $db WITH (FORCE)" -c "CREATE DATABASE $db"
   pg_restore --no-owner -d "$db" "$work/before.dump"
-}
-restore_backup
-[ "$(sql -c "SELECT count(*) FROM accounts WHERE id = '$person'")" = 1 ] || fail "the backup does not have the account"
-expect_held restore_needed
+  [ "$(survives)" = 1 ] || fail "the backup does not have the account"
+  reboot
+  expect_held restore_needed
 
-as_root cp -p "$ledger" "$work/new-ledger"
-as_root cp -p "$work/old-ledger" "$ledger"
-expect_held ledger_stale
-as_root rm "$ledger"
-expect_held ledger_missing
-as_root cp -p "$work/new-ledger" "$ledger"
+  if [ "$pass" = first ]; then
+    rm "$bucket/entries%2F000000000001"
+    expect_held register_incomplete
+    cp "$work/kept/entries%2F000000000001" "$bucket/"
+    configure "$register" DEPLOY_ENV=another
+    expect_held register_foreign
+  fi
 
-for pass in first second; do
-  evaluate 'StabileoPrivacy.Release.reconcile_after_restore() |> IO.inspect()' | grep '{:ok' > /dev/null || fail "the $pass reconciliation failed"
+  configure "$register" "$reader"
+  before=$(contents)
+  for _ in once twice; do task 'reconcile_after_restore()' > /dev/null || fail "the $pass reconciliation failed"; done
+  [ "$(survives)" = 0 ] || fail "the restored account survived"
+  [ "$(sql -c "SELECT count(*) FROM oban_jobs WHERE args::text LIKE '%' || encode(sha256(convert_to('$person', 'UTF8')), 'hex') || '%'")" = 0 ] ||
+    fail "a job still names the account"
+  [ "$(contents)" = "$before" ] || fail "reconciling wrote to the register"
+  refused refused "reopening with credentials that only read" 'StabileoPrivacy.Release.reopen_after_restore(cases_reviewed_since: "2000-01-01T00:00:00Z")'
+  configure "$register"
+  job somebody-else
+  expect_held restored_copy
+  refused review_cases_since "reopening without reviewing the cases since the backup" 'StabileoPrivacy.Release.reopen_after_restore(cases_reviewed_since: "2999-01-01T00:00:00Z")'
+  task 'reopen_after_restore(cases_reviewed_since: "2000-01-01T00:00:00Z")' > /dev/null || fail "the $pass reopening failed"
+  [ "$(sql -c "SELECT count(*) FROM privacy_requests WHERE kind = 'cancellation'")" -ge 1 ] || fail "a request received while held was lost"
+  expect_open "the $pass time the same backup is restored, reconciled and reopened, with the requests received meanwhile"
 done
-[ "$(sql -c "SELECT count(*) FROM accounts WHERE id = '$person'")" = 0 ] || fail "the restored account survived"
-[ "$(sql -c "SELECT count(*) FROM oban_jobs WHERE args::text LIKE '%' || encode(sha256(convert_to('$person', 'UTF8')), 'hex') || '%'")" = 0 ] ||
-  fail "a job still names the account"
-[ "$(sql -c "SELECT count(*) FROM privacy_requests WHERE kind = 'cancellation'")" -ge 1 ] || fail "a request received while held was lost"
-expect_open "after reconciling a restored backup, with the requests received meanwhile"
 echo "boot drill ($mode) passed"

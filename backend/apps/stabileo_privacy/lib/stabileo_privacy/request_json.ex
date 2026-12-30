@@ -12,7 +12,8 @@ defmodule StabileoPrivacy.RequestJSON do
       status: request.status,
       received_at: request.received_at,
       executed_at: request.executed_at,
-      results: Map.drop(request.results, ["review", "ledger_op"]),
+      confirmed: Ledger.coverage(request) in ~w(recorded none),
+      results: Map.drop(request.results, ["review", "ordered"]),
       review_reasons: request.review_reasons,
       pending: pending(request)
     }
@@ -37,6 +38,7 @@ defmodule StabileoPrivacy.RequestJSON do
       late: late,
       delays: Requests.delays(request),
       uncertain: request.reference in uncertain,
+      ordered: if(request.status == "restricted", do: request.results["ordered"]["at"]),
       pending_tasks: Tasks.pending_count(request.id),
       contact_email: request.contact_email,
       subject_email: request.subject_email,
