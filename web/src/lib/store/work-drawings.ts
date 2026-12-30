@@ -136,7 +136,7 @@ function standing(f: Pick<Frame, 'id'>, p: V3, end: 'nodeI' | 'nodeJ'): V3 {
 
 /** An end of a beam's span where the piece that gets there stands, whichever way that piece was drawn. */
 function spanEnd(span: DesignSpan, node: number): V3 {
-  const m = modelStore.model, n = m.nodes.get(node)!, piece = span.elements.find((id) => { const e = m.elements.get(id)!; return e.nodeI === node || e.nodeJ === node; });
+  const m = modelStore.model, n = m.nodes.get(node)!, piece = span.elements.find((id) => { const e = m.elements.get(id); return e?.nodeI === node || e?.nodeJ === node; });
   const o = piece === undefined ? { x: 0, y: 0 } : aside(piece, () => node);
   return { x: n.x + o.x, y: n.y + o.y, z: n.z ?? 0 };
 }
