@@ -84,9 +84,13 @@ describe('a request that says each thing once', () => {
     expect(systemWithoutRepeats(system, '3d', [])).toBe(system);
   });
 
-  it.skipIf(__PUBLIC_FEATURES__.aiSayOnce)('does not reach a request while the switch is off, as it is in production', async () => {
-    expect([featuresForMode('production').aiSayOnce, __PUBLIC_FEATURES__.aiSayOnce]).toEqual([false, false]);
-    const { system, tools } = whole('3d'), sent = await sentFor([[called(COMPARE_TOOL, COMPARISON)]]);
-    expect(sent.map((body) => [body.system.includes(system), body.base])).toEqual([[true, baseIn(tools)]]);
+  it('reaches a request only while the switch is on, and production has it off', async () => {
+    const whole3D = whole('3d'), asToday = !__PUBLIC_FEATURES__.aiSayOnce;
+    const [body, ...more] = await sentFor([[called(COMPARE_TOOL, COMPARISON)]]);
+    expect(featuresForMode('production').aiSayOnce).toBe(false);
+    expect(more).toEqual([]);
+    expect(body!.system.includes(whole3D.system)).toBe(asToday);
+    if (asToday) expect(body!.base).toEqual(baseIn(whole3D.tools));
+    else expect(body!.base).not.toEqual(baseIn(whole3D.tools));
   });
 });
