@@ -307,7 +307,9 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const own = steelSheet?.get(id);
     const staleNote = stale?.ids.has(id) ? [stale.note] : [];
     if (!own && !v && !staleNote.length) continue;
-    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote });
+    const holds = verificationStore.memberVerdict(id).holds.filter((h) => !own || h.kind === 'analysis').map((h) => holdText(h, tr));
+    const heldBy = [...new Set([...(own?.heldBy ?? []), ...holds])];
+    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote, ...(heldBy.length ? { heldBy } : {}) });
   }
   const punchingBy = new Map<string, CheckRow[]>();
   for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
