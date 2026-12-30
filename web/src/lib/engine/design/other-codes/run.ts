@@ -11,7 +11,7 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  */
 import { computeStationDemands } from '../../verification-service';
 import { firstOrderOf } from './sway';
-import { steelLengths, steelRuns } from '../../steel/flange-bracing';
+import { steelLengthsOnLocalZ, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
@@ -20,6 +20,11 @@ import { classifyElement } from '../../codes/argentina/cirsoc201';
 import { gov, type CheckReading, type MemberContext, type OtherCode, type OtherCodeRow, type OtherCodeRun, type StationTuple, type MemberCertificate, type StationBound3D, type DemandBound } from './types';
 import type { CertifiedMemberCheck } from '../../certificate-types';
 import { isDesignedMember, maskDemands } from '../behaviour-demands';
+import { axesOf } from '../design-spans';
+import { standingOf, standStations } from '../standing-beams';
+import { extractGoverningDemands } from '../../station-design-forces';
+import { materialFamilyOf } from '../../steel/material-family';
+import { catalogueGradeFamily } from '../../steel/grade-family';
 import { isEngineUnavailable, engineFailureText } from '../../engine-unavailable';
 
 export interface RunModel {
@@ -54,8 +59,8 @@ export function memberContexts(
 ): MemberContext[] {
   const want = ids ? new Set(ids) : null;
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
-  const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
-  const lengths = steelLengths(model as never);
+  const { demands, stations } = computeStationDemands(perCombo, combinations, scoped as never);
+  const lengths = steelLengthsOnLocalZ(model as never);
   const runs = steelRuns(model as never);
   const firstOrder = firstOrderOf(perCombo.values(), model, (id) => lengths.get(id)?.chain);
   const out: MemberContext[] = [];
@@ -69,15 +74,17 @@ export function memberContexts(
       : !raw ? 'otherCodes.skip.noDemand' : null;
     if (reasonKey) { if (report) opts.omitted?.push({ elementId: id, reasonKey }); return null; }
     if (!section || !material || !raw) return null;
-    // Design follows the member's behaviour, as the CIRSOC check does.
-    const d = maskDemands(raw, behaviour);
-    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
-    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
-    const len = lengths.get(id);
     const a = model.nodes.get(e.nodeI), b = model.nodes.get(e.nodeJ);
     const kind = a && b
       ? classifyElement(a.x, a.y, a.z ?? 0, b.x, b.y, b.z ?? 0, section.b, section.h)
       : 'beam';
+    // Design follows the member's behaviour, as the CIRSOC check does.
+    const own = kind === 'beam' && ['concrete', 'unknown'].includes(materialFamilyOf(material as never, catalogueGradeFamily).family) ? stations.get(id) : undefined;
+    const standing = own && standStations(own, standingOf(axesOf(model, id), false));
+    const d = maskDemands(standing === own ? raw : extractGoverningDemands(standing!), behaviour);
+    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
+    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
+    const len = lengths.get(id);
     const run = runs.get(id);
     return {
       elementId: id, element: e, section, material, kind,
