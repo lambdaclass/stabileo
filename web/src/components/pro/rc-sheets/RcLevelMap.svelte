@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n, t, tp } from '../../../lib/i18n';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { fitView, panBy, wheelFactor, zoomAt, type PlanView } from '../../../lib/rc-sheets/plan-view';
   import { cellBands, columnLines, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
@@ -140,10 +141,10 @@
       <g transform="matrix({v.k} 0 0 {-v.k} {v.x} {v.y})">
         {#each map.slabs as r (r.key)}
           {@const b = r.demand.bounds}
-          {#if b}{#snippet body()}<rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} class="slab st-{r.status}" />{/snippet}{@render hit({ family: 'slab', key: r.key }, `${r.name} · h ${cm(r.h)} cm`, isOn(r.key), body)}{/if}
+          {#if b}{#snippet body()}<rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} class="slab st-{heldStatus(r.status)}" />{/snippet}{@render hit({ family: 'slab', key: r.key }, `${r.name} · h ${cm(r.h)} cm`, isOn(r.key), body)}{/if}
         {/each}
         {#each map.footings as { row: r, box: b } (r.key)}
-          {#snippet body()}<rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} class="footing st-{r.status}" />{/snippet}{@render hit({ family: 'footing', key: r.key }, `${r.name} · ${cm(r.B)}×${cm(r.L)}×${cm(r.h)}`, isOn(r.key), body)}
+          {#snippet body()}<rect x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} class="footing st-{heldStatus(r.status)}" />{/snippet}{@render hit({ family: 'footing', key: r.key }, `${r.name} · ${cm(r.B)}×${cm(r.L)}×${cm(r.h)}`, isOn(r.key), body)}
         {/each}
         <g class="paint" data-testid="rc-map-paint">
           {#each bands as d, i (i)}{#if d}<path {d} fill={colour(i)} data-band={i} />{/if}{/each}
@@ -153,9 +154,9 @@
         {#each map.axes as a (a.name + a.a.join())}<line x1={a.a[0]} y1={a.a[1]} x2={a.b[0]} y2={a.b[1]} class="axis" />{/each}
         {#each map.items as it (it.key)}
           {#snippet body()}
-            {#if it.kind === 'beam'}{#each it.spans as s, j (j)}<line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} class="beam st-{it.status}" stroke-width={Math.max(s.width, 3 / v.k)} />{/each}
-            {:else}<polygon points={pts(it.outline)} class="solid st-{it.status}" />{#if it.kind === 'column' && v.k > 60}{#each it.rebars as r, j (j)}<circle cx={r.at[0]} cy={r.at[1]} r={r.dia / 2000} class="rebar" />{/each}{/if}{/if}
-          {/snippet}{@render hit({ family: familyOf(it), key: it.key }, `${it.name} · ${it.bars} · ${t(`rcSheets.status.${it.status}`)}`, isOn(it.key), body)}
+            {#if it.kind === 'beam'}{#each it.spans as s, j (j)}<line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} class="beam st-{heldStatus(it.status)}" stroke-width={Math.max(s.width, 3 / v.k)} />{/each}
+            {:else}<polygon points={pts(it.outline)} class="solid st-{heldStatus(it.status)}" />{#if it.kind === 'column' && v.k > 60}{#each it.rebars as r, j (j)}<circle cx={r.at[0]} cy={r.at[1]} r={r.dia / 2000} class="rebar" />{/each}{/if}{/if}
+          {/snippet}{@render hit({ family: familyOf(it), key: it.key }, `${it.name} · ${it.bars} · ${t(`rcSheets.status.${heldStatus(it.status)}`)}`, isOn(it.key), body)}
         {/each}
       </g>
       <g transform="translate({v.x} {v.y})" class="texts">
@@ -196,7 +197,7 @@
     {:else if strips.length}
       <div class="ramp keys"><span><i class="bottom"></i>{t('rcSheets.col.bottom')}</span><span><i class="top"></i>{t('rcSheets.col.top')}</span><span>{tp('rcSheets.pane.stripMax', { v: fmt(stripMax, 1) })}</span></div>
     {:else if !painted}
-      <div class="ramp keys">{#each ['ok', 'warn', 'fail'] as s (s)}<span class="st-{s}"><i class="state"></i>{t(`rcSheets.status.${s}`)}</span>{/each}</div>
+      <div class="ramp keys">{#each [...new Set(['ok', 'warn', 'fail'].map(heldStatus))] as s (s)}<span class="st-{s}"><i class="state"></i>{t(`rcSheets.status.${s}`)}</span>{/each}</div>
     {/if}
   {/if}
   {#if empty}<p class="none" data-testid="rc-map-empty">{t('rcSheets.pane.empty')}</p>{:else if nothing}<p class="none" data-testid="rc-map-nothing">{t(view === 'pressure' ? 'rcSheets.pane.noPressure' : view === 'deflection' ? 'rcSheets.pane.noDeflection' : 'rcSheets.pane.noSlabs')}</p>{/if}
@@ -207,11 +208,12 @@
   svg { display: block; position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; }
   svg:active { cursor: grabbing; }
   .st-ok { --c: var(--st-ok); }
+  .st-held { --c: var(--st-warn); }
   .st-warn { --c: var(--st-text-2); }
   .st-fail { --c: var(--st-danger); }
   .st-none { --c: var(--st-text-3); }
   .painted svg { --c: var(--st-text-3); }
-  .painted :is(.beam, .solid, .footing, .slab):is(.st-ok, .st-warn, .st-fail, .st-none) { --c: var(--st-text-3); }
+  .painted :is(.beam, .solid, .footing, .slab):is(.st-ok, .st-held, .st-warn, .st-fail, .st-none) { --c: var(--st-text-3); }
   .painted .slab.st-fail { stroke: var(--st-text-3); stroke-width: 0.8; }
   svg :is(rect, line, polygon, path, circle) { vector-effect: non-scaling-stroke; }
   .beam { vector-effect: none !important; stroke: var(--c); opacity: 0.45; }
