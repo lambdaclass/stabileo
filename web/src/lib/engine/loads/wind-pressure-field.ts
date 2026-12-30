@@ -105,12 +105,13 @@ export function integrateWindPressure(length: number, boundaries: readonly numbe
 }
 
 function projectPressure(start: number, length: number, boundaries: readonly number[], pressure: (z: number) => number,
-  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean): WindPressurePart[] {
+  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean, closes = false): WindPressurePart[] {
   if (!(Number.isFinite(length) && length > 0)) throw new WindPressureRefusal('wind.pressure.invalidCarrier');
   const local = (z: number) => z - start;
   const interiorCuts = (points: readonly number[]) => [...new Set(points.map(local).filter(s => s > 0 && s < length))].sort((a, b) => a - b);
   const cuts = [0, ...interiorCuts(fixedGeometry ? boundaries : [...boundaries, ...(declaredBreaks ?? [])]), length];
   const curvatureBreaks = fixedGeometry && declaredBreaks?.every(Number.isFinite) ? interiorCuts(declaredBreaks) : undefined;
+  const smoothBetweenCuts = !fixedGeometry && !closes && !!declaredBreaks?.every(Number.isFinite);
   const faces = new Map([...boundaries, ...(declaredBreaks ?? [])].map(z => [local(z), z]));
   type Moments = [number, number, number, number];
   type Integral = { moments: Moments; min: number; max: number };
@@ -189,6 +190,13 @@ function projectPressure(start: number, length: number, boundaries: readonly num
     const parts: [WindPressurePart, WindPressurePart] = [part(a, mid, u1, v1), part(mid, b, u2, v2)];
     return Math.abs(parts[0].force - integrate(a, mid).moments[0]) <= relativePressureLimit * peak * span ? parts : null;
   };
+  const followsPressure = (parts: readonly WindPressurePart[], integral: Integral) => {
+    const limit = relativePressureLimit * Math.max(Math.abs(integral.min), Math.abs(integral.max));
+    return parts.every(({ a, b, q, qJ }) => pressureQuadrature.every(([x]) => {
+      const t = (1 + x!) / 2;
+      return Math.abs(q + (qJ - q) * t - value(a + (b - a) * t)) <= limit;
+    }));
+  };
   const approximate = (a: number, b: number, depth: number, certifiesCuts: ReturnType<typeof cutForceCertificate> | undefined): WindPressurePart[] => {
     const span = b - a, integral = integrate(a, b), [force, first] = integral.moments;
     const mean = force / span, delta = 6 * (first - span / 2 * force) / span ** 2;
@@ -204,8 +212,8 @@ function projectPressure(start: number, length: number, boundaries: readonly num
     const mid = (a + b) / 2;
     let parts: [WindPressurePart] | [WindPressurePart, WindPressurePart] | null = null;
     if (accurate) parts = [{ a, b, q, qJ, force: replacement[0], first: a * replacement[0] + replacement[1] }];
-    else if (certifiesCuts) parts = twoParts(a, b, integral);
-    if (parts && (!certifiesCuts || certifiesCuts(parts))) return parts;
+    else if (certifiesCuts || smoothBetweenCuts) parts = twoParts(a, b, integral);
+    if (parts && (accurate || certifiesCuts || followsPressure(parts, integral)) && (!certifiesCuts || certifiesCuts(parts))) return parts;
     if (depth === 24) throw new WindPressureRefusal('wind.pressure.integrationUnresolved');
     const breaks = curvatureBreaks?.filter(s => s > a && s < b);
     const split = breaks?.length ? breaks[Math.floor(breaks.length / 2)]! : mid;
@@ -454,7 +462,7 @@ export function windHeightField(input: {
       const parts = components.map((f, i) => {
         const key = componentKeys[i];
         if (key !== undefined && fixedIntegrals.has(key)) return fixedIntegrals.get(key)!;
-        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry);
+        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry, !!apex);
         if (key !== undefined) fixedIntegrals.set(key, parts);
         return parts;
       });

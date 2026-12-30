@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "偶発ねじれ：質量を床の最大寸法の ±{e} % ずらす（§6.3.6）。",
   "loads.nec.seismic.note.modalIgnored": "要求されたモーダル解析は用いません：この計画は NEC-SE-DS の静的手法（§6.3）を適用します。",
   "loads.nec.seismic.note.notCovered": "鉛直成分（§3.4）、ねじれ不整形係数 Ax（§6.3.7）、P-Δ 効果（§6.3.8）、層間変形角の検討（§6.3.9）は生成しません：別途確認してください。",
+  "regulations.name.necAc": "NEC-SE-AC（{edition}）",
+  "steelSheet.country.EC": "エクアドル",
+  "steelSheet.necAc.basis": "{clause}：NEC-SE-AC は ANSI/AISC 360-10 を採用しています。計算過程は AISC 360（{aisc}）の式と条番号で書かれ、ここではそれが NEC-SE-AC のものです。",
+  "steelSheet.necAc.held": "{clause} は未評価：AISC 360-22（{aisc}）はこの検定を NEC-SE-AC が採用する AISC 360-10 と異なる形で書いており、2010 年版は実装していません。",
+  "steelSheet.necAc.scope": "NEC-SE-AC の AISC 360-10 が同じ内容を定める箇所では AISC 360-22 の部材検定を使います（D、E3、F2、F3、F6 から F8、G、H）。未評価：細長い板要素をもつ圧縮材（E7）、圧縮を受ける山形鋼と組立部材（E5、E6）、曲げを受ける細長いウェブ（F4、F5）、T 形鋼、山形鋼、中実断面（F9 から F13）、h/tw が 1.10·√(5·E/Fy) を超えるウェブ。NEC-SE-AC の 5 節から 9 節の耐震規定も未評価です。",
 };
 
 export default messages;

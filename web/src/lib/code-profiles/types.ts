@@ -140,12 +140,15 @@ export interface RcProfile {
     bars?: { diameters: number[]; stirrups: number[]; mesh: number[]; naming: 'mm' | 'usNumber' };
   };
   resistance: Resistance;
-  beams: { minSteel: Formula; maxRatio: Val; xuLimit?: Table; highStrengthDuctilityNumerator?: Val; linkMin: Formula; linkMaxSpacing: Val };
+  beams: { minSteel: Formula; maxRatio: Val; xuLimit?: Table; highStrengthDuctilityNumerator?: Val; linkMin: Formula; linkMaxSpacing: Val; linkMaxSpacingAbs?: Val };
+  slabs?: { maxSpacing: Formula };
   shear: Formula | Hook; torsion?: Hook;
   punching: { perimeterAt?: Val; beta?: Table; vmax?: Formula; method?: Hook };
+  anchorageMin?: Formula;
   detailing?: { cover: Table; anchorage: Formula; lap: { factors: Table; min: Val }; hook: Formula | Hook; mandrel: Table; minClear: Formula };
-  columns: { rhoMin: Formula; rhoMax: Val; minDim?: Val; minBarDia: Val; tieSpacing?: Formula; slenderness: Formula | Hook };
-  walls?: { rhoMinV: Val; rhoMinH: Val; boundary?: Hook };
+  columns: { rhoMin: Formula; rhoMax: Val; minDim?: Val; minBarDia: Val; maxBarSpacing?: Val; tieSpacing?: Formula; minEccentricity?: Formula; slenderness: Formula | Hook };
+  /** `rhoMinH` by the yield strength of the bars, MPa; `effectiveThickness` is the most of the thickness it is taken over. */
+  walls?: { rhoMinV?: Val; rhoMinH: Val | Table; effectiveThickness?: Val; boundary?: Hook };
   crack?: { form: 'barTables'; maxDia: Table; maxSpacing: Table } | Formula | Hook;
   seismicDetailing?: Hook;
   rows?: Record<'beam' | 'line' | 'column' | 'slab' | 'wall' | 'punching', Hook>;

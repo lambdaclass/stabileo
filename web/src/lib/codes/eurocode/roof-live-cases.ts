@@ -2,11 +2,11 @@ import { msg } from '../message';
 import type { ImposedLoadCode } from '../families/load-codes';
 import { categoryOfOccupancy } from './imposed';
 
-export const groupRoofLoads: NonNullable<ImposedLoadCode['groupRoofLoads']> = (
+export const groupRoofLoadsBy = (partOf: (occupancyKey: string) => string | undefined): NonNullable<ImposedLoadCode['groupRoofLoads']> => (
   floorKey, roofKey, { cases, distributed, nodal, surface, derivation },
 ) => {
-  const floorGroup = categoryOfOccupancy(floorKey);
-  const roofGroup = roofKey ? categoryOfOccupancy(roofKey) : undefined;
+  const floorGroup = partOf(floorKey);
+  const roofGroup = roofKey ? partOf(roofKey) : undefined;
   if (roofGroup && roofGroup !== floorGroup) {
     const twin = new Map<number, number>();
     cases.forEach((c, i) => {
@@ -41,3 +41,5 @@ export const groupRoofLoads: NonNullable<ImposedLoadCode['groupRoofLoads']> = (
   }
   for (const list of [distributed, nodal, surface]) for (const item of list) delete item.roof;
 };
+
+export const groupRoofLoads = groupRoofLoadsBy(categoryOfOccupancy);

@@ -22,7 +22,7 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(failingNow()).toBeNull();
     expect(html()).not.toContain('failures-bar');
     publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 0 }]);
-    expect(failingNow()).toEqual([]);
+    expect(failingNow()).toEqual({ chips: [], stale: false });
     expect(html()).not.toContain('failures-bar');
     expect(html(true)).toContain('data-failing="0"');
   });
@@ -47,9 +47,16 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(html(), 'the total counts the sheet that is behind').toMatch(/class="[^"]*\bstale\b/);
   });
 
+  it('reads each sheet once to say it all', () => {
+    const read = vi.fn(() => ({ families: [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], stale: false }));
+    registerFailing('rc', { read, open: () => {} });
+    html();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it('each family opens its own sheet', () => {
     const open = publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
-    failingNow()![0]!.open();
+    failingNow()!.chips[0]!.open();
     expect(open).toHaveBeenCalledWith('beam');
   });
 });
@@ -71,11 +78,14 @@ describe('what a tab of the concrete sheets counts', () => {
 describe('opening the rows that fail', () => {
   it('asks each sheet for its tab, with only those rows', async () => {
     vi.resetModules();
-    const { openFailingRc } = await import('../../../lib/store/rc-sheets-nav.svelte');
+    const { openFailingRc, openRcSheetsAt } = await import('../../../lib/store/rc-sheets-nav.svelte');
     const nav = (await import('../../../lib/store/rc-sheets-nav.svelte')).rcSheetsNav;
     openFailingRc('vertical');
     expect([nav.pending, nav.failing]).toEqual(['vertical', true]);
     nav.clearFailing();
     expect(nav.failing).toBe(false);
+    openFailingRc('beam');
+    openRcSheetsAt('footing');
+    expect([nav.pending, nav.failing], 'another way in asks for every row').toEqual(['footing', false]);
   });
 });

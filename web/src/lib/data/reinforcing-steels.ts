@@ -9,7 +9,7 @@ import type { LoadFamilyChoice } from '../codes/families/stacks';
  * gives, until that text is read.
  */
 export type RebarRegion = 'AR' | 'IN' | 'US' | 'EU' | 'GB' | 'TR' | 'CN' | 'BR' | 'JP' | 'CL' | 'AU' | 'CA' | 'KR' | 'RU' | 'BD'
-  | 'PK' | 'MX' | 'PE' | 'CO' | 'EC' | 'NG' | 'PH' | 'ID' | 'EG' | 'VN';
+  | 'PK' | 'MX' | 'PE' | 'CO' | 'EC' | 'NG' | 'PH' | 'ID' | 'EG' | 'VN' | 'IT';
 
 export interface ReinforcingSteel {
   name: string;
@@ -73,6 +73,7 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
   typical('B500B', 'EN 1992-1-1 Annex C class B; BS 4449, DIN 488 and other national standards', 'EU', 500, 'bar', ['GB', 'NG']),
   typical('B500C', 'EN 1992-1-1 Annex C class C; BS 4449, DIN 488, TS 708 and other national standards', 'EU', 500, 'bar', ['GB', 'TR', 'NG']),
   typical('B420C', 'TS 708:2016', 'TR', 420),
+  typical('B450C', 'NTC 2018 §11.3.2.1', 'IT', 450),
   typical('HRB400', 'GB 1499.2-2024', 'CN', 400),
   typical('HRB400E', 'GB 1499.2-2024', 'CN', 400),
   typical('HRB500', 'GB 1499.2-2024', 'CN', 500),
@@ -118,7 +119,15 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
 /** The bars a project's design data may name, the Argentine ones first as the app has always offered them. */
 export const REBAR_BARS: readonly ReinforcingSteel[] = REINFORCING_STEELS.filter((s) => s.form === 'bar');
 
-const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU', 'BD', 'PK', 'MX', 'PE', 'CO', 'EC', 'NG', 'PH', 'ID', 'EG', 'VN']);
+const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU', 'BD', 'PK', 'MX', 'PE', 'CO', 'EC', 'NG', 'PH', 'ID', 'EG', 'VN', 'IT']);
+
+const COUNTRY_BAR: Readonly<Record<string, string>> = {
+  BR: 'CA-50', IN: 'Fe 500', US: 'A615 Gr 420', PK: 'A615 Gr 420', CO: 'A706 Gr 420', EC: 'A706 Gr 420', PE: 'A706 Gr 420', CL: 'A630-420H', MX: 'Grado 42',
+  BD: 'B420DWR', ID: 'BjTS 420B', VN: 'CB400-V', TR: 'B420C', IT: 'B450C', EU: 'B500B', GB: 'B500B', ES: 'B500C',
+};
+
+/** The bar a new project of a country starts with, by the jurisdiction of its codes; none where the usual default holds. */
+export const rebarOfCountry = (jurisdiction: string): ReinforcingSteel | undefined => REBAR_BARS.find((s) => s.name === COUNTRY_BAR[jurisdiction]);
 
 export function rebarRegionOfFamily(family: LoadFamilyChoice | null): RebarRegion | undefined {
   const id = jurisdictionOfLoadFamily(family)?.id;

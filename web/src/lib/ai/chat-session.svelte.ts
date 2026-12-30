@@ -38,6 +38,8 @@ export interface ChatMessage {
   request?: string;
   building?: AnyBuildingSpec;
   assumptions?: Assumption[];
+  /** On the draft of a new plane model: what its tool was told of the members' own weight, null when nothing. */
+  selfWeight?: boolean | null;
   findings?: DraftFinding[];
   trust?: string;
   edited?: string[];
@@ -53,7 +55,7 @@ export interface ChatMessage {
   answered?: boolean;
   /** What a senior engineer would check on the model just solved. */
   review?: SeniorReview | 'running';
-  /** The model the review was taken of (load epoch and version): once it changes, the review is of a model that is gone. */
+  /** The model, codes and design data the review was taken of (`reviewKey`): once they change, the review is of something that is gone. */
   reviewedOn?: string;
   /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
   comparison?: OptionRow[] | 'running';
@@ -162,6 +164,8 @@ export class AiChatSession {
   compareSeq = 0;
   lastCountAt = 0;
   selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
+  /** The UI store's self-weight mark once the pending draft was on the canvas: a different one by Apply means somebody set it since. */
+  selfWeightAsDrafted: number | null = null;
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
   /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
   reading: ConfirmedReading | null = null;

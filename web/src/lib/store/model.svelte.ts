@@ -2057,7 +2057,7 @@ function createModelStore() {
     setElementDesign(elemId: number, patch: { composite?: Element['composite'] }): void {
       const elem = model.elements.get(elemId);
       if (!elem) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(elem) as Element), ...JSON.parse(JSON.stringify(patch)) } as Element;
       if ('composite' in patch && patch.composite === undefined) delete plain.composite;
       model.elements.set(elemId, plain);
@@ -2068,7 +2068,7 @@ function createModelStore() {
     setMaterialDesign(materialId: number, patch: { timber?: Material['timber'] }): void {
       const mat = model.materials.get(materialId);
       if (!mat) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(mat) as Material), ...JSON.parse(JSON.stringify(patch)) } as Material;
       if ('timber' in patch && patch.timber === undefined) delete plain.timber;
       model.materials.set(materialId, plain);
@@ -2215,12 +2215,22 @@ function createModelStore() {
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
       const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
-      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
-      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      const checkFields = [...STEEL_CHECK_FIELDS, 'composite'] as const;
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => checkFields.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      const timberOf = new Map(s.materials.map(([id, v]) => [id, (v as Partial<Material>).timber]));
+      const timberMoved = [...model.materials].filter(([id, m]) => timberOf.has(id) && JSON.stringify(m.timber ?? null) !== JSON.stringify(timberOf.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0 && timberMoved.length === 0) return;
+      if (timberMoved.length) {
+        for (const [id, m] of timberMoved) {
+          const { timber: _now, ...rest } = m, was = timberOf.get(id);
+          model.materials.set(id, { ...rest, ...(was ? { timber: JSON.parse(JSON.stringify(was)) } : {}) } as Material);
+        }
+        model.materials = new Map(model.materials);
+      }
       if (checkOnlyMoved.length) {
         for (const [id, e] of checkOnlyMoved) {
           const next: Record<string, unknown> = { ...e };
-          for (const f of STEEL_CHECK_FIELDS) {
+          for (const f of checkFields) {
             const v = stored.get(id)?.[f];
             if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
           }
@@ -4648,9 +4658,11 @@ function createModelStore() {
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
-      if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc) lc.type = type;
+      if (!lc || lc.type === type) return;
+      if (!_undoBatching) _pushUndo?.();
+      lc.type = type;
+      model.loadCases = [...model.loadCases];
     },
 
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
@@ -4691,6 +4703,7 @@ function createModelStore() {
         if (combo.origin && !combo.origin.edited && method !== combo.method) combo.origin = { ...combo.origin, edited: true };
         if (method) combo.method = method; else delete combo.method;
       }
+      if (data.factors !== undefined || 'method' in data) model.combinations = [...model.combinations];
     },
 
     /**
@@ -5163,8 +5176,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {

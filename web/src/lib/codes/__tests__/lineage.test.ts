@@ -31,9 +31,9 @@ describe('where a silent code looks', () => {
     expect(fillChainOf('BSEC2').map((e) => e.parent)).toEqual(['EC2']);
   });
 
-  it('a code drawn from two mothers looks to each for the part it took', () => {
+  it('a code drawn from several mothers looks to each for the part it took', () => {
     const chain = fillChainOf('BNBC');
-    expect(chain.map((e) => `${e.parent}:${e.label}`).slice(0, 2).sort()).toEqual(['ASCE7:7-05', 'EN:EN 1998 spectrum']);
+    expect(chain.map((e) => `${e.parent}:${e.label}`).slice(0, 4).sort()).toEqual(['ACI:318-08', 'AISC:360-05', 'ASCE7:7-05', 'EN:EN 1998 spectrum']);
   });
 
   it('a code that only resembles another takes nothing from it', () => {

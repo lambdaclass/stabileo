@@ -66,7 +66,7 @@ export function wallVerticalBars(length: number, thickness: number, cover: numbe
   return [...out, ...edge];
 }
 
-export interface WallCheck { category: string; utilization: number; description: string; ok: boolean }
+export interface WallCheck { category: string; utilization: number; description: string; ok: boolean; /** The metre strip's axial force and moment where the vertical bars govern, kN/m and kN·m/m. */ strip?: { n: number; m: number } }
 
 /** In-plane P–M on the wall's own bars, at its axial load in its own direction. */
 export function wallInPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; r: WallReinforcement }): WallCheck & { phiMn: number; phiPn?: number; c?: number } {
@@ -100,15 +100,17 @@ export const wallEndStrips = (pu: number, mu: number, length: number): [number, 
   return [pu / L - spread, pu / L + spread];
 };
 
+/** The vertical bars of a metre of wall, y across its thickness from its middle, m. */
+export const wallStripBars = (thickness: number, cover: number, r: WallReinforcement): Bar[] =>
+  wallCurtainLayout(thickness, cover, r).vertical.map((y) => ({ x: 0, y, area: area(r.vertical.diameter) / r.vertical.spacing }));
+
 /** Out of the plane, on a metre strip: the verticals with the axial force of the wall's more critical end under the in-plane moment, the horizontals alone. */
 export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; muV: number; muH: number; r: WallReinforcement }, forces?: CutForces): WallCheck[] {
   const out: WallCheck[] = [];
   const t = o.thickness;
   const centres = wallCurtainLayout(t, o.cover, o.r);
   if (o.muV !== 0) {
-    const stripBars: Bar[] = [];
-    const per = 1 / o.r.vertical.spacing;
-    for (const y of centres.vertical) stripBars.push({ x: 0, y, area: area(o.r.vertical.diameter) * per });
+    const stripBars = wallStripBars(t, o.cover, o.r);
     const outline = { kind: 'rect' as const, b: 1, h: t };
     const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
     const strip = axialRange(outline, stripBars, mat);
@@ -118,7 +120,7 @@ export function wallOutOfPlane(o: { length: number; thickness: number; cover: nu
       ? Math.min(capacity(n, o.muV), capacity(n, -o.muV)) : capacity(n, o.muV);
     const [Pm, phiMn] = wallEndStrips(o.pu, o.mu, o.length).map((n) => [n, phiMnAt(n)] as const).reduce((w, x) => (x[1] < w[1] ? x : w));
     const u = phiMn > 1e-9 ? Math.abs(o.muV) / phiMn : Number.POSITIVE_INFINITY;
-    out.push({ category: 'Out-of-plane (vertical bars)', utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muV.toFixed(1)} kN·m/m at Pu = ${Pm.toFixed(0)} kN/m, φMn = ${phiMn.toFixed(1)} kN·m/m` });
+    out.push({ category: 'Out-of-plane (vertical bars)', strip: { n: Pm, m: Math.abs(o.muV) }, utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muV.toFixed(1)} kN·m/m at Pu = ${Pm.toFixed(0)} kN/m, φMn = ${phiMn.toFixed(1)} kN·m/m` });
   }
   if (o.muH !== 0) {
     const As = (area(o.r.horizontal.diameter) / o.r.horizontal.spacing) * 1e4; // one curtain, cm²/m

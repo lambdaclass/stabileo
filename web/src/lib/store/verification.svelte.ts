@@ -1,3 +1,4 @@
+import { stabilityHold } from './steel-demand-basis';
 import { drawnBeamReinforcement } from '../design-contract/reinforcement';
 import { completeMemberDemands } from '../engine/member-demand-gate';
 import { ConcurrentDemand } from '../engine/concurrent-demand';
@@ -34,6 +35,7 @@ import type { MemberDesignResult, DesignCheckSummary } from '../engine/design-ch
 import type { ProvidedReinforcement } from './model.svelte';
 import type { ProvidedRebarResult } from '../engine/station-design-forces';
 import { declaredContextMembers, type MemberContext } from '../engine/design/member-context';
+import { combinationGaps } from './combination-gaps.svelte';
 import { regulationsStore } from './regulations.svelte';
 import type { DesignRunSummary, MemberDesignOutcome } from '../engine/design/outcome';
 import { utilizationStatus } from '../engine/design/outcome';
@@ -96,7 +98,7 @@ export type DisplayStatus =
  *                a shallow beam (h ≤ 250 mm) with Vu > φVc and Av < Av,min, which CIRSOC 201-2025
  *                §9.6.3.1 does not exempt and the engine does (`ProvidedRebarResult.shallowMinShear`).
  */
-export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'deflectionUnverified' | 'refused' | 'seismic' | 'enginePending';
+export type MemberHoldKind = 'combinations' | 'analysis' | 'detailing' | 'deflection' | 'deflectionUnverified' | 'refused' | 'seismic' | 'enginePending';
 export type DeflectionHold = { kind: 'fail' } | { kind: 'unverified'; reason: string };
 export interface MemberHold { kind: MemberHoldKind; key: string; params?: Record<string, string | number> }
 
@@ -138,7 +140,7 @@ export function steelHolds(v: SteelVerification): MemberHold[] {
   }
   const fab = v.fabrication;
   if (fab?.basis === 'undeclared' && fab.dependsOnIt) {
-    holds.push({ kind: 'refused', key: 'verdict.hold.steelFabrication', params: { rolled: fab.rolled.ratio.toFixed(2), welded: fab.welded.ratio.toFixed(2) } });
+    holds.push({ kind: 'refused', key: fab.tube ? 'verdict.hold.steelSeam' : 'verdict.hold.steelFabrication', params: { rolled: fab.rolled.ratio.toFixed(2), welded: fab.welded.ratio.toFixed(2) } });
   }
   const lh = v.loadHeight;
   if (lh?.basis === 'undeclared' && lh.dependsOnIt) {
@@ -752,7 +754,8 @@ function createVerificationStore() {
     memberVerdict(elementId: number): MemberVerdict {
       const local = this.localStatus(elementId);
       const sv = steelMap.get(elementId);
-      const holds = sv ? [...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId);
+      const why = sv ? stabilityHold() : null;
+      const holds: MemberHold[] = [...(combinationGaps().length ? [{ kind: 'combinations' as const, key: 'verdict.hold.combinations' }] : []), ...(sv ? [...(why ? [{ kind: 'refused' as const, key: why.key, params: why.params as MemberHold['params'] }] : []), ...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId))];
       const ctx = contexts.get(elementId);
       const assumptions: MemberAssumption[] = ctx?.elementType === 'beam' && ctx.lateral?.role === 'undeclared'
         ? [{ key: 'verdict.assume.lateral' }] : [];

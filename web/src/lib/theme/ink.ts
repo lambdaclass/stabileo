@@ -197,10 +197,10 @@ export function canvasToken(el: Element, name: string, dark: string): string {
   return getComputedStyle(el).getPropertyValue(name).trim() || dark;
 }
 
-export function themedContext(canvas: HTMLCanvasElement, plain = false): CanvasRenderingContext2D | null {
-  const ctx = canvas.getContext('2d');
+export function themedContext(canvas: HTMLCanvasElement, plain = false, settings?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D | null {
+  const ctx = canvas.getContext('2d', settings);
   return ctx && !plain ? themeCanvas(ctx) : ctx;
 }
 
 /** For colours already right for the theme on screen (read from CSS tokens), and for white masks tinted later. */
-export const plainContext = (canvas: HTMLCanvasElement) => themedContext(canvas, true);
+export const plainContext = (canvas: HTMLCanvasElement, settings?: CanvasRenderingContext2DSettings) => themedContext(canvas, true, settings);

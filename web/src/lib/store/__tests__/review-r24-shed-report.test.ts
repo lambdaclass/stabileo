@@ -64,7 +64,7 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
     ['  Longitud torsional: Lz = L = 6 m, kz = 1'],
   ]);
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
-  expect(hash).toBe('fa10ba0cbdb1546cd87f800afbe6838f94159faeac98c9d3d8c7a576aafdd11f');
+  expect(hash).toBe('b038616a8bcde263a82e7a7176a34ae630e522031f230fcaf80c02dc930e1c97');
   expect(certified).toHaveBeenCalledTimes(3);
   const before = checked.mock.calls.length;
   expect(memoriaInput(k => k, 'en').elements).toHaveLength(3);

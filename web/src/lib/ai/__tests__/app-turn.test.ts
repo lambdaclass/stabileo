@@ -47,6 +47,24 @@ describe('one round of the assistant running the app', () => {
     expect(await turn(chatOn(false), ['nodes'], 'go on')).toBeNull();
   });
 
+  it('out of rounds with something still to be told, the app says so and that nothing of it is verified; with nothing left to tell it says nothing more', async () => {
+    const left = chatOn();
+    expect(await turn(left, ['nodes'], 'go on', MAX_APP_TURNS)).toBeNull();
+    expect(left.messages.map((m) => [m.tone, m.text])).toEqual([['success', tp('ai.app.done', { list: labelOf('nodes') })], ['warning', t('ai.app.outOfRounds')]]);
+    const gone = offerStudy('modal', () => ({ ok: false, error: 'No mass' }));
+    const failed = chatOn();
+    expect(await turn(failed, ['modal'], undefined, MAX_APP_TURNS)).toBeNull();
+    gone();
+    expect(failed.messages.at(-1)).toMatchObject({ tone: 'warning', text: t('ai.app.outOfRounds') });
+    const done = chatOn();
+    expect(await turn(done, ['nodes'], undefined, MAX_APP_TURNS)).toBeNull();
+    expect(done.messages.map((m) => m.tone)).toEqual(['success']);
+    const away = chatOn(false);
+    expect(await turn(away, ['nodes'], 'go on', MAX_APP_TURNS)).toBeNull();
+    expect(away.messages.some((m) => m.text === t('ai.app.outOfRounds'))).toBe(false);
+    expect(t('ai.app.outOfRounds')).not.toBe('ai.app.outOfRounds');
+  });
+
   it('lets go at once of an analysis that takes long when the person stops it, and asks nothing more', async () => {
     const gone = offerStudy('harmonic', () => new Promise(() => {}));
     const chat = chatOn(), stop = new AbortController();

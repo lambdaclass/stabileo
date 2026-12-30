@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
@@ -42,7 +43,8 @@
   const seismicOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().seismic === true && rulesFor(code).seismic; });
   const stat = (list: Array<Pick<SheetRow, 'status'>>) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
 
-  function openAt(k: SheetTab) { tab = k; open = true; }
+  let openRow = $state<string | null>(null);
+  function openAt(k: SheetTab, row: string | null = null) { tab = k; openRow = row; open = true; }
   $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
   const bridge = $derived.by(() => { void modelStore.model.groups; return bridgeData()?.spec ?? null; });
   function toBridgeRebar() { bridgeUi.step = 'rebar'; uiStore.proActiveTab = 'bridge'; }
@@ -60,6 +62,7 @@
 
 <div class="rcp" data-testid="rc-sheets-panel">
   <RcTestingNotice />
+  <CodeCombinationsNotice />
   <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /><InfoTip text={tp('rcSheets.desc', { code: SHEET_CODES[code].name })} testid="rc-code-desc" /></div>
   {#if bridge}
     <div class="rcp-bridge" data-testid="rc-bridge-notice">
@@ -114,8 +117,8 @@
       <button type="button" class="rcs-btn primary" onclick={() => openAt(tab)} data-testid="rc-open">{t('rcSheets.open')}</button>
       <button type="button" class="rcs-btn" onclick={() => downloadRcSheets(rows, t)} disabled={stale} title={stale ? t('rcSheets.exportStale') : undefined} data-testid="rc-export-workbook">{t('rcSheets.export')}</button>
     </div>
-    <RcRebar3d {rows} />
-    {#if seismicOn}<p class="rcp-note">{t('rcSheets.scopeNoteSeismic')}</p>{/if}
+    <RcRebar3d {rows} onopen={openAt} />
+    {#if seismicOn}<p class="rcp-note">{t(code === 'e060-2009' ? 'rcSheets.scopeNoteSeismic21' : 'rcSheets.scopeNoteSeismic')}</p>{/if}
   {/if}
   <details class="rcp-more" data-testid="rc-design-data">
     <summary class="rcp-dd-btn" title={t('rcSheets.ddEdit')} data-testid="rc-dd-edit"><Icon name="settings" size={14} /><span>{t('designData.title')}</span><span class="rcp-dd-caret" aria-hidden="true">›</span></summary>
@@ -124,7 +127,7 @@
 </div>
 
 {#if open}
-  <RcSheetsWorkspace bind:tab onclose={() => (open = false)} />
+  <RcSheetsWorkspace bind:tab row={openRow} onclose={() => (open = false)} />
 {/if}
 
 <style>

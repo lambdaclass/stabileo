@@ -481,106 +481,57 @@ test.describe('blog', () => {
   });
 
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
-    /*
-     * The other half of the embed contract: this post's subject lives in PRO's
-     * design workflow, not in Basic's section panel, so it opens `/app/pro`.
-     *
-     * The caption names the three buttons the reader has to press, and the
-     * editor inside the frame runs in the reader's language — so the caption
-     * has to name them in that language too. An English caption on a Spanish
-     * page sends someone hunting for a button that says something else.
-     */
-    /*
-     * Booted explicitly in Spanish. `boot`'s init script runs in EVERY frame,
-     * the embedded editor included, so leaving the default would have the
-     * harness itself force the iframe into English and then assert it is not.
-     */
+    // `boot`'s init script runs in every frame: the locale given here is also the embedded editor's.
     await boot(page, '/es/blog/verificacion-flexion-cirsoc-201', 'es');
 
     const embed = page.locator('.post-embed');
     await embed.scrollIntoViewIfNeeded();
     await expect(embed.locator('iframe')).toHaveCount(0);
-
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('Calcular solicitaciones');
-    /*
-     * «Calcular acero requerido», not «Verificar según norma».
-     *
-     * H2 renamed this command, and the rename is the correction: `runCodeCheck` reads results,
-     * demands and the code adapter and never looks at a provided bar — it publishes what the
-     * CODE REQUIRES. Sitting in a group labelled "Verify", ahead of "Design", it said the
-     * reinforcement had been checked before any existed.
-     *
-     * This caption had ALREADY worked around the old name in prose — "hasta que no hay barras
-     * no hay nada que verificar" — which is the same point the rename makes structurally. The
-     * post now names the button for what it does and keeps the explanation.
-     */
-    expect(caption).toContain('Calcular acero requerido');
-    // «Size…» is the one design command of interface A (it was «Diseñar todo»).
-    expect(caption).toContain('Dimensionar…');
 
     await embed.locator('.post-embed-start').click();
-    await expect(embed.locator('iframe')).toHaveAttribute('src', /\/app\/pro\?/);
+    await expect(embed.locator('iframe')).toHaveAttribute('src', /\/app\/pro\?.*proTab=rcSheets/);
 
     const app = page.frameLocator('.post-embed iframe');
-    // Design is off in a fresh browser: the link asks, and nothing of design is on until the
-    // reader answers. The caption names the answer, in this language.
-    expect(caption).toContain('Activar el diseño en esta visita');
-    const ask = app.getByTestId('toast-enable-design-link');
-    await expect(ask).toHaveText('Activar el diseño en esta visita', { timeout: 45_000 });
+    await expect(app.getByTestId('rc-sheets-panel')).toBeVisible({ timeout: 45_000 });
+    await expect(app.getByTestId('toast-enable-design-link')).toHaveCount(0);
     await expect(app.getByTestId('pr-stage-design')).toHaveCount(0);
-    await ask.click();
-    await expect(app.locator('body')).toContainText('CIRSOC 201', { timeout: 45_000 });
-    // The buttons the caption promises are really there, in this language.
-    await expect(app.getByTestId('cmd-compute-demands')).toHaveText('Calcular solicitaciones');
-    await expect(app.getByTestId('cmd-code-check')).toHaveText('Calcular acero requerido');
+    await expect(app.getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
+    for (const [button, label] of [
+      ['pr-cmd-solve', 'Calcular'],
+      ['pr-cmd-rcSheets', 'Planillas de hormigón'],
+      ['rc-design', 'Dimensionar armaduras'],
+    ]) {
+      expect(caption).toContain(`"${label}"`);
+      await expect(app.getByTestId(button)).toContainText(label);
+    }
   });
 
-  /*
-   * The caption promises a RESULT, not just two labelled buttons — and that is
-   * the half that broke. It used to name two buttons and quote D/C = 0.81; the
-   * two buttons leave the table reading "no reinforcement / not verified", and
-   * 0.81 never appeared on screen at all. Asserting the labels exist could not
-   * catch that. This runs the flow the caption describes, to the end, and reads
-   * the number back.
-   */
   test('@slow the CIRSOC embed reaches the state its caption promises', async ({ page }) => {
     test.slow();
     await boot(page, '/es/blog/verificacion-flexion-cirsoc-201', 'es');
 
     const embed = page.locator('.post-embed');
     await embed.scrollIntoViewIfNeeded();
-    // The numbers read back below are the ones the caption quotes.
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('D/C = 0,94');
-    expect(caption).toContain('Gobierna la armadura máxima en el tramo (Max steel (span))');
+    expect(caption).toContain('En "Vigas" quedan las barras elegidas, la relación entre solicitación y resistencia, y la verificación que gobierna');
     await embed.locator('.post-embed-start').click();
 
     const app = page.frameLocator('.post-embed iframe');
-    // The reader's answer to the link's question first: design is off in a fresh browser.
-    await app.getByTestId('toast-enable-design-link').click({ timeout: 60_000 });
-    await expect(app.locator('body')).toContainText('CIRSOC 201', { timeout: 60_000 });
+    await expect(app.getByTestId('rc-sheets-panel')).toBeVisible({ timeout: 60_000 });
+    await app.getByTestId('pr-cmd-solve').click();
+    await expect(app.getByTestId('rc-sheets-panel')).toHaveCount(0, { timeout: 60_000 });
+    await app.getByTestId('pr-cmd-rcSheets').click();
+    await app.getByTestId('rc-design').click();
+    await expect(app.getByTestId('rc-open-beam')).toContainText('Vigas', { timeout: 60_000 });
+    await app.getByTestId('rc-open-beam').click();
 
-    // Exactly the three presses the caption asks for, in its order. Each wait is
-    // the toolbar's own disabled state — the workflow's real gate: code check arms
-    // only once demands exist and the previous run is no longer busy. A bare
-    // `toBeVisible` on the body would wait on nothing.
-    await app.getByTestId('cmd-compute-demands').click();
-    await expect(app.getByTestId('cmd-code-check')).toBeEnabled({ timeout: 60_000 });
-    await app.getByTestId('cmd-code-check').click();
-    await expect(app.getByTestId('cmd-autodesign')).toBeEnabled({ timeout: 60_000 });
-    await app.getByTestId('cmd-autodesign').click();
-    await app.getByTestId('desk-run').click();
-
-    const table = app.locator('body');
-    for (const id of [1, 2]) {
-      const row = app.getByTestId('design-row-' + id);
-      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.94', { timeout: 90_000 });
-      await expect(row).toHaveAttribute('data-util', '0.935');
-      await expect(app.getByTestId('row-status-' + id)).toContainText('Verificada');
-      await expect(row.getByText('Max steel (span)', { exact: true })).toBeVisible();
-    }
-    await expect(table).not.toContainText('sin armadura');
+    const row = app.getByTestId('rc-row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('2 Ø25');
+    await expect(row.getByTestId('rc-row-ratio')).toHaveText('0,80');
+    await expect(row.getByTestId('rc-row-governs')).toHaveText('Flexión');
+    await expect(row.getByTestId('rc-row-status')).toHaveText('Verifica');
   });
 
   /*

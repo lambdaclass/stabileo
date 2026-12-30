@@ -12,7 +12,8 @@ import { physicalPlates, setPlateOffset } from './physical-plates';
 import { plateLoops } from '../model/physical/plate';
 import { beamDrop, columnEdgeShift, columnShift, outerKind, slabDrop, type LevelReference, type Placement } from '../model/placement';
 import { stackKey, type FixedPointKind } from '../rc-sheets/fixed-points';
-import { memberRoll } from '../engine/local-axes-3d';
+import { memberRoll, sectionTurn } from '../engine/local-axes-3d';
+import { planTurn } from '../engine/section-in-plan';
 import { materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import type { MemberOffset } from '../model/element-3d-metadata';
@@ -29,13 +30,18 @@ export function placementData(): Placement {
 /** The fixed point a column stack stands by: its own, else its outer face or corner where the edges are flush, else the centre. */
 export const columnFixedPoint = (stack: string): FixedPointKind => columnFixedPoints().get(stack) ?? 'c';
 
+function turnOf(e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }): number {
+  const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+  return planTurn(e, a, b, modelStore.sections as never);
+}
+
 /** Every stack's fixed point at once, the floor's edge read a single time. */
 export function columnFixedPoints(): Map<string, FixedPointKind> {
   const p = placementData(), edges = p.edges ? edgeDirections() : undefined;
   return new Map(columnStacks().map(stack => {
     const edge = edges?.get(stack.key);
     const base = modelStore.elements.get(stack.storeys[0]!)!;
-    return [stack.key, p.columns?.[stack.key] ?? (edge ? outerKind(edge, memberRoll(base, modelStore.sections as never)) : 'c')];
+    return [stack.key, p.columns?.[stack.key] ?? (edge ? outerKind(edge, turnOf(base)) : 'c')];
   }));
 }
 
@@ -78,7 +84,7 @@ function backOnAxes(): void {
     const d = edgeShift(e, slabs);
     if (d && atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(e.id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
   }
-  for (const w of edgeWalls(slabs)) if (w.offset && (w.shift[0] || w.shift[1]) && atShift(w.offset, w.shift)) setPlateOffset(w.id, w.offset.z ? { frame: 'global', x: 0, y: 0, z: w.offset.z } : undefined);
+  for (const w of edgeWalls(slabs)) if (w.offset && [w.shift, w.own].some((d) => (d[0] || d[1]) && atShift(w.offset!, d))) setPlateOffset(w.id, w.offset.z ? { frame: 'global', x: 0, y: 0, z: w.offset.z } : undefined);
   const auto = edgeDirections(slabs);
   for (const stack of columnStacks()) {
     const edge = auto.get(stack.key);
@@ -86,8 +92,9 @@ function backOnAxes(): void {
     for (const id of stack.storeys) {
       const e = modelStore.elements.get(id)!, s = sectionOf(e);
       if (e.offset?.frame !== 'global' || !s?.b || !s.h) continue;
-      const d = columnEdgeShift(edge, { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) });
-      if (atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
+      const rotDeg = turnOf(e), i = vecOf(e.offset, 'i'), j = vecOf(e.offset, 'j');
+      const placed = [columnEdgeShift(edge, { b: s.b, h: s.h, rotDeg }), columnEdgeShift(edge, { b: s.h, h: s.b, rotDeg })];
+      if (placed.some((d) => atShift(i, d) && atShift(j, d))) writeOffset(id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
     }
   }
 }
@@ -173,10 +180,13 @@ function writeOffset(id: number, i: P3, j: P3, setOffset = modelStore.setElement
   setOffset(id, zero(i) && zero(j) ? null : { frame: 'global', ...(zero(i) ? {} : { i }), ...(zero(j) ? {} : { j }) });
 }
 
-const turned = (e: { sectionId: number; rollAngle?: number }) => Math.abs(((memberRoll(e as never, modelStore.sections as never) % 180) + 180) % 180 - 90) < 45;
+const turned = (e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }) => {
+  const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
+  return Math.abs((((a && b ? sectionTurn(e, a, b, modelStore.sections) : memberRoll(e, modelStore.sections)) % 180) + 180) % 180 - 90) < 45;
+};
 /** A horizontal member's section width in plan, and its depth, with its roll. */
-const across = (e: { sectionId: number; rollAngle?: number }, s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
-const deep = (e: { sectionId: number; rollAngle?: number }, s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
+const across = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
+const deep = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
 
 /** The slabs at a height containing a point in plan. */
 const slabAt = (slabs: ReturnType<typeof levelSlabs>, p: P3) => slabs.some((s) => Math.abs(s.z - p.z) < TOL && covers(s, p));
@@ -215,27 +225,52 @@ function edgeDirections(slabs = levelSlabs()): Map<string, [number, number]> {
   return out;
 }
 
-/** The walls standing on the floor's edge, each with how far its mid-plane moves to put its outer face on the slab's edge (half its thickness toward the slab), m in plan. */
-function edgeWalls(slabs: ReturnType<typeof levelSlabs>): Array<{ id: number; shift: [number, number]; offset?: { x: number; y: number; z: number } }> {
-  return physicalPlates().flatMap((pl) => {
+interface EdgeWall { id: number; /** The shift its whole height shares, and the one its own storey alone would read. */ shift: [number, number]; own: [number, number]; offset?: { x: number; y: number; z: number } }
+
+/**
+ * The walls standing on the floor's edge, each with how far its mid-plane moves to put its outer
+ * face on the slab's edge (half its thickness toward the slab), m in plan. The pieces of one wall
+ * up the building move together: a wall with slab on both sides at any level, or on opposite
+ * sides at two, is inside the floor and stays on its axis.
+ */
+function edgeWalls(slabs: ReturnType<typeof levelSlabs>): EdgeWall[] {
+  const walls = physicalPlates().flatMap((pl) => {
     if (pl.physical.kind !== 'wall') return [];
     const pts = plateLoops(pl.group).outer.map(at);
     if (pts.length < 3 || pts.some((q) => !q)) return [];
-    const ps = pts as P3[], zTop = Math.max(...ps.map((q) => q.z));
+    const ps = pts as P3[], zTop = Math.max(...ps.map((q) => q.z)), zLow = Math.min(...ps.map((q) => q.z));
     const top = ps.filter((q) => Math.abs(q.z - zTop) < TOL);
     let a = top[0]!, b = top[0]!;
     for (const q of top) for (const r of top) if (Math.hypot(r.x - q.x, r.y - q.y) > Math.hypot(b.x - a.x, b.y - a.y)) { a = q; b = r; }
+    if (a.x > b.x + TOL || (Math.abs(a.x - b.x) <= TOL && a.y > b.y)) [a, b] = [b, a];
     const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < TOL) return [];
     const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L, t = pl.surface.thickness, probe = t / 2 + 0.1;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: zTop };
-    const levels = [...new Set(slabs.map((s) => s.z))].filter((z) => z <= zTop + TOL && z >= Math.min(...ps.map((q) => q.z)) - TOL);
-    const side = levels.map((z) => {
-      const l = slabAt(slabs, { x: mid.x + nx * probe, y: mid.y + ny * probe, z }), r = slabAt(slabs, { x: mid.x - nx * probe, y: mid.y - ny * probe, z });
-      return l && !r ? 1 : r && !l ? -1 : 0;
-    }).find((v) => v !== 0) ?? 0;
-    const d = (side * t) / 2;
-    return [{ id: pl.id, shift: [Math.round(nx * d * 1e9) / 1e9 + 0, Math.round(ny * d * 1e9) / 1e9 + 0] as [number, number], ...(pl.surface.offset?.frame === 'global' ? { offset: pl.surface.offset } : {}) }];
+    const levels = [...new Set(slabs.map((s) => s.z))].filter((z) => z <= zTop + TOL && z >= zLow - TOL);
+    const sides = levels.map((z) => [slabAt(slabs, { x: mid.x + nx * probe, y: mid.y + ny * probe, z }), slabAt(slabs, { x: mid.x - nx * probe, y: mid.y - ny * probe, z })] as const);
+    return [{ pl, a, b, L, nx, ny, t, zLow, zTop, sides }];
+  });
+  type Wall = (typeof walls)[number];
+  const stacked = (p: Wall, q: Wall) => {
+    if (p.zTop < q.zLow - TOL || q.zTop < p.zLow - TOL || Math.abs(p.nx * q.ny - p.ny * q.nx) > 1e-3) return false;
+    if (Math.abs((q.a.x - p.a.x) * p.nx + (q.a.y - p.a.y) * p.ny) > TOL) return false;
+    const along = (v: P3) => (v.x - p.a.x) * p.ny - (v.y - p.a.y) * p.nx, u = [along(q.a), along(q.b)];
+    return Math.min(p.L, Math.max(...u)) - Math.max(0, Math.min(...u)) > TOL;
+  };
+  const stackOf = new Map<Wall, Wall[]>();
+  for (const w of walls) {
+    if (stackOf.has(w)) continue;
+    const stack = [w];
+    stackOf.set(w, stack);
+    for (let k = 0; k < stack.length; k++) for (const q of walls) if (!stackOf.has(q) && stacked(stack[k]!, q)) { stack.push(q); stackOf.set(q, stack); }
+  }
+  return walls.map((w) => {
+    const oneSide = w.sides.map(([l, r]) => (l && !r ? 1 : r && !l ? -1 : 0)).find((v) => v !== 0) ?? 0;
+    const seen = stackOf.get(w)!.flatMap((q) => { const flip = q.nx * w.nx + q.ny * w.ny < 0; return q.sides.map(([l, r]) => (flip ? [r, l] : [l, r])); });
+    const left = seen.some(([l]) => l), right = seen.some(([, r]) => r), side = left && !right ? 1 : right && !left ? -1 : 0;
+    const by = (v: number): [number, number] => [Math.round((w.nx * v * w.t) / 2 * 1e9) / 1e9 + 0, Math.round((w.ny * v * w.t) / 2 * 1e9) / 1e9 + 0];
+    return { id: w.pl.id, shift: by(side), own: by(oneSide), ...(w.pl.surface.offset?.frame === 'global' ? { offset: w.pl.surface.offset } : {}) };
   });
 }
 
@@ -272,7 +307,7 @@ export function applyPlacement(): number {
   }
   if (p.edges) for (const w of edgeWalls(slabs)) {
     const cur = w.offset ?? { x: 0, y: 0, z: 0 }, [x, y] = w.shift;
-    if ((!x && !y) || (Math.abs(cur.x - x) < 1e-9 && Math.abs(cur.y - y) < 1e-9)) continue;
+    if (atShift(cur, w.shift) || (!x && !y && !atShift(cur, w.own))) continue;
     changes.push(() => setPlateOffset(w.id, x || y || cur.z ? { frame: 'global', x, y, z: cur.z } : undefined));
   }
   const auto = p.edges ? edgeDirections(slabs) : undefined;
@@ -282,7 +317,7 @@ export function applyPlacement(): number {
     for (const id of stack.storeys) {
       const e = modelStore.elements.get(id)!, s = sectionOf(e);
       if (!s?.b || !s.h || (e.offset && e.offset.frame !== 'global')) continue;
-      const section = { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) };
+      const section = { b: s.b, h: s.h, rotDeg: turnOf(e) };
       const [x, y] = kind ? columnShift(kind, section) : columnEdgeShift(edge!, section);
       writeOffset(id, { ...vecOf(e.offset, 'i'), x, y }, { ...vecOf(e.offset, 'j'), x, y }, queueOffset);
     }

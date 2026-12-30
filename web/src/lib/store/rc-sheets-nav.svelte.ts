@@ -21,6 +21,7 @@ export const rcSheetsNav = {
 export function openRcSheetsAt(tab: SheetTab, footingId?: number): void {
   pending = tab;
   footing = footingId ?? null;
+  failing = false;
   uiStore.proActiveTab = 'rcSheets';
   uiStore.proPanelVisible = true;
   deskUi.open = false;

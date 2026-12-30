@@ -9,6 +9,7 @@
    * Presentational only, and it shares `PhoneShell` with `ProPhoneNav`: the pills up there
    * decide what this shows, which is why the state is in neither component.
    */
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { t } from '../../lib/i18n';
   import { resultsStore, uiStore } from '../../lib/store';
   import Icon from '../ribbon/Icon.svelte';
@@ -36,7 +37,7 @@
                         disabled={!on}
                         data-testid="pm-cmd-{c.id}"
                         onclick={() => shell.run(c)}
-                        title={c.label ? `${t(c.labelKey)} (${c.label})` : t(c.labelKey)}
+                        title={c.label ? `${t(c.labelKey)} (${forceSymbol(c.label)})` : t(c.labelKey)}
                     >
                         <!--
                           The icon is always drawn, and the SHORT name goes under it.
@@ -50,7 +51,7 @@
                         <span class="pm-cell-icon">
                           <Icon name={c.icon ?? 'data'} size={20} rotate={c.rotate ?? 0} />
                         </span>
-                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.shortKey ?? c.labelKey)}</span>
+                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ? forceSymbol(c.label) : t(c.shortKey ?? c.labelKey)}</span>
                     </button>
                   {/each}
                   {#if g.id === 'diagrams'}

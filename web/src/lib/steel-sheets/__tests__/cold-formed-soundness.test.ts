@@ -98,6 +98,25 @@ describe('the steel sheet on cold-formed purlins under load combinations', () =>
     });
   }
 
+  for (const code of ['nch427-2016', 'nsr10-f2'] as const) {
+    it(`${code}: the section sized is the one its own sheet verifies`, { timeout: 60_000 }, async () => {
+      const [name, span, dead, live, uplift] = CASES[1]!;
+      const ids = purlins(name, span, dead, live, uplift);
+      await steelSheets.setCode(code);
+      await steelSheets.verify();
+      const sized = (await coldFormedSizing.run(groupOf(ids[0]!).key, ids))!;
+      const chosen = sized.alternatives.find((a) => a.name === sized.chosen)!;
+      const profile = profileOfAlternative(chosen)!;
+      const trial = checkerFor(code).trial(ids, profile)!;
+      expect(trial.verdict).toBe('ok');
+      expect(trial.ratio).toBeCloseTo(Math.max(chosen.ratio!, chosen.deflectionRatio ?? 0), 3);
+      const lighter = PROFILE_FAMILIES.PKC.filter((p) => p.weight < profile.weight - 0.01).slice(-6);
+      for (const p of lighter) expect(checkerFor(code).trial(ids, p)!.verdict, p.name).not.toBe('ok');
+      await steelSheets.assignProfile(ids, profile);
+      for (const id of ids) expect(memberOf(id).verdict, `${profile.name} on ${id}`).toBe('ok');
+    });
+  }
+
   it('a trial of each catalogue profile gives the verdict the sheet gives it once written', { timeout: 120_000 }, async () => {
     const ids = purlins('Pentaka C 180x100x30x3.2', 6, 0.3, 1.9, 1.5);
     const sample = PROFILE_FAMILIES.PKC.filter((_, i) => i % 9 === 0);

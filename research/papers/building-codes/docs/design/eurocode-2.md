@@ -77,8 +77,9 @@ Still open:
 - c = 8 for constant first-order moment in nominal curvature;
 - d with face bars;
 - u1* at edge and corner columns;
-- ψ2 by category of use in creep;
-- the Rust creep and shrinkage functions, which no screen calls and which disagree with Annex B.
+- ψ2 by category of use in creep.
+
+The Rust creep and shrinkage functions, which no screen calls, follow Annex B since December 2026.
 
 ## Official and legal sources
 

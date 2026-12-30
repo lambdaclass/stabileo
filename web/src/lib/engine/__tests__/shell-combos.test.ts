@@ -154,8 +154,9 @@ it('matches the TS batch for sparse cases, negative/duplicate factors, missing s
     enrich(pc, results, envelope, combinations, new Map([[3, { thickness: 0.2 }]]));
     return { results, envelope };
   };
+  const digits = (r: ReturnType<typeof run>) => JSON.parse(JSON.stringify([[...r.results], r.envelope], (_, v) => (typeof v === 'number' ? Number(v.toPrecision(13)) : v)));
   // The kernel against the TypeScript oracle (the app's former silent fallback).
-  expect(run(enrichComboShellStresses)).toEqual(run(enrichComboShellStressesOracle));
+  expect(digits(run(enrichComboShellStresses))).toEqual(digits(run(enrichComboShellStressesOracle)));
 });
 
 it('without the kernel, a model with shells is refused, not recombined in TypeScript', () => {

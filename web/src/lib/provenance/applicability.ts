@@ -11,7 +11,7 @@
 import { globalAxes } from '../features';
 import { conditionGroups, concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
 import { RESULT_CHANGES } from './full-registry';
-import { applyMemberScreenEvidence, GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
+import { applyMemberScreenEvidence, GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, outlivesSolving, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
 import { recheckFeatures } from './recheck-features';
 import { analysesContext, type SolveStamp } from './solve-stamp';
 import { advisoriesFor, type Advisory } from './advisories';
@@ -58,7 +58,8 @@ export function assessProject(
   const changes = registry.changes
     .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples')
     .filter((c) => c.resultsVersion > solvedVersion || (concernsLoadBasis(c) &&
-      (c.resultsVersion > loadsVersion || conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && requiresCurrentLoadReview(feature))))))
+      (c.resultsVersion > loadsVersion || conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && requiresCurrentLoadReview(feature))))) ||
+      conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && outlivesSolving(feature))))
     .filter((c) => conditionHolds(c.when ?? {}, features))
     .sort((a, b) => a.resultsVersion - b.resultsVersion || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const advisories = advisoriesFor(solvedVersion, (w) => conditionHolds(w, features), registry);

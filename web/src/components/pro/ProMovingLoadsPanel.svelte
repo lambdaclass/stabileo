@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import { gravityNameIn } from '../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from "../../lib/engine/known-issues";
@@ -233,7 +234,7 @@
     if (!result || !resultProvenance || knownIssueResultDisposition(result).refused) return;
     // SI, each column with its unit.
     const UNIT: Record<EnvelopeComponent, string> = { n: 'kN', vy: 'kN', vz: 'kN', my: 'kN·m', mz: 'kN·m', torsion: 'kN·m' };
-    const head = [t('pro.elemLabel'), ...ENVELOPE_COMPONENTS.flatMap((c) => [`${LABEL[c]} max (${UNIT[c]})`, `${LABEL[c]} min (${UNIT[c]})`])];
+    const head = [t('pro.elemLabel'), ...ENVELOPE_COMPONENTS.flatMap((c) => [`${forceSymbol(LABEL[c])} max (${UNIT[c]})`, `${forceSymbol(LABEL[c])} min (${UNIT[c]})`])];
     void downloadResultText(toCsv([t('knownIssue.exportHeading')], knownIssueResultDisposition(result).messages.map(message => [message])) + '\n' + toCsv(head, rows.map((r) => [r.id, ...ENVELOPE_COMPONENTS.flatMap((c) => [r.env[c].max.value, r.env[c].min.value])])),
       'moving-load-envelope.csv', 'text/csv;charset=utf-8', resultProvenance, result);
   }
@@ -319,14 +320,14 @@
       <span class="ml-hint" data-testid="moving-summary">{tp('moving.summary', { positions: result.positions, members: result.path.length })}</span>
       <div class="pk-tabs">
         {#each ENVELOPE_COMPONENTS as c (c)}
-          <button class:on={sortBy === c} onclick={() => (sortBy = c)}>{LABEL[c]}</button>
+          <button class:on={sortBy === c} onclick={() => (sortBy = c)}>{forceSymbol(LABEL[c])}</button>
         {/each}
       </div>
       <button class="pk-btn" onclick={csv}>CSV</button>
     </div>
     <div class="ml-wrap">
       <table class="ml-table" data-testid="moving-table">
-        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{LABEL[sortBy]} max</th><th>x (m)</th><th>{LABEL[sortBy]} min</th><th>x (m)</th></tr></thead>
+        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{forceSymbol(LABEL[sortBy])} max</th><th>x (m)</th><th>{forceSymbol(LABEL[sortBy])} min</th><th>x (m)</th></tr></thead>
         <tbody>
           {#each rows.slice(0, 500) as r (r.id)}
             {@const e = r.env[sortBy]}
