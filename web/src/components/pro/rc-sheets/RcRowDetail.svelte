@@ -10,6 +10,7 @@
   import RcRowEditor from './RcRowEditor.svelte';
   import RcColumnSection from './RcColumnSection.svelte';
   import RcColumnElevation from './RcColumnElevation.svelte';
+  import RcMomentCurvature from './RcMomentCurvature.svelte';
   import RcSlabStrips from './RcSlabStrips.svelte';
   import RcSlabLayers from './RcSlabLayers.svelte';
   import RcWallDetail from './RcWallDetail.svelte';
@@ -22,6 +23,9 @@
   import RcStairDetail from './RcStairDetail.svelte';
   import RcFixedPoint from './RcFixedPoint.svelte';
   import RcFigureUnverified from './RcFigureUnverified.svelte';
+  import { columnAxial, columnDemands, columnToBend } from '../../../lib/rc-sheets/moment-curvature/sections';
+  import { designData } from '../../../lib/store/design-data';
+  import { cylinderStrengthOf } from '../../../lib/store/rc-curvature.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
   import { notBuilt, notVerified } from '../../../lib/store/rc-sheets-resize';
 
@@ -29,6 +33,8 @@
   const source = $derived((r.family === 'column' || r.family === 'wall') && !notBuilt(r) ? interactionOf(r, code) : null);
   let picked = $state.raw<Picked | null>(null);
   const chosen = $derived(source ? chosenAt(source, picked) : null);
+  const acting = $derived(source && chosen !== null ? source.combos[chosen]?.state : undefined);
+  const bent = $derived(r.family === 'column' && !notBuilt(r) ? columnToBend(r, rows.column, { fc: cylinderStrengthOf([r.key]), fy: designData().rebarFy }, { code, endZones }) : []);
   const pick = (at: number) => { picked = { at, combo: source?.combos[at]?.combo ?? '' }; };
 </script>
 
@@ -53,6 +59,7 @@
     <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
     {@render diagram()}
   </div>
+  <RcMomentCurvature sections={bent} planes={r.demand.round ? ['x'] : ['x', 'y']} axial={r.family === 'column' ? columnAxial(r, acting) : 0} demand={columnDemands(r, acting)} />
 {:else if r.family === 'slab'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
   <RcSlabStrips row={r} />
