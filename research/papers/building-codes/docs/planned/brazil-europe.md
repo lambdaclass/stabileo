@@ -28,6 +28,13 @@ NBR 6118 procedures that need their own hooks:
 - the ACI-style minimum eccentricity;
 - slenderness up to 200, with γn1 above 140.
 
+NBR 6118 crack width (17.3.3.2), implemented in the sheets of beams and slabs:
+- the less of its two expressions, for each bar with the concrete up to 7.5φ around it, where EN 1992-1-1 has one width for the face;
+- under the frequent combination, where EN 1992-1-1 takes the quasi-permanent one;
+- steel stress in state II with Es/Ec = 15;
+- limits of Tabela 13.4: 0.4 mm in class I, 0.3 mm in II and III, 0.2 mm in IV. The sheets read class IV from the cover (Tabela 7.2) and use 0.3 mm otherwise;
+- the waiver of 17.3.3.3 by diameter and spacing is not used.
+
 At a 0.15 g site on stiff soil, NBR 15421 nearly matches EN 1998 type 1 on ground C: plateau 0.45 g against
 0.43 g, and 0.255 g against 0.26 g at 1 s if ags1 = Cv·ag (0.19 g with the 0.75 factor a 2023 source prints).
 Brazil's hazard stops at 0.15 g, so this is its upper bound.
