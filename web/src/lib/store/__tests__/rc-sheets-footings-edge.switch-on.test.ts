@@ -62,6 +62,7 @@ const CLOSE: Partial<Record<SheetCode, Refusals>> = {
   'ntc-concreto-2023': CUT,
   'bnbc2020-concrete': CUT,
   'sni2847-2019': CUT,
+  'tcvn5574-2018': CUT,
 };
 
 const EVERY_STRAP = { 'rcSheets.v.footCodeOut + rcSheets.v.footStrapBeam': ['C1', 'C4', 'C5', 'C6'].map((n) => `footing ${n}`) };
