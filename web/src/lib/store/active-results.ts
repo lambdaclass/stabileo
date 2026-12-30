@@ -107,6 +107,10 @@ export function activeCombinations() {
   return modelStore.model.combinations.filter((c) => ids.has(c.id));
 }
 
+/** Whether every combination was solved by P-Delta, told by the results: with members or supports of one sign they are solved in first order whatever the project asks for. */
+export const solvedInSecondOrder = (perCombo: ReadonlyMap<number, AnalysisResults3D>): boolean =>
+  perCombo.size > 0 && [...perCombo.values()].every((r) => !!r.secondOrder?.converged && r.secondOrder.stable);
+
 export function stationDemandBasis(singleName = '') {
   const perCombo = activePerCombo3D();
   const combinations = activeCombinations();
