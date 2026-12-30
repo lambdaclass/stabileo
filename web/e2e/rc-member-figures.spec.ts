@@ -57,5 +57,6 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(state.getByTestId('rc-state-axis')).toBeAttached();
     await ws.getByTestId('rc-pier-row').first().click();
     await expect(ws.getByTestId('rc-compressed-sides').getByTestId('rc-section-state')).toHaveCount(3);
+    await expect(ws.locator('.ri-solid[aria-busy="false"]').getByTestId('rc-interaction-surface'), 'a core\'s surface, made after its row is open').toBeVisible();
   });
 }

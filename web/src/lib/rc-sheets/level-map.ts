@@ -117,6 +117,12 @@ export function pressureMap(rows: readonly FootingRow[]): MapField {
   return { ...m, peaks, max: Math.max(m.max, ...peaks.map((p) => p.v)) };
 }
 
+/** The scale a field is painted on, from zero where it is the same everywhere; none where it has nothing. */
+export function fieldRange(f: MapField): readonly [number, number] | null {
+  if (!f.cells.length || !(f.max > 0)) return null;
+  return f.max - f.min > 1e-6 * f.max ? [f.min, f.max] : [0, f.max];
+}
+
 export interface MapTriangle { p: [[number, number], [number, number], [number, number]]; v: [number, number, number] }
 
 const FIELD_DP = 1000;

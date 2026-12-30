@@ -132,6 +132,26 @@ describe('elements drawn alike', () => {
   });
 });
 
+describe('elements drawn alike, whatever they are called', () => {
+  const say = (key: string, p?: Record<string, string | number>) => (key === 'rcSheets.tab.vertical' ? 'Columnas' : `Columna ${p?.name ?? ''} ${key.split('.').at(-1)}`.trim());
+  const named = (names: readonly string[], levels: readonly string[] = names.map(() => 'N0')) => {
+    const [low] = columnStack();
+    const column = names.map((name, i) => ({ ...low!, key: `column:${i + 1}:0`, name, level: levels[i]! }));
+    return planDrawings({ line: [], beam: [], column, slab: [], slabPlan: [], wall: [] }, { families: ['vertical'], levels: null },
+      { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr: say as never });
+  };
+
+  it('keep the words of their title when a name is part of one of them', () => {
+    const own = named(['ol', 'mn']).drawings.filter((d) => d.key.endsWith(':elev'));
+    expect(own).toHaveLength(1);
+    for (const d of own) expect(d.title).toMatch(/^Columna /);
+  });
+
+  it('name each level once, with a comma in its name too', () => {
+    expect(named(['C1', 'C2'], ['Planta 1, sector A', 'Planta 1, sector A']).levels.get('Columnas')).toBe('Planta 1, sector A');
+  });
+});
+
 describe('column elevation', () => {
   const [low, high] = columnStack();
   const o = { ...ctx(20), code: 'cirsoc201-2025' as const, endZones: false, group: 'C' };
