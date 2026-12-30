@@ -142,6 +142,7 @@ export function renderMemoriaHtml(m: MemoriaInput, chosen: ReadonlySet<ChapterId
   const a = m.actions, b = a.basis;
   add('actions', table([c.tr('memo.act.case'), c.tr('memo.act.type'), c.tr('memo.act.loads')], a.cases.map((x) => [esc(x.name), esc(x.type), String(x.loads)]))
     + (a.combinations.length ? `<h3>${esc(c.tr('memo.act.combinations'))}</h3>` + table([c.tr('memo.act.combination'), c.tr('memo.act.expression')], a.combinations.map((x) => [esc(x.name), esc(x.expression)])) : '')
+    + (a.unproven ? `<p class="s-warn" data-unproven><b>${esc(a.unproven)}</b></p>` : '')
     + (b ? `<h3>${esc(c.tr('memo.act.basis'))}</h3>`
       + table([c.tr('memo.act.factor'), c.tr('memo.ficha.value'), c.tr('memo.act.origin'), c.tr('memo.ficha.source')],
         Object.entries(b.factors).map(([k, v]) => [esc(c.tr(`memo.act.f.${k}`)), `${num(v.value, 2)} ${esc(v.unit ?? '')}`, esc(c.tr(`memo.act.origin.${v.origin}`)) + (v.assumption ? `<br><span class="muted">${esc(c.msg(v.assumption))}</span>` : ''), esc(v.refs.map(clauseRef).join('; '))]))
