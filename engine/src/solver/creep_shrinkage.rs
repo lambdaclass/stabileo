@@ -23,7 +23,7 @@ use super::dof::DofNumbering;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConcreteCreepParams {
-    /// 28-day compressive strength (MPa)
+    /// Mean cylinder strength at 28 days, fcm = fck + 8 (MPa)
     pub fc: f64,
     /// Relative humidity (%, e.g., 70)
     pub rh: f64,
@@ -92,79 +92,63 @@ pub struct CreepShrinkageResult {
     pub converged: bool,
 }
 
-/// EC2 creep coefficient φ(t, t0).
+/// The creep coefficient φ(t, t0) of EN 1992-1-1 B.1.
 pub fn ec2_creep_coefficient(params: &ConcreteCreepParams, t_days: f64) -> f64 {
-    let fc = params.fc;
-    let rh = params.rh;
-    let h0 = params.h0;
-    let t0 = params.t0;
-
+    let ConcreteCreepParams { fc: fcm, rh, h0, t0, .. } = *params;
     if t_days <= t0 { return 0.0; }
 
-    // φ_RH
-    let phi_rh = if rh < 99.0 {
-        let alpha_1 = (35.0 / fc).powf(0.7);
-        let alpha_2 = (35.0 / fc).powf(0.2);
-        (1.0 + (1.0 - rh / 100.0) / (0.1 * h0.powf(1.0 / 3.0)) * alpha_1) * alpha_2
-    } else {
-        1.0
+    let ratio = 35.0 / fcm;
+    let drying = (1.0 - rh / 100.0) / (0.1 * h0.cbrt());
+    let phi_rh = if fcm <= 35.0 { 1.0 + drying } else { (1.0 + drying * ratio.powf(0.7)) * ratio.powf(0.2) };
+
+    // (B.9). The solvers refuse any other class (`validate_creep_params`); an unknown one is
+    // read as "N" only for direct callers.
+    let alpha = match params.cement_class.as_str() {
+        "S" => -1.0,
+        "R" => 1.0,
+        _ => 0.0,
     };
+    let t0_adj = (t0 * (9.0 / (2.0 + t0.powf(1.2)) + 1.0).powf(alpha)).max(0.5);
+    let phi_0 = phi_rh * (16.8 / fcm.sqrt()) / (0.1 + t0_adj.powf(0.20));
 
-    // β(f_cm)
-    let beta_fcm = 16.8 / fc.sqrt();
-
-    // β(t0) with cement class adjustment
-    // The solvers refuse any other class (`validate_creep_params`); an
-    // unknown one here is treated as "N" only for direct callers of this
-    // coefficient function.
-    let s = match params.cement_class.as_str() {
-        "S" => 0.38,
-        "R" => 0.20,
-        _ => 0.25, // "N"
-    };
-    let t0_adj = t0 * (9.0 / (2.0 + t0.powf(1.2)) + 1.0).powf(s).max(0.5);
-    let beta_t0 = 1.0 / (0.1 + t0_adj.powf(0.20));
-
-    // φ_0 = φ_RH × β(f_cm) × β(t0)
-    let phi_0 = phi_rh * beta_fcm * beta_t0;
-
-    // β_c(t, t0) - development function
-    let alpha = if fc <= 35.0 { 1.0 } else { (35.0 / fc).powf(0.7) };
-    let beta_h = (1.5 * (1.0 + (0.012 * rh).powi(18)) * h0 + 250.0 * alpha).min(1500.0 * alpha);
-    let dt = (t_days - t0).max(0.0);
-    let beta_c = (dt / (beta_h + dt)).powf(0.3);
-
-    phi_0 * beta_c
+    let alpha_3 = if fcm <= 35.0 { 1.0 } else { ratio.sqrt() };
+    let beta_h = (1.5 * (1.0 + (0.012 * rh).powi(18)) * h0 + 250.0 * alpha_3).min(1500.0 * alpha_3);
+    let dt = t_days - t0;
+    phi_0 * (dt / (beta_h + dt)).powf(0.3)
 }
 
-/// EC2 shrinkage strain ε_sh(t).
+/// kh of EN 1992-1-1 Table 3.3, interpolated.
+fn ec2_kh(h0: f64) -> f64 {
+    const POINTS: [(f64, f64); 4] = [(100.0, 1.0), (200.0, 0.85), (300.0, 0.75), (500.0, 0.70)];
+    if h0 <= POINTS[0].0 { return POINTS[0].1; }
+    for w in POINTS.windows(2) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        if h0 <= x1 { return y0 + (y1 - y0) * (h0 - x0) / (x1 - x0); }
+    }
+    POINTS[3].1
+}
+
+/// The shrinkage strain ε_cs(t) of EN 1992-1-1 3.1.4(6) and B.2, a shortening: the autogenous part
+/// grows from casting, the drying part from the end of curing at 3 days.
 pub fn ec2_shrinkage_strain(params: &ConcreteCreepParams, t_days: f64) -> f64 {
-    let fc = params.fc;
-    let rh = params.rh;
-    let h0 = params.h0;
-    let t_s = 3.0; // Curing period (days)
+    let ConcreteCreepParams { fc: fcm, rh, h0, .. } = *params;
+    let t_s = 3.0;
+    if t_days <= 0.0 { return 0.0; }
 
-    if t_days <= t_s { return 0.0; }
-
-    // Drying shrinkage
-    let alpha_ds1 = if fc <= 40.0 { 4.0 } else { 3.0 };
-    let alpha_ds2 = 0.13;
-    let f_cm0 = 10.0;
-    let beta_rh = if rh < 99.0 {
-        1.55 * (1.0 - (rh / 100.0).powi(3))
-    } else {
-        0.25
+    let (alpha_ds1, alpha_ds2) = match params.cement_class.as_str() {
+        "S" => (3.0, 0.13),
+        "R" => (6.0, 0.11),
+        _ => (4.0, 0.12),
     };
-    let eps_cd0 = alpha_ds1 * alpha_ds2 * (-0.1 * fc / f_cm0).exp() * beta_rh * 1e-3;
-
+    let beta_rh = 1.55 * (1.0 - (rh / 100.0).powi(3));
+    let eps_cd0 = 0.85 * (220.0 + 110.0 * alpha_ds1) * (-alpha_ds2 * fcm / 10.0).exp() * 1e-6 * beta_rh;
     let dt = (t_days - t_s).max(0.0);
     let beta_ds = dt / (dt + 0.04 * h0.powf(1.5));
 
-    // Autogenous shrinkage
-    let eps_ca_inf = 2.5 * (fc - 10.0).max(0.0) * 1e-6;
+    let eps_ca_inf = 2.5 * (fcm - 18.0).max(0.0) * 1e-6;
     let beta_as = 1.0 - (-0.2 * t_days.sqrt()).exp();
 
-    eps_cd0 * beta_ds + eps_ca_inf * beta_as
+    beta_ds * ec2_kh(h0) * eps_cd0 + beta_as * eps_ca_inf
 }
 
 /// Accepted cement classes (EN 1992-1-1 B.1).
