@@ -1,3 +1,4 @@
+import { stabilityHold } from './steel-demand-basis';
 import { drawnBeamReinforcement } from '../design-contract/reinforcement';
 import { completeMemberDemands } from '../engine/member-demand-gate';
 import { ConcurrentDemand } from '../engine/concurrent-demand';
@@ -753,7 +754,8 @@ function createVerificationStore() {
     memberVerdict(elementId: number): MemberVerdict {
       const local = this.localStatus(elementId);
       const sv = steelMap.get(elementId);
-      const holds: MemberHold[] = [...(combinationGaps().length ? [{ kind: 'combinations' as const, key: 'verdict.hold.combinations' }] : []), ...(sv ? [...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId))];
+      const why = sv ? stabilityHold() : null;
+      const holds: MemberHold[] = [...(combinationGaps().length ? [{ kind: 'combinations' as const, key: 'verdict.hold.combinations' }] : []), ...(sv ? [...(why ? [{ kind: 'refused' as const, key: why.key, params: why.params as MemberHold['params'] }] : []), ...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId))];
       const ctx = contexts.get(elementId);
       const assumptions: MemberAssumption[] = ctx?.elementType === 'beam' && ctx.lateral?.role === 'undeclared'
         ? [{ key: 'verdict.assume.lateral' }] : [];

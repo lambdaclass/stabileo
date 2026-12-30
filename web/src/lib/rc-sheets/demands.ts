@@ -23,7 +23,7 @@ import type { CutForces } from './piers';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { planAxes, planExtent } from '../engine/section-in-plan';
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
-import { holds } from './support-end';
+import { holds, meets } from './support-end';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -414,6 +414,7 @@ function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>
   /** A member `t` wide across the beam's end, its middle `off` from the node. */
   const crossing = (t: number, off: { x: number; y: number }): Pick<BeamEnd, 'half' | 'outer'> => {
     const shift = Math.round(((off.x - at.x) * into[0]! + (off.y - at.y) * into[1]!) * 1e9) / 1e9;
+    if (!meets(t / 2, shift)) return { half: 0 };
     return Math.abs(shift) < 1e-9 ? { half: t / 2 } : { half: Math.max(0, t / 2 + shift), outer: Math.min(t, t / 2 - shift) };
   };
   const post = { half, ...(outer === undefined ? {} : { outer }) };

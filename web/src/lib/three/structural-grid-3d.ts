@@ -59,7 +59,7 @@ export function buildStructuralGrid(grid: StructuralGrid | undefined, activeZ: n
   }
 
   const bubble = (text: string, x: number, y: number) => {
-    const s = createTextSpriteCached(text, LABEL_COLOR, 44, true);
+    const s = createTextSpriteCached(text, LABEL_COLOR, 44, true, true);
     s.scale.set(0.045, 0.045, 1);
     s.position.set(x, y, z);
     s.userData.noPick = true;
@@ -73,7 +73,7 @@ export function buildStructuralGrid(grid: StructuralGrid | undefined, activeZ: n
   for (const l of levels) {
     const c = [[xMin - m, yMin - m], [xMax + m, yMin - m], [xMax + m, yMax + m], [xMin - m, yMax + m]] as const;
     for (let i = 0; i < 4; i++) outline.push(c[i]![0], c[i]![1], l.z, c[(i + 1) % 4]![0], c[(i + 1) % 4]![1], l.z);
-    const s = createTextSpriteCached(l.name, Math.abs(l.z - z) < 1e-6 ? LABEL_COLOR : '#7d8b9c', 34, true);
+    const s = createTextSpriteCached(l.name, Math.abs(l.z - z) < 1e-6 ? LABEL_COLOR : '#7d8b9c', 34, true, true);
     s.scale.set(0.05, 0.05, 1);
     s.position.set(xMax + m * 1.6, yMin - m * 1.6, l.z);
     s.userData.noPick = true;

@@ -1249,6 +1249,7 @@ const overlay: Record<string, string> = {
   "mstress.unread": "{n} barras cuya sección no tiene un contorno sobre el que leer el esfuerzo: no se leen.",
   "nbr88.scope": "NBR 8800:2024, calculada con sus propios artículos y γa1 = 1,10, γa2 = 1,35: tracción (5.2), compresión con anchos efectivos (5.3), flexión (5.4.2, Anexos D y E), cortante (5.4.3), fuerzas combinadas y torsión en tubos (5.5). Los límites de esbeltez de 300 y 200 son recomendaciones y se muestran sin rechazar la barra. Sin altura de carga declarada, un perfil I o U se lee con la carga en el ala superior (Cb/1,4). No se cuentan rigidizadores del alma ni el campo de tracciones.",
   "nbr88.stab.hint": "Segundo orden en cada combinación con fuerzas nocionales del 0,3 % de la carga gravitatoria. El mayor u₂/u₁ clasifica la estructura: hasta 1,10 se mantiene la rigidez; por encima, EI y EA van al 80 %, y pasado 1,40 las nocionales también acompañan a las cargas horizontales. Las deflexiones no se leen de este análisis.",
+  "nbr88.stab.unstable": "Alguna combinación no tiene equilibrio de segundo orden (NBR 8800, 4.10): no hay fuerzas con que verificar.",
   "nbr88.stab.used": "La verificación lee estas fuerzas.",
   "nonlinear.slack": "Fuera del modelo, con fuerza nula: barras {ids}.",
   "notice.D001.cause": "La sección supera un límite del reglamento que ningún refuerzo levanta; el motivo del elemento da el límite y sus números.",
