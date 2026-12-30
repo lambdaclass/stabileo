@@ -170,8 +170,8 @@
         {:else}
           <div class="ifc-options">
             <div class="ifc-field">
-              <label>{headed(t('ifc.snapTolerance'), unitQ('length'))}</label>
-              <QuantityInput quantity="length" min={0.001} showUnit={false} value={snapTolerance} onchange={handleToleranceChange} />
+              <span class="ifc-name">{headed(t('ifc.snapTolerance'), unitQ('length'))}</span>
+              <QuantityInput quantity="length" min={0.001} showUnit={false} ariaLabel={headed(t('ifc.snapTolerance'), unitQ('length'))} value={snapTolerance} onchange={handleToleranceChange} />
             </div>
             <label class="ifc-check">
               <input type="checkbox" bind:checked={membersAsTruss} onchange={() => remapModel()} />
@@ -202,8 +202,8 @@
               <div class="ifc-options ifc-options-list">
                 {#if surfaces.length > 0}
                   <div class="ifc-field">
-                    <label>{headed(t('ifc.meshSize'), unitQ('length'))}</label>
-                    <QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={meshSize} onchange={() => remapModel()} />
+                    <span class="ifc-name">{headed(t('ifc.meshSize'), unitQ('length'))}</span>
+                    <QuantityInput quantity="length" min={0.1} showUnit={false} ariaLabel={headed(t('ifc.meshSize'), unitQ('length'))} bind:value={meshSize} onchange={() => remapModel()} />
                   </div>
                 {/if}
                 <label class="ifc-check"><input type="checkbox" bind:checked={declareElements} onchange={() => remapModel()} /> {t('ifc.declare')}</label>
@@ -429,12 +429,12 @@
 
   .ifc-check input { width: auto; margin: 0; }
 
-  .ifc-field label {
+  .ifc-name {
     font-size: 0.7rem;
     color: var(--st-text-3);
   }
 
-  .ifc-field input, .ifc-field select {
+  .ifc-field :global(input) {
     background: var(--st-surface-3);
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);

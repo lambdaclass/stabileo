@@ -211,7 +211,7 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.45rem; }
   label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.75rem; }
   label.check { flex-direction: row; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
-  input, select { font: inherit; padding: 0.2rem 0.3rem; }
+  input, select, label :global(input) { font: inherit; padding: 0.2rem 0.3rem; }
   ul { list-style: none; margin: 0.4rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
   .issues { margin-top: 0.5rem; gap: 0.15rem; }
   .issues li { font-size: 0.74rem; padding: 0.15rem 0.4rem; border-radius: 3px; }

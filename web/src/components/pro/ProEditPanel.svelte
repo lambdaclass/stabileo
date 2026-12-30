@@ -287,7 +287,7 @@
   <section class="pk-card">
     <h4 class="pk-heading">{t('edit.cleanTitle')}</h4>
     <label class="pk-row ep-weld">{t('edit.weldTol')}
-      <QuantityInput fine value={weld} quantity="sectionDim" min={1e-6} max={0.1} onchange={(v) => (weld = setWeldTolerance(v))} testid="ep-weld-tol" />
+      <QuantityInput fine value={weld} quantity="sectionDim" min={1e-6} max={0.1} cls="ep-num" onchange={(v) => (weld = setWeldTolerance(v))} testid="ep-weld-tol" />
     </label>
     <ul class="ep-findings">
       <li>{tp('edit.found.coincident', { n: findings.coincident })} <button class="pk-btn" disabled={findings.coincident === 0} onclick={() => (message = cleanupMessage(mergeCoincidentNodes()))} data-testid="ep-merge-nodes">{t('edit.fix')}</button></li>
@@ -319,7 +319,7 @@
     <h4 class="pk-heading">{t('edit.taperTitle')}<InfoTip text={t('edit.taperNote')} /></h4>
     <div class="pk-row ep-row">
       {#each ['hI', 'hJ', 'b', 'tf', 'tw'] as const as k (k)}
-        <label>{k}<QuantityInput fine showUnit={false} value={taper[k]} quantity="sectionDim" above={0} testid="ep-taper-{k}" onchange={(v) => (taper = { ...taper, [k]: v })} /></label>
+        <label>{k}<QuantityInput fine showUnit={false} value={taper[k]} quantity="sectionDim" above={0} cls="ep-num" testid="ep-taper-{k}" onchange={(v) => (taper = { ...taper, [k]: v })} /></label>
       {/each}
       <span class="ep-unit">{fineUnit()}</span>
       <label>{t('edit.taperSegments')}<input type="number" min="2" max="50" step="1" value={taper.segments} data-testid="ep-taper-n"
@@ -335,7 +335,7 @@
 <style>
   .ep-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-3); }
   .ep-row input[type='number'] { width: 56px; text-align: right; }
-  .ep-row :global(input.ep-num) { width: 56px; text-align: right; }
+  .ep-row :global(input.ep-num), .ep-weld :global(input.ep-num) { width: 56px; text-align: right; }
   .ep-note { margin: 0; font-size: 0.64rem; color: var(--st-text-3); line-height: 1.35; }
   .ep-note.warn { color: var(--st-warn); }
   .ep-unit { color: var(--st-text-3); font-size: 0.64rem; }

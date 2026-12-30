@@ -354,7 +354,7 @@
   }
 
   .dxf-field select,
-  .dxf-field input {
+  .dxf-field :global(input) {
     padding: 0.35rem 0.5rem;
     background: var(--st-surface-3);
     border: 1px solid var(--st-hair-strong);

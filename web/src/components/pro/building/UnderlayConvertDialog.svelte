@@ -101,7 +101,7 @@
   fieldset { flex: 1 1 200px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); display: flex; flex-direction: column; gap: 2px; max-height: 9rem; overflow: auto; }
   legend { color: var(--st-text-2); }
   .cv-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .cv-row input[type='number'] { width: 4rem; }
+  .cv-row :global(input[type='text']) { width: 4rem; }
   .cv-plan { border-collapse: collapse; }
   .cv-plan td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--st-hair); }
   .cv-plan tr.warn td { color: var(--st-warn, #d9a441); }

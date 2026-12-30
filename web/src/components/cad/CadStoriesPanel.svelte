@@ -83,15 +83,15 @@
   .warn-text { font-size: 0.72rem; color: var(--st-warn); margin-top: 0.3rem; }
   .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; margin: 0.5rem 0 0.4rem; }
   .row label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.7rem; color: var(--st-text-3); }
-  input, select {
+  select, .row :global(input), .stories-table :global(input) {
     background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius); font-size: 0.74rem; padding: 0.2rem 0.35rem;
   }
-  .row input { width: 80px; }
+  .row :global(input) { width: 80px; }
   .stories-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .stories-table th { text-align: left; color: var(--st-text-3); font-weight: normal; padding: 0.2rem 0.3rem; border-bottom: 1px solid var(--st-hair-strong); }
   .stories-table td { padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--st-hair); }
-  .stories-table td input { width: 70px; }
+  .stories-table td :global(input) { width: 70px; }
   .stories-table .num { color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .stories-table tr.gap td { background: var(--st-warn-bg); }
   .same { color: var(--st-text-3); }

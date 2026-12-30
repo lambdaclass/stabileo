@@ -224,7 +224,7 @@
     padding: 0.25rem 0;
   }
 
-  .prop-input {
+  .property-row :global(.prop-input) {
     width: 65px;
     padding: 0.2rem 0.3rem;
     background: var(--st-surface-3);

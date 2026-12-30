@@ -224,7 +224,7 @@
   });
   const LABEL: Record<EnvelopeComponent, string> = { n: 'N', vy: 'Vy', vz: 'Vz', my: 'My', mz: 'Mz', torsion: 'T' };
   const f1 = (v: number) => v.toFixed(1);
-  const effect = $derived<'force' | 'moment'>(['n', 'vy', 'vz'].includes(sortBy) ? 'force' : 'moment');
+  const shownQ = $derived<'force' | 'moment'>(['n', 'vy', 'vz'].includes(sortBy) ? 'force' : 'moment');
 
   function pick(id: number) {
     uiStore.selectMode = 'elements';
@@ -327,15 +327,15 @@
     </div>
     <div class="ml-wrap">
       <table class="ml-table" data-testid="moving-table">
-        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{forceSymbol(LABEL[sortBy])} max ({unitQ(effect)})</th><th>x ({unitQ('length')})</th><th>{forceSymbol(LABEL[sortBy])} min ({unitQ(effect)})</th><th>x ({unitQ('length')})</th></tr></thead>
+        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{forceSymbol(LABEL[sortBy])} max ({unitQ(shownQ)})</th><th>x ({unitQ('length')})</th><th>{forceSymbol(LABEL[sortBy])} min ({unitQ(shownQ)})</th><th>x ({unitQ('length')})</th></tr></thead>
         <tbody>
           {#each rows.slice(0, 500) as r (r.id)}
             {@const e = r.env[sortBy]}
             <tr onclick={() => pick(r.id)} style="cursor:pointer" class:ml-on={r.onPath}>
               <td class="col-id">{r.id}</td>
-              <td class="col-num" title={tp('moving.at', { pos: f1(e.max.position) })}>{fmtAt(e.max.value, effect, 1)}</td>
+              <td class="col-num" title={tp('moving.at', { pos: f1(e.max.position) })}>{fmtAt(e.max.value, shownQ, 1)}</td>
               <td class="col-num">{fmtAt(e.max.x, 'length', 2)}</td>
-              <td class="col-num" title={tp('moving.at', { pos: f1(e.min.position) })}>{fmtAt(e.min.value, effect, 1)}</td>
+              <td class="col-num" title={tp('moving.at', { pos: f1(e.min.position) })}>{fmtAt(e.min.value, shownQ, 1)}</td>
               <td class="col-num">{fmtAt(e.min.x, 'length', 2)}</td>
             </tr>
           {/each}

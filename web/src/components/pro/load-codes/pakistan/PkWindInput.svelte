@@ -10,11 +10,6 @@
 
   const v = $derived(value ?? {});
   const set = (patch: Partial<PkWindInput>) => onchange({ ...v, ...patch });
-  const num = (e: Event): number | undefined => {
-    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
-    const n = Number(s);
-    return s === '' || !Number.isFinite(n) ? undefined : n;
-  };
   const region = $derived(v.speedRegion ?? WIND_DEFAULTS.region);
   const refusal = $derived(windInputRefusal(v));
   const speed = $derived(refusal ? undefined : basicSpeed(v)?.v);

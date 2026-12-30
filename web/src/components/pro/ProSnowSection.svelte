@@ -53,7 +53,7 @@
         </label>
         <label class="al-field"><span class="al-label">{t('autoLoad.snowLocality')}</span>
           <select bind:value={config.locality} data-testid="al-snow-locality">
-            {#each table.rows as r (r.n)}<option value={r.n}>{r.locality}{r.heading ? '' : ` (${r.district}, ${fmtQ(r.altitudeM, 'length')} ${unitQ('length')})`} · {fmtQ(r.pg, 'areaLoad')} {unitQ('areaLoad')}{r.estimated ? ' *' : ''}</option>{/each}
+            {#each table.rows as r (r.n)}<option value={r.n}>{r.locality}{r.heading || r.altitudeM === undefined ? '' : ` (${r.district}, ${fmtQ(r.altitudeM, 'length')} ${unitQ('length')})`} · {fmtQ(r.pg, 'areaLoad')} {unitQ('areaLoad')}{r.estimated ? ' *' : ''}</option>{/each}
           </select>
         </label>
       </div>

@@ -6,7 +6,6 @@
   import { familyLabel } from '../lib/data/section-catalog';
   import { profileOutline } from '../lib/section/outline';
   import { t } from '../lib/i18n';
-  import { uiStore } from '../lib/store/ui.svelte';
   import { toQ, unitQ, sigQ } from '../lib/store/display-units.svelte';
 
   interface Props {

@@ -48,6 +48,6 @@
 <style>
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; margin: 4px 0 6px; }
   .bs-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem; color: var(--st-text-2); }
-  .bs-grid input { font-size: 0.72rem; }
+  .bs-grid :global(input) { font-size: 0.72rem; }
   .bs-simplify { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 </style>

@@ -13,8 +13,8 @@
   import { crossSectionPath } from '../../lib/utils/section-drawing';
   import type { SectionShape } from '../../lib/data/steel-profiles';
   import { t } from '../../lib/i18n';
-  import { fmt, fmtS, stressColor } from './fmt';
-  import { fineUnit, fmtFine, toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtS, stressColor } from './fmt';
+  import { fineUnit, fmtFine, unitQ } from '../../lib/store/display-units.svelte';
   import { stressMapRamp, rampDirection } from '../../lib/section/stress-map';
 
   interface Props {

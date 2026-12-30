@@ -289,7 +289,7 @@
   .fd-h { margin: 0 0 4px; font-size: 0.78rem; font-weight: 500; }
   .fd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; }
   .fd-inline { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); font-size: 0.7rem; }
-  .fd-inline input { width: 4.2rem; font-size: 0.72rem; }
+  .fd-inline :global(input) { width: 4.2rem; font-size: 0.72rem; }
   .fd-label { color: var(--st-text-2); }
   .fd-status { background: var(--st-surface-3); padding: 4px 8px; border-radius: var(--st-radius); }
   .fd-list { margin: 4px 0; padding-left: 16px; font-size: 0.7rem; }

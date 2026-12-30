@@ -19,7 +19,6 @@
   import CatalogueScopeSelect from './catalogue/CatalogueScopeSelect.svelte';
   import FamilyCombobox from './catalogue/FamilyCombobox.svelte';
   import { t } from '../lib/i18n';
-  import { uiStore } from '../lib/store/ui.svelte';
   import { toQ, unitQ, sigQ } from '../lib/store/display-units.svelte';
   import UnitInput from './UnitInput.svelte';
 

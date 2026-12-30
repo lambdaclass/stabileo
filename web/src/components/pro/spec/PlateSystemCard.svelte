@@ -79,6 +79,6 @@
   .psc-type select { font-size: 0.72rem; }
   .psc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 6px; }
   .psc-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); }
-  .psc-grid input { font-size: 0.72rem; min-width: 0; }
+  .psc-grid :global(input) { font-size: 0.72rem; min-width: 0; }
   .psc-info { margin: 0; font-size: 0.64rem; color: var(--st-text-3); }
 </style>

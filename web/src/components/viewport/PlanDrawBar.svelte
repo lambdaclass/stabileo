@@ -52,8 +52,8 @@
   /** A dimension as its field shows it: to the millimetre, or to a hundredth of an inch. */
   const dim = (m: number) => { const k = dimU === 'm' ? 1000 : dimU === 'mm' ? 1 : dimU === 'cm' ? 10 : 100; return Math.round(toQ(m, 'sectionDim') * k) / k; };
   const toM = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? fromQ(n, 'sectionDim') : null; };
-  const loadQ = $derived(ld.mode === 'point' ? 'force' as const : ld.mode === 'line' ? 'distributedLoad' as const : 'areaLoad' as const);
   const c = planDraw.column, b = planDraw.beam, sl = planDraw.slab, ld = planDraw.load;
+  const loadQ = $derived(ld.mode === 'point' ? 'force' as const : ld.mode === 'line' ? 'distributedLoad' as const : 'areaLoad' as const);
   const defaultCase = $derived(modelStore.model.loadCases.find((x) => x.type === 'L')?.id ?? modelStore.model.loadCases[0]?.id);
   const levels = $derived(planDraw.levels);
 
@@ -400,7 +400,7 @@
   .pd-seg button.on { background: var(--st-surface-3); color: var(--st-text); box-shadow: inset 0 0 0 1px var(--st-hair-strong); }
   .pd-kinds button.on { color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-accent); }
   .pd-size { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-2); }
-  .pd-size input { width: 3.2em; font: inherit; text-align: right; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
+  .pd-size :global(input) { width: 3.2em; font: inherit; text-align: right; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
   .pd-size select { font: inherit; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; max-width: 9em; }
   .pd-size select.pd-wide { max-width: 16em; }
   .pd-fp { display: grid; grid-template-columns: repeat(3, 9px); gap: 2px; }

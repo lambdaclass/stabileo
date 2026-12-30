@@ -232,6 +232,6 @@
   .ul-regions td { padding: 1px 3px; }
   .ul-regions tr.on td { background: var(--st-surface-3); }
   .ul-name { width: 6.5rem; font-size: 0.64rem; }
-  .ul-num { width: 3.2rem; font-size: 0.64rem; }
+  .ul-regions :global(.ul-num) { width: 3.2rem; font-size: 0.64rem; }
   .ul-mono { font-family: var(--st-font-mono, monospace); white-space: nowrap; }
 </style>

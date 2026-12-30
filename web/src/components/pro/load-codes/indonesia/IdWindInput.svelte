@@ -8,11 +8,6 @@
   let { value, onchange }: CodeInputProps<IdWindInput> = $props();
 
   const v = $derived(value ?? {});
-  const typed = (e: Event): number | undefined => {
-    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
-    const n = Number(s);
-    return s === '' || !Number.isFinite(n) ? undefined : n;
-  };
 </script>
 
 <Wind716 value={v} {onchange} prefix="loads.id" id="id" speed={v.V} refusal={windInputRefusal(v)}>

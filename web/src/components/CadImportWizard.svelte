@@ -1511,12 +1511,12 @@
   .btn.mini { padding: 0.15rem 0.5rem; font-size: 0.7rem; }
   .warn-text { color: var(--st-warn); }
   .form-grid label { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.76rem; margin: 0.3rem 0; }
-  .form-grid input[type='number'], .form-grid input[type='text'] {
+  .form-grid :global(input[type='number']), .form-grid :global(input[type='text']) {
     width: 110px; padding: 0.25rem 0.4rem; background: var(--st-surface-3); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-size: 0.76rem;
   }
   .pair { display: flex; align-items: center; gap: 0.25rem; }
-  .pair input { width: 60px !important; }
+  .pair :global(input) { width: 60px !important; }
   .check { justify-content: flex-start !important; }
   select {
     padding: 0.25rem 0.4rem; background: var(--st-surface-3); color: var(--st-text);

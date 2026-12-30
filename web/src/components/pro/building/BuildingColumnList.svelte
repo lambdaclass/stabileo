@@ -1,6 +1,6 @@
 <script lang="ts">
   import QuantityInput from '../loads/QuantityInput.svelte';
-  import { dimSaid, dimText, fromQ, unitQ } from '../../../lib/store/display-units.svelte';
+  import { dimSaid, dimText, fromQ } from '../../../lib/store/display-units.svelte';
   /**
    * Every column and wall of the building, as CYPECAD's table of columns but all at once, each a
    * fold. Folded: its name, typology, section and the storeys it spans. Opened: its name, typology,

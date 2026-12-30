@@ -297,7 +297,7 @@
   .curv-cell { text-align: center; }
   .curv-cell input { width: auto; }
 
-  input, select, td :global(select) {
+  input, select, td :global(select), label :global(input) {
     width: 74px; background: var(--st-surface); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 3px;
     padding: 1px 3px; font: inherit; font-size: 0.7rem;
