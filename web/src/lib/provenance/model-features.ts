@@ -6,6 +6,8 @@ import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
+import { loadFamilyOf } from '../codes/families';
+import { steelCodeInForce } from '../steel-sheets/code-in-force';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
 import { memberRoll } from '../engine/local-axes-3d';
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
@@ -57,6 +59,7 @@ import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/p
 import { plateSurfaceOf } from '../model/physical/plate';
 import { isValidThermalAlpha, thermalAlphaOf } from '../engine/thermal-alpha';
 import { materialFamilyOf } from '../engine/steel/material-family';
+import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { profileByName } from '../data/steel-profiles';
 import { is3DWorkspace } from '../utils/workspace';
@@ -95,9 +98,9 @@ export const FEATURE_IDS = [
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
-  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
+  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
-  'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'timberOrAluminiumMembers',
+  'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
@@ -204,7 +207,7 @@ interface FeatureSnapshotFields {
   regulations?: { roles?: Record<string, { adapterId?: string | null; settings?: Record<string, unknown>; state?: string; appliedAtRevision?: number | null } | undefined> };
   dynamics?: { timeHistory?: unknown; spectra?: unknown[] };
   massSource?: unknown;
-  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
+  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string; perCombination?: string };
   includeSelfWeight?: boolean;
   designData?: {
     stairs?: unknown[]; architecture?: { walls?: unknown[]; rooms?: unknown[] };
@@ -217,7 +220,8 @@ interface FeatureSnapshotFields {
     seismic?: unknown;
     designOptions?: { seismic?: boolean };
     rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
-    foreignCodes?: { concrete?: string };
+    foreignCodes?: { concrete?: string; steel?: string };
+    steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
     specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
   };
@@ -852,6 +856,13 @@ function finiteNonzero(net: bigint | undefined): boolean {
   return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
+/** The steel code a saved project is checked by, resolved as the app does. */
+const steelCodeOf = (s: FeatureSnapshot) => steelCodeInForce({ own: s.designData?.steelSheets?.code, foreign: s.designData?.foreignCodes?.steel, roles: s.regulations?.roles as never });
+/** The codes that did not hold a check on first-order moments. */
+const HELD_LATE = new Set<string>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
+/** The load families that did not name a steel code. */
+const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -1010,6 +1021,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (steel) {
     f.add('steelMembers');
     const cirsoc301 = steelCode === null || steelCode.startsWith('cirsoc301');
+    if (LATE_LOAD_FAMILIES.has(loadFamilyOf(roles as never) ?? '') && steelCodeOf(s).from === 'loads') f.add('steelCodeFromLoads');
     if (cirsoc301) {
       f.add('steelCirsoc301');
       if (steelWithoutConnection) f.add('steelTensionWithoutConnection');
@@ -1243,6 +1255,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (globalAxes() && cases.some(c => c.axisNamed === true)) f.add(GLOBAL_AXES_EVIDENCE);
   if (cases.some((c) => c.alternatives?.startsWith('move:'))) f.add('movingLoads');
   if (s.includeSelfWeight || s.analysis?.selfWeight?.length) f.add('selfWeight');
+  if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && HELD_LATE.has(steelCodeOf(s).code)) f.add('swaySteelOnLinearAnalysis');
+  if (f.has('steelMembers') && s.analysis?.perCombination === 'pdelta' && (f.has('contactElements') || f.has('cableMembers') || supports.some((x) => x.curves)) && values(s.sections).some((x) => isColdFormedSection(x as Parameters<typeof isColdFormedSection>[0]))) f.add('coldFormedOneWayPDelta');
   addSelfWeightFeatures(s, materials, cases, f);
   if (s.analysis?.standaloneSelfWeight === 'gravity' && s.includeSelfWeight !== true &&
       (elements.length || quads.length || values(s.plates).length)) {

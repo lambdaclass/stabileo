@@ -74,7 +74,9 @@ it('the memoria and the schedule compare the combinations once, not once a membe
   await solve();
   await designSheets();
   const strength = vi.spyOn(projectCombinationCode()!, 'strength'), tr = translatorAt('es');
-  expect(memoriaInput(tr, 'es').elements.filter((e) => e.heldBy?.length).length).toBeGreaterThan(3);
+  const held = memoriaInput(tr, 'es').elements.flatMap((e) => (e.heldBy?.length ? [e.heldBy] : []));
+  expect(held.length).toBeGreaterThan(3);
+  for (const why of held) expect(new Set(why).size, why.join(' · ')).toBe(why.length);
   downloadSchedule(sheetsRun.rows!, 'csv', tr);
   await downloadRcSheets(sheetsRun.rows!, tr);
   expect(files.texts[0]).toContain(combinationsHold()!);

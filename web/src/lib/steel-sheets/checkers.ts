@@ -23,7 +23,7 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { stabilityForces, steelDemandBasis, heldRows, stabilityHold } from '../store/steel-demand-basis';
+import { secondOrderForces, steelDemandBasis, heldRows, stabilityHold } from '../store/steel-demand-basis';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { seismicReading, type SeismicTrial } from './seismic';
@@ -87,7 +87,7 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
 export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perCombo.values());
 
 /** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
-const secondOrder = (amplified: boolean) => !amplified && (modelStore.analysis?.perCombination === 'pdelta' || stabilityForces() !== null);
+const secondOrder = (amplified: boolean) => !amplified && secondOrderForces();
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
