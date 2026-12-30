@@ -21,6 +21,8 @@ import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list
 import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
 import type { SteelSheetCode } from '../steel-sheets/codes';
 import { steelSheetCode } from './steel-sheet-code';
+import { materialCheckState, runMaterialChecks } from './material-check.svelte';
+import { rememberStability, runStability, stabilityDue } from './steel-demand-basis';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
@@ -238,6 +240,7 @@ function createSteelSheets() {
   const stopProposals = () => { proposalRun++; proposing = null; };
   /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
   async function finish(run: () => Promise<FixRun>): Promise<void> {
+    await stabilityAgain();
     const limits = limitsNow();
     const r = await run();
     fix = r;
@@ -317,11 +320,20 @@ function createSteelSheets() {
     }
   }
 
+  /** A project opened again has the stability analysis its steel was checked with run before it is read. */
+  async function stabilityAgain(): Promise<void> {
+    if (!stabilityDue()) return rememberStability();
+    await runStability();
+    if (materialCheckState.results.size) runMaterialChecks();
+  }
+
   /** Check every steel member against the results on screen, a slice at a time. */
   async function check(pace: Pace): Promise<void> {
     if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
     const withheld = stationDemandBasis().withheld;
     if (withheld) { error = withheld; return; }
+    if (stabilityDue()) await pace.at('solving', 0);
+    await stabilityAgain();
     await pace.at('checking', 0);
     const limits = limitsNow();
     const next = await pace.run(buildSheetSteps(steelSheetCode()));

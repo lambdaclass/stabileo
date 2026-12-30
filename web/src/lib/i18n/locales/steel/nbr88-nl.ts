@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "De toets leest deze krachten.",
   stabNone: "De toets leest de huidige analyse, zonder de fictieve krachten van 4.10.7.",
   stabUnstable: "Een combinatie heeft geen tweede-orde-evenwicht (NBR 8800, 4.10): er zijn geen krachten om mee te toetsen.",
+  stabAgain: "Het staal van dit project wordt getoetst met de stabiliteitsanalyse van NBR 8800 (4.10), die sinds het openen niet is uitgevoerd. Toets het staalblad om haar uit te voeren.",
   crippling: 'Plooiknik van het kolomlijf',
   webBuckling: 'Knik van het kolomlijf onder druk',
   baseFriction: 'Wrijving onder de voetplaat',
