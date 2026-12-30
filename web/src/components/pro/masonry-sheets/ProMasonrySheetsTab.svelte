@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
   import { masonryCode, readMasonry } from '../../../lib/store/masonry-sheets.svelte';
@@ -14,6 +15,7 @@
 
 <div class="msp" data-testid="masonry-panel">
   <RcTestingNotice />
+  <CodeCombinationsNotice />
   <p>{MASONRY_SHEET_CODES[masonryCode()].name}</p>
   {#if reading.kind === 'read'}<p data-testid="masonry-count">{t('masonrySheet.walls')}: {designs.length}{#if failing} · <b>{failing} ✗</b>{/if}</p>
   {:else}<p data-testid="masonry-panel-state">{t(`masonrySheet.${reading.kind}`)}</p>{/if}
