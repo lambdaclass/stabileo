@@ -85,7 +85,7 @@ function axisChains(plan: StructurePlan, c: PlanCtx): Primitive[] {
       .concat(slabEnds(vertical))
       .sort((p, q) => p.at - q.at).filter((a, i, all) => i === 0 || a.at - all[i - 1]!.at > 1e-3);
     if (ax.length < 2) return;
-    const base = Math.min(...ax.map((a) => a.end)) * K;
+    const drawn = ax.map((a) => a.end).filter(Number.isFinite), base = (drawn.length ? Math.min(...drawn) : (vertical ? plan.bounds.y0 : plan.bounds.x0) - OVERRUN) * K;
     const P = (v: number) => (vertical ? pt(v * K, base) : pt(base, v * K));
     const near = vertical ? -(BUBBLE_MM + 5) : BUBBLE_MM + 5, far = vertical ? near - 7 : near + 7;
     for (let i = 1; i < ax.length; i++) out.push(dim(P(ax[i - 1]!.at), P(ax[i]!.at), near, cm(c.fmt, ax[i]!.at - ax[i - 1]!.at)));

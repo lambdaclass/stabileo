@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { facets, fullTurn, inBox, interactionSurface, project } from '../interaction-surface';
+import { facets, finished, fullTurn, inBox, interactionSurface, project, surfaceSteps } from '../interaction-surface';
 import type { Capacity } from '../interaction';
+import { surfaceStepsOf, type InteractionSource } from '../interaction-view';
 import { capacityLevels, capacityShearAlong, momentMarks, shearMarks } from '../line-chart-marks';
 import { labelPast } from '../line-charts';
 import { compressedPart, depthFrom, neutralAxis, strainAt, type P } from '../section-state';
@@ -40,6 +41,30 @@ describe('the interaction surface', () => {
     expect(interactionSurface({ limits: { max: 0, min: 0 }, along: () => 1 })).toBeNull();
     expect(interactionSurface({ limits: { max: 10, min: 0 }, along: () => 0 })).toBeNull();
     expect(interactionSurface({ limits: { max: 10, min: 0 }, along: () => null })).toBeNull();
+  });
+
+  it('closes at the end of the axial force where the section has no moment left, and keeps out a level it cannot read', () => {
+    const c: Capacity = { ...ball(), along: (n, mx, my) => (n < -150 || (n > 250 && n < 350) ? null : ball().along(n, mx, my)) };
+    const s = interactionSurface(c, 12, 32)!;
+    expect(s.rings[0]!.n).toBeCloseTo(-200, 2);
+    expect(s.rings[0]!.points).toEqual(Array(32).fill({ mx: 0, my: 0 }));
+    expect(s.rings.map((r) => Math.round(r.n))).toEqual([-200, -100, 0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].filter((n) => n !== 300));
+  });
+
+  it('is made a level at a time, the same as at once, and lets its section go when left halfway', () => {
+    const steps = surfaceSteps(ball(true), 12, 32);
+    for (let i = 0; i <= 12; i++) expect(steps.next().done).toBe(false);
+    expect(steps.next()).toEqual({ done: true, value: interactionSurface(ball(true), 12, 32) });
+    expect(finished(surfaceSteps(ball()))).toEqual(interactionSurface(ball()));
+    let open = 0;
+    const source: InteractionSource = { kind: 'pier', combos: [], open: () => { open++; return { ...ball(true), free: () => { open--; } }; } };
+    const left = surfaceStepsOf(source);
+    left.next(); left.next();
+    expect(open).toBe(1);
+    left.return(null);
+    expect(open).toBe(0);
+    expect(finished(surfaceStepsOf({ ...source, kind: 'wall' }))).toBeNull();
+    expect(finished(surfaceStepsOf({ ...source, open: () => null }))).toBeNull();
   });
 
   it('turning keeps every length, and the faces come from the farthest to the nearest', () => {
