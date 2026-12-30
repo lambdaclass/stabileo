@@ -1,7 +1,9 @@
+import { curveConstants, popovics, strengthRatio } from '../../../lib/concrete/mander';
 import shared from '../../../../../engine/tests/benchmarks/mander_1988.json';
 import paperData from '../../../../../research/benchmarks/mander-1988/reference-results/paper-data.json';
 import replayData from '../../../../../research/benchmarks/mander-1988/results/stabileo_results.json';
 
+export { compressiveMeridian, eq29, strengthRatio, surfaceStrengths } from '../../../lib/concrete/mander';
 export const benchmark = shared;
 export const paper = paperData;
 export const replay = replayData;
@@ -42,83 +44,6 @@ export function columnInput(p: Params): ColumnInput {
   const common = { spacing: p.spacing, hoopDiameter: p.hoopDiameter, fco: p.fco, fyh: p.fyh, axialRatio: p.axialRatio };
   return base.shape === 'circular' ? { ...base, ...common, transverse: p.transverse } : { ...base, ...common };
 }
-
-/** a0, a1, a2 of the compressive meridian tau/f'co = a0 + a1 s + a2 s^2 that is Eq. 29, and its apex. */
-export function compressiveMeridian() {
-  const a = -EQ.eq29.a;
-  const b = EQ.eq29.b;
-  const c = EQ.eq29.c;
-  const r2 = Math.SQRT2;
-  const a2 = (-9 * r2) / (b * b * c);
-  const a1 = -r2 - (2 * a2 * a) / 3;
-  const a0 = ((a1 + r2) ** 2 - (4 * b * b * a2 * a2) / 9) / (4 * a2);
-  const apex = (-a1 - Math.sqrt(a1 * a1 - 4 * a2 * a0)) / (2 * a2);
-  return { a0, a1, a2, apex };
-}
-
-const MERIDIAN = compressiveMeridian();
-
-function invariants(s1: number, s2: number, s3: number): [number, number, number] {
-  const q = Math.sqrt((s1 - s2) ** 2 + (s2 - s3) ** 2 + (s3 - s1) ** 2);
-  return [(s1 + s2 + s3) / 3, q / 3, q > 0 ? (2 * s1 - s2 - s3) / (Math.SQRT2 * q) : 1];
-}
-
-function williamWarnke(tc: number, tt: number, cosTheta: number): number {
-  const c2 = cosTheta * cosTheta;
-  const d = tc * tc - tt * tt;
-  return (2 * tc * d * cosTheta + tc * (2 * tt - tc) * Math.sqrt(4 * d * c2 + 5 * tt * tt - 4 * tt * tc)) / (4 * d * c2 + (tc - 2 * tt) ** 2);
-}
-
-/** f'cc/f'co on the five-parameter surface for the confining stress ratios p1 <= p2 (Fig. 4; Eq. 29 when equal). */
-export function strengthRatio(p1: number, p2: number): number {
-  const { a0, a1, a2, apex } = MERIDIAN;
-  const { b0, b1 } = shared.surface;
-  let lo = p2;
-  let hi = 6;
-  for (let k = 0; k < 100; k++) {
-    const y = 0.5 * (lo + hi);
-    const [s, tau, cth] = invariants(-p1, -p2, -y);
-    const d = apex - s;
-    if (tau > williamWarnke(a0 + a1 * s + a2 * s * s, b0 * d + b1 * d * d, cth)) hi = y;
-    else lo = y;
-  }
-  return 0.5 * (lo + hi);
-}
-
-function outside(s1: number, s2: number, s3: number): boolean {
-  const { a0, a1, a2, apex } = MERIDIAN;
-  const { b0, b1 } = shared.surface;
-  const [s, tau, cth] = invariants(s1, s2, s3);
-  const d = apex - s;
-  return tau > williamWarnke(a0 + a1 * s + a2 * s * s, b0 * d + b1 * d * d, cth);
-}
-
-/** The uniaxial tensile strength and the equal biaxial compressive strength the surface implies, over f'co. */
-export function surfaceStrengths(): { tension: number; biaxial: number } {
-  const edge = (state: (v: number) => [number, number, number], hi: number) => {
-    let [lo, up] = [0, hi];
-    for (let k = 0; k < 100; k++) {
-      const mid = 0.5 * (lo + up);
-      if (outside(...state(mid))) up = mid;
-      else lo = mid;
-    }
-    return 0.5 * (lo + up);
-  };
-  return { tension: edge((v) => [v, 0, 0], 1), biaxial: edge((v) => [0, -v, -v], 3) };
-}
-
-export const eq29 = (p: number) => EQ.eq29.a + EQ.eq29.b * Math.sqrt(1 + EQ.eq29.c * p) - EQ.eq29.d * p;
-
-export function curveConstants(fco: number, fcc: number) {
-  const ec = EQ.ecCoefficient * Math.sqrt(fco);
-  const epsCC = EQ.epsCo * (1 + EQ.peakStrainFactor * (fcc / fco - 1));
-  return { ec, epsCC, r: ec / (ec - fcc / epsCC) };
-}
-
-const popovics = (fcc: number, epsCC: number, r: number, eps: number) => {
-  const x = eps / epsCC;
-  return (fcc * x * r) / (r - 1 + x ** r);
-};
 
 function simpson(f: (x: number) => number, a: number, b: number, n = 2000): number {
   const h = (b - a) / n;

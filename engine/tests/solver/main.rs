@@ -77,6 +77,8 @@ mod seed_1988;
 mod cross_1932;
 #[path = "../benchmarks/mander_1988.rs"]
 mod mander_1988;
+#[path = "../benchmarks/moment_curvature.rs"]
+mod moment_curvature;
 #[path = "../benchmarks/ormondroyd_1928.rs"]
 mod ormondroyd_1928;
 #[path = "../benchmarks/irvine_1974.rs"]
