@@ -36,6 +36,14 @@ export const floorLimits = (s: FloorSettings) => ({ ap: COMFORT[s.use][0], R: CO
 
 const specOf = (p: SheetPiece) => { const c = (modelStore.elements.get(p.elementIds[0]!) as { composite?: BeamSpec } | undefined)?.composite; return c?.kind === 'beam' ? c : undefined; };
 
+type Forces = NonNullable<ReturnType<typeof resultsStore.perCase3D.get>>['elementForces'];
+const byElement = new WeakMap<Forces, Map<number, Forces[number]>>();
+function forceOf(forces: Forces, id: number): Forces[number] | undefined {
+  let index = byElement.get(forces);
+  if (!index) { index = new Map(); for (const f of forces) if (!index.has(f.elementId)) index.set(f.elementId, f); byElement.set(forces, index); }
+  return index.get(id);
+}
+
 /** kg/m² on a beam: its dead load and the lasting share of its live load, from the drop of shear along it over its spacing. */
 function massOn(pieces: readonly SheetPiece[], bay: FloorBayGeometry, live: number): number | undefined {
   let kN = 0, solved = false;
@@ -46,7 +54,7 @@ function massOn(pieces: readonly SheetPiece[], bay: FloorBayGeometry, live: numb
     if (!forces) return undefined;
     solved = true;
     for (const id of pieces.flatMap((p) => p.elementIds)) {
-      const ef = forces.find((f) => f.elementId === id);
+      const ef = forceOf(forces, id);
       if (!ef) return undefined;
       kN += factor * (evaluateDiagramAt(ef, 'shearZ', 0) - evaluateDiagramAt(ef, 'shearZ', 1));
     }

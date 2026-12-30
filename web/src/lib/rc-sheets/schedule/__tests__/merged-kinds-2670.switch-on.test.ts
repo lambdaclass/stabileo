@@ -25,8 +25,8 @@ describe('#2670 equal support and span bars in one beam', () => {
     }
     const csv = scheduleCsv(s, tr, 'element').split('\n').find((l) => l.includes('rcSheets.line.kind.support'))!;
     expect(csv).toContain('rcSheets.line.kind.span');
-    const sheet = JSON.stringify(scheduleTables('k', 't', s.rows, () => 'LONG', { scale: 20, fmt: makeFmt('.'), tr }, 'g'));
-    expect(sheet).toContain('rcSheets.line.kind.support ×2, rcSheets.line.kind.span ×3');
+    const written = scheduleTables('k', 't', s.rows, () => 'LONG', { scale: 20, fmt: makeFmt('.'), tr }, 'g').flatMap((d) => d.primitives.flatMap((p) => (p.kind === 'text' ? [p.text] : []))).join('').replaceAll(' ', '');
+    expect(written).toContain('rcSheets.line.kind.support×2rcSheets.line.kind.span×3');
   });
 
   it('do not group with a beam that splits them differently', () => {

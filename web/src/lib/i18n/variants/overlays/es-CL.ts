@@ -775,6 +775,7 @@ const overlay: Record<string, string> = {
   "rcSheets.pier.sectionNote": "A escala, con los muros y la columna donde los ubica el modelo; las barras de la columna reemplazan a las de los muros dentro de ella.",
   "rcSheets.placement.ref.axesHint": "El eje de la viga y el plano medio de la losa coinciden en los nudos. Omitir la excentricidad puede cambiar axiales y momentos. Las caras superiores pueden quedar a distinta altura.",
   "rcSheets.planFig.corners": "{n} esquinas exteriores sobre vigas o muros de borde: malla superior e inferior en las dos direcciones, en un cuadrado de lado {side} de la luz libre mayor, con la mayor armadura inferior del paño ({clause}).",
+  "rcSheets.plans.data.wallLap": "Empalme en muros",
   "rcSheets.pm.hint": "Cada punto es una combinación, con los efectos de segundo orden que la verificación incluye. Elegí un punto, o una fila de la tabla de combinaciones, para verlos juntos. El contorno Mx – My se corta con el axial de la combinación elegida; los demás puntos actúan con otro axial.",
   "rcSheets.resize.baseHeld.one": "1 apoyo agregado en la base de los muros: se vuelve a calcular y a dimensionar.",
   "rcSheets.resize.baseHeld.other": "{n} apoyos agregados en la base de los muros: se vuelve a calcular y a dimensionar.",

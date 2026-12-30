@@ -173,6 +173,7 @@ snow loads before re-solving.
 | [SA-2026-144](SA-2026-144-slab-solved-as-wall.md) | A slab at z = 0 was solved as a wall after a change of mode | High | [#3152](https://github.com/lambdaclass/stabileo/issues/3152) | [#3154](https://github.com/lambdaclass/stabileo/pull/3154) | the next release after 0.6.4 | Published 2026-12-28 |
 | [SA-2026-145](SA-2026-145-colour-map-2d-member-ends.md) | The 2D colour map read each member at its two ends only | High | — | [#3164](https://github.com/lambdaclass/stabileo/pull/3164) | the next release after 0.6.4 | Published 2026-12-29 |
 | [SA-2026-146](SA-2026-146-member-stress-turned-or-asymmetric-sections.md) | Member stresses shown wrong, most often too small, in turned or asymmetric sections | Critical | — | [#3170](https://github.com/lambdaclass/stabileo/pull/3170) | the next release after 0.6.4 | Published 2026-12-29 |
+| [SA-2026-147](SA-2026-147-wall-in-plane-moment.md) | In-plane moment of concrete walls and lintels too small | Critical | — | [#3145](https://github.com/lambdaclass/stabileo/pull/3145) | the next release after 0.6.4 | Published 2026-12-29 |
 
 Fixed in 0.6.2 by [#2258](https://github.com/lambdaclass/stabileo/pull/2258): [SA-2026-084](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2243, effective length of a subdivided end-loaded weld) and [SA-2026-085](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2244, effective leg of a short weld).
 

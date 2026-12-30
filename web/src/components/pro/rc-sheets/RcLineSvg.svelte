@@ -3,6 +3,7 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { LineBar, LineLayout } from '../../../lib/rc-sheets/beam-line';
   import { barTrace, hookBack, hookTurn, lineSupports, stirrupPositions } from '../../../lib/rc-sheets/line-geometry';
+  import { facesAt } from '../../../lib/rc-sheets/support-end';
   import { elevationLayout, textWidth, type LDim, type LText } from '../../../lib/rc-sheets/elevation-layout';
   import { chartHeight, filled, type ChartKind } from '../../../lib/rc-sheets/line-charts';
   import { heaviestAt, readLine } from '../../../lib/rc-sheets/line-read';
@@ -83,7 +84,8 @@
 <svg class="rcl" class:found={foundation} viewBox="0 0 {W} {H}" role={edit ? 'group' : 'img'} aria-label={line.name} data-testid="rc-line-svg">
   {#each supports as xs, j (j)}
     {@const w = Math.max(8, (line.supportWidths[j] || 0.2) * sx)}
-    <rect x={X(xs) - w / 2} y={TOP - STUB} width={w} height={yBeamBottom - TOP + STUB + BELOW} class="col" />
+    {@const [before, after] = facesAt(line, j)}
+    <rect x={X(xs + (after - before) / 2) - w / 2} y={TOP - STUB} width={w} height={yBeamBottom - TOP + STUB + BELOW} class="col" />
     <line x1={X(xs)} y1={yLay(lay.top)} x2={X(xs)} y2={yDim + 6} class="axis" />
   {/each}
   {#each lay.posts as p, j (j)}
