@@ -104,9 +104,28 @@ and follow it.
 | New web store action | Vitest unit test: state transitions, API call args, error handling |
 | New web page/feature | E2E test: at least one happy-path flow verifying real data outcomes |
 | Bug fix | Regression test that would have caught the bug before the fix |
+| New design code, load family or sheet code, or a change to the logic of one | Everything in [docs/CODE_VALIDATION.md](docs/CODE_VALIDATION.md): unit and regression tests, soundness tests, differential cases against an independent reference (`testing/code-differential`), both sides of each verdict and invalid data, the clause of every expected value, and the validation matrix updated |
 
 **Always verify data correctness — never just check status codes or `{:ok, _}`.**
 See `backend/CLAUDE.md` → "Test Guidelines".
+
+## Design codes
+
+A code is merged with its differential evidence or not at all. Read
+[docs/CODE_VALIDATION.md](docs/CODE_VALIDATION.md) before adding a code or touching the logic of
+one, and [testing/code-differential/README.md](testing/code-differential/README.md) for the harness.
+
+- The reference is written from the standard. Never build an expected value from product code,
+  tables, coefficients or output, and never fit the reference to the product.
+- A code with no independent reference in the bank is `experimental` in
+  `testing/code-differential/registry.json`. Do not show it as validated.
+- A difference is investigated, not silenced: no change to product logic, a tolerance or an
+  expected value to make the suite pass. A product defect goes to `known.json` with its record.
+- Do not cite a clause as read that you have not read; `sources.json` says which were. Do not
+  commit the text of a standard that is not free to publish.
+- A change to code logic with no evidence change needs a `Code-Evidence: <reason>` commit trailer;
+  giving up coverage needs `Code-Baseline: <reason>`.
+- `make test.code-differential` before opening the pull request.
 
 # CI
 
@@ -119,7 +138,8 @@ path, so engine, web, backend and AI-backend jobs run only when their files (or
 `test.web.unit.production SHARD=i/8`, `test.web.build`, `test.web.determinism` (WASM
 bit-identical in Node, Chromium, Firefox and WebKit), `e2e.web.smoke.production SHARD=i/10`. Backend:
 `lint.backend`, `test.backend`, plus migration safety and immutability checks.
-Dependabot opens security updates only.
+Dependabot opens security updates only. `Code Evidence` (`make check.code-evidence`) fails a pull
+request that changes design code logic without its evidence (docs/CODE_VALIDATION.md).
 
 Required web tests use the `production` profile from `web/config/features.json`.
 Run `make test.web.unit.production`, or `make e2e.web.build.production` followed

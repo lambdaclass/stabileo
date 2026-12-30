@@ -365,6 +365,40 @@ test.engine.suite:
 test.engine.differential.quick:
 	$(NEXTEST) --test differential
 
+# The design codes against an independent reference (testing/code-differential/README.md). Needs make wasm and web.deps.
+.PHONY: test.code-differential test.code-differential.nightly test.code-differential.case test.code-differential.mutations code-differential.bank code-differential.matrix code-differential.baseline check.code-evidence
+CODE_DIFFERENTIAL = testing/code-differential
+CODE_DIFFERENTIAL_RUN = $(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILE=src/lib/code-differential VITEST_WORKERS=$(or $(VITEST_WORKERS),2)
+CODE_DIFFERENTIAL_SEEDED = CODE_DIFFERENTIAL_BANK=$(CURDIR)/$(CODE_DIFFERENTIAL)/out/bank CODE_DIFFERENTIAL_TIER=all
+
+test.code-differential:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --check
+	$(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.nightly:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --seed $(or $(SEED),1) --count $(or $(COUNT),40) --out $(CODE_DIFFERENTIAL)/out/bank
+	$(CODE_DIFFERENTIAL_SEEDED) $(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.case:
+	@test -n '$(CASE)' || { echo "usage: make test.code-differential.case CASE=<part of a case id> [SEED=n COUNT=m]"; exit 2; }
+	$(if $(SEED),python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --seed $(SEED) --count $(or $(COUNT),40) --out $(CODE_DIFFERENTIAL)/out/bank)
+	CODE_DIFFERENTIAL_CASE='$(CASE)' $(if $(SEED),$(CODE_DIFFERENTIAL_SEEDED)) $(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.mutations:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/mutate.py $(if $(ONLY),--only $(ONLY))
+
+code-differential.bank:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py
+
+code-differential.matrix:
+	CODE_DIFFERENTIAL_WRITE=1 $(CODE_DIFFERENTIAL_RUN)
+
+code-differential.baseline:
+	CODE_DIFFERENTIAL_WRITE=1 CODE_DIFFERENTIAL_BASELINE=1 $(CODE_DIFFERENTIAL_RUN)
+
+check.code-evidence:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/gate.py --base $(or $(BASE),origin/main)
+
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
 

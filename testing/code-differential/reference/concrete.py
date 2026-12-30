@@ -1,0 +1,245 @@
+"""Independent reinforced concrete resistances. Units: mm, N, MPa in; kN and kN·m out.
+
+Strain compatibility over bar layers with each standard's stress block. Nothing here reads
+the product.
+"""
+import math
+
+ES = 200000.0
+
+LAW = {
+    'aci318-19': dict(law='aci19', source='aci-318-19', fy=420),
+    'cirsoc201-2025': dict(law='aci19', source='cirsoc-201-2025', fy=420),
+    'nsr10-c-2010': dict(law='aci08', source='nsr-10-c', fy=420, pmax=0.75),
+    'ds60-2011': dict(law='aci08', source='ds-60-2011', fy=420),
+    'bnbc2020-concrete': dict(law='aci08', source='bnbc-2020-concrete', fy=420),
+    'sni2847-2019': dict(law='aci08', source='sni-2847-2019', fy=420),
+    'e060-2009': dict(law='e060', source='e-060-2009', fy=420),
+    'ntc-concreto-2023': dict(law='ntcmx', source='ntc-concreto-2023', fy=420),
+    'en1992-1-1': dict(law='ec2', source='en-1992-1-1-2004', fy=500, acc=1.0, cot_max=2.5),
+    'bs-en1992-1-1': dict(law='ec2', source='bs-en-1992-1-1-na', fy=500, acc=0.85, cot_max=2.5),
+    'ce2021-concrete': dict(law='ec2', source='ce-2021-a19', fy=500, acc=1.0, cot_max=2.0),
+    'ntc2018-concrete': dict(law='ec2', source='ntc-2018-concrete', fy=450, acc=0.85, cot_max=2.5, nu1=0.5, acc_shear=0.85),
+    'nbr6118-2023': dict(law='nbr', source='nbr-6118-2023', fy=500),
+    'ts500-2000': dict(law='ts500', source='ts-500-2000', fy=420),
+    'is456-2000': dict(law='is456', source='is-456-2000', fy=415),
+}
+ALL_CODES = list(LAW)
+
+CLAUSE = {
+    'aci19': dict(flexure='22.2, 21.2.2', shear='22.5.5.1, 22.5.8.5', pm='22.4, 21.2.2', pmax='22.4.2.1', slab='22.2, 21.2.2'),
+    'aci08': dict(flexure='10.2, 9.3.2', shear='11.2.1.1, 11.4.7.2', pm='10.3, 9.3.2', pmax='10.3.6.2', slab='10.2, 9.3.2'),
+    'e060': dict(flexure='10.2, 9.3.2.1', shear='11.3.1.1, 11.5.7.2, 9.3.2.3', pm='10.3, 9.3.2.2', pmax='10.3.6.2', slab='10.2, 9.3.2.1'),
+    'ntcmx': dict(flexure='5.1, 3.6', shear='5.3', pm='5.2, 3.6', pmax='5.2', slab='5.1, 3.6'),
+    'ec2': dict(flexure='3.1.7(3), 6.1', shear='6.2.3', pm='6.1', pmax='6.1', slab='3.1.7(3), 6.1'),
+    'nbr': dict(flexure='17.2.2', shear='17.4.2.2', pm='17.2.2', pmax='17.2.2', slab='17.2.2'),
+    'ts500': dict(flexure='7.1', shear='8.1.3, 8.1.4', pm='7.1', pmax='7.4.1', slab='7.1'),
+    'is456': dict(flexure='38.1, Annex G-1.1', shear='40', pm='39', pmax='39.3', slab='38.1, Annex G-1.1'),
+}
+
+
+def clause(code, check):
+    return CLAUSE[LAW[code]['law']][check]
+
+
+def source(code):
+    return LAW[code]['source']
+
+
+def steel_grade(code):
+    return LAW[code]['fy']
+
+
+def block(code, fck, fyk):
+    p = LAW[code]
+    law = p['law']
+    if law in ('aci19', 'aci08', 'e060'):
+        beta = max(0.65, min(0.85, 0.85 - 0.05 * (fck - 28) / 7))
+        return dict(fc=0.85 * fck, beta=beta, ecu=0.003, fyd=fyk)
+    if law == 'ntcmx':
+        beta = 0.85 if fck <= 28 else max(0.65, 1.05 - fck / 140)
+        return dict(fc=0.85 * fck, beta=beta, ecu=0.003, fyd=fyk)
+    if law == 'ec2':
+        return dict(fc=p['acc'] * fck / 1.5, beta=0.8, ecu=0.0035, fyd=fyk / 1.15)
+    if law == 'nbr':
+        return dict(fc=0.85 * fck / 1.4, beta=0.8, ecu=0.0035, fyd=fyk / 1.15)
+    if law == 'ts500':
+        k1 = 0.85 if fck <= 25 else max(0.70, 0.85 - 0.006 * (fck - 25))
+        return dict(fc=0.85 * fck / 1.5, beta=k1, ecu=0.003, fyd=fyk / 1.15)
+    if law == 'is456':
+        return dict(fc=0.36 * fck / 0.84, beta=0.84, ecu=0.0035, fyd=0.87 * fyk)
+    raise KeyError(law)
+
+
+def phi_of(code, fck, fyk, et, pn, ag):
+    law = LAW[code]['law']
+    if law == 'aci19':
+        ety = fyk / ES
+        return max(0.65, min(0.90, 0.65 + 0.25 * (et - ety) / 0.003))
+    if law == 'aci08':
+        return max(0.65, min(0.90, 0.65 + 0.25 * (et - 0.002) / 0.003))
+    if law == 'e060':
+        lim = 0.1 * fck * ag
+        phi_pn = 0.70 * pn
+        return 0.70 if phi_pn >= lim else min(0.90, 0.90 - 0.20 * max(phi_pn, 0) / lim)
+    if law == 'ntcmx':
+        return max(0.65, min(0.90, 0.65 + 0.25 * (et - 0.002) / 0.003))
+    return 1.0
+
+
+def bar_area(dia):
+    return math.pi * dia * dia / 4
+
+
+def beam_layers(h, cover, stirrup, bottom, top):
+    """Layers as (depth from the top face, area). bottom/top: lists of (count, dia), one row each."""
+    out = []
+    for count, dia in top:
+        out.append((cover + stirrup + dia / 2, count * bar_area(dia)))
+    for count, dia in bottom:
+        out.append((h - cover - stirrup - dia / 2, count * bar_area(dia)))
+    return out
+
+
+def column_layers(b, h, cover, tie, corner, nx, dx, ny, dy):
+    """Rectangular column bent about the axis parallel to b: corners, nx bars on each b face, ny on each h face."""
+    c = cover + tie + corner / 2
+    face = 2 * bar_area(corner) + nx * bar_area(dx)
+    out = [(c, face), (h - c, face)]
+    for i in range(ny):
+        out.append((c + (h - 2 * c) * (i + 1) / (ny + 1), 2 * bar_area(dy)))
+    return out
+
+
+def curve(code, b, h, layers, fck, fyk, npts=6000):
+    blk = block(code, fck, fyk)
+    ag = b * h
+    dt = max(d for d, _ in layers)
+    pts = []
+    for i in range(1, npts + 1):
+        c = h * 3.0 * i / npts
+        a = min(blk['beta'] * c, h)
+        cc = blk['fc'] * a * b
+        n, m = cc, cc * (h / 2 - a / 2)
+        for d, area in layers:
+            eps = blk['ecu'] * (c - d) / c
+            fs = max(-blk['fyd'], min(blk['fyd'], eps * ES))
+            if d < a and fs > 0:
+                fs -= blk['fc']
+            n += fs * area
+            m += fs * area * (h / 2 - d)
+        et = blk['ecu'] * (dt - c) / c
+        pts.append((n, m, et))
+    return [(phi_of(code, fck, fyk, et, n, ag) * n / 1e3, phi_of(code, fck, fyk, et, n, ag) * m / 1e6) for n, m, et in pts]
+
+
+def axial_cap(code, b, h, layers, fck, fyk):
+    p = LAW[code]
+    ast = sum(a for _, a in layers)
+    po = 0.85 * fck * (b * h - ast) + fyk * ast
+    if p['law'] in ('aci19', 'aci08'):
+        return p.get('pmax', 0.80) * 0.65 * po / 1e3
+    if p['law'] == 'e060':
+        return 0.80 * 0.70 * po / 1e3
+    return None
+
+
+def moment_at(points, n_target):
+    best = None
+    for (n1, m1), (n2, m2) in zip(points, points[1:]):
+        if (n1 - n_target) * (n2 - n_target) <= 0 and n1 != n2:
+            m = m1 + (m2 - m1) * (n_target - n1) / (n2 - n1)
+            best = m if best is None else max(best, m)
+    return best
+
+
+def beam_moment(code, b, h, layers, fck, fyk):
+    """Design sagging moment with no axial force, kN·m."""
+    if LAW[code]['law'] == 'is456':
+        tension = [(dd, a) for dd, a in layers if dd > h / 2]
+        ast = sum(a for _, a in tension)
+        d = sum(dd * a for dd, a in tension) / ast
+        xu_max = {250: 0.53, 415: 0.48, 500: 0.46}[fyk] * d
+        blk = block(code, fck, fyk)
+
+        def compression(c):
+            force = moment = 0.36 * fck * b * c
+            moment = force * (d - 0.42 * c)
+            for dd, a in layers:
+                if dd < c:
+                    fs = min(blk['fyd'], blk['ecu'] * (c - dd) / c * ES) - 0.446 * fck
+                    force += fs * a
+                    moment += fs * a * (d - dd)
+            return force, moment
+
+        lo, hi = 1.0, xu_max
+        if compression(hi)[0] <= blk['fyd'] * ast:
+            return compression(hi)[1] / 1e6
+        for _ in range(80):
+            mid = (lo + hi) / 2
+            if compression(mid)[0] < blk['fyd'] * ast:
+                lo = mid
+            else:
+                hi = mid
+        return compression((lo + hi) / 2)[1] / 1e6
+    return moment_at(curve(code, b, h, layers, fck, fyk), 0.0)
+
+
+def shear(code, bw, d, fck, fyk, legs, dia, spacing):
+    """Design one-way shear resistance with vertical links, kN. Returns (value, ceiling)."""
+    p = LAW[code]
+    law = p['law']
+    asw_s = legs * bar_area(dia) / spacing
+    if law in ('aci19', 'aci08', 'e060'):
+        phi = 0.85 if law == 'e060' else 0.75
+        vc = 0.17 * math.sqrt(fck) * bw * d
+        vs = min(asw_s * fyk * d, 0.66 * math.sqrt(fck) * bw * d)
+        return phi * (vc + vs) / 1e3, None
+    if law == 'ec2':
+        z = 0.9 * d
+        fywd = fyk / 1.15
+        nu1 = p.get('nu1', 0.6 * (1 - fck / 250))
+        fcd = p.get('acc_shear', 1.0) * fck / 1.5
+        best = 0.0
+        steps = 400
+        for i in range(steps + 1):
+            cot = 1.0 + (p['cot_max'] - 1.0) * i / steps
+            vrds = asw_s * z * fywd * cot
+            vmax = bw * z * nu1 * fcd / (cot + 1 / cot)
+            best = max(best, min(vrds, vmax))
+        return best / 1e3, None
+    if law == 'nbr':
+        fctd = 0.7 * 0.3 * fck ** (2 / 3) / 1.4
+        vc = 0.6 * fctd * bw * d
+        vsw = asw_s * 0.9 * d * min(fyk / 1.15, 435.0)
+        vrd2 = 0.27 * (1 - fck / 250) * (fck / 1.4) * bw * d
+        return min(vc + vsw, vrd2) / 1e3, None
+    if law == 'ts500':
+        fctd = 0.35 * math.sqrt(fck) / 1.5
+        vcr = 0.65 * fctd * bw * d
+        vw = asw_s * (fyk / 1.15) * d
+        vmax = 0.22 * (fck / 1.5) * bw * d
+        return min(0.8 * vcr + vw, vmax) / 1e3, None
+    return None, None
+
+
+def slab_moment(code, h, cover, dia, spacing, fck, fyk):
+    d = h - cover - dia / 2
+    area = bar_area(dia) * 1000 / spacing
+    return beam_moment(code, 1000.0, h, [(d, area)], fck, fyk), d, area
+
+
+def bottom_rows(b, cover, stirrup, count, dia, clear=25.0):
+    """Bars packed from the bottom: as many per row as fit with the clear spacing, rows `clear` apart."""
+    gap = max(clear, dia)
+    per_row = int((b - 2 * (cover + stirrup) + gap) // (dia + gap))
+    rows, left = [], count
+    while left > 0:
+        rows.append(min(per_row, left))
+        left -= rows[-1]
+    return rows
+
+
+def imperfection_moment(code, n_kn, l0_mm):
+    """EN 1992-1-1 5.2(7): e_i = l0/400 for an isolated braced member up to 4 m. kN·m."""
+    return n_kn * l0_mm / 400 / 1000 if LAW[code]['law'] == 'ec2' else 0.0

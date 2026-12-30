@@ -41,6 +41,7 @@ gates and suite shards, the end-to-end smoke shards and determinism, all in para
 | `lint` | ci.yml Lint Engine, Lint Repo, Lint Backend | clippy, pins, changelog fragments, backend format |
 | `typecheck` | ci.yml Web Build | tsc and svelte-check gates |
 | `unit` | ci.yml Web Unit | Vitest, 4 shards |
+| `code-evidence` | ci.yml Code Evidence | `make check.code-evidence`: a change to design code logic brings its differential evidence, and the coverage baseline is not loosened in silence ([CODE_VALIDATION.md](CODE_VALIDATION.md)). The comparisons themselves run inside Web Unit (`src/lib/code-differential`) |
 | `engine-gates` | ci.yml Engine Gates | named correctness gates |
 | `engine-suite` | ci.yml Engine Suite | every other engine test, 4 shards |
 | `engine-metamorphic` | ci.yml Engine Metamorphic | metamorphic tests, sampled tier |
@@ -75,6 +76,7 @@ Until one of its targets lands, the job only reads the manifest and builds nothi
 | `lighthouse` | performance.yml | Lighthouse against the deployed site |
 | `external-references-sampled` | nightly.yml opensees-diff, codeaster-diff | OpenSees and Code_Aster at the daily counts |
 | `other-differential` | differential.yml | Frame3DD, PyNite, Mystran, Kratos, CalculiX |
+| `code-differential-seeded` | code-differential.yml | `make test.code-differential` and `make test.code-differential.nightly`: the design codes against an independent reference, fast tier and seeded cases |
 | `fuzz` | nightly.yml fuzz | coverage-guided fuzzing of the JSON entry points |
 | `mutants-rotation` | nightly.yml mutants | 32 of the 512 mutants shards (certificates, solver core, element kernels) |
 | `proofs` | verify.yml | Lean, Kani and symbolic proofs |

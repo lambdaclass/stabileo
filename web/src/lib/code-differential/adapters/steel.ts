@@ -1,0 +1,72 @@
+import { historyStore, modelStore, resultsStore, uiStore } from '../../store/index';
+import { verificationStore } from '../../store/verification.svelte';
+import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
+import { checkerFor } from '../../steel-sheets/checkers';
+import type { SteelSheetCode } from '../../steel-sheets/codes';
+import type { BankCase, Observed } from '../compare';
+
+interface SteelInputs { profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded' }
+
+const ROLE: Array<[RegExp, string]> = [
+  [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
+  [/flexureStrong$|check\.steel\.F\.2$/, 'flexure.strong'],
+  [/flexureWeak$|check\.steel\.F\.6$/, 'flexure.weak'],
+  [/(^|\.)shear$|check\.steel\.G\.2$/, 'shear.strong'],
+  [/(^|\.)tension$|check\.steel\.D\.2$/, 'tension'],
+];
+
+export function runSteel(code: string, cases: BankCase[]): Map<string, Observed | { error: string }> {
+  const out = new Map<string, Observed | { error: string }>();
+  for (const c of cases) {
+    try { out.set(c.id, runOne(code, c)); } catch (err) { out.set(c.id, { error: (err as Error).message }); }
+  }
+  return out;
+}
+
+function runOne(code: string, c: BankCase): Observed | { error: string } {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear();
+  uiStore.analysisMode = 'pro';
+  const input = c.inputs as unknown as SteelInputs;
+  const p = profileByName(input.profile);
+  if (!p) return { error: `the catalogue has no profile named ${input.profile}` };
+  const mat = modelStore.addMaterial({ name: `S${input.fy_MPa}`, e: input.E_MPa, nu: input.nu, rho: 0, fy: input.fy_MPa, fu: input.fu_MPa } as never);
+  const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p), ...(input.fabrication ? { fabrication: input.fabrication } : {}) } as never);
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(input.length_m, 0, 0);
+  modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: false, rz: false } } as never);
+  modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } } as never);
+  const e = modelStore.addElement(a, b, 'frame');
+  modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
+  modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}) } as never);
+  if (c.load.N_kN) modelStore.addNodalLoad3D(b, c.load.N_kN, 0, 0, 0, 0, 0, 1);
+  if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
+  modelStore.model.combinations = [];
+  modelStore.addCombination('U1', [{ caseId: 1, factor: 1 }]);
+  modelStore.setAnalysis({ perCombination: 'pdelta' } as never);
+  const run = modelStore.solveCombinations3D(false, false, true);
+  if (typeof run === 'string' && /second-order equilibrium|buckles/i.test(run)) return { 'member.verdict': 'refused', 'compression.verdict': 'refused', 'member.reasons': run };
+  if (!run || typeof run === 'string') return { error: `the solve answered ${String(run)}` };
+  resultsStore.setCombinationResults3D(run.perCase, run.perCombo, run.envelope);
+  const m = checkerFor(code as SteelSheetCode).check([e]).get(e);
+  if (!m) return { error: 'the sheet returned no member' };
+  const o: Observed = {};
+  const axial = Math.abs(c.load.N_kN ?? 0);
+  for (const r of m.rows) {
+    const key = String(r.titleKey ?? '');
+    const role = ROLE.find(([re]) => re.test(key))?.[1];
+    if (!role) continue;
+    const capacity = typeof r.capacity === 'number' ? r.capacity : role === 'compression' && axial > 0 && typeof r.ratio === 'number' && r.ratio > 0 ? axial / r.ratio : null;
+    if (capacity === null) continue;
+    const seen = o[`${role}.capacity`];
+    if (typeof seen === 'number' && (role !== 'compression' || seen <= capacity)) continue;
+    o[`${role}.capacity`] = capacity;
+    o[`${role}.demand`] = typeof r.demand === 'number' ? Math.abs(r.demand) : null;
+    o[`${role}.status`] = String(r.status);
+    o[`${role}.clause`] = String(r.clause ?? '');
+  }
+  const verdict = m.verdict === 'ok' ? 'ok' : m.verdict === 'fail' ? 'fail' : 'incomplete';
+  o['member.verdict'] = verdict;
+  o['compression.verdict'] = verdict;
+  o['member.reasons'] = m.reasonKeys.join(', ') || null;
+  o['member.ratio'] = m.ratio ?? null;
+  return o;
+}

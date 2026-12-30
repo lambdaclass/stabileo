@@ -964,6 +964,31 @@ jobs:
             LABELS=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '[.labels[].name] | join(",")') python3 -B -I "$RUNNER_TEMP/revert-check.py" "$step^1" "$step^2" --event '' || status=1
           done
           exit "$status"
+  code-evidence:
+    name: Code Evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [changes]
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: A change to design code logic brings its evidence
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+        run: |
+          if ! git cat-file -e "$BASE:testing/code-differential/tools/gate.py"; then
+            echo "$BASE has no evidence gate yet; the pull request's own copy is not trusted to judge it."
+            exit 0
+          fi
+          mkdir "$RUNNER_TEMP/gate"
+          git show "$BASE:testing/code-differential/tools/gate.py" > "$RUNNER_TEMP/gate/gate.py"
+          git show "$BASE:testing/code-differential/tools/paths.json" > "$RUNNER_TEMP/gate/paths.json"
+          CODE_DIFFERENTIAL_ROOT="$PWD/testing/code-differential" python3 -B -I "$RUNNER_TEMP/gate/gate.py" --base "$BASE"
+
   check-migrations:
     name: Check Migration Safety
     runs-on: ubuntu-24.04
@@ -2664,6 +2689,7 @@ jobs:
       - check-migrations-immutable
       - check-migrations
       - revert-check
+      - code-evidence
       - wasm
       - research-wasm
       - research
@@ -2724,6 +2750,7 @@ jobs:
       - check-migrations-immutable
       - check-migrations
       - revert-check
+      - code-evidence
       - wasm
       - research-wasm
       - research

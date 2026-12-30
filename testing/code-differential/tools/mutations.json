@@ -1,0 +1,109 @@
+{
+ "schema": 1,
+ "mutations": [
+  {
+   "id": "M01",
+   "area": "loads",
+   "what": "E.060 9.2.1: live load factor 1,7 -> 1,6",
+   "file": "web/src/lib/codes/peru/pe-combinations.ts",
+   "from": "live: 1.7,",
+   "to": "live: 1.6,"
+  },
+  {
+   "id": "M02",
+   "area": "loads",
+   "what": "wind in one sense of each axis only",
+   "file": "web/src/lib/engine/loads/load-plan.ts",
+   "from": "const both = w.bothSenses ?? true;",
+   "to": "const both = w.bothSenses ?? false;"
+  },
+  {
+   "id": "M03",
+   "area": "steel",
+   "what": "EN 1993-1-1 6.3.1.2: buckling curves of the y and z axes swapped",
+   "file": "web/src/lib/engine/design/other-codes/steel-codes.ts",
+   "from": "bucklingCurveY: curves.y, bucklingCurveZ: curves.z,",
+   "to": "bucklingCurveY: curves.z, bucklingCurveZ: curves.y,"
+  },
+  {
+   "id": "M04",
+   "area": "steel",
+   "what": "Código Estructural A22: γM1 1,05 -> 1,00",
+   "file": "web/src/lib/engine/design/ec3-national.ts",
+   "from": "gamma: { m0: 1.05, m1: 1.05, m2: 1.25 }, curveLt: (curve) => curve,",
+   "to": "gamma: { m0: 1.05, m1: 1.0, m2: 1.25 }, curveLt: (curve) => curve,"
+  },
+  {
+   "id": "M05",
+   "area": "concrete",
+   "what": "effective depth: the stirrup diameter is left out",
+   "file": "web/src/lib/rc-sheets/bars.ts",
+   "from": "  let y = cover + stirrupDia / 1000;",
+   "to": "  let y = cover;"
+  },
+  {
+   "id": "M06",
+   "area": "concrete",
+   "what": "ACI 318-08 9.3.2.3: φ in shear 0,75 -> 0,85",
+   "file": "web/src/lib/rc-sheets/aci318-08/basis.ts",
+   "from": "walls: 'aci', phiTies: 0.65, phiShear: 0.75,",
+   "to": "walls: 'aci', phiTies: 0.65, phiShear: 0.85,"
+  },
+  {
+   "id": "M07",
+   "area": "loads",
+   "what": "ASCE 7-22 2.3.1: combination 5 (0,9 D + 1,0 W) is not generated",
+   "file": "web/src/lib/codes/asce7/combinations.ts",
+   "from": "    add('5', 5, [term('D', 0.9), term('W', 1)], 'W');",
+   "to": ""
+  },
+  {
+   "id": "M08",
+   "area": "steel",
+   "what": "a member with a check not evaluated or a refusal on file is given as verified",
+   "file": "web/src/lib/steel-sheets/checkers.ts",
+   "from": "|| reasonKeys.length > 0 ? 'incomplete'",
+   "to": "|| reasonKeys.length > 0 ? 'ok'"
+  },
+  {
+   "id": "M09",
+   "area": "concrete",
+   "what": "NSR-10 C.10.3.6.2: axial cap 0,75 -> 0,80",
+   "file": "web/src/lib/rc-sheets/aci318-08/basis.ts",
+   "from": "axialCap: 0.75,",
+   "to": "axialCap: 0.8,"
+  },
+  {
+   "id": "M10",
+   "area": "steel",
+   "what": "NBR 8800: γa1 1,10 -> 1,00",
+   "file": "web/src/lib/engine/design/nbr8800.ts",
+   "from": "export const GAMMA_A1 = 1.1;",
+   "to": "export const GAMMA_A1 = 1.0;"
+  },
+  {
+   "id": "M11",
+   "area": "selection",
+   "what": "India without a steel role falls on AISC 360-22",
+   "file": "web/src/lib/store/steel-sheet-code.ts",
+   "from": "india: 'is800-2007'",
+   "to": "india: 'aisc360-22'"
+  },
+  {
+   "id": "M12",
+   "area": "concrete",
+   "what": "UK National Annex: αcc 0,85 -> 1,00",
+   "file": "web/src/lib/code-profiles/profiles/rc/bs-en-1992-1-1.json",
+   "from": "\"alphaCC\": {\"v\": 0.85,",
+   "to": "\"alphaCC\": {\"v\": 1.0,"
+  },
+  {
+   "id": "M13",
+   "area": "concrete",
+   "what": "the slab moment check passes with 10 % less resistance than the moment",
+   "file": "web/src/lib/rc-sheets/slab-row.ts",
+   "from": "faces[f].phiMn >= faces[f].mu - 1e-6",
+   "to": "faces[f].phiMn >= 0.9 * faces[f].mu"
+  }
+ ]
+}

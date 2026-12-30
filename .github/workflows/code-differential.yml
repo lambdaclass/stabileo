@@ -1,0 +1,77 @@
+name: Code differential
+run-name: ${{ inputs.force_failure && '[forced failure] Code differential' || 'Code differential' }}
+
+# The design codes against an independent reference (testing/code-differential/): the fast tier
+# that every pull request runs inside Web Unit, plus seeded cases. Nightly and on demand; the seed
+# moves daily and is printed, so a failure reproduces locally with
+# `make test.code-differential.nightly SEED=<seed> COUNT=<count>`. A failed scheduled run opens or
+# updates the `ci-failure` issue for this workflow (verification-alert.yml).
+
+on:
+  schedule:
+    - cron: "50 4 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "seed (default: day-based)"
+        required: false
+      count:
+        description: "seeded cases per group"
+        required: false
+        default: "40"
+      force_failure:
+        description: "Fail at once without running anything: tests that a failure opens a ci-failure issue (verification-alert.yml)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  forced-failure:
+    if: inputs.force_failure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::forced failure (dispatch input force_failure): verification-alert.yml must open 'CI failure: Code differential [forced failure]'"
+          exit 1
+
+  seeded:
+    if: ${{ !inputs.force_failure }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VITEST_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Prepare Nix shell (infrastructure retries)
+        run: .github/scripts/retry-infra.sh nix develop --command true
+      - run: make wasm
+      - name: Install dependencies
+        run: .github/scripts/retry-infra.sh make web.deps
+      - name: Seed
+        id: seed
+        env:
+          SEED: ${{ github.event.inputs.seed }}
+          COUNT: ${{ github.event.inputs.count }}
+        run: |
+          echo "seed=${SEED:-$(date -u +%Y%m%d)}" >> "$GITHUB_OUTPUT"
+          echo "count=${COUNT:-40}" >> "$GITHUB_OUTPUT"
+      - name: Fast tier
+        run: make test.code-differential
+      - name: Seeded cases
+        run: |
+          echo "Reproduce with: make test.code-differential.nightly SEED=${{ steps.seed.outputs.seed }} COUNT=${{ steps.seed.outputs.count }}"
+          make test.code-differential.nightly SEED=${{ steps.seed.outputs.seed }} COUNT=${{ steps.seed.outputs.count }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: code-differential
+          path: |
+            testing/code-differential/out/results.json
+            testing/code-differential/out/inventory.json
+          if-no-files-found: ignore
