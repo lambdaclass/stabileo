@@ -43,7 +43,7 @@ const memberMid = (page: Page, id: number) => page.evaluate((e) => {
 test('@smoke basic: 250 kgf/m is kept as 2.4516625 kN/m and says 250 kgf/m on the drawing, in the table and in the report', async ({ page }) => {
   await watchCanvas(page);
   await page.goto('/app/basic?e2e=1');
-  await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady(), null, { timeout: 45_000 });
   await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
   await chooseLoadUnit(page, 'basic', 'kgf/m');
   await page.getByTestId('rb-cmd-load').click();
