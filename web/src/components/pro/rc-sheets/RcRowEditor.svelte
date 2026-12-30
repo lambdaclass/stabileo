@@ -7,6 +7,8 @@
   import { designData } from '../../../lib/store/design-data';
   import { editorDiameters, numberInput } from '../../../lib/rc-sheets/view-helpers';
 
+  import RcRoundEditor from './RcRoundEditor.svelte';
+
   let { row }: { row: Exclude<SheetRow, { family: 'punching' | 'footing' | 'stair' }> } = $props();
 
   const dd = $derived.by(() => { void modelStore.designData; return designData(); });
@@ -102,6 +104,8 @@
         </select>
       </label>
     </fieldset>
+  {:else if row.family === 'column' && row.demand.round}
+    <RcRoundEditor {row} {num} long={LONG} ties={SMALL} patch={columnPatch} />
   {:else if row.family === 'column'}
     <fieldset>
       <legend>{t('rcSheets.col.bars')}</legend>
@@ -198,14 +202,14 @@
 
 <style>
   .rce { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-  fieldset { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  legend { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
-  label { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text); }
-  label span { color: var(--st-text-2); }
-  input[type='number'] { width: 4.2em; }
-  input, select { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 1px 3px; }
+  .rce :global(fieldset) { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .rce :global(legend) { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
+  .rce :global(label) { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text); }
+  .rce :global(label span) { color: var(--st-text-2); }
+  .rce :global(input[type='number']) { width: 4.2em; }
+  .rce :global(input), .rce :global(select) { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 1px 3px; }
   .rce-actions { display: flex; align-items: center; gap: 8px; align-self: center; }
   .hint { font-size: 0.7rem; color: var(--st-text-3); }
-  .warn { margin: 0; max-width: 22em; font-size: 0.7rem; color: var(--st-danger); }
+  .rce :global(.warn) { margin: 0; max-width: 22em; font-size: 0.7rem; color: var(--st-danger); }
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
 </style>

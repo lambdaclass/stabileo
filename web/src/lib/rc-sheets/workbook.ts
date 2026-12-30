@@ -55,7 +55,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   ]];
   for (const r of rows.column) {
     if (r.pier) { columns.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), '—', '—', '—', `→ ${safeText(r.pier.name)}`, '—', '—', '—', '—', ...decides(r), state(r.status)]); continue; }
-    columns.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), r2(Math.max(0, ...r.demand.cases.map((c) => c.pu))), r2(r.req.rho * 100), r2(r.req.ast),
+    columns.push([safeText(r.name), safeText(r.level ?? ''), r.demand.round ? `⌀${cm(r.b)}` : cm(r.b), r.demand.round ? '' : cm(r.h), r2(Math.max(0, ...r.demand.cases.map((c) => c.pu))), r2(r.req.rho * 100), r2(r.req.ast),
       columnLabel(r.adopted), r2(r.checks.area), tieLabel(r.adopted), crosstiesText(r.checks.crossties), r.lap ? cm(r.lap.length) : '—', ...decides(r), state(r.status)]);
   }
   const slabs: WorkbookSheet['rows'] = [head, [
@@ -143,6 +143,7 @@ function orderSheet(o: PurchaseOrder, tr: Tr): WorkbookSheet {
   const dias = o.total.bars.map((b) => b.dia);
   const rows: WorkbookSheet['rows'] = [[tr('rcSheets.order.title'), `${o.stockLength} m · ${Math.round(o.waste * 100)} %`], [tr('rcSheets.col.level'), tr('rcSheets.order.concrete'), 'kg', 'kg/m³', ...dias.map((d) => `Ø${d}`)]];
   for (const l of [...o.levels, o.total]) rows.push([l === o.total ? tr('rcSheets.order.total') : safeText(l.level || '—'), Math.round(l.concrete * 100) / 100, Math.round(l.withWaste), l.ratio === null ? '—' : Math.round(l.ratio), ...dias.map((d) => l.bars.find((b) => b.dia === d)?.stockBars ?? 0)]);
+  if (o.total.bars.some((b) => b.coil)) rows.push([tr('rcSheets.order.coil'), '', Math.round(o.total.bars.reduce((t, b) => t + (b.coil ?? 0), 0)), '', ...o.total.bars.map((b) => Math.round(b.coil ?? 0))]);
   for (const u of o.unlapped) rows.push([tr('rcSheets.bbs.unresolvedCuts'), safeText(u.element), `Ø${u.dia}`, Math.round(u.length * 100) / 100]);
   return { name: tr('rcSheets.order.title'), rows };
 }

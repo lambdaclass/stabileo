@@ -3,7 +3,7 @@
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
   import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { columnLabel, crosstiesText, tieLabel } from '../../../lib/rc-sheets/column-row';
+  import { columnLabel, crosstiesText, sectionSize, tieLabel } from '../../../lib/rc-sheets/column-row';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
@@ -47,13 +47,13 @@
     <td>{storeyLabel(r.level ?? '', t)}</td>
     {#if r.family === 'column'}
       {@const cs = r.demand.missing?.length ? [] : r.demand.cases}
-      <td>{fmt(r.b * 100, 0)}×{fmt(r.h * 100, 0)}</td>
+      <td>{sectionSize(r, (m) => fmt(m * 100, 0))}</td>
       <td class="n">{envelope(cs.flatMap((c) => [c.puMin ?? c.pu, c.pu]), true)}</td>
       <td class="n" title="Mx · My">{envelope(cs.flatMap((c) => [c.mxTop, c.mxBot]))} · {envelope(cs.flatMap((c) => [c.myTop, c.myBot]))}</td>
       <td class="n" title="Vx · Vy">{envelope(cs.map((c) => c.vx))} · {envelope(cs.map((c) => c.vy))}</td>
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
-      <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
+      <td>{tieLabel(r.adopted)}{#if !r.demand.round} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span>{/if}</td>
     {:else}
       {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}

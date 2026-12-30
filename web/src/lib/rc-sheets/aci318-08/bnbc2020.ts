@@ -3,7 +3,7 @@ import type { Aci08Set } from './basis';
 /** Where BNBC 2020, Part VI, keeps in its chapters 6 and 8 a clause of ACI 318-08 that `SECTIONS` does not carry over. */
 const CLAUSES: Record<string, string> = {
   '5.1': '6.1.3.6', '3.5.3': '6.1.3.5',
-  '7.1.1': '8.1.2.1', '7.10.5.1': '8.1.9.4(a)', '7.10.5.2': '8.1.9.4(b)', '7.10.5.3': '8.1.9.4(c)',
+  '7.1.1': '8.1.2.1', '7.10.4': '8.1.9.3', '7.10.5.1': '8.1.9.4(a)', '7.10.5.2': '8.1.9.4(b)', '7.10.5.3': '8.1.9.4(c)',
   '7.12.2': '8.1.11.2', '7.12.2.1': '8.1.11.2(a)', '7.12.2.2': '8.1.11.2(c)', '7.13.2.2': '8.1.12.2(b)',
   '8.3.3': '6.1.4.3', '8.5.1': '6.1.7.1', '8.9.2': '6.1.6.2', '8.12': '6.1.13', '8.13.6.1': '6.1.14.6.1',
   '9.1.1': '6.2.1.1', '9.3.2': '6.2.3.2',
@@ -32,7 +32,7 @@ function clauseOf(x: string): string {
 export const BNBC_SET: Aci08Set = {
   id: 'bnbc',
   ref: (clauses) => [...new Set(clauses.split(', ').map(clauseOf))].join(', '),
-  axialCap: 0.8, rhoMax: 0.06,
+  axialCap: 0.8, rhoMax: 0.06, spiral: { phi: 0.75, cap: 0.85 }, ringBars: 4,
   tieDia: (dia) => (dia <= 32 ? 10 : 12),
   tieText: 'db ≤ 32 → Ø10; > 32 → Ø12',
   walls: 'aci',

@@ -106,6 +106,10 @@ export interface ColumnAdopted {
   inner?: { nx: number; ny: number; dia: number; rows?: number };
   /** Crossties in the confinement zones of chapter 18 (lo and the joint), `x` holding bars along b and `y` along h, where more than §25.7.2.3's. */
   confined?: { x: number; y: number };
+  /** The bars of a round column, all of `corner`'s diameter and evenly round one ring; nx and ny are then 0. */
+  ring?: number;
+  /** One continuous spiral at a pitch of `tieSpacing` in place of separate hoops. */
+  spiral?: true;
 }
 
 export interface SlabAdopted { bottomX: MeshBars; bottomY: MeshBars; topX: MeshBars; topY: MeshBars }
@@ -136,6 +140,8 @@ export interface RcSheetsData {
   bentLines?: Record<string, boolean>;
   /** Slabs whose span bars, every other one, rise over both supports in the level plan. */
   slabBentBars?: boolean;
+  /** Round columns wound in a spiral instead of tied with circular hoops. */
+  spiral?: boolean;
   /** How the footings are sized: from the loads, never under the modelled footing ('minimum' when absent), or as modelled with only their bars designed. */
   footingSizing?: import('./footing-types').FootingSizing;
   /** The foundation layout adopted for the building; absent: none yet, or the recommendation where the model holds footings; null: none, cleared by hand. Without one the superstructure stands alone and no footing enters the drawings, the schedule or the 3D view. */
@@ -163,7 +169,7 @@ export interface RcSheetsData {
 }
 
 /** The sheets' data as the project stores it: the options the design takes before it starts live in the design data (`design-options.ts`). */
-export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars'>;
+export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars' | 'spiral'>;
 
 /** Raised whenever what the proposals propose changes, so the proposals adopted before it are proposed again. */
 export const RC_SHEETS_LOGIC = 27;

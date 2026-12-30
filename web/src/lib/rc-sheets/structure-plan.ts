@@ -11,7 +11,7 @@ import { lineSupports } from './line-geometry';
 import { stirrupsLabel } from './bars';
 import { lineRowStatus, type LineLayout } from './beam-line';
 import type { BeamRow } from './beam-row';
-import type { ColumnRow } from './column-row';
+import { tieLabel, type ColumnRow } from './column-row';
 import type { WallRow } from './wall-row';
 import type { LevelPlan, PlanRect } from './slab-plan';
 import type { Box } from './slab-plan-labels';
@@ -78,7 +78,7 @@ export function lineBarsShort(line: Pick<LineLayout, 'adopted'>): string {
 /** "8Ø16 · Ø8 c/15": every bar of the section by diameter, and the ties. */
 export function columnBarsShort(row: Pick<ColumnRow, 'b' | 'h' | 'cover'> & { adopted: ColumnAdopted }): string {
   const a = row.adopted;
-  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · Ø${a.tieDia} c/${centimetres(a.tieSpacing)}`;
+  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · ${tieLabel(a)}`;
 }
 
 /** "Ø10 c/20 · Ø8 c/20 (2×)": verticals, horizontals, curtains and edge bars. */
@@ -98,6 +98,10 @@ const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 export function sectionOutline(at: Pt, b: number, h: number, rotDeg: number): Pt[] {
   return ([[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]] as Pt[]).map((p) => add(at, rotate(p, rotDeg)));
 }
+
+/** A disc of diameter D centred on `at`. */
+export const discOutline = (at: Pt, D: number, sides = 48): Pt[] =>
+  Array.from({ length: sides }, (_, i) => [at[0] + (D / 2) * Math.cos((2 * Math.PI * i) / sides), at[1] + (D / 2) * Math.sin((2 * Math.PI * i) / sides)]);
 
 /** The band of width `t` along a–b. */
 export function bandOutline(a: Pt, b: Pt, t: number): Pt[] {
@@ -157,7 +161,7 @@ function columnItems(rows: StructureRows, level: string, m: StructureModel, unpl
     if (!p || node === undefined) { unplaced.push(r.key); continue; }
     const at: Pt = [p.x, p.y], rotDeg = columnRoll(m, node);
     const rebars = columnSection(r.b, r.h, r.cover, r.adopted, { aggregate: r.aggregate }).bars.map((x) => ({ at: add(at, rotate([x.x - r.b / 2, x.y - r.h / 2], rotDeg)), dia: x.dia }));
-    out.push({ kind: 'column', key: r.key, name: r.name, status: statusOf(r.status), bars: columnBarsShort(r), check: governingCheck(r.verifications), at, rotDeg, b: r.b, h: r.h, outline: sectionOutline(at, r.b, r.h, rotDeg), rebars });
+    out.push({ kind: 'column', key: r.key, name: r.name, status: statusOf(r.status), bars: columnBarsShort(r), check: governingCheck(r.verifications), at, rotDeg, b: r.b, h: r.h, outline: r.demand.round ? discOutline(at, r.b) : sectionOutline(at, r.b, r.h, rotDeg), rebars });
   }
   return out;
 }

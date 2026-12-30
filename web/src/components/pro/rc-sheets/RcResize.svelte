@@ -11,7 +11,7 @@
   import { modelStore, uiStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
   import { DEFAULT_FC_MAX } from '../../../lib/rc-sheets/concrete-classes';
-  import { alternatives, goToRow, lineAlternatives, lineResizeHint, noArrangement, resizeHints, rowTargets, wallsToHold, type Alternative, type GotoTarget, type ResizeHint } from '../../../lib/store/rc-sheets-resize';
+  import { alternatives, goToRow, lineAlternatives, lineResizeHint, noArrangement, resizeHints, rowTargets, sizeText, wallsToHold, type Alternative, type GotoTarget, type ResizeHint } from '../../../lib/store/rc-sheets-resize';
   import { applyAlternative, canApply } from '../../../lib/store/rc-sheets-apply';
   import { holdWallBasesAndDesign, sheetsSolve } from '../../../lib/store/rc-sheets-solve.svelte';
   import type { SheetRow } from '../../../lib/store/rc-sheets.svelte';
@@ -48,7 +48,7 @@
     onleave();
   }
 
-  const cm = (v: number[]) => v.map((x) => fmt(x * 100, 0)).join(' × ');
+  const cm = (v: number[]) => sizeText(row, v, (x) => fmt(x * 100, 0));
   const targets = $derived(rowTargets(row));
   const isPunching = $derived(!('spanAdopted' in row) && row.family === 'punching');
   const gotoLabel = (g: GotoTarget) => t(isPunching ? (g === 'plates' ? 'rcSheets.goto.slab' : 'rcSheets.goto.column') : 'rcSheets.goto.element');

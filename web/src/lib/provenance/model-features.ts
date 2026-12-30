@@ -97,7 +97,7 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'timberOrAluminiumMembers',
-  'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'columnsUnderParabolaRectangle', 'concreteMembersNotRectangles', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'columnsUnderParabolaRectangle', 'concreteMembersNotRectangles', 'roundConcreteColumns', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
@@ -927,11 +927,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const sectionShape = new Map(sections.map(section =>
     [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
   const nodeAt = new Map(Array.isArray(s.nodes) ? s.nodes : []);
-  const designedAsItsBox = (shape: unknown, e: { nodeI: number; nodeJ: number }) => {
-    if (shape === undefined || shape === 'rect' || shape === 'generic') return true;
+  const isUpright = (e: { nodeI: number; nodeJ: number }) => {
     const a = nodeAt.get(e.nodeI), b = nodeAt.get(e.nodeJ);
-    return shape === 'T' && !!a && !!b && Math.abs((a.z ?? 0) - (b.z ?? 0)) < Math.hypot(a.x - b.x, a.y - b.y);
+    return !a || !b || Math.abs((a.z ?? 0) - (b.z ?? 0)) >= Math.hypot(a.x - b.x, a.y - b.y);
   };
+  const designedAsItsBox = (shape: unknown, e: { nodeI: number; nodeJ: number }) =>
+    shape === undefined || shape === 'rect' || shape === 'generic' || (shape === 'T' && !isUpright(e));
   const solidRound = new Set(sections.filter((x) => isSolidCircle(x as never)).map((x) => x.id));
   const sheared = new Set(sections.filter((x) => x.shearAreas != null).map((x) => x.id));
   const fiberSections = new Set(Object.entries(s.fiberSections ?? {})
@@ -994,6 +995,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if ((e as { steelSlenderness?: { pretensioned?: boolean } }).steelSlenderness?.pretensioned) steelPretensioned++;
     } else if (fam === 'concrete' || e.reinforcement) {
       if (!designedAsItsBox(e.sectionId === undefined ? undefined : sectionShape.get(e.sectionId), e)) f.add('concreteMembersNotRectangles');
+      if (e.sectionId !== undefined && solidRound.has(e.sectionId) && isUpright(e)) f.add('roundConcreteColumns');
       concrete++;
       if (f.has('space3D') && e.type !== 'truss' && e.type !== 'cable' && (e.reinforcement || seismicFrameSetup)) f.add('seismicFrameAssessment');
     }

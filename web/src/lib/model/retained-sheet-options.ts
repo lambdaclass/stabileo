@@ -1,7 +1,7 @@
 import type { DesignOptions } from '../rc-sheets/design-options';
 
 const legacyFields = {
-  torsion: true, faces: true, flange: true, bentBars: true, slabBentBars: true,
+  torsion: true, faces: true, flange: true, bentBars: true, slabBentBars: true, spiral: true,
   seismic: true, deflection: true, alternatives: true, criteria: true, flangeBeams: true,
 } satisfies Record<keyof DesignOptions, true>;
 

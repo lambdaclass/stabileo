@@ -7,7 +7,7 @@ import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel }
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { beamRectangle, footprintScale, isRectangle } from './section-shape';
+import { beamRectangle, footprintScale, isRectangle, isRound } from './section-shape';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
@@ -253,9 +253,10 @@ function shearJumps(by: Map<number, ElementForces3D>, left: { e: El; forward: bo
   });
 }
 
-/** The least width and depth among a column's pieces: a piece of smaller section is checked with no more than it has. Null where one is no rectangle. */
-function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
+/** The least width and depth among a column's pieces: a piece of smaller section is checked with no more than it has. Null where they are neither all rectangles nor all solid circles. */
+function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number; round?: true } | null {
   const secs = run.map(({ e }) => m.sections.get(e.sectionId));
+  if (secs.every(isRound)) { const D = Math.min(...secs.map((x) => x!.h!)); return { b: D, h: D, round: true }; }
   if (!secs.every(isRectangle)) return null;
   return { b: Math.min(...secs.map((x) => x!.b!)), h: Math.min(...secs.map((x) => x!.h!)) };
 }
@@ -677,7 +678,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
       } : undefined;
       out.push({
         memberKeys: st.map(({ e }) => `e${e.id}`), key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
-        b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
+        b: sec.b, h: sec.h, ...(sec.round ? { round: true as const } : {}), length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
         ...(axes && pBot ? { plan: { x: pBot.x, y: pBot.y, z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
         ...(missing.length ? { missing } : {}),

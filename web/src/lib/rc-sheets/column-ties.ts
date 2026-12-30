@@ -28,7 +28,7 @@ export type TieZoneKind = 'end' | 'middle' | 'lap' | 'joint';
 export interface TieZone { kind: TieZoneKind; from: number; to: number; spacing: number; clause: string; confined?: true }
 
 /** Why the storey looks as it does, as i18n keys: one spacing by the code, ends asked by the project, the shear holding the middle. */
-export type TieNote = 'rcSheets.elev.n.oneSpacingAci' | 'rcSheets.elev.n.oneSpacingTs500' | 'rcSheets.elev.n.oneSpacingIs456' | 'rcSheets.elev.n.oneSpacingNbr6118' | 'rcSheets.elev.n.oneSpacingAci08' | 'rcSheets.elev.n.oneSpacingNtc2018' | 'rcSheets.elev.n.projectEnds' | 'rcSheets.elev.n.shearHolds' | 'rcSheets.elev.n.ruleHolds';
+export type TieNote = 'rcSheets.elev.n.oneSpacingAci' | 'rcSheets.elev.n.oneSpacingTs500' | 'rcSheets.elev.n.oneSpacingIs456' | 'rcSheets.elev.n.oneSpacingNbr6118' | 'rcSheets.elev.n.oneSpacingAci08' | 'rcSheets.elev.n.oneSpacingNtc2018' | 'rcSheets.elev.n.projectEnds' | 'rcSheets.elev.n.shearHolds' | 'rcSheets.elev.n.ruleHolds' | 'rcSheets.elev.n.spiral';
 
 export interface ColumnTieLayout {
   /** Clear height between the beam or slab below and the deepest beam above, m. */
@@ -40,6 +40,8 @@ export interface ColumnTieLayout {
   /** Measured up from the face of the joint below; the joint above runs from `clear` to `clear + jointTop`. */
   zones: TieZone[];
   ties: number[];
+  /** Wound unbroken from the face of the joint below to that of the joint above, `ties` then only the hoops through the joint; `turns` between its flat ends. */
+  spiral?: { from: number; to: number; pitch: number; turns: number };
   dia: number;
   notes: TieNote[];
 }
@@ -130,6 +132,11 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: one.joint });
   }
+  if (a.spiral && row.winding) {
+    const { clause, hoops } = row.winding, joint = zones.filter((z) => z.kind === 'joint').map((z) => ({ ...z, spacing: hoops }));
+    const all: TieZone[] = [{ kind: 'middle', from: 0, to: clear, spacing: a.tieSpacing, clause }, ...joint];
+    return { clear, jointBottom, jointTop, lap, zones: all, ties: placeTies(joint), spiral: { from: 0, to: clear, pitch: a.tieSpacing, turns: clear / a.tieSpacing }, dia: a.tieDia, notes: ['rcSheets.elev.n.spiral'] };
+  }
   const spans = tieSegments({ clear, jointTop, zones });
   return { clear, jointBottom, jointTop, lap, zones, ties: placeTies(spans), dia: a.tieDia, notes };
 }
@@ -151,6 +158,16 @@ function placeTies(spans: readonly TieZone[]): number[] {
 /** How many ties fall in a zone of chapter 18's confinement, each counted once. */
 export const confinedTieCount = (layout: ColumnTieLayout): number =>
   layout.ties.filter((y) => layout.zones.some((z) => z.confined && y >= z.from - 1e-6 && y <= z.to + 1e-6)).length;
+
+/** What a zone holds as its label writes it: a spiral's pitch and its turns, or the hoops' spacing and how many. */
+export const zoneText = (layout: ColumnTieLayout, z: TieZone, cm: (m: number) => string): string =>
+  layout.spiral && z.kind !== 'joint' ? `Ø${layout.dia} p=${cm(z.spacing)} (${cm(layout.spiral.turns / 100)})` : `Ø${layout.dia} c/${cm(z.spacing)} (${tiesIn(layout, z)})`;
+
+/** The turns a spiral shows from the front, each rising half its pitch from one side to the other: the heights it leaves and reaches, m. */
+export const spiralFronts = (layout: ColumnTieLayout): Array<[number, number]> => {
+  const s = layout.spiral;
+  return s ? [[s.from, s.from], ...Array.from({ length: Math.ceil(s.turns - 1e-9) }, (_, i): [number, number] => [s.from + i * s.pitch, Math.min(s.to, s.from + (i + 0.5) * s.pitch)]), [s.to, s.to]] : [];
+};
 
 /** How many ties fall in a zone, its ends included. */
 export const tiesIn = (layout: ColumnTieLayout, z: TieZone): number => layout.ties.filter((y) => y >= z.from - 1e-6 && y <= z.to + 1e-6).length;

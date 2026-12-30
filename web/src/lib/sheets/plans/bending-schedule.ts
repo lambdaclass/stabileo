@@ -18,14 +18,14 @@ export const ROWS_PER_TABLE = 12;
 const STOCK = 12;
 
 /** The bent shape of a mark in model units (a 60 × 30 box), its legs labelled in cm. */
-export function shapeFigure(points: readonly { x: number; y: number }[], legs: ReadonlyArray<{ lengthM: number; at: { x: number; y: number }; horizontal: boolean }>, extent: { min: { x: number; y: number }; max: { x: number; y: number } }): Primitive[] {
+export function shapeFigure(points: readonly { x: number; y: number }[], legs: ReadonlyArray<{ lengthM: number; at: { x: number; y: number }; horizontal: boolean; diameter?: true }>, extent: { min: { x: number; y: number }; max: { x: number; y: number } }): Primitive[] {
   const w = extent.max.x - extent.min.x || 1e-6, h = extent.max.y - extent.min.y || 1e-6;
   const k = Math.min(60 / w, 30 / h);
   const P = (p: { x: number; y: number }) => ({ x: (p.x - extent.min.x) * k, y: (p.y - extent.min.y) * k });
   const out: Primitive[] = [{ kind: 'polyline', layer: 'RC-BAR', points: points.map(P) }];
   for (const l of legs) {
     const at = P(l.at);
-    out.push({ kind: 'text', layer: 'RC-TEXT', at: l.horizontal ? { x: at.x, y: at.y + 1.5 } : { x: at.x + 1.5, y: at.y }, text: String(Math.round(l.lengthM * 100)), height: 2, align: l.horizontal ? 'center' : 'left' });
+    out.push({ kind: 'text', layer: 'RC-TEXT', at: l.horizontal ? { x: at.x, y: at.y + 1.5 } : { x: at.x + 1.5, y: at.y }, text: `${l.diameter ? '⌀' : ''}${Math.round(l.lengthM * 100)}`, height: 2, align: l.horizontal ? 'center' : 'left' });
   }
   return out;
 }

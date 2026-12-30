@@ -41,6 +41,10 @@ export interface ResizeHint {
   apartFromBase?: true;
 }
 
+/** A row's dimensions as its texts write them, m to `cm`: a round column's is its diameter. */
+export const sizeText = (row: SheetRow | LineLayout, v: readonly number[], cm: (m: number) => string): string =>
+  'demand' in row && row.family === 'column' && row.demand.round ? `⌀${cm(v[0]!)}` : v.map(cm).join(' × ');
+
 const passes = (r: SheetRow) => r.status !== 'fail';
 const WALL_BASE = 'rcSheets.v.wallBase';
 /** A wall whose base is not held all along fails for the model, not its thickness: the other checks say what thickness verifies. */

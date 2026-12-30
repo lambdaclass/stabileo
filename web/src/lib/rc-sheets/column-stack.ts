@@ -31,6 +31,7 @@ export const lapOffset = (below: number, own: number): number => Math.max(below,
 /** Which way a bar is cranked in to lap beside the one above, in the section's axes: a corner along its diagonal, a face bar square to its face, an inner bar square to the nearer face. */
 export function inwardOf(bar: Pick<PlacedBar, 'x' | 'y' | 'row'>, d: { b: number; h: number }): [number, number] {
   const sx = bar.x < 0 ? 1 : -1, sy = bar.y < 0 ? 1 : -1;
+  if (bar.row === 'ring') { const r = Math.hypot(bar.x, bar.y); return [-bar.x / r, -bar.y / r]; }
   if (bar.row === 'corner') return [sx / Math.SQRT2, sy / Math.SQRT2];
   if (bar.row === 'b') return [0, sy];
   if (bar.row === 'h') return [sx, 0];
@@ -54,7 +55,7 @@ function maxFaceMovement(lower: Section, upper: Section) {
 }
 
 export function stackStep(offset: number | undefined, lower?: Pattern, upper?: Pattern): StackStep | null {
-  const changed = lower && upper && (lower.nx !== upper.nx || lower.ny !== upper.ny ||
+  const changed = lower && upper && (lower.nx !== upper.nx || lower.ny !== upper.ny || lower.ring !== upper.ring ||
     lower.inner?.nx !== upper.inner?.nx || lower.inner?.ny !== upper.inner?.ny ||
     (lower.inner?.rows ?? 1) !== (upper.inner?.rows ?? 1));
   if (changed) return { offset: offset ?? 0, dowels: true, changedPattern: true };

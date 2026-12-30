@@ -5,7 +5,8 @@ import { columnHoopShape, columnCrossTieShape, placeCrossTie } from './column-ti
 import type { PieceOptions } from './schedule/pieces';
 import { columnBarPieces, columnDowel, columnStorey, storeyBars, storeyRun } from './column-run';
 import { inwardOf, lapOffset } from './column-stack';
-import { barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
+import { roundHoop, spiralPath, spiralShape } from './round/ties';
+import { at, barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
 import type { BendRules } from './shape';
 
 const inward = (x: number, y: number): [number, number] => {
@@ -34,6 +35,16 @@ export function columnBars3d(rows: readonly ColumnRow[], r: ColumnRow, f: Frame,
       const { shape, from } = columnDowel(r, s.down, bar.dia, R, o.code), n = inwardOf(bar, r), c = lapOffset(bar.dia, bar.dia);
       out.push(barOf(shape, laid(shape, f, (u) => [bar.x + c * n[0], bar.y + c * n[1], from + u]), { ...base, kind: 'dowel', tone: 'dowel' }));
     }
+  }
+  if (a.ring) {
+    const ring = { ...a, eurocodeBends: R.eurocodeBends }, hoop = roundHoop(r.b, ring, r.cover, R), n = Math.max(1, hoop.pts.length - 1);
+    if (layout.spiral) {
+      const shape = spiralShape(r.b, ring, r.cover, layout.spiral.to - layout.spiral.from, r.winding?.anchor);
+      out.push(barOf(shape, spiralPath(shape).map(([x, y, z]) => at(f, x, y, floor + layout.spiral!.from + z)), { ...base, kind: 'spiral', tone: 'tie' }));
+    }
+    // One bar's diameter of climb, so the ends that run past each other do not share a place.
+    for (const y of layout.ties) out.push(barOf(hoop.shape, hoop.pts.map(([u, v], i) => at(f, u, v, floor + y + (a.tieDia / 1000) * (i / n - 0.5))), { ...base, kind: 'hoop', tone: 'tie' }));
+    return out;
   }
   const t = a.tieDia;
   const plain = placedColumnTies(r, false, R), confined = a.confined ? placedColumnTies(r, true, R) : plain;

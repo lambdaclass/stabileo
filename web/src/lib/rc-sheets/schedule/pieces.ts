@@ -16,6 +16,7 @@ import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { wallJoint, type WallJointBar } from '../wall-joint';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
+import { roundHoop, spiralShape } from '../round/ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
 import { layerPositions, slabBarRun } from '../view-helpers';
 import type { LevelPlan, SlabPackage } from '../slab-plan';
@@ -34,7 +35,7 @@ import { closedHoop, crankedBar, crossTie, developedLength, hookLeg, hookedStrai
 import type { SheetCode, SheetFamily, Stirrups } from '../types';
 import type { StairBarRole, StairRow } from '../stair-row';
 
-export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'crossTie'
+export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'spiral' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
   | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar' | 'ribBottom' | 'ribTop' | 'couplingDiagonal';
 
@@ -133,6 +134,7 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
 }
 
 const columnDias = (r: ColumnRow): Array<{ dia: number; count: number }> => {
+  if (r.adopted.ring) return [{ dia: r.adopted.corner, count: r.adopted.ring }];
   const a = r.adopted, m = new Map<number, number>();
   const add = (dia: number, n: number) => { if (n > 0 && dia > 0) m.set(dia, (m.get(dia) ?? 0) + n); };
   add(a.corner, 4); add(a.dx, 2 * a.nx); add(a.dy, 2 * a.ny);
@@ -167,7 +169,13 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, s.down, dia, R, o.code).shape });
   const t = r.adopted.tieDia;
   const layout = columnTieLayout(r, o.code, { endZones: o.endZones });
-  const n = layout.ties.length, nc = confinedTieCount(layout);
+  const n = layout.ties.length, nc = confinedTieCount(layout), element = { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  if (r.adopted.ring) {
+    const a = { ...r.adopted, eurocodeBends: R.eurocodeBends };
+    if (layout.spiral) pieces.push({ kind: 'spiral', count: 1, shape: spiralShape(r.b, a, r.cover, layout.spiral.to - layout.spiral.from, r.winding?.anchor) });
+    if (n) pieces.push({ kind: 'hoop', count: n, shape: roundHoop(r.b, a, r.cover, R).shape });
+    return element;
+  }
   const plain = placedColumnTies(r, false, R);
   pieces.push({ kind: 'hoop', count: n, shape: columnHoopShape(plain.hoop, t, R) });
   const append = (ties: typeof plain.crossties, count: number) => {
@@ -175,7 +183,7 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   };
   append(plain.crossties, n - nc);
   if (nc) append(placedColumnTies(r, true, R).crossties, nc);
-  return { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  return element;
 }
 
 export function slabLayerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {

@@ -1,0 +1,55 @@
+{
+  "id": "round-columns-in-sheets",
+  "date": "2026-12-30",
+  "prs": [0],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "roundConcreteColumns"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Round concrete columns in the reinforcement sheets",
+    "es": "Columnas redondas de hormigón en las planillas de armado",
+    "pt": "Pilares circulares de concreto nas planilhas de armadura",
+    "de": "Runde Betonstützen in den Bewehrungstabellen",
+    "fr": "Poteaux ronds en béton dans les feuilles de ferraillage",
+    "hu": "Kör keresztmetszetű betonoszlopok a vasalási táblázatokban",
+    "tr": "Donatı tablolarında dairesel betonarme kolonlar",
+    "it": "Pilastri circolari in calcestruzzo nelle schede di armatura",
+    "nl": "Ronde betonkolommen in de wapeningsbladen",
+    "zh": "配筋设计表中的混凝土圆柱",
+    "ru": "Круглые железобетонные колонны в листах армирования",
+    "id": "Kolom beton bulat di lembar penulangan",
+    "ja": "配筋シートの円形コンクリート柱",
+    "vi": "Cột bê tông tròn trong bảng tính cốt thép",
+    "ko": "배근 시트의 원형 콘크리트 기둥",
+    "pl": "Okrągłe słupy żelbetowe w arkuszach zbrojenia"
+  },
+  "explanation": {
+    "en": "Design the sheets again if the project has round concrete columns. They were designed as the square round them, and later left out. The sheets now design them as circles: the interaction diagram, second-order effects and shear of the round section by the code chosen, with bars in a ring held by hoops or by a spiral, and their bending schedule and drawings. Columns that are tubular, L or T stay left out.",
+    "es": "Volvé a dimensionar las planillas si el proyecto tiene columnas redondas de hormigón. Se diseñaban como el cuadrado que las rodea y después quedaron sin diseñar. Ahora las planillas las diseñan como círculos: diagrama de interacción, efectos de segundo orden y corte de la sección redonda según el reglamento elegido, con las barras en anillo sostenidas por estribos circulares o por una espiral, y con su planilla de doblado y sus dibujos. Las columnas tubulares, L o T siguen sin diseñarse.",
+    "pt": "Dimensione novamente as planilhas se o projeto tem pilares circulares de concreto. Eles eram dimensionados como o quadrado em volta da seção e depois ficaram sem dimensionamento. Agora as planilhas os dimensionam como círculos: diagrama de interação, efeitos de segunda ordem e cisalhamento da seção circular pela norma escolhida, com as barras em anel presas por estribos circulares ou por uma espiral, e com a lista de dobras e os desenhos. Os pilares tubulares, em L ou em T continuam sem dimensionamento.",
+    "de": "Bemessen Sie die Tabellen erneut, wenn das Projekt runde Betonstützen enthält. Sie wurden als das umschreibende Quadrat bemessen und danach ausgelassen. Die Tabellen bemessen sie jetzt als Kreise: Interaktionsdiagramm, Effekte zweiter Ordnung und Querkraft des Kreisquerschnitts nach der gewählten Norm, mit ringförmig angeordneten Stäben, gehalten von Ringbügeln oder einer Wendel, samt Biegeliste und Zeichnungen. Rohrförmige, L- und T-förmige Stützen bleiben ausgelassen.",
+    "fr": "Dimensionnez à nouveau les feuilles si le projet comporte des poteaux ronds en béton. Ils étaient dimensionnés comme le carré qui les entoure, puis laissés de côté. Les feuilles les dimensionnent maintenant comme des cercles : diagramme d'interaction, effets du second ordre et effort tranchant de la section ronde selon la norme choisie, avec les barres en couronne maintenues par des cerces ou par une spirale, la nomenclature de façonnage et les dessins. Les poteaux tubulaires, en L ou en T restent non dimensionnés.",
+    "hu": "Méretezze újra a táblázatokat, ha a projektben kör keresztmetszetű betonoszlopok vannak. Korábban a köréjük írt négyzetként méreteződtek, később kimaradtak. A táblázatok most körként méretezik őket: a kör keresztmetszet teherbírási diagramja, másodrendű hatásai és nyírása a választott szabvány szerint, körben elhelyezett acélbetétekkel, amelyeket körkengyel vagy spirál fog össze, hajlítási jegyzékkel és rajzokkal. A cső, L és T keresztmetszetű oszlopok továbbra is kimaradnak.",
+    "tr": "Projede dairesel betonarme kolon varsa tabloları yeniden tasarlayın. Bu kolonlar önce kendilerini çevreleyen kare olarak tasarlanıyor, sonra tasarım dışı bırakılıyordu. Tablolar artık onları daire olarak tasarlıyor: dairesel kesitin etkileşim diyagramı, ikinci mertebe etkileri ve kesmesi seçilen yönetmeliğe göre, halka biçiminde dizilmiş ve dairesel etriye ya da spiral ile sarılmış donatı, büküm listesi ve çizimlerle. Boru, L veya T kesitli kolonlar tasarım dışı kalmaya devam ediyor.",
+    "it": "Dimensionare di nuovo le schede se il progetto ha pilastri circolari in calcestruzzo. Erano dimensionati come il quadrato che li racchiude e poi lasciati fuori. Ora le schede li dimensionano come cerchi: diagramma di interazione, effetti del secondo ordine e taglio della sezione circolare secondo la norma scelta, con le barre ad anello trattenute da staffe circolari o da una spirale, la distinta di piegatura e i disegni. I pilastri tubolari, a L o a T restano non dimensionati.",
+    "nl": "Dimensioneer de bladen opnieuw als het project ronde betonkolommen heeft. Ze werden gedimensioneerd als het vierkant eromheen en daarna overgeslagen. De bladen dimensioneren ze nu als cirkels: interactiediagram, tweede-orde-effecten en dwarskracht van de ronde doorsnede volgens de gekozen norm, met staven in een ring die door ringbeugels of een spiraal worden gehouden, met buigstaat en tekeningen. Buisvormige, L- en T-vormige kolommen blijven overgeslagen.",
+    "zh": "如果项目含有混凝土圆柱，请重新设计配筋表。这些柱子原先按外接正方形设计，之后被列为未设计。现在设计表按圆形截面设计：按所选规范计算圆形截面的相互作用曲线、二阶效应和受剪，纵筋沿圆周布置，由环形箍筋或螺旋箍筋约束，并给出弯钢筋表和图纸。管形、L 形和 T 形柱仍不设计。",
+    "ru": "Рассчитайте листы заново, если в проекте есть круглые железобетонные колонны. Раньше их рассчитывали как описанный квадрат, а затем пропускали. Теперь листы рассчитывают их как круг: диаграмма взаимодействия, эффекты второго порядка и поперечная сила круглого сечения по выбранной норме, стержни расположены по окружности и охвачены кольцевыми хомутами или спиралью, с ведомостью гибки и чертежами. Трубчатые, Г- и Т-образные колонны по-прежнему не рассчитываются.",
+    "id": "Desain ulang lembar jika proyek memiliki kolom beton bulat. Kolom itu dahulu didesain sebagai persegi yang mengelilinginya, lalu dilewati. Kini lembar mendesainnya sebagai lingkaran: diagram interaksi, efek orde kedua, dan geser penampang bulat menurut kode yang dipilih, dengan tulangan melingkar yang diikat sengkang bulat atau spiral, beserta daftar pembengkokan dan gambarnya. Kolom tabung, L, atau T tetap tidak didesain.",
+    "ja": "円形のコンクリート柱があるプロジェクトは、シートをもう一度設計してください。これらの柱は外接する正方形として設計され、その後は設計対象外になっていました。現在シートは円として設計します。選んだ規準による円形断面の相互作用図、二次効果、せん断を計算し、円周上に並べた主筋を円形帯筋またはらせん筋で拘束し、加工表と図面も作成します。管形、L形、T形の柱は引き続き設計対象外です。",
+    "vi": "Hãy thiết kế lại bảng tính nếu dự án có cột bê tông tròn. Trước đây chúng được thiết kế như hình vuông bao quanh, sau đó bị bỏ qua. Nay bảng tính thiết kế chúng như hình tròn: biểu đồ tương tác, hiệu ứng bậc hai và lực cắt của tiết diện tròn theo tiêu chuẩn đã chọn, với thép dọc xếp theo vòng được giữ bởi đai tròn hoặc đai xoắn, kèm bảng uốn thép và bản vẽ. Cột ống, chữ L hoặc chữ T vẫn chưa được thiết kế.",
+    "ko": "프로젝트에 원형 콘크리트 기둥이 있으면 시트를 다시 설계하세요. 이 기둥들은 외접 정사각형으로 설계되다가 이후 설계 대상에서 제외되었습니다. 이제 시트는 원형으로 설계합니다. 선택한 기준에 따라 원형 단면의 상관도, 2차 효과, 전단을 계산하고, 원주를 따라 배치한 주근을 원형 띠철근이나 나선철근으로 구속하며, 철근 가공표와 도면도 작성합니다. 관형, L형, T형 기둥은 여전히 설계되지 않습니다.",
+    "pl": "Zwymiaruj arkusze ponownie, jeśli projekt ma okrągłe słupy żelbetowe. Były wymiarowane jako opisany na nich kwadrat, a potem pomijane. Teraz arkusze wymiarują je jako koła: wykres interakcji, efekty drugiego rzędu i ścinanie przekroju okrągłego według wybranej normy, z prętami w pierścieniu objętymi strzemionami okrągłymi lub spiralą, z wykazem gięcia i rysunkami. Słupy rurowe, L-owe i teowe nadal są pomijane."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-round-columns-in-sheets.md",
+    "heading": "Round concrete columns in the reinforcement sheets"
+  }
+}

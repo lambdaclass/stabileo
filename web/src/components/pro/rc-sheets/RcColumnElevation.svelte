@@ -2,7 +2,7 @@
   /** A column's storey in elevation: its bars at the faces, the bars from below (the footing's dowels at the bottom storey) cranked in beside them over the lap, every tie where its code puts it, and the zones dimensioned (`rc-sheets/column-ties.ts`). */
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { columnTieLayout, tieSegments, tiesIn } from '../../../lib/rc-sheets/column-ties';
+  import { columnTieLayout, spiralFronts, tieSegments, zoneText, type TieZone } from '../../../lib/rc-sheets/column-ties';
   import type { ColumnRow } from '../../../lib/rc-sheets/column-row';
   import { lapOffset } from '../../../lib/rc-sheets/column-stack';
   import { columnElevationBars } from '../../../lib/rc-sheets/column-elevation-bars';
@@ -26,9 +26,10 @@
   const offCm = $derived(lapOffset(row.adopted.corner, row.adopted.corner) * 100);
   const bars = $derived(columnElevationBars(row, rows, layout, -jb, layout.clear + jt));
   const width = $derived(x1 + STUB + 150);
-  const kindKey = (kind: string) => `rcSheets.elev.${kind}`;
+  const kindKey = (kind: string) => `rcSheets.elev.${layout.spiral && kind === 'middle' ? 'spiral' : kind}`;
   const cm = (m: number) => fmt(m * 100, 0);
   const sp = (m: number) => { const c = Math.round(m * 1000) / 10; return fmt(c, Number.isInteger(c) ? 0 : 1); };
+  const bars1 = (z: TieZone) => `Ø${layout.dia} ${layout.spiral && z.kind !== 'joint' ? 'p=' : 'c/'}${sp(z.spacing)}`;
   const notScale = $derived(kx > k * 1.05);
 </script>
 
@@ -50,6 +51,9 @@
       <text x={x0 - 10} y={(Y(lf) + Y(lt)) / 2} class="dim lapdim" transform="rotate(-90 {x0 - 10} {(Y(lf) + Y(lt)) / 2})">{tp('rcSheets.elev.lapLength', { l: cm(lt - lf) })}</text>
     {/if}
 
+    {#each spiralFronts(layout) as [ya, yb], i (i)}
+      <line x1={x0 + inset - 4} y1={Y(ya)} x2={x1 - inset + 4} y2={Y(yb)} class="tie" data-testid="rc-elev-turn" />
+    {/each}
     {#each layout.ties as y, i (i)}
       <line x1={x0 + inset - 4} y1={Y(y)} x2={x1 - inset + 4} y2={Y(y)} class="tie" data-testid="rc-elev-tie" />
     {/each}
@@ -66,17 +70,17 @@
         <line x1={x1 + STUB + 2} y1={yb} x2={x1 + STUB + 10} y2={yb} class="zone" />
         {#if ya - yb > 20}
           <text x={x1 + STUB + 14} y={(ya + yb) / 2 - 2} class="lbl">{t(kindKey(z.kind))} · {cm(z.to - z.from)}</text>
-          <text x={x1 + STUB + 14} y={(ya + yb) / 2 + 10} class="lbl strong">Ø{layout.dia} c/{sp(z.spacing)} ({tiesIn(layout, z)})</text>
+          <text x={x1 + STUB + 14} y={(ya + yb) / 2 + 10} class="lbl strong">{zoneText(layout, z, sp)}</text>
         {:else}
-          <text x={x1 + STUB + 14} y={(ya + yb) / 2 + 3} class="lbl strong">Ø{layout.dia} c/{sp(z.spacing)}</text>
+          <text x={x1 + STUB + 14} y={(ya + yb) / 2 + 3} class="lbl strong">{bars1(z)}</text>
         {/if}
       </g>
     {/each}
 
-    <text x={x0 + w / 2} y={H - 10} class="dim">{cm(row.b)}{notScale ? ` · ${t('rcSheets.elev.widthNotToScale')}` : ''}</text>
+    <text x={x0 + w / 2} y={H - 10} class="dim">{row.demand.round ? '⌀' : ''}{cm(row.b)}{notScale ? ` · ${t('rcSheets.elev.widthNotToScale')}` : ''}</text>
   </svg>
   <ul class="rce-notes">
-    {#each segs as z, i (i)}<li>{t(kindKey(z.kind))}: Ø{layout.dia} c/{sp(z.spacing)} — {z.clause}</li>{/each}
+    {#each segs as z, i (i)}<li>{t(kindKey(z.kind))}: {bars1(z)} — {z.clause}</li>{/each}
     <li class="dimnote">{tpn('rcSheets.elev.totals', layout.ties.length, { h: cm(total) })}</li>
     {#each layout.notes as n, i (i)}<li class="why" data-testid="rc-elev-note">{t(n)}</li>{/each}
   </ul>

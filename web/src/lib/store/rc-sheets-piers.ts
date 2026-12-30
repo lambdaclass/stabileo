@@ -23,7 +23,7 @@ export const pierWallOf = (d: WallDemand): PierWall | null =>
   (d.plan && d.z !== undefined ? { key: d.key, name: d.name, plan: d.plan, thickness: d.thickness, z: d.z, height: d.height } : null);
 
 export const pierColumnOf = (d: ColumnDemand): PierColumn | null =>
-  (d.plan ? { key: d.key, name: d.name, x: d.plan.x, y: d.plan.y, z: d.plan.z, height: d.length, b: d.b, h: d.h, ey: d.plan.ey, ez: d.plan.ez } : null);
+  (d.plan && !d.round ? { key: d.key, name: d.name, x: d.plan.x, y: d.plan.y, z: d.plan.z, height: d.length, b: d.b, h: d.h, ey: d.plan.ey, ez: d.plan.ez } : null);
 
 /** Every storey's groups of walls that meet, with the columns inside them. */
 export function storeyPiers(walls: readonly WallDemand[], columns: readonly ColumnDemand[]): Pier[] {

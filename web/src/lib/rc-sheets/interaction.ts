@@ -3,6 +3,7 @@ import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-ba
 import { biaxialExponent, momentAt, sectionResistance, type PlaneSection } from '../engine/design/eurocode/ec2-column';
 import { columnBars, type ColumnRow } from './column-row';
 import { EC2_SET, matOf, momentCapacity, UK_SET, type Ec2Set, type Layer } from './ec2/basis';
+import { roundCapacity } from './round';
 import { is456Mat } from './is456/basis';
 import * as is456 from './is456/biaxial';
 import { nbrMat } from './nbr6118/basis';
@@ -100,6 +101,10 @@ function ec2ColumnCapacity(row: ColumnRow, mat: Materials, set: Ec2Set): Capacit
 
 export function columnCapacity(row: ColumnRow, code: SheetCode): Capacity | null {
   if (!row.mat || row.pier) return null;
+  if (row.demand.round) {
+    const cap = roundCapacity(row, row.mat, code);
+    return { limits: { max: cap.max, min: cap.min }, along: (n) => (n > cap.max || n < cap.min ? null : cap.momentAt(n)) };
+  }
   const set = EC2[code];
   if (set) return ec2ColumnCapacity(row, row.mat, set);
   const bars = columnBars(row, row.adopted, row);
