@@ -91,6 +91,10 @@
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { viewedResults } from '../lib/ai/results-view';
   import { checkedLoad, interpretedLoad, solvedLoad } from '../lib/ai/interpreted-load';
+  import { requestCheckOfDraft, requestCheckStands } from '../lib/ai/request-check/held';
+  import { appliedLine } from '../lib/ai/request-check/said';
+  import type { Target } from '../lib/ai/request-check/compare';
+  import AiRequestCheck from './ai/AiRequestCheck.svelte';
   import AiReadFrom from './ai/AiReadFrom.svelte';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
@@ -323,6 +327,21 @@
     resultsStore.clear();
     modelStore.restore(accepted);
     return true;
+  }
+
+  function showAsked(target: Exclude<Target, { kind: 'selfWeight' }>) {
+    if (target.kind === 'node') uiStore.selectNode(target.id);
+    else if (target.kind === 'element') uiStore.selectElement(target.id);
+    else if (target.kind === 'load') uiStore.selectLoad(target.id);
+    else uiStore.selectSupport(target.id);
+  }
+
+  if (__PUBLIC_FEATURES__.aiRequestCheck) {
+    $effect(() => {
+      const at = chat.messages[chat.pendingIndex];
+      if (!at?.requestCheck) return;
+      if (historyStore.lastStep !== chat.draftStep || !requestCheckStands(at.requestCheck)) untrack(() => { at.requestCheck = null; });
+    });
   }
 
   function replacePending(prev: ChatMessage) {
@@ -591,6 +610,7 @@
     chat.abortController = ac;
     let sent = '', next: string | null = null, landed = false;
     const talk = chat.id;
+    const visit = __PUBLIC_FEATURES__.aiRequestCheck ? chat.visit : 0;
 
     try {
       const mode = now.is3DMode ? '3d' : '2d';
@@ -660,6 +680,10 @@
 
       if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
       const effect = resp.effect ?? 'replaces';
+      // Only a new model asked in this turn, on the tab that stayed on screen and the canvas as it was: an answer that waited for the tab is not compared.
+      const comparesRequest = __PUBLIC_FEATURES__.aiRequestCheck
+        ? !correcting && !fixing && !opts.prompt && !opts.appTurn && !opts.on && !images.length && !withModel && !now.inPro && effect !== 'edits' && chat.visit === visit && modelKey(chat) === on
+        : false;
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}), ...(asked ? { asked } : {}) };
@@ -744,6 +768,7 @@
         request,
         assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
         ...answer,
+        ...(__PUBLIC_FEATURES__.aiRequestCheck && comparesRequest ? { requestCheck: requestCheckOfDraft(text, toolCallOf(resp.rawAiResponse)) } : {}),
       }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
@@ -930,7 +955,8 @@
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
     const told = results && !is3D && asDraftedByTheTool ? interpretedLoad(drafted?.call) : null;
     const load = told ? checkedLoad(told, solvedLoad()) : null;
-    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
+    const stated = __PUBLIC_FEATURES__.aiRequestCheck ? (asDraftedByTheTool && requestCheckStands(drafted?.requestCheck) ? drafted.requestCheck : null) : null;
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], ...(__PUBLIC_FEATURES__.aiRequestCheck ? { requestDiffers: !!stated?.differs } : {}), awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
     chat.lastSolverDiagnostics = outcome.diagnostics;
     chat.solverOn = modelKey(chat);
     if (results && uiStore.isMobile) solveProgress.dismiss();
@@ -942,6 +968,9 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    if (__PUBLIC_FEATURES__.aiRequestCheck) {
+      chat.messages.push(...appliedLine(stated));
+    }
     if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
@@ -1351,12 +1380,13 @@
         {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             {#if msg.role === 'system'}
-              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : 'ai-status'}>
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : __PUBLIC_FEATURES__.aiRequestCheck && msg.check === 'request' ? 'ai-request-applied' : 'ai-status'}>
                 <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
                   {#if msg.check === 'load'}<details class="status-more" data-testid="ai-load-basis"><summary>{t('ai.load.how')}</summary>{t('ai.load.basis')}</details>{/if}
+                  {#if __PUBLIC_FEATURES__.aiRequestCheck && msg.check === 'request'}<details class="status-more" data-testid="ai-request-applied-scope"><summary>{t('ai.req.scopeTitle')}</summary>{t('ai.req.scope')}</details>{/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
                   {/if}
@@ -1403,6 +1433,9 @@
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
               <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />
+            {/if}
+            {#if __PUBLIC_FEATURES__.aiRequestCheck && msg.requestCheck && i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading}
+              <AiRequestCheck check={msg.requestCheck} onShow={showAsked} />
             {/if}
             {#if msg.draft}
               <AiDraftCard

@@ -949,6 +949,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.as.sections",
   "ai.prov.by",
   'ai.as.structure',
+  'ai.req.row.structure',
   'planRead.beta',
   'planRead.load.elapsed',
   'planRead.step.confirm',

@@ -10,7 +10,8 @@
     "aiKnowledge": true,
     "aiSayOnce": false,
     "planReading": true,
-    "shedCrane": false
+    "shedCrane": false,
+    "aiRequestCheck": false
   },
   "development": {
     "accounts": true,
@@ -23,7 +24,8 @@
     "aiKnowledge": true,
     "aiSayOnce": true,
     "planReading": true,
-    "shedCrane": true
+    "shedCrane": true,
+    "aiRequestCheck": true
   },
   "test": {
     "accounts": true,
@@ -36,6 +38,7 @@
     "aiKnowledge": true,
     "aiSayOnce": true,
     "planReading": true,
-    "shedCrane": true
+    "shedCrane": true,
+    "aiRequestCheck": true
   }
 }
