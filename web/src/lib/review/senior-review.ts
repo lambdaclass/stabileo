@@ -316,6 +316,10 @@ export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' ||
 export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
 /** An item the concrete sheets put in the review. */
 export const isConcreteItem = (i: SeniorItem): boolean => i.key.startsWith('concrete-');
+/** An item of the other design sheets: timber, composite, floors, particular elements, fire, joints, floor vibration. */
+export const isOtherSheetItem = (i: SeniorItem): boolean => i.key.startsWith('sheet-');
+/** An item read by a design sheet: a module in testing, whose pass is not yet a verification. */
+export const isSheetItem = (i: SeniorItem): boolean => isSteelItem(i) || isConcreteItem(i) || isOtherSheetItem(i);
 
 /** The review with the items `of` picks replaced by `items`, the gravest first. */
 export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items: readonly SeniorItem[]): SeniorReview {
@@ -369,7 +373,7 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
   const total = checked + sheet.counts.incomplete + sheet.counts.skipped + leftOut.length;
   const coverage = tp('senior.steelCoverage', { checked, total });
   if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
-  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: coverage });
+  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: `${coverage} · ${t('rcSheets.testingNotice')}` });
   else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
   if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
   if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });

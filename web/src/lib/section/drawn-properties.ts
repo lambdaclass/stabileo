@@ -141,7 +141,7 @@ function fibres(mp: MultiPolygon, yc: number, zc: number) {
  */
 export function analyzeDrawn(
   sec: DrawnSection, profile: ProfileOutline,
-  opts: { density?: (materialId: number | null) => number | undefined; torsion?: boolean } = {},
+  opts: { density?: (materialId: number | null) => number | undefined; torsion?: boolean; plastic?: boolean } = {},
 ): DrawnAnalysis {
   const assembled = assembleDrawn(sec, profile);
   if (assembled.issues.some((i) => i.severity === 'error') || assembled.regions.length === 0) {
@@ -162,7 +162,7 @@ export function analyzeDrawn(
     base = { a: p.a, yc: p.yc!, zc: p.zc!, iy: p.iy!, iz: p.iz!, iyz: p.iyz! };
     s = { sTop: p.syTop!, sBot: p.syBot!, sLeft: p.szLeft!, sRight: p.szRight! };
     pr = { i1: p.i1!, i2: p.i2!, thetaP: p.thetaP! };
-    try {
+    if (opts.plastic !== false) try {
       const pl = analyzeSectionPlastic({ geometry });
       zy = pl.zy; zz = pl.zz; cw = pl.cw ?? null;
     } catch { /* Plastic pass refused: Z and Cw stay unknown. */ }

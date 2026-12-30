@@ -1251,6 +1251,8 @@ const overlay: Record<string, string> = {
   "rcSheets.planFig.corners": "{n} esquinas exteriores sobre vigas o muros de borde: malla superior e inferior en las dos direcciones, en un cuadrado de lado {side} de la luz libre mayor, con la mayor armadura inferior del paño ({clause}).",
   "rcSheets.planFig.integrity": "{columns} pilares sin vigas: al menos {n} barras inferiores continuas por dirección atraviesan el núcleo de cada una ({clause}).",
   "rcSheets.planFig.integrityShort": "Pilar {where}, dirección {dir}: {provided} barras inferiores continuas atraviesan el núcleo y hacen falta {required}",
+  "rcSheets.plans.data.columnLap": "Empalme en pilares",
+  "rcSheets.plans.data.wallLap": "Empalme en muros",
   "rcSheets.progressFoundationsGroup": "Agrupando bases en combinadas, corridas y losas de cimentación",
   "rcSheets.punchFig.integrity": "{n} Ø{dia} inferiores continuas por dirección a través del núcleo del pilar",
   "rcSheets.punchFig.overCeiling": "Supera el máximo con estribos (0,5·√f'c): hace falta más espesor o un pilar mayor",
