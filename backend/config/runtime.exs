@@ -95,6 +95,18 @@ if config_env() == :prod do
 
   config :stabileo_ai,
     openrouter: [api_key: StabileoUtils.fetch_env("OPENROUTER_API_KEY")],
+    monitor: [
+      billing_key: StabileoUtils.fetch_env("OPENROUTER_BILLING_KEY"),
+      topic: StabileoUtils.fetch_env("AI_ALERT_NTFY_TOPIC"),
+      escalation_topic: StabileoUtils.fetch_env("AI_ALERT_NTFY_ESCALATION_TOPIC"),
+      server: StabileoUtils.fetch_env("AI_ALERT_NTFY_SERVER"),
+      token: StabileoUtils.fetch_env("AI_ALERT_NTFY_TOKEN"),
+      heartbeat_url: StabileoUtils.fetch_env("AI_MONITOR_HEARTBEAT_URL"),
+      metrics_token: StabileoUtils.fetch_env("AI_METRICS_TOKEN"),
+      peer_url: StabileoUtils.fetch_env("AI_PEER_METRICS_URL"),
+      peer_token: StabileoUtils.fetch_env("AI_PEER_METRICS_TOKEN"),
+      admin_url: StabileoUtils.fetch_env("ADMIN_FRONTEND_URL")
+    ],
     payments: [
       source: StabileoUtils.fetch_env("AI_PAYMENT_SOURCE"),
       stripe_secret_key: StabileoUtils.fetch_env("STRIPE_SECRET_KEY"),

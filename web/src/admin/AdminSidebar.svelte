@@ -3,6 +3,8 @@
   import { NAV_GROUPS } from './nav';
   import { overviewCopy } from './overview-copy';
   import { i18n, t, tp } from '../lib/i18n';
+  import type { AiProviderAlert } from '../lib/api/admin';
+  import { providerCopy } from './provider-copy';
 
   let {
     collapsed = $bindable(false),
@@ -10,15 +12,18 @@
     unreadFeedback = 0,
     autoresearchRunning = 0,
     autoresearchQueued = 0,
+    providerAlerts = [],
   }: {
     collapsed?: boolean;
     mobileOpen?: boolean;
     unreadFeedback?: number;
     autoresearchRunning?: number;
     autoresearchQueued?: number;
+    providerAlerts?: AiProviderAlert[];
   } = $props();
 
   const copy = $derived(overviewCopy(i18n.locale));
+  const alertsLabel = $derived(`${providerCopy(i18n.locale).alerts}: ${providerAlerts.length}`);
   const arTotal = $derived(autoresearchRunning + autoresearchQueued);
 
   function go(e: MouseEvent, page: AdminPage) {
@@ -38,6 +43,7 @@
     feedback: 'M4 4h12v9H8l-4 3V4z',
     autoresearch: 'M10 3l5.5 3.2v6.4L10 15.8l-5.5-3.2V6.2L10 3zm0 4v5m-2.5-2.5h5',
     ads: 'M4 11V8l10-4v11L4 11zm3 1.2V16h2v-3.2',
+    provider: 'M3 14a7 7 0 1 1 14 0M10 14l3.5-4.5M3 14h1.5M15.5 14H17',
     settings: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4',
     allowlist: 'M10 3l6 2.5V10c0 3.7-2.6 6.2-6 7.5-3.4-1.3-6-3.8-6-7.5V5.5L10 3zm-2 7.2l1.6 1.6L13 8.4',
     audit: 'M5 4h10v12H5V4zm2.5 3.5h5M7.5 10h5M7.5 12.5h3.5',
@@ -131,6 +137,14 @@
                 {#if autoresearchRunning > 0}<span class="sb-dot" aria-hidden="true"></span>{/if}
                 {arTotal}
               </span>
+            {:else if page === 'provider' && providerAlerts.length > 0}
+              <span
+                class="sb-badge"
+                class:is-critical={providerAlerts.some((a) => a.severity === 'critical')}
+                aria-label={alertsLabel}
+                title={alertsLabel}
+                data-testid="admin-nav-provider-alerts"
+              >{providerAlerts.length}</span>
             {/if}
           </a>
         {/each}

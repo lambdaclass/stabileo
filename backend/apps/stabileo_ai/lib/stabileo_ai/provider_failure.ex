@@ -4,7 +4,8 @@ defmodule StabileoAi.ProviderFailure do
   never from its words. A 403 on its own does not say the money ran out.
 
   `retry_after` is set only when OpenRouter refused before generating and said how long the limit
-  lasts, so asking again once cannot be charged twice.
+  lasts, so asking again once cannot be charged twice. `asked_wait` is what it said, in seconds,
+  whatever the refusal.
   """
 
   @categories ~w(key_limit org_budget account_credits in_flight_budget funds_unknown credential
@@ -15,9 +16,13 @@ defmodule StabileoAi.ProviderFailure do
   @temporary ~w(in_flight_budget rate_limited no_provider)
   @longest_wait_s 30
 
-  defstruct [:category, :retry_after]
+  defstruct [:category, :retry_after, :asked_wait]
 
-  @type t :: %__MODULE__{category: String.t(), retry_after: pos_integer() | nil}
+  @type t :: %__MODULE__{
+          category: String.t(),
+          retry_after: pos_integer() | nil,
+          asked_wait: non_neg_integer() | nil
+        }
 
   def categories, do: @categories
 
@@ -35,7 +40,12 @@ defmodule StabileoAi.ProviderFailure do
   def classify(status, headers, body) do
     error = error_of(body)
     category = category(status, metadata(error))
-    %__MODULE__{category: category, retry_after: wait(category, headers)}
+
+    %__MODULE__{
+      category: category,
+      retry_after: wait(category, headers),
+      asked_wait: seconds(headers)
+    }
   end
 
   @doc "The error OpenRouter sends inside an answer that had already started with a 200, or nil."

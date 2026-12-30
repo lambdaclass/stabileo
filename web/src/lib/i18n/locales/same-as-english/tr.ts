@@ -513,6 +513,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.xlsx',
   'bridge.rebar.elastomerG',
   'admin.nav.autoresearch',
+  'admin.nav.provider',
   'admin.aiPage.title',
   'admin.aiPage.model',
   "ai.as.storeysValue",

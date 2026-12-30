@@ -63,6 +63,19 @@ defmodule StabileoUtils.FallbackController do
     )
   end
 
+  def call(conn, {:error, :ai_channel_not_configured}) do
+    error(
+      conn,
+      :conflict,
+      "ai_channel_not_configured",
+      "This deployment has no channel to send alerts on"
+    )
+  end
+
+  def call(conn, {:error, :ai_channel_failed}) do
+    error(conn, :bad_gateway, "ai_channel_failed", "The alert channel did not take the message")
+  end
+
   def call(conn, {:error, :project_limit_reached}) do
     error(
       conn,

@@ -2047,6 +2047,13 @@ jobs:
           else
             make admin.build
           fi
+      - name: Admin site in a browser
+        run: |
+          if [ "${{ runner.environment }}" = self-hosted ]; then
+            nix develop .#e2e -c make test.web.admin NIX_RUN= E2E_PREBUILT=1
+          else
+            make test.web.admin E2E_PREBUILT=1
+          fi
 
   # The results snapshot gate (#716, testing/docs/PROVENANCE.md): the reference corpus
   # solved through the app's path must give the committed snapshots (web/results-snapshots/),

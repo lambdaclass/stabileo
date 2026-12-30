@@ -24,10 +24,12 @@
   import AutoresearchPage from './AutoresearchPage.svelte';
   import AuditLogPage from './AuditLogPage.svelte';
   import AiPage from './AiPage.svelte';
+  import ProviderPage from './ProviderPage.svelte';
   import './admin-pages.css';
   import OAuthCallback from './OAuthCallback.svelte';
   import { adminRoute } from './admin-route.svelte';
   import { adminAutoresearch } from './admin-autoresearch.svelte';
+  import { adminProvider } from './admin-provider.svelte';
 
   let booted = $state(false);
   let sidebarCollapsed = $state(false);
@@ -43,6 +45,7 @@
       const [fb, ar] = await Promise.allSettled([
         adminAuth.call(() => adminApi.listFeedback({ status: 'new', limit: 1 })),
         adminAuth.call(() => adminApi.getAutoresearch()),
+        adminRoute.page === 'provider' ? null : adminProvider.load(),
       ]);
       if (fb.status === 'fulfilled') unreadFeedback = fb.value.meta.total;
       if (ar.status === 'fulfilled') {
@@ -85,6 +88,7 @@
       unreadFeedback = 0;
       arRunning = 0;
       arQueued = 0;
+      adminProvider.reset();
       return;
     }
     void adminRoute.page;
@@ -113,6 +117,7 @@
       {unreadFeedback}
       autoresearchRunning={arRunning}
       autoresearchQueued={arQueued}
+      providerAlerts={adminProvider.status?.alerts ?? []}
     />
     <div class="adm-shell">
       <AdminHeader
@@ -140,6 +145,8 @@
           <AutoresearchPage />
         {:else if adminRoute.page === 'ai'}
           <AiPage />
+        {:else if adminRoute.page === 'provider'}
+          <ProviderPage />
         {:else if adminRoute.page === 'audit'}
           <AuditLogPage />
         {:else if adminRoute.page === 'allowlist'}

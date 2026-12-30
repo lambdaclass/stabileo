@@ -20,6 +20,11 @@ defmodule StabileoAi.AdminRouter do
     get("/payments", PaymentController, :index)
     get("/model", ModelController, :show)
     put("/model", ModelController, :update)
+    get("/provider", ProviderController, :show)
+    post("/provider/refresh", ProviderController, :refresh)
+    put("/provider/settings", ProviderController, :settings)
+    post("/provider/channel/test", ProviderController, :test)
+    post("/provider/alerts/:id/acknowledge", ProviderController, :acknowledge)
     get("/accounts/:id", AccountController, :show)
     post("/accounts/:id/grants", AccountController, :grant)
   end
