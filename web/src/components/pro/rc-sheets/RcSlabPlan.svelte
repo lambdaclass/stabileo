@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { i18n, t, tp, tpn } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -64,7 +65,7 @@
   <div class="rsp-fit" bind:clientWidth={width}><ZoomFrame>
   <svg viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={tp('rcSheets.planFig.title', { level: plan.level || '—' })} data-testid="rc-plan-svg">
     {#each plan.panels as p (p.key)}
-      <rect x={sx(p.rect.x0)} y={sy(p.rect.y1)} width={(p.rect.x1 - p.rect.x0) * k} height={(p.rect.y1 - p.rect.y0) * k} class="panel st-{p.status}" />
+      <rect x={sx(p.rect.x0)} y={sy(p.rect.y1)} width={(p.rect.x1 - p.rect.x0) * k} height={(p.rect.y1 - p.rect.y0) * k} class="panel st-{heldStatus(p.status)}" />
       <text x={sx((p.rect.x0 + p.rect.x1) / 2)} y={sy(p.rect.y1) + 12} class="pname">{p.name} · h={cm(p.h)}</text>
     {/each}
     {#each plan.beams as b, i (i)}
