@@ -1433,6 +1433,7 @@
     toneBelowPlanCut(planned, cut, [shellsParent], cut && uiStore.analysisMode === 'pro' ? circulationShellKeys() : undefined);
     nodesInstanced.setClipBelow(cut?.below === 'hidden' ? cut.nodeFloorZ : null);
     elementsBatched.setPlanFloor(cut ? cut.keepFromZ ?? cut.floorZ : null, cut?.below ?? 'hidden');
+    restDeformed();
   }
   // Decorative overlays (member/shell local-axis triads, offset viz) fully rebuild
   // on every call. The nodes $effect re-runs them on every modelVersion bump, i.e.
@@ -1530,7 +1531,9 @@
 
 
   function syncDeformed(scaleOverride?: number) {
+    const was = resultsCtx.deformedSolids;
     _syncDeformed(resultsCtx, scaleOverride);
+    if (resultsCtx.deformedSolids !== was) toneDirty = true;
     deformedGroup = resultsCtx.deformedGroup;
   }
   function syncDiagrams3D() {

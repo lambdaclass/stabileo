@@ -210,4 +210,32 @@ describe('what goes with the structure without turning', () => {
     r.to(10);
     [3.27, 4.485, 5.7].forEach((z, i) => expect(geo.getAttribute('position').getZ(i)).toBeCloseTo(z, 5));
   });
+
+  it('a wall with nothing over it goes with the floor it stands on, not with a beam beside its head', () => {
+    const [wall] = detailPieces([], [], [{ id: 9, a: { x: 1, y: 1 }, b: { x: 3, y: 1 }, z0: 3.43, z1: 5.9, thickness: 0.1 }]);
+    const beside = (y: number) => {
+      const r = new Riders(f.shells, [{ id: 7, a: { x: 0, y, z: 6.2 }, b: { x: 6, y, z: 6.2 } }], true), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([2, 1, 3.43, 2, 1, 5.9], 3));
+      r.addBetween(new THREE.Mesh(geo), wall!.between!);
+      const u = new Float32Array(6);
+      u[2] = u[5] = -0.05;
+      r.move(down, new Map([[7, { L: 6, xi: [0, 1], u } as unknown as MemberStations]]));
+      r.to(10);
+      return [2, 5].map((k) => geo.getAttribute('position').array[k]!);
+    };
+    beside(2.4).forEach((z, i) => expect(z).toBeCloseTo([3.33, 5.8][i]!, 5));
+    beside(1).forEach((z, i) => expect(z).toBeCloseTo([3.33, 5.4][i]!, 5));
+  });
+
+  it('a wall on the ground stays there while the beam over it goes down', () => {
+    const [wall] = detailPieces([], [], [{ id: 9, a: { x: 1, y: 1 }, b: { x: 5, y: 1 }, z0: 0, z1: 2.5, thickness: 0.1 }]);
+    const r = new Riders([], [{ id: 7, a: { x: 0, y: 1, z: 2.75 }, b: { x: 6, y: 1, z: 2.75 } }], true), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([3, 1, 0, 3, 1, 1.25, 3, 1, 2.5], 3));
+    r.addBetween(new THREE.Mesh(geo), wall!.between!);
+    const u = new Float32Array(6);
+    u[2] = u[5] = -0.05;
+    r.move([], new Map([[7, { L: 6, xi: [0, 1], u } as unknown as MemberStations]]));
+    r.to(10);
+    [0, 1, 2].forEach((_, i) => expect(geo.getAttribute('position').getZ(i)).toBeCloseTo([0, 1, 2][i]!, 5));
+  });
 });
