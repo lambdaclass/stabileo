@@ -6,6 +6,7 @@
  *
  * Model millimetres in the level's own coordinates.
  */
+import { offAlong } from '../plan-support';
 import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { meshLabel } from '../bars';
@@ -32,10 +33,14 @@ function frame(plan: LevelPlan, c: PlanCtx): Primitive[] {
     ps.push(label(pt(p.rect.x0 * K + 2 * s, p.rect.y1 * K - 4.5 * s), `${p.name} · h=${cm(c.fmt, p.h)}`, 2.2));
   }
   for (const b of plan.beams) {
-    const dx = b.x2 - b.x1, dy = b.y2 - b.y1, L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * b.b / 2, ny = (dx / L) * b.b / 2;
-    ps.push({ kind: 'polyline', layer: HORM, closed: true, points: [pt((b.x1 + nx) * K, (b.y1 + ny) * K), pt((b.x2 + nx) * K, (b.y2 + ny) * K), pt((b.x2 - nx) * K, (b.y2 - ny) * K), pt((b.x1 - nx) * K, (b.y1 - ny) * K)] });
+    const [ox, oy] = b.off ?? [0, 0], dx = b.x2 - b.x1, dy = b.y2 - b.y1, L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * b.b / 2, ny = (dx / L) * b.b / 2;
+    const at = (x: number, y: number) => pt((x + ox) * K, (y + oy) * K);
+    ps.push({ kind: 'polyline', layer: HORM, closed: true, points: [at(b.x1 + nx, b.y1 + ny), at(b.x2 + nx, b.y2 + ny), at(b.x2 - nx, b.y2 - ny), at(b.x1 - nx, b.y1 - ny)] });
   }
-  for (const k of plan.columns) ps.push({ ...rect(HORM, (k.x - k.b / 2) * K, (k.y - k.h / 2) * K, (k.x + k.b / 2) * K, (k.y + k.h / 2) * K), fill: true } as Primitive);
+  for (const k of plan.columns) {
+    const x = k.x + offAlong(k, 'x'), y = k.y + offAlong(k, 'y');
+    ps.push({ ...rect(HORM, (x - k.b / 2) * K, (y - k.h / 2) * K, (x + k.b / 2) * K, (y + k.h / 2) * K), fill: true } as Primitive);
+  }
   const xs = [...new Set(plan.panels.flatMap((p) => [p.rect.x0, p.rect.x1]).map((v) => Math.round(v * K)))].sort((a, b) => a - b);
   const ys = [...new Set(plan.panels.flatMap((p) => [p.rect.y0, p.rect.y1]).map((v) => Math.round(v * K)))].sort((a, b) => a - b);
   if (xs.length && ys.length) {

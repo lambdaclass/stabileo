@@ -20,7 +20,7 @@ export interface FootingDemandInput {
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
   footings: readonly FootingRecord[];
   /** The column standing on a node, plan size along X and Y; null where none does. */
-  columnAt(nodeId: number): (FootingColumn & { name: string }) | null;
+  columnAt(nodeId: number): (FootingColumn & { name: string; /** How far its section's centre stands off the node in plan, m. */ off?: readonly [number, number] }) | null;
   /** The soil a footing bears on: its own profile, else the project's default. */
   soilOf(profileId: number | null): FootingSoil | null;
   sets: ReadonlyArray<{ name: string; result: Reactions; deadFactors?: readonly number[] }>;
@@ -104,6 +104,10 @@ function modelled(f: FootingRecord, all: readonly FootingRecord[]): ModelledFoot
   };
 }
 
+/** A modelled footing with its centre read from where the column stands, which its node is not under when the column is offset. */
+const aboutColumn = (f: ModelledFooting, node: { x: number; y: number }, at: { x: number; y: number }): ModelledFooting =>
+  ({ ...f, ex: f.ex + (node.x - at.x), ey: f.ey + (node.y - at.y) });
+
 /** The reactions at several nodes as one action about `c`, m: their forces summed and their moments carried there. */
 export function summedAction(combo: string, rs: ReadonlyArray<Reaction3D & { x: number; y: number }>, c: { x: number; y: number }): FootingAction {
   const t = { fx: 0, fy: 0, fz: 0, mx: 0, my: 0 };
@@ -165,10 +169,11 @@ export function footingDemands(m: FootingDemandInput): FootingDemand[] {
   const own = (n: number): FootingDemand | null => {
     const p = m.nodes.get(n), col = m.columnAt(n);
     if (!p) return null;
-    const read = readAt(m, [{ n, p }], (combo, rs) => actionOf(combo, rs.reduce((t, r) => ({ fx: t.fx + r.fx, fy: t.fy + r.fy, fz: t.fz + r.fz, mx: t.mx + r.mx, my: t.my + r.my }), { fx: 0, fy: 0, fz: 0, mx: 0, my: 0 })));
+    const at = { x: p.x + (col?.off?.[0] ?? 0), y: p.y + (col?.off?.[1] ?? 0) };
+    const read = readAt(m, [{ n, p }], (combo, rs) => summedAction(combo, rs.map((r) => ({ ...r, x: r.p.x, y: r.p.y })), at));
     const z = p.z ?? 0;
     return {
-      key: `footing:n${n}`, name: col?.name || `N${n}`, level: m.levelAt?.(z), nodeId: n, at: { x: p.x, y: p.y, z },
+      key: `footing:n${n}`, name: col?.name || `N${n}`, level: m.levelAt?.(z), nodeId: n, at: { ...at, z },
       column: col ? { b: col.b, h: col.h, ...(col.rowKey ? { rowKey: col.rowKey } : {}), ...(col.storey ? { storey: col.storey } : {}) } : null,
       ...read, soil: null,
     };
@@ -180,7 +185,7 @@ export function footingDemands(m: FootingDemandInput): FootingDemand[] {
     const second = f && designedCombined(f) ? own(f.supportedNodeIds![0]!) : null;
     out.push({
       ...base, name: f?.name || base.name,
-      ...(f ? { footing: modelled(f, m.footings) } : {}), soil: m.soilOf(f ? f.soilProfileId : null),
+      ...(f ? { footing: aboutColumn(modelled(f, m.footings), m.nodes.get(n)!, base.at) } : {}), soil: m.soilOf(f ? f.soilProfileId : null),
       ...(second ? { carried: second } : {}),
     });
   }

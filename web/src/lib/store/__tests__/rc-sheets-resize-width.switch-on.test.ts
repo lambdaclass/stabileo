@@ -10,7 +10,7 @@ vi.mock('../rc-sheets.svelte', () => ({
 
 const { resizeHints, lineResizeHint } = await import('../rc-sheets-resize');
 
-const span = (k: number) => ({ family: 'beam', key: `beam:6:${k}`, status: 'fail', demand: { b: 0.2, h: 0.6 } }) as never;
+const span = (k: number) => ({ family: 'beam', key: `beam:6:${k}`, status: 'fail', verifications: [{ label: 'rcSheets.v.shear', ok: false }], demand: { b: 0.2, h: 0.6 } }) as never;
 
 describe('a beam too narrow for its shear', () => {
   it('fails at every depth up to twice and verifies 30 cm wide', () => {

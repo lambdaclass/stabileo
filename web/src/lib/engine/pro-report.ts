@@ -176,6 +176,8 @@ export interface ReportData {
   storyDriftBasis?: { cd: number; group: string; limit: number; cases: string[] };
   // Load combination definitions (for reference table + governing combo column)
   combinations?: Array<{ id: number; name: string; factors: Array<{ caseName: string; factor: number }> }>;
+  /** Why they are not yet known to be the project's code's. */
+  combinationsUnproven?: string;
   // Diagnostics
   containment?: ReturnType<typeof knownIssueDisposition>;
   diagnostics?: SolverDiagnostic[];
@@ -626,6 +628,7 @@ export function generateReportHtml(data: ReportData): string {
       html.push(`<tr><td>${c.id}</td><td>${escHtml(c.name)}</td><td>${escHtml(factorStr)}</td></tr>`);
     }
     html.push(`</tbody></table>`);
+    if (data.combinationsUnproven) html.push(`<p class="note"><b>${escHtml(data.combinationsUnproven)}</b></p>`);
   }
 
   } // end showSection('modelData')
