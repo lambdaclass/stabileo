@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "校核采用这些内力。",
   stabNone: "校核采用当前分析,不含 4.10.7 的假想力。",
   stabUnstable: "有荷载组合没有二阶平衡（NBR 8800，4.10）：没有可用于验算的内力。",
+  stabAgain: "本项目的钢构件按 NBR 8800（4.10）的稳定分析验算，打开项目后尚未运行该分析。请验算钢结构计算表以运行。",
   crippling: '柱腹板压跛',
   webBuckling: '柱腹板受压屈曲',
   baseFriction: '底板下的摩擦',

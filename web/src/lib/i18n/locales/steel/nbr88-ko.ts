@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "검토는 이 부재력을 읽습니다.",
   stabNone: "검토는 4.10.7의 가상력 없이 현재 해석을 읽습니다.",
   stabUnstable: "2차 평형이 없는 조합이 있습니다(NBR 8800, 4.10). 검토에 쓸 부재력이 없습니다.",
+  stabAgain: "이 프로젝트의 강재는 NBR 8800(4.10)의 안정 해석으로 검토하며, 프로젝트를 연 뒤 아직 실행되지 않았습니다. 강재 시트를 검토하면 실행됩니다.",
   crippling: '기둥 웹 크리플링',
   webBuckling: '기둥 웹 압축 좌굴',
   baseFriction: '베이스 플레이트 아래 마찰',
