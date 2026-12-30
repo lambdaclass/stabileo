@@ -5,7 +5,8 @@ import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes
 import { shellLayout } from './shell-layout.svelte';
 import type { NodeStylePref } from '../three/nodes-instanced';
 import { DEFAULT_WORKING_PLANE, VERTICAL_AXIS, type ViewportPresentation3D } from '../geometry/coordinate-system';
-import { isUnitSystem, type UnitSystem } from '../utils/units';
+import type { UnitSystem } from '../utils/units';
+import { projectSetup } from './project-setup.svelte';
 import type { DrawPlane } from '../geometry/plane-projection';
 import { is3DWorkspace, isAnalysisMode, type AnalysisMode } from '../utils/workspace';
 
@@ -459,8 +460,6 @@ function createUIStore() {
   let showHelpPanel = $state<boolean>(savedHelpPanel === 'true'); // default false
 
   // Unit system — persisted in localStorage
-  const savedUnitSystem = hasLocalStorage() ? localStorage.getItem('stabileo-unitSystem') : null;
-  let unitSystem = $state<UnitSystem>(isUnitSystem(savedUnitSystem) ? savedUnitSystem : 'SI');
 
   /*
    * How big the controls INSIDE a panel are on a phone. Persisted.
@@ -1262,11 +1261,9 @@ function createUIStore() {
     get showKinematicPanel() { return showKinematicPanel; },
     set showKinematicPanel(v: boolean) { showKinematicPanel = v; },
 
-    get unitSystem() { return unitSystem; },
-    set unitSystem(v: UnitSystem) {
-      unitSystem = v;
-      if (hasLocalStorage()) localStorage.setItem('stabileo-unitSystem', v);
-    },
+    /** The open project's (`project-setup.svelte.ts`): another tab has its own. */
+    get unitSystem(): UnitSystem { return projectSetup.system; },
+    set unitSystem(v: UnitSystem) { projectSetup.setSystem(v); },
 
     // Mobile responsive
     get isMobile() { return windowWidth < 768; },

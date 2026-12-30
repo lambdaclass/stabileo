@@ -10,6 +10,8 @@ import { regulationsStore } from './regulations.svelte';
 import { templateFrom, planTemplate, parseTemplate, type OfficeTemplate } from '../model/office-template';
 import { REGULATION_ROLES, type RegulationRole, type RoleBinding } from '../codes/roles';
 import { withProjectLateralOnly } from '../model/lateral-system';
+import { peopleOf, readStart, withPeople, type ProjectStart } from '../model/project-setup';
+import { projectSetup } from './project-setup.svelte';
 
 const KEY = 'stabileo-office-templates';
 
@@ -25,6 +27,12 @@ function writeTemplates(list: OfficeTemplate[]): boolean {
   try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
 }
 
+/** What the open project would pass on to new ones: how it is read, and who signs it, undated. */
+export function startOfProject(): ProjectStart {
+  const people = peopleOf(modelStore.model.projectInfo), { units, axes } = projectSetup.capture();
+  return { units, ...(axes ? { axes } : {}), ...(Object.keys(people).length ? { people } : {}) };
+}
+
 /** The open project as a template. */
 export function templateFromProject(name: string): OfficeTemplate {
   const m = modelStore.model;
@@ -35,6 +43,7 @@ export function templateFromProject(name: string): OfficeTemplate {
     // A member's role in the lateral system names this project's members: the template keeps
     // only the beams' default (`model/lateral-system.ts`).
     deflectionLimits: m.deflectionLimits, designData: m.designData ? withProjectLateralOnly(m.designData) : m.designData,
+    start: startOfProject(),
   } as never, name);
 }
 
@@ -123,6 +132,8 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
     }
     if (plan.combinationRules.length) modelStore.setCombinationRules([...(m.combinationRules ?? []), ...plan.combinationRules] as never);
     if (plan.regulations) regulationChanges = applyRegulations(plan.regulations);
+    const people = readStart(t.start).people;
+    if (people) modelStore.setProjectInfo(withPeople(m.projectInfo, people));
     if (plan.deflectionLimits) modelStore.setDeflectionLimits(plan.deflectionLimits);
     // The open project's own members keep the roles they declare; the template brings its default.
     if (plan.designData) {
@@ -130,5 +141,8 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
       setDesignData(own ? { ...next, lateralSystem: { ...withProjectLateralOnly(next).lateralSystem, members: own } } : withProjectLateralOnly(next));
     }
   });
+  const start = readStart(t.start);
+  if (start.units) projectSetup.setUnits(start.units);
+  if (start.axes) projectSetup.setAxes(start.axes);
   return { ...plan, regulationChanges };
 }

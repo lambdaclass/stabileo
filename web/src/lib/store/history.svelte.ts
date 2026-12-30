@@ -1,3 +1,5 @@
+import { projectSetup } from './project-setup.svelte';
+import type { ProjectSetup } from '../model/project-setup';
 import type { StoredRegulations } from '../codes/roles';
 import type { RevisionVector } from '../codes/revisions';
 import type { DetailingStore } from '../engine/detailing/assembly';
@@ -149,6 +151,9 @@ export interface ModelSnapshot {
   jointDesigns?: StoredJointDesigns;
 }
 
+/** An entry taken as another project was opened over this one also keeps how this one was read. */
+type HistoryEntry = ModelSnapshot & { setup?: ProjectSetup };
+
 export interface SelfWeightSetting { on: boolean; caseId: number | null }
 
 const MAX_HISTORY = 50;
@@ -218,6 +223,13 @@ function createHistoryStore() {
     selfWeightSteps.set(onto, { ...tied, mark: uiStore.selfWeightMark });
   };
 
+  // Stepping over the opening of another project takes its units and axes along; every other step leaves them alone.
+  const crossProjects = (into: HistoryEntry, left: HistoryEntry) => {
+    if (!into.setup) return;
+    left.setup = projectSetup.capture();
+    projectSetup.adopt(into.setup);
+  };
+
   const store = {
     get canUndo() { return undoStack.length > 0; },
     get canRedo() { return redoStack.length > 0; },
@@ -243,8 +255,8 @@ function createHistoryStore() {
      * Defaulting to 'structural' is the safe choice for any caller that doesn't
      * pass it explicitly: worst case is a full restore, never a skipped one.
      */
-    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind }): void {
-      const snapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind; replacesProject?: boolean }): void {
+      const snapshot: HistoryEntry = { ...modelStore.snapshot(), presentation3D: presentationNow(), ...(opts?.replacesProject ? { setup: projectSetup.capture() } : {}) };
       const kind: SnapshotKind = opts?.kind ?? 'structural';
       undoStack.push(snapshot);
       undoKinds.push(kind);
@@ -265,10 +277,11 @@ function createHistoryStore() {
     undo(): void {
       if (undoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const kind = undoKinds.pop() ?? 'structural';
       const prev = undoStack.pop()!;
       const prevSel = undoSel.pop() ?? null;
+      crossProjects(prev, current);
       redoStack.push(current);
       redoKinds.push(kind);
       redoSel.push(selNow());
@@ -292,10 +305,11 @@ function createHistoryStore() {
     redo(): void {
       if (redoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const kind = redoKinds.pop() ?? 'structural';
       const next = redoStack.pop()!;
       const nextSel = redoSel.pop() ?? null;
+      crossProjects(next, current);
       undoStack.push(current);
       undoKinds.push(kind);
       undoSel.push(selNow());
@@ -358,7 +372,7 @@ function createHistoryStore() {
     // modelStore wraps this fn for the notifying ('structural') path — bumping
     // modelVersion and firing _onMutation BEFORE calling it — and calls it raw
     // (tagged 'reinforcement') for the silent path used by reinforcementTransaction.
-    modelStore?._setHistoryPush?.((kind) => store.pushState({ notifyMutation: false, kind }));
+    modelStore?._setHistoryPush?.((kind, replacesProject) => store.pushState({ notifyMutation: false, kind, replacesProject }));
   });
 
   return store;

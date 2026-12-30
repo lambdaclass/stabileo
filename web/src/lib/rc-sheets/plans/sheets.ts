@@ -5,6 +5,7 @@
  * (one file per sheet) and one vector PDF. A drawing too large for the sheet at its scale goes on
  * the next larger size; a beam's elevation is cut at its axes instead.
  */
+import type { ProjectRevision } from '../../model/project-info';
 import { zipSync } from 'fflate';
 import { CAPTION_MM, fitsDense, type DrawingInput } from '../../sheets/compose';
 import { fittingScale, formatGeometry, type SheetFormat } from '../../sheets/formats';
@@ -175,13 +176,14 @@ export function fitFormats(drawings: readonly DrawingInput[], format: PlanFormat
   return { drawings: out, moved };
 }
 
-export interface PlanProject { name: string; author: string; licence: string; date: string; client?: string; checker?: string; approver?: string }
+export interface PlanProject { name: string; author: string; licence: string; date: string; client?: string; checker?: string; approver?: string; jobNumber?: string; site?: string; revision?: ProjectRevision }
 
 export function planSheets(drawings: readonly DrawingInput[], levels: ReadonlyMap<string, string>, format: PlanFormat, project: PlanProject, tr: Tr): SetSheet[] {
   const L = (k: string) => tr(`rcSheets.plans.tb.${k}`);
   return buildSheetSet({
     drawings: fitFormats(drawings, format).drawings, settings: { format, prefix: 'E-', start: 0 }, label: (k) => tr(k), dense: true,
-    project: { project: project.name, status: tr('rcSheets.testingNotice'), ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}) },
+    project: { project: project.name, status: tr('rcSheets.testingNotice'), ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}), ...(project.jobNumber ? { jobNumber: project.jobNumber } : {}), ...(project.site ? { site: project.site } : {}) },
+    ...(project.revision ? { projectRevision: project.revision } : {}),
     titleBlock: {
       layout: 'standard',
       lines: [`${L('level')}: {planta}`, `${L('date')}: {fecha}`, `${L('author')}: {profesional} · ${L('licence')}: {matricula}`],

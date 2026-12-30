@@ -102,7 +102,6 @@ const overlay: Record<string, string> = {
   "config.tip.color": "Colours the members all alike, or by the material or section assigned to each: a quick check that the right one went where you meant.",
   "config.tip.lengths": "Labels every member with its length. A quick way to catch a node placed one metre off.",
   "config.tip.theme": "Colours of the interface and the model. System follows your device setting.",
-  "config.tip.units": "The units results and details are shown in: diagrams, the results table, the colour scale, the status bar and the node and member details. Data tables, tools, load labels and the grid always work in SI (m, kN, MPa).",
   "conn.scene.hint": "The plate is a few hundred millimetres inside a building tens of metres across, so zoom to it to inspect it.",
   "contour.atCentre": "At the centre",
   "contour.style.fill": "Colours",

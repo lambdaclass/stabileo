@@ -12,7 +12,9 @@
    * display and back would round it to the digits on screen. What it shows and
    * what a typed text commits are `utils/unit-input.ts`.
    */
+  import { untrack } from 'svelte';
   import { uiStore } from '../lib/store/ui.svelte';
+  import { projectSetup } from '../lib/store/project-setup.svelte';
   import { unitLabel, type Quantity } from '../lib/utils/units';
   import { unitInputText, unitInputCommit } from '../lib/utils/unit-input';
 
@@ -52,6 +54,8 @@
   let text = $state('');
   let focused = $state(false);
   $effect(() => { const s = shown; if (!focused) text = s; });
+  // What was being typed was meant for another project, or in other units: it is dropped, never read as this one's.
+  $effect(() => { void projectSetup.visit; void uiStore.unitSystem; text = untrack(() => shown); });
 
   function commit(raw: string) {
     if (onempty && raw.trim() === '') { onempty(); return; }

@@ -51,3 +51,21 @@ export function cleanProjectInfo(info: ProjectInfo): ProjectInfo | undefined {
   };
   return Object.keys(out).length > 0 ? out : undefined;
 }
+
+/** Project data out of a link or a hand-written file: what is not text is dropped. */
+export function readProjectInfo(v: unknown): ProjectInfo | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const text = (x: unknown) => (typeof x === 'string' ? x : '');
+  const person = (x: unknown): Signatory | undefined => {
+    const p = x as Record<string, unknown> | null | undefined;
+    return p && typeof p === 'object' ? { name: text(p.name), date: text(p.date) } : undefined;
+  };
+  return cleanProjectInfo({
+    client: text(o.client), job: text(o.job), jobNumber: text(o.jobNumber), site: text(o.site),
+    revisions: Array.isArray(o.revisions)
+      ? o.revisions.filter((r) => r && typeof r === 'object').map((r: Record<string, unknown>) => ({ code: text(r.code), date: text(r.date), note: text(r.note) }))
+      : undefined,
+    designer: person(o.designer), checker: person(o.checker), approver: person(o.approver),
+  });
+}

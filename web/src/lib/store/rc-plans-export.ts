@@ -4,6 +4,7 @@
  * licence the person writes in, and saved as DXF and/or PDF, zipped when there are several files.
  */
 import { modelStore } from './model.svelte';
+import { currentRevision } from '../model/project-info';
 import { designData } from './design-data';
 import { downloadBlob } from './file';
 import { rowsCode } from './rc-sheets-schedule';
@@ -58,10 +59,11 @@ export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr,
 
 /** Downloads the drawings asked for and says how many sheets they took; 0 when there was nothing to draw. */
 export function exportRcPlans(rows: SheetRows, req: PlanExportRequest, tr: Tr, date = new Date().toISOString().slice(0, 10)): number {
-  const info = modelStore.model.projectInfo;
+  const info = modelStore.model.projectInfo, revision = currentRevision(info);
   const project: PlanProject = {
     name: projectName(), author: req.author.trim(), licence: req.licence.trim(), date,
-    ...(info?.client ? { client: info.client } : {}), ...(info?.checker?.name ? { checker: info.checker.name } : {}), ...(info?.approver?.name ? { approver: info.approver.name } : {}),
+    ...(info?.client ? { client: info.client } : {}), ...(info?.checker?.name ? { checker: info.checker.name } : {}),
+    ...(info?.jobNumber ? { jobNumber: info.jobNumber } : {}), ...(info?.site ? { site: info.site } : {}), ...(revision ? { revision } : {}), ...(info?.approver?.name ? { approver: info.approver.name } : {}),
   };
   const r = buildPlanExport(rows, req, tr, project, baseName(tr));
   if (!r.file) return 0;

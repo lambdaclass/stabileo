@@ -1,43 +1,28 @@
 /**
- * How numbers are shown: in the unit system chosen (`uiStore.unitSystem`, `utils/units.ts`) and,
- * per quantity, with a fixed number of decimals when the reader set one. Kept in this browser,
- * like the unit system itself: a reading preference, not project data.
+ * How numbers are shown: in the project's units and, per quantity, with a fixed number of
+ * decimals when the project sets one (`project-setup.svelte.ts`, `utils/units.ts`).
  */
 import { uiStore } from './ui.svelte';
-import { formatValue, formatCoordinate, unitLabel, toDisplay, setDisplayDecimals, type Quantity } from '../utils/units';
+import { projectSetup } from './project-setup.svelte';
+import { formatValue, formatCoordinate, unitLabel, toDisplay, type Quantity } from '../utils/units';
 import { significantNumber } from '../utils/unit-format';
 import { elasticToDisplay, type DisplayQuantities } from '../engine/unit-types';
 
-const KEY = 'stabileo-decimals';
-
-function load(): Partial<Record<Quantity, number>> {
-  try { const raw = localStorage.getItem(KEY); const v = raw ? JSON.parse(raw) : {}; return v && typeof v === 'object' ? v : {}; } catch { return {}; }
-}
-
-let decimals = $state<Partial<Record<Quantity, number>>>(load());
-setDisplayDecimals(decimals);
-
 export const displayUnits = {
-  get decimals() { return decimals; },
-  setDecimals(q: Quantity, n: number | null) {
-    const next = { ...decimals };
-    if (n === null || !Number.isFinite(n) || n < 0) delete next[q]; else next[q] = Math.min(8, Math.floor(n));
-    decimals = next;
-    setDisplayDecimals(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* the preference lasts the session */ }
-  },
+  get decimals() { return projectSetup.decimals; },
+  setDecimals(q: Quantity, n: number | null) { projectSetup.setDecimals(q, n); },
 };
 
 /** A value in the chosen units, with the decimals set for its quantity (or automatic). */
 export function fmtQ(v: number, q: Quantity): string {
   if (!Number.isFinite(v)) return '—';
-  return formatValue(v, q, uiStore.unitSystem, decimals[q]);
+  return formatValue(v, q, uiStore.unitSystem, projectSetup.decimals[q]);
 }
 
 /** A coordinate or a member length in the chosen units, to the millimetre (`formatCoordinate`). */
 export function fmtCoord(v: number): string {
   if (!Number.isFinite(v)) return '—';
-  return formatCoordinate(v, uiStore.unitSystem, decimals.length);
+  return formatCoordinate(v, uiStore.unitSystem, projectSetup.decimals.length);
 }
 
 /** The unit a quantity is shown in. */

@@ -64,6 +64,8 @@ const FACTORS: Record<Quantity, number> = {
   sectionDim: 39.3701,         // m → in
 };
 
+export const UNIT_QUANTITIES = Object.keys(FACTORS) as readonly Quantity[];
+
 /** SI shows section properties in cm; everything else as stored. */
 const SI_FACTORS: Partial<Record<Quantity, number>> = { sectionArea: 1e4, sectionInertia: 1e8, sectionModulus: 1e6, sectionDim: 100 };
 /** SI (mm): lengths in mm. */

@@ -5,6 +5,7 @@
  * check with the article it stands on, quantities with indices per m² of floor, and surfaces and
  * volumes. Read from the same stores the screens read; written by `lib/listings/listing.ts`.
  */
+import { currentRevision } from '../model/project-info';
 import { teAt } from '../i18n/engine-text';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -65,15 +66,16 @@ export function buildListing(id: ListingId, locale: string): Listing {
   let l: Listing;
   switch (id) {
     case 'project': {
-      const i = m.projectInfo, d = designData();
+      const i = m.projectInfo, d = designData(), rev = currentRevision(i);
       const conc = [...m.materials.values()].filter((x) => (x as { fc?: number }).fc !== undefined).map((x) => `${x.name} (f'c ${(x as { fc?: number }).fc} MPa)`).join(', ');
       const kv: Array<[string, string | undefined]> = [
         ['job', i?.job], ['jobNumber', i?.jobNumber], ['site', i?.site], ['client', i?.client],
         ['designer', i?.designer?.name], ['checker', i?.checker?.name], ['approver', i?.approver?.name],
+        ['revision', rev ? [rev.code, rev.date, rev.note].filter(Boolean).join(' · ') : undefined],
         ['concrete', conc || undefined], ['steel', `${d.rebarGrade} (fy ${d.rebarFy} MPa)`],
         ['covers', Object.entries(d.covers).map(([k, v]) => `${tr(`list.kind.${k}`)} ${Math.round(v * 1000)} mm`).join(' · ')],
       ];
-      l = { id, title, columns: [col('item'), col('value')], rows: kv.map(([k, v]) => ({ item: tr(`list.item.${k}`), value: v ?? null })) };
+      l = { id, title, columns: [col('item'), col('value')], rows: kv.map(([k, v]) => ({ item: tr(k === 'revision' ? 'projectInfo.revisionCode' : `list.item.${k}`), value: v ?? null })) };
       break;
     }
     case 'combinations': {

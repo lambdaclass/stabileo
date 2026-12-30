@@ -1,3 +1,6 @@
+import { projectSetup } from './project-setup.svelte';
+import { projectStart, startUnits } from './project-start';
+import { onlyStarts, readSetup, sameUnits, type ProjectSetup } from '../model/project-setup';
 import { unifiedPlates } from '../features';
 import { turnSlabShellsUp } from '../model/shell-facing';
 import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
@@ -109,6 +112,8 @@ export interface DedalFile {
    * noteBasicSelfWeightRuleIfNeeded), so a newer file always writes the key.
    */
   selfWeightCaseId?: number | null;
+  /** The units, decimals and global axes the project is read in. The snapshot is SI whatever it says; absent in older files. */
+  setup?: ProjectSetup;
 }
 
 export function migrateSnapshotV1ToV2(snapshot: Record<string, unknown>): void {
@@ -262,6 +267,7 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
      */
     includeSelfWeight: uiStore.includeSelfWeight,
     selfWeightCaseId: statedSelfWeightCaseId(),
+    setup: projectSetup.capture(),
     ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
@@ -273,7 +279,7 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
   if (base && !(waiting ? viewEditedAs(waiting.model) : viewEdited())) {
     const kept = baseWithWeight(base, weight);
     Object.assign(file, plainDeepCopy({
-      snapshot: { ...kept.snapshot, detailing: undefined },
+      snapshot: { ...kept.snapshot, projectInfo: snapshot.projectInfo, detailing: undefined },
       appMode: base.mode === 'pro' ? 'pro' : 'basico',
       analysisMode: base.mode,
       includeSelfWeight: kept.includeSelfWeight,
@@ -353,7 +359,8 @@ function openProjectData(parsed: unknown): boolean {
   }
   const data = { ...d, version: DEDAL_FILE_VERSION };
   if (!isValidDedalFile(data)) return false;
-  adoptStoredProject(data.snapshot, data.name, data.analysisMode);
+  adoptStoredProject(data.snapshot, data.name, data.analysisMode, data.setup);
+  sayProjectUnits(data.setup);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
   if (__PUBLIC_FEATURES__.planReading) planReading.restore(data.planReading);
@@ -376,10 +383,11 @@ function openProjectData(parsed: unknown): boolean {
  * autosave restore used to do only the `restore()`, so the hand-edit record was the session's
  * empty one: «Size…» then replaced bars edited by hand, and the next autosave wrote it empty.
  */
-export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode']): ModelSnapshot['analysisMode'] {
+export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode'], setup?: unknown): ModelSnapshot['analysisMode'] {
   const snapshot = { ...storedProjectSnapshot(raw, analysisMode), detailing: plainDeepCopy(raw.detailing) };
   forgetSessionDemandRevisions(snapshot);
-  modelStore.restore(snapshot, () => historyStore.pushState());
+  modelStore.restore(snapshot, () => historyStore.pushState({ replacesProject: true }));
+  projectSetup.adopt(setup);
   modelStore.announceNewProject();
   // Adopted separately from `restore()`, which is also the undo path — see project-provenance.ts.
   // A file written before these fields existed hydrates to "we do not know", not to "none".
@@ -392,6 +400,12 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
   resetSwitchBackup();
   if (snapshot.analysisMode) uiStore.analysisMode = snapshot.analysisMode;
   return snapshot.analysisMode;
+}
+
+/** A file or link read in units that are not the person's own says so when it opens. */
+export function sayProjectUnits(stated: unknown): void {
+  const own = readSetup(stated)?.units;
+  if (own && !sameUnits(own, startUnits())) uiStore.toast(tp('projectUnits.opened', { units: t(`config.unit${own.system}`) }), 'info');
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
@@ -1378,7 +1392,8 @@ export async function saveWorkspaceSettled(): Promise<boolean> {
 export function snapshotHoldsWork(s: ModelSnapshot | undefined): boolean {
   const r = s as unknown as Record<string, unknown> | undefined;
   return !!r && ((r.nodes as unknown[] | undefined)?.length ?? 0) > 0
-    || ['grid', 'analysis', 'projectInfo', 'deflectionLimits', 'dynamics', 'notes'].some((k) => r?.[k] != null);
+    || ['grid', 'analysis', 'deflectionLimits', 'dynamics', 'notes'].some((k) => r?.[k] != null)
+    || !onlyStarts(s?.projectInfo, projectStart());
 }
 
 export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
