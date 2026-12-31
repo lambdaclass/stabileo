@@ -1268,9 +1268,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     bars = layout(proposed); env = verify(proposed, bars);
   };
+  /** The combinations a span's bars do not carry with its stirrups as close as they go: the ones a closer stirrup solves are left to that step. */
+  const shortCombos = (k: number, sa: BeamAdopted) => {
+    const short = (x: BeamAdopted) => spanRowOf(k, x).combos?.rows.filter((q) => !q.ok).map((q) => q.combo) ?? [];
+    return short(sa).length ? short({ ...sa, stirrups: { ...sa.stirrups, spacing: Math.min(sa.stirrups.spacing, tieFloorOf(given)) } }) : [];
+  };
   /** Whether a combination the line is short of pulls it. */
   const pulledShort = () => spanAdoptedOf(proposed, bars).some((sa, k) => {
-    const failing = new Set(spanRowOf(k, sa).combos?.rows.filter((x) => !x.ok).map((x) => x.combo));
+    const failing = new Set(shortCombos(k, sa));
     return spans[k]!.row.demand.combos.some((x) => failing.has(x.combo) && [x.nStart, x.nSpan, x.nEnd, ...(x.stations ?? []).map((p) => p.n)].some((n) => n < -1e-6));
   });
   /** A span short only of one combination, that bends it a little less than the governing one but pulls it more: one bar more in the span, over a support or in the bottom run, the lightest that carries it. */
@@ -1318,10 +1323,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
     return next;
   };
-  const combosShort = () => (code.spanRow ? spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + (spanRowOf(k, sa).combos?.rows.filter((x) => !x.ok).length ?? 0), 0) : 0);
-  /** What the runs leave short: combinations, and metres of a twisted line under the minimum, a point as one combination. */
-  const runsShort = () => combosShort() + (spans.some((s) => torsionShare(s) > 0) ? 100 * minShortOf(proposed, bars).length : 0);
-  /** Heavier runs where a combination that pulls the line, or the minimum beside torsion's steel, leaves them short and one more bar at a support or in a span does not do. */
+  const combosShort = () => (code.spanRow ? spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + shortCombos(k, sa).length, 0) : 0);
+  const twistedOrPulled = spans.some((s) => torsionShare(s) > 0 || s.row.demand.combos.some((x) => [x.nStart, x.nSpan, x.nEnd].some((n) => n < -1e-6)));
+  const areasShort = () => (code.spanRow ? spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + spanRowOf(k, sa).verifications.filter((v) => !v.ok && (v.label === 'rcSheets.v.minTop' || v.label === 'rcSheets.v.minBottom')).length, 0) : 0);
+  /** What the runs leave short: combinations, and for a twisted or pulled line faces under the area their span asks and metres under the minimum, a point as one combination. */
+  const runsShort = () => combosShort() + (twistedOrPulled ? areasShort() + 100 * minShortOf(proposed, bars).length : 0);
+  /** Heavier runs where a combination that pulls the line, or the minimum of a twisted or pulled one, leaves them short and one more bar at a support or in a span does not do. */
   const raiseRuns = () => {
     if (!code.spanRow || !(pulledShort() || runsShort() > combosShort())) return;
     const before = { proposed, bars, env, iterations };
@@ -1333,19 +1340,22 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (spanAdoptedOf(proposed, bars).some((sa, k) => spanRowOf(k, sa).flexure.some((f) => !f.ok && !((f.nc ?? 0) < -1e-6)))) return;
     for (let guard = 0, short = runsShort(); short > 1e-6 && guard < 6; guard++) {
       const kept = { proposed, bars, env, iterations, allow180, floor };
-      const seen = new Set<string>();
+      const seen = new Set<string>(), ends = endsShort(kept.bars);
       let carried = false;
-      const tried = ([['top', 1], ['top', 2], ['top', 4], ['top', 6], ['bottom', 1], ['bottom', 2]] as const).flatMap(([face, n]) => {
+      const raised = (face: 'top' | 'bottom', n: number) => ({ ...kept.floor, [face]: Math.max(kept.floor[face], groupsArea([more(n)(kept.proposed[face])])) });
+      const ofSpans = (face: 'top' | 'bottom') => Math.max(kept.floor[face], ...spans.map((x) => groupsArea(x.row.proposed[face])));
+      const floors = [raised('top', 1), raised('top', 2), raised('top', 4), raised('top', 6), raised('bottom', 1), raised('bottom', 2), { top: raised('top', 1).top, bottom: raised('bottom', 1).bottom }, { top: ofSpans('top'), bottom: kept.floor.bottom }, { top: ofSpans('top'), bottom: ofSpans('bottom') }];
+      const tried = floors.flatMap((asked) => {
         if (carried) return [];
-        floor = { ...kept.floor, [face]: Math.max(kept.floor[face], groupsArea([more(n)(kept.proposed[face])])) };
+        floor = asked;
         proposed = propose(floor);
-        const from = JSON.stringify(proposed);
+        const from = JSON.stringify([proposed, proposedRun?.need]);
         if (seen.has(from)) return [];
         seen.add(from);
         bars = layout(proposed); env = verify(proposed, bars);
         designFrom();
         const left = runsShort();
-        return left < short - 1e-6 && worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && fitsFaces(proposed, bars) ? (carried = left < 1e-6, [{ proposed, floor, left, weight: lineWeight(bars) }]) : [];
+        return left < short - 1e-6 && endsShort(bars) <= ends && worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && fitsFaces(proposed, bars) ? (carried = left < 1e-6, [{ proposed, floor, left, weight: lineWeight(bars) }]) : [];
       }).sort((x, y) => x.left - y.left || x.weight - y.weight)[0];
       ({ proposed, bars, env, iterations, allow180, floor } = kept);
       if (tried) { ({ proposed, floor } = tried); short = tried.left; iterations++; }
@@ -1694,7 +1704,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const final = a.stirrups![k]!;
     return final.dia !== st.dia || final.spacing !== st.spacing || final.legs !== st.legs;
   })) {
-    const checked = beamLine(rows, given, a, fmt, code), failing = (l: LineLayout) => l.verifications.filter((v) => !v.ok).length;
+    const failing = (l: LineLayout) => [l.verifications, ...(code.spanRow ? l.spanAdopted.map((sa, k) => spanRowOf(k, sa).verifications) : [])].reduce((n, vs) => n + vs.filter((v) => !v.ok).length, 0);
+    const checked = beamLine(rows, given, a, fmt, code);
     if (!settled && failing(checked) > 0) {
       const anew = beamLine(sorted.map((r, k) => ({ ...r, proposed: { ...r.proposed, stirrups: a.stirrups![k]! } })), given, undefined, fmt, code, true);
       if (failing(anew) < failing(checked)) return anew;
