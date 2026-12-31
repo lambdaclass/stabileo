@@ -1693,6 +1693,7 @@ const steelDe: Translations = {
   'steelSheet.check.flexureWeak': 'Biegung, schwache Achse',
   'steelSheet.check.flexure': 'Biegung',
   'steelSheet.check.shear': 'Querkraft',
+  'steelSheet.check.slenderness': 'Schlankheit',
   'steelSheet.check.interaction': 'Normalkraft und Biegung',
   'steelSheet.exportXlsx': 'Ganzes Blatt als Excel',
   'steelSheet.fileName': 'stahlblatt',

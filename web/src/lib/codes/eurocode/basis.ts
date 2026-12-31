@@ -7,6 +7,7 @@ import { EN1990, EN1991_1_1, type EcFamily } from './refs';
 import { loadsProfile } from '../../code-profiles/registry';
 import { generatedCombinationsOf, symbolsOf } from '../../code-profiles/adapters/combinations';
 import { roofPartOf, type EcPlanContext, type ImposedCategory } from './context';
+import { ANNEXES, type Expression } from './annexes';
 
 export type Psi = readonly [number, number, number];
 
@@ -30,6 +31,28 @@ export const psiFactors = deferred(() => ({ eurocode: psiOf('eurocode'), uk: psi
 export const gammaFactors = (family: EcFamily) => data()[family].gamma;
 export const xiFactor = (family: EcFamily) => data()[family].xi;
 export const SNOW_ALTITUDE_LIMIT_M = 1000;
+
+interface PermanentRule { expression: Expression; gSup: number; gInf: number; /** γG of the permanent actions while a variable one leads. */ gLead: number; xi: number }
+
+/** How a project combines its permanent actions: by its country's annex, and by 6.10 where it names none or that annex has no source here. */
+export function permanentRule(family: EcFamily, country: string | null = null): PermanentRule {
+  const { gSup, gInf } = gammaFactors(family), annex = family === 'uk' ? undefined : ANNEXES[country ?? ''];
+  const expression: Expression = family === 'uk' ? '6.10ab' : annex?.expression ?? '6.10';
+  const xi = expression === '6.10' ? 1 : annex?.xi ?? xiFactor(family);
+  return { expression, gSup, gInf: annex?.gInf ?? gInf, gLead: rounded(xi * gSup), xi };
+}
+
+/** What a combination written by 6.10a or 6.10b stands for under the project's annex. */
+export function readToday(rule: string, family: EcFamily, country: string | null): { rule: string; permanent(factor: number): number } | null {
+  if (!rule.startsWith('6.10')) return null;
+  const { expression, gInf, gLead } = permanentRule(family, country);
+  return {
+    rule: expression === '6.10' ? rule.replace(/^6\.10[ab]/, '6.10') : rule,
+    permanent: (factor) => (factor > 1 + 1e-6 ? Math.max(factor, gLead) : factor > 0 ? gInf : factor),
+  };
+}
+
+const rounded = (x: number) => Math.round(x * 1e6) / 1e6;
 
 export const actionCategories = deferred((): Readonly<Record<string, ActionCategory>> => Object.freeze(symbolsOf(loadsProfile(PROFILE.eurocode))));
 
@@ -67,7 +90,7 @@ function companionSets(family: EcFamily, all: readonly Variable[], notActing: bo
 interface Builder { out: LoadCombinationSpec[]; seen: Set<string>; refs: ClauseRef[] }
 
 function push(b: Builder, id: string, terms: CombinationTerm[], purpose: 'strength' | 'service', notes: EngineMessage[] = []) {
-  const t = terms.filter((x) => Math.abs(x.factor) > 1e-12).map((x) => ({ ...x, factor: Math.round(x.factor * 1e6) / 1e6 }));
+  const t = terms.filter((x) => Math.abs(x.factor) > 1e-12).map((x) => ({ ...x, factor: rounded(x.factor) }));
   const label = combinationLabel(t);
   if (b.seen.has(`${purpose}:${label}`)) return;
   b.seen.add(`${purpose}:${label}`);
@@ -111,25 +134,39 @@ function contextFor(family: EcFamily, ctx?: EcPlanContext) {
   return { psi, known: !!ctx?.categories.size, terms, has, roof, alphaN };
 }
 
-export function strengthCombinations(family: EcFamily, ci: CombinationInputs, ctx?: EcPlanContext): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {
+/** Whose choice the expression is, and what of that annex is not applied. */
+function annexNotes(family: EcFamily, country: string | null): EngineMessage[] {
+  if (family === 'uk') return [];
+  const annex = country ? ANNEXES[country] : undefined;
+  if (!country) return [msg('loads.ec.combo.annexNone')];
+  if (!annex) return [msg('loads.ec.combo.annexUnread', { country })];
+  return [
+    msg('loads.ec.combo.annexOf', { country, document: annex.document }),
+    ...(annex.read === 'guide' ? [msg('loads.ec.combo.annexGuide')] : []),
+    ...(country === 'IT' ? [msg('loads.ec.combo.annexItaly')] : []),
+  ];
+}
+
+export function strengthCombinations(family: EcFamily, ci: CombinationInputs, ctx?: EcPlanContext, country: string | null = null): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] } {
   const { known, terms, has, roof, alphaN } = contextFor(family, ctx);
-  const xi = xiFactor(family), gamma = gammaFactors(family), compatible = compatibleIn(family);
+  const gamma = gammaFactors(family), compatible = compatibleIn(family), rule = permanentRule(family, country);
+  const single = rule.expression === '6.10', equations = EN1990('6.4.3.2', single ? 'eq. 6.10' : 'eq. 6.10a and 6.10b');
   const tableRefs = [data()[family].refs.factors, data()[family].refs.psi];
   const notActing = ci.notActing ?? data()[family].notActing;
   const vars = presentVariables(ci);
-  const b: Builder = { out: [], seen: new Set(), refs: [EN1990('6.4.3.2', 'eq. 6.10a and 6.10b'), ...tableRefs] };
+  const b: Builder = { out: [], seen: new Set(), refs: [equations, ...tableRefs] };
   const withPsi0 = (vs: readonly Variable[]) => vs.filter((v) => has(v, 0));
 
-  const permanentA = permanentSets(ci, gamma.gSup, gamma.gInf).filter((g) => g.tag !== '-inf');
-  const permanentB = permanentSets(ci, xi * gamma.gSup, gamma.gInf);
-  companionSets(family, withPsi0(vars), notActing).forEach((set, k) => {
-    for (const g of permanentA) push(b, `6.10a-${k + 1}${g.tag}`, [...g.terms, ...set.flatMap((v) => terms(v, 0, gamma.q))], 'strength');
+  const permanentA = permanentSets(ci, rule.gSup, rule.gInf).filter((g) => g.tag !== '-inf');
+  const permanentB = permanentSets(ci, rule.gLead, rule.gInf);
+  (single ? [[]] : companionSets(family, withPsi0(vars), notActing)).forEach((set: Variable[], k) => {
+    for (const g of permanentA) push(b, `${single ? '6.10' : '6.10a'}-${k + 1}${g.tag}`, [...g.terms, ...set.flatMap((v) => terms(v, 0, gamma.q))], 'strength');
   });
   for (const lead of vars) {
     const others = withPsi0(vars.filter((v) => v !== lead && compatible([lead, v])));
     companionSets(family, others, notActing).forEach((set, k) => {
       const q: CombinationTerm[] = [...terms(lead, 'lead', gamma.q), ...set.flatMap((v) => terms(v, 0, gamma.q))];
-      for (const g of permanentB) push(b, `6.10b-${lead}-${k + 1}${g.tag}`, [...g.terms, ...q], 'strength');
+      for (const g of permanentB) push(b, `${single ? '6.10' : '6.10b'}-${lead}-${k + 1}${g.tag}`, [...g.terms, ...q], 'strength');
     });
   }
   if (ci.present.E) {
@@ -139,13 +176,13 @@ export function strengthCombinations(family: EcFamily, ci: CombinationInputs, ct
       push(b, `6.12b-${k + 1}`, [...permanent(ci, 1), { symbol: 'E', factor: 1 }, ...set.flatMap((v) => terms(v, 2))], 'strength');
     });
   }
-  const notes: EngineMessage[] = [msg('loads.ec.combo.set610ab', { xi })];
+  const notes: EngineMessage[] = [msg(single ? 'loads.ec.combo.set610' : 'loads.ec.combo.set610ab', { xi: Math.round(rule.xi * 1e3) / 1e3, inf: rule.gInf }), ...annexNotes(family, country)];
   if (vars.includes('Lr')) notes.push(msg('loads.ec.combo.roofAlone'));
   if (ci.present.H || ci.present.F) notes.push(msg('loads.ec.combo.hfAsPermanent'));
   if (!known) notes.push(msg('loads.ec.combo.noContext'));
   if (alphaN < 1 && vars.includes('L')) notes.push(msg('loads.ec.reduction.alphaNWithPsi', { alpha: Math.round(alphaN * 1000) / 1000 }));
   if (roof && vars.includes('L')) notes.push(msg('loads.ec.combo.roofPart', { floor: ctx?.floor ?? '—', roof }));
-  const refs = [EN1990('6.4.3.2', 'eq. 6.10a and 6.10b'), ...tableRefs, ...(vars.includes('Lr') ? [EN1991_1_1('3.3.2(1)', 'roofs')] : [])];
+  const refs = [equations, ...tableRefs, ...(vars.includes('Lr') ? [EN1991_1_1('3.3.2(1)', 'roofs')] : [])];
   return { combinations: b.out, refs, notes };
 }
 

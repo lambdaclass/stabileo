@@ -1,8 +1,10 @@
 <script lang="ts">
   import InfoTip from '../InfoTip.svelte';
+  import AnnexCountry from './load-codes/eurocode/AnnexCountry.svelte';
   import { t, tp } from '../../lib/i18n';
   import { runEngineAction } from '../../lib/store/engine-action';
   import { confirmWindByHand, useCodeCombinations } from '../../lib/store/code-combinations';
+  import { stateBasis } from '../../lib/store/basis-input';
   import { combinationGaps, gapText, windNote, windNoteText } from '../../lib/store/combination-gaps.svelte';
 
   const note = $derived(windNote());
@@ -11,7 +13,8 @@
 {#each combinationGaps() as g (g.kind)}
   <div class="sc" role="status" data-testid="code-combinations" data-kind={g.kind}>
     <span class="dot" aria-hidden="true"></span>
-    <p>{gapText(g)}{#if g.kind !== 'none' && g.kind !== 'off' && g.kind !== 'uncombined'} <InfoTip text={t(g.kind === 'wind' ? 'codeCombos.windWhy' : 'codeCombos.why')} />{/if}</p>
+    <p>{gapText(g)}{#if g.kind !== 'none' && g.kind !== 'off' && g.kind !== 'uncombined'} <InfoTip text={t(g.kind === 'wind' ? 'codeCombos.windWhy' : g.kind === 'missing' && g.annex !== undefined ? 'loads.ec.annex.hint' : 'codeCombos.why')} />{/if}</p>
+    {#if g.kind === 'missing' && g.annex === null}<AnnexCountry country="" label={t('loads.ec.annex.country')} onchange={(annex) => stateBasis({ annex })} />{/if}
     {#if (g.kind === 'missing' || g.kind === 'none') && g.code}
       <button type="button" class="sc-btn" onclick={() => runEngineAction(useCodeCombinations)} data-testid="code-combinations-use">{tp('codeCombos.use', { code: g.code })}</button>
     {:else if g.kind === 'wind'}

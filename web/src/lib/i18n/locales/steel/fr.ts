@@ -1693,6 +1693,7 @@ const steelFr: Translations = {
   'steelSheet.check.flexureWeak': 'Flexion, axe faible',
   'steelSheet.check.flexure': 'Flexion',
   'steelSheet.check.shear': 'Effort tranchant',
+  'steelSheet.check.slenderness': 'Élancement',
   'steelSheet.check.interaction': 'Effort normal et flexion',
   'steelSheet.exportXlsx': 'Feuille entière en Excel',
   'steelSheet.fileName': 'feuille-acier',

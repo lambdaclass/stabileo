@@ -3,7 +3,8 @@
  * 360 alone. The case is an HEA 200 cantilever of 4 m past its own Euler load (412 kN), which K = 1 reads as verified.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
+import { PROFILE_FAMILIES, profileByName, profileToSectionFull } from '../../data/steel-profiles';
+import { t } from '../../i18n';
 import { ACI318, EC2 } from '../../engine/design/other-codes/concrete-codes';
 import { FIRST_ORDER_GAP, OTHER_CODES, memberContexts, runOtherCode } from '../../engine/design/other-codes';
 import { runGlobalSolve } from '../../engine/live-calc';
@@ -46,6 +47,15 @@ describe('first-order moments under compression, by every steel code', { timeout
     for (const code of STEEL_SHEET_CODE_LIST) {
       const m = read(code, e);
       expect([code, m.verdict, pendingKind(m)]).toEqual([code, 'incomplete', 'secondOrder']);
+    }
+  });
+
+  it('titles every row in words, by every steel code and for a tube, an I and a cold-formed channel', async () => {
+    for (const name of ['HEA 200', 'HF SHS 200x200x10', 'Pentaka C 180x100x30x3.2']) {
+      const e = await cantilever(5, 'pdelta', undefined, 1, false, profileByName(name)!);
+      const keys = new Set(STEEL_SHEET_CODE_LIST.flatMap((code) => read(code, e).rows.flatMap((r) => (r.titleKey ? [r.titleKey] : []))));
+      expect(keys.size).toBeGreaterThan(3);
+      expect([...keys].filter((k) => t(k) === k)).toEqual([]);
     }
   });
 

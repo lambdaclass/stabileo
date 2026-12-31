@@ -1684,6 +1684,7 @@ const steelJa: Translations = {
   "steelSheet.check.flexureWeak": "曲げ、弱軸",
   "steelSheet.check.flexure": "曲げ",
   "steelSheet.check.shear": "せん断",
+  "steelSheet.check.slenderness": "細長比",
   "steelSheet.check.interaction": "軸力と曲げ",
   "steelSheet.exportXlsx": "シート全体を Excel で",
   "steelSheet.fileName": "steel-sheet",

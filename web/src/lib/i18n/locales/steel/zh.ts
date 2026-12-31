@@ -1638,6 +1638,7 @@ const steelZh: Translations = {
   "steelSheet.check.flexureWeak": "受弯，弱轴",
   "steelSheet.check.flexure": "受弯",
   "steelSheet.check.shear": "受剪",
+  "steelSheet.check.slenderness": "长细比",
   "steelSheet.check.interaction": "轴力与弯矩",
   "steelSheet.exportXlsx": "整表导出为 Excel",
   "steelSheet.fileName": "钢结构表",

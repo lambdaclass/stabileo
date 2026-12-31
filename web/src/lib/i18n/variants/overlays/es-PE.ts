@@ -1518,6 +1518,7 @@ const overlay: Record<string, string> = {
   "rcSheets.building": "Armando las planillas: fuerzas de {combos} combinaciones en {members} barras y {shells} elementos de placa…",
   "rcSheets.cmdDesc": "Refuerzos principales de vigas, columnas y losas, fila por fila, a partir de las fuerzas del análisis",
   "rcSheets.codeHint": "Las planillas calculan con esta norma. Al cambiarla se vuelven a calcular todas las filas con la nueva; los refuerzos editados a mano se conservan y se verifican con ella.",
+  "rcSheets.codeUnsettled.text": "Las normas del proyecto indican {stated} para el concreto y estas planillas diseñan con {used}, la norma de sus cargas.",
   "rcSheets.coversNotice.ground": "{kind}: {cover} mm ({origin}). Base sobre concreto de limpieza: el recubrimiento libre requerido es de {min} mm, sin contar la capa de limpieza.",
   "rcSheets.desc": "Calcula los refuerzos principales de vigas, columnas y losas con {code}, una fila por elemento, con las fuerzas de las combinaciones de diseño. Stabileo propone las barras; vos las adoptás o las cambiás, y cada fila muestra su cálculo paso a paso.",
   "rcSheets.design": "Dimensionar refuerzos",

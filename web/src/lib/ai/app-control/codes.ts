@@ -2,13 +2,15 @@ import { DESIGN_ONLY_ROLES, findOption, optionLabel, type RegulationRole } from 
 import { designCodesOf, regulationsForCountry } from '../../codes/country-defaults';
 import { FAMILY_STACKS, LOAD_FAMILY_CHOICES, loadFamilyOfRegulations, type LoadFamilyChoice } from '../../codes/families/stacks';
 import { JURISDICTIONS, jurisdictionOfLoadFamily } from '../../codes/jurisdictions';
+import { EC_BASIS, type EcBasisInput } from '../../codes/eurocode/annexes';
 import { t } from '../../i18n';
 import { te } from '../../i18n/engine-text';
 import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
 import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES } from '../../steel-sheets/codes';
-import { bindConcreteOfSheet, concreteSheetOf, steelSheetOf } from '../../store/design-code-choice';
+import { stateBasis } from '../../store/basis-input';
+import { concreteSheetOf, steelSheetOf } from '../../store/design-code-choice';
 import { proNav } from '../../store/pro-nav.svelte';
-import { setSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
+import { chooseSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { oneOf } from '../capabilities/changes/kinds';
@@ -29,13 +31,13 @@ async function chooseDesign(want: Partial<Record<RegulationRole, string>>): Prom
   for (const role of DESIGN_ONLY_ROLES) {
     const id = want[role];
     if (!id) continue;
+    const concrete = role === 'concrete' ? concreteSheetOf(id) : undefined, steel = role === 'steel' ? steelSheetOf(id) : undefined;
+    if (concrete) chooseSheetCode(concrete);
+    if (steel) await steelSheets.setCode(steel);
     if (regulationsStore.roles[role].adapterId !== id) {
       const r = regulationsStore.requestChange(role, id);
       if (r.kind === 'refused') return r.problems.map((p) => te(p)).join(' · ');
     }
-    const concrete = role === 'concrete' ? concreteSheetOf(id) : undefined, steel = role === 'steel' ? steelSheetOf(id) : undefined;
-    if (concrete && concrete !== sheetCode()) { bindConcreteOfSheet(concrete); setSheetCode(concrete); }
-    if (steel) await steelSheets.setCode(steel);
   }
   return null;
 }
@@ -51,9 +53,12 @@ async function choose(s: S): Promise<CommandEnd> {
   if (refused) return { ok: false, error: refused };
   const data = { ...(family ? { codes: family } : {}), design: codesInForce() };
   if (!family) return { ok: true, data };
-  if (family === loadFamilyOfRegulations(regulationsStore.roles)) return { ok: true, data };
+  const annex = (home?.basis.settings as { codeInput?: EcBasisInput } | undefined)?.codeInput?.annex;
+  const nameAnnex = () => { if (annex && regulationsStore.roles.basis.adapterId === EC_BASIS) stateBasis({ annex }); };
+  if (family === loadFamilyOfRegulations(regulationsStore.roles)) { nameAnnex(); return { ok: true, data }; }
   const r = regulationsStore.requestStack(FAMILY_STACKS[family]);
   if (r.kind === 'refused') return { ok: false, error: r.problems.map((p) => te(p)).join(' · ') };
+  nameAnnex();
   if (r.kind === 'applied') return { ok: true, data };
   proNav.showTab('loads');
   return { ok: true, stays: true, data: { ...data, waiting: 'the loads generated with the other codes are reviewed in the Loads panel, now open, before the change takes effect' } };

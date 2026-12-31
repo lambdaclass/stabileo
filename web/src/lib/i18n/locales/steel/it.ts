@@ -1638,6 +1638,7 @@ const steelIt: Translations = {
   'steelSheet.check.flexureWeak': 'Flessione, asse debole',
   'steelSheet.check.flexure': 'Flessione',
   'steelSheet.check.shear': 'Taglio',
+  'steelSheet.check.slenderness': 'Snellezza',
   'steelSheet.check.interaction': 'Sforzo normale e flessione',
   'steelSheet.exportXlsx': 'Foglio intero in Excel',
   'steelSheet.fileName': 'foglio-acciaio',

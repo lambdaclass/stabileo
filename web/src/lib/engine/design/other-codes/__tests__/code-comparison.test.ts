@@ -15,6 +15,7 @@ import { evaluateBeamSection } from '../../../codes/argentina/cirsoc201-beam-ker
 import { checkSteelCompression, checkSteelTension, type SteelDesignParams } from '../../../codes/argentina/cirsoc301';
 import { resolveTensionEnds } from '../../../verification-service';
 import { loadCodeFor } from '../../../../codes/families';
+import { statedInput } from '../../../../codes/families/stated-input';
 import { velocityPressure as asceQz, KD_BUILDING } from '../../../../codes/asce7/wind';
 import { velocityPressure as cirsocQz } from '../../../../codes/cirsoc102/wind';
 import { responseCoefficient } from '../../../../codes/asce7/seismic';
@@ -150,15 +151,17 @@ describe('C3 and C5 — an IPE 300 in S235, 4 m, pinned, E = 200 GPa for every c
 describe('C6 — gravity combinations, the factor sum at D = L and at D = 3L', () => {
   it('as each implemented basis writes them', () => {
     const ci = { present: { L: true, Lr: false, S: false, R: false, W: false, E: false, F: false, H: false }, maxLoKNm2: 2.5, earthPressurePermanent: true, hasGarageOrPublicAssembly: false };
-    const sums = (id: string) => {
-      const code = loadCodeFor(id) as { strength: (ci: never) => { combinations: Array<{ terms: Array<{ symbol: string; factor: number }> }> } };
-      const { combinations } = code.strength(ci as never);
+    const sums = (id: string, annex?: string) => {
+      const code = loadCodeFor(id) as { strength: (ci: never, input?: never) => { combinations: Array<{ terms: Array<{ symbol: string; factor: number }> }> } };
+      const { combinations } = code.strength(ci as never, statedInput(code as never, { codeInput: { annex } }) as never);
       const at = (d: number) => Math.max(...combinations.map((c) => c.terms.reduce((s, t) => s + (t.symbol === 'D' ? t.factor * d : t.symbol === 'L' ? t.factor : 0), 0)));
       return [at(1), at(3)].map((v) => Math.round(v * 1000) / 1000);
     };
     expect(sums('cirsoc101-2025-basis')).toEqual([2.8, 5.2]);
     expect(sums('asce7-22-basis')).toEqual([2.8, 5.2]);
-    expect(sums('en1990')).toEqual([2.648, 5.1]);
+    expect(sums('en1990'), 'expression 6.10').toEqual([2.85, 5.55]);
+    expect(sums('en1990', 'DE'), 'expression 6.10').toEqual([2.85, 5.55]);
+    expect(sums('en1990', 'PL'), 'expressions 6.10a and 6.10b').toEqual([2.648, 5.1]);
     expect(sums('en1990-uk')).toEqual([2.749, 5.246]);
     expect(sums('ts500-2000-basis')).toEqual([3, 5.8]);
   });

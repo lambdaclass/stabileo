@@ -1684,6 +1684,7 @@ const steelKo: Translations = {
   "steelSheet.check.flexureWeak": "휨, 약축",
   "steelSheet.check.flexure": "휨",
   "steelSheet.check.shear": "전단",
+  "steelSheet.check.slenderness": "세장비",
   "steelSheet.check.interaction": "축력과 휨",
   "steelSheet.exportXlsx": "시트 전체를 Excel로",
   "steelSheet.fileName": "steel-sheet",

@@ -1684,6 +1684,7 @@ const steelId: Translations = {
   "steelSheet.check.flexureWeak": "Lentur, sumbu lemah",
   "steelSheet.check.flexure": "Lentur",
   "steelSheet.check.shear": "Geser",
+  "steelSheet.check.slenderness": "Kelangsingan",
   "steelSheet.check.interaction": "Aksial dan lentur",
   "steelSheet.exportXlsx": "Seluruh lembar sebagai Excel",
   "steelSheet.fileName": "lembar-baja",
