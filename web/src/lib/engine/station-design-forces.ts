@@ -21,7 +21,8 @@ import { prepareSection, type Bar as SectionBar, type PreparedSection } from './
  *   - full force tuple (N, Vy, Vz, My, Mz, T)
  *
  * LIMITATIONS (current solver contract):
- *   - No P-delta interior forces (P-delta results are endpoint-only)
+ *   - Between its ends a member is straight here: the moment its own deflection adds under compression is
+ *     the steel check's (`steel/member-second-order.ts`)
  *   - No cracked-section iteration
  *   - Torsion diagram is linear interpolation (no interior load effects)
  */

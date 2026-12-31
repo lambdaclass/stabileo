@@ -11,6 +11,7 @@ import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Element } from '../store/model.svelte';
 import type { DeformScale } from '../three/deform-materials';
+import { finishOf, type MasonryFinish } from '../three/masonry-finish';
 import { DeformedMembers, type MemberSolid } from '../three/deformed-members';
 import { DeformedRide, type RidingDrawings } from './deformed-ride';
 import { DeformedShells, type ShellDetail, type ShellSolid } from '../three/deformed-shells';
@@ -50,6 +51,12 @@ const profileOf = (group: THREE.Group | undefined): THREE.Mesh | null =>
 
 const faceOf = (group: THREE.Group | undefined): THREE.Mesh | null =>
   (group?.children.find((c) => c instanceof THREE.Mesh && c.userData.shellFace) as THREE.Mesh | undefined) ?? null;
+
+/** The bond a wall is drawn with at rest: none while a result is painted on it. */
+const bondOf = (mesh: THREE.Mesh | null): MasonryFinish | undefined => {
+  const m = mesh?.material as THREE.MeshStandardMaterial | undefined;
+  return m && !m.vertexColors ? finishOf(m) : undefined;
+};
 
 const colorOf = (mesh: THREE.Mesh | null): THREE.Color | null => (mesh ? (mesh.material as THREE.MeshStandardMaterial).color : null);
 
@@ -165,6 +172,7 @@ export class DeformedSolids {
         ...(offset ? { offset } : {}),
         ...(this.volumes && face && group?.userData.asBuilt === 'net' ? { net: face.geometry } : {}),
         color: this.volumes ? () => colorOf(faceOf(this.rest.shellGroups.get(key))) ?? colorOf(face) ?? surface : () => surface.setHex(this.surfaceColor()),
+        ...(this.volumes ? { masonry: () => bondOf(faceOf(this.rest.shellGroups.get(key))) } : {}),
       });
     };
     for (const [id, q] of hidden ? modelStore.quads : visibleQuads()) add(`q${id}`, q);

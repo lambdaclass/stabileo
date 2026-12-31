@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, toQ, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
   import { plainNumber } from '../../../lib/utils/units';
   /**
@@ -19,12 +20,12 @@
   ));
 
   function rows(): Array<Array<string | number>> {
-    const out: Array<Array<string | number>> = [[t('report.material'), t('report.qty.volume') + ' (m³)', t('report.qty.weight') + ' (kN)']];
-    for (const m of q.model.byMaterial) out.push([m.name, m.volume, m.weight]);
+    const out: Array<Array<string | number>> = [[t('report.material'), t('report.qty.volume') + ` (${volumeUnit()})`, t('report.qty.weight') + ` (${unitQ('force')})`]];
+    for (const m of q.model.byMaterial) out.push([m.name, toVolume(m.volume), toQ(m.weight, 'force')]);
     out.push([]);
     if (q.reinforcement) {
-      out.push(['Ø (mm)', t('report.qty.bars'), t('report.qty.length') + ' (m)', t('report.qty.mass') + ' (kg)']);
-      for (const d of q.reinforcement.byDiameter) out.push([d.diameterMm, d.quantity, d.lengthM, d.massKg]);
+      out.push(['Ø (mm)', t('report.qty.bars'), t('report.qty.length') + ` (${unitQ('length')})`, t('report.qty.mass') + ' (kg)']);
+      for (const d of q.reinforcement.byDiameter) out.push([d.diameterMm, d.quantity, toQ(d.lengthM, 'length'), d.massKg]);
       out.push([t('report.steelTotal'), '', '', q.reinforcement.totalKg]);
       if (q.kgPerM3 !== null) out.push([t('report.steelRatio') + ' (kg/m³)', q.kgPerM3]);
     }
@@ -38,17 +39,17 @@
 <section class="qty pk-card" data-testid="quantities">
   <h4 class="pk-heading">{t('report.quantities')}</h4>
   <table class="qty-t">
-    <thead><tr><th>{t('report.material')}</th><th>m³</th><th>kN</th></tr></thead>
+    <thead><tr><th>{t('report.material')}</th><th>{volumeUnit()}</th><th>{unitQ('force')}</th></tr></thead>
     <tbody>
-      {#each q.model.byMaterial as m (m.materialId)}<tr><td>{m.name}</td><td class="num">{f(m.volume, 3)}</td><td class="num">{f(m.weight, 1)}</td></tr>{/each}
+      {#each q.model.byMaterial as m (m.materialId)}<tr><td>{m.name}</td><td class="num">{f(toVolume(m.volume), 3)}</td><td class="num">{fmtAt(m.weight, 'force', 1)}</td></tr>{/each}
     </tbody>
   </table>
-  <p class="qty-line" data-testid="qty-concrete">{t('report.concrete')}: <strong>{f(q.model.concreteVolume)} m³</strong> · {t('report.qty.structuralSteel')}: <strong>{f(q.model.steelWeight / 9.80665)} t</strong></p>
+  <p class="qty-line" data-testid="qty-concrete">{t('report.concrete')}: <strong>{f(toVolume(q.model.concreteVolume))} {volumeUnit()}</strong> · {t('report.qty.structuralSteel')}: <strong>{f(q.model.steelWeight / 9.80665)} t</strong></p>
   {#if q.reinforcement}
     <table class="qty-t" data-testid="qty-rebar">
-      <thead><tr><th>Ø</th><th>{t('report.qty.bars')}</th><th>m</th><th>kg</th></tr></thead>
+      <thead><tr><th>Ø</th><th>{t('report.qty.bars')}</th><th>{unitQ('length')}</th><th>kg</th></tr></thead>
       <tbody>
-        {#each q.reinforcement.byDiameter as d (d.diameterMm)}<tr><td class="num">{d.diameterMm}</td><td class="num">{d.quantity}</td><td class="num">{f(d.lengthM, 1)}</td><td class="num">{f(d.massKg, 1)}</td></tr>{/each}
+        {#each q.reinforcement.byDiameter as d (d.diameterMm)}<tr><td class="num">{d.diameterMm}</td><td class="num">{d.quantity}</td><td class="num">{fmtAt(d.lengthM, 'length', 1)}</td><td class="num">{f(d.massKg, 1)}</td></tr>{/each}
       </tbody>
     </table>
     <p class="qty-line">{t('report.steelTotal')}: <strong>{f(q.reinforcement.totalKg, 0)} kg</strong>{#if q.kgPerM3 !== null} · {t('report.steelRatio')}: <strong data-testid="qty-ratio">{f(q.kgPerM3, 0)} kg/m³</strong>{/if}</p>

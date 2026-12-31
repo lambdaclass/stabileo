@@ -8,8 +8,10 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": false,
     "planReading": true,
     "shedCrane": false,
+    "aiRequestCheck": false,
     "billing": false
   },
   "development": {
@@ -21,8 +23,10 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true,
+    "aiRequestCheck": true,
     "billing": true
   },
   "test": {
@@ -34,8 +38,10 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true,
+    "aiRequestCheck": true,
     "billing": true
   }
 }

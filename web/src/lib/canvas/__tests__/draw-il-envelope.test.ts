@@ -53,7 +53,6 @@ describe('the envelope labels', () => {
   };
 
   it('are in the display units with their unit, like the panel', () => {
-    const before = uiStore.unitSystem;
     try {
       for (const sys of ['SI', 'MKS', 'Imperial'] as const) {
         uiStore.unitSystem = sys;
@@ -64,6 +63,6 @@ describe('the envelope labels', () => {
       const label = texts(env('M', [0, 0, 80, 0, 0], [0, 0, 0, 0, 0]))[0];
       expect(label).not.toMatch(/^80\b/);
       expect(label).not.toContain('kN·m');
-    } finally { uiStore.unitSystem = before; }
+    } finally { uiStore.unitSystem = 'SI'; }
   });
 });

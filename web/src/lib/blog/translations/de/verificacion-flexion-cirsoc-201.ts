@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "Der Balken in Stabileo PRO, in „Betonblätter“. Klicken Sie auf „Berechnen“, kehren Sie zu „Betonblätter“ zurück und klicken Sie auf „Bewehrung bemessen“. Unter „Balken“ stehen dann die gewählten Stäbe, die Ausnutzung und der maßgebende Nachweis. Ändern Sie die Last und berechnen Sie erneut. Die Betonblätter sind in der Testphase: Prüfen Sie die Ergebnisse unabhängig."
+      "label": "Der Balken in Stabileo PRO, in „Betonblätter“. Klicken Sie auf „Berechnen“, kehren Sie zu „Beton“ unter „Blätter“ zurück und klicken Sie auf „Bewehrung bemessen“. Unter „Balken“ stehen dann die gewählten Stäbe, die Ausnutzung und der maßgebende Nachweis. Ändern Sie die Last und berechnen Sie erneut. Die Betonblätter sind in der Testphase: Prüfen Sie die Ergebnisse unabhängig."
     },
     {
       "k": "h",

@@ -5,10 +5,11 @@ import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profile
 import { runReview } from '../../ai/flow/review-run';
 import { checkerFor } from '../../steel-sheets/checkers';
 import { historyStore, modelStore, resultsStore, uiStore, verificationStore } from '..';
+import { bindSteelOfSheet } from '../design-code-choice';
 import { directAnalysis } from '../direct-analysis.svelte';
 import { regulationsStore } from '../regulations.svelte';
 import { runSteelCheck } from '../steel-check';
-import { jointCode, jointCombinations, withoutEquilibrium, usesNbrStability } from '../steel-demand-basis';
+import { jointCode, jointCombinations, stabilityHold, withoutEquilibrium, usesNbrStability } from '../steel-demand-basis';
 import { steelSheets } from '../steel-sheets.svelte';
 import { jointDesignStore } from '../joint-design.svelte';
 import { jointState, typologyContext } from '../joint-typology';
@@ -55,6 +56,9 @@ describe('one steel code for the sheet and what it reads', { timeout: 60_000 }, 
     expect(before).toMatchObject({ verdict: 'fail', ratio: expect.closeTo(1.0073, 3) });
     await steelSheets.setCode('aisc360-22');
     historyStore.undo();
+    expect([steelSheets.code, role()]).toEqual(['nbr8800-2024', 'nbr8800-2024']);
+    expect(await checked()).toMatchObject({ verdict: 'fail', ratio: before.ratio });
+    bindSteelOfSheet('aisc360-22');
     expect([steelSheets.code, role()]).toEqual(['nbr8800-2024', 'aisc360-22']);
     expect(await checked()).toMatchObject({ verdict: 'fail', ratio: before.ratio });
     expect([usesNbrStability(), jointCode()]).toEqual([true, 'nbr8800']);
@@ -63,8 +67,7 @@ describe('one steel code for the sheet and what it reads', { timeout: 60_000 }, 
   it('a project saved with the two apart is checked by the sheet’s alone when opened', async () => {
     await cantilever('AR', 90, 16.3);
     await steelSheets.setCode('nbr8800-2024');
-    await steelSheets.setCode('aisc360-22');
-    historyStore.undo();
+    bindSteelOfSheet('aisc360-22');
     const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
     modelStore.clear(); directAnalysis.reset();
     modelStore.restore(saved);
@@ -89,17 +92,21 @@ describe('a structure the stability analysis of NBR 8800 finds without equilibri
     expect(items.find((i) => i.key === 'steel-ok')).toBeUndefined();
   });
 
-  it('stays held after an edit until the analysis is run again, and verifies once it is stable', async () => {
+  it('stays held after an edit until the analysis is run again, which the check does, and verifies once it is stable', async () => {
     const e = await cantilever('BR', 250, 1);
     await checked();
     const heavier = PROFILE_FAMILIES.HEA.find((p) => p.name === 'HEA 300')!;
     const section = modelStore.addSection({ name: heavier.name, profileFamily: heavier.family, ...profileToSectionFull(heavier) } as never);
     modelStore.updateElementSection(e, section);
     expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    expect(stabilityHold()).toEqual({ key: 'nbr88.stab.again' });
+    expect(checkerFor('nbr8800-2024').prepare([e])).toBeNull();
     await steelSheets.verify();
-    expect(steelSheets.sheet!.groups[0]!.verdict).toBe('incomplete');
-    expect(await checked()).toMatchObject({ verdict: 'ok' });
+    expect(directAnalysis.fresh).toBe(true);
     expect(withoutEquilibrium()).toBe(0);
+    const { verdict, ratio } = steelSheets.sheet!.groups[0]!;
+    expect(verdict).toBe('ok');
+    expect(await checked()).toMatchObject({ verdict, ratio });
   });
 
   it('takes back the verdicts read before the analysis was run', async () => {

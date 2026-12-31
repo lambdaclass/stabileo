@@ -43,8 +43,8 @@
   } from '../lib/engine/section-stress-3d';
   import { computeDiagramValueAt } from '../lib/engine/diagrams';
   import { isEngineUnavailable, engineFailureText } from '../lib/engine/engine-unavailable';
-  import { fmtForce, isPointInConvexPolygon } from './stress/fmt';
-  import { toQ, unitQ } from '../lib/store/display-units.svelte';
+  import { fmtAs, fmtPoint, fmtS, isPointInConvexPolygon } from './stress/fmt';
+  import { fineUnit, fmtFine, unitQ } from '../lib/store/display-units.svelte';
   import UnitInput from './UnitInput.svelte';
   import CrossSectionDrawing from './stress/CrossSectionDrawing.svelte';
   import StressStateDetails from './stress/StressStateDetails.svelte';
@@ -130,12 +130,12 @@
 
   /*
    * Internal forces and the eccentric load in the chosen unit system, in the
-   * panel's compact number style; the analysis keeps kN and kN·m. The section
-   * itself (coordinates in mm, stresses in MPa) stays in its own units, like
+   * panel's compact number style; the analysis keeps kN and kN·m. The section's
+   * own coordinates are in mm (in inches where sections are), like
    * the stress details below it.
    */
-  const fF = (kN: number) => `${fmtForce(toQ(kN, 'force'))} ${unitQ('force')}`;
-  const fM = (kNm: number) => `${fmtForce(toQ(kNm, 'moment'))} ${unitQ('moment')}`;
+  const fF = (kN: number) => `${fmtAs(kN, 'force')} ${unitQ('force')}`;
+  const fM = (kNm: number) => `${fmtAs(kNm, 'moment')} ${unitQ('moment')}`;
 
   const is3D = $derived(uiStore.is3DWorkspace);
   const query = $derived(resultsStore.stressQuery);
@@ -1026,8 +1026,8 @@
             <div class="ssp-sc-body">
               {t('stress.shearCentreMsg')}
               <span class="ssp-sc-nums">
-                y = {(canonicalState.shearCentre[0] * 1000).toFixed(1)} mm ·
-                z = {(canonicalState.shearCentre[1] * 1000).toFixed(1)} mm
+                y = {fmtFine(canonicalState.shearCentre[0], 1)} {fineUnit()} ·
+                z = {fmtFine(canonicalState.shearCentre[1], 1)} {fineUnit()}
               </span>
             </div>
           </div>
@@ -1248,7 +1248,7 @@
               {#if eccSource === 'custom'}
                 <UnitInput value={eccCustom.n} qty="force" unit={false} step="1" live onchange={(v) => (eccCustom.n = v)} />
               {:else}
-                <span class="ssp-ecc-fixed">{fmtForce(toQ(eccentricComponents.n, 'force'))}</span>
+                <span class="ssp-ecc-fixed">{fmtAs(eccentricComponents.n, 'force')}</span>
               {/if}
               <span class="ssp-ecc-unit">{unitQ('force')}</span>
             </div>
@@ -1257,7 +1257,7 @@
               {#if eccSource === 'custom'}
                 <UnitInput value={eccCustom.vy} qty="force" unit={false} step="1" live onchange={(v) => (eccCustom.vy = v)} />
               {:else}
-                <span class="ssp-ecc-fixed">{fmtForce(toQ(eccentricComponents.vy, 'force'))}</span>
+                <span class="ssp-ecc-fixed">{fmtAs(eccentricComponents.vy, 'force')}</span>
               {/if}
               <span class="ssp-ecc-unit">{unitQ('force')}</span>
             </div>
@@ -1266,7 +1266,7 @@
               {#if eccSource === 'custom'}
                 <UnitInput value={eccCustom.vz} qty="force" unit={false} step="1" live onchange={(v) => (eccCustom.vz = v)} />
               {:else}
-                <span class="ssp-ecc-fixed">{fmtForce(toQ(eccentricComponents.vz, 'force'))}</span>
+                <span class="ssp-ecc-fixed">{fmtAs(eccentricComponents.vz, 'force')}</span>
               {/if}
               <span class="ssp-ecc-unit">{unitQ('force')}</span>
             </div>
@@ -1277,14 +1277,14 @@
           <div class="ssp-ecc-row">
             <span class="ssp-ecc-label">P<sub>⊥</sub> <em class="ssp-ecc-ref">{t('stress.eccentricRefG')}</em></span>
             <span class="ssp-ecc-val">
-              y {fmtForce(eccentricPoint[0] * 1000)} · z {fmtForce(eccentricPoint[1] * 1000)} mm
+              y {fmtPoint(eccentricPoint[0])} · z {fmtPoint(eccentricPoint[1])} {fineUnit()}
             </span>
           </div>
           {#if eccentricHasParallel && eccentricPointV}
             <div class="ssp-ecc-row">
               <span class="ssp-ecc-label">P<sub>∥</sub> <em class="ssp-ecc-ref">{t('stress.eccentricRefCC')}</em></span>
               <span class="ssp-ecc-val">
-                y {fmtForce(eccentricPointV[0] * 1000)} · z {fmtForce(eccentricPointV[1] * 1000)} mm
+                y {fmtPoint(eccentricPointV[0])} · z {fmtPoint(eccentricPointV[1])} {fineUnit()}
               </span>
             </div>
           {/if}
@@ -1299,7 +1299,7 @@
           <div class="ssp-ecc-row">
             <span class="ssp-ecc-label">&Delta;M<sub>y</sub> / &Delta;M<sub>z</sub></span>
             <span class="ssp-ecc-val">
-              {fmtForce(toQ(eccentric.effect.myFromN, 'moment'))} / {fM(eccentric.effect.mzFromN)}
+              {fmtAs(eccentric.effect.myFromN, 'moment')} / {fM(eccentric.effect.mzFromN)}
             </span>
           </div>
           <div class="ssp-ecc-row" class:ssp-ecc-warn={Math.abs(eccentric.effect.tFromShear) > 1e-6}>
@@ -1339,8 +1339,8 @@
           <div>
             <p class="ssp-shear-warn-text">{t('stress.shearMismatch')}</p>
             <p class="ssp-shear-warn-nums">
-              {t('stress.shearDiagram')}: {fmtForce(shearCheck.closedForm)} MPa ·
-              {t('stress.shearSolved')}: {fmtForce(shearCheck.solved)} MPa
+              {t('stress.shearDiagram')}: {fmtS(shearCheck.closedForm)} {unitQ('stress')} ·
+              {t('stress.shearSolved')}: {fmtS(shearCheck.solved)} {unitQ('stress')}
             </p>
           </div>
         </div>

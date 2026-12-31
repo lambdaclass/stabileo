@@ -96,6 +96,49 @@ test.describe('@smoke A load that comes after the code’s combinations', () => 
   });
 });
 
+test.describe('@smoke Eurocode combinations written before the project named its annex', () => {
+  test.use({ appLocale: 'es', appCountry: 'PL' });
+
+  test('hold the design until the country is named or 6.10 is added beside them, and one undo takes that back', async ({ pro: page }) => {
+    await column(page, [1, 2]);
+    await page.evaluate(() => {
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      const origin = { code: 'en1990', family: 'eurocode', edition: '2002', purpose: 'strength' };
+      const set = (id: number, rule: string, name: string, factors: number[]) => ({ id, name, factors: factors.map((factor, i) => ({ caseId: i + 1, factor })), origin: { ...origin, rule } });
+      file.snapshot.combinations = [
+        set(1, '6.10a-1', '1.35 D', [1.35]), set(2, '6.10a-2', '1.35 D + 1.05 L', [1.35, 1.05]),
+        set(3, '6.10b-L-1', '1.147 D + 1.5 L', [1.1475, 1.5]), set(4, '6.10b-L-1-inf', '1.0 D + 1.5 L', [1, 1.5]),
+      ];
+      file.snapshot.regulations.roles.basis.settings = {};
+      file.snapshot.nextId = { ...file.snapshot.nextId, combination: 5 };
+      return window.__stabileoActions.loadProject(file);
+    });
+    await combosTab(page);
+    const before = await sets(page), country = notice(page, 'missing').getByTestId('ec-annex-country');
+    await expect(notice(page, 'missing')).toContainText('1.35 D + 1.5 L');
+    await country.selectOption('PL');
+    await expect(page.getByTestId('code-combinations')).toHaveCount(0);
+    expect(await sets(page)).toEqual(before);
+
+    await page.evaluate(() => {
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      file.snapshot.regulations.roles.basis.settings = {};
+      return window.__stabileoActions.loadProject(file);
+    });
+    await combosTab(page);
+    await country.selectOption('DE');
+    await expect(notice(page, 'missing')).toContainText('Alemania');
+    await page.getByTestId('code-combinations-use').click();
+    await expect(page.getByTestId('code-combinations')).toHaveCount(0);
+    const after = await sets(page);
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after.map((c) => c.factors)).toContain('1:1.35 2:1.5');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(notice(page, 'missing')).toContainText('Alemania');
+    expect(await sets(page)).toEqual(before);
+  });
+});
+
 test.describe('@smoke Wind typed by hand', () => {
   test.use({ appLocale: 'es', appCountry: 'AR' });
 
@@ -145,6 +188,12 @@ if (BUILD_FEATURES.proRcSheets) test.describe('@smoke The concrete sheets with n
     expect(drawn.some((s) => s.endsWith('Sin confirmar'))).toBe(true);
     expect(drawn.filter((s) => /· (Verifica|Holgada)$/.test(s))).toEqual([]);
     await expect(ws.getByTestId('rc-level-map').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-level-map').locator('[data-testid="rc-map-item"][data-family="column"]').first().focus();
+    await expect(ws.getByTestId('rc-map-card')).toContainText(/Sin confirmar|No verifica/);
+    await ws.getByTestId('rc-pane-view').selectOption('frame');
+    await expect(ws.getByTestId('rc-frame-item').first()).toBeAttached();
+    await expect(ws.getByTestId('rc-frame-elevation').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-pane-view').selectOption('plan');
     const divider = (await ws.getByTestId('rc-pane-divider').boundingBox())!;
     await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
     await page.mouse.down();

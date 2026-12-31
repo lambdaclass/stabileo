@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), stany graniczne",
   "steelSheet.country.IN": "Indie",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 idzie tu za EN 1993-1-1; obliczenia zapisano jej wzorami i numeracją ({ec3}), z γm0 = 1,10 i γm1 = 1,25 według IS 800 (tablica 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: w pręcie podpartym Md nie przekracza 1,2·Ze·fy/γm0, aby w użytkowaniu nie pozostały odkształcenia; przy Ze = {Ze} mm³ W wynosi {W} mm³ zamiast Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: we wsporniku Md nie przekracza 1,5·Ze·fy/γm0, aby w użytkowaniu nie pozostały odkształcenia; przy Ze = {Ze} mm³ W wynosi {W} mm³ zamiast Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "Sprawdzenie według EN 1993-1-1 ze współczynnikami częściowymi IS 800 (γm0 = 1,10, γm1 = 1,25, tablica 5) i αLT z 8.2.2: rozciąganie (6), ściskanie z krzywymi tablicy 10 (7.1.2), zginanie i zwichrzenie (8.2), ścinanie (8.4), siły złożone (9.2, 9.3). Klasy przekrojów i granica niestateczności środnika przy ścinaniu z EN 1993-1-1, surowsze niż tablica 2 i 8.4.2, pozostają.",
 };
 

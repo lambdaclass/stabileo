@@ -304,6 +304,21 @@ export function memberSectionAt(
   return plan.ok ? plan.at(t) : own;
 }
 
+const PLATES = ['tw', 'tf', 't'] as const;
+
+/**
+ * `memberSectionAt`, with the shape and the thicknesses a steel check reads. A station between two
+ * profiles is a free outline, which states none; its vertices run from one profile's to the
+ * other's, and so do the thicknesses. Two ends that are not one shape leave it as it is.
+ */
+export function steelSectionAt(sections: ReadonlyMap<number, Section>, e: VariableMemberLike, t: number): Section | undefined {
+  const sec = memberSectionAt(sections, e, t);
+  const i = sections.get(e.sectionId), j = e.variableSection && sections.get(e.variableSection.sectionJ);
+  if (!sec || sec.shape || !i?.shape || i.shape !== j?.shape) return sec;
+  const plates = Object.fromEntries(PLATES.flatMap((k) => (i[k] !== undefined && j[k] !== undefined ? [[k, lerp(i[k]!, j[k]!, t)]] : [])));
+  return { ...sec, shape: i.shape, ...plates, ...(i.fabrication === j.fabrication ? { fabrication: i.fabrication } : {}), ...(i.profileFamily === j.profileFamily ? { profileFamily: i.profileFamily } : {}) };
+}
+
 /**
  * What each member's stress is read over, for a pass over many of them: its own section, or for one solved
  * as a member of variable section the outline at each station. Each pair of ends is matched once.

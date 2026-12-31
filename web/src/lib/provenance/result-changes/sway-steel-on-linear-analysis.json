@@ -1,0 +1,57 @@
+{
+  "id": "sway-steel-on-linear-analysis",
+  "date": "2026-12-30",
+  "prs": [
+    3207
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "swaySteelOnLinearAnalysis"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel by Eurocode 3, IS 800, Código Estructural and NTC 2018 on a linear analysis",
+    "es": "Acero por Eurocódigo 3, IS 800, Código Estructural y NTC 2018 con análisis lineal",
+    "pt": "Aço por Eurocódigo 3, IS 800, Código Estructural e NTC 2018 com análise linear",
+    "de": "Stahl nach Eurocode 3, IS 800, Código Estructural und NTC 2018 mit linearer Berechnung",
+    "fr": "Acier selon l’Eurocode 3, IS 800, le Código Estructural et les NTC 2018 avec une analyse linéaire",
+    "hu": "Acél az Eurocode 3, az IS 800, a Código Estructural és az NTC 2018 szerint, lineáris számítással",
+    "tr": "Doğrusal analizle Eurocode 3, IS 800, Código Estructural ve NTC 2018'e göre çelik",
+    "it": "Acciaio secondo Eurocodice 3, IS 800, Código Estructural e NTC 2018 con analisi lineare",
+    "nl": "Staal volgens Eurocode 3, IS 800, Código Estructural en NTC 2018 met een lineaire berekening",
+    "zh": "线性分析下按 Eurocode 3、IS 800、Código Estructural 和 NTC 2018 验算的钢构件",
+    "ru": "Сталь по Еврокоду 3, IS 800, Código Estructural и NTC 2018 при линейном расчёте",
+    "id": "Baja menurut Eurocode 3, IS 800, Código Estructural, dan NTC 2018 dengan analisis linear",
+    "ja": "線形解析によるユーロコード 3、IS 800、Código Estructural、NTC 2018 の鋼部材",
+    "vi": "Thép theo Eurocode 3, IS 800, Código Estructural và NTC 2018 với phân tích tuyến tính",
+    "ko": "선형 해석에서 유로코드 3, IS 800, Código Estructural, NTC 2018로 검토한 강재",
+    "pl": "Stal według Eurokodu 3, IS 800, Código Estructural i NTC 2018 przy analizie liniowej"
+  },
+  "explanation": {
+    "en": "A column free to sway could verify on the moments of a linear analysis while its compression was close to its critical load, or past it: a 4 m HEA 200 cantilever that buckles at 412 kN read 0.60 to 0.66 under 560 kN. When the engine finds that compression may amplify the moments by more than 10 % and an end may sway, these codes no longer verify the member: it stays pending until a P-Δ analysis. What already failed still fails, and no force changes.",
+    "es": "Una columna que puede desplazarse lateralmente podía verificar con los momentos de un análisis lineal aunque su compresión estuviera cerca de la carga crítica, o por encima: un voladizo HEA 200 de 4 m que pandea con 412 kN daba entre 0,60 y 0,66 con 560 kN. Cuando el motor encuentra que la compresión puede amplificar los momentos más de un 10 % y una punta puede desplazarse, estas normas ya no dan la barra por verificada: queda pendiente hasta un análisis P-Δ. Lo que no verificaba sigue sin verificar, y ningún esfuerzo cambia.",
+    "pt": "Uma coluna livre para se deslocar lateralmente podia verificar com os momentos de uma análise linear mesmo com a compressão próxima da carga crítica, ou acima dela: um balanço HEA 200 de 4 m que flamba com 412 kN dava entre 0,60 e 0,66 sob 560 kN. Quando o motor encontra que a compressão pode amplificar os momentos em mais de 10 % e uma extremidade pode se deslocar, estas normas não dão mais a barra por verificada: ela fica pendente até uma análise P-Δ. O que não verificava continua sem verificar, e nenhum esforço muda.",
+    "de": "Eine seitlich verschiebliche Stütze konnte mit den Momenten einer linearen Berechnung nachgewiesen sein, obwohl ihre Druckkraft nahe an der Knicklast lag oder darüber: Ein 4 m hoher Kragstab HEA 200, der bei 412 kN knickt, ergab unter 560 kN 0,60 bis 0,66. Stellt der Rechenkern fest, dass die Druckkraft die Momente um mehr als 10 % vergrößern kann und ein Ende verschieblich ist, gilt der Stab nach diesen Normen nicht mehr als nachgewiesen: Er bleibt bis zu einer P-Δ-Berechnung offen. Was nicht nachgewiesen war, bleibt es, und keine Schnittgröße ändert sich.",
+    "fr": "Un poteau libre de se déplacer latéralement pouvait être vérifié avec les moments d’une analyse linéaire alors que sa compression était proche de la charge critique, ou au-delà : une console HEA 200 de 4 m qui flambe à 412 kN donnait 0,60 à 0,66 sous 560 kN. Quand le moteur trouve que la compression peut amplifier les moments de plus de 10 % et qu’une extrémité peut se déplacer, ces normes ne donnent plus la barre pour vérifiée : elle reste en attente d’une analyse P-Δ. Ce qui ne vérifiait pas ne vérifie toujours pas, et aucun effort ne change.",
+    "hu": "Egy oldalirányban elmozdulni képes oszlop a lineáris számítás nyomatékaival megfelelhetett akkor is, ha a nyomóereje közel volt a kritikus erőhöz vagy meghaladta azt: egy 4 m-es HEA 200 konzol, amely 412 kN-nál kihajlik, 560 kN alatt 0,60–0,66-ot adott. Ha a számítómag azt találja, hogy a nyomóerő 10 %-nál jobban felnagyíthatja a nyomatékokat, és az egyik vég elmozdulhat, ezek a szabványok már nem tekintik igazoltnak a rudat: függőben marad egy P-Δ számításig. Ami nem felelt meg, továbbra sem felel meg, és egyetlen igénybevétel sem változik.",
+    "tr": "Yanal ötelenebilen bir kolon, basıncı kritik yüke yakın veya üstünde olsa bile doğrusal analizin momentleriyle uygun çıkabiliyordu: 412 kN'de burkulan 4 m'lik HEA 200 konsol, 560 kN altında 0,60–0,66 veriyordu. Motor, basıncın momentleri %10'dan fazla büyütebileceğini ve bir ucun ötelenebileceğini bulduğunda bu yönetmelikler çubuğu artık uygun saymaz: çubuk bir P-Δ analizine kadar beklemede kalır. Uygun olmayan yine uygun değildir ve hiçbir kesit tesiri değişmez.",
+    "it": "Una colonna libera di spostarsi lateralmente poteva risultare verificata con i momenti di un'analisi lineare anche con la compressione vicina al carico critico, o oltre: una mensola HEA 200 di 4 m che sbanda a 412 kN dava da 0,60 a 0,66 sotto 560 kN. Quando il motore trova che la compressione può amplificare i momenti di oltre il 10 % e un'estremità può spostarsi, queste norme non danno più l'asta per verificata: resta in sospeso fino a un'analisi P-Δ. Ciò che non verificava continua a non verificare, e nessuna sollecitazione cambia.",
+    "nl": "Een kolom die zijdelings kan verplaatsen kon voldoen op de momenten van een lineaire berekening terwijl de druk dicht bij de kritische last lag, of erboven: een uitkragende HEA 200 van 4 m die bij 412 kN knikt gaf 0,60 tot 0,66 onder 560 kN. Vindt de rekenkern dat de druk de momenten met meer dan 10 % kan vergroten en dat een uiteinde kan verplaatsen, dan geldt de staaf volgens deze normen niet langer als getoetst: hij blijft open tot een P-Δ-berekening. Wat niet voldeed, voldoet nog steeds niet, en geen enkele kracht verandert.",
+    "zh": "可侧移的柱即使轴压接近或超过临界荷载，也可能凭线性分析的弯矩通过验算：一根 4 m 的 HEA 200 悬臂柱在 412 kN 时屈曲，在 560 kN 下却给出 0.60 至 0.66。当计算引擎发现轴压可能使弯矩放大超过 10% 且某一端可以侧移时，这些规范不再将该杆件视为通过：在进行 P-Δ 分析之前保持待定。原本不通过的仍不通过，内力均不改变。",
+    "ru": "Колонна, способная смещаться вбок, могла пройти проверку по моментам линейного расчёта, даже если сжатие было близко к критической силе или превышало её: консоль HEA 200 высотой 4 м, теряющая устойчивость при 412 кН, давала от 0,60 до 0,66 при 560 кН. Если решатель находит, что сжатие может увеличить моменты более чем на 10 % и один из концов может смещаться, эти нормы больше не считают стержень проверенным: он ждёт расчёта P-Δ. Что не проходило, по-прежнему не проходит, и ни одно усилие не меняется.",
+    "id": "Kolom yang bebas bergoyang dapat dinyatakan memenuhi dengan momen analisis linear meskipun gaya tekannya mendekati beban kritis atau melampauinya: kantilever HEA 200 setinggi 4 m yang menekuk pada 412 kN memberi 0,60 sampai 0,66 di bawah 560 kN. Jika mesin hitung menemukan bahwa gaya tekan dapat memperbesar momen lebih dari 10 % dan salah satu ujung dapat bergoyang, peraturan ini tidak lagi menyatakan batang memenuhi: batang menunggu analisis P-Δ. Yang tidak memenuhi tetap tidak memenuhi, dan tidak ada gaya yang berubah.",
+    "ja": "横移動できる柱は、圧縮力が座屈荷重に近い、または超えていても、線形解析の曲げモーメントで合格することがありました。412 kN で座屈する高さ 4 m の HEA 200 片持ち柱が、560 kN で 0.60〜0.66 と出ていました。圧縮がモーメントを 10 % を超えて増幅する可能性があり、端部が移動できるとエンジンが判断した場合、これらの規準では部材を合格とせず、P-Δ 解析まで保留にします。不合格だったものは不合格のままで、断面力は変わりません。",
+    "vi": "Cột có thể chuyển vị ngang trước đây có thể đạt với mô men của phân tích tuyến tính dù lực nén gần bằng hoặc vượt tải tới hạn: một cột công xôn HEA 200 cao 4 m mất ổn định ở 412 kN cho kết quả 0,60 đến 0,66 dưới 560 kN. Khi bộ giải thấy lực nén có thể khuếch đại mô men hơn 10 % và một đầu có thể chuyển vị, các tiêu chuẩn này không còn coi thanh là đạt: thanh chờ đến khi có phân tích P-Δ. Những gì không đạt vẫn không đạt, và không nội lực nào thay đổi.",
+    "ko": "횡이동이 가능한 기둥은 압축력이 임계하중에 가깝거나 이를 넘어도 선형 해석의 모멘트로 만족 판정을 받을 수 있었습니다. 412 kN에서 좌굴하는 높이 4 m의 HEA 200 캔틸레버가 560 kN에서 0.60~0.66으로 나왔습니다. 압축이 모멘트를 10 % 넘게 증폭할 수 있고 한쪽 끝이 이동할 수 있다고 엔진이 판단하면, 이 기준들은 더 이상 부재를 만족으로 판정하지 않고 P-Δ 해석 전까지 보류합니다. 불만족이던 것은 그대로 불만족이며, 부재력은 바뀌지 않습니다.",
+    "pl": "Słup mogący się przesuwać poziomo mógł spełniać warunki przy momentach z analizy liniowej, choć jego ściskanie było bliskie siły krytycznej lub ją przekraczało: wspornik HEA 200 o wysokości 4 m, który wybacza się przy 412 kN, dawał 0,60–0,66 pod 560 kN. Gdy silnik stwierdzi, że ściskanie może zwiększyć momenty o ponad 10 %, a koniec może się przesuwać, normy te nie uznają już pręta za sprawdzony: czeka on na analizę P-Δ. Co nie spełniało warunków, nadal ich nie spełnia, a żadna siła się nie zmienia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-sway-steel-on-linear-analysis.md",
+    "heading": "Steel by EN 1993-1-1, IS 800, Código Estructural and NTC 2018 on a linear analysis"
+  }
+}

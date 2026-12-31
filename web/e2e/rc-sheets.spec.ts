@@ -3,6 +3,7 @@ import { test, expect, loadModel, releaseCore, solveModel } from './fixtures';
 import { setDesignOption } from './design-options';
 import { ENV_V } from '../src/lib/rc-sheets/line-chart-layout';
 import { decimalFor, makeFmt } from '../src/lib/rc-sheets/format';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -59,16 +60,16 @@ if (BUILD_FEATURES.proRcSheets) {
     await coverInput('beam').fill('15');
     await coverInput('beam').dispatchEvent('change');
     await expect(coverInput('beam')).toHaveValue('15');
-    const beamShort = page.getByTestId('rc-covers-item').and(page.locator('[data-kind="beam"]'));
+    const beamShort = (await sheetNotice(page, 'covers')).locator('[data-kind="beam"]');
     await expect(beamShort).toHaveAttribute('data-origin', 'stored');
     const target = Number(await beamShort.getAttribute('data-target'));
     expect(target).toBeGreaterThan(15);
     expect(target % 5).toBe(0);
     const before = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await coverInput(k).inputValue()] as const)));
-    const shortKinds = await page.getByTestId('rc-covers-item').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
+    const shortKinds = await page.locator('[data-notice="covers"]').getByTestId('sheet-notice-line').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
     await page.evaluate(() => { (window as unknown as { building: string[] }).building = []; });
     await page.getByTestId('rc-covers-apply').click();
-    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+    await expect(says(page, 'covers')).toHaveCount(0);
     await expect(coverInput('beam')).toHaveValue(String(target));
     for (const k of kinds) if (!shortKinds.includes(k)) await expect(coverInput(k)).toHaveValue(before[k]);
     await expect.poll(() => page.evaluate(() => (window as unknown as { building: string[] }).building.length), { message: 'applying the covers designs the sheets again' }).toBeGreaterThan(0);
@@ -78,12 +79,13 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(coverInput('beam')).toHaveValue(String(target));
     await page.getByTestId('rc-dd-edit').click();
     if (BUILD_FEATURES.proPlatesUnified) {
-      await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+      await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
     } else {
       await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0);
-      const unmeshed = Number(/^(\d+) tabiques? tienen? menos de dos elementos/.exec(await page.getByTestId('rc-walls-no-mesh').innerText())?.[1]);
+      const noMesh = await sheetNotice(page, 'wallsNoMesh');
+      const unmeshed = Number(/(\d+) tabiques? tienen? menos de dos elementos/.exec(await noMesh.innerText())?.[1]);
       expect(unmeshed).toBeGreaterThan(0);
-      await expect(page.getByTestId('rc-walls-no-mesh')).toContainText('esta versión no malla los tabiques');
+      await expect(noMesh).toContainText('esta versión no malla los tabiques');
       const failing = Number(/(\d+) no verifican?/.exec(await page.getByTestId('rc-open-vertical').innerText())?.[1]);
       expect(failing).toBeGreaterThanOrEqual(unmeshed);
     }

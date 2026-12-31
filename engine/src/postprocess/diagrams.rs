@@ -50,7 +50,7 @@ fn planar_curve<'a>(
         "axial" => (ef.n_start, 0.0, Response::Force(-1.0), ef.distributed_loads_x.as_slice(), 0.0, 0.0, 2),
         _ => (0.0, 0.0, Response::Force(1.0), &[][..], 0.0, 0.0, 3),
     };
-    Curve {
+    let curve = Curve {
         length: ef.length, start, change: 0.0, slope, response,
         distributed: distributed_actions(ef.length, loads, qi, qj),
         points: sorted_pl.iter().filter_map(move |p| {
@@ -62,7 +62,8 @@ fn planar_curve<'a>(
             };
             (jump != 0.0 || slope != 0.0).then_some(PointAction { a: p.a, jump, slope })
         }),
-    }
+    };
+    if kind == 0 { curve.reaching(ef.m_end, [ef.n_start, ef.n_end]) } else { curve }
 }
 
 pub fn diagram_positions_2d(ef: &ElementForces, kind: &str) -> Vec<f64> {

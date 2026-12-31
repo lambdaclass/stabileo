@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800（{edition}），极限状态",
   "steelSheet.country.IN": "印度",
   "steelSheet.is800.basis": "{clause}：IS 800:2007 此处沿用 EN 1993-1-1；推导按其公式与条文编号（{ec3}）书写，采用 IS 800 的 γm0 = 1.10 与 γm1 = 1.25（表 5）。",
+  "steelSheet.is800.capSupported": "8.2.1.2：为避免使用阶段残留变形，有支承构件的 Md 不超过 1.2·Ze·fy/γm0；Ze = {Ze} mm³，故 W 取 {W} mm³ 而非 Zp = {Zp} mm³。",
+  "steelSheet.is800.capCantilever": "8.2.1.2：为避免使用阶段残留变形，悬臂构件的 Md 不超过 1.5·Ze·fy/γm0；Ze = {Ze} mm³，故 W 取 {W} mm³ 而非 Zp = {Zp} mm³。",
   "steelSheet.is800.scope": "采用 IS 800 分项系数（γm0 = 1.10、γm1 = 1.25，表 5）与 8.2.2 的 αLT 的 EN 1993-1-1 验算：受拉（6）、按表 10 曲线的受压（7.1.2）、受弯与侧向扭转屈曲（8.2）、受剪（8.4）、组合内力（9.2、9.3）。保留 EN 1993-1-1 的截面等级与腹板剪切屈曲限值，比表 2 与 8.4.2 更严。",
 };
 

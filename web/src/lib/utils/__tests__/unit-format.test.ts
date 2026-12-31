@@ -4,7 +4,8 @@
  * inches as it does in centimetres.
  */
 import { describe, it, expect } from 'vitest';
-import { significantNumber, extraDecimals, fixedNumber, fixedQuantity, plainQuantity, smallDisplacement, displacementText } from '../unit-format';
+import { bareNumber, significantNumber, extraDecimals, fixedNumber, fixedQuantity, plainQuantity, smallDisplacement, displacementText } from '../unit-format';
+import { plainNumber } from '../units';
 
 describe('the same resolution in every system', () => {
   it('a larger unit takes more decimals', () => {
@@ -52,5 +53,22 @@ describe('significantNumber', () => {
   it('zero is 0, and not a number is a dash', () => {
     expect(significantNumber(0, 'sectionInertia', 'Imperial')).toBe('0');
     expect(significantNumber(NaN, 'sectionInertia', 'SI')).toBe('—');
+  });
+});
+
+describe('a figure without the zeros that only fill', () => {
+  it('a round one is bare, a small one is 0, and none is a dash', () => {
+    expect(bareNumber(96e-4, 'sectionArea', 2, 'SI')).toBe('96');
+    expect(bareNumber(96.5e-4, 'sectionArea', 2, 'SI')).toBe('96.5');
+    expect(bareNumber(-1e-9, 'sectionArea', 2, 'SI')).toBe('0');
+    expect(bareNumber(NaN, 'sectionArea', 2, 'SI')).toBe('—');
+  });
+  it('in SI it reads what the figure in cm², cm³, cm⁴ or kN always read', () => {
+    for (const [q, scale] of [['sectionArea', 1e4], ['sectionModulus', 1e6], ['sectionInertia', 1e8], ['force', 1], ['moment', 1]] as const) {
+      for (let k = 1; k <= 400; k++) {
+        const v = (((k * 7919) % 100003) / 97) * (k % 3 ? 1 : -1);
+        expect(bareNumber(v / scale, q, 2, 'SI')).toBe(plainNumber((v / scale) * scale, 2));
+      }
+    }
   });
 });

@@ -63,6 +63,18 @@ describe("the Building mode's stairs and ramps in the sheets", () => {
     for (const r of rows) expect(r.design).not.toBeNull();
   });
 
+  it('spans a flight over the depth of the half landing it turns on, not over the way round it', () => {
+    const conc = frame();
+    const u: CirculationSpec = { path: [{ x: 1, y: 0.2 }, { x: 1, y: 5.2 }, { x: 2.4, y: 5.2 }, { x: 2.4, y: 0.2 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
+    const layout = layoutCirculation(u);
+    expect(layout.landings.map((l) => l.run), 'round the turn').toEqual([expect.closeTo(2.6, 9)]);
+    placeCirculation(u, layout, { materialId: conc, waist: 0.2 });
+    const rows = solved().stair.sort((a, b) => a.name.localeCompare(b.name));
+    expect(rows[0]!.demand.spec.landingTop).toBeCloseTo(1.2, 6);
+    expect(rows[1]!.demand.spec.landingBottom).toBeCloseTo(1.2, 6);
+    for (const r of rows) expect(r.design!.geometry.span).toBeCloseTo(r.section.run + 1.2, 6);
+  });
+
   it('keeps a desk stair for every flight, however fast they are made', () => {
     const steps = { riser: 0.175, tread: 0.28, steps: 8, waist: 0.15 };
     const ids = [designStairFromFlight(steps, 1.2, [1]), designStairFromFlight(steps, 1.2, [2]), designStairFromFlight(steps, 1.2, [3])];

@@ -6,6 +6,10 @@ import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
+import { loadFamilyOf } from '../codes/families';
+import { designOnlyHome } from '../codes/jurisdictions';
+import { codeOfLoads, concreteCodeInForce } from '../rc-sheets/code-in-force';
+import { steelCodeInForce } from '../steel-sheets/code-in-force';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
 import { memberRoll } from '../engine/local-axes-3d';
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
@@ -57,6 +61,7 @@ import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/p
 import { plateSurfaceOf } from '../model/physical/plate';
 import { isValidThermalAlpha, thermalAlphaOf } from '../engine/thermal-alpha';
 import { materialFamilyOf } from '../engine/steel/material-family';
+import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { profileByName } from '../data/steel-profiles';
 import { is3DWorkspace } from '../utils/workspace';
@@ -71,6 +76,7 @@ import { GRAVITY_SELF_WEIGHT, type AnalysisSettings, type SelfWeightLoad } from 
 import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } from '../engine/self-weight';
 import { isMaterialDensity } from '../section/weight';
 import { DEFAULT_PLATE_MESH } from '../model/physical/plate';
+import { masonryCodeBeside } from '../masonry-sheets/types';
 import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isSupportType } from '../model/support-types';
 
 export const ANALYSIS_KINDS = [
@@ -95,15 +101,15 @@ export const FEATURE_IDS = [
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
-  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
+  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
-  'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'timberOrAluminiumMembers',
-  'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
-  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
+  'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
+  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
-  'slabSystems',
+  'slabSystems', 'turningStairs',
   'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
@@ -111,7 +117,7 @@ export const FEATURE_IDS = [
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'scaledMemberInertia',
-  'bentOffAxisSection', 'variableSectionMembers',
+  'bentOffAxisSection', 'variableSectionMembers', 'taperedSteelMembers',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
@@ -204,19 +210,21 @@ interface FeatureSnapshotFields {
   regulations?: { roles?: Record<string, { adapterId?: string | null; settings?: Record<string, unknown>; state?: string; appliedAtRevision?: number | null } | undefined> };
   dynamics?: { timeHistory?: unknown; spectra?: unknown[] };
   massSource?: unknown;
-  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
+  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string; perCombination?: string };
   includeSelfWeight?: boolean;
   designData?: {
     stairs?: unknown[]; architecture?: { walls?: unknown[]; rooms?: unknown[] };
     stirrupDiaMm?: number; wallBarDiaMm?: number;
     exposure?: Record<string, unknown>;
     columnEndZones?: boolean;
+    specialElements?: { masonry?: Record<string, unknown>; masonrySheet?: { code?: string } };
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
     designOptions?: { seismic?: boolean };
     rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
-    foreignCodes?: { concrete?: string };
+    foreignCodes?: { concrete?: string; steel?: string };
+    steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
     specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
   };
@@ -258,6 +266,7 @@ export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureCon
 interface Offset3 { x?: number; y?: number; z?: number }
 
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
+const turns = (path: readonly { x: number; y: number }[]): boolean => path.slice(2).some((c, i) => { const a = path[i]!, b = path[i + 1]!, u = [b.x - a.x, b.y - a.y], v = [c.x - b.x, c.y - b.y]; return Math.abs(u[0]! * v[1]! - u[1]! * v[0]!) > 1e-3 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!); });
 const nonZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v !== 0;
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const SPRING_KEYS = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const;
@@ -850,6 +859,29 @@ function finiteNonzero(net: bigint | undefined): boolean {
   return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
+/** The steel code a saved project is checked by, resolved as the app does. */
+const steelCodeOf = (s: FeatureSnapshot) => steelCodeInForce({ own: s.designData?.steelSheets?.code, foreign: s.designData?.foreignCodes?.steel, roles: s.regulations?.roles as never });
+/** The concrete role, or the country the steel names, puts a code in force that the loads do not go with. */
+const concreteCodeDeclared = (s: FeatureSnapshot): boolean => {
+  const roles = s.regulations?.roles as never, c = concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles });
+  return c.from === 'home' || (c.from === 'role' && !designOnlyHome(s.regulations?.roles?.concrete?.adapterId) && c.code !== codeOfLoads(roles).code);
+};
+/** The codes that did not hold a check on first-order moments. */
+const HELD_LATE = new Set<string>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
+/** The concrete codes whose slab rows did not check the most tension steel. */
+const NO_STEEL_LIMIT_IN_SLABS = new Set<string>(['is456-2000', 'nbr6118-2023', 'ts500-2000']);
+/** The load families that did not name a steel code. */
+const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
+
+const MASONRY_READS_TENSION: ReadonlySet<string> = new Set(['tms402', 'ec6']);
+
+/** Some shell of the model stands in no wall: what the sheets read as a slab. */
+function shellsBesideWalls(s: FeatureSnapshot): boolean {
+  const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
+  const quads = new Set(members.flatMap((m) => m?.quads ?? [])), plates = new Set(members.flatMap((m) => m?.plates ?? []));
+  return values(s.quads).some((q) => !quads.has(q.id!)) || values(s.plates).some((p) => !plates.has(p.id!));
+}
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -893,6 +925,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const seismicFrameSetup = s.designData?.seismic != null || factorLists.some(factors =>
     factors.some(t => typeof t?.caseId === 'number' && earthquakeCases.has(t.caseId) && typeof t.factor === 'number' && t.factor !== 0));
   if ((s.designData?.designOptions?.seismic ?? s.designData?.rcSheets?.seismic) === true) f.add('seismicSheetDesign');
+  if (values(s.groups).some((g) => {
+    const d = g.data as { kind?: unknown; circulation?: { path?: unknown } } | undefined;
+    return (d?.kind === 'stair' || d?.kind === 'ramp') && Array.isArray(d.circulation?.path) && turns(d.circulation.path as { x: number; y: number }[]);
+  })) f.add('turningStairs');
   if ((s.designData?.seismic as { softStoreys?: { levels?: unknown[] } } | undefined)?.softStoreys?.levels?.length) f.add('softStoreysMarked');
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));
   const elements = values(s.elements);
@@ -912,6 +948,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
+  if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: unknown; rule?: unknown } } | null)?.origin; return by?.code === 'en1990' && typeof by.rule === 'string' && by.rule.startsWith('6.10b'); })) f.add('euroReducedPermanent');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
   if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
   if (roles.seismic?.adapterId === 'tbdy2018') f.add('turkishSeismicCode');
@@ -984,6 +1021,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.rollAngle === 0 && e.localYx !== undefined && ((e.sectionId !== undefined && offAxis.has(e.sectionId)) || e.bracing?.top?.length || e.bracing?.bottom?.length || offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j))) f.add('membersReversedInPro');
     if (e.type === 'frame' && !e.behaviour && e.variableSection && e.variableSection.sectionJ !== e.sectionId) f.add('variableSectionMembers');
     const fam = familyOf(e.materialId);
+    if (fam === 'steel' && e.type === 'frame' && !e.behaviour && e.variableSection) f.add('taperedSteelMembers');
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {
       steel++;
@@ -1004,6 +1042,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (steel) {
     f.add('steelMembers');
     const cirsoc301 = steelCode === null || steelCode.startsWith('cirsoc301');
+    if (LATE_LOAD_FAMILIES.has(loadFamilyOf(roles as never) ?? '') && steelCodeOf(s).from === 'loads') f.add('steelCodeFromLoads');
+    if (steelCodeOf(s).from === 'home') f.add('steelCodeFromConcrete');
     if (cirsoc301) {
       f.add('steelCirsoc301');
       if (steelWithoutConnection) f.add('steelTensionWithoutConnection');
@@ -1016,8 +1056,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (['beam', 'column', 'slab', 'wall'].some(kind => s.designData?.exposure?.[kind] === 'ground')) f.add('groundFacingMemberCover');
   if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
+  if (Object.keys(s.designData?.specialElements?.masonry ?? {}).length) f.add('masonryWallDesign');
+  if (MASONRY_READS_TENSION.has(s.designData?.specialElements?.masonrySheet?.code ?? masonryCodeBeside(s.regulations?.roles?.seismic?.adapterId ?? ''))
+    && values(s.groups).some((g) => (g.data as { kind?: string; typology?: string } | undefined)?.kind === 'wall' && (g.data as { typology?: string }).typology === 'masonry')) f.add('masonryWallsByTmsOrEc6');
   if (concrete || s.designData?.stairs?.length || values(s.footings).length ||
       [...values(s.quads), ...values(s.plates)].some(shell => shell.materialId !== undefined && familyOf(shell.materialId) === 'concrete')) f.add('concreteBarSchedule');
+  if (f.has('concreteBarSchedule') && concreteCodeDeclared(s)) f.add('concreteCodeAsDeclared');
   if (concrete) {
     f.add('concreteMembers');
     if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
@@ -1107,6 +1151,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
+  if (shellsBesideWalls(s) && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();
   const quadThickness = new Map(s.quads);
@@ -1236,6 +1281,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (globalAxes() && cases.some(c => c.axisNamed === true)) f.add(GLOBAL_AXES_EVIDENCE);
   if (cases.some((c) => c.alternatives?.startsWith('move:'))) f.add('movingLoads');
   if (s.includeSelfWeight || s.analysis?.selfWeight?.length) f.add('selfWeight');
+  if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && HELD_LATE.has(steelCodeOf(s).code)) f.add('swaySteelOnLinearAnalysis');
+  const coldFormed = () => values(s.sections).some((x) => isColdFormedSection(x as Parameters<typeof isColdFormedSection>[0]));
+  if ((f.has('steelMembers') && (!HELD_LATE.has(steelCodeOf(s).code) || coldFormed())) || elements.some((e) => { const c = (e as { composite?: { kind?: string } }).composite; return !!c && c.kind !== 'beam'; })) f.add('steelOnItsOwnDeflection');
+  if (f.has('steelMembers') && steelCodeOf(s).code === 'is800-2007') f.add('steelIs800');
+  if (elements.length && s.analysis?.perCombination === 'pdelta') f.add('combinationsByPDelta');
+  if (f.has('steelMembers') && s.analysis?.perCombination === 'pdelta' && (f.has('contactElements') || f.has('cableMembers') || supports.some((x) => x.curves)) && coldFormed()) f.add('coldFormedOneWayPDelta');
   addSelfWeightFeatures(s, materials, cases, f);
   if (s.analysis?.standaloneSelfWeight === 'gravity' && s.includeSelfWeight !== true &&
       (elements.length || quads.length || values(s.plates).length)) {

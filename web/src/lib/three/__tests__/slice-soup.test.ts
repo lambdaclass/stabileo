@@ -35,14 +35,15 @@ describe('cutting triangles and lines at even levels', () => {
       const m = [x, y], ring = [[0, 0], [1, 0], [1, 1], [0, 1]];
       const cut = sliceTriangles(ring.flatMap((p, k) => [p, ring[(k + 1) % 4]!, m]), { at: 0, levels: evenLevels(nx) }, { at: 1, levels: evenLevels(ny) });
       expect(area(cut)).toBeCloseTo(1, 9);
-      const edges = new Map<string, number>(), id = (p: number[]) => p.map((v) => Math.round(v * 1e6)).join();
+      const edges = new Map<string, number>(), id = (p: number[]) => p.join();
       for (let i = 0; i < cut.length; i += 3) {
-        expect(area(cut.slice(i, i + 3))).toBeGreaterThan(1e-14);
+        const [p, q, s] = [cut[i]!, cut[i + 1]!, cut[i + 2]!];
+        expect(2 * area([p, q, s]) / (Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!) * Math.hypot(s[0]! - p[0]!, s[1]! - p[1]!)), 'the sine of its first corner').toBeGreaterThan(1e-6);
         for (let k = 0; k < 3; k++) { const e = [id(cut[i + k]!), id(cut[i + (k + 1) % 3]!)].sort().join('|'); edges.set(e, (edges.get(e) ?? 0) + 1); }
       }
-      const rim = (e: string) => [0, 1].some((k) => ['0', '1000000'].some((v) => e.split('|').every((p) => p.split(',')[k] === v)));
+      const rim = (e: string) => [0, 1].some((k) => ['0', '1'].some((v) => e.split('|').every((p) => p.split(',')[k] === v)));
       for (const [e, n] of edges) expect(n, e).toBe(rim(e) ? 1 : 2);
-    }), { numRuns: 200 });
+    }), { numRuns: 2000, seed: 20261230 });
   });
 
   it('cuts a line in order, whichever way it runs, and leaves one along the level whole', () => {

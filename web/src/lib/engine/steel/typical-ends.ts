@@ -71,7 +71,7 @@ export function typicalEnd(t: TypicalConnection, section: SectionLike | undefine
 }
 
 interface TypicalModel {
-  elements: ReadonlyMap<number, { type: string; behaviour?: string; nodeI: number; nodeJ: number; sectionId: number }>;
+  elements: ReadonlyMap<number, { type: string; behaviour?: string; nodeI: number; nodeJ: number; sectionId: number; variableSection?: { sectionJ: number } }>;
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
   sections: ReadonlyMap<number, SectionLike>;
   designData?: { steelSheets?: SteelTypicals };
@@ -84,8 +84,8 @@ export function withTypicalEnds(id: number, ends: readonly MemberEnd[], model: T
   if (!typical || !e || ends.every((x) => x.connection)) return [...ends];
   const t = typical[steelRole(e as never, model.nodes as never)];
   if (!t) return [...ends];
-  const section = model.sections.get(e.sectionId);
-  return ends.map((x) => (x.connection ? x : { ...x, connection: typicalEnd(t, section) }));
+  const at = (x: MemberEnd) => model.sections.get(x.elementId === id && x.end === 'j' ? e.variableSection?.sectionJ ?? e.sectionId : e.sectionId);
+  return ends.map((x) => (x.connection ? x : { ...x, connection: typicalEnd(t, at(x)) }));
 }
 
 const isAngle = (s: SectionLike | undefined) => s?.shape === 'L' || s?.composition?.arrangement === 'doubleBack';

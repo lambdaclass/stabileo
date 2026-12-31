@@ -63,7 +63,7 @@ export interface SeniorReview {
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
-const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
+const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, useGrouping: false });
 /** A group this far under its capacity is heavier than it needs to be. */
 export const UNDERUSED = 0.35;
 
@@ -379,7 +379,7 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
   if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
   if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: `${coverage} · ${t('rcSheets.testingNotice')}` });
   else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
-  if (pending.stability.names.length) out.push({ key: 'steel-stability', status: 'pending', title: t('nbr88.stab.unstable'), detail: pending.stability.names.join(' · '), elementIds: pending.stability.ids });
+  if (pending.stability.names.length) out.push({ key: 'steel-stability', status: 'pending', title: t(sheet.groups.some((g) => g.members.some((m) => m.reasons.some((r) => r.key === 'nbr88.stab.again'))) ? 'nbr88.stab.again' : 'nbr88.stab.unstable'), detail: pending.stability.names.join(' · '), elementIds: pending.stability.ids });
   if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
   if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });
   if (pending.scope.names.length) out.push({ key: 'steel-scope', status: 'pending', title: t('senior.steelScope'), detail: pending.scope.names.join(' · '), why: t('senior.steelScopeWhy'), elementIds: pending.scope.ids });

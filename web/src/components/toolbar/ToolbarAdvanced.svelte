@@ -63,6 +63,7 @@
 </script>
 
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../lib/store/display-units.svelte';
   import { errorText } from '../../lib/utils/error-text';
   import { whatIf } from '../../lib/store/whatif.svelte';
   import { explainedSteps } from '../../lib/store/explained-steps.svelte';
@@ -780,7 +781,7 @@
       <button class="small-btn" onclick={() => { if (resultsStore.movingLoadEnvelope && resultsStore.activeMovingLoadPosition < resultsStore.movingLoadEnvelope.positions.length - 1) { resultsStore.activeMovingLoadPosition++; resultsStore.movingLoadShowEnvelope = false; } }} disabled={!resultsStore.movingLoadEnvelope || resultsStore.activeMovingLoadPosition >= resultsStore.movingLoadEnvelope.positions.length - 1}>&#9654;</button>
     </div>
     <div class="adv-result-info">
-      {t('advanced.position')}: {resultsStore.movingLoadEnvelope.positions[resultsStore.activeMovingLoadPosition]?.refPosition.toFixed(2) ?? '—'} m
+      {t('advanced.position')}: {fmtAt(resultsStore.movingLoadEnvelope.positions[resultsStore.activeMovingLoadPosition]?.refPosition, 'length', 2)} {unitQ('length')}
     </div>
     {#if resultsStore.movingLoadEnvelope.fullEnvelope}
       <button class="adv-result-btn small" class:active={resultsStore.movingLoadShowEnvelope}

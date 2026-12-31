@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FOUNDATIONS, levelOfStorey, storeyLabel, storeyOf, storeysUp } from '../storeys';
+import { FOUNDATIONS, floorsOf, levelOfStorey, midStoreys, storeyLabel, storeyOf, storeysUp } from '../storeys';
 
 const order = ['P0', 'P1', 'P2', 'P3'];
 const t = (k: string) => (k === 'rcSheets.storey.foundations' ? 'Fundaciones' : k);
@@ -25,5 +25,30 @@ describe('the storey a member is read in', () => {
     expect(levelOfStorey('column', 'P2', order)).toBe('P2');
     expect(storeysUp(['P2', FOUNDATIONS, 'P0', '+9', 'P1', 'P0'], order)).toEqual([FOUNDATIONS, 'P0', 'P1', 'P2', '+9']);
     expect([FOUNDATIONS, 'P0', ''].map((s) => storeyLabel(s, t))).toEqual(['Fundaciones', 's/P0', '—']);
+  });
+
+  describe('what starts between two floors', () => {
+    const floors = [{ name: 'P0', z: 0 }, { name: 'P1', z: 3 }, { name: 'P2', z: 5.8 }, { name: 'Azotea', z: 8.6 }];
+    const at = (z: number) => midStoreys([{ name: 'x', z }], floors).x;
+
+    it('stands in the storey it is in: the wall cut at a landing, the one over a door, the roof\'s machine room', () => {
+      expect([1.5, 2.1, 2.99, 4.4, 7.9, 10.7].map(at)).toEqual(['P0', 'P0', 'P1', 'P1', 'P2', 'Azotea']);
+      expect(at(-1.2)).toBe(FOUNDATIONS);
+    });
+
+    it('keeps its own name where the floors declared do not reach it, or cannot be read', () => {
+      expect(at(11.7)).toBeUndefined();
+      expect(at(NaN)).toBeUndefined();
+      expect(midStoreys([{ name: '+4.00', z: 4 }], [{ name: 'P0', z: 0 }])).toEqual({});
+      expect(midStoreys([{ name: '+4.00', z: 4 }], [])).toEqual({});
+    });
+
+    it('is no storey of its own: every family there reads in the same one, and the floors stay as they were', () => {
+      const rows = { levels: ['P0', 'P1', 'P2', 'Azotea', '+1.50', '+10.70'], mid: { '+1.50': 'P0', '+10.70': 'Azotea' } }, up = floorsOf(rows);
+      expect(up).toEqual(['P0', 'P1', 'P2', 'Azotea']);
+      for (const f of ['wall', 'pier', 'column', 'slab', 'line', 'stair'] as const) expect(storeyOf(f, '+1.50', up, rows.mid), f).toBe('P0');
+      expect(storeysUp(['P0', '+1.50', '+10.70', 'P2'].map((l) => storeyOf('wall', l, up, rows.mid)), up)).toEqual(['P0', 'P2', 'Azotea']);
+      expect(levelOfStorey('slab', 'Azotea', up), 'no floor over the roof').toBeUndefined();
+    });
   });
 });

@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), Grenzzustände",
   "steelSheet.country.IN": "Indien",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 folgt hier EN 1993-1-1; der Rechengang ist mit deren Ausdrücken und Nummerierung ({ec3}) geschrieben, mit γm0 = 1,10 und γm1 = 1,25 nach IS 800 (Tabelle 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md überschreitet bei einem gelagerten Stab 1,2·Ze·fy/γm0 nicht, damit im Gebrauch keine Verformung zurückbleibt; mit Ze = {Ze} mm³ ist W = {W} mm³ statt Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md überschreitet bei einem Kragarm 1,5·Ze·fy/γm0 nicht, damit im Gebrauch keine Verformung zurückbleibt; mit Ze = {Ze} mm³ ist W = {W} mm³ statt Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "Der Nachweis nach EN 1993-1-1 mit den Teilsicherheitsbeiwerten der IS 800 (γm0 = 1,10, γm1 = 1,25, Tabelle 5) und αLT nach 8.2.2: Zug (6), Druck mit den Kurven der Tabelle 10 (7.1.2), Biegung und Biegedrillknicken (8.2), Querkraft (8.4), kombinierte Beanspruchung (9.2, 9.3). Die Querschnittsklassen und die Grenze für Schubbeulen des Stegs nach EN 1993-1-1, strenger als Tabelle 2 und 8.4.2, bleiben.",
 };
 

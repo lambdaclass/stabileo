@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { localQ, unitQ } from '../../lib/store/display-units.svelte';
   const paths = new WeakMap<number[], string>();
   const boxes = new WeakMap<number[], [number, number, number, number] | null>();
 
@@ -24,7 +25,7 @@
 </script>
 
 <script lang="ts">
-  import { t, tp, i18n } from '../../lib/i18n';
+  import { t, tp } from '../../lib/i18n';
   import { area, bbox, centroid, dist } from '../../lib/plan-reading/geometry';
   import { laidLayout } from '../../lib/plan-reading/stair-study';
   import type { PlanItem, PlanSheet, Pt, RegionItem, RegionKind } from '../../lib/plan-reading/types';
@@ -119,8 +120,8 @@
   };
   const poly = (o: Pt[]) => o.map((p) => toView(p).join(',')).join(' ');
   const k = $derived(sheet.scale.metresPerUnit);
-  const m2 = (r: RegionItem) => (k ? `${(area(r.outline) * k * k).toLocaleString(i18n.locale, { maximumFractionDigits: 1 })} m²` : '');
-  const metres = (a: Pt, b: Pt) => (k ? `${(dist(a, b) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m` : '');
+  const m2 = (r: RegionItem) => (k ? `${localQ(area(r.outline) * k * k, 'planArea', 1)} ${unitQ('planArea')}` : '');
+  const metres = (a: Pt, b: Pt) => (k ? `${localQ(dist(a, b) * k, 'length', 2)} ${unitQ('length')}` : '');
 
   // Zones over the rooms they lie in, so a stair or a shaft inside a room can be picked.
   const regions = $derived(sheet.items.filter((i): i is RegionItem => 'outline' in i).sort((a, b) => Number(a.kind !== 'room') - Number(b.kind !== 'room')));
@@ -315,7 +316,7 @@
         {@const c = toView(centroid(r.outline))}
         <text x={c[0]} y={c[1]} font-size={12 * px} text-anchor="middle" class="pr-label" stroke-width={HALO * px}>{r.name ?? (r.kind === 'room' && r.use && r.use !== 'unknown' ? t(`planRead.use.${r.use}`) : t(`planRead.kind.${r.kind}`))}</text>
         {#if r.kind === 'room' && k}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{m2(r)}</text>{/if}
-        {#if r.kind === 'step' && r.dropM !== undefined}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{r.dropM >= 0 ? '−' : '+'}{Math.abs(r.dropM).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>{/if}
+        {#if r.kind === 'step' && r.dropM !== undefined}<text x={c[0]} y={c[1] + 14 * px} font-size={10 * px} text-anchor="middle" class="pr-sub" stroke-width={HALO * px}>{r.dropM >= 0 ? '−' : '+'}{localQ(Math.abs(r.dropM), 'length', 2)} {unitQ('length')}</text>{/if}
       {/if}
       {#if r.kind === 'stair' && k && stairs.get(r.id) && view !== 'drawing'}
         <PlanStairMarks layout={stairs.get(r.id)!} {k} {px} halo={HALO} {toView} />
@@ -357,7 +358,7 @@
       {:else if it.kind === 'dimension'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
         <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={selected.has(it.id) ? 'var(--st-selected)' : 'var(--st-warn)'} stroke-width={px} />
-        <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - 4 * px} font-size={10 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{it.valueM.toLocaleString(i18n.locale)} m</text>
+        <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - 4 * px} font-size={10 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{localQ(it.valueM, 'length', 3)} {unitQ('length')}</text>
       {:else if it.kind === 'grid'}
         {@const a = toView(it.a)}{@const b = toView(it.b)}
         <line data-pick x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--st-text-3)" stroke-opacity="0.45" stroke-width={px} stroke-dasharray={`${12 * px} ${4 * px} ${2 * px} ${4 * px}`} />
@@ -380,8 +381,8 @@
         {@const lo = readExtent.min}{@const hi = readExtent.max}
         {@const yb = hi[1] + 22 * px}{@const xl = lo[0] - 22 * px}
         <path d="M{lo[0]} {yb}H{hi[0]}M{lo[0]} {yb - 5 * px}V{yb + 5 * px}M{hi[0]} {yb - 5 * px}V{yb + 5 * px}M{xl} {lo[1]}V{hi[1]}M{xl - 5 * px} {lo[1]}H{xl + 5 * px}M{xl - 5 * px} {hi[1]}H{xl + 5 * px}" stroke="var(--st-text-2)" stroke-width={px} fill="none" />
-        <text x={(lo[0] + hi[0]) / 2} y={yb + 14 * px} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{((hi[0] - lo[0]) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>
-        <text x={xl - 8 * px} y={(lo[1] + hi[1]) / 2} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px} transform="rotate(-90 {xl - 8 * px} {(lo[1] + hi[1]) / 2})">{((hi[1] - lo[1]) * k).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} m</text>
+        <text x={(lo[0] + hi[0]) / 2} y={yb + 14 * px} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px}>{localQ((hi[0] - lo[0]) * k, 'length', 2)} {unitQ('length')}</text>
+        <text x={xl - 8 * px} y={(lo[1] + hi[1]) / 2} font-size={11 * px} text-anchor="middle" class="pr-dim" stroke-width={HALO * px} transform="rotate(-90 {xl - 8 * px} {(lo[1] + hi[1]) / 2})">{localQ((hi[1] - lo[1]) * k, 'length', 2)} {unitQ('length')}</text>
       {/if}
     </g>
   {/if}

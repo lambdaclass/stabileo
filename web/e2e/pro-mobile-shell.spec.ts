@@ -186,7 +186,7 @@ test.describe('@smoke PRO phone bar — the results panel', () => {
 /**
  * The bar opens the sheet the way Basic's ribbon opens its panel: a stage button shows that
  * stage's commands, a command shows its content under a one-line head, and the same button
- * pressed again over its own commands shuts the sheet. There is no bottom bar.
+ * pressed again over its own commands shuts the sheet.
  */
 test.describe('@smoke PRO phone bar — stages and File', () => {
   test('a stage opens its commands, a command its content, and the stage again shuts the sheet', async ({ pro: page }) => {

@@ -25,6 +25,12 @@ test('the AI knowledge and plan reading are on in every profile, while the shed 
   assert.equal(featuresForMode('production').shedCrane, false);
 });
 
+test('the request check of the AI is off in production and on where it is tested', () => {
+  assert.equal(featuresForMode('production').aiRequestCheck, false);
+  assert.equal(featuresForMode('development').aiRequestCheck, true);
+  assert.equal(featuresForMode('test').aiRequestCheck, true);
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('mesher translations are lazy in the unified profile and use the checkout dictionaries in production', async () => {
   const production = featuresForMode('production');
