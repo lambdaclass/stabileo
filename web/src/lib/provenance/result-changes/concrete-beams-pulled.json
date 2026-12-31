@@ -11,8 +11,10 @@
     ]
   },
   "quantities": [
-    "member",
-    "rc"
+    "member.ratio",
+    "rc.utilization",
+    "rc.capacity",
+    "rc.ratio"
   ],
   "title": {
     "en": "Concrete beams pulled along their axis",
