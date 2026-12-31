@@ -69,6 +69,10 @@ interface Clauses103 {
   beam: { dims: string; wide: string; rhoMax: string; compression: string; rhoMin: string; run: string; hoops: string; buckling: string; shear: string; shearMost: string; vc: string; diagonal: string; hooks: string; through: string; lap: string; slab: string };
   column: { dims: string; phi: string; moment: string; omega: string; rm: string; axial: string; axialMost: string; length: string; steel: string; pattern: string; ash: string; ashOut: string; buckling: string; shear: string; shearLeast: string; shearMost: string; vc: string; spacing: string; lap: string };
   joint: { width: string; shear: string; most: string; through: string; hoops: string; vertical: string };
+  wall: {
+    edge: string; slender: string; hinge: string; steel: string; steelMost: string; curtains: string; bar: string; curtail: string; holding: string; confinement: string; overstrength: string;
+    shear: string; most: string; vc: string; vcAbove: string; web: string; ends: string; laps: string; coupling: string; reduction: string;
+  };
 }
 
 const FULL: Record<Edition103, Clauses103> = {
@@ -77,12 +81,20 @@ const FULL: Record<Edition103, Clauses103> = {
     beam: { dims: '2.2.1.1 – 2.2.1.4', wide: '2.2.1.5', rhoMax: '2.2.5 (b)', compression: '2.2.5 (c)', rhoMin: '2.2.5 (d)', run: '2.2.5 (e)', hoops: '2.2.6 (c)', buckling: '2.2.6 (b)', shear: '2.2.7.1', shearMost: '2.2.7.2', vc: '2.2.7.3.1', diagonal: '2.2.8.2', hooks: '2.2.9.4', through: '2.4.4', lap: '2.2.10', slab: '2.2.3.2.4' },
     column: { dims: '2.3.1', phi: '2.3.3', moment: '2.3.4.1.2', omega: '2.3.4.1.3', rm: '2.3.4.1.5', axial: '2.3.4.2.1', axialMost: '2.3.4.2.2', length: '2.3.5', steel: '2.3.6', pattern: '2.3.6 (d)', ash: '2.3.7.1 (a)', ashOut: '2.3.7.1 (b)', buckling: '2.3.7.1.1 (a)', shear: '2.3.8.1', shearLeast: '2.3.8.1.3', shearMost: '2.3.8.2', vc: '2.3.8.3.1', spacing: '2.3.9.1', lap: '2.3.11' },
     joint: { width: '2.4.1', shear: '2.4.2.1', most: '2.4.3', through: '2.4.4', hoops: '2.4.5', vertical: '2.4.6' },
+    wall: {
+      edge: '3.3.1 – 3.3.3', slender: '3.3.4', hinge: '3.5.3', steel: '3.5.4 (b)', steelMost: '3.5.4 (a)', curtains: '3.5.4 (c), 3.3.2, 3.5.6.3', bar: '3.5.4 (d)', curtail: '3.5.5', holding: '3.5.6.2', confinement: '3.5.6.3', overstrength: '3.5.1.1',
+      shear: '3.6.1.1', most: '3.6.2', vc: '3.6.3.1', vcAbove: '3.6.3.1', web: '3.6.4', ends: '3.7.4 (a)', laps: '3.7.1', coupling: '3.8.1.2', reduction: '7.4.1',
+    },
   },
   2005: {
     concrete: '1.2.1',
     beam: { dims: '2.2.1.1 – 2.2.1.4', wide: '2.2.1.5', rhoMax: '2.2.6 (a)', compression: '2.2.6 (b)', rhoMin: '2.2.6 (c)', run: '2.2.6 (d)', hoops: '2.2.7 (d)', buckling: '2.2.7 (b)', shear: '2.2.8.1', shearMost: '2.2.8.3.2', vc: '2.2.8.2', diagonal: '2.2.8.3.2', hooks: '2.2.9.4', through: '2.4.3', lap: '2.2.10', slab: '2.2.4.2' },
     column: { dims: '2.3.1', phi: '2.3.3', moment: '2.3.4.1', omega: '2.3.4.2', rm: '2.3.4.5', axial: '2.3.5.1', axialMost: '2.3.6.3', length: '2.3.7', steel: '2.3.8', pattern: '2.3.8 (c)', ash: '2.3.9.1 (b)', ashOut: '2.3.9.2', buckling: '2.3.9.1 (b)', shear: '2.3.10.1', shearLeast: '2.3.10.2', shearMost: '2.3.11.2.2', vc: '2.3.11.1', spacing: '2.3.11.2.1', lap: '2.3.13' },
     joint: { width: '2.4.1', shear: '2.4.2', most: '2.4.2', through: '2.4.3', hoops: '2.4.4', vertical: '2.4.5' },
+    wall: {
+      edge: '3.3.1 – 3.3.3', slender: '3.3.4', hinge: '3.5.6.2 (a)', steel: '3.5.4.1', steelMost: '3.5.4.1', curtains: '3.5.4.2, 3.3.2, 3.5.6.3', bar: '3.5.4.3', curtail: '3.5.5', holding: '3.5.6.2', confinement: '3.5.6.3', overstrength: '3.6.1.1',
+      shear: '3.6.1.1', most: '3.6.2', vc: '3.6.2.4', vcAbove: '3.6.2.4', web: '3.6.2.5', ends: '3.6.2.5 (a)', laps: '3.7.1', coupling: '3.8.1.2', reduction: '7.4.1',
+    },
   },
 };
 
@@ -90,17 +102,19 @@ const LIMITED = {
   2021: {
     beam: { compression: '7.3.2.4.1 (a)', hoops: '7.3.2.5', shear: '7.3.2.6.1', vc: '7.3.2.6.3' },
     column: { moment: '7.3.3.1.2', rm: '7.3.3.1.2', axial: '7.3.3.1.3', pattern: '7.3.3.5', ash: '7.3.3.6.1.1 (a)', ashOut: '7.3.3.6.1.1 (b)', buckling: '7.3.3.6.1.1 (a)', shear: '7.3.3.1.4', vc: '7.3.3.7.2' },
+    wall: { edge: '7.4.2', slender: '7.4.2', bar: '7.4.3', holding: '7.4.4', confinement: '7.4.5', most: '7.4.6.3', vc: '7.4.6.2', laps: '7.4.7', coupling: '7.4.8' },
   },
   2005: {
     beam: { compression: '7.3.2.4.1 (a)', hoops: '7.3.2.5', shear: '7.3.2.6.1', vc: '7.3.2.6.3' },
     column: { moment: '7.3.3.1.2', rm: '7.3.3.1.2', axial: '7.3.3.1.4', pattern: '7.3.3.5', ash: '7.3.3.6 (b)', ashOut: '7.3.3.6 (d)', buckling: '7.3.3.6 (c)', shear: '7.3.3.1.5', vc: '7.3.3.7.3' },
+    wall: { edge: '7.4.2', slender: '7.4.2', bar: '7.4.3', holding: '7.4.4', confinement: '7.4.5', vc: '7.4.6.3', laps: '7.4.8', coupling: '7.4.7 (a)' },
   },
 } as const;
 
 /** Where the edition gives each rule; chapter 7's own over chapter 2's for limited ductility. */
 export function clauses103(s: Pick<Settings103, 'edition' | 'ductility'>): Clauses103 {
   const own = FULL[s.edition], limited = LIMITED[s.edition];
-  return s.ductility === 'full' ? own : { ...own, beam: { ...own.beam, ...limited.beam }, column: { ...own.column, ...limited.column } };
+  return s.ductility === 'full' ? own : { ...own, beam: { ...own.beam, ...limited.beam }, column: { ...own.column, ...limited.column }, wall: { ...own.wall, ...limited.wall } };
 }
 
 export const R_RANGE_103 = { min: 1, max: 8 } as const;

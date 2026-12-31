@@ -26,7 +26,9 @@ export function lintelBeamDemand(l: LintelDemand, level?: string): BeamDemand {
     const v = Math.max(Math.abs(c.vStart), Math.abs(c.vEnd));
     const nV = Math.abs(c.vStart) >= Math.abs(c.vEnd) ? c.nStart : c.nEnd;
     if (v > vu.value) { vu = { value: v, source: { combo: c.combo, x: Math.abs(c.vStart) >= Math.abs(c.vEnd) ? 0 : L } }; nAtV = nV; }
+    const xSpan = c.xSpan ?? L / 2, act = (x: number, m: number, n: number, at: number) => ({ x, m, n, v: at, t: 0, shear: true });
     return {
+      stations: [act(0, c.mStart, c.nStart, Math.abs(c.vStart)), act(xSpan, mSpan, nSpan, v), act(L, c.mEnd, c.nEnd, Math.abs(c.vEnd))],
       combo: c.combo, ...(c.seismic ? { seismic: true } : {}), mStart: c.mStart, mSpan, mEnd: c.mEnd,
       mPos: Math.max(0, c.mStart, mSpan, c.mEnd), mNeg: Math.min(0, c.mStart, mSpan, c.mEnd),
       nStart: c.nStart, nSpan, nEnd: c.nEnd, v, nV, t: 0,

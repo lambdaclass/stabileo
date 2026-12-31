@@ -20,9 +20,10 @@ import { SHEET_CODE_LIST, type SheetCode } from '../../rc-sheets/types';
 import { settleReports } from '../../../__tests__/worker-yield';
 import { setFoundationSystem } from '../rc-sheets-footings';
 
-export async function solveExample(id: string): Promise<void> {
+export async function solveExample(id: string, before?: () => void): Promise<void> {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample(id).load();
+  before?.();
   ensurePhysicalModel();
   meshBeforeAnalysis.value = true;
   preparePlatesForAnalysis();

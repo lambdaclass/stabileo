@@ -10,13 +10,14 @@ import { checkPier, pierBars, zoneBarsInPlan, type PierCheck, type PierCombo, ty
 import { columnLabel, type ColumnDemand, type ColumnRow } from './column-row';
 import { insideConvex, type P, type Pier, type PierWall } from './piers';
 import type { Fmt } from './format';
+import type { LegPlace103 } from './inpres103/pier';
 import type { WallRow } from './wall-row';
-import { check, isGenerous, missingForceCheck, type CheckLine, type ColumnAdopted, type ComboTable, type ForceState, type Materials, type StepGroup } from './types';
+import { check, isGenerous, missingForceCheck, type CheckLine, type ColumnAdopted, type ComboTable, type ForceState, type Materials, type StepGroup, type WallAdopted } from './types';
 
 /** The pier's section with the forces every combination puts on it. */
 export interface PierFlexure { section: PierSection; states: Array<ForceState & { combo: string }> }
 
-export interface PierZone extends ZoneBars { key: string; name: string; start: ColumnAdopted; proposed: ColumnAdopted; isAdopted: boolean; host: string }
+export interface PierZone extends ZoneBars { key: string; name: string; start: ColumnAdopted; proposed: ColumnAdopted; isAdopted: boolean; host: string; /** What its ties must do as an edge of the walls, and where they confine it. */ lines?: CheckLine[]; confinement?: ColumnRow['confinement'] }
 
 /** A pier as one wall's row reads it: the section's check, and the columns inside this wall in its own axes (x along it from its first end, y across from its first face), m. */
 export interface WallPier {
@@ -28,6 +29,8 @@ export interface WallPier {
   flexure?: PierFlexure;
 }
 
+type PierEnds = NonNullable<WallAdopted['boundary']>;
+
 export interface PierDesign {
   pier: Pier;
   legs: WallRow[];
@@ -36,19 +39,24 @@ export interface PierDesign {
   combos: PierCombo[];
   missing: string[];
   /** The boundary bars the pier asked of its walls' ends, where the columns were not enough. */
-  boundary?: { count: number; diameter: number };
+  boundary?: PierEnds;
 }
 
 export interface PierInput {
   pier: Pier;
   walls: ReadonlyMap<string, PierWall>;
-  legs: Array<{ key: string; cover: number; design: (boundary?: { count: number; diameter: number }) => WallRow }>;
+  legs: Array<{ key: string; cover: number; design: (boundary?: PierEnds, place?: LegPlace103) => WallRow }>;
   zones: Array<Omit<PierZone, 'adopted' | 'proposed' | 'isAdopted'> & { adopted?: ColumnAdopted; candidates: (hoops?: { dia: number; spacing: number }) => ColumnAdopted[] }>;
   mat: Materials;
   combos: PierCombo[];
   missing: string[];
-  boundaries: ReadonlyArray<{ count: number; diameter: number }>;
+  boundaries: readonly PierEnds[];
+  /** What the section as designed asks of each leg by capacity, and the ties its columns take as the legs' edges. */
+  capacity?: (section: PierSection) => ReadonlyMap<string, LegPlace103>;
+  ties?: (zone: PierInput['zones'][number], adopted: ColumnAdopted, legs: readonly WallRow[]) => { adopted: ColumnAdopted; lines: CheckLine[]; confinement?: ColumnRow['confinement'] };
 }
+
+const ROUNDS = 5, SETTLED = 0.005;
 
 /** The hoops of the walls' boundary zones a column zone stands in: the thickest at the closest spacing. */
 function hoopsAt(zone: Pick<PierZone, 'corners' | 'key'>, pier: Pier, legs: readonly WallRow[]): { dia: number; spacing: number } | undefined {
@@ -75,7 +83,15 @@ export function designPier(o: PierInput): PierDesign {
       if (r.ok) break;
     }
   }
-  const zones: PierZone[] = o.zones.map((z, i) => ({ ...z, adopted: zs[i]!.adopted, proposed: zs[i]!.adopted, isAdopted: !!z.adopted }));
+  for (let round = 0, before = new Map<string, number>(); o.capacity && result.section && round < ROUNDS; round++) {
+    const places = o.capacity(result.section), now = new Map([...places].map(([k, p]) => [k, (p.section?.mn ?? 0) / Math.max(p.quake.m, 1e-9)]));
+    if ([...now].every(([k, x]) => Math.abs(x - (before.get(k) ?? 0)) <= SETTLED * x)) break;
+    before = now;
+    legs = o.legs.map((l) => l.design(boundary, places.get(l.key)));
+    result = run(legs, zs);
+  }
+  const tied = o.zones.map((z, i) => o.ties?.(z, zs[i]!.adopted, legs) ?? { adopted: zs[i]!.adopted, lines: [] as CheckLine[], confinement: undefined });
+  const zones: PierZone[] = o.zones.map((z, i) => ({ ...z, adopted: tied[i]!.adopted, proposed: tied[i]!.adopted, isAdopted: !!z.adopted, ...(tied[i]!.lines.length ? { lines: tied[i]!.lines } : {}), ...(tied[i]!.confinement ? { confinement: tied[i]!.confinement } : {}) }));
   return { pier: o.pier, legs, zones, check: result, combos: o.combos, missing: o.missing, ...(boundary ? { boundary } : {}) };
 }
 
@@ -151,14 +167,14 @@ export const unloaded = (d: ColumnDemand): ColumnDemand => {
 /** A column storey inside a pier: no design of its own, the pier's check and its zone's detailing; its forces stay as the analysis gave them. */
 export function columnOfPier(base: ColumnRow, d: ColumnDemand, p: PierDesign, zone: PierZone, fmt: Fmt): ColumnRow {
   const walls = p.pier.walls.map((w) => w.name);
-  const verifications = [check('rcSheets.v.columnInPier', true, { clause: CRITERION, demand: walls.join(' + ') }), ...forcesLine(p), pierLine(p, fmt), ...base.verifications.filter((v) => DETAILING.has(v.label))];
+  const verifications = [check('rcSheets.v.columnInPier', true, { clause: CRITERION, demand: walls.join(' + ') }), ...forcesLine(p), pierLine(p, fmt), ...base.verifications.filter((v) => DETAILING.has(v.label)), ...(zone.lines ?? [])];
   const ok = verifications.every((v) => v.ok);
   const combos: ComboTable = {
     headers: ['N', 'Mx', 'My'],
     rows: p.combos.map((k, i) => ({ combo: k.combo, values: [fmt(k.n, 1), fmt(k.mx, 1), fmt(k.my, 1)], ratio: p.check.ratios[i] ?? 0, ok: (p.check.ratios[i] ?? 0) <= 1 + 1e-6 })),
   };
   return {
-    ...base, demand: d, verifications, combos, status: ok ? 'ok' : 'fail', generous: false,
+    ...base, ...(zone.confinement ? { confinement: zone.confinement } : {}), demand: d, verifications, combos, status: ok ? 'ok' : 'fail', generous: false,
     proposed: zone.proposed, adopted: zone.adopted, isAdopted: zone.isAdopted,
     steps: [pierSteps(p, fmt)],
     pier: { key: p.pier.key, name: p.pier.name, walls, host: zone.host },

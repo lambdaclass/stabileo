@@ -1,5 +1,7 @@
 import type { Frame103 } from '../../codes/inpres103/column';
 import type { FaceMoments103 } from '../../codes/inpres103/beam';
+import type { ColumnDemand } from '../column-row';
+import type { WallDemand } from '../wall-row';
 
 /** What each earthquake case alone gives a span at its nodes, kN·m sagging positive, and its largest shear, kN. */
 export interface BeamQuake { start: number[]; end: number[]; v: number[] }
@@ -46,6 +48,8 @@ export interface AxisActions103 {
   shears: Array<{ v: number; pu: number }>; vLeast: number; vElastic?: number;
   /** What a hinge's moments under the combinations are raised by. */
   raise: number;
+  /** Beside walls that take a third of the base shear or more: ωc·φob·VE + VG, φob·ME at its head, VG and the beam's depth there, kN, kN·m and m. */
+  dual?: { v: number; head: number; gravity: number; hb: number };
 }
 
 /** What capacity design asks of a storey of a column. */
@@ -67,3 +71,45 @@ export interface ColumnActions103 {
 }
 
 export type EndMoments = Record<'start' | 'end', FaceMoments103>;
+
+/** What each load case alone puts on the walls and on every column, named by the case, and how the earthquake and its gravity take them. */
+export interface FrameCases103 {
+  walls: WallDemand[]; columns: ColumnDemand[];
+  /** The cases that sway the building, the factor they are taken with and their base shear in plan, kN. */
+  quakes: Array<{ name: string; factor: number; push: [number, number] }>;
+  gravities: ReadonlyArray<ReadonlyArray<readonly [string, number]>>;
+  dead: string[];
+}
+
+/** The walls' part of a case's base shear, and the height the walls that carry half of it reach, m. */
+export interface WallShare103 { share: number; height: number }
+
+/** The section the wall works as, along it: its length, m, and the least of what stiffens its ends. */
+export interface WallWhole103 { lw: number; edge?: { b: number; area: number } }
+
+/** The critical section of a wall as designed: φow, its Vu, kN, its Mn, kN·m, and its vertical steel, cm². */
+export interface CriticalWall103 { phi: number; vu: number; mn: number; steel: number }
+
+/** A pier in a coupled system: φow of the whole, A, the pier's part of the walls' overstrength, the storey's VE of all of them, kN, and the length of all, m, where they work as one wall. */
+export interface CoupledPlace103 { phi: number; degree: number; part: number; v: number; whole?: number }
+
+/** Where a storey of a wall stands in its system, and what the earthquake alone gives it there. */
+export interface WallPlace103 {
+  /** The storeys of the building, those of the wall and which of them this is, from one. */
+  building: number; storeys: number; storey: number;
+  /** hw and how far its base stands over the critical section, m. */
+  height: number; above: number;
+  whole?: WallWhole103;
+  /** ME and VE, kN·m and kN, of the case that bends the critical section most. */
+  quake: { m: number; v: number };
+  /** VG, kN. */
+  gravity: number;
+  /** ηv: the walls' part of the base shear; and the moment that turns back over the wall, of the one at its foot. */
+  share: number; head: number;
+  /** Where the wall is part of a larger section: its neutral axis, m, its Mn, kN·m, and its vertical steel, cm². */
+  axis?: number;
+  section?: { mn: number; steel: number };
+  /** Absent where this storey is its own critical section. */
+  critical?: CriticalWall103;
+  coupled?: CoupledPlace103;
+}

@@ -100,11 +100,11 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const hy = wallCurtainLayout(t, cover, a).fromFace;
   const notes: WallDetailNote[] = [];
 
-  const seis = row.seismic;
-  const lapClause = fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'tcvn5574' ? '10.3.6' : cite('9.2.5', '12.15');
+  const seis = row.seismic, by103 = seis?.basis103;
+  const lapClause = by103 ? by103.ends : fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'tcvn5574' ? '10.3.6' : cite('9.2.5', '12.15');
   const ends: WallDetail['ends'] = curtains === 2
     ? { kind: 'ubar', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: row.hLap, clause: lapClause }
-    : { kind: 'hook', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: 0, clause: fam === 'aci' ? (seis?.anchorEnds ? '§25.3, §18.10.6.5(b)' : '§25.3') : fam === 'ec2' ? eu('8.5') : fam === 'is456' ? '26.2.2.1' : fam === 'nbr6118' ? '9.4.2.3' : fam === 'tcvn5574' ? '10.3.5' : cite('', '12.5') };
+    : { kind: 'hook', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: 0, clause: by103 ? by103.ends : fam === 'aci' ? (seis?.anchorEnds ? '§25.3, §18.10.6.5(b)' : '§25.3') : fam === 'ec2' ? eu('8.5') : fam === 'is456' ? '26.2.2.1' : fam === 'nbr6118' ? '9.4.2.3' : fam === 'tcvn5574' ? '10.3.5' : cite('', '12.5') };
   notes.push(ends.kind === 'ubar'
     ? { key: 'rcSheets.wallFig.n.ubar', clause: ends.clause, params: { dia: ends.dia, s: Math.round(ends.spacing * 1000) / 10, lap: Math.round(ends.lap * 100) } }
     : { key: 'rcSheets.wallFig.n.hook', clause: ends.clause });
@@ -119,7 +119,11 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     const minimum = wallTieRule(code)(Math.max(a.vertical.diameter, a.boundary?.diameter ?? 0));
     if (fam === 'aci' && h.dia < minimum) throw new WallTieUnavailable(minimum);
     boundary = { length: zone, rho, special: seis.special, ties: { dia: h.dia, spacing: h.spacing, clause: h.clause, legs: h.legsAcross } };
-    if (fam === 'aci08' && !(seis.special && seis.byStress)) notes.push(seis.special
+    if (by103) notes.push({
+      key: seis.special ? 'rcSheets.inpres.fig.confined' : 'rcSheets.inpres.fig.held', clause: h.clause,
+      params: { l: Math.round(zone * 100), c: Math.round(seis.c * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross },
+    });
+    else if (fam === 'aci08' && !(seis.special && seis.byStress)) notes.push(seis.special
       ? { key: 'rcSheets.wallFig.n.special21', clause: '21.9.7', params: { l: Math.round(zone * 100), c: Math.round(seis.c * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
       : { key: 'rcSheets.wallFig.n.edgeTies21', clause: h.clause, params: { l: Math.round(zone * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10 } });
     else notes.push(seis.special
@@ -144,7 +148,8 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
       : { key: 'rcSheets.wallFig.n.boundary', clause: fam === 'aci' ? '§11.7.4.1' : fam === 'ec2' ? eu('9.6.4(1)') : cite('', '14.3.6'), params: { n: ext.length, dia: a.boundary!.diameter, rho: (rho * 100).toFixed(2) } });
   }
 
-  if (fam === 'aci' && !seis) notes.push({ key: 'rcSheets.wallFig.n.ordinary', clause: '§11.7, §18.10' });
+  if (by103) { if (!seis!.special) notes.push({ key: 'rcSheets.inpres.fig.unconfined', clause: by103.confinement, params: { c: Math.round(seis!.c * 100) } }); }
+  else if (fam === 'aci' && !seis) notes.push({ key: 'rcSheets.wallFig.n.ordinary', clause: '§11.7, §18.10' });
   else if (seis && !seis.hoops && fam === 'aci08' && !seis.byStress) notes.push({ key: 'rcSheets.wallFig.n.noBoundary21', clause: '21.9.7.4', params: { c: Math.round(seis.c * 100) } });
   else if (seis && !seis.hoops) notes.push({ key: 'rcSheets.wallFig.n.noBoundary', clause: fam === 'aci08' ? '21.9.7.5' : '§18.10.6.3', params: { sigma: seis.sigma.toFixed(1) } });
 
@@ -154,6 +159,9 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     const along = notAbove(0.5, a.vertical.spacing), clause = fam === 'ec2' ? eu('9.6.4(2)') : '12.3';
     crossTies = { along, up: notAbove(0.25 / along, a.horizontal.spacing), dia: fam === 'ec2' ? pick(6) : tieFor(a.vertical.diameter), clause };
     notes.push({ key: 'rcSheets.wallFig.n.links', clause, params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
+  } else if (seis?.web && curtains === 2) {
+    crossTies = { along: seis.web.along, up: notAbove(seis.web.up, a.horizontal.spacing), dia: seis.web.dia, clause: seis.web.clause };
+    notes.push({ key: 'rcSheets.inpres.fig.webTies', clause: seis.web.clause, params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
   } else if (aciLike && curtains === 2 && rhoV > 0.01) {
     const dia = tieFor(a.vertical.diameter);
     crossTies = { along: 2 * a.vertical.spacing, up: notAbove(tieSpacingLimit(a.vertical.diameter, dia, t), a.horizontal.spacing), dia, clause: cite('§11.7.4.1', '14.3.6') };
@@ -163,7 +171,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   }
   const vl = row.vLaps?.find((x) => x.dia === a.vertical.diameter);
   if (vl && (row.onFooting || row.stack?.above)) {
-    const clause = fam === 'aci' ? (vl.tension ? (seis ? '§25.5.2, §18.10.2.3' : '§25.5.2') : '§25.5.5.1') : fam === 'ec2' ? eu('8.7.3') : cite('9.2.5', '12.15');
+    const clause = by103 ? by103.laps : fam === 'aci' ? (vl.tension ? (seis ? '§25.5.2, §18.10.2.3' : '§25.5.2') : '§25.5.5.1') : fam === 'ec2' ? eu('8.7.3') : cite('9.2.5', '12.15');
     if (row.onFooting) notes.push({ key: 'rcSheets.wallFig.n.dowels', clause, params: { lap: Math.round(vl.lap * 100) } });
     if (row.stack?.above) notes.push({ key: 'rcSheets.wallFig.n.lapUp', clause, params: { lap: Math.round(vl.lap * 100) } });
   }

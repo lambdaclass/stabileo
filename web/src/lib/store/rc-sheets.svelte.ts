@@ -53,7 +53,8 @@ import { capacityColumns103 } from '../rc-sheets/inpres103/frame';
 import { jointChecks103 } from '../rc-sheets/inpres103/joint';
 import { readFrame103 } from '../rc-sheets/inpres103/read-frame';
 import { slabSteel103 } from '../rc-sheets/inpres103/slab-steel';
-import type { ColumnActions103 } from '../rc-sheets/inpres103/types';
+import { placed103, wallPlaces103, wallShares103 } from '../rc-sheets/inpres103/walls';
+import type { ColumnActions103, FrameCases103 } from '../rc-sheets/inpres103/types';
 import { withLapFit } from '../rc-sheets/column-ties';
 import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
@@ -80,7 +81,10 @@ import { stackOver } from '../rc-sheets/column-stack';
 import { wallHeights, wallPlaces, wallStacks } from '../rc-sheets/wall-stack';
 import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
-import type { WallRow } from '../rc-sheets/wall-row';
+import type { LintelDemand, WallRow } from '../rc-sheets/wall-row';
+import type { CoupledPlace103 } from '../rc-sheets/inpres103/types';
+import { settleCoupled103 } from '../rc-sheets/inpres103/coupled';
+import { lintelOverstrength103, lintelRow103, type LintelRow } from '../rc-sheets/inpres103/coupling';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
 import { sheetStrength } from '../rc-sheets/concrete-classes';
 import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
@@ -535,7 +539,7 @@ function fcOfShells(quads: number[], plates: number[]): number {
   return ids.length ? Math.min(...ids.map(fcOfMaterialId)) : DEFAULT_FC;
 }
 
-const demandCache = new WeakMap<object, { beams: ReturnType<typeof beamDemands>; columns: ReturnType<typeof columnDemands>; slabs: ReturnType<typeof slabDemands>; levels: LevelGeometry[]; walls: ReturnType<typeof wallDemands>; punching: ReturnType<typeof punchingDemands>; ribs: ReturnType<typeof ribDemands>; groupsRev: unknown; opts: string }>();
+const demandCache = new WeakMap<object, { beams: ReturnType<typeof beamDemands>; columns: ReturnType<typeof columnDemands>; slabs: ReturnType<typeof slabDemands>; levels: LevelGeometry[]; walls: ReturnType<typeof wallDemands>; punching: ReturnType<typeof punchingDemands>; ribs: ReturnType<typeof ribDemands>; groupsRev: unknown; opts: string; frameCases?: FrameCases103 }>();
 
 const rowCache = new WeakMap<object, Map<string, SheetRow>>();
 /** Each foundation layout designed for these footings' demands, by what it was designed with: one already compared is not designed again when another is looked at. */
@@ -711,11 +715,12 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     })).values()].map(([name, z]) => levelGeometry(input, name, z));
     attachService(input, beams, slabs, [...levels, ...offFloor], (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
     attachGravityShear(beams);
+    let frameCases: FrameCases103 | undefined;
     if (inpres) {
       const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
-      readFrame103(input, beams, columns, [...resultsStore.perCase3D].map(([id, result]) => ({ id, type: types.get(id) ?? '', result })), activeCombinations(), inpres.edition);
+      frameCases = readFrame103(input, beams, columns, [...resultsStore.perCase3D].map(([id, result]) => ({ id, type: types.get(id) ?? '', result })), activeCombinations(), inpres.edition, walls);
     }
-    dem = { beams, columns, slabs, levels, walls, punching, ribs, groupsRev, opts: optsKey };
+    dem = { beams, columns, slabs, levels, walls, punching, ribs, groupsRev, opts: optsKey, ...(frameCases ? { frameCases } : {}) };
     demandCache.set(key, dem);
   }
   const D = dem;
@@ -855,8 +860,11 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     yield step();
   }
   const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: capacitySettings(code), ...(e060 ? { clauses: E060_JOINT_CLAUSES, effectiveJoint: true } : {}) };
+  const inPier = new Set(piers.flatMap((p) => p.columns.map((c) => c.key)));
+  const shares103 = inpres && D.frameCases ? wallShares103(D.walls, D.frameCases, inPier) : undefined;
   const frame103 = inpres && capacityColumns103({
-    settings: inpres, beams: beam, columns: D.columns.filter((d) => lateralColumn(d.key)), nodes: modelStore.nodes, beamCtx, columnCtx: (d, capacity) => columnCtxOf(d as (typeof D.columns)[number], new Map(), capacity), fmt,
+    ...(shares103 ? { walls: shares103 } : {}),
+    settings: inpres, beams: beam, columns: D.columns.filter((d) => lateralColumn(d.key) && !inPier.has(d.key)), nodes: modelStore.nodes, beamCtx, columnCtx: (d, capacity) => columnCtxOf(d as (typeof D.columns)[number], new Map(), capacity), fmt,
     design: (capacity) => { below.clear(); return D.columns.map((d) => columnAt(d, new Map(), capacity)); },
   });
   if (frame103) column = frame103.rows;
@@ -903,23 +911,42 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const wallStack = wallStacks(D.walls);
   const wallHeight = wallHeights(D.walls, wallStack);
   const wallPlace = e060 ? wallPlaces(D.walls, (w) => plasticHeight(w.length, w.combos), wallStack) : undefined;
+  const wall103 = inpres ? wallPlaces103(D.walls, D.columns.flatMap((d) => (d.plan ? [d.plan.z] : [])), D.frameCases, shares103) : undefined;
+  const lintelRows = new Map<string, LintelRow>();
+  const lintelRow = (l: LintelDemand, level: string | undefined): LintelRow => {
+    const has = lintelRows.get(l.key);
+    if (has) return has;
+    const d = lintelBeamDemand(l, level), ctx = beamCtx(d), own = adoptedNow[l.key] as BeamAdopted | undefined;
+    const made = inpres ? lintelRow103(l, level, { settings: inpres, ctx, cases: D.frameCases, adopted: own, fmt, design: (x, c, a) => rules.beamRow(x, c, a, fmt) }) : (() => {
+      const row = rules.beamRow(d, ctx, own, fmt), coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
+      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+    })();
+    lintelRows.set(l.key, made);
+    return made;
+  };
+  let coupled103: ReadonlyMap<string, CoupledPlace103> = new Map();
   const wallDone = new Map<string, WallRow>();
   const wallCtxOf = (d: (typeof D.walls)[number]) => {
     const g = groupOf(d.key);
     const stack = wallStack.get(d.key);
     const belowSpecial = !!stack?.below && wallDone.get(stack.below)?.seismic?.special === true;
-    return { mat: { fc: fcOfShells(g?.members.quads ?? [], g?.members.plates ?? []), fy }, cover: dd.covers.wall, barDia: dd.wallBarDiaMm, meshDiameters: dd.wallDiametersMm, diameters: dd.longDiametersMm, criteria: crit, wallHeight: wallHeight.get(d.key) ?? d.height, ...ties, ...(seismic ? { seismic } : {}), ...(seismic && wallPlace?.has(d.key) ? { place: wallPlace.get(d.key)! } : {}), ...(belowSpecial ? { belowSpecial } : {}) };
+    return { mat: { fc: fcOfShells(g?.members.quads ?? [], g?.members.plates ?? []), fy }, cover: dd.covers.wall, barDia: dd.wallBarDiaMm, meshDiameters: dd.wallDiametersMm, diameters: dd.longDiametersMm, criteria: crit, wallHeight: wallHeight.get(d.key) ?? d.height, ...ties, ...(seismic ? { seismic } : {}), ...(seismic && wallPlace?.has(d.key) ? { place: wallPlace.get(d.key)! } : {}), ...(wall103?.has(d.key) ? { wall103: { ...placed103(wall103.get(d.key)!, d.key, wallDone), ...(coupled103.has(d.key) ? { coupled: coupled103.get(d.key)! } : {}) } } : {}), ...(belowSpecial ? { belowSpecial } : {}) };
   };
   const pierHooks: PierHooks = {
     fmt, fy, diameters: dd.longDiametersMm,
     wallCtx: wallCtxOf, wallAdopted: (k) => adoptedNow[k] as WallAdopted | undefined,
     wallRow: (d, c, a) => withMissingForces(cached(d, [code, c, a, dec], () => rules.wallRow(d, c, a, fmt)), d.missing, d.combos.length),
-    columnCtx: (d) => columnCtxOf(d), columnAdopted: (k) => adoptedNow[k] as ColumnAdopted | undefined,
+    columnCtx: (d) => (inpres ? { ...columnCtxOf(d), seismic: undefined } : columnCtxOf(d)), ...(D.frameCases ? { cases: D.frameCases } : {}), columnAdopted: (k) => adoptedNow[k] as ColumnAdopted | undefined,
     columnRow: (d, c, a, st) => withLapFit(rules.columnRow(d, c, a, fmt, st), code, fmt),
     below: (d) => { const i = D.columns.indexOf(d), prev = D.columns[i - 1]; return prev && prev.key.split(':')[1] === d.key.split(':')[1] ? column.find((r) => r.key === prev.key) : undefined; },
   };
   const pierOf = new Map(piers.flatMap((p) => p.walls.map((w) => [w.key, p] as const)));
   const pierDone = new Map<string, PierDesign>();
+  if (wall103 && D.frameCases) coupled103 = settleCoupled103({
+    walls: D.walls, cases: D.frameCases, places: wall103, skip: (k) => pierOf.has(k),
+    over: (k) => { const l = D.walls.flatMap((w) => w.lintels ?? []).find((x) => x.key === k)!, row = lintelRow(l, D.walls.find((w) => w.lintels?.includes(l))?.level); return lintelOverstrength103(l, row, { settings: inpres!, ctx: beamCtx(row.demand) }); },
+    design: (d, now) => { coupled103 = now; const ctx = wallCtxOf(d); return { row: rules.wallRow(d, ctx, adoptedNow[d.key] as WallAdopted | undefined, fmt), cover: ctx.cover, mat: ctx.mat }; },
+  });
   for (const d of [...D.walls].sort((p, q) => (p.z ?? 0) - (q.z ?? 0))) {
     const pier = pierOf.get(d.key);
     if (pier) {
@@ -951,7 +978,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     yield step();
   }
   if (pierDone.size) {
-    column = withPierColumns(D.columns, column, pierDone, pierHooks, (d, before) => { below.set(Number(d.key.split(':')[1]), before); return columnAt(d, new Map()); });
+    column = withPierColumns(D.columns, column, pierDone, pierHooks, (d, before) => { below.set(Number(d.key.split(':')[1]), before); return columnAt(d, new Map(), frame103 ? frame103.joint.actions : undefined); });
     for (const r of column) if (r.pier) redesigners.delete(r.key);
     feet = withPierFeet(feet, pierDone, (d) => wallCtxOf(d).mat.fc, dd.covers.wall, fy, code === 'aci318-19' ? 'aci318-19' : undefined);
   }
@@ -962,12 +989,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   wall.forEach((r, i) => {
     if (!r.demand.openings?.length && !r.demand.lintels?.length) return;
     const lintels = (r.demand.lintels ?? []).map((l) => {
-      const d = lintelBeamDemand(l, r.level);
-      const ctx = beamCtx(d);
-      const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
-      const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
-      const lines = [...((l.depthElements ?? 2) < 2 ? [checkLine(LINTEL_MESH_CHECK, false, { clause: '', demand: String(l.depthElements ?? 0), capacity: '≥ 2' })] : []), ...coupling.lines];
-      return { ...row, verifications: [...row.verifications, ...lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+      const row = lintelRow(l, r.level);
+      return (l.depthElements ?? 2) < 2 ? { ...row, verifications: [...row.verifications, checkLine(LINTEL_MESH_CHECK, false, { clause: '', demand: String(l.depthElements ?? 0), capacity: '≥ 2' })], status: 'fail' as const } : row;
     });
     wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
   });
@@ -1045,7 +1068,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   for (const sys of FOUNDATION_SYSTEMS) if (feet.length && sys !== chosen && !others.has(sys)) { const hit = layoutMemo.get(layoutKey(sys)); if (hit) others.set(sys, hit); }
   const footingLayouts = FOUNDATION_SYSTEMS.flatMap((sys) => { const rows = sys === chosen ? footing : others.get(sys); return rows ? [{ system: sys, rows }] : []; });
   const framed = column.filter((r) => !r.pier);
-  const jointsOf = frame103 ? (rows: ColumnRow[]) => jointChecks103(rows, frame103.joint, fmt) : seismic && special ? (rows: ColumnRow[], beams: BeamRow[]) => jointChecks(rows, beams, modelStore.nodes, fmt, joint) : null;
+  const jointsOf = frame103 ? (rows: ColumnRow[]) => jointChecks103(rows.filter((r) => !r.pier), frame103.joint, fmt) : seismic && special ? (rows: ColumnRow[], beams: BeamRow[]) => jointChecks(rows, beams, modelStore.nodes, fmt, joint) : null;
   const checked = jointsOf?.(framed, beam) ?? framed;
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));

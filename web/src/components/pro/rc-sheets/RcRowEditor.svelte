@@ -175,8 +175,8 @@
     <fieldset>
       <legend>{t('rcSheets.ed.boundary')}</legend>
       <label>
-        <input type="number" min="0" max="24" step="2" value={row.adopted.boundary?.count ?? 0} aria-label={t('rcSheets.ed.count')} onchange={(e) => wallPatch({ boundary: { diameter: row.adopted.boundary?.diameter ?? 16, count: num(e) } })} />
-        <select value={row.adopted.boundary?.diameter ?? 16} aria-label={t('rcSheets.ed.dia')} onchange={(e) => wallPatch({ boundary: { count: row.adopted.boundary?.count ?? 4, diameter: num(e) } })}>
+        <input type="number" min="0" max="24" step="2" value={row.adopted.boundary?.count ?? 0} aria-label={t('rcSheets.ed.count')} onchange={(e) => wallPatch({ boundary: { diameter: 16, ...row.adopted.boundary, count: num(e) } })} />
+        <select value={row.adopted.boundary?.diameter ?? 16} aria-label={t('rcSheets.ed.dia')} onchange={(e) => wallPatch({ boundary: { count: 4, ...row.adopted.boundary, diameter: num(e) } })}>
           {#each LONG.filter((d) => d >= 12) as d (d)}<option value={d}>Ø{d}</option>{/each}
         </select>
       </label>

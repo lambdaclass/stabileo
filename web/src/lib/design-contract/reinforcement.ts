@@ -173,7 +173,7 @@ export interface WallReinforcement {
   vertical: { diameter: number; spacing: number };
   horizontal: { diameter: number; spacing: number };
   curtains: 1 | 2;
-  boundary?: { count: number; diameter: number; /** Centre to centre along the wall, m; absent, max(50 mm; 2·Ø). */ pitch?: number };
+  boundary?: { count: number; diameter: number; /** Centre to centre along the wall, m; absent, max(50 mm; 2·Ø). */ pitch?: number; /** Counted from the wall's corners, whose bars it is then. */ corner?: true };
   openings?: { count: number; diameter: number };
 }
 

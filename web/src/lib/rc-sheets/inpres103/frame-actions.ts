@@ -1,9 +1,10 @@
 import { OVERSTRENGTH_103, PHI_103, elasticR, type Settings103 } from '../../codes/inpres103/basis';
 import { LEAST_SHEAR, OMEGA_ENDS, REDUCTION_MOST, axialReduction, capacityMoment, elasticMoment, hingeRaise, momentFactor, momentReduction, omegaOf, shearFactor, type Frame103 } from '../../codes/inpres103/column';
+import { DUAL_FROM, dualAxialReduction, dualMomentReduction, dualOmega, dualShearFactor } from '../../codes/inpres103/dual';
 import type { BeamDemand } from '../beam-row';
 import type { ColumnDemand } from '../column-row';
 import { hingeEnds } from './beam';
-import type { AxisActions103, CapacityPoint, ColumnActions103, EndActions103, EndMoments, Sense } from './types';
+import type { AxisActions103, CapacityPoint, ColumnActions103, EndActions103, EndMoments, Sense, WallShare103 } from './types';
 
 type Plan = [number, number];
 type Axis = 'x' | 'y';
@@ -21,6 +22,8 @@ export interface FrameModel103 {
   feet?: ReadonlyMap<string, { x: number; y: number }>;
   /** The hoops each storey needs at its foot, cm² a metre, by its key. */
   hoops?: ReadonlyMap<string, { x: number; y: number }>;
+  /** What the walls take of each case, where the building has them. */
+  walls?: readonly WallShare103[];
 }
 
 /** A beam whose way makes a larger angle with an axis than 60° holds nothing about it. */
@@ -127,12 +130,13 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
         const level = { bottom: i, top: i + 1 }, at = (l: number) => live.map((c) => SENSES.map((w) => factorAt(l, c, w))), spoken = { bottom: at(i), top: at(i + 1) };
         const byItsFoot = [...(hinge.bottom ? [] : spoken.bottom), ...(hinge.top ? [] : spoken.top)].flat().some((x) => x.foot);
         if (byItsFoot) byFoot.add(foot.key);
-        const shareV = shearFactor(s.ductility, frame);
-        const vOf = (n: number, w: Sense) => { const phi = Math.max(hinge.bottom ? 0 : spoken.bottom[n]![w]!.phi, hinge.top ? 0 : spoken.top[n]![w]!.phi); return shareV * phi * q.v[live[n]!]! + (s.ductility === 'limited' ? q.gravity.v : 0); };
+        const beside = s.ductility === 'full' && f.walls && live.every((c) => (f.walls![c]?.share ?? 0) >= DUAL_FROM) ? Math.min(...live.map((c) => f.walls![c]!.height)) : undefined;
+        const shareV = shearFactor(s.ductility, frame), ownV = beside === undefined ? shareV : dualShearFactor(i + 1, count), gravityV = s.ductility === 'limited' || (beside !== undefined && s.edition === '2021') ? q.gravity.v : 0;
+        const vOf = (n: number, w: Sense) => { const phi = Math.max(hinge.bottom ? 0 : spoken.bottom[n]![w]!.phi, hinge.top ? 0 : spoken.top[n]![w]!.phi); return ownV * phi * q.v[live[n]!]! + gravityV; };
         const far = Math.max(0, ...live.map((c) => { const p = q.top[c]!, r = q.bottom[c]!; return unsigned[c] || inflects(p, r) ? 0 : Math.min(Math.abs(p), Math.abs(r)) / Math.max(Math.abs(p), Math.abs(r)); }));
         const endOf = (end: 'top' | 'bottom'): EndActions103 => {
           const lvl = level[end], until = Math.max(...live.map((c) => (first(c) > 0 && first(c) < count ? k.levels[first(c)]! : 0)));
-          const omega = omegaOf(s, frame, k.levels, i + 1, end === 'top' ? 'head' : 'foot', until || undefined), factor = momentFactor(s.ductility, frame, omega);
+          const omega = beside === undefined ? omegaOf(s, frame, k.levels, i + 1, end === 'top' ? 'head' : 'foot', until || undefined) : dualOmega(frame, k.levels, lvl, beside, s.t1), factor = momentFactor(s.ductility, frame, omega);
           const hb = Math.min(k.joints[a][lvl - 1]?.depth ?? 0, end === 'top' ? d.joints?.top ?? Infinity : d.joints?.bottom ?? Infinity);
           const each = live.flatMap((c, n) => SENSES.map((w) => {
             const own = spoken[end][n]![w]!.phi, me = Math.abs(q[end][c]!), most = s.ductility === 'limited' ? elasticMoment(me, q.gravity[end], s.r) : Infinity;
@@ -146,6 +150,7 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
         return {
           frame, cantilever: byItsFoot, far, top: endOf('top'), bottom: endOf('bottom'), shears: SENSES.map((w) => ({ v: Math.max(...live.map((_, n) => vOf(n, w))), pu: 0 })), vLeast: LEAST_SHEAR * Math.max(...live.map((c) => q.v[c]!)),
           ...(er === undefined ? {} : { vElastic: (er * Math.max(...live.map((c) => q.v[c]!)) + q.gravity.v) / PHI_103.shear }), raise: hingeRaise(s, frame),
+          ...(beside === undefined ? {} : { dual: { v: Math.max(...live.flatMap((_, n) => SENSES.map((w) => vOf(n, w)))), head: Math.max(...live.flatMap((c, n) => SENSES.map((w) => spoken.top[n]![w]!.phi * Math.abs(q.top[c]!)))), gravity: gravityV, hb: Math.min(k.joints[a][i]?.depth ?? 0, d.joints?.top ?? Infinity) } }),
         };
       };
       const x = axisOf('x'), y = axisOf('y');
@@ -157,7 +162,7 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
         return [ahead, back];
       };
       const press = { x: swing('x'), y: swing('y') }, omega = Math.max(...[x, y].flatMap((o) => (o ? [o.top.omega, o.bottom.omega] : [])), OMEGA_ENDS[frame].least);
-      const rv = axialReduction(s.ductility, omega, count - i - 1);
+      const rv = Math.max(...[x, y].map((o) => (!o ? 0 : o.dual ? dualAxialReduction(count - i - 1) : axialReduction(s.ductility, omega, count - i - 1))), x || y ? 0 : axialReduction(s.ductility, omega, count - i - 1));
       const most = (a: Axis) => Math.max(0, ...press[a]), least = (a: Axis) => Math.min(0, ...press[a]), g = d.inpres!.gravity;
       const poe = { compression: rv * (most('x') + most('y')), tension: -rv * (least('x') + least('y')), rv };
       const pu = { min: g.min - poe.tension, max: g.max + poe.compression };
@@ -169,7 +174,7 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
         const e = o?.[end];
         if (!e?.points) continue;
         for (const w of SENSES) for (const p of withPush(a, w)) {
-          const rm = s.ductility === 'limited' ? 1 : momentReduction(e.omega, p / limit, { rhoT: LEAST_STEEL, fc: f.fc(d), fy: f.fy });
+          const rm = s.ductility === 'limited' ? 1 : o?.dual ? dualMomentReduction(e.omega, p / limit) : momentReduction(e.omega, p / limit, { rhoT: LEAST_STEEL, fc: f.fc(d), fy: f.fy });
           e.points.push({ pu: p, mu: e.by[w], rm, sense: w });
         }
         const n: Plan = [-k.axes[a][1], k.axes[a][0]], off = d.plan!.x * n[0] + d.plan!.y * n[1], turn = Math.round((Math.atan2(n[1], n[0]) * 180) / Math.PI + 360) % 180;

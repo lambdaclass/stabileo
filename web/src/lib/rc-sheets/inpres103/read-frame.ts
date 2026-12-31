@@ -3,8 +3,10 @@ import type { AnalysisResults3D, ElementForces3D } from '../../engine/types-3d';
 import { extractForcesAtStation, type StationForces } from '../../engine/station-forces';
 import type { BeamDemand } from '../beam-row';
 import type { ColumnDemand } from '../column-row';
-import { bending, type DemandInput, type El } from '../demands';
-import type { AxisQuake } from './types';
+import { bending, columnDemands, wallDemands, type DemandInput, type El } from '../demands';
+import type { WallDemand } from '../wall-row';
+import { wallsBelow } from './walls';
+import type { AxisQuake, FrameCases103 } from './types';
 
 export interface Case103 { id: number; type: string; result: AnalysisResults3D }
 export interface Combination103 { factors: ReadonlyArray<{ caseId: number; factor: number }> }
@@ -30,9 +32,10 @@ const elementsOf = (m: DemandInput, keys: readonly string[] | undefined): El[] =
 /**
  * Leaves on each span and storey what the earthquake alone gives it, case by case and at the
  * factor its combinations take it with, and the gravity that comes with it. A case of type E that
- * pushes the frame nowhere, as the vertical earthquake, counts with the gravity.
+ * pushes the frame nowhere, as the vertical earthquake, counts with the gravity. Where there are
+ * walls, gives back what every case puts on them and on the columns standing in them.
  */
-export function readFrame103(m: DemandInput, beams: readonly BeamDemand[], columns: readonly ColumnDemand[], cases: readonly Case103[], combinations: readonly Combination103[], edition: Edition103): void {
+export function readFrame103(m: DemandInput, beams: readonly BeamDemand[], columns: readonly ColumnDemand[], cases: readonly Case103[], combinations: readonly Combination103[], edition: Edition103, walls: readonly WallDemand[] = []): FrameCases103 | undefined {
   const forces = new Map(cases.map((c) => [c.id, new Map(c.result.elementForces.map((f) => [f.elementId, f])) as Forces]));
   const quakes = cases.filter((c) => c.type === 'E');
   const seismic = combinations.filter((k) => k.factors.some((f) => f.factor !== 0 && quakes.some((q) => q.id === f.caseId)));
@@ -55,7 +58,11 @@ export function readFrame103(m: DemandInput, beams: readonly BeamDemand[], colum
   };
   const heads = new Set(columns.flatMap((d) => (d.nodes ? [d.nodes.top] : [])));
   const base = plans.filter((p): p is Placed => !!p && !heads.has(p.d.nodes!.bottom));
-  const total = quakes.map((q) => base.reduce<Plan>((t, p) => { const v = pushOf(p, forces.get(q.id)!); return [t[0] + v[0], t[1] + v[1]]; }, [0, 0]));
+  const alone: DemandInput = { ...m, sets: cases.map((c) => ({ name: String(c.id), result: c.result })) };
+  const byCase = walls.length ? { walls: wallDemands(alone), columns: columnDemands(alone) } : undefined;
+  const lower = wallsBelow(walls), standing = new Set(walls.filter((w) => !lower.has(w.key) && !w.segment?.cut).map((w) => w.key));
+  const wallsPush = (id: number): Plan => (byCase?.walls ?? []).filter((w) => standing.has(w.key)).reduce<Plan>((t, w) => { const g = w.combos.find((k) => k.combo === String(id))?.global; return g ? [t[0] + g.vx, t[1] + g.vy] : t; }, [0, 0]);
+  const total = quakes.map((q) => base.reduce<Plan>((t, p) => { const v = pushOf(p, forces.get(q.id)!); return [t[0] + v[0], t[1] + v[1]]; }, wallsPush(q.id)));
   const strongest = Math.max(0, ...total.map((v) => Math.hypot(...v)));
   const sways = quakes.filter((_, i) => strongest > 0 && Math.hypot(...total[i]!) >= SWAY_SHARE * strongest);
   const swayIds = new Set(sways.map((q) => q.id));
@@ -104,4 +111,10 @@ export function readFrame103(m: DemandInput, beams: readonly BeamDemand[], colum
       gravity: { min: Math.min(...axial), max: Math.max(...axial) }, combos,
     };
   });
+  return byCase && {
+    ...byCase,
+    quakes: sways.map((q) => ({ name: String(q.id), factor: scale(q.id), push: total[quakes.indexOf(q)]! })),
+    gravities: gravities.map((g) => [...g].map(([id, k]) => [String(id), k] as const)),
+    dead: cases.filter((c) => c.type === 'D').map((c) => String(c.id)),
+  };
 }

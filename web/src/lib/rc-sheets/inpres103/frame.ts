@@ -6,7 +6,7 @@ import { overstrength103 } from './beam';
 import { columnInpres103, footOverstrength103 } from './column';
 import { columnActions103 } from './frame-actions';
 import { barsAt, type Framing103, type JointContext103 } from './joint';
-import type { ColumnActions103 } from './types';
+import type { ColumnActions103, WallShare103 } from './types';
 
 type P = { x: number; y: number };
 
@@ -18,6 +18,8 @@ export interface FrameDesign103 {
   beamCtx: (d: BeamDemand) => BeamContext;
   columnCtx: (d: ColumnDemand, capacity: ReadonlyMap<string, ColumnActions103>) => ColumnContext;
   fmt: Fmt;
+  /** What the building's walls take of each case. */
+  walls?: readonly WallShare103[];
   /** Every column of the project, those of the frame under what capacity design asks of them. */
   design: (capacity: ReadonlyMap<string, ColumnActions103>) => ColumnRow[];
 }
@@ -46,7 +48,7 @@ export function capacityColumns103(o: FrameDesign103): { rows: ColumnRow[]; join
   const fc = (d: ColumnDemand) => o.columnCtx(d, new Map()).mat.fc, first = o.columns[0], fy = first ? o.columnCtx(first, new Map()).mat.fy : 420;
   let feet: Map<string, { x: number; y: number }> | undefined, hoops: Map<string, { x: number; y: number }> | undefined, actions = new Map<string, ColumnActions103>(), rows: ColumnRow[] = [], last = '';
   for (let round = 0; round < ROUNDS; round++) {
-    const next = columnActions103({ settings: o.settings, spans, columns: o.columns, fc, fy, ...(feet ? { feet } : {}), ...(hoops ? { hoops } : {}) }), key = JSON.stringify([...next.actions]);
+    const next = columnActions103({ settings: o.settings, spans, columns: o.columns, fc, fy, ...(o.walls ? { walls: o.walls } : {}), ...(feet ? { feet } : {}), ...(hoops ? { hoops } : {}) }), key = JSON.stringify([...next.actions]);
     if (key === last) break;
     last = key; actions = next.actions;
     rows = o.design(actions);

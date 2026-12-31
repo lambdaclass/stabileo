@@ -8,6 +8,9 @@ import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } fro
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { boundaryBars } from '../rc-sheets/wall-proposal';
+import { edgePitch103, wallBars103 } from '../rc-sheets/inpres103/wall';
+import { legPlaces103, zoneOf103 } from '../rc-sheets/inpres103/pier';
+import type { FrameCases103 } from '../rc-sheets/inpres103/types';
 import { verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
 import type { CompressionLapCode } from '../rc-sheets/column-row';
 import type { ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../rc-sheets/column-row';
@@ -57,6 +60,8 @@ export interface PierHooks {
   columnRow(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted | undefined, stack: StackPlace): ColumnRow;
   /** The column storey below as first designed, whose bars this one laps with. */
   below(d: ColumnDemand): ColumnRow | undefined;
+  /** What every load case puts on the building, where the sheets design it by INPRES-CIRSOC 103. */
+  cases?: FrameCases103;
 }
 
 const BOUNDARY_COUNTS = [2, 4, 6, 8, 10, 12];
@@ -68,14 +73,17 @@ export function designPierAt(pier: Pier, walls: readonly WallDemand[], columns: 
   const geo = new Map(wallDs.map((d) => [d.key, pierWallOf(d)!] as const));
   const { combos, missing } = pierCombos(pier, wallDs, colDs);
   const fc = Math.min(...wallDs.map((d) => h.wallCtx(d).mat.fc), ...colDs.map((d) => h.columnCtx(d).mat.fc));
-  const boundaries = boundaryBars(h.diameters).flatMap((diameter) => BOUNDARY_COUNTS.map((count) => ({ count, diameter })))
+  const inpres = wallDs[0] && h.wallCtx(wallDs[0]).seismic?.inpres, thin = Math.min(...wallDs.map((d) => d.thickness)), pitch = inpres && edgePitch103(h.fy, thin, 2);
+  const boundaries = boundaryBars(inpres ? wallBars103(h.diameters, inpres, thin) : h.diameters).flatMap((diameter) => BOUNDARY_COUNTS.map((count) => ({ count, diameter, ...(pitch ? { pitch: pitch(diameter), corner: true as const } : {}) })))
     .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
   return designPier({
     pier, walls: geo, mat: { fc, fy: h.fy }, combos, missing, boundaries,
     legs: wallDs.map((d) => {
       const leg = legDemand(d, pier, colDs, geo), ctx = h.wallCtx(d);
-      return { key: d.key, cover: ctx.cover, design: (b) => h.wallRow(leg, { ...ctx, pier: b ? { boundary: b } : {} }, h.wallAdopted(d.key)) };
+      return { key: d.key, cover: ctx.cover, design: (b, place) => h.wallRow(leg, { ...ctx, pier: b ? { boundary: b } : {}, ...(place && ctx.wall103 ? { wall103: { ...ctx.wall103, ...place } } : {}) }, h.wallAdopted(d.key)) };
     }),
+    ...(inpres && h.cases ? { capacity: (section) => legPlaces103({ pier, walls: wallDs, columns: colDs, geo, cases: h.cases!, combos }, section) } : {}),
+    ...(inpres ? { ties: (z, a, legs) => zoneOf103(inpres, z.column, a, legs.filter((l) => pier.columns.find((c) => c.key === z.key)?.legs.includes(l.key)), h.columnCtx(z.column), !!z.adopted, h.fmt) } : {}),
     zones: colDs.map((d, i) => {
       const ctx = h.columnCtx(d), prev = h.below(d);
       const start = h.columnRow(unloaded(d), ctx, undefined, prev ? stackOver(prev, d) : {}).proposed;

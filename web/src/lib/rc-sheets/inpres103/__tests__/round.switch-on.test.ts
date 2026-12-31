@@ -51,7 +51,7 @@ describe('round columns', () => {
 
   it('hinges at both ends of the first storey in 2005 and with limited ductility', () => {
     const of = (o: Partial<Settings103>) => row(demand(), storey(1, settings(o)), ring({ tieSpacing: 0.05 }), fmt);
-    const step = (r: ColumnRow, label: string) => Number(r.steps.flatMap((g) => g.steps).find((x) => x.label === label)!.value.split(' ')[0]!);
+    const step = (r: ColumnRow, label: string) => Number(r.steps.flatMap((g) => g.steps).find((x) => x.label === label)!.value!.split(' ')[0]);
     const ve = (r: ColumnRow) => step(r, 'rcSheets.e060.s.capacityShear'), moc = (r: ColumnRow) => step(r, 'rcSheets.inpres.s.columnOverstrength');
     const now = of({});
     expect(ve(now)).toBeLessThan((1.3 * moc(now)) / 3.7);

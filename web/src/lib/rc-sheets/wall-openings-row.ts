@@ -27,16 +27,16 @@ export function openingBars(code: SheetCode, curtains: 1 | 2, diameters: readonl
   return { perSide: curtains === 2 ? 2 : 1, dia, extend: Math.max(extend, 0.6), clause };
 }
 
-/** Each group of a coupling beam's diagonal bars: how many, their diameter (mm), the area it needs (mm²) and its length developed 1.25·ℓd into the piers (§18.10.7.4(d)), m. */
+/** Each group of a coupling beam's diagonal bars: how many, their diameter (mm), the area it needs (mm²) and its length developed into the piers, m: 1.25·ℓd (§18.10.7.4(d)), 1.5·ℓd by INPRES-CIRSOC 103 Parte II (3.8.1.5). */
 export interface CouplingDiagonal { bars: number; dia: number; required: number; length: number }
 
-function diagonalBars(required: number, diameters: readonly number[], run: number, fy: number, fc: number): CouplingDiagonal {
+export function diagonalBars(required: number, diameters: readonly number[], run: number, fy: number, fc: number, anchorage = 1.25): CouplingDiagonal {
   const sorted = [...diameters].sort((a, b) => a - b);
   const area = (d: number) => barArea(d) * 100;
   const dia = sorted.find((d) => 4 * area(d) >= required) ?? sorted[sorted.length - 1] ?? 20;
   const bars = Math.max(4, Math.ceil(required / area(dia)));
   const ld = Math.max(0.3, (dia / 1000) * fy / ((dia >= 22 ? 1.7 : 2.1) * Math.sqrt(fc)));
-  return { bars, dia, required, length: run + 2 * 1.25 * ld };
+  return { bars, dia, required, length: run + 2 * anchorage * ld };
 }
 
 /**
@@ -59,7 +59,7 @@ export function couplingLines(row: BeamRow, o: { code: SheetCode; seismic: boole
   if (o.code === 'cirsoc201-2025') {
     const d = couplingBeamDesign({ ln, h, bw: b, d: h - o.cover, Vu: vu, fc: o.fc, fy: o.fy, diagonalCover: o.cover });
     if (!d.diagonal || d.ash === null) return { lines: [] };
-    const g = diagonalBars(d.ash * 1e6, o.diameters, run, o.fy, o.fc);
+    const g = diagonalBars(d.ash * 1e6, o.diameters, run, o.fy, o.fc, 1.5);
     return { lines: [check('rcSheets.v.couplingDiagonal', provided(g) >= g.required - 1e-6, { clause: 'INPRES-CIRSOC 103-II §3.8.1.4', demand: `Ash = ${g.required.toFixed(0)} mm² (vn = ${d.vn.toFixed(2)} MPa ≥ ${d.vLimit.toFixed(2)} MPa)`, capacity: said(g), ratio: g.required / provided(g) })], diagonal: g };
   }
   const limit = 0.33 * Math.sqrt(o.fc) * acw * 1000;
