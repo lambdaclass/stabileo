@@ -46,6 +46,14 @@ function edgeOf(d: WallDemand, pier: Pier): { b: number; area: number } | undefi
   return ends[0] && ends[1] ? { b: Math.min(ends[0].b, ends[1].b), area: Math.min(ends[0].area, ends[1].area) } : undefined;
 }
 
+/** The length a leg shears over, m: its own and what the columns at its ends stand out of it, where no other leg runs on. */
+function webOf(d: WallDemand, pier: Pier, geo: ReadonlyMap<string, PierWall>): number {
+  const u = way({ plan: d.plan! }), along = (p: { x: number; y: number }) => (p.x - d.plan!.x1) * u.x + (p.y - d.plan!.y1) * u.y, across = (p: { x: number; y: number }) => Math.abs((p.y - d.plan!.y1) * u.x - (p.x - d.plan!.x1) * u.y);
+  const runsOn = (at: number) => [...geo.values()].some((w) => { const a = { x: w.plan.x1, y: w.plan.y1 }, b = { x: w.plan.x2, y: w.plan.y2 }, s = [along(a), along(b)]; return w.key !== d.key && across(a) < ENDS_AT && across(b) < ENDS_AT && (at > 0 ? Math.max(...s) > at + ENDS_AT : Math.min(...s) < -ENDS_AT); });
+  const out = (at: number) => (runsOn(at) ? 0 : Math.max(0, ...pier.columns.filter((c) => c.legs.includes(d.key)).map((c) => { const s = c.corners.map(along); return Math.min(...s) <= at + ENDS_AT && Math.max(...s) >= at - ENDS_AT ? (at > 0 ? Math.max(...s) - at : -Math.min(...s)) : 0; })));
+  return u.l + out(0) + out(u.l);
+}
+
 export interface PierSystem103 { pier: Pier; walls: readonly WallDemand[]; columns: readonly ColumnDemand[]; geo: ReadonlyMap<string, PierWall>; cases: FrameCases103; combos: readonly PierCombo[] }
 
 /** Each leg of a pier as part of its whole section: how long it is that way, its strength and what every case asks of it, and the leg's part of the shear. */
@@ -71,9 +79,15 @@ export function legPlaces103(o: PierSystem103, section: PierSection): Map<string
     const vOf = (i: number) => Math.abs(leg.combos.find((x) => x.combo === o.cases.quakes[i]!.name)?.vu ?? 0) * o.cases.quakes[i]!.factor;
     const v = Math.max(...along.map((x, i) => (x >= SPEAKS * along[lead]! ? (vOf(i) * along[lead]!) / x : 0)));
     const at = o.pier.outline.outer.map((p) => p.x * u.x + p.y * u.y), edge = edgeOf(d, o.pier);
-    out.set(d.key, { whole: { lw: Math.max(...at) - Math.min(...at), ...(edge ? { edge } : {}) }, axis: Math.max(...both.map((x) => x.c)), section: { mn, steel }, quake: { m: me, v } });
+    out.set(d.key, { whole: { lw: Math.max(...at) - Math.min(...at), web: webOf(d, o.pier, o.geo), ...(edge ? { edge } : {}) }, axis: Math.max(...both.map((x) => x.c)), section: { mn, steel }, quake: { m: me, v } });
   }
   return out;
+}
+
+/** Of the project's bars, those whose ties can stand as close as a hinge zone holds them; all where none can. */
+export function tiedBars103(list: readonly number[], s: Settings103, floor: number): number[] {
+  const kept = list.filter((x) => (holdingOf(s.ductility, 420).hinge * x) / 1000 >= floor - 1e-9);
+  return kept.length ? kept : [...list];
 }
 
 /** A column inside a pier as the edge of its walls: the ties that hold its bars and confine it by chapter 3, and what says so. */

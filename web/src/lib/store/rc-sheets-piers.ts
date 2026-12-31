@@ -4,12 +4,13 @@
  * of walls each footing stands under.
  */
 import { outlinePulled, recognizePiers, type Pier, type PierColumn, type PierWall } from '../rc-sheets/piers';
+import { lapRiseAt } from '../rc-sheets/inpres103/laps';
 import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } from '../rc-sheets/pier-design';
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { boundaryBars } from '../rc-sheets/wall-proposal';
 import { edgePitch103, wallBars103 } from '../rc-sheets/inpres103/wall';
-import { legPlaces103, zoneOf103 } from '../rc-sheets/inpres103/pier';
+import { legPlaces103, tiedBars103, zoneOf103 } from '../rc-sheets/inpres103/pier';
 import type { FrameCases103 } from '../rc-sheets/inpres103/types';
 import { verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
 import type { CompressionLapCode } from '../rc-sheets/column-row';
@@ -20,7 +21,7 @@ import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { modelStore } from './model.svelte';
 import type { Fmt } from '../rc-sheets/format';
 import { barArea } from '../rc-sheets/bars';
-import { check, COLUMN_BAR_RANGE, listIn, type CheckLine, type ColumnAdopted, type WallAdopted } from '../rc-sheets/types';
+import { check, COLUMN_BAR_RANGE, listIn, tieFloorOf, type CheckLine, type ColumnAdopted, type WallAdopted } from '../rc-sheets/types';
 
 export const pierWallOf = (d: WallDemand): PierWall | null =>
   (d.plan && d.z !== undefined ? { key: d.key, name: d.name, plan: d.plan, thickness: d.thickness, z: d.z, height: d.height } : null);
@@ -85,7 +86,7 @@ export function designPierAt(pier: Pier, walls: readonly WallDemand[], columns: 
     ...(inpres && h.cases ? { capacity: (section) => legPlaces103({ pier, walls: wallDs, columns: colDs, geo, cases: h.cases!, combos }, section) } : {}),
     ...(inpres ? { ties: (z, a, legs) => zoneOf103(inpres, z.column, a, legs.filter((l) => pier.columns.find((c) => c.key === z.key)?.legs.includes(l.key)), h.columnCtx(z.column), !!z.adopted, h.fmt) } : {}),
     zones: colDs.map((d, i) => {
-      const ctx = h.columnCtx(d), prev = h.below(d);
+      const own103 = h.columnCtx(d), ctx = inpres ? { ...own103, diameters: tiedBars103(own103.diameters, inpres, tieFloorOf(own103)) } : own103, prev = h.below(d);
       const start = h.columnRow(unloaded(d), ctx, undefined, prev ? stackOver(prev, d) : {}).proposed;
       const corners = pier.columns[i]!.corners;
       const own = h.columnAdopted(d.key);
@@ -105,6 +106,15 @@ export function pierColumnRow(p: PierDesign, d: ColumnDemand, prev: ColumnRow | 
   return columnOfPier(base, d, p, zone, h.fmt);
 }
 
+/** How far each dowel stands over the footing, m: its lap, over its bar's own splice where the code spreads them. */
+function dowelHeight(walls: readonly WallRow[], lapOf: (r: WallRow | undefined, dia: number) => number) {
+  const rises = new Map(walls.map((r) => [r.key, lapRiseAt(r)]));
+  return (b: { leg?: string; along?: number; dia: number }): number => {
+    const r = walls.find((x) => x.key === b.leg);
+    return (r ? rises.get(r.key)!(b.along ?? 0) : 0) + (r?.laps?.coupled ? 0 : lapOf(r, b.dia));
+  };
+}
+
 /**
  * A pier's footing dowels: one under each of its bottom storey's vertical bars, walls' and column
  * zones' alike, of that bar's diameter and lapped with it over its own lap (the wall's for a wall's
@@ -116,8 +126,8 @@ export function pierDowels(p: PierDesign, cover: (key: string) => number, fc: nu
   const legs = p.legs.filter((r) => !!r.demand.plan).map((r) => ({ key: r.key, wall: { plan: r.demand.plan!, thickness: r.thickness }, cover: cover(r.key), adopted: r.adopted }));
   const tension = outlinePulled(p.pier.outline, p.pier.centroid, p.pier.area, p.combos);
   const zoneLap = (dia: number) => verticalLap({ fc, fy }, dia, tension, lap);
-  const lapOf = (leg: string | undefined, dia: number) => Math.max(zoneLap(dia), (leg ? p.legs.find((r) => r.key === leg)?.vLaps?.find((x) => x.dia === dia)?.lap : undefined) ?? 0);
-  const at = pierDowelPlaces(legs, p.zones).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: lapOf(b.leg, b.dia) }));
+  const height = dowelHeight(p.legs, (r, dia) => Math.max(zoneLap(dia), r?.vLaps?.find((x) => x.dia === dia)?.lap ?? 0));
+  const at = pierDowelPlaces(legs, p.zones).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: height(b) }));
   const cols = p.zones.reduce((s, z) => s + z.column.b * z.column.h, 0);
   const walls = p.legs.reduce((s, r) => s + r.req.rhoL * r.length * r.thickness, 0);
   return { count: at.length, dia: Math.max(0, ...at.map((b) => b.dia)), tension, area: at.reduce((s, b) => s + barArea(b.dia), 0), at, dowelMin: (0.005 * cols + walls) * 1e4 };
@@ -126,8 +136,8 @@ export function pierDowels(p: PierDesign, cover: (key: string) => number, fc: nu
 /** A group of walls standing on a footing with no pier designed over it: a dowel under each of their bottom verticals, lapped over the wall's own lap (`pierDowels`). */
 export function wallDowels(walls: readonly WallRow[]): NonNullable<FootingColumn['bars']> & { dowelMin: number } {
   const legs = walls.filter((r) => !!r.demand.plan).map((r) => ({ key: r.key, wall: { plan: r.demand.plan!, thickness: r.thickness }, cover: r.cover, adopted: r.adopted }));
-  const lapOf = (leg: string | undefined, dia: number) => walls.find((r) => r.key === leg)?.vLaps?.find((x) => x.dia === dia)?.lap ?? 0;
-  const at = pierDowelPlaces(legs, []).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: lapOf(b.leg, b.dia) }));
+  const height = dowelHeight(walls, (r, dia) => r?.vLaps?.find((x) => x.dia === dia)?.lap ?? 0);
+  const at = pierDowelPlaces(legs, []).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: height(b) }));
   const tension = walls.some((r) => r.vLaps?.some((x) => x.tension));
   return { count: at.length, dia: Math.max(0, ...at.map((b) => b.dia)), tension, area: at.reduce((s, b) => s + barArea(b.dia), 0), at, dowelMin: walls.reduce((s, r) => s + r.req.rhoL * r.length * r.thickness, 0) * 1e4 };
 }

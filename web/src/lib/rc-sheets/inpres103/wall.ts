@@ -75,9 +75,9 @@ export function wallInpres103(d: WallDemand, c: WallContext, a: WallAdopted, fmt
   const demand = wallShearDemand(s, { ve, vg, factor, ...(dual && !critical && place.critical ? { base: { v: place.critical.vu, share: shearEnvelope(place.above, hw) } } : {}) });
   const usual = Math.max(0, ...quake.map((k) => Math.abs(k.vu))), vu = Math.max(demand.vu, usual);
   const most = wallShearMost(s, fc, { hinge, phi }), elsewhere = wallShearMost(s, fc, { hinge: false, phi }), top = Math.min(most.value, elsewhere.value);
-  const acv = shearArea(t, L), voe = wallShearDemand(s, { ve, vg, factor: phi }).vu, whole = stocky ? voe : vu;
+  const sheared = place?.whole?.web ?? L, acv = shearArea(t, sheared), voe = wallShearDemand(s, { ve, vg, factor: phi }).vu, whole = stocky ? voe : vu;
   const flat = quake.reduce((w, k) => (Math.abs(k.vu) > 1e-6 && Math.abs(k.mu / k.vu) > w.mu / w.vu ? { mu: Math.abs(k.mu), vu: Math.abs(k.vu) } : w), { mu: 0, vu: 1 });
-  const vc = stocky ? 0 : wallVc(s, { fc, pu: puMin, ag, lw: L, ...flat }, hinge) * acv * 1000, vs = wallVs(a.curtains * barArea(a.horizontal.diameter), fyt, L, a.horizontal.spacing), vn = vc + vs;
+  const vc = stocky ? 0 : wallVc(s, { fc, pu: puMin, ag, lw: sheared, ...flat }, hinge) * acv * 1000, vs = wallVs(a.curtains * barArea(a.horizontal.diameter), fyt, sheared, a.horizontal.spacing), vn = vc + vs;
 
   const zone = END_SHARE * L, inEnd = (b: Bar103) => L / 2 - Math.abs(b.x) <= zone + 1e-9, ends = bars.filter(inEnd).reduce((x, b) => x + b.area, 0) / 2, web = own103 - 2 * ends;
   const rho = { end: (ends * 1e-4) / (zone * t), web: (web * 1e-4) / ((L - 2 * zone) * t), across: rhoOf(a.horizontal) }, limits = verticalRatios(e, fc, fy);

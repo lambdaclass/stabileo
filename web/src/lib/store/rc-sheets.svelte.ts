@@ -83,6 +83,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { LintelDemand, WallRow } from '../rc-sheets/wall-row';
 import type { CoupledPlace103 } from '../rc-sheets/inpres103/types';
+import { withWallLaps103 } from '../rc-sheets/inpres103/laps';
 import { settleCoupled103 } from '../rc-sheets/inpres103/coupled';
 import { lintelOverstrength103, lintelRow103, type LintelRow } from '../rc-sheets/inpres103/coupling';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
@@ -977,14 +978,18 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     wall.push(placed);
     yield step();
   }
+  const onFootingWalls = new Set(founded ? feet.flatMap((f) => f.pier?.walls ?? []) : []);
+  wall.forEach((r, i) => { if (onFootingWalls.has(r.key)) wall[i] = { ...r, onFooting: true }; });
+  if (inpres) {
+    wall.splice(0, wall.length, ...withWallLaps103(wall, inpres, (r) => wallCtxOf(r.demand).mat, fmt));
+    for (const p of pierDone.values()) p.legs = p.legs.map((l) => wall.find((r) => r.key === l.key) ?? l);
+  }
   if (pierDone.size) {
     column = withPierColumns(D.columns, column, pierDone, pierHooks, (d, before) => { below.set(Number(d.key.split(':')[1]), before); return columnAt(d, new Map(), frame103 ? frame103.joint.actions : undefined); });
     for (const r of column) if (r.pier) redesigners.delete(r.key);
     feet = withPierFeet(feet, pierDone, (d) => wallCtxOf(d).mat.fc, dd.covers.wall, fy, code === 'aci318-19' ? 'aci318-19' : undefined);
   }
   feet = withWallFeet(feet, wall);
-  const onFootingWalls = new Set(founded ? feet.flatMap((f) => f.pier?.walls ?? []) : []);
-  wall.forEach((r, i) => { if (onFootingWalls.has(r.key)) wall[i] = { ...r, onFooting: true }; });
   wall.forEach((r, i) => { wall[i] = withWallJoint(r, wall, code, fmt); });
   wall.forEach((r, i) => {
     if (!r.demand.openings?.length && !r.demand.lintels?.length) return;

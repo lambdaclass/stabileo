@@ -10,10 +10,10 @@ import type { WallRow } from './wall-row';
 type Pt = [number, number];
 
 /** A lower storey's vertical at the joint: the upper bar it laps (`mate`, an index into the upper storey's verticals), or none, and then it stops straight under the floor. `offset` is its top leg's move in the lower wall's plan, m. */
-export interface WallJointBar { mate: number | null; offset: Pt; crank: number; mateDia: number }
+export interface WallJointBar { mate: number | null; offset: Pt; crank: number; mateDia: number; /** m from the floor over it to where it is spliced. */ rise?: number }
 
 /** A straight bar lapping an upper vertical (`mate`) that no lower bar laps, at `at` in the lower wall's plan, in contact beside it. */
-export interface WallJointDowel { mate: number; at: Pt; dia: number }
+export interface WallJointDowel { mate: number; at: Pt; dia: number; rise?: number }
 
 export interface WallJoint {
   bars: WallJointBar[];
@@ -52,7 +52,8 @@ function norm(v: Pt): Pt {
  */
 export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
   const lo = wallDetail(r, code).verticals, toLower = upperInLower(r, up);
-  const hi = wallDetail(up, code).verticals.map((v) => ({ at: toLower(v), dia: v.dia }));
+  const hi = wallDetail(up, code).verticals.map((v) => ({ at: toLower(v), dia: v.dia, rise: v.rise }));
+  const butted = !!up.laps?.coupled;
   const pairs: Array<{ i: number; j: number; d: number }> = [];
   lo.forEach((v, i) => hi.forEach((h, j) => pairs.push({ i, j, d: Math.hypot(h.at[0] - v.x, h.at[1] - v.y) })));
   pairs.sort((a, b) => a.d - b.d || a.j - b.j || a.i - b.i);
@@ -60,18 +61,18 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
   const taken = new Set<number>();
   for (const { i, j } of pairs) {
     if (bars[i]!.mate !== null || taken.has(j)) continue;
-    const v = lo[i]!, h = hi[j]!, c = lapOffset(v.dia, h.dia), d: Pt = [h.at[0] - v.x, h.at[1] - v.y], dl = Math.hypot(d[0], d[1]);
+    const v = lo[i]!, h = hi[j]!, c = butted ? 0 : lapOffset(v.dia, h.dia), d: Pt = [h.at[0] - v.x, h.at[1] - v.y], dl = Math.hypot(d[0], d[1]);
     const n = wallInward(v, r);
-    const offset: Pt = dl >= c ? [d[0] - (c * d[0]) / dl, d[1] - (c * d[1]) / dl] : [d[0] + c * n[0], d[1] + c * n[1]];
+    const offset: Pt = butted ? d : dl >= c ? [d[0] - (c * d[0]) / dl, d[1] - (c * d[1]) / dl] : [d[0] + c * n[0], d[1] + c * n[1]];
     const crank = Math.hypot(offset[0], offset[1]);
     if (crank > CRANK_LIMIT + 1e-9) continue;
     taken.add(j);
-    bars[i] = { mate: j, offset, crank, mateDia: h.dia };
+    bars[i] = { mate: j, offset, crank, mateDia: h.dia, ...(h.rise ? { rise: h.rise } : {}) };
   }
   const dowels: WallJointDowel[] = hi.flatMap((h, j) => {
     if (taken.has(j)) return [];
-    const n = wallInward({ x: h.at[0], y: h.at[1] }, r), c = lapOffset(h.dia, h.dia);
-    return [{ mate: j, at: [h.at[0] + c * n[0], h.at[1] + c * n[1]] as Pt, dia: h.dia }];
+    const n = wallInward({ x: h.at[0], y: h.at[1] }, r), c = butted ? 0 : lapOffset(h.dia, h.dia);
+    return [{ mate: j, at: [h.at[0] + c * n[0], h.at[1] + c * n[1]] as Pt, dia: h.dia, ...(h.rise ? { rise: h.rise } : {}) }];
   });
   const pairOf = (j: number) => { const i = bars.findIndex((b) => b.mate === j); return i >= 0 ? i : lo.length + dowels.findIndex((d) => d.mate === j); };
   const zone = [
@@ -87,7 +88,7 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
     const least = wallMinClear(code, Math.max(p.dia, q.dia));
     if (!tightest || clear - least < tightest.clear - tightest.least) tightest = { clear, least };
   }
-  return { bars, dowels, unlapped: hi.length - taken.size - dowels.length, tightest, overlap: touching < -1e-6, crank: Math.max(0, ...bars.map((b) => b.crank)) };
+  return { bars, dowels, unlapped: hi.length - taken.size - dowels.length, tightest, overlap: !butted && touching < -1e-6, crank: Math.max(0, ...bars.map((b) => b.crank)) };
 }
 
 /** The check a wall carries for its joint with the storey above: fails when a bar of the storey above has no bar to lap, two bars stand closer than the minimum, or a crank is too large to bend at 1:6. TS 500 states the clear spacing (9.5.2), not the crank. */

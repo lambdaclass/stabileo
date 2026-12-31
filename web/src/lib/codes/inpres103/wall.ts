@@ -128,8 +128,16 @@ export function sliding(e: Edition103, o: SlidingInput): { dowel: number; fricti
 /** The storeys' shear of a wall no taller than it is long: [3-44], (3-41). */
 export const stockyFactor = (aspect: number, phi: number, omega: number): number => (aspect <= 1 ? phi * aspect : phi * omega);
 
-/** The share of the vertical bars lapped at one level of a hinge zone. */
-export const lappedShare = (d: Ductility103): number => (d === 'full' ? 1 / 3 : 1 / 2);
+/** m from the floor to each group of laps of a hinge zone's verticals, a third of them at a level (half under limited ductility), or null where the storey has no room for them apart: 3.7.1, 3.7.2. */
+export function lapRises(s: Pick<Settings103, 'edition' | 'ductility'>, lap: number, room: number): number[] | null {
+  const groups = s.ductility === 'full' ? 3 : 2, steps = s.edition === '2005' && s.ductility === 'full' ? [2 * lap] : [1.5 * lap, lap];
+  const step = steps.find((x) => (groups - 1) * x + lap <= room + 1e-9);
+  return step === undefined ? null : Array.from({ length: groups }, (_, i) => i * step);
+}
+/** The same for bars joined by couplers: half of them at a level, 0.60 m apart (3.7.3), or all at one under limited ductility. */
+export const couplerRises = (s: Pick<Settings103, 'ductility'>): number[] => (s.ductility === 'full' ? [0.6, 1.2] : [0.6]);
+/** The leg across each lap of bars of `db` mm, cm², held every `spacing` m: [2.2-29]. */
+export const lapLeg = (db: number, fy: number, fyt: number, spacing: number): number => (db / 48) * (fy / fyt) * spacing * 10;
 
 /** PoE at a level, kN, of the coupling beams' overstrength shears over it: [3-35], (3-29). */
 export const couplingAxial = (over: readonly number[]): number => (1 - Math.min(20, over.length) / 80) * over.reduce((t, v) => t + v, 0);
@@ -146,5 +154,5 @@ export function plainCoupling(s: Pick<Settings103, 'edition' | 'ductility' | 'r'
 export const couplingDiagonal = (v: number, fy: number, sin: number): number => (v / (2 * PHI_103.flexure * fy * 1000 * sin)) * 1e4;
 /** What the diagonals carry at their overstrength, kN. */
 export const couplingOverstrength = (area: number, fy: number, sin: number): number => 2 * area * 1e-4 * OVERSTRENGTH_103 * fy * 1000 * sin;
-/** ld of the diagonal bars into each wall, and fy·ρ of the bars and stirrups that hold them over the whole beam (3.8.1.4 (b), 3.8.1.5). */
-export const COUPLING_103 = { anchorage: 1.5, held: 2.1 } as const;
+/** ld of the diagonal bars into each wall, fy·ρ of the bars and stirrups that hold them over the whole beam, and how far into the walls those bars go at most, m (3.8.1.4 (b), 3.8.1.5). */
+export const COUPLING_103 = { anchorage: 1.5, held: 2.1, enters: 0.15 } as const;

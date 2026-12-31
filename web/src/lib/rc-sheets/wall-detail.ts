@@ -26,6 +26,7 @@ import { barArea, roundDown } from './bars';
 import { ACI_COLUMN, CIRSOC_COLUMN, tieSpacingLimit } from './column-row';
 import type { WallRow } from './wall-row';
 import { allowedTie, check, type CheckLine, type SheetCode } from './types';
+import { lapRiseAt } from './inpres103/laps';
 import { inPierColumn, type WallPier } from './pier-row';
 import type { P } from './piers';
 
@@ -34,12 +35,14 @@ export interface WallDetailNote { key: string; clause: string; params?: Record<s
 export interface WallDetail {
   length: number; thickness: number; cover: number;
   /** x from the left end, y across from the first face, m; `boundary` for the extra bars at the ends. */
-  verticals: Array<{ x: number; y: number; dia: number; boundary: boolean }>;
+  verticals: Array<{ x: number; y: number; dia: number; boundary: boolean; /** m from the floor to where it is spliced, where the code spreads the splices. */ rise?: number }>;
   horizontals: { dia: number; spacing: number; y: number[] };
   ends: { kind: 'ubar' | 'hook'; dia: number; spacing: number; lap: number; clause: string };
   /** The zone from each end to past its last boundary bar, its ratio, and its ties when it needs them. */
   boundary: { length: number; rho: number; ties: { dia: number; spacing: number; clause: string; legs?: number } | null; special?: boolean } | null;
   crossTies: { along: number; up: number; dia: number; clause: string } | null;
+  /** The ties across the curtains that hold each splice out of the edges' ties: their diameter, mm, and where they stand, m along the wall and up it. */
+  lapTies?: { dia: number; at: Array<[number, number]> };
   /** The columns of its pier inside it, in the same axes: their bars stand for the wall's there. */
   columns: WallPier['columns'];
   notes: WallDetailNote[];
@@ -95,7 +98,8 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const a = row.adopted, L = row.length, t = row.thickness, cover = row.cover;
   const bars = wallVerticalBars(L, t, cover, a);
   const curtains = a.curtains === 2 ? 2 : 1;
-  const verticals = bars.map((b) => ({ x: b.x + L / 2, y: b.y + t / 2, dia: b.boundary ? a.boundary!.diameter : a.vertical.diameter, boundary: !!b.boundary }))
+  const riseAt = row.laps ? lapRiseAt(row) : null;
+  const verticals = bars.map((b) => ({ x: b.x + L / 2, y: b.y + t / 2, dia: b.boundary ? a.boundary!.diameter : a.vertical.diameter, boundary: !!b.boundary, ...(riseAt ? { rise: riseAt(b.x) } : {}) }))
     .filter((v) => !inPierColumn(row.pier, v.x, v.y));
   const hy = wallCurtainLayout(t, cover, a).fromFace;
   const notes: WallDetailNote[] = [];
@@ -178,7 +182,9 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const columns = row.pier?.columns ?? [];
   if (row.pier) notes.push({ key: 'rcSheets.wallFig.n.pier', clause: '§22.4', params: { name: row.pier.name, ratio: row.pier.ratio.toFixed(2) } });
   for (const c of columns) notes.push({ key: 'rcSheets.wallFig.n.pierColumn', clause: '', params: { name: columnTag(c), bars: c.label, tdia: c.tieDia, ts: Math.round(c.tieSpacing * 1000) / 10 } });
-  return { length: L, thickness: t, cover, verticals, horizontals: { dia: a.horizontal.diameter, spacing: a.horizontal.spacing, y: hy }, ends, boundary, crossTies, columns, notes };
+  const held = row.laps?.ties, lapOf = (dia: number) => row.vLaps?.find((x) => x.dia === dia)?.lap ?? 0, edge = boundary?.ties ? boundary.length : 0;
+  const lapTies = held && curtains === 2 ? { dia: held.dia, at: verticals.filter((v) => v.y < t / 2 && v.x > edge + 1e-9 && v.x < L - edge - 1e-9).flatMap((v) => wallLevels(lapOf(v.dia), held.spacing).map((z): [number, number] => [v.x, v.rise! + z])) } : undefined;
+  return { ...(lapTies ? { lapTies } : {}), length: L, thickness: t, cover, verticals, horizontals: { dia: a.horizontal.diameter, spacing: a.horizontal.spacing, y: hy }, ends, boundary, crossTies, columns, notes };
 }
 
 /** Bars at a spacing up a height (or along a length), the first `first` in (half a spacing unless given); one kept in so many past `maxLines`. */

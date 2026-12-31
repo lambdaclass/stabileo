@@ -6,7 +6,7 @@ import { wallDetail, wallInward, wallUBarX } from './wall-detail';
 import { wallJoint } from './wall-joint';
 import { SLAB_FACES } from './slab-row';
 import { lineBars3d } from './rebar-3d-lines';
-import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHookTurn, wallHoop, wallHorizontalShapes, wallTie, wallDowel, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
+import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHookTurn, wallHoop, wallHorizontalShapes, wallTie, wallLapTie, wallDowel, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
 import { asFoundation, barOf, laid, type Frame, type Rebar3d, type Rebar3dFrames, type Rebar3dRows, type RebarTone, WORLD } from './rebar-3d-geometry';
 import type { ColumnRow } from './column-row';
 import type { FootingRow } from './footing-types';
@@ -61,9 +61,9 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
   const joint = up ? wallJoint(r, up, o.code) : null;
   det.verticals.forEach((v, i) => {
     const at = joint?.bars[i];
-    const { lap, crank, pieces } = wallVerticalPieces(r, up, v.dia, v.boundary, det.horizontals.dia, R, at);
+    const { lap, crank, pieces } = wallVerticalPieces(r, up, v.dia, v.boundary, det.horizontals.dia, R, at, v.rise);
     const towardMiddle = v.x < L / 2 ? 1 : -1, n: [number, number] = at && crank > 0 ? [at.offset[0] / crank, at.offset[1] / crank] : wallInward(v, r);
-    let z = 0;
+    let z = v.rise ?? 0;
     for (const pc of pieces) for (let k = 0; k < pc.count; k++) {
       const z0 = z, [dx, dy] = crank > 0 && pc === pieces.at(-1) ? n : [towardMiddle, 0];
       out.push(barOf(pc.shape, laid(pc.shape, f, (u, w) => [v.x + dx * w, v.y - t / 2 + dy * w, z0 + u]), { ...base, kind: v.boundary ? 'boundary' : 'vertical', tone: 'vertical' }));
@@ -71,7 +71,7 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
     }
   });
   for (const d of joint?.dowels ?? []) {
-    const { lap, shape } = wallDowel(r, up!, d.dia, det.horizontals.dia, R);
+    const { lap, shape } = wallDowel(r, up!, d.dia, det.horizontals.dia, R, d.rise);
     out.push(barOf(shape, laid(shape, f, (u, w) => [d.at[0] + w, d.at[1] - t / 2, r.height - lap + u]), { ...base, kind: 'dowel', tone: 'dowel' }));
   }
   const grid = wallGrid(r, det), hd = det.horizontals.dia / 1000;
@@ -98,6 +98,8 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
     const len = t - 2 * c - hd;
     for (const z of grid.ties.up) for (const x of grid.ties.along) out.push(barOf(tie, laid(tie, f, (u, w) => [x, -len / 2 + u, z + w]), { ...base, kind: 'wallTie', tone: 'wallTie' }));
   }
+  const lapTie = wallLapTie(r, det, R), across = t - 2 * c - hd;
+  if (lapTie) for (const [x, z] of det.lapTies!.at) out.push(barOf(lapTie, laid(lapTie, f, (u, w) => [x, -across / 2 + u, z + w]), { ...base, kind: 'wallTie', tone: 'wallTie' }));
   return out;
 }
 

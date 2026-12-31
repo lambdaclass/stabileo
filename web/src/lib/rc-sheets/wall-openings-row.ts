@@ -28,7 +28,11 @@ export function openingBars(code: SheetCode, curtains: 1 | 2, diameters: readonl
 }
 
 /** Each group of a coupling beam's diagonal bars: how many, their diameter (mm), the area it needs (mm²) and its length developed into the piers, m: 1.25·ℓd (§18.10.7.4(d)), 1.5·ℓd by INPRES-CIRSOC 103 Parte II (3.8.1.5). */
-export interface CouplingDiagonal { bars: number; dia: number; required: number; length: number }
+export interface CouplingDiagonal {
+  bars: number; dia: number; required: number; length: number;
+  /** Where the beam's own bars only hold the diagonals: how far they enter the walls, m, and the ties across each stirrup. */
+  held?: { enters: number; ties: number; dia: number };
+}
 
 export function diagonalBars(required: number, diameters: readonly number[], run: number, fy: number, fc: number, anchorage = 1.25): CouplingDiagonal {
   const sorted = [...diameters].sort((a, b) => a - b);

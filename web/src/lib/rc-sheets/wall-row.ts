@@ -9,7 +9,8 @@ import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
-import { verticalRatios } from '../codes/inpres103/wall';
+import { HELD_103, verticalRatios } from '../codes/inpres103/wall';
+import type { WallLaps103 } from './inpres103/laps';
 import { edgeDensity103, edgePitch103, wallBars103, wallInpres103, wallStart103 } from './inpres103/wall';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
@@ -103,6 +104,8 @@ export interface WallRow {
   hLap: number;
   /** The lap of each vertical bar diameter, m, and whether it is a tension lap: what the bars of the storey above, or the footing's dowels, overlap them by. */
   vLaps?: Array<{ dia: number; lap: number; tension?: boolean }>;
+  /** How the verticals of a hinge zone are spliced over its floor, where the code spreads them. */
+  laps?: WallLaps103;
   /** The bottom storey, on a footing whose dowels its verticals lap with. */
   onFooting?: true;
   /** Chapter 18, where the sheets apply it. */
@@ -139,7 +142,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const acv = d.length * d.thickness;
   const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
   const rhoL = rhoOf(a.vertical, a.curtains, d.thickness), rhoT = rhoOf(a.horizontal, a.curtains, d.thickness);
-  const min = minimumWallRatios(a.vertical.diameter, c.mat.fy, EDITION, { horizontalDiameterMm: a.horizontal.diameter, shear: { vu: vuMax, fc: c.mat.fc, acv, hw: d.height, lw: d.length, rhoTProvided: rhoT } });
+  const min = minimumWallRatios(a.vertical.diameter, c.mat.fy, EDITION, { horizontalDiameterMm: a.horizontal.diameter, shear: { vu: vuMax, fc: c.mat.fc, acv, hw: c.seismic?.inpres ? c.wallHeight ?? d.height : d.height, lw: d.length, rhoTProvided: rhoT } });
   const shearSteel = d.combos.some(k => k.vu > PHI_WALL_SHEAR * wallConcreteShear(k.pu, acv, c.mat.fc));
   const s0 = maxWallSpacing(d.thickness, EDITION).spacing;
   const sMaxV = shearSteel ? Math.min(s0, d.length / 3) : s0, sMaxH = shearSteel ? Math.min(s0, d.length / 5) : s0;
@@ -168,6 +171,9 @@ export function wallShearGoverning(combos: ReadonlyArray<{ combo: string; vu: nu
   return { combo: combos[i]?.combo ?? '', vu: combos[i]?.vu ?? 0, capacity: capacities[i] ?? 0, ratio: ratios[i] ?? 0 };
 }
 
+/** The same steel in bars of `diameter`, no farther apart than a held bar lets its neighbours be. */
+const thicker = (m: WallAdopted['vertical'], diameter: number): WallAdopted['vertical'] => ({ diameter, spacing: roundDown(Math.min(HELD_103.apart, (m.spacing * barArea(diameter)) / barArea(m.diameter))) });
+
 export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt, code: 'aci318-19' | 'cirsoc201-2025' = 'cirsoc201-2025'): WallRow {
   const acv = d.length * d.thickness;
   const concrete = d.combos.map(k => wallConcreteShear(k.pu, acv, c.mat.fc));
@@ -191,13 +197,19 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     return m;
   };
   const ends = boundaryBars(of103(c.diameters));
-  const settle = () => settleWall(d, c, { ...firstRoomy(meshes ?? of103([c.barDia])), curtains, ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}) }, (x) => evaluate(d, c, x), (x, now) => {
+  const shortOf = (x: Eval, now: WallAdopted) => {
     const own = inpres && wallInpres103(d, c, now, fmt).short;
     return {
       inPlane: !all(x.pmOk) || !!own?.inPlane, vertical: !all(x.outVOk) || x.rhoL < x.rhoLMin - 1e-9 || !!own?.vertical,
       horizontal: !all(x.shearOk) || !all(x.outHOk) || x.rhoT < x.rhoTMin - 1e-9 || !!own?.horizontal,
     };
-  }, { boundary: ends, mesh: bars, ...(inpres ? { pitch: edgePitch103(c.mat.fy, d.thickness, curtains), corner: true as const, allows: (b: NonNullable<WallAdopted['boundary']>, now: WallAdopted) => edgeDensity103({ ...now, boundary: b }, d.thickness) <= verticalRatios(inpres.edition, c.mat.fc, c.mat.fy).most + 1e-9 } : {}) });
+  };
+  const first: WallAdopted = { ...firstRoomy(meshes ?? of103([c.barDia])), curtains, ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}) };
+  let thinnestEnd = 0;
+  const settle = () => settleWall(d, c, { ...first, curtains }, (x) => evaluate(d, c, x), shortOf, {
+    boundary: ends.filter((x) => x >= thinnestEnd), mesh: bars,
+    ...(inpres ? { pitch: edgePitch103(c.mat.fy, d.thickness, curtains), corner: true as const, allows: (b: NonNullable<WallAdopted['boundary']>, now: WallAdopted) => edgeDensity103({ ...now, boundary: b }, d.thickness) <= verticalRatios(inpres.edition, c.mat.fc, c.mat.fy).most + 1e-9 } : {}),
+  });
   let { a, e, iterations } = settle();
   if (inpres && curtains === 1 && wallInpres103(d, c, a, fmt).twoCurtains) { curtains = 2; ({ a, e, iterations } = settle()); }
   const seisOf = (x: WallAdopted) => inpres ? wallInpres103(d, c, x, fmt).seismic : wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
@@ -207,6 +219,17 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     if (!under?.byBars) break;
     const ext = a.boundary && a.boundary.count > 0 ? a.boundary : null;
     const thinner = under.bar ?? (ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical');
+    // Thicker bars at the same steel, designed anew: added to the wall they would raise the shear it is designed for.
+    if (inpres) {
+      const was = JSON.stringify(a);
+      if (thinner === 'boundary') thinnestEnd = ends.find((x) => x > ext!.diameter) ?? Infinity;
+      else first.vertical = thicker(first.vertical, nextWallBar(bars, a.vertical.diameter));
+      if (thinnestEnd === Infinity) break;
+      const again = settle();
+      if (JSON.stringify(again.a) === was) break;
+      ({ a, e } = again); iterations += again.iterations;
+      continue;
+    }
     const grown = thinner === 'boundary'
       ? { ...a, boundary: { ...ext!, diameter: [...ends].sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
       : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(bars, a.vertical.diameter));

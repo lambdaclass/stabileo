@@ -1,7 +1,8 @@
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { publishCombinations3D } from '../active-results';
 import { placeWallOnPlan } from '../../model/building/wall-on-plan';
-import type { Level } from '../../model/grid';
+import { placeFrame, placeWall } from '../../model/building/build-on-grid';
+import type { Level, StructuralGrid } from '../../model/grid';
 import { solveExample } from './rc-proposals-verify';
 
 /** The building's floors: elevations where at least two level bars run, m. */
@@ -32,15 +33,10 @@ export async function solveShaken(id: string, base: number): Promise<void> {
   });
 }
 
-export interface DoorWall { storeys: number; piers: [number, number]; door: { width: number; height: number }; thickness: number; dead: number; base: number; fc?: number }
+export interface ShakenWall { storeys: number; /** Its lengths, m: one, or those each side of a door on every storey. */ piers: [number] | [number, number]; door?: { width: number; height: number }; thickness: number; dead: number; base: number; fc?: number }
 
-/** One wall split by a door on every storey, `dead` kN a floor and the earthquake along it `base` kN at its foot, solved. */
-export function solveDoorWall(o: DoorWall): void {
-  uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); resultsStore.clear();
-  const levels: Level[] = Array.from({ length: o.storeys + 1 }, (_, i) => ({ id: `N${i}`, name: `N${i}`, z: 3 * i })), L = o.piers[0] + o.door.width + o.piers[1];
-  modelStore.setGrid({ axes: [], levels });
-  const fc = o.fc ?? 25, mat = modelStore.addMaterial({ name: `H-${fc}`, e: 4700 * Math.sqrt(fc), nu: 0.2, rho: 25, fy: fc, fc });
-  placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: L, y: 0 }, thickness: o.thickness, levels, levelFrom: 'N0', levelTo: `N${o.storeys}`, materialId: mat, meshSize: 0.3, fixBase: true, openings: [{ offset: o.piers[0], width: o.door.width, sill: 0, height: o.door.height }] });
+/** Loads each floor with `dead` kN and shakes it along x by `base` kN at the foot, in forces that grow with height, and solves. */
+function shakeAndSolve(levels: readonly Level[], o: { dead: number; base: number }): void {
   const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!.id, quake = modelStore.addLoadCase('Ex', 'E'), total = levels.reduce((t, l) => t + l.z, 0);
   for (const l of levels.slice(1)) {
     const nodes = [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - l.z) < 1e-6);
@@ -53,4 +49,30 @@ export function solveDoorWall(o: DoorWall): void {
   if (!r || typeof r === 'string') throw new Error(String(r));
   resultsStore.setResults3D(r as never);
   publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+}
+
+export interface ShakenFrame { storeys: number; axes: number[]; /** The bay the wall fills, by its first axis. */ wall: number; thickness: number; column: { b: number; h: number }; beam: { b: number; h: number }; dead: number; base: number }
+/** Two frames along x, 5 m apart, each with a wall filling a bay from column to column, loaded and shaken as a wall alone is, solved. */
+export function solveShakenFrame(o: ShakenFrame): void {
+  uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); resultsStore.clear();
+  const levels: Level[] = Array.from({ length: o.storeys + 1 }, (_, i) => ({ id: `N${i}`, name: `N${i}`, z: 3 * i })), names = levels.map((l) => l.id);
+  const grid: StructuralGrid = { axes: [...o.axes.map((at, i) => ({ id: `x${i}`, name: `${i + 1}`, axis: 'x' as const, at })), { id: 'y0', name: 'A', axis: 'y', at: 0 }, { id: 'y1', name: 'B', axis: 'y', at: 5 }], levels };
+  modelStore.setGrid(grid);
+  const mat = modelStore.addMaterial({ name: 'H-30', e: 25743, nu: 0.2, rho: 25, fy: 30, fc: 30 }), rect = ({ b, h }: { b: number; h: number }) => modelStore.addSection({ name: `${b}×${h}`, a: b * h, iy: (b * h ** 3) / 12, iz: (h * b ** 3) / 12, j: 0.2 * h * b ** 3, b, h, shape: 'rect' } as never);
+  const column = { sectionId: rect(o.column), materialId: mat }, beam = { sectionId: rect(o.beam), materialId: mat };
+  placeFrame(grid, { x: ['x0', `x${o.axes.length - 1}`], y: ['y0', 'y1'], levels: ['N0', names.at(-1)!], columns: column, beamsX: beam, beamsY: beam }, { fixBase: true });
+  for (const axis of ['y0', 'y1']) placeWall(grid, { axis, from: `x${o.wall}`, to: `x${o.wall + 1}`, levelFrom: 'N0', levelTo: names.at(-1)!, thickness: o.thickness, materialId: mat, meshSize: 0.5 });
+  const held = new Set([...modelStore.supports.values()].map((x) => x.nodeId));
+  for (const n of modelStore.nodes.values()) if (Math.abs(n.z ?? 0) < 1e-6 && !held.has(n.id)) modelStore.addSupport(n.id, 'fixed3d');
+  shakeAndSolve(levels, o);
+}
+
+/** One wall `dead` kN heavy a floor and shaken along it by `base` kN at its foot, in forces that grow with height, solved. */
+export function solveShakenWall(o: ShakenWall): void {
+  uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); resultsStore.clear();
+  const levels: Level[] = Array.from({ length: o.storeys + 1 }, (_, i) => ({ id: `N${i}`, name: `N${i}`, z: 3 * i })), L = o.piers[0] + (o.door?.width ?? 0) + (o.piers[1] ?? 0);
+  modelStore.setGrid({ axes: [], levels });
+  const fc = o.fc ?? 25, mat = modelStore.addMaterial({ name: `H-${fc}`, e: 4700 * Math.sqrt(fc), nu: 0.2, rho: 25, fy: fc, fc });
+  placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: L, y: 0 }, thickness: o.thickness, levels, levelFrom: 'N0', levelTo: `N${o.storeys}`, materialId: mat, meshSize: 0.3, fixBase: true, ...(o.door ? { openings: [{ offset: o.piers[0], width: o.door.width, sill: 0, height: o.door.height }] } : {}) });
+  shakeAndSolve(levels, o);
 }

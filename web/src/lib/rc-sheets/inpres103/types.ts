@@ -84,8 +84,8 @@ export interface FrameCases103 {
 /** The walls' part of a case's base shear, and the height the walls that carry half of it reach, m. */
 export interface WallShare103 { share: number; height: number }
 
-/** The section the wall works as, along it: its length, m, and the least of what stiffens its ends. */
-export interface WallWhole103 { lw: number; edge?: { b: number; area: number } }
+/** The section the wall works as, along it: its length, m, the length its own web shears over with the columns at its ends, and the least of what stiffens them. */
+export interface WallWhole103 { lw: number; web?: number; edge?: { b: number; area: number } }
 
 /** The critical section of a wall as designed: φow, its Vu, kN, its Mn, kN·m, and its vertical steel, cm². */
 export interface CriticalWall103 { phi: number; vu: number; mn: number; steel: number }
