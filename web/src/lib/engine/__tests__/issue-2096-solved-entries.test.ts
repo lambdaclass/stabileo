@@ -50,7 +50,7 @@ for (const spatial of [false, true]) for (const nonlinear of [false, true]) for 
       reactions: raw.reactions.map(r => ({ nodeId: r.nodeId, fx: r.rx, fz: r.rz, my: r.my, fy: 0, mx: 0, mz: 0 })),
       elementForces: raw.elementForces.map(e => ({
         elementId: e.elementId, length: e.length, nStart: e.nStart, nEnd: e.nEnd,
-        myStart: e.mStart, myEnd: e.mEnd, vzStart: e.vStart, vzEnd: e.vEnd,
+        myStart: 0 - e.mStart, myEnd: 0 - e.mEnd, vzStart: e.vStart, vzEnd: e.vEnd,
         mzStart: 0, mzEnd: 0, vyStart: 0, vyEnd: 0, mxStart: 0, mxEnd: 0,
         qYI: 0, qYJ: 0, qZI: e.qI, qZJ: e.qJ, distributedLoadsY: [], distributedLoadsZ: e.distributedLoads,
         pointLoadsY: [], pointLoadsZ: e.pointLoads, releaseMyStart: false, releaseMyEnd: false,
@@ -81,9 +81,11 @@ for (const spatial of [false, true]) for (const nonlinear of [false, true]) for 
     const q = 4;
     const raw = solveModel(beam, { qI: q, qJ: q });
     const ef = raw.elementForces[0]!;
-    const x = -ef.vzStart / q;
+    // The chord of the displaced ends leans the diagram by N times their relative displacement.
+    const lean = (ef.myEnd - ef.myStart) / ef.length - ef.vzStart - q * ef.length / 2;
+    const x = -(ef.vzStart + lean) / q;
     const t = x / ef.length;
-    const moment = ef.myStart + x * (ef.vzStart + q * x / 2);
+    const moment = ef.myStart + x * (ef.vzStart + lean + q * x / 2);
     const { stations } = computeStationDemands(new Map([[1, raw]]), combinations.slice(0, 1), beam);
     const result = stations.get(1)!;
     expect(t).toBeGreaterThan(0.3);

@@ -6,9 +6,9 @@ import { t } from '../../i18n';
 import { te } from '../../i18n/engine-text';
 import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
 import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES } from '../../steel-sheets/codes';
-import { bindConcreteOfSheet, concreteSheetOf, steelSheetOf } from '../../store/design-code-choice';
+import { concreteSheetOf, steelSheetOf } from '../../store/design-code-choice';
 import { proNav } from '../../store/pro-nav.svelte';
-import { setSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
+import { chooseSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { oneOf } from '../capabilities/changes/kinds';
@@ -29,13 +29,13 @@ async function chooseDesign(want: Partial<Record<RegulationRole, string>>): Prom
   for (const role of DESIGN_ONLY_ROLES) {
     const id = want[role];
     if (!id) continue;
+    const concrete = role === 'concrete' ? concreteSheetOf(id) : undefined, steel = role === 'steel' ? steelSheetOf(id) : undefined;
+    if (concrete) chooseSheetCode(concrete);
+    if (steel) await steelSheets.setCode(steel);
     if (regulationsStore.roles[role].adapterId !== id) {
       const r = regulationsStore.requestChange(role, id);
       if (r.kind === 'refused') return r.problems.map((p) => te(p)).join(' · ');
     }
-    const concrete = role === 'concrete' ? concreteSheetOf(id) : undefined, steel = role === 'steel' ? steelSheetOf(id) : undefined;
-    if (concrete && concrete !== sheetCode()) { bindConcreteOfSheet(concrete); setSheetCode(concrete); }
-    if (steel) await steelSheets.setCode(steel);
   }
   return null;
 }

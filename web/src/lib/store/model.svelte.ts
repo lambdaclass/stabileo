@@ -2315,10 +2315,18 @@ function createModelStore() {
       loadEpoch++;
       const m = model as unknown as Record<string, unknown>;
       const snap = s as unknown as Record<string, unknown>;
+      // A code picked in the sheets is also written in the regulations, which no other step of this channel records: it goes back only with that pick.
+      const sheetsCode = (of: 'rcSheets' | 'steelSheets') => model.designData?.[of]?.code;
+      const codes = { rcSheets: sheetsCode('rcSheets'), steelSheets: sheetsCode('steelSheets') };
       for (const k of VIEW_CHANNEL_FIELDS) {
         const next = snap[k] !== undefined ? JSON.parse(JSON.stringify(snap[k])) : undefined;
         if (JSON.stringify(m[k] ?? null) === JSON.stringify(next ?? null)) continue;
         m[k] = next;
+      }
+      const roles = model.regulations?.roles, were = s.regulations?.roles;
+      const chosen = [...(sheetsCode('rcSheets') !== codes.rcSheets ? ['concrete' as const] : []), ...(sheetsCode('steelSheets') !== codes.steelSheets ? ['steel' as const] : [])].filter((r) => were?.[r]);
+      if (roles && were && chosen.length) {
+        model.regulations = { ...model.regulations!, roles: { ...roles, ...Object.fromEntries(chosen.map((r) => [r, JSON.parse(JSON.stringify(were[r]))])) } };
       }
       // The spectra and time history were recorded here before they were known to be analysis
       // inputs; a session saved then still holds such entries. Undoing one is a model edit.
@@ -2420,6 +2428,14 @@ function createModelStore() {
     batchFoundation(fn: () => void): void {
       if (_undoBatching) { fn(); return; }
       _pushUndoFoundation?.();
+      _undoBatching = true;
+      try { fn(); } finally { _undoBatching = false; }
+    },
+
+    /** Several edits of the views channel as one undo step (`VIEW_CHANNEL_FIELDS`): undoing them keeps the solve. */
+    batchViews(fn: () => void): void {
+      if (_undoBatching) { fn(); return; }
+      _pushUndoView?.();
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },

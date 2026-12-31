@@ -5,6 +5,7 @@ import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profile
 import { runReview } from '../../ai/flow/review-run';
 import { checkerFor } from '../../steel-sheets/checkers';
 import { historyStore, modelStore, resultsStore, uiStore, verificationStore } from '..';
+import { bindSteelOfSheet } from '../design-code-choice';
 import { directAnalysis } from '../direct-analysis.svelte';
 import { regulationsStore } from '../regulations.svelte';
 import { runSteelCheck } from '../steel-check';
@@ -55,6 +56,9 @@ describe('one steel code for the sheet and what it reads', { timeout: 60_000 }, 
     expect(before).toMatchObject({ verdict: 'fail', ratio: expect.closeTo(1.0073, 3) });
     await steelSheets.setCode('aisc360-22');
     historyStore.undo();
+    expect([steelSheets.code, role()]).toEqual(['nbr8800-2024', 'nbr8800-2024']);
+    expect(await checked()).toMatchObject({ verdict: 'fail', ratio: before.ratio });
+    bindSteelOfSheet('aisc360-22');
     expect([steelSheets.code, role()]).toEqual(['nbr8800-2024', 'aisc360-22']);
     expect(await checked()).toMatchObject({ verdict: 'fail', ratio: before.ratio });
     expect([usesNbrStability(), jointCode()]).toEqual([true, 'nbr8800']);
@@ -63,8 +67,7 @@ describe('one steel code for the sheet and what it reads', { timeout: 60_000 }, 
   it('a project saved with the two apart is checked by the sheet’s alone when opened', async () => {
     await cantilever('AR', 90, 16.3);
     await steelSheets.setCode('nbr8800-2024');
-    await steelSheets.setCode('aisc360-22');
-    historyStore.undo();
+    bindSteelOfSheet('aisc360-22');
     const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
     modelStore.clear(); directAnalysis.reset();
     modelStore.restore(saved);

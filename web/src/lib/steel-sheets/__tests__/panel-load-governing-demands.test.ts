@@ -108,6 +108,24 @@ function byTrapezoids(m: Span, n = 4000): { maxM: number; maxV: number; atMaxM: 
   return { maxM, maxV, atMaxM, endM: M };
 }
 
+/**
+ * The largest moment on the deflected axis of a member held at its ends, under a compression N: the moment
+ * bends it, the compression acts on that deflection and adds to the moment, and so on until it settles.
+ */
+function onDeflectedAxis(m: Span, compression: number, ei: number, n = 6000): number {
+  const h = m.L / n, straight = Array.from({ length: n + 1 }, (_, i) => momentAt(m, i * h));
+  let bent = straight;
+  for (let pass = 0; pass < 12; pass++) {
+    const turned = [0], fallen = [0];
+    for (let i = 1; i <= n; i++) {
+      turned.push(turned[i - 1]! + (bent[i - 1]! + bent[i]!) * h / 2);
+      fallen.push(fallen[i - 1]! + turned[i - 1]! * h + (2 * bent[i - 1]! + bent[i]!) * h * h / 6);
+    }
+    bent = straight.map((v, i) => v + compression * (fallen[n]! * i / n - fallen[i]!) / ei);
+  }
+  return bent.reduce((top, v) => (Math.abs(v) > Math.abs(top) ? v : top));
+}
+
 // ── Loads as the cases below write them ──────────────────────────────────────────────────────────────────────
 
 /** Loads of one load case on the beam: gravity stretches and point loads, and stretches across it (local y). */
@@ -141,7 +159,7 @@ function put(element: number, type: 'D' | 'L', loads: CaseLoads): number[] {
   for (const p of loads.pz ?? []) ids.push(modelStore.addPointLoadOnElement3D(element, p.a, 0, -p.p, c, { frame: 'global' } as never));
   return ids;
 }
-interface EndForces { length: number; vzStart: number; vzEnd: number; myStart: number; myEnd: number; vyStart: number; mzStart: number }
+interface EndForces { length: number; nStart: number; vzStart: number; vzEnd: number; myStart: number; myEnd: number; vyStart: number; mzStart: number }
 function solve(): (element: number) => EndForces {
   modelStore.model.combinations = [];
   modelStore.addCombination('1.2 D + 1.6 L', [{ caseId: caseOf('D'), factor: FACTORS.D }, { caseId: caseOf('L'), factor: FACTORS.L }]);
@@ -213,13 +231,18 @@ function expectStations(stations: Station[], ref: Span, moment: (s: Station) => 
   for (const p of V) if (!stations.some((s) => Math.abs(s.x - p.x) <= TOL_X && sameShear(s, p))) missing.push(`V ${describePeak(p)}`);
   expect(missing, 'peaks of the reference with no station that carries them').toEqual([]);
 }
+/** The codes that amplify the moment inside their own interaction: their bending row reads the straight axis. */
+const OWN_FACTOR = new Set<SteelSheetCode>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
+/** IPE 300, E = 200 GPa, kNm². */
+const EI = () => 200000 * 1000 * modelStore.sections.get(modelStore.elements.get([...modelStore.elements.keys()].at(-1)!)!.sectionId)!.iy!;
+const governing = (code: SteelSheetCode, ref: Span, compression: number) => (OWN_FACTOR.has(code) ? peaks(ref).maxM.value : onDeflectedAxis(ref, compression, EI()));
 /** CIRSOC 301 puts the member's largest moment against F.2 and its largest shear against G.2. */
-function expectSheetDemands(element: number, ref: Span) {
+function expectSheetDemands(element: number, ref: Span, compression = 0) {
   const { maxM, maxV } = peaks(ref);
   const rows = rowsOf('cirsoc301-2018', element);
   const flexure = rows.find((r) => r.clause === 'F.2'), shear = rows.find((r) => r.clause === 'G.2');
   expect(flexure?.demand, `F.2 against the governing moment ${describePeak(maxM)}; rows: ${rows.map((r) => `${r.clause} ${r.demand}`).join(' | ')}`).toBeDefined();
-  expect(close(flexure!.demand!, maxM.value), `F.2 reads ${flexure!.demand}; the governing moment is ${describePeak(maxM)}`).toBe(true);
+  expect(close(flexure!.demand!, governing('cirsoc301-2018', ref, compression)), `F.2 reads ${flexure!.demand}; the governing moment is ${describePeak(maxM)}`).toBe(true);
   expect(close(shear!.demand!, maxV.value), `G.2 reads ${shear?.demand}; the governing shear is ${describePeak(maxV)}`).toBe(true);
 }
 
@@ -282,6 +305,12 @@ describe('the reference the cases are held to', () => {
     expect(maxM.value).toBeCloseTo(20 * 2.7 * 3.3 / 6, 9); expect(maxM.x).toBe(2.7);
     expect(V.filter((p) => p.x === 2.7).map((p) => [p.side, Math.round(p.value * 1e9) / 1e9])).toEqual([['left', 11], ['right', -9]]);
   });
+  it('a uniform load and a compression: M = q·(sec(kL/2) − 1)/k²', () => {
+    for (const share of [0.01, 0.2]) {
+      const ei = 1000, compression = share * Math.PI ** 2 * ei / 36, k = Math.sqrt(compression / ei);
+      expect(onDeflectedAxis(simplySupported(LENGTH, uniform(8.7), []), compression, ei)).toBeCloseTo(8.7 * (1 / Math.cos(k * 3) - 1) / k ** 2, 5);
+    }
+  });
   it.each(CASES_FOR_REFERENCE())('%s: the trapezoid rule on the load gives the same peaks', (_name, span) => {
     const exact = peaks(span), numeric = byTrapezoids(span);
     expect(numeric.maxM).toBeCloseTo(Math.abs(exact.maxM.value), 4);
@@ -342,7 +371,7 @@ describe('the 6 × 6 m frame with the panel load on its four beams', () => {
       expect(Math.abs(ends(beam).vzStart)).toBeCloseTo((FACTORS.D * 1.5 + FACTORS.L * 2.5) * 9 / 2, 6);
       const ref = frameReference(ends(beam), c);
       expectStations(stationsOf(beam), ref, (s) => s.my, (s) => s.vz);
-      expectSheetDemands(beam, ref);
+      expectSheetDemands(beam, ref, -ends(beam).nStart);
     }
   });
 
@@ -350,10 +379,10 @@ describe('the 6 × 6 m frame with the panel load on its four beams', () => {
     it.each(STEEL_SHEET_CODE_LIST)('%s: each beam has a row against its governing moment', (code) => {
       const { beams, ends } = portal(c.D, c.L);
       for (const beam of beams) {
-        const { maxM } = peaks(frameReference(ends(beam), c));
+        const ref = frameReference(ends(beam), c), { maxM } = peaks(ref), read = governing(code, ref, -ends(beam).nStart);
         const rows = rowsOf(code, beam);
         expect(rows.length, 'rows').toBeGreaterThan(0);
-        expect(rows.some((r) => r.demand !== undefined && close(r.demand, maxM.value)), `no row carries ${describePeak(maxM)}; rows: ${rows.map((r) => `${r.clause ?? r.titleKey} ${r.demand}`).join(' | ')}`).toBe(true);
+        expect(rows.some((r) => r.demand !== undefined && close(r.demand, read)), `no row carries ${read}, from ${describePeak(maxM)} on the straight axis; rows: ${rows.map((r) => `${r.clause ?? r.titleKey} ${r.demand}`).join(' | ')}`).toBe(true);
       }
     });
   });
@@ -379,9 +408,9 @@ describe('the 6 × 6 m frame with the panel load on its four beams', () => {
     const current = steelSheets.sheet !== null && !steelSheets.outOfDate;
     if (current) {
       // The sheet is the new loads': the moment it checks is theirs.
-      const { maxM } = peaks(frameReference(ends(beams[0]!), PANEL));
+      const ref = frameReference(ends(beams[0]!), PANEL), { maxM } = peaks(ref);
       const after = rowsOf('cirsoc301-2018', beams[0]!).find((r) => r.clause === 'F.2')!.demand!;
-      expect(close(after, maxM.value), `F.2 reads ${after} after the change (it read ${before}); the governing moment is ${describePeak(maxM)}`).toBe(true);
+      expect(close(after, governing('cirsoc301-2018', ref, -ends(beams[0]!).nStart)), `F.2 reads ${after} after the change (it read ${before}); the governing moment is ${describePeak(maxM)}`).toBe(true);
       expect(steelSheets.error).toBeNull();
     } else {
       // No sheet of these loads: the page has to say why, and the old one may not pass for current.

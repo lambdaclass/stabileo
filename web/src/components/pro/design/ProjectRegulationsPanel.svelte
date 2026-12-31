@@ -71,6 +71,10 @@
   function onSelect(role: RegulationRole, adapterId: string) {
     refusal = null;
     if (adapterId === '') return;
+    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
+    if (concrete) void changeSheetCode(concrete);
+    if (steel) void steelSheets.setCode(steel);
+    if (roles[role].adapterId === adapterId && roles[role].state === 'applied') { pendingRole = null; return; }
     const r = regulationsStore.requestChange(role, adapterId);
     if (r.kind === 'refused') {
       refusal = r.problems.map((p) => te({ key: p.key, params: p.params })).join(' ');
@@ -81,9 +85,6 @@
       return;
     }
     pendingRole = null;
-    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
-    if (concrete && concrete !== sheetCode()) void changeSheetCode(concrete);
-    if (steel && steel !== steelSheetCode()) void steelSheets.setCode(steel);
   }
 
   function goToLoads() {

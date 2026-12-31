@@ -30,6 +30,13 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
+  /** Nothing holds one of its ends across it or in rotation (`steel/unbraced-length.ts`). */
+  cantilever?: boolean;
+  /** The analysed element's own length, m, and the nodes the solver put along it, as t (`steel/member-second-order.ts`). */
+  elementLength?: number;
+  cuts?: readonly number[];
+  /** The share of the flexural stiffness a combination's analysis took: 0.8·τb under AISC 360 C2.3. Absent, all of it. */
+  stiffness?: (comboId: number) => number;
   /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
   flanges?: import('../../steel/flange-bracing').MemberFlanges;
   /**
@@ -121,7 +128,7 @@ export interface OtherCode {
    * `EngineCheckError` (with the engine's message) when it refused the input.
    */
   run(input: { members: unknown[]; forces: unknown[] }): unknown[];
-  read(result: Record<string, unknown>): CheckReading;
+  read(result: Record<string, unknown>, ctx?: MemberContext): CheckReading;
   /**
    * The certified version of the check (testing/docs/CERTIFY.md, "Certified design checks"),
    * when the engine has one: its export, and the bound on each force `forces` sends, in the

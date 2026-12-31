@@ -2,7 +2,7 @@ import { faceLayout, groupsArea } from '../bars';
 import { peakSection, SECTION_NAMES, type BeamContext, type BeamDemand, type FlexureCheck, type SectionName } from '../beam-row';
 import type { BarGroup, BeamAdopted, Signed } from '../types';
 import { rhoMinBeam, type Is456Mat } from './basis';
-import { designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
+import { designFlexure, momentWithinLimit, stripAtAxial, type FlexureDesign, type Strip } from './section';
 
 export type BeamGeom = { b: number; h: number; flange?: { bf: number; hf: number } };
 
@@ -16,8 +16,10 @@ export function beamStrip(g: BeamGeom, c: BeamContext, tension: BarGroup[], comp
   };
 }
 
-export const mrOf = (g: BeamGeom, c: BeamContext, t: Is456Mat, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, n = 0): number =>
-  stripCapacity(beamStrip(g, c, tension, compression, sd, sagging).strip, t, n);
+export const mrOf = (g: BeamGeom, c: BeamContext, t: Is456Mat, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, n = 0): number => {
+  const { strip } = beamStrip(g, c, tension, compression, sd, sagging), st = stripAtAxial(strip, t, n);
+  return st ? Math.max(0, momentWithinLimit(strip, t, st)) : 0;
+};
 
 export const barsAt = (a: BeamAdopted, s: SectionName) => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
 
@@ -52,7 +54,7 @@ function flexCheck(c: BeamContext, t: Is456Mat, d: BeamDemand, a: BeamAdopted, i
   const sag = i.sign === 'pos';
   const bs = sag ? beamStrip(d, c, g.bottom, g.top, sd, true) : beamStrip(d, c, g.top, g.bottom, sd, false);
   const st = stripAtAxial(bs.strip, t, i.nc);
-  const phiMn = Math.max(0, st?.m ?? 0);
+  const phiMn = st ? Math.max(0, momentWithinLimit(bs.strip, t, st)) : 0;
   const rho = bs.as / (d.b * d.h * 1e4);
   const loaded = i.mu > 1e-6;
   const ductile = !loaded || (!!st && st.epsT >= t.epsLimit - 1e-9);

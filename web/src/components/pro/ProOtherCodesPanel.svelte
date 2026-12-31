@@ -26,6 +26,7 @@
     OTHER_CODES, otherCode, memberContexts, runOtherCode, certifyOtherCode,
     type OtherCodeId, type OtherCodeRow, type MemberCertificate,
   } from '../../lib/engine/design/other-codes';
+  import { stiffnessShare } from '../../lib/engine/direct-analysis';
   import { certificateStore } from '../../lib/store/certificate.svelte';
   import { runCertify, hasCertify } from '../../lib/engine/certify-jobs';
   import { formatEnclosure } from '../../lib/utils/certificate-format';
@@ -67,7 +68,7 @@
       const combos = active;
       const missingNow = direct ? [] : active.filter((c) => !forces.has(c.id)).map((c) => c.id);
       // The concrete is read with the project's cover and bar steel, as the CIRSOC design reads it.
-      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, designData: otherCodesDesignData() });
+      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, ...(direct && directAnalysis.result ? { stiffness: stiffnessShare(directAnalysis.result) } : {}), designData: otherCodesDesignData() });
       otherCodesRun.record({
         run: runOtherCode(code, ctxs), contexts: ctxs, missing: missingNow, ranDirect: direct,
         runOf: direct ? directAnalysis.result : resultsStore.perCombo3D,

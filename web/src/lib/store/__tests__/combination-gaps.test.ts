@@ -18,6 +18,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
 import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, windNote, windNoteText, type CombinationGap } from '../combination-gaps.svelte';
 import { addGeneratedCombinations } from '../generated-combinations';
+import { stateBasis } from '../basis-input';
 import { regulationsStore } from '../regulations.svelte';
 import { setWorkingCountry } from '../working-country';
 
@@ -87,6 +88,8 @@ describe('combinations that are not the project code’s', () => {
     project('MX', [D, L]);
     expect(missing()).toEqual(['1.3 D + 1.5 L']);
     project('ES', [D, L]);
+    expect(missing()).toEqual(['1.0 D + 1.5 L', '1.35 D + 1.5 L']);
+    project('PL', [D, L]);
     expect(missing()).toEqual(['1.0 D + 1.5 L', '1.35 D + 1.05 L']);
   });
 
@@ -458,6 +461,77 @@ describe('a project already saved', () => {
     historyStore.undo();
     expect(sets()).toEqual(before);
     expect(kinds()).toContain('missing');
+  });
+});
+
+describe('Eurocode combinations written before the project named its national annex', () => {
+  const annex = () => (combinationGaps().find((g) => g.kind === 'missing') as Extract<CombinationGap, { kind: 'missing' }> | undefined)?.annex;
+  const reduced = () => modelStore.combinations.filter((c) => c.factors.some((f) => f.caseId === D && Math.abs(f.factor - 1.1475) < 1e-9));
+  /** What the generator wrote for every country until 30 December 2026: 6.10a and 6.10b with ξ = 0.85, kept from a project saved then. */
+  function saved(loaded: readonly number[] = [D, L]): void {
+    project('PL', loaded);
+    useCodeCombinations();
+    const { settings: _, ...basis } = regulationsStore.roles.basis;
+    modelStore.model.regulations = { ...modelStore.model.regulations!, roles: { ...regulationsStore.roles, basis: { ...basis, settings: {} } } };
+    expect(reduced().length).toBeGreaterThan(0);
+  }
+
+  it('naming no country, it holds the design and asks for 6.10, which one step adds beside the ones there', () => {
+    saved();
+    const before = sets();
+    expect([kinds(), missing(), annex()]).toEqual([['missing'], ['1.35 D + 1.5 L'], null]);
+    expect(combinationsHold()).toContain('6.10');
+    expect(heldStatus('ok')).toBe('held');
+    expect(useCodeCombinations(), 'with the wind of its cases too, not loaded yet').toBe(4);
+    expect(sets()).toEqual([...before, `${D}:1.35 ${L}:1.5`, `${D}:1.35 ${L}:1.5 ${W}:0.9`, `${D}:1.35 ${W}:1.5`, `${D}:1.35 ${W}:1.5 ${L}:1.05`]);
+    expect(modelStore.combinations.slice(-4).map((c) => [c.origin!.code, c.origin!.rule])).toEqual(['L-1', 'L-2', 'W-1', 'W-2'].map((x) => ['en1990', `6.10-${x}`]));
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('says nothing once the project names a country that combines so, and asks what another one takes', () => {
+    saved();
+    stateBasis({ annex: 'PL' });
+    expect(combinationGaps()).toEqual([]);
+    stateBasis({ annex: 'SE' });
+    expect([missing(), annex()]).toEqual([['1.202 D + 1.5 L'], 'SE']);
+    stateBasis({ annex: 'DE' });
+    expect([missing(), annex()]).toEqual([['1.35 D + 1.5 L'], 'DE']);
+    expect(combinationsHold()).toContain('Alemania');
+    stateBasis({ annex: 'PT' });
+    expect([missing(), annex()]).toEqual([['1.35 D + 1.5 L'], 'PT']);
+    expect(modelStore.combinations.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the ψ and the wind case each one was written with', () => {
+    saved([D, L, W]);
+    const asked = missing()!;
+    expect(asked).toContain('1.35 D + 1.5 W + 1.05 L');
+    expect(useCodeCombinations()).toBe(asked.length);
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('asks for the relieving 0.9 of the Dutch annex', () => {
+    saved([D, W]);
+    stateBasis({ annex: 'NL' });
+    expect(missing()).toContain('0.9 D + 1.5 W');
+  });
+
+  it('leaves the ones the user edited, and a project under P-Delta is asked one by one', () => {
+    saved();
+    for (const c of reduced()) modelStore.updateCombination(c.id, { factors: c.factors.map((f) => ({ ...f, factor: f.factor * 1.01 })) });
+    expect(combinationGaps()).toEqual([]);
+    saved();
+    modelStore.model.analysis = { ...modelStore.analysis, perCombination: 'pdelta' } as typeof modelStore.analysis;
+    expect(missing()).toContain('1.35 D + 1.5 L');
+    useCodeCombinations();
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it.each(['DE', 'ES', 'IT', 'FR', 'PL', 'NL', 'SE', 'DK', 'PT'])('a new project in %s has all its annex asks from the start', (country) => {
+    project(country, [D, L, W]);
+    useCodeCombinations();
+    expect(regulationsStore.roles.basis.settings).toEqual({ codeInput: { annex: country } });
+    expect(combinationGaps()).toEqual([]);
   });
 });
 

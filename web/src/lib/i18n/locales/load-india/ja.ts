@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800（{edition}）、限界状態",
   "steelSheet.country.IN": "インド",
   "steelSheet.is800.basis": "{clause}：IS 800:2007 はここで EN 1993-1-1 に従う。計算過程はその式と条番号（{ec3}）で書き、IS 800 の γm0 = 1.10、γm1 = 1.25（表 5）を用いる。",
+  "steelSheet.is800.capSupported": "8.2.1.2：使用状態で変形が残らないよう、支持された部材では Md は 1.2·Ze·fy/γm0 を超えない。Ze = {Ze} mm³ により、W は Zp = {Zp} mm³ ではなく {W} mm³ となる。",
+  "steelSheet.is800.capCantilever": "8.2.1.2：使用状態で変形が残らないよう、片持ち部材では Md は 1.5·Ze·fy/γm0 を超えない。Ze = {Ze} mm³ により、W は Zp = {Zp} mm³ ではなく {W} mm³ となる。",
   "steelSheet.is800.scope": "IS 800 の部分係数（γm0 = 1.10、γm1 = 1.25、表 5）と 8.2.2 の αLT による EN 1993-1-1 の検定：引張（6）、表 10 の曲線による圧縮（7.1.2）、曲げと横座屈（8.2）、せん断（8.4）、組合せ応力（9.2、9.3）。表 2 と 8.4.2 より厳しい EN 1993-1-1 の断面区分とウェブのせん断座屈限界は維持する。",
 };
 

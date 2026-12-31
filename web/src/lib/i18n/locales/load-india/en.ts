@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), limit states",
   "steelSheet.country.IN": "India",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 follows EN 1993-1-1 here; the working is written with its expressions and numbering ({ec3}), with IS 800's γm0 = 1.10 and γm1 = 1.25 (Table 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md does not exceed 1.2·Ze·fy/γm0 in a supported member, so that no deformation remains in service; with Ze = {Ze} mm³, W is {W} mm³ instead of Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md does not exceed 1.5·Ze·fy/γm0 in a cantilever, so that no deformation remains in service; with Ze = {Ze} mm³, W is {W} mm³ instead of Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "The EN 1993-1-1 checker with IS 800's partial factors (γm0 = 1.10, γm1 = 1.25, Table 5) and αLT of 8.2.2: tension (6), compression with the curves of Table 10 (7.1.2), flexure and lateral-torsional buckling (8.2), shear (8.4), combined forces (9.2, 9.3). EN 1993-1-1's section classes and web shear buckling limit, stricter than Table 2 and 8.4.2, are kept.",
 };
 
