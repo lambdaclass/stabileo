@@ -102,7 +102,18 @@
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ce2021-concrete", "observed": 280.87},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ntc2018-concrete", "observed": 315.98},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/nbr6118-2023", "observed": 279.93},
-  {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000", "observed": 237.76}
+  {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000", "observed": 237.76},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/nsr10-c-2010", "observed": 160.8},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ds60-2011", "observed": 160.8},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/bnbc2020-concrete", "observed": 160.8},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/sni2847-2019", "observed": 160.8},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/e060-2009", "observed": 182.24},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/en1992-1-1", "observed": 262.11},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/bs-en1992-1-1", "observed": 262.11},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ce2021-concrete", "observed": 209.69},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ntc2018-concrete", "observed": 235.9},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/nbr6118-2023", "observed": 197.07},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000", "observed": 170.56}
  ]},
 {"id": "D-1.shear-capacity", "quantity": "shear.capacity", "outcome": "unsafe", "classification": "product-defect", "record": "D-1 (differential round of 2026-12-30)", "note": "With a demand that carries no station actions the ACI 318-19 and CIRSOC 201-2025 route checks shear with a nominal one-row depth (554 mm) whatever bars are adopted. A simply supported beam with eight 20 mm bars in two rows has d = 535 mm: the sheet shows 3,6 % more shear resistance than 22.5 gives. The station route takes the depth of the bars in tension. Whether a solved model can reach the envelope route is not established.", "rows": [
   {"case": "concrete/beam-shear-sagging-end/b300x600-8d20-fc30/aci318-19", "observed": 233.1},
@@ -301,7 +312,16 @@
   {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2008", "observed": "withheld"},
   {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2008", "observed": "withheld"}
  ]},
-{"id": "D-5.overreinforced-is456", "quantity": "flexure.capacity", "outcome": "unsafe", "classification": "pending-review", "record": "D-5 (review of 2026-12-30, seed 7)", "note": "A beam of 300 × 500 mm with 4 Ø25 in M25 and Fe415 has its neutral axis beyond xu,max = 0,48·d. IS 456 Annex G-1.1 gives the limiting moment for xu = xu,max and says a section beyond it should be redesigned. The reference holds the neutral axis at xu,max and counts the compression bars: 241,2 kN·m. The sheet gives 251,0 kN·m, 4,1 % more, against a tolerance of 3,5 %. Which of the two the sheet computes beyond the limit was not established. Found by a seeded case and kept in the fast tier.", "rows": [
-  {"case": "concrete/beam-flexure/b300x500-4d25-fc25/half/is456-2000", "observed": 251.02330347428622}
+{"id": "D-5.overreinforced-is456", "quantity": "flexure.capacity", "outcome": "unsafe", "classification": "pending-review", "record": "D-5 (review of 2026-12-30, seed 7)", "note": "A beam with its neutral axis beyond xu,max = 0,48·d. IS 456 Annex G-1.1 gives the limiting moment for xu = xu,max and says a section beyond it should be redesigned. The reference holds the neutral axis at xu,max and counts the compression bars. The sheet credits more, and the excess grows with the reinforcement: 300 × 500 mm with 4 Ø25 in M25 and Fe415, 251,0 against 241,2 kN·m (4,1 %); 300 × 450 mm with the same bars, 10,3 %. Which moment the sheet computes beyond the limit was not established. Found by seeded cases and kept in the fast tier.", "rows": [
+  {"case": "concrete/beam-flexure/b300x500-4d25-fc25/half/is456-2000", "observed": 251.02330347428622},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/is456-2000", "observed": 213.28600910982647}
+ ]},
+{"id": "ductility-limit-ec2.verdict", "quantity": "flexure.verdict", "outcome": "conservative", "classification": "different-hypothesis", "note": "The sheets of the EN 1992 family fail a beam of 300 × 450 mm with 4 Ø25 in C25 at half and at four fifths of its moment of resistance, which they compute as the reference does. The neutral axis of that beam is beyond 0,45·d: the sheet applies a limit on its depth as a failure, and the reference compares the moment only. The clause the sheet follows was not read.", "rows": [
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/en1992-1-1", "observed": "fail"},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/en1992-1-1", "observed": "fail"},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/ce2021-concrete", "observed": "fail"},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/ce2021-concrete", "observed": "fail"},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/ntc2018-concrete", "observed": "fail"},
+  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/ntc2018-concrete", "observed": "fail"}
  ]}
 ]}

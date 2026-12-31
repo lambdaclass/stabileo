@@ -304,14 +304,17 @@ def s_dims(name):
 def concrete_cases(seed=None, count=0):
     cases = []
     beams = [(300, 600, [(4, 20)], [(2, 16)], 30), (300, 600, [(8, 20)], [(2, 16)], 30), (250, 500, [(3, 16)], [(2, 12)], 25), (400, 450, [(3, 16)], [(2, 16)], 35),
-             (300, 500, [(4, 25)], [(2, 12)], 25)]
+             (300, 500, [(4, 25)], [(2, 12)], 25), (300, 450, [(4, 25)], [(2, 12)], 25)]
     columns = [(400, 400, 20, 1, 20, 1, 20, 30, 1500.0), (400, 400, 20, 1, 20, 1, 20, 30, 300.0)]
     n_fast_beams, n_fast_cols = len(beams), len(columns)
     if seed is not None:
         rng = random.Random(seed)
         for _ in range(count):
             b, h = rng.choice([250, 300, 350, 400]), rng.choice([450, 500, 600, 700])
-            beams.append((b, h, [(rng.choice([3, 4]), rng.choice([16, 20, 25]))], [(2, rng.choice([12, 16]))], rng.choice([25, 30, 35])))
+            n, dia, top, fck = rng.choice([3, 4]), rng.choice([16, 20, 25]), [(2, rng.choice([12, 16]))], rng.choice([25, 30, 35])
+            while dia > 16 and n * concrete.bar_area(dia) * 500 > 0.18 * b * (h - 38 - dia / 2) * fck:
+                dia = {25: 20, 20: 16}[dia]
+            beams.append((b, h, [(n, dia)], top, fck))
             side = rng.choice([400, 450, 500])
             columns.append((side, side, rng.choice([20, 25]), 1, 20, 1, 20, rng.choice([25, 30, 35]), float(rng.choice([400, 900, 1500, 2200]))))
     cover, stirrup = 30, 8

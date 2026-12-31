@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 2353 rows for the fast tier: 2339 are compared and 14 are kept for the record only. Of the 2137 comparisons of loads, steel and concrete, 1938 agree, 74 are on the unsafe side, 18 gave no pass and no completed check either, 104 are on the safe side, 2 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 131 agree. 42 checks along whole routes: 41 agree.
+The reference writes 2493 rows for the fast tier: 2479 are compared and 14 are kept for the record only. Of the 2277 comparisons of loads, steel and concrete, 2060 agree, 75 are on the unsafe side, 18 gave no pass and no completed check either, 121 are on the safe side, 2 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 131 agree. 42 checks along whole routes: 41 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,12 +18,12 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 409 |
+| fail → fail | 437 |
 | fail → ok | 20 |
 | fail → refused | 16 |
 | fail → withheld | 2 |
-| ok → fail | 12 |
-| ok → ok | 666 |
+| ok → fail | 18 |
+| ok → ok | 716 |
 | ok → refused | 24 |
 | ok → withheld | 4 |
 | refused → refused | 17 |
@@ -145,22 +145,22 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 6 of 17 | 73 of 75 | 1 |  | 1 |
+| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 | 1 |  | 1 |
 | `cirsoc-2005` | AR | cirsoc-201 | 2005 | reserved | reserved | — | 0 of 17 | — |  |  |  |
-| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 6 of 17 | 73 of 75 | 1 |  | 1 |
-| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 5 of 17 | 72 of 73 |  |  | 1 |
-| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 5 of 17 | 72 of 73 |  |  | 1 |
-| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 5 of 17 | 72 of 73 |  |  | 1 |
-| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 5 of 17 | 70 of 73 |  |  | 3 |
-| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 71 of 73 |  |  | 2 |
-| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 45 of 48 | 1 |  | 2 |
-| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 71 of 73 |  |  | 2 |
-| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 6 of 17 | 74 of 75 |  |  | 1 |
-| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 6 of 17 | 74 of 75 |  |  | 1 |
-| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 6 of 17 | 74 of 75 |  |  | 1 |
-| `ntc-concreto-2023` | MX | ntc-concreto | 2023 | selectable | yes | 0 of 1 | 2 of 17 | 34 of 34 |  |  |  |
-| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 6 of 17 | 74 of 75 |  |  | 1 |
-| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 6 of 17 | 74 of 75 |  |  | 1 |
+| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 | 1 |  | 1 |
+| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 5 of 17 | 79 of 83 |  |  | 4 |
+| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 5 of 17 | 81 of 83 |  |  | 2 |
+| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 5 of 17 | 79 of 83 |  |  | 4 |
+| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 5 of 17 | 77 of 83 |  |  | 6 |
+| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
+| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 49 of 53 | 2 |  | 2 |
+| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
+| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
+| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
+| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
+| `ntc-concreto-2023` | MX | ntc-concreto | 2023 | selectable | yes | 0 of 1 | 2 of 17 | 39 of 39 |  |  |  |
+| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
+| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
 
 ## steel
 
@@ -216,23 +216,41 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | D-1 (differential round of 2026-12-30) | `aci-aisc` | concrete/beam-shear-sagging-end/b300x600-8d20-fc30/aci318-19 | shear.capacity | unsafe | product-defect | 225.084 | 233.1 |
 | top-bars-in-tension.capacity | `aci-aisc` | concrete/beam-flexure/b400x450-3d16-fc35/half/aci318-19 | flexure.capacity | conservative | different-hypothesis | 91.1881 | 89.7032 |
 | shear-depth.capacity | `eurocode` | concrete/beam-shear/b300x600-8d20-fc30/half/en1992-1-1 | shear.capacity | conservative | different-hypothesis | 363.223 | 351.09 |
+| shear-depth.capacity | `eurocode` | concrete/beam-shear/b300x450-4d25-fc25/half/en1992-1-1 | shear.capacity | conservative | different-hypothesis | 266.189 | 262.11 |
+| ductility-limit-ec2.verdict | `eurocode` | concrete/beam-flexure/b300x450-4d25-fc25/half/en1992-1-1 | flexure.verdict | conservative | different-hypothesis | ok | fail |
+| ductility-limit-ec2.verdict | `eurocode` | concrete/beam-flexure/b300x450-4d25-fc25/below/en1992-1-1 | flexure.verdict | conservative | different-hypothesis | ok | fail |
 | shear-depth.capacity | `bs-en1992-1-1` | concrete/beam-shear/b300x600-8d20-fc30/half/bs-en1992-1-1 | shear.capacity | conservative | different-hypothesis | 363.223 | 351.09 |
+| shear-depth.capacity | `bs-en1992-1-1` | concrete/beam-shear/b300x450-4d25-fc25/half/bs-en1992-1-1 | shear.capacity | conservative | different-hypothesis | 266.189 | 262.11 |
 | shear-depth.capacity | `ce2021-concrete` | concrete/beam-shear/b300x600-8d20-fc30/half/ce2021-concrete | shear.capacity | conservative | different-hypothesis | 290.578 | 280.87 |
+| shear-depth.capacity | `ce2021-concrete` | concrete/beam-shear/b300x450-4d25-fc25/half/ce2021-concrete | shear.capacity | conservative | different-hypothesis | 212.951 | 209.69 |
+| ductility-limit-ec2.verdict | `ce2021-concrete` | concrete/beam-flexure/b300x450-4d25-fc25/half/ce2021-concrete | flexure.verdict | conservative | different-hypothesis | ok | fail |
+| ductility-limit-ec2.verdict | `ce2021-concrete` | concrete/beam-flexure/b300x450-4d25-fc25/below/ce2021-concrete | flexure.verdict | conservative | different-hypothesis | ok | fail |
 | shear-depth.capacity | `ntc2018-concrete` | concrete/beam-shear/b300x600-8d20-fc30/half/ntc2018-concrete | shear.capacity | conservative | different-hypothesis | 326.9 | 315.98 |
+| shear-depth.capacity | `ntc2018-concrete` | concrete/beam-shear/b300x450-4d25-fc25/half/ntc2018-concrete | shear.capacity | conservative | different-hypothesis | 239.57 | 235.9 |
+| ductility-limit-ec2.verdict | `ntc2018-concrete` | concrete/beam-flexure/b300x450-4d25-fc25/half/ntc2018-concrete | flexure.verdict | conservative | different-hypothesis | ok | fail |
+| ductility-limit-ec2.verdict | `ntc2018-concrete` | concrete/beam-flexure/b300x450-4d25-fc25/below/ntc2018-concrete | flexure.verdict | conservative | different-hypothesis | ok | fail |
 | biaxial-imperfection-ntc.capacity | `ntc2018-concrete` | concrete/column-biaxial/c400x400-8d20-fc30-N1500-a45/below/ntc2018-concrete | pm.biaxial-capacity | conservative | pending-review | 192.228 | 183.74 |
 | biaxial-imperfection-ntc.capacity | `ntc2018-concrete` | concrete/column-biaxial/c400x400-8d20-fc30-N1500-a30/below/ntc2018-concrete | pm.biaxial-capacity | conservative | pending-review | 196.213 | 188.294 |
 | shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 246.055 | 237.76 |
+| shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 173.269 | 170.56 |
 | column-eccentricity.capacity | `ts500-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/ts500-2000 | pm.moment-capacity | conservative | pending-review | 222.619 | 205.416 |
 | D-5 (review of 2026-12-30, seed 7) | `is456-2000` | concrete/beam-flexure/b300x500-4d25-fc25/half/is456-2000 | flexure.capacity | unsafe | pending-review | 241.16 | 251.023 |
+| D-5 (review of 2026-12-30, seed 7) | `is456-2000` | concrete/beam-flexure/b300x450-4d25-fc25/half/is456-2000 | flexure.capacity | unsafe | pending-review | 193.279 | 213.286 |
 | column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 172.955 | 161.461 |
 | column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 179.819 | 173.527 |
 | shear-depth.capacity | `nbr6118-2023` | concrete/beam-shear/b300x600-8d20-fc30/half/nbr6118-2023 | shear.capacity | conservative | different-hypothesis | 289.707 | 279.93 |
+| shear-depth.capacity | `nbr6118-2023` | concrete/beam-shear/b300x450-4d25-fc25/half/nbr6118-2023 | shear.capacity | conservative | different-hypothesis | 200.199 | 197.07 |
 | column-eccentricity.capacity | `nbr6118-2023` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023 | pm.moment-capacity | conservative | pending-review | 252.747 | 235.689 |
 | shear-depth.capacity | `nsr10-c-2010` | concrete/beam-shear/b300x600-8d20-fc30/half/nsr10-c-2010 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
+| shear-depth.capacity | `nsr10-c-2010` | concrete/beam-shear/b300x450-4d25-fc25/half/nsr10-c-2010 | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | shear-depth.capacity | `ds60-2011` | concrete/beam-shear/b300x600-8d20-fc30/half/ds60-2011 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
+| shear-depth.capacity | `ds60-2011` | concrete/beam-shear/b300x450-4d25-fc25/half/ds60-2011 | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | shear-depth.capacity | `e060-2009` | concrete/beam-shear/b300x600-8d20-fc30/half/e060-2009 | shear.capacity | conservative | different-hypothesis | 264.093 | 255.18 |
+| shear-depth.capacity | `e060-2009` | concrete/beam-shear/b300x450-4d25-fc25/half/e060-2009 | shear.capacity | conservative | different-hypothesis | 185.142 | 182.24 |
 | shear-depth.capacity | `bnbc2020-concrete` | concrete/beam-shear/b300x600-8d20-fc30/half/bnbc2020-concrete | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
+| shear-depth.capacity | `bnbc2020-concrete` | concrete/beam-shear/b300x450-4d25-fc25/half/bnbc2020-concrete | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | shear-depth.capacity | `sni2847-2019` | concrete/beam-shear/b300x600-8d20-fc30/half/sni2847-2019 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
+| shear-depth.capacity | `sni2847-2019` | concrete/beam-shear/b300x450-4d25-fc25/half/sni2847-2019 | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column/HEB200-L5-fy275/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 0.61747 | 0.596409 |
 | D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 1.15622 | 0.92013 |
 | D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 1.20584 | 0.92013 |
