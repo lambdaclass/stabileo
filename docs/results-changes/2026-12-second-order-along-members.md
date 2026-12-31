@@ -52,4 +52,6 @@ HEB 200 cantilever of 5 m, 12 kN across its top and 300 kN of compression, P-Del
 
 It affected the moment diagrams in 2D and 3D, the design stations of every material and the stresses along the member, in any analysis where compression acts on a relative displacement of the ends. Forces at the nodes, reactions and displacements do not change.
 
+In the library, 52 examples and one validation model solved by P-Delta show other extreme moments, and nothing else in their results moves. Most change by less than 1 %. The largest are in slender members under high axial force: 652.5 to 805.9 kN·m at one end of a roof member of the grandstand with truss roof (N = 1495 kN), and 2.15 to 0.03 kN·m in the pin-ended struts of the tensegrity tower, whose end moments are zero. Member by member, the difference is the axial force times the relative displacement of the ends, within 1 %.
+
 The diagram now ends at the moment of the analysis: the difference is spread linearly along the member, as N times the straight line between its displaced ends. Where the difference is below one millionth of the moments involved, or there is no axial force, the diagram is left as it was, and linear results do not change in any digit.
