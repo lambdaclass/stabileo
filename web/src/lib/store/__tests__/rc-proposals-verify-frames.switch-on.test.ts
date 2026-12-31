@@ -37,14 +37,8 @@ const AREA_LOADS: Partial<Record<SheetCode, Refusals>> = {
 /** Its 35 × 35 cm columns carry chapter 21's strong column only with more steel than E.060 10.9.1 leaves room for at the laps. */
 const STRONG_COLUMN: Refusals = { 'rcSheets.aci08.v.rhoSplice': ['column C2', 'column C8', 'column C2', 'column C8'] };
 
-const stepped = (code: SheetCode, seismic: boolean): Refusals => ({
-  ...STEPPED,
-  // The joints of these columns hold less than their beams' overstrength asks (§18.8.4).
-  ...(seismic && ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.v.seisJoint': ['column C2'] } : {}),
-});
-
 const EXPECTED: Record<string, (code: SheetCode, seismic: boolean) => Refusals> = {
-  'rc-qa-diagnostic': stepped,
+  'rc-qa-diagnostic': () => STEPPED,
   '3d-building': (code, seismic) => (seismic && code === 'e060-2009' ? STRONG_COLUMN : {}),
   'pro-rc-frame-area-loads': (code) => AREA_LOADS[code] ?? {},
   'pro-concrete-wall-storehouse': (code) => STOREHOUSE[code] ?? {},
