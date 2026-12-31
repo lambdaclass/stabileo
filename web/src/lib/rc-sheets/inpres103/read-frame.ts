@@ -108,7 +108,7 @@ export function readFrame103(m: DemandInput, beams: readonly BeamDemand[], colum
     d.inpres = {
       x: axis('my', 'vz'), y: axis('mz', 'vy'),
       push: sways.map((q) => pushOf(p, forces.get(q.id)!).map((v) => scale(q.id) * v) as Plan),
-      gravity: { min: Math.min(...axial), max: Math.max(...axial) }, combos,
+      gravity: { min: Math.min(...axial), max: Math.max(...axial) }, combos, cases: sways.map((q) => String(q.id)),
     };
   });
   return byCase && {

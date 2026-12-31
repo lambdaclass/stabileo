@@ -1,4 +1,4 @@
-import { OVERSTRENGTH_103, bucklingLeg, clauses103, concreteRange, leastOf, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
+import { OVERSTRENGTH_103, bucklingLeg, clauses103, concreteRange, elasticText, leastOf, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
 import { BEAM_HOOPS_103, RUN_103, beamHoops103, beamRhoLeast, beamRhoMost, beamShearMost, beamSlenderness, beamVc, compressionShare, diagonalFrom, elasticShear, shearToResist, slabReach, swayShear, throughBar, widestWeb } from '../../codes/inpres103/beam';
 import { probableMoment } from '../../engine/design/seismic/capacity';
 import { barArea, faceLayout, groupsArea, roundDown } from '../bars';
@@ -136,7 +136,7 @@ export function beamInpres103(d: Beam, c: BeamContext, a: BeamAdopted, at: At, f
   const mo = overstrength103(d, c, at, sd, s), g = d.inpres?.gravity;
   const can = hingeEnds(d), none = { neg: 0, pos: 0 };
   const sway = swayShear(can.start ? mo.start : none, can.end ? mo.end : none, ln), vg = g?.max ?? NaN;
-  const ve = Math.max(0, ...(d.inpres?.quake.v ?? []).map(Math.abs)), need = shearToResist(vg, sway, ve > 0 ? elasticShear(ve, s.r) : undefined);
+  const ve = Math.max(0, ...(d.inpres?.quake.v ?? []).map(Math.abs)), need = shearToResist(vg, sway, ve > 0 ? elasticShear(ve, s) : undefined);
   const rhoEnd = Math.min(...ends.flatMap((x) => [steelRatio(x.top, d.b, dv), steelRatio(x.bottom, d.b, dv)]));
   const vc = beamVc(s, { fc, rho: rhoEnd, aggregate: c.aggregate ?? 10, hinge: true }) * d.b * dv * 1000, most = beamShearMost(fc, d.b, dv);
   const av = a.stirrups.legs * barArea(sd), vn = Math.min(vc + stirrupShear(av, fy, dv, a.stirrups.spacing), most);
@@ -182,7 +182,7 @@ export function beamInpres103(d: Beam, c: BeamContext, a: BeamAdopted, at: At, f
     { label: 'rcSheets.inpres.s.beamOverstrength', formula: `Mo = 1.40·Mn⁻ · 1.40·Mn⁺ (${cl.slab})`, value: `${[mo.start, mo.end].map((x) => `${fmt(x.neg)} · ${fmt(x.pos)}`).join(' | ')} kN·m` },
     ...(slab.area > 0 ? [{ label: 'rcSheets.inpres.s.slabSteel', formula: `As (be) (${cl.slab})`, value: `${fmt(slab.area)} cm²` }] : []),
     { label: 'rcSheets.e060.s.capacityShear', formula: `Vu = (Mo,i + Mo,j)/Ln + VG (${cl.shear})`, value: `${fmt(sway)} + ${fmt(vg)} = ${fmt(need.own)} kN`, ...(known ? {} : { ok: false }) },
-    ...(need.capped ? [{ label: 'rcSheets.inpres.s.elasticShear', formula: `(VG + VE·${s.edition === '2021' ? 'R' : 'μ'}/1.5)/0.85`, value: `${fmt(need.vn)} kN` }] : []),
+    ...(need.capped ? [{ label: 'rcSheets.inpres.s.elasticShear', formula: `(VG + VE·${elasticText(s)})/0.85`, value: `${fmt(need.vn)} kN` }] : []),
     { label: 'rcSheets.v.seisBeamHoops', formula: `s ≤ min(${hoops.text}; Ate; Vu)`, value: `${cm(hoops.value, 1)} · ${cm(byBuckling, 1)} · ${Number.isFinite(byShear) ? cm(byShear, 1) : '—'}` },
   ];
   return {

@@ -1,4 +1,4 @@
-import { ELASTIC_R, OVERSTRENGTH_103, aggregateFactor, basicShearStress, leastOf, shearStressLimit, type Ductility103, type Settings103 } from './basis';
+import { OVERSTRENGTH_103, aggregateFactor, basicShearStress, elasticR, leastOf, shearStressLimit, type Ductility103, type Settings103 } from './basis';
 
 export interface ColumnShape103 { b: number; h: number; ln: number; cantilever?: boolean }
 
@@ -123,7 +123,7 @@ export const headHinges = (s: Pick<Settings103, 'edition' | 'ductility'>): boole
 
 export const hingedShear = (a: number, b: number, ln: number): number => (Math.abs(a) + Math.abs(b)) / ln;
 
-export const elasticMoment = (me: number, mg: number, r: number | undefined): number => (r === undefined ? Infinity : (Math.max(r, ELASTIC_R) / ELASTIC_R) * Math.abs(me) + Math.abs(mg));
+export const elasticMoment = (me: number, mg: number, s: Pick<Settings103, 'edition' | 'r'>): number => (elasticR(s) ?? Infinity) * Math.abs(me) + Math.abs(mg);
 
 /** lp from each beam's face, m: `h` the largest side, `hc` the clear height, `nuPhi` Pu/(φ·f'c·Ag) and `far` the other end's moment over this one's, over nothing where the column does not inflect in its storey. */
 export function columnHingeLength(h: number, hc: number, nuPhi: number, far = 0): { value: number; sides: number; share: number } {

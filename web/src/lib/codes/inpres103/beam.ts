@@ -1,4 +1,4 @@
-import { ELASTIC_R, PHI_103, aggregateFactor, basicShearStress, leastOf, shearStressLimit, type Ductility103, type Edition103, type Settings103 } from './basis';
+import { PHI_103, aggregateFactor, basicShearStress, elasticR, leastOf, shearStressLimit, type Ductility103, type Edition103, type Settings103 } from './basis';
 
 export interface BeamShape103 {
   /** m; `ln` between the columns' faces. */
@@ -74,7 +74,7 @@ export function shearToResist(gravity: number, sway: number, elastic?: number): 
 }
 
 /** VE of the elastic response, kN, of the shear `ve` an earthquake reduced by R gave. */
-export const elasticShear = (ve: number, r: number | undefined): number | undefined => (r === undefined ? undefined : (Math.max(r, ELASTIC_R) / ELASTIC_R) * Math.abs(ve));
+export const elasticShear = (ve: number, s: Pick<Settings103, 'edition' | 'r'>): number | undefined => { const k = elasticR(s); return k === undefined ? undefined : k * Math.abs(ve); };
 
 /** vc of a beam, MPa: nothing in a hinge of full ductility, half of it in one of limited. */
 export function beamVc(s: Pick<Settings103, 'edition' | 'ductility'>, o: { fc: number; rho: number; aggregate: number; hinge: boolean }): number {

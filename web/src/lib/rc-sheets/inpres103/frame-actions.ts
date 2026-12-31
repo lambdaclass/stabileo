@@ -139,7 +139,7 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
           const omega = beside === undefined ? omegaOf(s, frame, k.levels, i + 1, end === 'top' ? 'head' : 'foot', until || undefined) : dualOmega(frame, k.levels, lvl, beside, s.t1), factor = momentFactor(s.ductility, frame, omega);
           const hb = Math.min(k.joints[a][lvl - 1]?.depth ?? 0, end === 'top' ? d.joints?.top ?? Infinity : d.joints?.bottom ?? Infinity);
           const each = live.flatMap((c, n) => SENSES.map((w) => {
-            const own = spoken[end][n]![w]!.phi, me = Math.abs(q[end][c]!), most = s.ductility === 'limited' ? elasticMoment(me, q.gravity[end], s.r) : Infinity;
+            const own = spoken[end][n]![w]!.phi, me = Math.abs(q[end][c]!), most = s.ductility === 'limited' ? elasticMoment(me, q.gravity[end], s) : Infinity;
             const phi = me > 0 ? Math.min(own, most / me) : own, v = shareV * phi * q.v[c]!;
             return { w, phi, mu: capacityMoment({ phiOb: phi, factor, me, hb, vu: v }) };
           }));

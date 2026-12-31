@@ -11,6 +11,8 @@ export interface FootingAction {
   combo: string; N: number; Mx: number; My: number; Vx: number; Vy: number;
   /** The least and most factor the combination gives a dead-load case: what a weight the sheets add (a cap, its soil) takes in it. Absent where the combination's factors are unknown. */
   dead?: { least: number; most: number };
+  /** The part of it each earthquake case brings, named by the case; only until the design takes it to the superstructure's strength (`capacityFeet103`). */
+  quake?: FootingAction[];
 }
 
 export interface FootingSoil {
@@ -95,7 +97,7 @@ export interface PileSpec {
 }
 
 /** A pile cap's piles as adopted: where each stands from the cap's centroid, m, their diameter and length, and each pile's bars and hoops. */
-export interface CapPiles { diameter: number; length: number; at: Array<[number, number]>; bars: { count: number; dia: number }; hoop: { dia: number; spacing: number } }
+export interface CapPiles { diameter: number; length: number; at: Array<[number, number]>; bars: { count: number; dia: number }; hoop: { dia: number; spacing: number; /** From the pile's head down, m, each stretch at its own spacing; `spacing` past them. */ zones?: Array<{ length: number; spacing: number }> } }
 
 /** A pile cap as read: each pile's service and factored load, kN, the group's capacity, the cap's method and each section, and the pile's own section. */
 export interface CapResult {
@@ -196,6 +198,8 @@ export interface FootingDemand {
   group?: FootingGroup;
   /** The project's only foundation: there is no other cap to tie it to. */
   lone?: true;
+  /** Under INPRES-CIRSOC 103: the largest φo its combinations' earthquake is taken by, and whether an elastic response bounds it. */
+  inpres?: { settings: import('../codes/inpres103/basis').Settings103; phi: number; capped: boolean };
   /** Founded on piles under a cap: the piles' diameter, length and capacity. */
   piles?: PileSpec;
   /** The footing of a pier or a wall: every supported node along its base (`nodeId` the one nearest its centre) and its walls by row key. */

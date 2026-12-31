@@ -1,3 +1,4 @@
+import { foundationSteps103 } from './inpres103/foundation';
 import type { Fmt } from './format';
 import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestalSectionOf, proposeFooting, rowDowels, spacingClause, type FootingAnalysis, type FootingRowCode, type PlanCap } from './footing-design';
 import { ceilTo } from './footing-mechanics';
@@ -204,7 +205,8 @@ export function footingRowFor(code: FootingRowCode): FootingRowFn {
       ...(tension.length ? [check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] : []),
       ...(lifting.length ? [check('rcSheets.u.footColumnLift', false, { demand: lifting.join(', ') })] : []),
     ];
-    const row = refused.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, ...refused] } : forced;
+    const told = forced.status === 'none' ? [] : foundationSteps103(d, fmt), stepped = told.length ? { ...forced, steps: [...forced.steps, ...told] } : forced;
+    const row = refused.length ? { ...stepped, status: 'fail' as const, verifications: [...stepped.verifications, ...refused] } : stepped;
     const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
     if (!limits || !(row.B > 0 && row.L > 0)) return row;
     const corners = footingCorners(row);

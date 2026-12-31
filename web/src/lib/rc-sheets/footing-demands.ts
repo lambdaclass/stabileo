@@ -23,7 +23,7 @@ export interface FootingDemandInput {
   columnAt(nodeId: number): (FootingColumn & { name: string; /** How far its section's centre stands off the node in plan, m. */ off?: readonly [number, number] }) | null;
   /** The soil a footing bears on: its own profile, else the project's default. */
   soilOf(profileId: number | null): FootingSoil | null;
-  sets: ReadonlyArray<{ name: string; result: Reactions; deadFactors?: readonly number[] }>;
+  sets: ReadonlyArray<{ name: string; result: Reactions; deadFactors?: readonly number[]; /** Its earthquake cases at their factors, where the design tells them apart. */ quakes?: ReadonlyArray<{ name: string; factor: number; result: Reactions }> }>;
   /** The load cases solved apart, by type ('D', 'L', 'W', …). */
   cases: ReadonlyArray<{ type: string; result: Reactions }>;
   levelAt?(z: number): string;
@@ -56,6 +56,8 @@ function reactionsAt<P>(r: Reactions, pts: ReadonlyArray<{ n: number; p: P }>): 
   return out;
 }
 
+const times = (a: FootingAction, k: number): FootingAction => ({ ...a, N: k * a.N, Mx: k * a.Mx, My: k * a.My, Vx: k * a.Vx, Vy: k * a.Vy });
+
 const loads = (r: Pick<Reaction3D, 'fx' | 'fy' | 'fz' | 'mx' | 'my'>) => Math.abs(r.fz) + Math.abs(r.mx) + Math.abs(r.my) + Math.abs(r.fx) + Math.abs(r.fy) > 1e-9;
 
 /** What the solve puts on a footing's nodes: each combination read at all of them (the rest named unread), the gravity cases summed where every one reached every node, and the lateral cases that load any. */
@@ -64,8 +66,9 @@ function readAt<P>(m: FootingDemandInput, pts: ReadonlyArray<{ n: number; p: P }
   for (const s of m.sets) {
     const rs = reactionsAt(s.result, pts);
     if (!rs) { unread.push(s.name); continue; }
-    const f = s.deadFactors;
-    combos.push(f?.length ? { ...sum(s.name, rs), dead: { least: Math.min(...f), most: Math.max(...f) } } : sum(s.name, rs));
+    const f = s.deadFactors, quake = (s.quakes ?? []).map((q) => { const own = reactionsAt(q.result, pts); return own && times(sum(q.name, own), q.factor); });
+    if (quake.includes(null)) { unread.push(s.name); continue; }
+    combos.push({ ...sum(s.name, rs), ...(f?.length ? { dead: { least: Math.min(...f), most: Math.max(...f) } } : {}), ...(quake.length ? { quake: quake as FootingAction[] } : {}) });
   }
   const gravity = m.cases.filter((k) => GRAVITY_CASES.has(k.type)).map((k) => ({ type: k.type, rs: reactionsAt(k.result, pts) }));
   const whole = gravity.length > 0 && gravity.every((g) => g.rs);

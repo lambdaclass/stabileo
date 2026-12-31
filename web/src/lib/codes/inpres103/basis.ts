@@ -25,10 +25,12 @@ export const DEFAULT_103: Settings103 = { edition: '2021', ductility: 'full', me
 export const OVERSTRENGTH_103 = 1.4;
 /** 1.5.1.2 (2021), 1.6 (2005): bending with or without axial force, shear, and what capacity design gives. */
 export const PHI_103 = { flexure: 0.9, shear: 0.85, capacity: 1 } as const;
-/** R (μ) of a response essentially elastic, which no capacity action need exceed. */
-export const ELASTIC_R = 1.5;
+/** R, and μ in 2005 (1.3, 7.3.3.1.2), of a response essentially elastic, which no capacity action need exceed. */
+export const ELASTIC_R: Record<Edition103, number> = { 2021: 1.5, 2005: 1.25 };
+/** That bound as a sheet writes it. */
+export const elasticText = (s: Pick<Settings103, 'edition'>): string => `${s.edition === '2021' ? 'R' : 'μ'}/${ELASTIC_R[s.edition]}`;
 /** What an elastic response takes over the reduced one; absent, not known. */
-export const elasticR = (s: Pick<Settings103, 'r'>): number | undefined => (s.r === undefined ? undefined : Math.max(s.r, ELASTIC_R) / ELASTIC_R);
+export const elasticR = (s: Pick<Settings103, 'edition' | 'r'>): number | undefined => (s.r === undefined ? undefined : Math.max(1, s.r / ELASTIC_R[s.edition]));
 const LIMITED_R = 3.5;
 const LIMITED_MU = 3;
 export const limitedMost = (e: Edition103): number => (e === '2021' ? LIMITED_R : LIMITED_MU);

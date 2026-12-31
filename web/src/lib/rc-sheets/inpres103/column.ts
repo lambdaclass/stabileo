@@ -1,4 +1,4 @@
-import { PHI_103, bucklingLeg, clauses103, concreteRange, leastShearSteel, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
+import { PHI_103, bucklingLeg, clauses103, concreteRange, elasticText, leastShearSteel, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
 import { beamShearSpacing } from '../../codes/inpres103/beam';
 import { DUAL_CLAUSES, dualFootShear } from '../../codes/inpres103/dual';
 import { COLUMN_BARS_103, CORE_RATIO_MOST, ash103, axialMost, barsApart, columnHingeLength, columnHoops103, columnOverstrength, columnRho, columnShearMost, columnShearSpacing, columnSlenderness, columnVc, headHinges, hingedShear, hoopRule, rhoSpiral, storeyReduction, STOREY_MECHANISM, type HoopRule103 } from '../../codes/inpres103/column';
@@ -178,7 +178,15 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     let spacing = Math.max(a.tieSpacing, roundDown(Math.min(normal.value, overLap) + 1e-9, 0.005)), z = at(spacing);
     while (spacing > a.tieSpacing + 1e-9 && !holds(z)) z = at(spacing = Math.max(a.tieSpacing, Math.round((spacing - 0.005) * 1000) / 1000));
     const most = Math.min(normal.value, overLap, ...z.shear.map((x) => x.far));
-    return { spacing, most, tied, ratio: Math.max(ratioOf(spacing, most), ...z.shear.map((x) => x.ratio)), ok: holds(z) && spacing <= most + 1e-9 };
+    const cm2 = (own: number, need: number, name: string) => ({ demand: `c/${fmt(spacing * 100, 1)} · ${name} ≥ ${fmt(need)} cm²`, capacity: `${fmt(own)} cm²`, ratio: ratioOf(need, own) });
+    const says = [
+      { demand: `${fmt(spacing * 100, 1)} cm`, capacity: `≤ ${fmt(most * 100, 1)} cm`, ratio: ratioOf(spacing, most) },
+      ...z.shear.map((x) => ({ demand: `c/${fmt(spacing * 100, 1)} · Vu = ${fmt(x.ve)} kN`, capacity: `Vn = ${fmt(x.vn)} kN`, ratio: x.ratio })),
+      ...z.shear.map((x) => cm2(x.av, x.least, 'Av')),
+      ...(z.volume ? [{ demand: `c/${fmt(spacing * 100, 1)} · ρs ≥ ${fmt(z.volume.need * 100, 2)} %`, capacity: `${fmt(z.volume.own * 100, 2)} %`, ratio: ratioOf(z.volume.need, z.volume.own) }] : [...AXES.map((k) => cm2(z.has[k], z.asked[k], 'Ash')), cm2(legArea, z.ate, 'Ate')]),
+    ];
+    const ok = holds(z) && spacing <= most + 1e-9, worst = says.reduce((w, x) => (x.ratio > w.ratio ? x : w));
+    return { spacing, tied, ok, says: ok ? { ...says[0]!, ratio: worst.ratio } : worst };
   };
   const bare = between(false), rich = bare.ok || (legs.end.x === legs.middle.x && legs.end.y === legs.middle.y) ? bare : between(true), mid = rich.ok ? rich : bare, middle = mid.spacing;
 
@@ -209,7 +217,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     ...(a.ring ? [] : [check('rcSheets.inpres.v.buckling', end.ateOk, { clause: cl.buckling, demand: `Ate ≥ ${fmt(end.ate)} cm²`, capacity: `${fmt(legArea)} cm²`, ratio: ratioOf(end.ate, legArea) })]),
     check('rcSheets.v.seisColVe', worstV <= 1 + 1e-6, { clause: cite(cl.shear, cl.vc), demand: `Vu = ${fmt(end.shear[0]!.ve)} · ${fmt(end.shear[1]!.ve)} kN`, capacity: `Vn = ${fmt(end.shear[0]!.vn)} · ${fmt(end.shear[1]!.vn)} kN`, ratio: worstV }),
     check('rcSheets.inpres.v.leastHoops', end.farOk && a.tieSpacing <= overLap + 1e-9, { clause: cite(cl.spacing, cl.lap), demand: cm(a.tieSpacing, 1), capacity: `≤ ${cm(Math.min(overLap, ...end.shear.map((x) => x.far)), 1)}`, ratio: Math.max(least, ratioOf(a.tieSpacing, overLap)) }),
-    check('rcSheets.inpres.v.middle', mid.ok, { clause: cl.ashOut, demand: cm(middle, 1), capacity: `≤ ${cm(mid.most, 1)}`, ratio: mid.ratio }),
+    check('rcSheets.inpres.v.middle', mid.ok, { clause: cl.ashOut, ...mid.says }),
     check('rcSheets.e060.v.concrete', fc >= limits.min - 1e-9 && fc <= limits.max + 1e-9 && fy <= 420 + 1e-9, { clause: '1.2', demand: `f'c = ${fmt(fc, 0)} · fy = ${fmt(fy, 0)} MPa`, capacity: `${limits.min} … ${limits.max} · ≤ 420 MPa` }),
     ...AXES.filter((k) => cap.webs[k] !== undefined && !a.ring).map((k) => ({ k, v: verticalSteel(a, k) })).sort((p, q) => q.v.need - q.v.has - p.v.need + p.v.has).slice(0, 1).map(({ k, v }) => check('rcSheets.inpres.v.vertical', !uncrossed(a, cap, k), { clause: clauses103(s).joint.vertical, demand: `${k}: Avj = ${fmt(v.has)} cm²`, capacity: `≥ 0.40·As = ${fmt(v.need)} cm²`, ratio: ratioOf(v.need, v.has) })),
     ...(cap.over ? [check('rcSheets.inpres.v.jointHoops', AXES.every((k) => legs.end[k] * legArea / a.tieSpacing >= cap.over![k] - 1e-6), { clause: clauses103(s).joint.hoops, demand: pair((k) => (legs.end[k] * legArea) / a.tieSpacing, 'cm²/m'), capacity: `≥ ${pair((k) => cap.over![k], 'cm²/m')}`, ratio: Math.max(...AXES.map((k) => ratioOf(cap.over![k], (legs.end[k] * legArea) / a.tieSpacing))) })] : []),
@@ -223,7 +231,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     { label: 'rcSheets.inpres.s.axialForce', formula: `Pu = PG ± Rv·ΣVoEb, Rv = ${fmt(cap.poe.rv, 2)} (${cl.axial})`, value: `${fmt(cap.pu.min)} … ${fmt(cap.pu.max)} kN` },
     { label: 'rcSheets.inpres.s.reducedMoment', formula: `Mu = Rm·(φob·ω·ME − 0.30·hb·Vu) (${cite(cl.moment, cl.rm)})`, value: AXES.map((k) => `${k}: ${each(cap[k], (o) => ENDS.slice().reverse().map((e) => (o[e].points ? fmt(Math.max(0, ...o[e].points!.map((p) => p.mu))) : '—')).join(' · '))}`).join(' | ') + ' kN·m' },
     ...(hinges ? [{ label: 'rcSheets.inpres.s.columnOverstrength', formula: "Moc = [1.40 + 2·(Pu/f'c·Ag − 0.10)²]·Mn", value: pair((k) => f[k].moc ?? 0, 'kN·m') }] : []),
-    { label: 'rcSheets.e060.s.capacityShear', formula: `${hinges ? (cap.hinge.top || (cap.storey === 1 && headHinges(s)) ? 'Vu = (Moc + Moc)/Ln' : beside ? 'Vu = ωc·φob·VE ≥ (Moc + 1.30·φob·ME)/(Ln + 0.5·hb)' : 'Vu = (Moc + Mu)/Ln') : beside ? 'Vu = ωc·φob·VE' : 'Vu = k·φob·VE'} ≥ 1.70·VE (${cite(cl.shear, cl.shearLeast)})`, value: `${pair((k) => f[k].ve, 'kN')}${f.x.capped || f.y.capped ? ` (≤ ${s.edition === '2021' ? 'R' : 'μ'}/1.5)` : ''}` },
+    { label: 'rcSheets.e060.s.capacityShear', formula: `${hinges ? (cap.hinge.top || (cap.storey === 1 && headHinges(s)) ? 'Vu = (Moc + Moc)/Ln' : beside ? 'Vu = ωc·φob·VE ≥ (Moc + 1.30·φob·ME)/(Ln + 0.5·hb)' : 'Vu = (Moc + Mu)/Ln') : beside ? 'Vu = ωc·φob·VE' : 'Vu = k·φob·VE'} ≥ 1.70·VE (${cite(cl.shear, cl.shearLeast)})`, value: `${pair((k) => f[k].ve, 'kN')}${f.x.capped || f.y.capped ? ` (≤ ${elasticText(s)})` : ''}` },
     { label: 'rcSheets.s.seisColConf', formula: `lp = max(${lp.sides}·h; ${fmt(lp.share, 2)}·Hc) (${cl.length}); s ≤ min(${so.text})`, value: `${cm(lp.value)} · ${cm(so.value, 1)}` },
     { label: 'rcSheets.inpres.s.outside', formula: `s ≤ min(${normal.text}) (${cl.ashOut})`, value: cm(middle, 1), ...(mid.ok ? {} : { ok: false }) },
   ];

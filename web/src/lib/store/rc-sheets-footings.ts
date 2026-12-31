@@ -182,8 +182,14 @@ function codedSoilOf(profileId: number | null): FootingSoil | null {
   return soil && leastContact ? { ...soil, leastContact } : soil;
 }
 
-/** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
-export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
+/** Each combination with its earthquake cases apart. */
+function withQuakes(sets: readonly DemandSet[]) {
+  const quakes = new Set(modelStore.model.loadCases.filter((c) => c.type === 'E').map((c) => c.id)), named = new Map(modelStore.combinations.map((c) => [c.name, c.factors]));
+  return sets.map((s) => ({ ...s, quakes: (named.get(s.name) ?? []).flatMap((f) => { const result = quakes.has(f.caseId) && f.factor !== 0 && resultsStore.perCase3D.get(f.caseId); return result ? [{ name: String(f.caseId), factor: f.factor, result }] : []; }) }));
+}
+
+/** The footings the sheets design, read from the model's supports and footings and the results the other families read; `apart` where the design takes the earthquake's part of each combination by itself. */
+export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[], apart = false): FootingDemand[] {
   const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type ?? 'D']));
   const cases = [...resultsStore.perCase3D].filter(([id]) => id !== SETTLEMENT_CASE_ID).map(([id, result]) => ({ type: types.get(id) ?? 'D', result }));
@@ -191,7 +197,7 @@ export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: 
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets: apart ? withQuakes(sets) : sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
   const [first] = demands, held = new Set(first ? [first.nodeId, ...(first.carried ? [first.carried.nodeId] : []), ...(first.pier?.nodes ?? [])] : []);
   const alone = demands.length === 1 && [...modelStore.supports.values()].every((s) => held.has(s.nodeId));

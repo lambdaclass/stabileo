@@ -51,6 +51,7 @@ import { jointChecks } from '../rc-sheets/joints';
 import { strongColumns } from '../rc-sheets/strong-columns';
 import { DEFAULT_103 } from '../codes/inpres103/basis';
 import { capacityColumns103 } from '../rc-sheets/inpres103/frame';
+import { capacityFeet103, columnBase103, wallBase103 } from '../rc-sheets/inpres103/foundation';
 import { jointChecks103 } from '../rc-sheets/inpres103/joint';
 import { readFrame103 } from '../rc-sheets/inpres103/read-frame';
 import { slabSteel103 } from '../rc-sheets/inpres103/slab-steel';
@@ -62,7 +63,7 @@ import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/l
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
 import { atFloorHeight, floorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
 import type { PunchingRow } from '../rc-sheets/punching-row';
-import { FOUNDATION_SYSTEMS, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
+import { FOUNDATION_SYSTEMS, type FootingDemand, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
 import { layoutSummary, type FoundationLayout } from '../rc-sheets/footing-layouts';
 import { footingPreview } from './rc-sheets-footing-preview.svelte';
 import { currentFootingDemands, designFootingStraps, footingContext, footingSizing, foundationRowsSteps, foundationSystem, isFootingKey, solutionsOf, strapKeyOf, withAdoptedCombined } from './rc-sheets-footings';
@@ -739,10 +740,10 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const allPiers = storeyPiers(D.walls, D.columns);
   const piers = rules.piers ? allPiers.filter((p) => p.columns.length) : [];
   const supported = new Set([...modelStore.supports.values()].map((x) => x.nodeId));
-  let feet = withAdoptedCombined(currentFootingDemands(sets, storeyNamer(), foundationPiers(allPiers, D.walls, D.columns, supported)), adoptedNow);
+  let feet = withAdoptedCombined(currentFootingDemands(sets, storeyNamer(), foundationPiers(allPiers, D.walls, D.columns, supported), !!inpres), adoptedNow);
   const chosenSystem = feet.length ? foundationSystem(data) : null;
   const layoutsToDesign = feet.length ? (footingPreview.compare ? FOUNDATION_SYSTEMS : [chosenSystem ?? footingPreview.system]) : [];
-  const layoutKey = (sys: FoundationSystem) => JSON.stringify([sys, modelStore.modelVersion, code, fmt(1.5, 1), designInputs, crit.footingMatShare, Object.entries(adoptedNow).filter(([k]) => isFootingKey(k) || k.startsWith('column:') || k.startsWith('line:') || k.startsWith('beam:'))]);
+  const layoutKey = (sys: FoundationSystem) => JSON.stringify([sys, modelStore.modelVersion, code, fmt(1.5, 1), designInputs, crit.footingMatShare, Object.entries(adoptedNow).filter(([k]) => isFootingKey(k) || k.startsWith('column:') || k.startsWith('line:') || k.startsWith('beam:') || (!!inpres && /^(wall|lintel)/.test(k)))]);
   const { adopted: _a, schedule: _s, edited: _e, ...sheetSettings } = data;
   const designInputs = JSON.stringify([dd, sheetSettings]);
   const layoutMemo = layoutCache.get(key) ?? new Map<string, FootingRow[]>();
@@ -1001,6 +1002,10 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     feet = withPierFeet(feet, pierDone, (d) => wallCtxOf(d).mat.fc, dd.covers.wall, fy, code === 'aci318-19' ? 'aci318-19' : undefined);
   }
   feet = withWallFeet(feet, wall);
+  if (inpres) {
+    const wallsAt = (d: FootingDemand) => wall.filter((r) => d.pier!.walls.includes(r.key));
+    feet = capacityFeet103(feet, inpres, (d) => { const own = d.pier ? undefined : column.find((r) => r.key === d.column?.rowKey); return d.pier ? wallBase103(wallsAt(d), inpres) : own && frame103 ? columnBase103(own, frame103.joint) : null; });
+  }
   wall.forEach((r, i) => { wall[i] = withWallJoint(r, wall, code, fmt); });
   wall.forEach((r, i) => {
     if (!r.demand.openings?.length && !r.demand.lintels?.length) return;

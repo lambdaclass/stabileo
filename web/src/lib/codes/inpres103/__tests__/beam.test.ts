@@ -67,9 +67,10 @@ describe('beams by edition', () => {
     expect(beamVc({ edition: '2021', ductility: 'limited' }, { ...o, hinge: true })).toBeCloseTo(beamVc(full, { ...o, hinge: false }) / 2, 9);
   });
   it('caps the shear at the elastic response with its own φ', () => {
-    expect(elasticShear(-100, 6)).toBeCloseTo(400, 9);
-    expect(elasticShear(100, undefined)).toBeUndefined();
-    expect(elasticShear(100, 1)).toBeCloseTo(100, 9);
+    expect(elasticShear(-100, { edition: '2021', r: 6 })).toBeCloseTo(400, 9);
+    expect(elasticShear(-100, { edition: '2005', r: 6 })).toBeCloseTo(480, 9);
+    expect(elasticShear(100, { edition: '2021' })).toBeUndefined();
+    expect(elasticShear(100, { edition: '2021', r: 1 })).toBeCloseTo(100, 9);
     expect(shearToResist(50, 400, 200)).toMatchObject({ own: 450, capped: true });
     expect(shearToResist(50, 400, 200).vn).toBeCloseTo(250 / 0.85, 9);
     expect(shearToResist(50, 100, 200)).toMatchObject({ vn: 150, capped: false });

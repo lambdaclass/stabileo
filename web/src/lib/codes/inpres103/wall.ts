@@ -67,7 +67,7 @@ export const wallDynamic = (storeys: number): number => (storeys <= 6 ? 0.9 + st
 /** ωv* where frames share the shear, ηv the walls' part of it at the base. */
 export const dualDynamic = (omega: number, share: number): number => 1 + (omega - 1) * Math.min(1, Math.max(0, share));
 /** What an elastic response asks over VE: R/1.5, and μ in 2005. */
-export const elasticWall = (s: Pick<Settings103, 'edition' | 'r'>): number | undefined => (s.r === undefined ? undefined : Math.max(1, s.edition === '2021' ? s.r / ELASTIC_R : s.r));
+export const elasticWall = (s: Pick<Settings103, 'edition' | 'r'>): number | undefined => (s.r === undefined ? undefined : Math.max(1, s.edition === '2021' ? s.r / ELASTIC_R[2021] : s.r));
 
 export interface WallShearDemand { ve: number; vg: number; factor: number; base?: { v: number; share: number } }
 /** The Vn a storey must reach, kN: [3-17], (3-15), no less than the envelope of a dual system's upper storeys (4.3.2.2). VG counts in 2021 only. */

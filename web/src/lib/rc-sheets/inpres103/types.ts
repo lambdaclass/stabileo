@@ -22,6 +22,8 @@ export interface ColumnFrame103 {
   gravity: { min: number; max: number };
   /** The combinations that carry the earthquake. */
   combos: string[];
+  /** The earthquake cases, in the order every list above has them. */
+  cases?: string[];
 }
 
 /** The way the earthquake pushes along an axis: with it or against it. */

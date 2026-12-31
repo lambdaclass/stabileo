@@ -1,3 +1,5 @@
+import type { Settings103 } from '../codes/inpres103/basis';
+import { pileHoops103, pileSteel103 } from './inpres103/pile';
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { pileCapacity, pileCentres } from '../model/foundation/piles';
@@ -409,7 +411,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     directions[1]!.asReq = Math.max(directions[1]!.asReq, share('y') * stm.asy);
   }
   const Ap = (Math.PI * D * D) / 4, pu = Math.max(0, ...factored);
-  const asPile = a.piles.bars.count * barArea(a.piles.bars.dia), asMin = cr.footingPileMinSteel * Ap * 1e4;
+  const asPile = a.piles.bars.count * barArea(a.piles.bars.dia), asMin = Math.max(cr.footingPileMinSteel * Ap * 1e4, d.inpres ? pileSteel103({ D, fy: c.fy, settings: d.inpres.settings }).least : 0);
   const tension = { ...pull, capacity: pull.shaft === null ? 0 : cr.footingPileTensionShare * pull.shaft, share: cr.footingPileTensionShare, phiTn: (PILE_TENSION_PHI * c.fy * asPile) / 10 };
   const Po = 0.85 * c.fc * (Ap - asPile * 1e-4) * 1000 + c.fy * asPile * 1e-4 * 1000;
   const service = sv.R, n = piles.length;
@@ -457,8 +459,9 @@ export const PILE_PHI = 0.55;
 
 
 /** A pile's bars as columns are, the soil confining it (GA §8.5): at least the criterion's share of its section and six bars, enough that φ·0,80·Po carries the largest factored load (§22.4.2.1, φ of Table 13.4.3.2), and hoops at the code's spacing (§25.7.2.1). */
-export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria' | 'aggregate'>, tu = 0): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
-  const Ap = (Math.PI * D * D) / 4, min = critOf(c).footingPileMinSteel * Ap * 1e4;
+export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | 'fy' | 'criteria' | 'aggregate'>, tu = 0, seismic?: Settings103): CapPiles['bars'] & { hoop: CapPiles['hoop'] } {
+  const own = seismic && pileSteel103({ D, fy: c.fy, settings: seismic }), Ap = (Math.PI * D * D) / 4, min = Math.max(critOf(c).footingPileMinSteel * Ap * 1e4, own?.least ?? 0);
+  const held = (k: CapPiles['bars'] & { hoop: CapPiles['hoop'] }) => (seismic ? { ...k, hoop: pileHoops103({ D, cover: PILE_COVER, pu, fc: c.fc, fy: c.fy, settings: seismic }, k, k.hoop) } : k);
   const cage = (count: number, dia: number) => { const hd = dia > 25 ? 10 : 8; return { count, dia, hoop: { dia: hd, spacing: roundDown(Math.min(16 * dia / 1000, 48 * hd / 1000, D, 0.3)) } }; };
   let strongest: ReturnType<typeof cage> | null = null;
   for (const dia of PILE_BARS) for (let count = 6; count <= 24; count += 2) {
@@ -466,10 +469,10 @@ export function pileBars(D: number, pu: number, c: Pick<FootingContext, 'fc' | '
     if (!fits) continue;
     const as = count * barArea(dia), Po = 0.85 * c.fc * (Ap - as * 1e-4) * 1000 + c.fy * as * 1e-4 * 1000;
     const pitch = (Math.PI * (D - 2 * PILE_COVER - 0.016 - dia / 1000)) / count;
-    if (as >= min - 1e-9 && PILE_PHI * 0.8 * Po >= pu - 1e-6 && (PILE_TENSION_PHI * c.fy * as) / 10 >= tu - 1e-6 && pitch >= 0.1) return k;
+    if (as >= min - 1e-9 && PILE_PHI * 0.8 * Po >= pu - 1e-6 && (PILE_TENSION_PHI * c.fy * as) / 10 >= tu - 1e-6 && pitch >= 0.1 && (!own || pitch <= own.apart)) return held(k);
     if (!strongest || as > strongest.count * barArea(strongest.dia)) strongest = k;
   }
-  return strongest ?? cage(6, PILE_BARS[0]!);
+  return held(strongest ?? cage(6, PILE_BARS[0]!));
 }
 
 /** The clear spacing between neighbouring bars of a pile's ring inside its hoop, and the least §25.2.3 asks of them. */
