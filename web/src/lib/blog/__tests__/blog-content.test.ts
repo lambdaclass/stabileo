@@ -138,7 +138,7 @@ describe('blog posts', () => {
         it(`${locale}: reports a sane reading time`, () => {
           const minutes = readingMinutes(post.i18n[locale]!);
           expect(minutes).toBeGreaterThan(0);
-          expect(minutes).toBeLessThan(post.slug === 'safety-advisories' ? 180 : 60);
+          expect(minutes).toBeLessThan(60);
         });
       }
 
@@ -358,6 +358,10 @@ describe('reading time', () => {
   it('counts Vietnamese by its syllables, one and a half to a word', () => {
     const body = { title: 'Phân tích kết cấu', excerpt: 'Cầu dầm thép', blocks: [] } as unknown as PostBody;
     expect(wordCount(body)).toBe(5);
+  });
+  it('counts no sign standing alone as a word', () => {
+    const body = { title: 'Une poutre : 12 % de trop', excerpt: 'Refaire le calcul ; puis revoir', blocks: [] } as unknown as PostBody;
+    expect(wordCount(body)).toBe(10);
   });
   it('counts the linked post\u2019s title a link block renders', () => {
     const body = { title: 'One', excerpt: 'Two', blocks: [{ k: 'link', slug: 'other', t: 'Read next:' }] } as unknown as PostBody;
