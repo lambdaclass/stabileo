@@ -10,6 +10,7 @@
   import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
+  import { fullScreenWorkspace } from './lib/store/fullscreen-workspace.svelte';
   import type { Snippet } from 'svelte';
   import { is3DWorkspace } from './lib/utils/workspace';
   import { captureFigure } from './lib/export/figure';
@@ -61,6 +62,7 @@
   import PhonePointerButton from './components/shell/PhonePointerButton.svelte';
   import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
+  import { phoneBar } from './lib/ui/phone-bar';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
   import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
@@ -2079,13 +2081,94 @@
   -->
   {#if uiStore.appMode === 'basico'}
     {#if uiStore.isMobile}
-      <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
+      <div class="phone-bar" class:at-foot={uiStore.phoneBarSide === 'bottom'} use:phoneBar={uiStore.phoneBarSide} data-testid="phone-bar">
+        <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
+      </div>
     {:else}
       <div class="ribbon-shell">
         <WorkspaceSwitch current={workspace} onSwitch={switchWorkspace} />
         <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
       </div>
     {/if}
+  {/if}
+
+  {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
+    <div class="phone-bar" class:at-foot={uiStore.phoneBarSide === 'bottom'} use:phoneBar={uiStore.phoneBarSide} data-testid="phone-bar">
+    <div class="pro-mobile-toolbar">
+      <div class="pmt-quick">
+      <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
+        {#snippet trigger({ open, toggle, label })}
+          <button
+            class="pmt-btn"
+            class:open={open || (uiStore.rightDrawerOpen && uiStore.proActiveTab === 'project')}
+            onclick={toggle}
+            title={label}
+            aria-label={label}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            data-testid="pmt-file"
+          ><Icon name="bars" size={19} /></button>
+        {/snippet}
+      </PhoneFileMenu>
+      <button class="pmt-btn" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} title={t('toolbar.undo')}
+      ><Icon name="undo" size={18} /></button>
+      <button class="pmt-btn" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} title={t('toolbar.redo')}
+      ><Icon name="redo" size={18} /></button>
+      </div>
+
+      <PhonePointerButton />
+
+      {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
+        <button
+          class="pmt-btn pmt-stage"
+          class:open={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+          onclick={() => proPhoneStage.press(st.id)}
+          title={t(st.labelKey)}
+          aria-label={t(st.labelKey)}
+          aria-pressed={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+          data-testid="pmt-stage-{st.id}"
+        ><Icon name={st.icon} size={19} /></button>
+      {/each}
+
+      <!--
+        Calcular cannot ask the panel whether it can solve, because on a
+        phone the panel is not there to ask.
+        ─────────────────────────────────────────────────────────────────
+        `proPanelRef` is bound by the PRO panel, and on a phone that panel
+        mounts only inside `{#if uiStore.isMobile && uiStore.rightDrawerOpen}`.
+        With the sheet closed there is no instance, so the ref is null —
+        `!(null?.canSolve() ?? false)` is `true` and the button renders
+        disabled. Disabled, its own onclick cannot fire, so it cannot open
+        the sheet that would create the panel that would enable it. On first
+        load the sheet IS closed, so Calcular was dead until the reader
+        happened to press Selection (the only other control that opens it),
+        and went dead again on every close.
+
+        So: ask the panel while it exists, and the model otherwise. Nothing
+        can be mid-solve when no panel is mounted, which is the only part of
+        `canSolve()` the model cannot answer.
+      -->
+      <button
+        class="pmt-btn pmt-solve"
+        onclick={async () => {
+          proPhoneStage.settle();
+          uiStore.rightDrawerOpen = true;
+          // The panel does not exist yet on the first press — it mounts as a
+          // result of the line above. `tick()` waits for that, and then the
+          // solve goes through ProPanel so it keeps the pre-solve quality
+          // gate; dispatching `stabileo-solve` instead would skip it.
+          await tick();
+          proPanelRef?.solve();
+        }}
+        disabled={!(proPanelRef ? proPanelRef.canSolve() : proMobileCanSolve)}
+        title={t('pro.solve')}
+        data-testid="pmt-solve"
+      ><Icon name="solve" size={19} /></button>
+
+
+      <PhoneViewButton space />
+    </div>
+    </div>
   {/if}
 
   <AdoptedReinforcementNotice />
@@ -2133,100 +2216,6 @@
       </div>
     {/if}
 
-    <!--
-      PRO's phone bar.
-      ────────────────
-      The desktop shows four STAGES and, under the one you are in, its groups.
-      That cannot be shrunk: ANALYSE alone carries fifteen commands and a touch
-      row holds about nine. So the row keeps only what is per-gesture — the
-      pointer, undo, redo, solve — plus the stage you are in, and the stage's
-      commands are drawn as a grid inside the panel, where they can wrap.
-
-      The consequence that matters for a mode still being built: adding a
-      command changes the grid's length and nothing else. This row is a fixed
-      set of verbs and it stays that size however large PRO gets.
-
-      Same slot rules as Basic's: `flex: 1 1 0`, so the row is exactly as wide
-      as the screen at every width and never scrolls.
-    -->
-    {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
-      <div class="pmt-wrap">
-      <div class="pro-mobile-toolbar">
-        <div class="pmt-quick">
-        <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
-          {#snippet trigger({ open, toggle, label })}
-            <button
-              class="pmt-btn"
-              class:open={open || (uiStore.rightDrawerOpen && uiStore.proActiveTab === 'project')}
-              onclick={toggle}
-              title={label}
-              aria-label={label}
-              aria-haspopup="menu"
-              aria-expanded={open}
-              data-testid="pmt-file"
-            ><Icon name="bars" size={19} /></button>
-          {/snippet}
-        </PhoneFileMenu>
-        <button class="pmt-btn" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} title={t('toolbar.undo')}
-        ><Icon name="undo" size={18} /></button>
-        <button class="pmt-btn" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} title={t('toolbar.redo')}
-        ><Icon name="redo" size={18} /></button>
-        </div>
-
-        <PhonePointerButton />
-
-        {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
-          <button
-            class="pmt-btn pmt-stage"
-            class:open={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
-            onclick={() => proPhoneStage.press(st.id)}
-            title={t(st.labelKey)}
-            aria-label={t(st.labelKey)}
-            aria-pressed={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
-            data-testid="pmt-stage-{st.id}"
-          ><Icon name={st.icon} size={19} /></button>
-        {/each}
-
-        <!--
-          Calcular cannot ask the panel whether it can solve, because on a
-          phone the panel is not there to ask.
-          ─────────────────────────────────────────────────────────────────
-          `proPanelRef` is bound by the PRO panel, and on a phone that panel
-          mounts only inside `{#if uiStore.isMobile && uiStore.rightDrawerOpen}`.
-          With the sheet closed there is no instance, so the ref is null —
-          `!(null?.canSolve() ?? false)` is `true` and the button renders
-          disabled. Disabled, its own onclick cannot fire, so it cannot open
-          the sheet that would create the panel that would enable it. On first
-          load the sheet IS closed, so Calcular was dead until the reader
-          happened to press Selection (the only other control that opens it),
-          and went dead again on every close.
-
-          So: ask the panel while it exists, and the model otherwise. Nothing
-          can be mid-solve when no panel is mounted, which is the only part of
-          `canSolve()` the model cannot answer.
-        -->
-        <button
-          class="pmt-btn pmt-solve"
-          onclick={async () => {
-            proPhoneStage.settle();
-            uiStore.rightDrawerOpen = true;
-            // The panel does not exist yet on the first press — it mounts as a
-            // result of the line above. `tick()` waits for that, and then the
-            // solve goes through ProPanel so it keeps the pre-solve quality
-            // gate; dispatching `stabileo-solve` instead would skip it.
-            await tick();
-            proPanelRef?.solve();
-          }}
-          disabled={!(proPanelRef ? proPanelRef.canSolve() : proMobileCanSolve)}
-          title={t('pro.solve')}
-          data-testid="pmt-solve"
-        ><Icon name="solve" size={19} /></button>
-
-
-        <PhoneViewButton space />
-      </div>
-      </div>
-    {/if}
 
     <div class="app-body-inner" class:pro-body-row={uiStore.appMode === 'pro'} class:desk-docked={deskDocked && deskUi.open}
       style:--dd-canvas-h={deskDocked && deskUi.open ? `${deskLayout.canvasH}px` : undefined}>
@@ -2541,7 +2530,7 @@
           model along the axis where the reader's needs pull opposite ways.
         -->
         <div class="drawer-sheet-top">
-          <SheetGrab storageKey={aiPanelOpen ? 'stabileo-ai-sheet-vh' : 'stabileo-pro-sheet-vh'} initial={aiPanelOpen ? AI_SHEET_VH : undefined} />
+          <SheetGrab storageKey={aiPanelOpen ? 'stabileo-ai-sheet-vh' : 'stabileo-pro-sheet-vh'} initial={aiPanelOpen ? AI_SHEET_VH : undefined} onclose={() => (uiStore.rightDrawerOpen = false)} />
           <button
             class="drawer-sheet-close"
             onclick={() => uiStore.rightDrawerOpen = false}
@@ -2634,7 +2623,7 @@
 {/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
-  <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
+  <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null} class:toast-over-workspace={fullScreenWorkspace.open}>
     {@render progress?.()}
     {#each uiStore.toasts as toast (toast.id)}
       <div class="toast toast-{toast.type}">
@@ -3944,7 +3933,14 @@
   }
 
   /* ─── Mobile PRO upper toolbar ─── */
-  .pmt-wrap { position: relative; flex: none; }
+  /* In the flow, last: fixed, it would be a stacking context and its menus would open under the sheets. */
+  .phone-bar { flex: none; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
+  .phone-bar.at-foot {
+    order: 1;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-bottom: none;
+    border-top: 1px solid var(--st-hair);
+  }
 
   /* ── PRO's phone bar ─────────────────────────────────────────────────
      Drawn like Basic's ribbon row: bare icons, `flex: 1 1 0` so every slot
@@ -3962,8 +3958,6 @@
     align-items: stretch;
     gap: 0;
     padding: 3px 4px;
-    background: var(--st-surface);
-    border-bottom: 1px solid var(--st-hair);
     flex-shrink: 0;
   }
   .pro-mobile-toolbar > .pmt-btn, .pro-mobile-toolbar > :global(.ppb), .pro-mobile-toolbar > :global(.pvb) { flex: 0 0 var(--slot); }
@@ -4097,7 +4091,7 @@
       right: 0;
       width: 100%;
       max-width: none;
-      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
+      height: min(var(--st-sheet-h), calc(100dvh - max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px)) - var(--st-app-header-h, 54px) - var(--st-phone-bar-top-h)));
       max-height: var(--st-sheet-h);
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);
@@ -4114,7 +4108,7 @@
     .drawer-right.drawer-shared {
       display: flex;
       flex-direction: column;
-      --st-sheet-bottom: 0px;
+      --st-sheet-bottom: var(--st-phone-bar-h);
     }
     /* Opened over the design desk's sheet (z-index 900), the panel's sheet goes above it. */
     :global(body:has(.dd[aria-modal="true"])) .drawer-right.drawer-shared { z-index: 901; }
@@ -4279,11 +4273,15 @@
       */
       top: auto;
       /* Measured in PRO, above the viewer's legends (see `LEGEND_SELECTOR`). */
-      bottom: var(--st-toast-bottom, calc(12px + env(safe-area-inset-bottom, 0px)));
+      bottom: var(--st-toast-bottom, calc(12px + max(var(--st-phone-bar-h), env(safe-area-inset-bottom, 0px))));
+    }
+
+    .toast-container.toast-over-workspace {
+      bottom: calc(44px + env(safe-area-inset-bottom, 0px));
     }
 
     .toast-container.toast-over-sheet {
-      bottom: calc(var(--st-sheet-h) + 8px);
+      bottom: calc(var(--st-sheet-h) + var(--st-phone-bar-h) + 8px);
     }
 
     .help-content {

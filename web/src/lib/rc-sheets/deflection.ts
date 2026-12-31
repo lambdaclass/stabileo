@@ -22,6 +22,7 @@ import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, 
 import { nameText, withCriterion } from './criteria';
 import { ktOf } from './is456/basis';
 import { nbrMat } from './nbr6118/basis';
+import { INDOOR_HUMIDITY, creepOf, SPAN_CURVATURE, shrinkageDeflection } from './ec2/shrinkage-deflection';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -29,8 +30,6 @@ export const DEFAULT_SUPPORTS: DeflectionSupport = 'nonFragile';
 export const DEFAULT_MONTHS: LoadMonths = 60;
 /** The live load's sustained share where neither the design data nor a sustained service combination states one: EN 1990 Table A1.1's ψ2 for dwellings and offices. */
 export const DEFAULT_SUSTAINED = 0.3;
-/** φ(∞, 28 d) indoors (RH 50 %), h0 150–300 mm, C25–C35, from EN 1992-1-1 Figure 3.1. */
-export const DEFAULT_CREEP = 2.5;
 
 /** One load group on a span: `k` its chord deflection times the flexural stiffness (kN·m³ for a beam, kN·m³/m for a slab strip), `m` its moment where the effective inertia is read (kN·m, or kN·m/m). */
 export interface LoadState { k: number; m: number }
@@ -41,7 +40,7 @@ export interface ServiceSpan {
   alternatives?: ServiceSpan[];
   dead: LoadState; live: LoadState; roof: LoadState;
   /** Each group's moment along a beam span (sagging positive), where its supports' hogging is read. */
-  along?: { dead: number[]; live: number[]; roof: number[] };
+  along?: { dead: number[]; live: number[]; roof: number[]; /** The stations, m from the span's start. */ x?: number[] };
   /** [mx, my, mxy] by element key, kN·m/m, sagging positive, to be combined across groups at each element before Wood–Armer, never as per-group peaks; absent for a cantilever. */
   faces?: Record<'dead' | 'live' | 'roof', Record<string, readonly [number, number, number]>>;
   /** A slab whose groups' element fields do not list the same elements: no face and no strip moment is read from it. */
@@ -120,7 +119,8 @@ export function sectionStiffness(section: DeflectionSection, n: number, moment: 
   const As = reverse ? section.AsPrime : section.As, Ac = reverse ? section.As : section.AsPrime;
   if (!flange || flange.bf === b) {
     const Ig = b * h ** 3 / 12;
-    return { Ig, Mcr: strength * Ig / (h / 2), Icr: mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n }).Icr, As, Ac, d };
+    const { Icr, kd } = mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n });
+    return { Ig, Mcr: strength * Ig / (h / 2), Icr, As, Ac, d, dc, centroid: h / 2, x: kd };
   }
   const { hf, bf } = flange;
   const start = Boolean(flange.tension) !== reverse ? h - hf : 0;
@@ -145,7 +145,7 @@ export function sectionStiffness(section: DeflectionSection, n: number, moment: 
   const x = (lo + hi) / 2, cf = clipped(x);
   const Icr = b * x ** 3 / 3 + width * cf * (cf ** 2 / 12 + (x - start - cf / 2) ** 2)
     + transformed(x, d, As) * (x - d) ** 2 + transformed(x, dc, Ac) * (x - dc) ** 2;
-  return { Ig, Mcr, Icr, As, Ac, d };
+  return { Ig, Mcr, Icr, As, Ac, d, dc, centroid, x };
 }
 
 export interface DeflectionCode {
@@ -175,12 +175,12 @@ const ES = 200000;
 const XI: Record<LoadMonths, number> = { 3: 1.0, 6: 1.2, 12: 1.4, 60: 2.0 };
 
 /** The settings with their defaults, the sustained share from the service combination when the design data state none. */
-export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
+export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups' | 'creep'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
   const own = s?.sustained;
   const sustainedFrom = own !== undefined ? 'option' : service?.psiCombo !== undefined ? 'combination' : 'default';
   return {
     supports: s?.supports ?? DEFAULT_SUPPORTS, months: s?.months ?? DEFAULT_MONTHS,
-    sustained: own ?? service?.psiCombo ?? DEFAULT_SUSTAINED, creep: s?.creep ?? DEFAULT_CREEP, always: s?.always === true, sustainedFrom,
+    sustained: own ?? service?.psiCombo ?? DEFAULT_SUSTAINED, always: s?.always === true, sustainedFrom,
   };
 }
 
@@ -493,7 +493,8 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const fcm = fck + 8;
       const Ecm = 22000 * (fcm / 10) ** 0.3 * 1000;
       const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10)) * 1000;
-      const Eeff = Ecm / (1 + s.creep);
+      const creep = creepOf(x.settings, x.fc, x.member, sec);
+      const Eeff = Ecm / (1 + creep);
       const sustained = sectionStiffness(sec, ES / (Eeff / 1000), st.sustained.m, fctm, mech);
       const dead = sectionStiffness(sec, ES / (Ecm / 1000), st.dead.m, fctm, mech);
       const { Ig, Mcr } = sustained, IIeff = sustained.Icr, II0 = dead.Icr;
@@ -502,8 +503,9 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const zQ = zeta(st.sustained.m, 0.5, Mcr), zD = zeta(st.dead.m, 1, dead.Mcr);
       const dQ = defl(st.sustained.k, Eeff, IIeff, zQ);
       const dD = defl(st.dead.k, Ecm, II0, zD);
-      const after = Math.abs(dQ - dD);
-      const total = Math.abs(dQ);
+      const shrink = shrinkageDeflection(x, sec, sustained, ES / (Eeff / 1000), zQ);
+      const after = Math.abs(dQ - dD) + shrink.delta;
+      const total = Math.abs(dQ) + shrink.delta;
       const limQ = x.L / 250, limA = x.L / 500;
       const okQ = total <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
       const ok = okQ && okA;
@@ -511,13 +513,13 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const afterGoverns = s.supports === 'fragile' && after / limA > total / limQ;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
-        { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(s.creep, 2)}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
+        { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(creep, 2)}${x.settings?.creep === undefined ? ` (RH ${INDOOR_HUMIDITY} %, t0 = 28 d, B.1)` : ''}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctm·Ig/yt', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sustained.As * 1e4, 2)} cm², A's = ${f(sustained.Ac * 1e4, 2)} cm², d = ${cm(f, sustained.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },
-        { label: 'rcSheets.s.defl.shrinkage', value: '' },
-        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
-        ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
+        { label: 'rcSheets.s.defl.shrinkage', formula: `1/rcs = εcs·αe·S/I (7.21); εcs(RH ${INDOOR_HUMIDITY} %, h0 = ${f(shrink.h0, 0)} mm) = ${f(shrink.eps * 1000, 2)} ‰ (3.1.4, B.2); δcs = ${SPAN_CURVATURE[x.ends]}·(1/rcs)·l²`, value: mm(f, shrink.delta) },
+        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) + δcs ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
+        ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) + δcs ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
       ];
       return {
         line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : total)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),

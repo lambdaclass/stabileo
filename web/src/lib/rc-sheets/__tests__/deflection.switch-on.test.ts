@@ -1,5 +1,6 @@
 /** Deflections of the sheets' beams and slabs: the depth that spares the calculation, and the cracked, long-term deflection against each code's limit. */
 import { describe, it, expect } from 'vitest';
+import { creepShrinkage } from '../../bridge/ec2';
 import { aciDeflection, cantileverRoot, chordCurve, chordDeflectionEI, cirsocShrinkFailsDeflection, governingChordStations, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, ts500Inertia, type DeflectionInput, type ServiceSpan } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
@@ -141,7 +142,10 @@ describe('EN 1992-1-1 §7.4', () => {
     const z = 1 - 0.5 * (Mcr / 92) ** 2;
     const dq = (460 / Eeff) * (z / III + (1 - z) / Ig);
     expect(o.computed).toBe(true);
-    expect(o.line.ratio).toBeCloseTo(dq / (6 / 250), 4);
+    const ecs = creepShrinkage(30, 50, (300 * 600) / 900, 28).eps;
+    const cs = 0.063 * 36 * ecs * n * ((z * As * (d - kd)) / III + ((1 - z) * As * (d - 0.3)) / Ig);
+    expect(cs).toBeGreaterThan(0.001);
+    expect(o.line.ratio).toBeCloseTo((dq + cs) / (6 / 250), 4);
     expect(o.group.steps.some((s) => s.label === 'rcSheets.s.defl.shrinkage')).toBe(true);
   });
 });

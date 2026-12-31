@@ -67,14 +67,11 @@ export const CODES = SHEET_CODE_LIST;
 export type Refusals = Record<string, string[]>;
 export const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
-const FIT = 'rcSheets.v.lineFit', CRACK_FIT = 'rcSheets.ec2.v.crack + rcSheets.v.lineFit';
-const EUROCODE = { [FIT]: lines(1, 2), [CRACK_FIT]: lines(6, 7) };
 /**
- * Its lines of a 50 cm span and a 60 cm one: straight bars do not run through the step of the
- * soffit. One depth along the line verifies.
+ * The lines of a 50 cm span and a 60 cm one in `rc-qa-diagnostic`: straight bars do not run through
+ * the step of the soffit. One depth along the line verifies.
  */
-const STEPPED: Partial<Record<SheetCode, Refusals>> = { 'en1992-1-1': EUROCODE, 'ce2021-concrete': EUROCODE, 'bs-en1992-1-1': EUROCODE, 'ntc2018-concrete': EUROCODE };
-export const steppedRefusals = (code: SheetCode): Refusals => STEPPED[code] ?? { [FIT]: lines(1, 2, 6, 7) };
+export const STEPPED: Refusals = { 'rcSheets.v.lineFit': lines(1, 2, 6, 7) };
 
 const CEILING = 'rcSheets.aci08.v.ceiling + rcSheets.v.everyCombo + rcSheets.v.lineShear + rcSheets.v.shear';
 /**

@@ -1,5 +1,6 @@
 <script lang="ts">
   /** The project's bending schedule in the view chosen at its top, groups folding, every element a link to its sheet, then the sums by diameter with waste and by family. */
+  import { cardTable } from '../../../lib/ui/card-table';
   import RcPurchaseOrder from './RcPurchaseOrder.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -14,7 +15,7 @@
   import RcBarSketch from './RcBarSketch.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import { currentSheetRows, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
-  import { storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
+  import { floorsOf, storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
   import { incompleteRows, unverifiedRows } from '../../../lib/store/rc-sheets-verified';
 
   let { rows, onopen = () => {} }: { rows: SheetRows; onopen?: (el: ElementRef, marks: string[]) => void } = $props();
@@ -25,6 +26,8 @@
   const s = $derived.by(() => { void settings; return sheetsSchedule(rows); });
   const leftOut = $derived(outOfBvbs(s));
   const unverified = $derived(unverifiedRows(rows).map((r) => r.name));
+  /** More than these fold behind the first. */
+  const SEEN = 3;
   const incomplete = $derived(incompleteRows(rows).map((r) => ({ name: r.name, with: r.with.join(', ') })));
   const pct = $derived(fmt(settings.waste * 100, 0));
   let view = $state<ScheduleView>(scheduleViewChoice());
@@ -59,7 +62,7 @@
   const titleOf = (g: ViewGroup) => groupTitle(g, t, view);
   const openUse = (u: BarUse) => onopen(u, u.elevation);
   const rowId = (g: ViewGroup, r: ViewRow) => `${g.id}#${r.key}#${r.marks.join()}`;
-  const levelOf = (u: ElementRef) => (view !== 'level' && u.level && u.level !== u.name ? storeyLabel(storeyOf(u.family, u.level, rows.levels ?? []), t) : '');
+  const levelOf = (u: ElementRef) => (view !== 'level' && u.level && u.level !== u.name ? storeyLabel(storeyOf(u.family, u.level, floorsOf(rows), rows.mid), t) : '');
 </script>
 
 <section class="rcs-bbs" style="--bbs-bar: {Math.max(0, barH - 8)}px" data-testid="rc-schedule-view" data-view={view}>
@@ -89,13 +92,19 @@
   {#if leftOut.length}<p class="dim" role="status" data-testid="rc-bbs-bvbs-left-out">{tp('rcSheets.bbs.bvbsLeftOut', { marks: leftOut.map((r) => `${r.element} ${r.mark}`).join(', ') })}</p>{/if}
   {#if stale}<p class="dim warn" role="status" data-testid="rc-bbs-stale">{t('rcSheets.exportStale')}</p>{/if}
   {#if unverified.length}<p class="dim warn" role="alert" data-testid="rc-bbs-unverified">{tp('rcSheets.bbs.unverified', { names: unverified.join(', ') })}</p>{/if}
-  {#each incomplete as r (r.name)}<p class="dim warn" role="alert" data-testid="rc-bbs-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}
+  {#snippet partly(list: typeof incomplete)}{#each list as r (r.name)}<p class="dim warn" role="alert" data-testid="rc-bbs-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}{/snippet}
+  {#if incomplete.length > SEEN}
+    <details class="partly" data-testid="rc-bbs-incomplete-more">
+      <summary class="dim warn">{tp('rcSheets.incomplete', incomplete[0]!)} <b>+{incomplete.length - 1}</b></summary>
+      {@render partly(incomplete.slice(1))}
+    </details>
+  {:else}{@render partly(incomplete)}{/if}
   {#if !s.rows.length}
     <p class="dim" data-testid="rc-bbs-empty">{t('rcSheets.bbs.empty')}</p>
   {:else if ordering}
     <RcPurchaseOrder {rows} schedule={s} />
   {:else}
-    <table class="tbl main" data-testid="rc-bbs-table">
+    <table class="tbl main st-cards" use:cardTable data-testid="rc-bbs-table">
       <thead><tr>
         <th>{t('rcSheets.bbs.mark')}</th><th>Ø</th><th>{t('rcSheets.bbs.kind')}</th>
         {#if perElement}
@@ -135,7 +144,7 @@
             {#each g.rows as r (rowId(g, r))}
               {@const id = rowId(g, r)}
               <tr data-testid="rc-bbs-row" data-family={perElement ? g.family : undefined} data-key={r.key}>
-                <td class="mk">
+                <td class="mk nm">
                   {#if perElement && r.uses[0]}
                     <button type="button" class="link" title={tp('rcSheets.bbs.openElement', { name: r.uses[0].name })} onclick={() => openUse(r.uses[0]!)} data-testid="rc-bbs-mark">{r.marks[0]}</button>{#if r.uses[0].elevation.length > 1}<small> = {r.uses[0].elevation.filter((m) => m !== r.marks[0]).join(' = ')}</small>{/if}
                   {:else}
@@ -233,4 +242,11 @@
   tfoot td { position: sticky; bottom: -16px; background: var(--st-surface-2); border-top: 1px solid var(--st-hair); }
   .sums { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .dim { font-size: 0.7rem; color: var(--st-text-3); max-width: 90ch; margin: 4px 0; font-weight: 400; }
+  .warn { color: var(--st-warn); }
+  .partly summary { cursor: pointer; max-width: none; }
+  @media (max-width: 767px) {
+    .sums { gap: 12px; }
+    .sums > * { max-width: 100%; }
+    .sums td, .sums th { padding: 3px 4px; font-size: 0.68rem; }
+  }
 </style>

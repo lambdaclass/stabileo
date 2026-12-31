@@ -22,6 +22,7 @@ function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: 
 
 /** The line lays bars out against the envelope, whose axial force at a station may be another combination's: it takes no benefit from compression, so each combination's own check holds. */
 export const IS456_LINE: LineCode = {
+  readsPlaced: true,
   development: (c, dia) => ldOf(is456Mat(c.mat), dia),
   hooked: (c, dia) => ldOf(is456Mat(c.mat), dia),
   hookedPartly: (_c, dia) => (12 * dia) / 1000,

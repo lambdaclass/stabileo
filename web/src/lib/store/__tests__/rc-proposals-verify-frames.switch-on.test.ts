@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { CODES, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
+import { CODES, lines, refusalsUnder, solveExample, STEPPED, type Refusals } from './rc-proposals-verify';
 import { buildSheetRows, setAdopted, setSheetCode } from '../rc-sheets.svelte';
 import { lineResizeHint } from '../rc-sheets-resize';
 import { concreteFacts, concreteReviewSteps } from '../../review/concrete-review';
@@ -38,7 +38,7 @@ const AREA_LOADS: Partial<Record<SheetCode, Refusals>> = {
 const STRONG_COLUMN: Refusals = { 'rcSheets.aci08.v.rhoSplice': ['column C2', 'column C8', 'column C2', 'column C8'] };
 
 const stepped = (code: SheetCode, seismic: boolean): Refusals => ({
-  ...steppedRefusals(code),
+  ...STEPPED,
   // The joints of these columns hold less than their beams' overstrength asks (§18.8.4).
   ...(seismic && ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.v.seisJoint': ['column C2'] } : {}),
 });

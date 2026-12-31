@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "Pemeriksaan membaca gaya-gaya ini.",
   stabNone: "Pemeriksaan membaca analisis yang ada, tanpa beban notional 4.10.7.",
   stabUnstable: "Ada kombinasi tanpa keseimbangan orde kedua (NBR 8800, 4.10): tidak ada gaya untuk pemeriksaan.",
+  stabAgain: "Baja proyek ini diperiksa dengan analisis stabilitas NBR 8800 (4.10), dan belum ada analisis untuk model dalam keadaannya sekarang. Periksa lembar baja untuk menjalankannya.",
   crippling: 'Lipat lokal badan kolom',
   webBuckling: 'Tekuk tekan badan kolom',
   baseFriction: 'Gesekan di bawah pelat',

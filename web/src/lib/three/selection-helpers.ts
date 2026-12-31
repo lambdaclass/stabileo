@@ -187,6 +187,7 @@ function withLabelScale(mat: THREE.SpriteMaterial, shape: [number, number] = [1,
     );
   };
   mat.customProgramCacheKey = () => 'stabileo-label-scale';
+  mat.userData.labelShape = shape;
   return mat;
 }
 

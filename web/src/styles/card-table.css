@@ -1,0 +1,52 @@
+@media (max-width: 767px) {
+  table.st-cards.st-cards.st-cards, table.st-cards.st-cards.st-cards > :is(tbody, tfoot, caption) { display: block; width: 100%; }
+  table.st-cards.st-cards.st-cards > thead { display: none; }
+
+  table.st-cards.st-cards.st-cards > :is(tbody, tfoot) > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: 8px 12px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--st-hair);
+    border-radius: 8px;
+    background: var(--st-surface-2);
+  }
+  table.st-cards.st-cards.st-cards > tbody > tr:is(.st-fail, .fail) { border-left: 3px solid var(--st-danger); }
+  table.st-cards.st-cards.st-cards > tbody > tr.open { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+  table.st-cards.st-cards.st-cards > :is(tbody, tfoot) > tr > td {
+    position: static;
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 0.8rem;
+  }
+  table.st-cards.st-cards.st-cards > :is(tbody, tfoot) > tr > td[data-label]:not([data-label='']):not(.nm):not(.stc)::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--st-sans);
+    font-size: 0.66rem;
+    font-weight: 400;
+    font-style: normal;
+    color: var(--st-text-3);
+  }
+  table.st-cards.st-cards.st-cards > :is(tbody, tfoot) > tr > td:is([data-empty], :empty) { display: none; }
+  table.st-cards.st-cards.st-cards > :is(tbody, tfoot) > tr > td[colspan]:not(.nm):not(.stc) { grid-column: 1 / -1; }
+  table.st-cards.st-cards.st-cards > tbody > tr > td:has(> svg) { grid-column: span 2; }
+  table.st-cards.st-cards.st-cards > tbody > tr > td.nm { order: -2; grid-column: 1 / -2; font-size: 0.92rem; }
+  table.st-cards.st-cards.st-cards > tbody > tr > td.stc { order: -1; grid-column: -2 / -1; text-align: right; }
+
+  table.st-cards.st-cards.st-cards > tbody > tr > td.ck { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; display: grid; place-items: center; }
+
+  table.st-cards.st-cards.st-cards > tbody > tr.detail { display: block; padding: 8px; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; background: var(--st-surface); }
+  table.st-cards.st-cards.st-cards > tbody > tr.detail > td { padding: 0; }
+
+  :root .rcw-detail.rcw-detail { max-width: 100%; overflow-x: auto; }
+}

@@ -13,9 +13,9 @@
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcUnifyPanel from './RcUnifyPanel.svelte';
   import RcGiveToLike from './RcGiveToLike.svelte';
-  import RcCoversNotice from './RcCoversNotice.svelte';
-  import RcSeismicNotice from './RcSeismicNotice.svelte';
-  import RcLeftOut from './RcLeftOut.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentRcNotices } from '../../../lib/store/rc-sheets-notices';
   import { uiStore } from '../../../lib/store';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from '../../../lib/rc-sheets/bars';
@@ -41,7 +41,7 @@
   import RcPropertyLines from './RcPropertyLines.svelte';
   import { footingCover, onlyOverlaps } from '../../../lib/rc-sheets/footing-overlaps';
   import { criteriaOf } from '../../../lib/rc-sheets/criteria';
-  import { levelOfStorey, storeyLabel, storeyOf, storeysUp, type StoreyFamily } from '../../../lib/rc-sheets/storeys';
+  import { floorsOf, levelOfStorey, storeyLabel, storeyOf, storeysUp, type StoreyFamily } from '../../../lib/rc-sheets/storeys';
   import RcScheduleView from './RcScheduleView.svelte';
   import { drawableLevels } from '../../../lib/rc-sheets/plans/sheets';
   import RcPlansExport from './RcPlansExport.svelte';
@@ -54,12 +54,12 @@
   import { designData } from '../../../lib/store/design-data';
   import { modelStore, resultsStore } from '../../../lib/store';
   import { sheetsSolve, solveAndDesign } from '../../../lib/store/rc-sheets-solve.svelte';
-  import RcTestingNotice from './RcTestingNotice.svelte';
   import FailuresBar from '../FailuresBar.svelte';
   import RcSidePanes from './RcSidePanes.svelte';
   import RcPaneDivider from './RcPaneDivider.svelte';
   import { rcPanes } from '../../../lib/store/rc-panes.svelte';
 
+  import { cardTable } from '../../../lib/ui/card-table';
   let { onclose, tab = $bindable<SheetTab>('beam'), row = null }: { onclose: () => void; tab?: SheetTab; row?: string | null } = $props();
 
   let level = $state('');
@@ -101,9 +101,10 @@
   const paneRows = $derived<SheetRows>({ ...rows, footing: footingView });
   const tabRows = (k: SheetTab) => (k === 'beam' ? rows.line.map((l) => ({ ...l, family: 'line' as const, status: lineStatus(l) })) : k === 'footing' ? footingView : TAB_FAMILIES[k].flatMap((f) => rows[f] as ListRow[])) as ListRow[];
   const all = $derived(tabRows(tab));
-  const vlevels = $derived(verticalItems(rows.column, rows.wall).map((it) => (it.kind === 'row' ? it.row.level : it.pier.level) ?? ''));
-  const order = $derived(rows.levels ?? []);
-  const storey = (r: { family: StoreyFamily; level?: string }) => storeyOf(r.family, r.level, order);
+  const vlevels = $derived(verticalItems(rows.column, rows.wall).map((it) => (it.kind === 'row' ? storey(it.row) : storey({ family: 'pier', level: it.pier.level }))));
+  const notices = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return currentRcNotices(sheetsRun.rows); });
+  const order = $derived(floorsOf(rows));
+  const storey = (r: { family: StoreyFamily; level?: string }) => storeyOf(r.family, r.level, order, rows.mid);
   const levels = $derived(storeysUp(tab === 'vertical' ? vlevels : all.map(storey), order));
   const edited = $derived.by(() => { void modelStore.designData; return editedKeys(); });
   const keep = (r: { key: string; family: StoreyFamily; level?: string; status: string }) => (!level || storey(r) === level) && (!failingOnly || r.status === 'fail') && (!editedOnly || edited.has(r.key));
@@ -145,7 +146,7 @@
     tab = tabOf(el.family);
     slabView = plan ? 'plan' : 'panels';
     structView = 'list';
-    level = plan ? storeyOf('slab', el.level, order) : '';
+    level = plan ? storey({ family: 'slab', level: el.level }) : '';
     openKey = plan ? null : el.key;
     highlight = marks;
     await tick();
@@ -178,7 +179,7 @@
     if (!openKey) return null;
     if (openRow) return { key: openRow.key, name: openRow.name, storey: storey(openRow), keys: [openRow.key] };
     const pier = vitems.flatMap((it) => (it.kind === 'pier' && it.pier.key === openKey ? [it.pier] : []))[0];
-    return pier ? { key: pier.key, name: pier.name, storey: storeyOf('pier', pier.level, order), keys: [...pier.walls, ...pier.columns].map((r) => r.key) } : null;
+    return pier ? { key: pier.key, name: pier.name, storey: storey({ family: 'pier', level: pier.level }), keys: [...pier.walls, ...pier.columns].map((r) => r.key) } : null;
   });
   async function openFromPane(family: SheetFamily | 'line', key: string) {
     const r = paneRows[family].find((x) => x.key === key);
@@ -191,6 +192,15 @@
   }
 
   let unifying = $state(false);
+  let tabBar = $state<HTMLElement | null>(null);
+  $effect(() => {
+    void tab; void schedule;
+    const bar = tabBar;
+    void tick().then(() => {
+      const on = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (bar && on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+    });
+  });
   let head = $state<HTMLElement | null>(null);
   const FIT_STEPS = 3;
   // An expression, not a literal: with data-fit="0" written out the compiler drops every [data-fit="2"] rule as unused.
@@ -221,7 +231,7 @@
     <span class="rcw-code" data-testid="rc-code"><RcCodePicker compact /></span>
     <span class="rcw-dim rcw-basis">{basisText}</span>
     {#if stale && !sheetsRun.progress}<span class="rcw-dim rcw-stale" data-testid="rc-stale">{t('rcSheets.staleShort')}</span><button type="button" class="rcs-btn" onclick={() => (resultsStore.results3D ? designSheets() : solveAndDesign())} disabled={sheetsSolve.busy} data-testid="rc-redesign">{t('rcSheets.redesign')}</button>{/if}
-    <div class="rcw-tabs" role="tablist">
+    <div class="rcw-tabs" role="tablist" bind:this={tabBar}>
       {#each SHEET_TABS as k (k)}
         <button type="button" role="tab" aria-selected={!schedule && tab === k} class:on={!schedule && tab === k} data-testid={`rc-tab-${k}`} title={t(`rcSheets.tab.${k}`)} onclick={() => { tab = k; schedule = false; level = ''; openKey = null; highlight = []; }}>
           {#if k === 'vertical'}<span class="tl-long">{t('rcSheets.tab.vertical')}</span><span class="tl-short">{t('rcSheets.tab.verticalShort')}</span>{:else}{t(`rcSheets.tab.${k}`)}{/if} <small>{counts[k].n}{counts[k].fail ? ` · ${counts[k].fail} ✗` : ''}</small>
@@ -246,9 +256,10 @@
       <button type="button" class="rcs-btn" onclick={() => { rebarView.row = null; rebarView.level = ''; rebarView.on = true; onclose(); }} disabled={!drawable3D} title={t('rcSheets.r3d.title')} aria-label={t('rcSheets.r3d.title')} data-testid="rc-view-3d-all"><span class="wide">{t('rcSheets.r3d.title')}</span><span class="narrow">3D</span></button>
       <button type="button" class="rcs-btn" title={t('rcSheets.export')} onclick={() => downloadRcSheets(rows, t)} data-testid="rc-export-workbook" disabled={stale || !rows.beam.length && !rows.column.length && !rows.slab.length && !rows.wall.length && !rows.punching.length && !rows.footing.length && !rows.stair.length}><span class="wide">{t('rcSheets.export')}</span><span class="narrow">{t('rcSheets.exportShort')}</span></button>
     </div>
+    <SheetNoticesChip {notices} />
     <button type="button" class="rcs-btn rcw-close" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-close">✕</button>
   </header>
-  <div class="rcw-testing"><CodeCombinationsNotice /><RcTestingNotice /></div>
+  <div class="rcw-notices"><CodeCombinationsNotice /><SheetNotices {notices} /></div>
 
   {#if plansOpen}
     <RcPlansExport {rows} current={openRow && openRow.family !== 'punching' ? { key: openRow.key, name: openRow.name } : null} onclose={() => (plansOpen = false)} />
@@ -256,10 +267,7 @@
   <div class="rcw-desk" bind:this={desk} bind:clientWidth={deskWidth}>
   {#if beside && rcPanes.fold === 'main'}<button type="button" class="rcw-fold" onclick={() => rcPanes.setFold(null)} data-testid="rc-unfold-main"><span>{t('rcSheets.pane.sheet')}</span></button>{/if}
   <div class="rcw-body" class:gone={beside && rcPanes.fold === 'main'} bind:clientWidth={mainWidth} style:--rcw-w="{mainWidth}px" style:flex={beside && !rcPanes.fold ? `0 0 ${rcPanes.split * 100}%` : undefined}>
-    <RcCoversNotice />
-    <RcSeismicNotice />
     {#if unifying && sheetsRun.rows && !schedule}<RcUnifyPanel {rows} {fmt} onclose={() => (unifying = false)} />{/if}
-    {#if sheetsRun.rows && !schedule}<RcLeftOut left={rows.left ?? []} />{/if}
     {#if sheetsRun.progress}
       <div class="rcw-empty"><RcSheetsProgress progress={sheetsRun.progress} /></div>
     {:else if !sheetsRun.rows && !resultsStore.results3D}
@@ -275,7 +283,7 @@
       {#if tab === 'slab' && (!planBeside || slabView === 'plan')}
         <div class="rcw-views" role="tablist" aria-label={t('rcSheets.slabView.label')}>
           <button type="button" role="tab" aria-selected={slabView === 'panels'} class:on={slabView === 'panels'} onclick={() => (slabView = 'panels')} data-testid="rc-slab-view-panels">{t('rcSheets.slabView.panels')}</button>
-          <button type="button" role="tab" aria-selected={slabView === 'plan'} class:on={slabView === 'plan'} onclick={() => { slabView = 'plan'; if (!level && levelPlan) level = storeyOf('slab', levelPlan.level, order); }} disabled={!rows.slabPlan.length} data-testid="rc-slab-view-plan">{t('rcSheets.slabView.plan')}</button>
+          <button type="button" role="tab" aria-selected={slabView === 'plan'} class:on={slabView === 'plan'} onclick={() => { slabView = 'plan'; if (!level && levelPlan) level = storey({ family: 'slab', level: levelPlan.level }); }} disabled={!rows.slabPlan.length} data-testid="rc-slab-view-plan">{t('rcSheets.slabView.plan')}</button>
         </div>
       {/if}
       {#if planFamily && (!planBeside || structView === 'plan')}
@@ -302,7 +310,7 @@
       {:else if tab === 'vertical'}
         <RcVerticalTable items={vitems} {rows} {code} {endZones} {slabCover} {edited} bind:openKey onpick={pick} onleave={onclose} />
       {:else}
-      <table class="rcw-table" data-testid={`rc-table-${tab}`}>
+      <table class="rcw-table st-cards" use:cardTable data-testid={`rc-table-${tab}`}>
         <thead>
           {#if tab === 'beam'}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th class="n">{t('rcSheets.line.spans')}</th><th class="n">L</th>
@@ -385,7 +393,7 @@
                     <RcGiveToLike {rows} of={r.key} />
                     <RcLineDetail line={r} spans={spansOf(r)} onleave={onclose} {highlight} />
                   {:else}
-                    <RcRowDetail row={r} {rows} {code} {endZones} {slabCover} onleave={onclose} />
+                    <RcRowDetail row={r} {rows} {code} {endZones} {slabCover} onleave={onclose} onopen={(key) => (openKey = key)} />
                   {/if}
                 </div></td>
               </tr>
@@ -423,7 +431,8 @@
   .tl-short { display: none; }
   .rcw-head[data-fit="2"] .tl-long, .rcw-head[data-fit="3"] .tl-long { display: none; }
   .rcw-head[data-fit="2"] .tl-short, .rcw-head[data-fit="3"] .tl-short { display: inline; }
-  .rcw-head[data-fit="2"] .rcw-code :global(select), .rcw-head[data-fit="3"] .rcw-code :global(select) { max-width: 9rem; }
+  .rcw-head[data-fit="2"] .rcw-code, .rcw-head[data-fit="3"] .rcw-code { flex: 0 1 auto; min-width: 9rem; }
+  .rcw-head[data-fit="2"] .rcw-code :global(:is(.rcc, select)), .rcw-head[data-fit="3"] .rcw-code :global(:is(.rcc, select)) { width: 100%; min-width: 0; }
   .rcw-head[data-fit="2"] .rcw-tabs button, .rcw-head[data-fit="3"] .rcw-tabs button { padding-left: 6px; padding-right: 6px; }
   .rcw-head[data-fit="2"] .rcw-tools, .rcw-head[data-fit="3"] .rcw-tools { gap: 5px; }
   .rcw-head[data-fit="3"] { flex-wrap: wrap; }
@@ -444,7 +453,7 @@
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }
-  .rcw-testing { padding: 6px 12px 0; }
+  .rcw-notices:not(:empty) { padding: 6px 12px 0; }
   .rcw-desk { flex: 1; min-height: 0; display: flex; }
   .rcw-body { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 8px 12px 16px; box-sizing: border-box; }
   .rcw-body.gone { display: none; }

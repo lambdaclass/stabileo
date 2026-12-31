@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../../codes';
 import type { BeamComboForces, BeamDemand, SectionEnv } from '../../beam-row';
 import type { Serviceable } from '../../deflection';
-import { DEFAULT_CREEP, DEFAULT_SUSTAINED } from '../../deflection';
+import { ec2CreepCoefficient } from '../../../engine/design/eurocode/ec2-params';
+import { DEFAULT_SUSTAINED } from '../../deflection';
 import { makeFmt } from '../../format';
 import type { BeamAdopted } from '../../types';
 import { barArea, faceLayout } from '../../bars';
@@ -29,7 +30,7 @@ const dBottom = 0.6 - faceLayout(cage.bottom, 0.3, 0.03, 8).centroidFromFace;
 const AsTop = 4 * barArea(20) * 1e-4;
 const dTop = 0.6 - faceLayout(cage.top, 0.3, 0.03, 8).centroidFromFace;
 function crackedStress(ms: number, as = As, d = dBottom): number {
-  const ae = m.es / (m.ecm / (1 + DEFAULT_CREEP));
+  const ae = m.es / (m.ecm / (1 + ec2CreepCoefficient(30, 200)));
   const rho = as / (0.3 * d);
   const x = ae * rho * d * (Math.sqrt(1 + 2 / (ae * rho)) - 1);
   return ms / (as * (d - x / 3)) / 1000;

@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "Belka w Stabileo PRO, w „Arkusze żelbetu”. Kliknij „Oblicz”, wróć do „Arkusze żelbetu” i kliknij „Zwymiaruj zbrojenie”. W „Belki” pojawią się dobrane pręty, stosunek obciążenia do nośności i warunek decydujący. Zmień obciążenie i oblicz ponownie. Arkusze żelbetu są w fazie testów: sprawdź wyniki niezależnie."
+      "label": "Belka w Stabileo PRO, w „Arkusze żelbetu”. Kliknij „Oblicz”, wróć do „Beton” w grupie „Arkusze” i kliknij „Zwymiaruj zbrojenie”. W „Belki” pojawią się dobrane pręty, stosunek obciążenia do nośności i warunek decydujący. Zmień obciążenie i oblicz ponownie. Arkusze żelbetu są w fazie testów: sprawdź wyniki niezależnie."
     },
     {
       "k": "h",

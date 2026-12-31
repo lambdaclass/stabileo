@@ -21,7 +21,10 @@ import { appToolPrompt, parseAppCall } from '../../capabilities/app-tool';
 import { parseShed } from '../../capabilities/parametric';
 import { placeGenerated } from '../../generated-place';
 import { jointDesignStore } from '../../../store/joint-design.svelte';
-import { jointsReport } from '../../../store/joint-typology';
+import { equalizeJointPlates, jointsReport } from '../../../store/joint-typology';
+import { publishCombinations3D } from '../../../store/active-results';
+import { deserializeProject, serializeProject } from '../../../store/file';
+import { PROFILE_FAMILIES, profileToSectionFull } from '../../../data/steel-profiles';
 import { commandDocs, runApp } from '..';
 import { packed } from '../sheets';
 
@@ -313,6 +316,99 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(await run('open_sheet', { sheet: 'concrete', tab: 'column' })).toMatchObject({ ok: true });
     expect(rcSheetsNav.take()).toBe('column');
     expect(await run('open_sheet', { sheet: 'other', tab: 'joints' })).toMatchObject({ ok: false, error: expect.stringContaining('timber') });
+  });
+});
+
+type Bracket = 'a1' | 'a2' | 'a3' | 'b1' | 'b2';
+const params = (node: number) => jointDesignStore.choicesFor(node).typology!.params as { plateT: number; weldLeg: number };
+const choices = (n: Record<Bracket, number>) => Object.fromEntries(Object.entries(n).map(([k, node]) => [k, JSON.stringify(jointDesignStore.choicesFor(node).typology ?? null)])) as Record<Bracket, string>;
+
+/**
+ * Five steel brackets, a 4 m beam off the top of a 3 m post: a1, a2 and a3 of one pair of sections, b1 and b2 of another.
+ * A ground strip that is not steel ties their feet into one structure, and makes no steel joint.
+ * Their joints are proposed and then set by hand: a1 10 mm over the proposal, a3 30 mm over it or 4 mm under, b1 and b2 each its own.
+ */
+async function brackets(third: 'thicker' | 'thinner') {
+  modelStore.clear(); historyStore.clear(); modelStore.setResultScopes(null); resultsStore.clear();
+  for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+  const steel = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 78.5, fy: 250, fu: 400 } as never);
+  const section = (family: 'IPE' | 'HEB', name: string) => { const p = PROFILE_FAMILIES[family].find((x) => x.name === name)!; return modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never); };
+  const A = { post: section('HEB', 'HEB 200'), beam: section('IPE', 'IPE 300'), load: -10 }, B = { post: section('HEB', 'HEB 300'), beam: section('IPE', 'IPE 400'), load: -25 };
+  const dead = modelStore.model.loadCases[0]!.id, bases: number[] = [];
+  const ground = modelStore.addMaterial({ name: 'H-25', e: 25000, nu: 0.2, rho: 25 } as never), strip = modelStore.addSection({ name: 'R 30x30', a: 0.09, iz: 6.75e-4, iy: 6.75e-4, j: 1.14e-3, b: 0.3, h: 0.3, shape: 'rect' } as never);
+  const [a1, a2, a3, b1, b2] = [A, A, A, B, B].map((g, k) => {
+    const base = modelStore.addNode(0, k * 6, 0), top = modelStore.addNode(0, k * 6, 3), tip = modelStore.addNode(4, k * 6, 3);
+    bases.push(base);
+    const post = modelStore.addElement(base, top, 'frame'), beam = modelStore.addElement(top, tip, 'frame');
+    modelStore.updateElementSection(post, g.post); modelStore.updateElementSection(beam, g.beam);
+    for (const id of [post, beam]) modelStore.updateElementMaterial(id, steel);
+    modelStore.addSupport(base, 'fixed3d');
+    modelStore.addNodalLoad3D(tip, 0, 0, g.load, 0, 0, 0, dead);
+    return top;
+  }) as [number, number, number, number, number];
+  bases.slice(1).forEach((base, k) => { const tie = modelStore.addElement(bases[k]!, base, 'frame'); modelStore.updateElementSection(tie, strip); modelStore.updateElementMaterial(tie, ground); });
+  modelStore.addCombination('1.0D', [{ caseId: dead, factor: 1 }]);
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+  resultsStore.activeView = 'single';
+  historyStore.clear();
+  expect(await run('design_joints')).toMatchObject({ ok: true, data: { joints: 5, proposed: 5 } });
+  const proposed = params(a2).plateT, hand = proposed + 10, outside = third === 'thicker' ? proposed + 30 : proposed - 4;
+  const byHand = (node: number, set: Partial<{ plateT: number; weldLeg: number }>) => { const was = jointDesignStore.choicesFor(node).typology!; jointDesignStore.set(node, { typology: { ...was, params: { ...was.params, ...set } } }); };
+  byHand(a1, { plateT: hand }); byHand(a3, { plateT: outside }); byHand(b1, { plateT: 16, weldLeg: 9 }); byHand(b2, { plateT: 30, weldLeg: 6 });
+  return { nodes: { a1, a2, a3, b1, b2 }, proposed, hand, outside };
+}
+
+describe('the joints design_joints reads and writes when it is given nodes', () => {
+  it.each(['thicker', 'thinner'] as const)('making alike the joints of two nodes leaves a %s one alike outside them, and every other, as it was', async (third) => {
+    const { nodes: n, hand } = await brackets(third), before = choices(n), undo = steps();
+    expect(await run('design_joints', { nodes: [n.a1, n.a2], equalize: true })).toMatchObject({ ok: true, data: { proposed: 0, made_alike: 1, replaced: 1, replacedNodes: [n.a2] } });
+    expect([params(n.a1).plateT, params(n.a2).plateT]).toEqual([hand, hand]);
+    const after = choices(n);
+    expect({ ...after, a2: before.a2 }).toEqual(before);
+    expect(steps()).toBe(undo);
+    const saved = serializeProject();
+    modelStore.clear();
+    expect(deserializeProject(saved)).toBe(true);
+    expect(choices(n)).toEqual(after);
+  });
+
+  it('sizing again and making alike the joints of two nodes replaces the hand choice among them only', async () => {
+    const { nodes: n, proposed } = await brackets('thicker'), before = choices(n);
+    expect(await run('design_joints', { nodes: [n.a1, n.a2], again: true, equalize: true })).toMatchObject({ ok: true, data: { proposed: 2, made_alike: 1, replaced: 1, replacedNodes: [n.a1] } });
+    expect([params(n.a1), params(n.a2)]).toEqual([{ ...params(n.a2), plateT: proposed }, params(n.a2)]);
+    expect({ ...choices(n), a1: before.a1 }).toEqual(before);
+  });
+
+  it('one joint of a kind among the nodes has none to be made alike with', async () => {
+    const { nodes: n } = await brackets('thicker'), before = choices(n);
+    expect(await run('design_joints', { nodes: [n.a1, n.b1], equalize: true })).toMatchObject({ ok: true, data: { proposed: 0, made_alike: 0 } });
+    expect(equalizeJointPlates([n.a2])).toBe(0);
+    expect(choices(n)).toEqual(before);
+    expect(equalizeJointPlates([n.b1, n.b2])).toBe(1);
+    expect([params(n.b1), params(n.b2)]).toMatchObject([{ plateT: 30, weldLeg: 9 }, { plateT: 30, weldLeg: 9 }]);
+    expect({ ...choices(n), b1: before.b1, b2: before.b2 }).toEqual(before);
+  });
+
+  it('an empty list of nodes, or a node where no steel joint is, changes no joint and says so', async () => {
+    const { nodes: n } = await brackets('thicker'), before = choices(n);
+    expect(await run('design_joints', { nodes: [], equalize: true })).toMatchObject({ ok: false, error: expect.stringContaining('nodes is empty') });
+    expect(await run('design_joints', { nodes: [] })).toMatchObject({ ok: false, error: expect.stringContaining('nodes is empty') });
+    expect(await run('design_joints', { nodes: [], again: true })).toMatchObject({ ok: false, error: expect.stringContaining('name the nodes') });
+    expect(await run('design_joints', { nodes: [n.a1, 9999], again: true, equalize: true })).toMatchObject({ ok: false, error: expect.stringContaining('no steel joint at node 9999') });
+    expect(await run('design_joints', { nodes: [9999], equalize: true })).toMatchObject({ ok: false, error: expect.stringContaining('no steel joint at node 9999') });
+    expect(choices(n)).toEqual(before);
+  });
+
+  it('with no nodes it makes every joint alike, as the panel\'s button does', async () => {
+    const { nodes: n, outside } = await brackets('thicker');
+    expect(await run('design_joints', { equalize: true })).toMatchObject({ ok: true, data: { made_alike: 2, replaced: 4, replacedNodes: [n.a1, n.a2, n.b1, n.b2] } });
+    const byCommand = [n.a1, n.a2, n.a3, n.b1, n.b2].map(params);
+    expect(byCommand.map((p) => p.plateT)).toEqual([outside, outside, outside, 30, 30]);
+    expect(byCommand.slice(3).map((p) => p.weldLeg)).toEqual([9, 9]);
+    const { nodes: m } = await brackets('thicker');
+    expect(equalizeJointPlates()).toBe(2);
+    expect([m.a1, m.a2, m.a3, m.b1, m.b2].map(params)).toEqual(byCommand);
   });
 });
 

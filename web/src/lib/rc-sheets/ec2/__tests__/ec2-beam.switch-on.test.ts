@@ -23,7 +23,7 @@ const bounding = (d: BeamDemand): BeamComboForces => {
 };
 const beam = (o: Partial<BeamDemand> = {}): BeamDemand => {
   const d: BeamDemand & Serviceable = {
-    service: { dead: { k: 0, m: (o.span ?? env(3, 200, 0)).pos.value }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
+    service: { dead: { k: 0, m: 0.65 * (o.span ?? env(3, 200, 0)).pos.value }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
     key: 'beam:1:0', name: 'V1', length: 6, b: 0.3, h: 0.6,
     start: env(0, 0, 0), span: env(3, 200, 0), end: env(6, 0, 0),
     negAny: { value: 0 }, nNegAny: 0, vu: { value: 100 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
@@ -70,11 +70,11 @@ describe('EC2 beam row', () => {
     expect(vrdc).toBeCloseTo(77.6, 0);
     expect(shearCapacity(0.3, D, 9.425e-4, 0, m, EC2_RECOMMENDED, 0).vrdc).toBeCloseTo(vrdc, 1);
     // VEd = 250 kN: VRd,max(cotθ = 2.5) = 0.3·0.503·0.54·16 667/(2.5 + 0.4) = 468 kN ≥ VEd, so cotθ = 2.5;
-    // at the proposed 4Ø20 (one layer) in Ø8 links d = 0.557 m: Asw/s = 250/(0.9·0.557·434 783·2.5) = 4.588 cm²/m, two legs: 2.294 cm²/m each.
+    // at the proposed 5Ø16 (one layer) in Ø8 links d = 0.559 m: Asw/s = 250/(0.9·0.559·434 783·2.5) = 4.572 cm²/m, two legs: 2.286 cm²/m each.
     const r = makeBeamRow(EC2_SET)(beam({ vu: { value: 250 } }), ctx, undefined, f);
-    expect(r.adopted.bottom).toEqual([{ count: 4, dia: 20 }]);
+    expect(r.adopted.bottom).toEqual([{ count: 5, dia: 16 }]);
     expect(r.adopted.stirrups.dia).toBe(8);
-    expect(r.req.stirrupPerLeg).toBeCloseTo(250 / (0.9 * 0.557 * (500 / 1.15) * 1000 * 2.5) * 1e4 / 2, 2);
+    expect(r.req.stirrupPerLeg).toBeCloseTo(250 / (0.9 * 0.559 * (500 / 1.15) * 1000 * 2.5) * 1e4 / 2, 2);
     expect(line(r, 'rcSheets.v.shear')!.ok).toBe(true);
   });
 

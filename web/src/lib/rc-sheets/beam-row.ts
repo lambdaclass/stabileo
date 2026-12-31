@@ -178,6 +178,8 @@ export interface BeamRow {
   /** Rounds the proposal took to verify, 0 for bars a person adopted. */
   iterations: number;
   flexure: FlexureCheck[];
+  /** Where a face's cracks are wider, or its bars farther apart, than the code allows, m along the span; `run` where the bars that run the whole line are the ones to add. */
+  wide?: ReadonlyArray<{ face: 'top' | 'bottom'; x: number; run?: boolean }>;
   verifications: CheckLine[];
   combos: ComboTable;
   status: RowStatus;

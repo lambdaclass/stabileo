@@ -38,6 +38,10 @@ design block (about 0.45·f′c·b·xu) is almost the EN 1992 one. The differenc
 - IS is more lenient on shear without stirrups;
 - IS is stricter on the strong column factor, 1.4 against 1.2.
 
+**Cracking in IS 456 beams** is controlled by the clear distance between bars, 43.1 with Table 15 of 26.3.3(a): 300,
+180 and 150 mm for Fe 250, Fe 415 and Fe 500 without redistribution. The sheets check it at every section in tension,
+interpolate between grades and hold fy·s past Fe 500. The crack width of Annex F, the code's alternative, is not implemented.
+
 **Combinations.** D = L = 1:
 - IS 3.00;
 - ASCE 7-16 and its derivatives 2.80;

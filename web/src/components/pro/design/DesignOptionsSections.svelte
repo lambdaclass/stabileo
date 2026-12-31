@@ -17,7 +17,7 @@
   import { designData, patchDesignData } from '../../../lib/store/design-data';
   import { rcSheetsData, seismicAdvice, setAlternativeOptions, setColumnEndZones, setDeflectionSettings, setRcOption, setTorsionMode, sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { acceptedClassesAfter, DEFLECTION_SUPPORTS, LOAD_MONTHS, optionRule, type DeflectionSupport, type DesignOptionFlag, type DesignOptionKey, type LoadMonths } from '../../../lib/rc-sheets/design-options';
-  import { DEFAULT_CREEP, DEFAULT_MONTHS, DEFAULT_SUPPORTS } from '../../../lib/rc-sheets/deflection';
+  import { DEFAULT_MONTHS, DEFAULT_SUPPORTS } from '../../../lib/rc-sheets/deflection';
   import { MIN_TIE_SPACING_RANGE, PRESUMED_BEARING_RANGE, FOUNDING_RANGE } from '../../../lib/model/design-data';
   import { AGGREGATE_RANGE } from '../../../lib/rc-sheets/types';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
@@ -179,7 +179,7 @@
   </div>
   <div class="do-opt" class:off={!!rule('creep').off}>
     <label class="do-inline">{t('designData.deflectionCreep')}
-      <input type="text" inputmode="decimal" placeholder={fmt(DEFAULT_CREEP, 1)} disabled={!!rule('creep').off} value={defl.creep !== undefined ? fmt(defl.creep, 2) : ''} onchange={(e) => setFraction(e.currentTarget.value, 'creep', 6, e.currentTarget)} data-testid="dd-defl-creep" />
+      <input type="text" inputmode="decimal" placeholder="—" disabled={!!rule('creep').off} value={defl.creep !== undefined ? fmt(defl.creep, 2) : ''} onchange={(e) => setFraction(e.currentTarget.value, 'creep', 6, e.currentTarget)} data-testid="dd-defl-creep" />
     </label>
     <span class="do-cl">{rule('creep').clause}</span>
     {#if rule('creep').off}<span class="do-off">{t(rule('creep').off!)}</span>{/if}

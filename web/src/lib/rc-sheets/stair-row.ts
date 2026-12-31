@@ -23,6 +23,7 @@ import { barArea, roundDown } from './bars';
 import { keyText } from './criteria';
 import { stairRules, stripSteel, type StairCodeRules } from './stair-codes';
 import type { Fmt } from './format';
+import type { StairBearing } from './stair-figure';
 import { developedLength, type BarShape } from './shape';
 import { check, governingRatio, ratioOf, type CheckLine, type RowStatus, type SheetCode, type StepGroup } from './types';
 
@@ -37,6 +38,8 @@ export interface StairDemand {
   quads: number[];
   /** What was presumed rather than read: i18n keys. */
   presumed: string[];
+  /** What its two ends bear on, where the model has it. */
+  bearings?: { foot?: StairBearing; head?: StairBearing };
   /** The Building mode's stair or ramp it is a flight of. */
   group?: number;
   /** The distinct shell thicknesses of the flight and of the landings, m, set when either part has more than one: the stair is then not designed. */
@@ -82,6 +85,8 @@ export interface StairRow {
   isAdopted: boolean;
   bars: StairBar[];
   ld: number;
+  /** Per metre of width: what its bars and its concrete resist, and the moment its top bars are given for, kN·m and kN. */
+  strength?: { bottom: number; top: number; muNeg: number; shear: number };
   verifications: CheckLine[];
   status: RowStatus;
   utilization: number;
@@ -346,5 +351,5 @@ export function stairRow(d: StairDemand, c: StairContext, adopted: StairAdopted 
       { label: 'rcSheets.s.stairBreak', formula: 'ld', value: cm(ld) },
     ] },
   ];
-  return { ...base, design: dz, proposed, adopted: a, isAdopted: !!adopted, bars, ld, verifications: v, status, utilization, steps };
+  return { ...base, design: dz, proposed, adopted: a, isAdopted: !!adopted, bars, ld, strength: { bottom: mnBottom, top: mnTop, muNeg, shear: phiVc }, verifications: v, status, utilization, steps };
 }

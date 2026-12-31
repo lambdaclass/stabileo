@@ -15,6 +15,7 @@
   import Shot from '../landing/Shot.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import { smartQuotes as q } from '../../lib/blog/typography';
+  import { isTextCell, isTextColumn } from '../../lib/blog/table-cells';
   import { stabileoPaperPath } from '../../lib/research/stabileo-paper-pages';
 
   const ZENODO_DOI = /^10\.5281\/zenodo\.\d+$/;
@@ -114,7 +115,7 @@
       <div class="post-table-scroll">
         <table class="post-table" class:post-table-text={block.text}>
           <thead>
-            <tr>{#each block.head as h}<th scope="col">{h}</th>{/each}</tr>
+            <tr>{#each block.head as h, i}<th scope="col" class:post-head-text={isTextColumn(block.rows, i)}>{h}</th>{/each}</tr>
           </thead>
           <tbody>
             {#each block.rows as row}
@@ -127,7 +128,7 @@
                        or a phone shows only its first words. -->
                   {#if i === 0}<th scope="row">{#if paper}<PublicLink to={paper}>{cell}</PublicLink>{:else if doi && /^\d\d$/.test(cell)}<a href={`https://doi.org/${doi}`} rel="noopener" target="_blank">{cell}</a>{:else}{cell}{/if}</th>
                   {:else}
-                    <td class:post-cell-text={block.text || cell.length > 24}>
+                    <td class:post-cell-text={block.text || isTextCell(cell)}>
                       {#if ZENODO_DOI.test(cell)}<a href={`https://doi.org/${cell}`} rel="noopener" target="_blank">{cell}</a>
                       {:else if /^SA-\d{4}-\d+$/.test(row[0] ?? '')}
                         {#each q(cell).split(/(#\d+\b)/) as part}{#if /^#\d+$/.test(part)}<a href={'https://github.com/lambdaclass/stabileo/issues/' + part.slice(1)}>{part}</a>{:else}{part}{/if}{/each}

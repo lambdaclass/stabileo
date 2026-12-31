@@ -1,0 +1,57 @@
+{
+  "id": "nbr6118-crack-width",
+  "date": "2026-12-29",
+  "prs": [
+    3179
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "nbr6118ConcreteDesign"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Crack width of beams and slabs under NBR 6118",
+    "es": "Ancho de fisura de vigas y losas con la NBR 6118",
+    "pt": "Abertura de fissuras de vigas e lajes pela NBR 6118",
+    "de": "Rissbreite von Balken und Platten nach NBR 6118",
+    "fr": "Ouverture des fissures des poutres et dalles selon la NBR 6118",
+    "hu": "Gerendák és lemezek repedéstágassága az NBR 6118 szerint",
+    "tr": "NBR 6118'e göre kiriş ve döşemelerde çatlak genişliği",
+    "it": "Ampiezza delle fessure di travi e solette secondo la NBR 6118",
+    "nl": "Scheurwijdte van balken en platen volgens NBR 6118",
+    "zh": "NBR 6118 下梁和板的裂缝宽度",
+    "ru": "Ширина раскрытия трещин балок и плит по NBR 6118",
+    "id": "Lebar retak balok dan pelat menurut NBR 6118",
+    "ja": "NBR 6118 における梁とスラブのひび割れ幅",
+    "vi": "Bề rộng vết nứt của dầm và sàn theo NBR 6118",
+    "ko": "NBR 6118에 따른 보와 슬래브의 균열 폭",
+    "pl": "Szerokość rys belek i płyt według NBR 6118"
+  },
+  "explanation": {
+    "en": "Review the beams designed under NBR 6118, above all those with 50 mm of cover or with bars stressed high in service. The sheets did not calculate their crack width and said so in the memo. They now calculate it with 17.3.3.2 under the frequent combination, G + ψ1·Q, and compare it with 0.3 mm, or with 0.2 mm where the cover is 50 mm or more, that of class IV. Where it is exceeded, more or thinner bars are proposed. Slabs are checked too, and there 0.2 mm applies from 45 mm of cover. Strength does not change.",
+    "es": "Revisá las vigas diseñadas con la NBR 6118, sobre todo las de 50 mm de recubrimiento o con barras muy traccionadas en servicio. Las planillas no calculaban el ancho de fisura y lo decían en la memoria. Ahora lo calculan con 17.3.3.2 en la combinación frecuente, G + ψ1·Q, y lo comparan con 0,3 mm, o con 0,2 mm si el recubrimiento es de 50 mm o más, el de la clase IV. Donde se supera, proponen más barras o barras más finas. Las losas también se verifican, y en ellas los 0,2 mm rigen desde 45 mm de recubrimiento. La resistencia no cambia.",
+    "pt": "Revise as vigas dimensionadas pela NBR 6118, sobretudo as de 50 mm de cobrimento ou com barras muito tracionadas em serviço. As planilhas não calculavam a abertura de fissuras e diziam isso na memória. Agora a calculam por 17.3.3.2 na combinação frequente, G + ψ1·Q, e a comparam com 0,3 mm, ou com 0,2 mm quando o cobrimento é de 50 mm ou mais, o da classe IV. Onde é superada, propõem mais barras ou barras mais finas. As lajes também são verificadas, e nelas os 0,2 mm valem a partir de 45 mm de cobrimento. A resistência não muda.",
+    "de": "Prüfen Sie die nach NBR 6118 bemessenen Balken, vor allem solche mit 50 mm Betondeckung oder hoher Stahlspannung im Gebrauchszustand. Die Blätter berechneten die Rissbreite nicht und wiesen darauf hin. Jetzt wird sie nach 17.3.3.2 unter der häufigen Kombination G + ψ1·Q berechnet und mit 0,3 mm verglichen, bei 50 mm Deckung oder mehr, wie in Klasse IV, mit 0,2 mm. Wird sie überschritten, werden mehr oder dünnere Stäbe vorgeschlagen. Platten werden ebenfalls nachgewiesen; dort gelten 0,2 mm ab 45 mm Deckung. Die Tragfähigkeit ändert sich nicht.",
+    "fr": "Vérifiez les poutres dimensionnées selon la NBR 6118, surtout celles de 50 mm d'enrobage ou dont les barres sont très tendues en service. Les feuilles ne calculaient pas l'ouverture des fissures et le signalaient dans la note. Elles la calculent maintenant selon 17.3.3.2 sous la combinaison fréquente, G + ψ1·Q, et la comparent à 0,3 mm, ou à 0,2 mm si l'enrobage est de 50 mm ou plus, celui de la classe IV. En cas de dépassement, elles proposent plus de barres ou des barres plus fines. Les dalles sont aussi vérifiées, et la limite de 0,2 mm s'y applique dès 45 mm d'enrobage. La résistance ne change pas.",
+    "hu": "Ellenőrizze az NBR 6118 szerint tervezett gerendákat, főleg az 50 mm betonfedésűeket és azokat, amelyek betéteiben nagy a használhatósági feszültség. A lapok nem számították a repedéstágasságot, és ezt jelezték is. Most a 17.3.3.2 szerint számítják a gyakori kombinációra, G + ψ1·Q, és 0,3 mm-rel vetik össze, legalább 50 mm fedésnél, a IV. osztály szerint, 0,2 mm-rel. Túllépésnél több vagy vékonyabb betétet javasolnak. A lemezeket is ellenőrzik, ott a 0,2 mm 45 mm fedéstől érvényes. A teherbírás nem változik.",
+    "tr": "NBR 6118 ile tasarlanan kirişleri, özellikle 50 mm pas paylı veya servis yükünde donatı gerilmesi yüksek olanları gözden geçirin. Tablolar çatlak genişliğini hesaplamıyor ve bunu raporda belirtiyordu. Artık 17.3.3.2'ye göre sık kombinasyonda, G + ψ1·Q, hesaplanıyor ve 0,3 mm ile, pas payı 50 mm veya fazlaysa IV. sınıftaki gibi 0,2 mm ile karşılaştırılıyor. Aşıldığında daha çok veya daha ince çubuk öneriliyor. Döşemeler de kontrol ediliyor; onlarda 0,2 mm sınırı 45 mm pas payından itibaren geçerli. Dayanım değişmiyor.",
+    "it": "Riveda le travi progettate con la NBR 6118, soprattutto quelle con 50 mm di copriferro o con barre molto tese in esercizio. I fogli non calcolavano l'ampiezza delle fessure e lo dicevano nella relazione. Ora la calcolano con 17.3.3.2 nella combinazione frequente, G + ψ1·Q, e la confrontano con 0,3 mm, o con 0,2 mm se il copriferro è di 50 mm o più, quello della classe IV. Dove è superata, propongono più barre o barre più sottili. Anche le solette sono verificate, e per esse gli 0,2 mm valgono da 45 mm di copriferro. La resistenza non cambia.",
+    "nl": "Controleer de balken die zijn ontworpen volgens NBR 6118, vooral die met 50 mm dekking of met hoge staalspanning in de gebruikstoestand. De bladen berekenden de scheurwijdte niet en meldden dat. Nu wordt zij berekend volgens 17.3.3.2 onder de frequente combinatie, G + ψ1·Q, en vergeleken met 0,3 mm, of met 0,2 mm bij een dekking van 50 mm of meer, die van klasse IV. Bij overschrijding worden meer of dunnere staven voorgesteld. Platen worden ook getoetst; daar geldt 0,2 mm vanaf 45 mm dekking. De sterkte verandert niet.",
+    "zh": "请复核按 NBR 6118 设计的梁，尤其是保护层为 50 mm 或使用阶段钢筋应力较高的梁。此前表单不计算裂缝宽度，并在计算书中说明。现在按 17.3.3.2 在频遇组合 G + ψ1·Q 下计算，并与 0.3 mm 比较；保护层为 50 mm 及以上（IV 类环境）时与 0.2 mm 比较。超限时建议增加钢筋或采用更细的钢筋。板也会验算，其保护层自 45 mm 起采用 0.2 mm。承载力不变。",
+    "ru": "Проверьте балки, рассчитанные по NBR 6118, прежде всего с защитным слоем 50 мм или с высокими напряжениями в стержнях при эксплуатации. Листы не вычисляли ширину раскрытия трещин и сообщали об этом. Теперь она вычисляется по 17.3.3.2 при частом сочетании G + ψ1·Q и сравнивается с 0,3 мм, а при слое 50 мм и более, как для класса IV, с 0,2 мм. При превышении предлагается больше стержней или более тонкие. Плиты тоже проверяются, для них 0,2 мм действует начиная со слоя 45 мм. Прочность не меняется.",
+    "id": "Tinjau kembali balok yang dirancang menurut NBR 6118, terutama yang berselimut 50 mm atau yang tegangan tulangannya tinggi pada beban layan. Lembar tidak menghitung lebar retak dan menyatakannya dalam laporan. Kini lebar retak dihitung dengan 17.3.3.2 pada kombinasi sering, G + ψ1·Q, dan dibandingkan dengan 0,3 mm, atau 0,2 mm bila selimut 50 mm atau lebih, seperti kelas IV. Bila terlampaui, diusulkan lebih banyak batang atau batang lebih kecil. Pelat juga diperiksa, dan di sana 0,2 mm berlaku mulai selimut 45 mm. Kekuatan tidak berubah.",
+    "ja": "NBR 6118 で設計した梁、特にかぶり 50 mm の梁や使用時の鉄筋応力が高い梁を見直してください。シートはひび割れ幅を計算せず、計算書にその旨を記していました。現在は 17.3.3.2 により頻度の高い組合せ G + ψ1·Q で計算し、0.3 mm と、かぶり 50 mm 以上（クラス IV）では 0.2 mm と比較します。超える場合は鉄筋を増やすか細くする案を示します。スラブも検定し、かぶり 45 mm 以上で 0.2 mm を用います。耐力は変わりません。",
+    "vi": "Hãy xem lại các dầm thiết kế theo NBR 6118, nhất là các dầm có lớp bảo vệ 50 mm hoặc ứng suất cốt thép cao khi sử dụng. Trước đây các bảng không tính bề rộng vết nứt và có ghi rõ trong thuyết minh. Nay bề rộng được tính theo 17.3.3.2 với tổ hợp thường xuyên, G + ψ1·Q, và so với 0,3 mm, hoặc 0,2 mm khi lớp bảo vệ từ 50 mm trở lên, như cấp IV. Khi vượt, bảng đề xuất thêm thanh hoặc thanh nhỏ hơn. Sàn cũng được kiểm tra, và ở đó giới hạn 0,2 mm áp dụng từ lớp bảo vệ 45 mm. Khả năng chịu lực không đổi.",
+    "ko": "NBR 6118로 설계한 보, 특히 피복이 50 mm이거나 사용하중에서 철근 응력이 높은 보를 다시 검토하십시오. 시트는 균열 폭을 계산하지 않았고 계산서에 그렇게 밝혔습니다. 이제 17.3.3.2에 따라 빈번 조합 G + ψ1·Q에서 계산하여 0.3 mm와, 피복 50 mm 이상(IV 등급)이면 0.2 mm와 비교합니다. 초과하면 철근을 늘리거나 더 가는 철근을 제안합니다. 슬래브도 검토하며, 피복 45 mm부터 0.2 mm를 적용합니다. 강도는 변하지 않습니다.",
+    "pl": "Sprawdź belki zaprojektowane według NBR 6118, zwłaszcza z otuliną 50 mm lub z dużymi naprężeniami w prętach przy obciążeniach użytkowych. Arkusze nie obliczały szerokości rys i informowały o tym. Teraz obliczają ją według 17.3.3.2 w kombinacji częstej, G + ψ1·Q, i porównują z 0,3 mm, a przy otulinie 50 mm lub większej, jak w klasie IV, z 0,2 mm. Po przekroczeniu proponują więcej prętów lub cieńsze. Płyty też są sprawdzane, a limit 0,2 mm obowiązuje w nich od otuliny 45 mm. Nośność się nie zmienia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-nbr6118-crack-width.md",
+    "heading": "Crack width of beams and slabs under NBR 6118"
+  }
+}

@@ -21,7 +21,7 @@
 | §5 | Analysis: imperfections, flange width, redistribution, plastic analysis, second order (nominal curvature, nominal stiffness), lateral stability of beams | partly: imperfections, l0, λlim, φef, nominal curvature, biaxial |
 | §6.1–6.4 | Bending with axial force, shear, torsion, punching | yes; flange-web shear, interfaces and loads near supports no |
 | §6.5–6.8 | Strut-and-tie, partially loaded areas, fatigue | no |
-| §7 | Stress limits, crack control, deflection | partly: crack tables at wk = 0.3 mm, span/depth and calculated deflection without shrinkage curvature |
+| §7 | Stress limits, crack control, deflection | partly: crack width of 7.3.4 against 0.3 mm in beams and slabs, with the tables of 7.3.3 for skin reinforcement; span/depth; calculated deflection of 7.4.3 with creep and shrinkage |
 | §8, §9 | Detailing: anchorage, laps, beams, slabs, columns, walls | partly: deep beams, foundations and tying systems no |
 | EN 1992-1-2, -2, -3, -4 | Fire, bridges, liquid-retaining structures, fastenings | no |
 | EN 1998-1 §5 | Concrete buildings in seismic regions | no |
@@ -71,14 +71,20 @@ Corrections made:
 - links holding compression bars at 15φ (9.2.1.2(3));
 - comments and the UK annex edition.
 
+Serviceability, December 2026:
+- the crack width is calculated by (7.8), (7.9), (7.11) and (7.14) at each section with the bars that reach it. Tables 7.2N and 7.3N, which stand for 25 mm of cover, no longer decide it;
+- the calculated deflection adds the shrinkage curvature of (7.21), with the strain of 3.1.4 and Annex B.2 at 50 % humidity;
+- the creep coefficient, where the design data give none, is that of Annex B.1 for the member's own concrete and size.
+
 Still open:
 - the punching kmax of A1:2014;
-- shrinkage curvature in calculated deflection;
 - c = 8 for constant first-order moment in nominal curvature;
 - d with face bars;
 - u1* at edge and corner columns;
 - ψ2 by category of use in creep;
-- the Rust creep and shrinkage functions, which no screen calls and which disagree with Annex B.
+- the relative humidity as design data: it is 50 % in creep and shrinkage.
+
+The Rust creep and shrinkage functions, which no screen calls, follow Annex B since December 2026.
 
 ## Official and legal sources
 

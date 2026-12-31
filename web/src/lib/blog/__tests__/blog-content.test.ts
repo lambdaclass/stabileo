@@ -23,6 +23,7 @@ import { readingMinutes, wordCount, addTranslations, inLocale, type Block, type 
 import { type PublicLocale, dictFor } from '../../i18n/store.svelte';
 import { completeLocales } from '../../i18n/locales/all';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { SCREENSHOTS, webpSize } from './screenshot-files';
 import { fileURLToPath } from 'node:url';
 
 const REQUIRED = completeLocales() as PublicLocale[];
@@ -31,20 +32,6 @@ const written = (post: { i18n: Partial<Record<PublicLocale, PostBody>> }) =>
 
 // Thousands may be grouped with a comma, a point or a (non-breaking) space depending on the
 // language: "15,833", "15.833" and "15 833" are one number, while "0,976" is a decimal.
-const SCREENSHOTS = fileURLToPath(new URL('../../../../public/screenshots/', import.meta.url));
-
-function webpSize(file: string): [number, number] {
-  const b = readFileSync(file);
-  const chunk = b.toString('ascii', 12, 16);
-  if (chunk === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
-  if (chunk === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
-  if (chunk === 'VP8L') {
-    const bits = b.readUInt32LE(21);
-    return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
-  }
-  throw new Error(`${file}: not a WebP`);
-}
-
 function normalizeNumber(cell: string): string | null {
   const c = cell.trim();
   if (/^-?[1-9]\d{0,2}(?:[.,\s\u00a0\u202f]\d{3})+$/.test(c)) return c.replace(/[.,\s\u00a0\u202f]/g, '');

@@ -46,6 +46,8 @@ export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'> 
 /** The code's rules a continuous beam's bars are laid out by: lengths in m, areas in cm², forces in kN and kN·m. */
 export interface LineCode {
   memberSurplus?: true;
+  /** The code reads the distance between bars wherever a face is in tension: its sections take the bars placed as well as those developed. */
+  readsPlaced?: true;
   /** ld; with the bars of the layer (`count` across `width`, m), by the code's general expression where it has one. */
   development(c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer): number;
   /** Whether a side bar `y` over the soffit of a member `h` deep is developed as a top one; more than 30 cm of fresh concrete under it (Table 25.4.2.5) when the code gives none here. */
@@ -1008,7 +1010,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const xs = [...new Set(s.row.demand.combos.flatMap((q) => q.stations ?? []).map((p) => p.x))].filter((x) => !named.some((n) => Math.abs(n - x) < 1e-9));
     const stations = xs.map((x) => {
       const { bot, top } = stationBars(a, bars, { k, xl: s.x0 + x });
-      return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }] };
+      return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }], ...(code.readsPlaced ? { placed: at(s.x0 + x) } : {}) };
     });
     return {
       bottom: [a.bottom], top: [a.top], stirrups: a.stirrups?.[k] ?? own.stirrups,
@@ -1357,6 +1359,35 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       });
       if (!raised.size) break;
       proposed = next; bars = layout(proposed); env = verify(proposed, bars); iterations++;
+    }
+    for (let guard = 0; code.spanRow && guard < 12; guard++) {
+      const sa = spanAdoptedOf(proposed, bars);
+      const next: LineAdopted = JSON.parse(JSON.stringify(proposed));
+      const raised = new Set<string>();
+      const nearEnd = (x: number, L: number) => Math.min(x, L - x) < L / 6;
+      if (spans.some((s, k) => (spanRowOf(k, sa[k]!).wide ?? []).some((w) => !w.run && w.face === 'bottom' && nearEnd(w.x, s.L) && groupsArea([proposed.spanBottom[k]!]) > 0))) {
+        const run = { ...floor, bottom: Math.max(floor.bottom, groupsArea([oneMore(proposed.bottom)])) }, tried = propose(run), laid = layout(tried);
+        if (fitsFaces(tried, laid)) {
+          floor = run; proposed = tried; bars = laid; env = verify(proposed, bars); iterations++;
+          designFrom();
+          continue;
+        }
+      }
+      spans.forEach((s, k) => {
+        for (const w of spanRowOf(k, sa[k]!).wide ?? []) {
+          const at = w.run ? `run-${w.face}` : w.face === 'bottom' ? `b${k}` : Math.abs(w.x - s.L / 2) < s.L / 6 ? 'run' : `t${w.x < s.L / 2 ? k : k + 1}`;
+          if (raised.has(at)) continue;
+          raised.add(at);
+          if (at === 'run' || at === 'run-top') next.top = oneMore(next.top);
+          else if (at === 'run-bottom') next.bottom = oneMore(next.bottom);
+          else if (w.face === 'bottom') next.spanBottom[k] = oneMore(next.spanBottom[k]!);
+          else { const j = Number(at.slice(1)); next.supportTop[j] = oneMore(next.supportTop[j]!); }
+        }
+      });
+      if (!raised.size) break;
+      const nextBars = layout(next);
+      if (fitsFaces(proposed, bars) && !fitsFaces(next, nextBars)) { bars = layout(proposed); break; }
+      proposed = next; bars = nextBars; env = verify(proposed, bars); iterations++;
     }
     if (code.spanRow) {
       const score = (p: LineAdopted) => {
