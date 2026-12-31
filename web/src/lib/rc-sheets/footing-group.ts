@@ -140,12 +140,22 @@ const SLICES = 96;
 /** A drop under a column runs no farther than this past its faces, nor nearer another column than REACH_GAP, m. */
 const MAX_REACH = 3, REACH_GAP = 0.1;
 
+type BandInputs = [
+  a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: number, hi: number,
+  cols: ReadonlyArray<Placed & { N: number; w: number }>, d: number,
+];
+type BandReading = { mBottom: number; mTop: number; vu: number; qMax: number };
+
 /**
  * A band along `dir` as a rigid strip (GA §13–§14, §13.3.4): its own columns' loads and moments
  * on a linear pressure of their resultant, contact lost where it would pull, so the strip is in
  * equilibrium by itself (GA §7.3); the moment both signs and the shear at d from each column's faces.
  */
-export function bandReading(a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: number, hi: number, cols: ReadonlyArray<Placed & { N: number; w: number }>, d: number): { mBottom: number; mTop: number; vu: number; qMax: number } {
+export function bandReading(...args: BandInputs): BandReading {
+  return readBand(args);
+}
+
+function readBand([a, dir, lo, hi, cols, d]: BandInputs, moments?: Pick<BandReading, 'mBottom' | 'mTop'>): BandReading {
   const S = dir === 'x' ? a.B : a.L, width = hi - lo, du = S / SLICES;
   const P = cols.reduce((s, c) => s + c.N, 0);
   if (!(P > 1e-9) || !(width > 1e-9)) return { mBottom: 0, mTop: 0, vu: 0, qMax: 0 };
@@ -153,34 +163,70 @@ export function bandReading(a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: n
   const f = pressureField(S, width, P, M, 0);
   const us = Array.from({ length: SLICES }, (_, i) => -S / 2 + (i + 0.5) * du);
   const soil = us.map((u) => f.at(u, 0) * du * width);
-  const span = (c: Placed) => { const s = dir === 'x' ? c.x : c.y, half = (dir === 'x' ? c.b : c.h) / 2; return [s - half, s + half] as const; };
+  const loads = cols.map((c) => {
+    const ax = dir === 'x' ? c.x : c.y, half = (dir === 'x' ? c.b : c.h) / 2;
+    return { ax, c0: ax - half, c1: ax + half, N: c.N, w: c.w };
+  });
+  // Both shear searches and the moment envelope revisit the same cuts of this band.
+  const cuts = new Map<number, { M: number; V: number }>();
   const at = (s: number) => {
+    const reuse = Number.isFinite(s) && !Object.is(s, -0);
+    const hit = reuse && cuts.get(s);
+    if (hit) return hit;
     let M = 0, V = 0;
-    us.forEach((u, i) => {
+    for (let i = 0; i < us.length; i++) {
+      const u = us[i]!;
       const x0 = u - du / 2, x1 = Math.min(u + du / 2, s);
-      if (x1 <= x0) return;
+      // On a positive span the remaining slices start at or beyond this one.
+      if (s <= x0 && du > 0) break;
+      if (x1 <= x0) continue;
       const F = soil[i]! * (x1 - x0) / du;
       V += F; M += F * (s - (x0 + x1) / 2);
-    });
-    for (const c of cols) {
-      const [c0, c1] = span(c), ax = dir === 'x' ? c.x : c.y;
+    }
+    for (const c of loads) {
+      const { c0, c1, ax } = c;
       const share = c1 - c0 > 1e-9 ? Math.min(1, Math.max(0, (s - c0) / (c1 - c0))) : s >= c0 ? 1 : 0;
       if (share > 0) { const hi2 = Math.min(s, c1); M -= c.N * share * (s - (c0 + hi2) / 2); V -= c.N * share; }
       if (s > ax) M += c.w;
     }
-    return { M, V };
+    const result = { M, V };
+    // Bound storage by the grid and column breaks, even if every interval needs bisection.
+    if (reuse && cuts.size < SLICES + 1 + 6 * cols.length && Number.isFinite(M) && Number.isFinite(V)) cuts.set(s, result);
+    return result;
   };
-  const closure = at(S / 2 + 1e-9).M;
-  const samples = Array.from({ length: SLICES + 1 }, (_, i) => -S / 2 + (i * S) / SLICES), breaks = cols.flatMap((c) => [...span(c), dir === 'x' ? c.x : c.y]);
-  const xs = [...sections(samples, breaks, (s) => at(s).V), ...sections(samples, breaks, (s) => at(s).V - closure / S)];
-  let mBottom = 0, mTop = 0;
-  for (const s of xs) {
-    const m = at(s).M;
-    for (const v of [m, m - closure * (s + S / 2) / S]) { if (v > mBottom) mBottom = v; if (-v > mTop) mTop = -v; }
+  let mBottom = moments?.mBottom ?? 0, mTop = moments?.mTop ?? 0;
+  if (!moments) {
+    const closure = at(S / 2 + 1e-9).M;
+    const samples = Array.from({ length: SLICES + 1 }, (_, i) => -S / 2 + (i * S) / SLICES), breaks = loads.flatMap((c) => [c.c0, c.c1, c.ax]);
+    const xs = [...sections(samples, breaks, (s) => at(s).V), ...sections(samples, breaks, (s) => at(s).V - closure / S)];
+    for (const s of xs) {
+      const m = at(s).M;
+      for (const v of [m, m - closure * (s + S / 2) / S]) { if (v > mBottom) mBottom = v; if (-v > mTop) mTop = -v; }
+    }
   }
   let vu = 0;
-  for (const c of cols) for (const s of [span(c)[0] - d, span(c)[1] + d]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
+  for (const c of loads) for (const s of [c.c0 - d, c.c1 + d]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
   return { mBottom, mTop, vu, qMax: f.qMax };
+}
+
+/** One footing size across reinforcement trials. Only the shear cuts depend on
+ * effective depth. The slot locates a candidate, never establishes a match. */
+export class BandTrials {
+  private readonly last: Array<{ dir: Axis; inputs: number[]; d: number; result: Readonly<BandReading> }> = [];
+
+  read(slot: number, ...args: BandInputs): Readonly<BandReading> {
+    const [a, dir, lo, hi, cols, d] = args;
+    const inputs = [a.B, a.L, lo, hi];
+    for (const c of cols) inputs.push(c.x, c.y, c.b, c.h, c.N, c.w);
+    const prev = this.last[slot];
+    const sameBand = prev && prev.dir === dir && prev.inputs.length === inputs.length && inputs.every((v, i) => Object.is(v, prev.inputs[i]));
+    if (sameBand && Object.is(d, prev.d)) return prev.result;
+    const result = readBand(args, sameBand && Number.isFinite(d) ? prev.result : undefined);
+    if (Number.isFinite(d) && inputs.every(Number.isFinite) && Object.values(result).every(Number.isFinite)) {
+      this.last[slot] = { dir, inputs, d, result: Object.freeze(result) };
+    }
+    return result;
+  }
 }
 
 /** Where an added band's bars lie across, m from the centroid: within its band, at most its spacing apart, and only those inside the side cover. */
@@ -261,7 +307,7 @@ export function topLayerZ(a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'tops'>, cov
   return a.h - cover - (outer === dir || !outerDia ? db / 2 : outerDia + db / 2);
 }
 
-export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopted, code: FootingRowCode): GroupAnalysis {
+export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopted, code: FootingRowCode, trials?: BandTrials): GroupAnalysis {
   const ref = g.members[0]!, cr = critOf(c);
   const lever = leverOf(ref, a.h), stub = lever - a.h;
   const layers = layersOf(a, c.cover);
@@ -273,6 +319,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const bearing = sb ? bearingReading(sb, ref.soil) : null;
   const dOf = (dir: Axis) => (dir === 'x' ? layers.dx : layers.dy);
   const bands = stripsOf(g, cols, a);
+  let slot = 0;
   const read = bands.map(() => ({ mBottom: 0, mTop: 0, vu: 0 }));
   const across = g.kind === 'strip' && g.axis ? other(g.axis) : null;
   const W = across === 'x' ? a.B : a.L;
@@ -295,7 +342,9 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => ({ mu: 0, vu: 0 })) };
     bands.forEach((b, i) => {
       const placed = b.cols.map((p) => { const j = cols.indexOf(p), q = acts[j]!; return { ...p, N: q.N + pulls[j]!, w: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) }; });
-      const r = bandReading(a, b.dir, b.lo, b.hi, placed, dOf(b.dir));
+      const r = trials
+        ? trials.read(slot++, a, b.dir, b.lo, b.hi, placed, dOf(b.dir))
+        : bandReading(a, b.dir, b.lo, b.hi, placed, dOf(b.dir));
       const o = read[i]!;
       own.strips.push({ mBottom: r.mBottom, mTop: r.mTop, vu: r.vu });
       o.mBottom = Math.max(o.mBottom, r.mBottom); o.mTop = Math.max(o.mTop, r.mTop); o.vu = Math.max(o.vu, r.vu);
