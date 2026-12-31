@@ -27,7 +27,11 @@ export const meshArea = (m: MeshBars): number => (m.spacing > 0 ? barArea(m.dia)
 let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3, leastClear = 0;
 
 /** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps; `least`, the code's own floor over 25 mm, m. */
-export function setBeamAggregate(mm: number, share = 4 / 3, least = 0): void { beamAggregate = mm; aggregateShare = share; leastClear = least; }
+export function setBeamAggregate(mm: number, share = 4 / 3, least = 0): void {
+  if (mm === beamAggregate && share === aggregateShare && least === leastClear) return;
+  beamAggregate = mm; aggregateShare = share; leastClear = least;
+  layouts.clear();
+}
 
 export const beamAggregateMm = (): number => beamAggregate;
 
@@ -111,6 +115,7 @@ export function barRows<T extends { row: number }>(bars: readonly T[]): T[][] {
 
 interface FaceLayout { readonly centroidFromFace: number; readonly fits: boolean; readonly clear: readonly number[] }
 
+/** Faces as laid out under the clear spacing in force: `setBeamAggregate` empties it. */
 const layouts = new Map<string, FaceLayout>();
 
 export function faceLayout(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): FaceLayout {

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { defaultDesignData, migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
-import { beamFaceWithBars, minClearSpacing, setBeamAggregate } from '../bars';
+import { beamFaceWithBars, faceLayout, minClearSpacing, setBeamAggregate } from '../bars';
 import { columnLayout, rowClear } from '../column-layout';
 import { columnRow, type ColumnDemand } from '../column-row';
 import { minClear } from '../ec2/basis';
@@ -30,6 +30,18 @@ describe('the largest aggregate of the design data', () => {
     expect(optionRule('aggregate', 'en1992-1-1').clause).toContain('8.2(2)');
     expect(optionRule('aggregate', 'ts500-2000')).toMatchObject({ clause: 'TS 500 7.4.1, 9.5.2' });
     expect(optionRule('aggregate', 'ts500-2000').off).toBeUndefined();
+  });
+
+  it('lays a face out again when the clear spacing in force changes', () => {
+    const bars = [{ dia: 16, count: 5 }], laid = () => faceLayout(bars, 0.3, 0.025, 8);
+    const usual = laid();
+    setBeamAggregate(40);
+    const coarse = laid();
+    expect(coarse.centroidFromFace).toBeGreaterThan(usual.centroidFromFace + 0.005);
+    setBeamAggregate(DEFAULT_AGGREGATE_MM, 4 / 3, 0.05);
+    expect(laid().centroidFromFace).toBeGreaterThan(usual.centroidFromFace + 0.005);
+    setBeamAggregate(DEFAULT_AGGREGATE_MM);
+    expect(laid()).toEqual(usual);
   });
 
   it('keeps a beam\'s bars 4/3·dagg apart where that passes 25 mm and db (§25.2.1)', () => {

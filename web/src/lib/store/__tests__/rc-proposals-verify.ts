@@ -82,6 +82,6 @@ const CEILING = 'rcSheets.aci08.v.ceiling + rcSheets.v.everyCombo + rcSheets.v.l
  */
 export const MAT: Partial<Record<SheetCode, Refusals>> = {
   'is456-2000': { 'rcSheets.is456.v.shearMax + rcSheets.v.everyCombo + rcSheets.v.shear': lines(3, 6, 11, 15) },
-  'ntc-concreto-2023': { [`${CEILING} + rcSheets.v.torsionSection`]: lines(3), [CEILING]: lines(6, 11, 15), 'rcSheets.v.lineEnvelope + rcSheets.v.lineHooks + rcSheets.v.lineMinimum + rcSheets.v.sideAnchor': lines(10) },
+  'ntc-concreto-2023': { [`${CEILING} + rcSheets.v.torsionSection`]: lines(3), [CEILING]: lines(6, 11, 15), 'rcSheets.v.lineEnvelope + rcSheets.v.lineHooks + rcSheets.v.sideAnchor': lines(10) },
   'ntc2018-concrete': { 'rcSheets.v.everyCombo + rcSheets.v.torsionSection': lines(3) },
 };
