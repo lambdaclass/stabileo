@@ -55,3 +55,13 @@ It affected the moment diagrams in 2D and 3D, the design stations of every mater
 In the library, 52 examples and one validation model solved by P-Delta show other extreme moments, and nothing else in their results moves. Most change by less than 1 %. The largest are in slender members under high axial force: 652.5 to 805.9 kN·m at one end of a roof member of the grandstand with truss roof (N = 1495 kN), and 2.15 to 0.03 kN·m in the pin-ended struts of the tensegrity tower, whose end moments are zero. Member by member, the difference is the axial force times the relative displacement of the ends, within 1 %.
 
 The diagram now ends at the moment of the analysis: the difference is spread linearly along the member, as N times the straight line between its displaced ends. Where the difference is below one millionth of the moments involved, or there is no axial force, the diagram is left as it was, and linear results do not change in any digit.
+
+What the diagram still leaves out is the moment of the compression on the member's own deflection between its ends (P-δ). In a member of one element the drawn moment is short of the exact one between the nodes, and right at them:
+
+| One element, P-Delta | N/Ne | Exact, mid-height | Diagram, mid-height |
+|---|---|---|---|
+| Cantilever, 4 m, SHS 200 × 200 × 10, 12 kN across the top and 300 kN | 0.054 | 31.6 kN·m | 29.5 kN·m |
+| Cantilever, 4 m, concrete 40 × 40 cm, 40 kN across the top and 1800 kN | 0.055 | 105.6 kN·m | 98.5 kN·m |
+| Pinned strut, 4 m, the same tube, 60 kN·m at both ends and 300 kN | 0.054 | 64.3 kN·m | 60.0 kN·m |
+
+The steel, cold-formed and composite checks add that moment themselves, and the concrete column sheets do it with the slenderness magnifier of each code. The diagrams and the stresses read along the member do not. Dividing the member into elements brings it into them.
