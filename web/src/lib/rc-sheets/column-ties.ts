@@ -107,8 +107,8 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
       lap = { from: 0, to: Math.min(row.lap.length, clear), fits: row.lap.length <= clear + 1e-6 };
       zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: named?.lap ?? '§18.14.3' });
     } else if (row.lap) {
-      const l = Math.min(row.lap.length, clear / 2);
-      lap = { from: clear / 2 - l / 2, to: clear / 2 + l / 2, fits: row.lap.length <= clear / 2 + 1e-6 };
+      const room = row.confinement.lapRoom ?? clear / 2, l = Math.min(row.lap.length, room);
+      lap = { from: clear / 2 - l / 2, to: clear / 2 + l / 2, fits: row.lap.length <= room + 1e-6 };
       zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: named?.lap ?? '§18.7.4.3' });
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: named?.joint ?? '§18.8.3.1', confined: true });
@@ -204,7 +204,7 @@ export function lapFit(row: ColumnRow, code: SheetCode, fmt: Fmt): CheckLine | n
   if (!row.lap) return null;
   const fam = family(code), clear = Math.max(0.1, row.demand.lu);
   const own = row.confinement?.clauses, middle = (fam === 'aci' || !!own) && !!row.confinement && !row.confinement.lapAtFloor;
-  const room = middle ? clear / 2 : clear;
+  const room = middle ? row.confinement?.lapRoom ?? clear / 2 : clear;
   const clause = own ? own.lap : fam === 'aci' ? (middle ? '§18.7.4.3' : row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'ec2' ? '8.7.3' : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'tcvn5574' ? '10.3.6' : aci08SetOf(code)?.ref(row.lap.tension ? '12.15' : '12.16') ?? '9.2.7';
   return check('rcSheets.v.colLapFit', row.lap.length <= room + 1e-6, { clause, demand: `${fmt(row.lap.length * 100, 0)} cm`, capacity: `≤ ${fmt(room * 100, 0)} cm`, ratio: row.lap.length / room });
 }

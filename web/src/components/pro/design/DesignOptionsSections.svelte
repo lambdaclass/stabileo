@@ -15,7 +15,7 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { modelStore } from '../../../lib/store';
   import { designData, patchDesignData } from '../../../lib/store/design-data';
-  import { rcSheetsData, seismicAdvice, setAlternativeOptions, setColumnEndZones, setDeflectionSettings, setRcOption, setTorsionMode, sheetCode } from '../../../lib/store/rc-sheets.svelte';
+  import { rcSheetsData, seismicAdvice, seismicTexts, setAlternativeOptions, setColumnEndZones, setDeflectionSettings, setRcOption, setTorsionMode, sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { acceptedClassesAfter, DEFLECTION_SUPPORTS, LOAD_MONTHS, optionRule, type DeflectionSupport, type DesignOptionFlag, type DesignOptionKey, type LoadMonths } from '../../../lib/rc-sheets/design-options';
   import { DEFAULT_MONTHS, DEFAULT_SUPPORTS } from '../../../lib/rc-sheets/deflection';
   import { MIN_TIE_SPACING_RANGE, PRESUMED_BEARING_RANGE, FOUNDING_RANGE } from '../../../lib/model/design-data';
@@ -29,6 +29,7 @@
   import PropertyLinesPicker from './PropertyLinesPicker.svelte';
   import ProDeflectionLimits from '../ProDeflectionLimits.svelte';
   import BeamsLateralSelect from './BeamsLateralSelect.svelte';
+  import Inpres103Options from './Inpres103Options.svelte';
   import StabileoCriteria from './StabileoCriteria.svelte';
   import FlangeBeamsPicker from './FlangeBeamsPicker.svelte';
   import { PROPERTY_SIDES } from '../../../lib/model/foundation/edges';
@@ -42,7 +43,7 @@
   const set = (k: DesignOptionFlag | 'endZones', v: boolean) => (k === 'endZones' ? setColumnEndZones(v) : setRcOption(k, v));
   const live = (k: DesignOptionFlag | 'endZones') => on(k) && !rule(k).off;
   const summary = (keys: Array<DesignOptionFlag | 'endZones'>, extra: string[] = []) => {
-    const named = [...extra, ...keys.filter(live).map((k) => t(`designData.opt.short.${k}${k === 'seismic' && e060 ? '21' : ''}`))];
+    const named = [...extra, ...keys.filter(live).map((k) => t(`designData.opt.short.${k}${k === 'seismic' ? chapter : ''}`))];
     return named.length ? named.join(' · ') : t('designData.opt.none');
   };
   const defl = $derived(d.designOptions?.deflection ?? {});
@@ -55,7 +56,7 @@
   const ANALYSIS: DesignOptionFlag[] = ['faces', 'flange'];
   const DETAILING: Array<DesignOptionFlag | 'endZones'> = ['bentBars', 'slabBentBars', 'spiral', 'endZones'];
   const advice = $derived(seismicAdvice());
-  const e060 = $derived(code === 'e060-2009'), chapter = $derived(e060 ? '21' : '');
+  const e060 = $derived(code === 'e060-2009'), chapter = $derived(seismicTexts());
   const SEISMIC_RULES = ['capacity', 'hoops', 'confinement', 'joints', 'laps', 'walls'] as const;
   const alt = $derived(d.designOptions?.alternatives ?? {});
   const classes = $derived(concreteClasses(code));
@@ -72,7 +73,7 @@
   {@const r = rule(k)}
   <div class="do-opt" class:off={!!r.off}>
     <label class="do-chk"><input type="checkbox" checked={on(k)} disabled={!!r.off} onchange={(e) => set(k, e.currentTarget.checked)} data-testid="dd-opt-{k}" /> <span>{t(`rcSheets.opt.${k}${k === 'seismic' ? chapter : ''}`)}</span>{#if k === 'spiral'}<InfoTip text={t('designData.spiral.hint')} testid="dd-spiral-explain" />{/if}{#if k === 'flange'}<InfoTip text={t('designData.flange.hint')} testid="dd-flange-explain" />{/if}</label>
-    <span class="do-cl" data-testid="dd-opt-{k}-clause">{r.clause}</span>
+    <span class="do-cl" data-testid="dd-opt-{k}-clause">{k === 'seismic' && chapter === '103' ? 'INPRES-CIRSOC 103-II' : r.clause}</span>
     {#if r.off}<span class="do-off" data-testid="dd-opt-{k}-off">{t(r.off)}</span>{/if}
   </div>
 {/snippet}
@@ -113,6 +114,7 @@
         <span class="do-cl">21.2.4, 21.2.5</span>
       </div>
     {/if}
+    {#if code === 'cirsoc201-2025'}<Inpres103Options />{/if}
     <div class="do-sub" data-testid="dd-seismic-rules">
       <span class="do-inline">{t(`designData.seismic.rules${chapter}`)}</span>
       <ul class="do-rules">{#each SEISMIC_RULES as k (k)}<li>{t(`designData.seismic.rule${chapter}.${k}`)}</li>{/each}</ul>

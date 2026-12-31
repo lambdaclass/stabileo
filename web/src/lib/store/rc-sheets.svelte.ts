@@ -48,6 +48,7 @@ import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
 import { jointChecks } from '../rc-sheets/joints';
 import { strongColumns } from '../rc-sheets/strong-columns';
+import { DEFAULT_103 } from '../codes/inpres103/basis';
 import { capacityColumns103 } from '../rc-sheets/inpres103/frame';
 import { jointChecks103 } from '../rc-sheets/inpres103/joint';
 import { readFrame103 } from '../rc-sheets/inpres103/read-frame';
@@ -140,6 +141,14 @@ export function rcSheetsData(): RcSheetsData {
 }
 
 const seismicIn = (d: Pick<RcSheetsData, 'seismic'>, code: SheetCode): boolean => d.seismic === true && rulesFor(code).seismic;
+
+/** What the texts of the seismic design are of: chapter 18, chapter 21 of E.060 or INPRES-CIRSOC 103 Parte II, which CIRSOC 201 takes when it is turned on. */
+export function seismicTexts(): '' | '21' | '103' {
+  void modelStore.designData;
+  const code = sheetCode();
+  if (code === 'e060-2009') return '21';
+  return code === 'cirsoc201-2025' && (rcSheetsData().seismic !== true || inpres103Settings(code)) ? '103' : '';
+}
 
 /** Chapter 18 against the model's loads: recommended where a seismic case carries loads and it is off, questioned where it is on with none; nothing under a code the sheets have no such chapter for. */
 export function seismicAdvice(): 'recommend' | 'withoutLoads' | null {
@@ -274,9 +283,9 @@ export function setSheetCode(code: SheetCode): void {
 }
 
 /** One of the design options in the design data: the design it fed is retired and the sheets are out of date. */
-function setDesignOptions(next: DesignOptions): void {
+function setDesignOptions(next: DesignOptions, seismic?: SeismicDesignSettings): void {
   const { designOptions: _, rcSheets, ...rest } = storedDesignData();
-  setDesignData({ ...rest, ...(rcSheets ? { rcSheets: ownSheets(rcSheets) } : {}), designOptions: next });
+  setDesignData({ ...rest, ...(rcSheets ? { rcSheets: ownSheets(rcSheets) } : {}), ...(seismic ? { seismic } : {}), designOptions: next });
 }
 
 export function setTorsionMode(torsion: TorsionMode): void {
@@ -335,7 +344,8 @@ export function setFlangeBeams(beams: readonly number[] | null): void {
 export function setRcOption(option: DesignOptionFlag, on: boolean): void {
   const next: DesignOptions = { ...designData().designOptions };
   if (on) next[option] = true; else delete next[option];
-  setDesignOptions(next);
+  const own = seismicSettings(), starts = option === 'seismic' && on && sheetCode() === 'cirsoc201-2025' && !own.inpres103;
+  setDesignOptions(next, starts ? { ...own, inpres103: DEFAULT_103 } : undefined);
 }
 
 /** One line laid out with bent bars (`true`), without them (`false`), or as the project says (`null`); its adopted proposal, unless edited by hand, goes with the old choice. */

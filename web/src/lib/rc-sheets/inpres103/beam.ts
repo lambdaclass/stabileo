@@ -168,7 +168,7 @@ export function beamInpres103(d: Beam, c: BeamContext, a: BeamAdopted, at: At, f
     check('rcSheets.inpres.v.run', face.quarterOk, { clause: cl.run, demand: `${fmt(face.run.has)} cm²`, capacity: `≥ ${fmt(face.run.need)} cm²; 2 Ø12`, ratio: ratioOf(face.run.need, face.run.has) }),
     check('rcSheets.e060.v.continuous', face.rhoOk, { clause: cl.rhoMin, demand: `${face.rho.face === 'bottom' ? '↓' : '↑'} ${fmt(face.rho.has)} cm²`, capacity: `≥ ${fmt(face.rho.need)} cm²`, ratio: ratioOf(face.rho.need, face.rho.has) }),
     check('rcSheets.v.seisBeamRho', rho <= rhoMost + 1e-9, { clause: cl.rhoMax, demand: `${fmt(rho * 100, 2)} %`, capacity: `≤ ${fmt(rhoMost * 100, 2)} %`, ratio: ratioOf(rho, rhoMost) }),
-    ...(Number.isFinite(through) ? [check('rcSheets.e060.v.jointDepth', thickest <= through + 1e-9, { clause: cl.through, demand: `25·db = ${cm(0.025 * thickest)}`, capacity: cm(0.025 * through), ratio: ratioOf(thickest, through) })] : []),
+    ...(Number.isFinite(through) ? [check('rcSheets.inpres.v.through', thickest <= through + 1e-9, { clause: cl.through, demand: `25·db = ${cm(0.025 * thickest)}`, capacity: cm(0.025 * through), ratio: ratioOf(thickest, through) })] : []),
     check('rcSheets.v.seisBeamDims', dimsOk, {
       clause: `${cl.dims}, ${cl.wide}`, demand: `Ln/bw = ${fmt(slim.length.value, 1)}${slim.area ? ` · Ln·hb/bw² = ${fmt(slim.area.value, 1)}` : ''} · bw = ${cm(d.b)}`,
       capacity: `≤ ${fmt(slim.length.most, 1)}${slim.area ? ` · ≤ ${slim.area.most}` : ''} · ≥ ${cm(slim.width.least)}${Number.isFinite(widest) ? ` · ≤ ${cm(widest)}` : ''}`,

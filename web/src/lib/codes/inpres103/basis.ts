@@ -103,12 +103,15 @@ export function clauses103(s: Pick<Settings103, 'edition' | 'ductility'>): Claus
   return s.ductility === 'full' ? own : { ...own, beam: { ...own.beam, ...limited.beam }, column: { ...own.column, ...limited.column } };
 }
 
-const number = (v: unknown, lo: number, hi: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : undefined);
+export const R_RANGE_103 = { min: 1, max: 8 } as const;
+export const T1_RANGE_103 = { min: 0.01, max: 20 } as const;
+
+const number = (v: unknown, { min: lo, max: hi }: { min: number; max: number }): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : undefined);
 
 /** The settings as stored, over the defaults, keeping only what is well formed. */
 export function migrate103(raw: unknown): Settings103 | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const x = raw as Record<string, unknown>, r = number(x.r, 1, 8), t1 = number(x.t1, 0.01, 20);
+  const x = raw as Record<string, unknown>, r = number(x.r, R_RANGE_103), t1 = number(x.t1, T1_RANGE_103);
   const one = <T,>(list: readonly T[], v: unknown, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
   return {
     edition: one(EDITIONS_103, x.edition, DEFAULT_103.edition), ductility: one(DUCTILITIES_103, x.ductility, DEFAULT_103.ductility), mechanism: one(MECHANISMS_103, x.mechanism, DEFAULT_103.mechanism),

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { t } from '../../../lib/i18n';
-  import { seismicAdvice, setRcOption, sheetCode } from '../../../lib/store/rc-sheets.svelte';
+  import { seismicAdvice, seismicTexts, setRcOption } from '../../../lib/store/rc-sheets.svelte';
 
   const advice = $derived(seismicAdvice());
-  const chapter = $derived(sheetCode() === 'e060-2009' ? '21' : '');
+  const chapter = $derived(seismicTexts());
 </script>
 
 {#if advice}

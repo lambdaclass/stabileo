@@ -6,6 +6,7 @@ import { checkSlender } from '../../engine/codes/argentina/cirsoc201';
 import { COLUMN_STEEL_RATIO, shearFy } from '../../engine/codes/argentina/cirsoc201-basis';
 import { evaluateBeamSections } from '../../engine/codes/argentina/cirsoc201-beam-kernel';
 import { withSection } from '../../engine/codes/argentina/cirsoc201-section';
+import { barsApart, columnRho } from '../../codes/inpres103/column';
 import { highAxialColumn } from '../../engine/design/seismic/capacity';
 import { SWAY_Q_LIMIT } from '../../engine/design/sway';
 import { barArea, mainCoverCheck } from '../bars';
@@ -13,6 +14,8 @@ import { columnLapLayout, columnSplice, swayStep, tieSpacingLimit, type ColumnCo
 import { mixedLap } from '../column-stack';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified } from '../column-sway';
 import { CRITERION, critOf } from '../criteria';
+import { columnBars103 } from '../inpres103/column';
+import { confineRing103, roundEnough103, roundSeismic103 } from '../inpres103/round';
 import { columnAxialRange } from '../seismic';
 import { COLUMN_BAR_RANGE, check, listIn, ratioOf, type ColumnAdopted, type Step } from '../types';
 import { aciSeismic, confineRing, leastNominal } from './aci-seismic';
@@ -67,8 +70,9 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
   const cases = results.map((x) => x.row);
   const klrMax = Math.max(0, ...results.map((x) => x.slender.klr), ...(sways ? [klrSway] : [])), second = Math.max(1, ...results.map((x) => x.second));
 
-  const listed = listIn(c.diameters, COLUMN_BAR_RANGE), least = COLUMN_STEEL_RATIO.min * Ag * 1e4, cap = COLUMN_STEEL_RATIO.max * Ag * 1e4;
-  const seismic = c.seismic, minMn = seismic && c.minMn ? c.minMn : 0;
+  const whole = listIn(c.diameters, COLUMN_BAR_RANGE), listed = c.seismic?.inpres ? columnBars103(whole, c.capacity) : whole, least = COLUMN_STEEL_RATIO.min * Ag * 1e4, cap = COLUMN_STEEL_RATIO.max * Ag * 1e4;
+  const inpres = c.seismic?.inpres ? { d, c, fmt } : null, seismic = inpres ? undefined : c.seismic, minMn = seismic && c.minMn ? c.minMn : 0;
+  const rho103 = inpres && columnRho(fy);
   const lapLayout = (a: ColumnAdopted): LapLayout => columnLapLayout(d, c, a);
   const lap = (a: ColumnAdopted, dia: number, tension: boolean) => columnSplice(c, dia, tension, lapLayout(a), code.lap).length;
   const straight = (a: ColumnAdopted, dia: number, tension: boolean) => {
@@ -82,7 +86,7 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
     clause: '§25.7.3.3', formula: "ρs ≥ 0.45·(Ag/Ach − 1)·f'c/fyt",
   });
   const side = Math.sqrt(Ag), high = !!seismic && highAxialColumn({ b: side, h: side, fc, pu: columnAxialRange(d.cases)?.max ?? 0 });
-  const hxMost = seismic ? (high ? 0.2 : 0.35) : Infinity, criterion = code.course ? cr.columnBarPitch : Infinity, pitchMost = Math.min(criterion, hxMost);
+  const hxMost = inpres ? barsApart(inpres.c.seismic!.inpres!.ductility, D) : seismic ? (high ? 0.2 : 0.35) : Infinity, criterion = code.course ? cr.columnBarPitch : Infinity, pitchMost = Math.min(criterion, hxMost);
 
   return {
     headers: ['Pu', 'Mu', 'Vu'],
@@ -95,7 +99,7 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
     ],
     cases: () => cases,
     steel: {
-      least, cap, most: seismic ? Math.min(cap, 0.06 * Ag * 1e4) : cap, text: '0.01 ≤ ρ ≤ 0.08 (§10.6.1.1)',
+      least, cap, most: rho103 ? Math.min(cap, rho103.most * Ag * 1e4) : seismic ? Math.min(cap, 0.06 * Ag * 1e4) : cap, text: '0.01 ≤ ρ ≤ 0.08 (§10.6.1.1)',
       lines: (area) => [
         check('rcSheets.v.rhoMin', area >= least - 1e-6, { clause: '§10.6.1.1', demand: `${fmt(least)} cm²`, capacity: `${fmt(area)} cm²`, ratio: ratioOf(least, area) }),
         check('rcSheets.v.rhoMax', area <= cap + 1e-6, { clause: '§10.6.1.1', demand: `${fmt((area / (Ag * 1e4)) * 100)} %`, capacity: '≤ 8 %' }),
@@ -103,9 +107,9 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
     },
     bars: {
       dias: listed.length ? listed : [...c.diameters].sort((p, q) => p - q),
-      ties: seismic ? 6 : 4, spiral: 6, clause: seismic ? '§10.7.3.1, §18.7.4.2' : '§10.7.3.1',
+      ties: c.seismic ? 6 : 4, spiral: 6, clause: seismic ? '§10.7.3.1, §18.7.4.2' : '§10.7.3.1',
       clear: (dia) => minClearSpacingColumn(EDITION, { barDiameterMm: dia, maxAggregateSizeMm: c.aggregate ?? 0 }).minClear, clearClause: '§25.2.3', clearText: 'max(1.5·db; 40 mm; 4/3·dagg)',
-      ...(Number.isFinite(pitchMost) ? { pitch: { most: pitchMost, clause: criterion <= hxMost ? CRITERION : '§18.7.5.2' } } : {}),
+      ...(Number.isFinite(pitchMost) ? { pitch: { most: pitchMost, clause: criterion <= hxMost ? CRITERION : inpres ? 'INPRES-CIRSOC 103-II 2.3.6 (d)' : '§18.7.5.2' } } : {}),
     },
     clause: { flexure: '§22.4, §22.2', layout: '§25.2.3, §10.6.1.1', shear: '§22.5, §22.5.2.2', step: '§10.7.4.1, §10.7.4.2' },
     method: [{ label: 'rcSheets.round.s.method', formula: "0.85·f'c, a = β1·c (§22.2.2.4)", value: '' }],
@@ -128,7 +132,7 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
       most: (dia, tie) => tieSpacingLimit(dia, tie, D), mostClause: '§25.7.2.1', mostText: 's ≤ min(16·db; 48·de; D)',
     },
     spiral: { least: () => 10, range: clearTurns(c, 0.025, 0.075, 4 / 3), rangeText: 'max(25 mm; 4/3·dagg) ≤ p − db ≤ 75 mm', clause: '§25.7.3.1, §25.7.3.2', ratio: wound, credit: 'φ = 0.75 (§21.2.2); Pn,max = 0.85·Po (§22.4.2.1)' },
-    tensionAt: 'bars', ...(seismic ? { tensionAlways: true as const } : {}),
+    tensionAt: 'bars', ...(c.seismic ? { tensionAlways: true as const } : {}),
     splice: (a, tension, below) => mixedLap(a.corner, below, (dia) => lap(a, dia, tension), (dia) => straight(a, dia, tension)),
     lap,
     spliceTensionLabel: 'rcSheets.v.colSpliceT', spliceClause: (tension, mixed) => `${tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`,
@@ -150,6 +154,9 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
         ...(a.spiral ? [check('rcSheets.round.v.spiralCover', c.cover * 1000 >= need - 1e-6, { clause: 'Tabla 20.5.1.3.1', demand: `${fmt(c.cover * 1000, 0)} mm`, capacity: `≥ ${fmt(need, 0)} mm` })] : []),
       ];
     },
+    ...(inpres ? {
+      seismic: (a: ColumnAdopted) => roundSeismic103(inpres, a), dress: (a: ColumnAdopted) => confineRing103(inpres, a), enough: (a: ColumnAdopted) => roundEnough103(inpres, a),
+    } : {}),
     ...(seismic ? {
       seismic: (a: ColumnAdopted) => aciSeismic({ d, c: { ...c, seismic }, a, fmt, minMn }),
       dress: (a: ColumnAdopted) => confineRing({ d, c: { ...c, seismic }, a, fmt, minMn }),

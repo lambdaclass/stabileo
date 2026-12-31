@@ -147,7 +147,7 @@ export interface ColumnRow {
   step?: StackStep;
   /** Chapter 18: the length lo from each joint face and the hoop spacing so in it. */
   /** Chapter 18's column confinement; `lapAtFloor` for a column outside the seismic system, which laps from the floor (§18.14) instead of in the middle half (§18.7.4.3). */
-  confinement?: { lo: number; so: number; lapAtFloor?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
+  confinement?: { lo: number; so: number; lapAtFloor?: true; /** The room between the hinges for a lap centred in the storey, m; absent, its middle half. */ lapRoom?: number; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
   /** A round column in a spiral: where its code gives the pitch, the turns that anchor each end and the spacing of the hoops through the joint above it, m. */
   winding?: { clause: string; anchor: number; hoops: number };
   /** The closest spacing its ties were proposed at, m (`TransverseList`). */
@@ -635,7 +635,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
         { label: 'rcSheets.s.colShear', formula: 'φVn = φ·(Vc(Nu) + Av·fyt·d/s)', value: `${fmt(Math.max(shearX, shearY), 3)}`, ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
       ],
     },
-    ...((x) => (x ? [{ title: 'rcSheets.g.seismic', steps: x.steps }] : []))(quake ?? seis),
+    ...((x) => (x ? [{ title: inpres ? 'rcSheets.g.seismic103' : 'rcSheets.g.seismic', steps: x.steps }] : []))(quake ?? seis),
     {
       title: 'rcSheets.g.proposal',
       steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mx, My) ≤ φ; V ≤ φVn', value: String(iterations) }],

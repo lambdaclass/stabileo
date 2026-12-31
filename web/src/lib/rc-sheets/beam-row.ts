@@ -707,7 +707,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', d, c, gNeg.r, gNeg.env, gNeg.n, `rcSheets.sec.${gNeg.s}`, barsAt(a, gNeg.s).top, minimumRoute, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
     shearSteps(d, c, shear, e.shear, a.stirrups, e.sShear, fmt),
     torsionSteps(d, ta.tor0, ta.tor, ta.tuDesign, e, alReq, alMin, a, fmt),
-    ...(seisA ? [{ title: 'rcSheets.g.seismic', steps: seisA.steps }] : []),
+    ...(seisA ? [{ title: c.seismic?.inpres ? 'rcSheets.g.seismic103' : 'rcSheets.g.seismic', steps: seisA.steps }] : []),
     {
       title: 'rcSheets.g.proposal',
       steps: [
