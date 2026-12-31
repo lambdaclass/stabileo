@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtBare, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { signedAxisText } from '../../lib/axes/typed-frame';
   /**
@@ -142,8 +143,8 @@
         <line class="wc-axis" x1={PAD.l} y1={H - PAD.b} x2={W - PAD.r} y2={H - PAD.b} />
         <line class="wc-axis" x1={PAD.l} y1={PAD.t} x2={PAD.l} y2={H - PAD.b} />
         <text class="wc-tick" x={PAD.l} y={H - 8}>0</text>
-        <text class="wc-tick" x={W - PAD.r} y={H - 8} text-anchor="end">{qMax.toFixed(2)} kN/m²</text>
-        <text class="wc-tick" x={PAD.l - 4} y={py(zMax) + 3} text-anchor="end">{zMax.toFixed(1)} m</text>
+        <text class="wc-tick" x={W - PAD.r} y={H - 8} text-anchor="end">{fmtAt(qMax, 'areaLoad', 2)} {unitQ('areaLoad')}</text>
+        <text class="wc-tick" x={PAD.l - 4} y={py(zMax) + 3} text-anchor="end">{fmtAt(zMax, 'length', 1)} {unitQ('length')}</text>
         <path class="wc-line" d={path} />
         {#each rows as r, i (r.z)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -153,14 +154,14 @@
         {/each}
         {#if hover !== null}
           {@const r = rows[hover]}
-          <text class="wc-tip" x={Math.min(px(r.qz) + 8, W - 90)} y={py(r.z) - 6}>z {r.z} m · {r.qz.toFixed(3)} kN/m²</text>
+          <text class="wc-tip" x={Math.min(px(r.qz) + 8, W - 90)} y={py(r.z) - 6}>z {fmtBare(r.z, 'length', 2)} {unitQ('length')} · {fmtAt(r.qz, 'areaLoad', 3)} {unitQ('areaLoad')}</text>
         {/if}
       </svg>
       <table class="wc-table">
-        <thead><tr><th>z (m)</th><th>K_z</th><th>q_z (kN/m²)</th></tr></thead>
+        <thead><tr><th>z ({unitQ('length')})</th><th>K_z</th><th>q_z ({unitQ('areaLoad')})</th></tr></thead>
         <tbody>
           {#each rows as r (r.z)}
-            <tr><td>{r.z.toFixed(2)}</td><td>{r.kz.toFixed(3)}</td><td>{r.qz.toFixed(3)}</td></tr>
+            <tr><td>{fmtAt(r.z, 'length', 2)}</td><td>{r.kz.toFixed(3)}</td><td>{fmtAt(r.qz, 'areaLoad', 3)}</td></tr>
           {/each}
         </tbody>
       </table>

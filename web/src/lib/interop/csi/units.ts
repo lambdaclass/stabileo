@@ -1,8 +1,10 @@
+import { FOOT_M, INCH_M, KIP_KN, LBF_KN, TF_KN } from '../../utils/unit-atoms';
+
 /** kN per force unit and metres per length unit, as SAP2000 and ETABS name them (`CurrUnits`, `UNITS`). */
 const FORCE: Record<string, number> = {
-  N: 1e-3, KN: 1, MN: 1e3, KGF: 9.80665e-3, TONF: 9.80665, TON: 9.80665, LB: 4.4482216152605e-3, LBF: 4.4482216152605e-3, KIP: 4.4482216152605,
+  N: 1e-3, KN: 1, MN: 1e3, KGF: TF_KN / 1000, TONF: TF_KN, TON: TF_KN, LB: LBF_KN, LBF: LBF_KN, KIP: KIP_KN,
 };
-const LENGTH: Record<string, number> = { MM: 1e-3, CM: 1e-2, M: 1, IN: 0.0254, INCH: 0.0254, FT: 0.3048 };
+const LENGTH: Record<string, number> = { MM: 1e-3, CM: 1e-2, M: 1, IN: INCH_M, INCH: INCH_M, FT: FOOT_M };
 
 export interface CsiUnits {
   /** kN per unit of force. */

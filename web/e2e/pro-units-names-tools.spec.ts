@@ -2,7 +2,7 @@
  * PRO › what is typed in the chosen units, names on nodes and members, a double click that frames,
  * and the clean-up that tells overlapping members from duplicates.
  */
-import { test, expect, loadModel, solveModel, detailedLoadCard } from './fixtures';
+import { test, expect, chooseUnits, loadModel, solveModel, detailedLoadCard } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -12,7 +12,7 @@ const loads = (page: Page): Promise<Load[]> => page.evaluate(() => window.__stab
 async function units(page: Page, system: 'SI' | 'SImm' | 'MKS' | 'Imperial') {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-view').click();
-  await page.getByTestId('view-unit-system').selectOption(system);
+  await chooseUnits(page, system, 'view-units-edit');
 }
 async function openLoadCard(page: Page) {
   await page.getByTestId('pr-stage-model').click();

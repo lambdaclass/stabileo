@@ -1,3 +1,5 @@
+import { startingInfo } from '../model/project-setup';
+import { projectStart } from './project-start';
 import { authoredWallStrip, remapFootingNodes, snapshotWallStrip, type StoredFooting } from '../model/foundation/footing-nodes';
 import { resolveWallStrips } from '../model/foundation/wall-strip';
 import { batchedList } from './batched-list.svelte';
@@ -1252,6 +1254,7 @@ function createModelStore() {
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
     regulations: countryRegulations(),
+    projectInfo: startingInfo(projectStart()),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -1484,7 +1487,7 @@ function createModelStore() {
   nextId.section = 2;
 
   // History integration — set externally to avoid circular import
-  let _pushUndo: (() => void) | null = null;
+  let _pushUndo: ((withSetup?: boolean) => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
   let _pendingWork = $state(0);
   let _settling = false;
@@ -1970,8 +1973,8 @@ function createModelStore() {
   }
 
   return {
-    _setHistoryPush(fn: (kind: SnapshotKind) => void) {
-      _pushUndo = () => { settlePending(); modelVersion++; _onMutation?.(); fn('structural'); };
+    _setHistoryPush(fn: (kind: SnapshotKind, withSetup?: boolean) => void) {
+      _pushUndo = (withSetup) => { settlePending(); modelVersion++; _onMutation?.(); fn('structural', withSetup); };
       // Same history snapshot, WITHOUT the modelVersion bump and WITHOUT firing the
       // results-invalidation hook. Required for reinforcement transactions: a rebar
       // edit must be undoable, but it must not destroy the structural analysis.
@@ -2312,10 +2315,18 @@ function createModelStore() {
       loadEpoch++;
       const m = model as unknown as Record<string, unknown>;
       const snap = s as unknown as Record<string, unknown>;
+      // A code picked in the sheets is also written in the regulations, which no other step of this channel records: it goes back only with that pick.
+      const sheetsCode = (of: 'rcSheets' | 'steelSheets') => model.designData?.[of]?.code;
+      const codes = { rcSheets: sheetsCode('rcSheets'), steelSheets: sheetsCode('steelSheets') };
       for (const k of VIEW_CHANNEL_FIELDS) {
         const next = snap[k] !== undefined ? JSON.parse(JSON.stringify(snap[k])) : undefined;
         if (JSON.stringify(m[k] ?? null) === JSON.stringify(next ?? null)) continue;
         m[k] = next;
+      }
+      const roles = model.regulations?.roles, were = s.regulations?.roles;
+      const chosen = [...(sheetsCode('rcSheets') !== codes.rcSheets ? ['concrete' as const] : []), ...(sheetsCode('steelSheets') !== codes.steelSheets ? ['steel' as const] : [])].filter((r) => were?.[r]);
+      if (roles && were && chosen.length) {
+        model.regulations = { ...model.regulations!, roles: { ...roles, ...Object.fromEntries(chosen.map((r) => [r, JSON.parse(JSON.stringify(were[r]))])) } };
       }
       // The spectra and time history were recorded here before they were known to be analysis
       // inputs; a session saved then still holds such entries. Undoing one is a model edit.
@@ -2403,9 +2414,9 @@ function createModelStore() {
       this.bumpModelVersion();
     },
 
-    batch(fn: () => void): void {
+    batch(fn: () => void, opts: { withSetup?: boolean } = {}): void {
       if (_undoBatching) { fn(); return; }
-      _pushUndo?.();
+      _pushUndo?.(opts.withSetup);
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -2417,6 +2428,14 @@ function createModelStore() {
     batchFoundation(fn: () => void): void {
       if (_undoBatching) { fn(); return; }
       _pushUndoFoundation?.();
+      _undoBatching = true;
+      try { fn(); } finally { _undoBatching = false; }
+    },
+
+    /** Several edits of the views channel as one undo step (`VIEW_CHANNEL_FIELDS`): undoing them keeps the solve. */
+    batchViews(fn: () => void): void {
+      if (_undoBatching) { fn(); return; }
+      _pushUndoView?.();
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -4072,11 +4091,13 @@ function createModelStore() {
       return true;
     },
 
-    clear(): void {
+    /** An empty canvas is filled, not replaced: it keeps the data already stated for the project, unless a new one starts. */
+    clear(opts: { newProject?: boolean } = {}): void {
+      const sameProject = !opts.newProject && model.nodes.size === 0 && model.elements.size === 0;
       loadEpoch++;
       _onReplaced?.();
       newProject();
-      if (!_undoBatching) _pushUndo?.();
+      if (!_undoBatching) _pushUndo?.(!!opts.newProject);
       if (uiStore.analysisPlane2D === undefined) uiStore.drawPlane2D = 'xy';
       model.name = t('tabBar.newStructure');
       model.nodes = new Map();
@@ -4096,7 +4117,7 @@ function createModelStore() {
       model.dynamics = undefined;
       model.deflectionLimits = undefined;
       model.analysis = undefined;
-      model.projectInfo = undefined;
+      if (!sameProject) model.projectInfo = startingInfo(projectStart());
       model.notes = undefined;
       model.underlays = undefined;
       model.designData = undefined;

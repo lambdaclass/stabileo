@@ -48,6 +48,7 @@ import { predimensionBuilding } from '../knowledge/building-sizes';
 import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
 import { concreteRules } from '../knowledge/project-basis';
 import { projectAids, type ProjectAids } from '../project-aids';
+import { said, userUnitsSection } from '../said-units';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -215,7 +216,7 @@ export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelConte
 export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = projectAids(), commands: readonly AppCommandDoc[] = []): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '') + (commands.length ? appToolPrompt(commands) : '');
+  const fixed = (axes ? userAxesSection(axes, mode) : '') + userUnitsSection(aids.units ?? 'SI') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '') + (commands.length ? appToolPrompt(commands) : '');
   const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
   // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
   const proRules = (pro && is3DWorkspace(mode) ? `\n\n${proShedRules(aids)}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro, aids)}` : '');
@@ -427,7 +428,7 @@ const applied = (v?: number): v is number => v !== undefined && v !== 0;
 const shown = (v: number): string => v.toLocaleString(i18n.locale, { ...(v !== 0 && Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 4 }), useGrouping: false });
 const pointSaid = (key: string, p: number | undefined, x?: number): string[] => (applied(p) ? [tp(key, { p: shown(p), ...(x === undefined ? {} : { x: shown(x) }) })] : []);
 const weightSaid = (on: boolean | undefined): string[] => (on === undefined ? [] : [t(on ? 'ai.sum.selfWeightOn' : 'ai.sum.selfWeightOff')]);
-const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${shown(q)} kN/m`] : []), ...more].join(', ');
+const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${said(q, 'kN/m', '', shown)}`] : []), ...more].join(', ');
 
 function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['params']): string {
   const section = p.section;

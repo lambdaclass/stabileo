@@ -2,6 +2,7 @@ import type { StairDesignSpec } from '../engine/design/slabs/stairs';
 import type { StairEntry } from '../model/stairs-pt';
 import type { StairDemand } from './stair-row';
 import type { StairShell } from './stair-demands';
+import { landingDepth } from '../model/building/circulation';
 
 type P2 = { x: number; y: number };
 
@@ -94,7 +95,7 @@ export function circulationDemands(c: CirculationInput, m: CirculationModel): { 
     };
     const base: StairDesignSpec = entry && !ramp ? { ...fromLayout, riser: entry.riser, tread: entry.tread, steps: entry.steps, waist: entry.waist, ends: entry.ends, finishes: entry.finishes, live: entry.live } : fromLayout;
     const spec: StairDesignSpec = {
-      ...base, landingBottom: before?.run ?? 0, landingTop: after?.run ?? 0,
+      ...base, landingBottom: before ? landingDepth(f, before) : 0, landingTop: after ? landingDepth(f, after) : 0,
       ...(landingT.length && Math.min(...landingT) !== waist ? { landingThickness: Math.min(...landingT) } : {}),
     };
     const distinct = (ts: number[]) => [...new Set(ts.map((t) => Math.round(t * 1e4) / 1e4))].sort((a, b) => a - b);

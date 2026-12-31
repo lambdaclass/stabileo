@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
+  import UnitInput from '../../UnitInput.svelte';
   /**
    * A slab's system as fields: its typology, its thickness or its ribs, a hollow-core plank's width,
    * a composite slab's deck, a slab on grade's soil, its rise, its material, and the direction its
@@ -17,14 +19,12 @@
 
   let { id, name, s, typed = true }: { id: number; name: string; s: SlabState; typed?: boolean } = $props();
 
-  const cm = (m: number) => Math.round(m * 1000) / 10;
   const ribbed = (ty: string) => ty === 'joist' || ty === 'waffle';
   const num = (e: Event & { currentTarget: HTMLInputElement }) => Number(e.currentTarget.value.replace(',', '.'));
   function edit(patch: Partial<SlabState>) {
     if (!editSlab(id, patch)) uiStore.toast(t('building.elements.refused.slab'), 'error');
   }
-  function rib(k: keyof SlabState['ribs'], e: Event & { currentTarget: HTMLInputElement }) {
-    const v = num(e) / 100;
+  function rib(k: keyof SlabState['ribs'], v: number) {
     if (v > 0) edit({ ribs: { ...s.ribs, [k]: v } });
   }
   function angle(e: Event & { currentTarget: HTMLInputElement }) {
@@ -42,17 +42,17 @@
     </select>
   </label>{/if}
   {#if ribbed(s.typology)}
-    <label title={t('planDraw.ribsHint')}>h (cm)<input type="number" min="5" step="1" value={cm(s.ribs.h)} onchange={(e) => rib('h', e)} data-testid="slab-ribs-h-{name}" /></label>
-    <label>{t('planDraw.topping')} (cm)<input type="number" min="2" step="1" value={cm(s.ribs.c)} onchange={(e) => rib('c', e)} data-testid="slab-ribs-c-{name}" /></label>
-    <label>{t('planDraw.ribSpacing')} (cm)<input type="number" min="20" step="1" value={cm(s.ribs.spacing)} onchange={(e) => rib('spacing', e)} data-testid="slab-ribs-spacing-{name}" /></label>
-    <label>{t('planDraw.ribWidth')} (cm)<input type="number" min="5" step="1" value={cm(s.ribs.rib)} onchange={(e) => rib('rib', e)} data-testid="slab-ribs-width-{name}" /></label>
+    <label title={t('planDraw.ribsHint')}>h ({unitQ('sectionDim')})<UnitInput value={s.ribs.h} qty="sectionDim" unit={false} onchange={(v) => rib('h', v)} testid="slab-ribs-h-{name}" /></label>
+    <label>{t('planDraw.topping')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.c} qty="sectionDim" unit={false} onchange={(v) => rib('c', v)} testid="slab-ribs-c-{name}" /></label>
+    <label>{t('planDraw.ribSpacing')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.spacing} qty="sectionDim" unit={false} onchange={(v) => rib('spacing', v)} testid="slab-ribs-spacing-{name}" /></label>
+    <label>{t('planDraw.ribWidth')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.rib} qty="sectionDim" unit={false} onchange={(v) => rib('rib', v)} testid="slab-ribs-width-{name}" /></label>
   {:else}
-    <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={cm(s.thickness)} onchange={(e) => { const v = num(e); if (v > 0) edit({ thickness: v / 100 }); }} data-testid="slab-thickness-{name}" /></label>
+    <label>{t('planDraw.thickness')} ({unitQ('sectionDim')})<UnitInput value={s.thickness} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) edit({ thickness: v }); }} testid="slab-thickness-{name}" /></label>
   {/if}
   {#if s.typology === 'hollowCore'}
-    <label title={t('planDraw.plankWidthHint')}>{t('planDraw.plankWidth')} (cm)<input type="number" min="30" step="1" value={cm(s.plankWidth)} onchange={(e) => { const v = num(e) / 100; if (v >= 0.3) edit({ plankWidth: v }); }} data-testid="slab-plank-width-{name}" /></label>
+    <label title={t('planDraw.plankWidthHint')}>{t('planDraw.plankWidth')} ({unitQ('sectionDim')})<UnitInput value={s.plankWidth} qty="sectionDim" unit={false} onchange={(v) => { if (v >= 0.3) edit({ plankWidth: v }); }} testid="slab-plank-width-{name}" /></label>
   {/if}
-  <label title={t('planDraw.riseHint')}>{t('planDraw.rise')} (cm)<input type="number" step="1" value={cm(s.rise)} onchange={(e) => edit({ rise: num(e) / 100 })} data-testid="slab-rise-{name}" /></label>
+  <label title={t('planDraw.riseHint')}>{t('planDraw.rise')} ({unitQ('sectionDim')})<UnitInput value={s.rise} qty="sectionDim" unit={false} onchange={(v) => edit({ rise: v })} testid="slab-rise-{name}" /></label>
   {#if s.typology === 'composite'}
     <label title={t('planDraw.deckHint')}>{t('planDraw.deck')}
       <select value={s.deck ?? DECKS[0]!.key} onchange={(e) => edit({ deck: e.currentTarget.value })} data-testid="slab-deck-{name}">
@@ -61,11 +61,11 @@
     </label>
   {/if}
   {#if s.typology === 'onGrade'}
-    <label title={t('planDraw.subgradeHint')}>k (kN/m³)<input type="number" min="1" step="1000" value={s.subgrade ?? ''} onchange={(e) => { const v = num(e); if (v > 0) edit({ subgrade: v }); }} data-testid="slab-subgrade-{name}" /></label>
+    <label title={t('planDraw.subgradeHint')}>k ({unitQ('density')})<UnitInput value={s.subgrade ?? NaN} qty="density" unit={false} onchange={(v) => { if (v > 0) edit({ subgrade: v }); }} testid="slab-subgrade-{name}" /></label>
     <label>{t('planDraw.subgradeSoil')}
       <select value="" onchange={(e) => { const p = SUBGRADE_PRESETS.find((x) => x.key === e.currentTarget.value); if (p) edit({ subgrade: p.k }); e.currentTarget.value = ''; }} data-testid="slab-soil-{name}">
         <option value="">—</option>
-        {#each SUBGRADE_PRESETS as p (p.key)}<option value={p.key}>{t(`subgrade.${p.key}`)} · {p.range[0] / 1000}–{p.range[1] / 1000} MN/m³</option>{/each}
+        {#each SUBGRADE_PRESETS as p (p.key)}<option value={p.key}>{t(`subgrade.${p.key}`)} · {fmtQ(p.range[0], 'density')}–{fmtQ(p.range[1], 'density')} {unitQ('density')}</option>{/each}
       </select>
     </label>
   {/if}

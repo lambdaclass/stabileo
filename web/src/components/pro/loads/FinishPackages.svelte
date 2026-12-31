@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuantityInput from './QuantityInput.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Packages of finishes (`model/use-zones.ts FinishPackage`): each one's layers with thickness and
@@ -13,7 +14,6 @@
 
   const packages = $derived.by(() => { void modelStore.model.groups; return finishPackages(); });
   let name = $state('');
-  const num = (s: string) => { const v = Number(s.trim().replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
   function addLayer(id: number, pkg: FinishPackage) { setFinishPackage(id, { layers: [...pkg.layers, { name: '', thickness: 0.05, unitWeight: 20 }] }); }
   function editLayer(id: number, pkg: FinishPackage, k: number, patch: Partial<FinishLayer>) {
     setFinishPackage(id, { layers: pkg.layers.map((l, i) => (i === k ? { ...l, ...patch } : l)) });
@@ -33,9 +33,9 @@
           {#each pkg.layers as l, k (k)}
             <tr>
               <td><input class="fp-name" value={l.name} onchange={(e) => editLayer(g.id, pkg, k, { name: e.currentTarget.value })} /></td>
-              <td><input class="fp-num" value={l.thickness ?? ''} disabled={Number.isFinite(l.q)} onchange={(e) => editLayer(g.id, pkg, k, { thickness: num(e.currentTarget.value) })} /> m</td>
-              <td><input class="fp-num" value={l.unitWeight ?? ''} disabled={Number.isFinite(l.q)} onchange={(e) => editLayer(g.id, pkg, k, { unitWeight: num(e.currentTarget.value) })} /> kN/m³</td>
-              <td><input class="fp-num" value={l.q ?? ''} onchange={(e) => editLayer(g.id, pkg, k, { q: num(e.currentTarget.value) })} /> kN/m²</td>
+              <td><QuantityInput nullable cls="fp-num" value={l.thickness ?? null} quantity="length" disabled={Number.isFinite(l.q)} onchange={(v) => editLayer(g.id, pkg, k, { thickness: v ?? undefined })} /></td>
+              <td><QuantityInput nullable cls="fp-num" value={l.unitWeight ?? null} quantity="density" disabled={Number.isFinite(l.q)} onchange={(v) => editLayer(g.id, pkg, k, { unitWeight: v ?? undefined })} /></td>
+              <td><QuantityInput nullable cls="fp-num" value={l.q ?? null} quantity="areaLoad" onchange={(v) => editLayer(g.id, pkg, k, { q: v ?? undefined })} /></td>
               <td><button class="fp-x" onclick={() => dropLayer(g.id, pkg, k)}>×</button></td>
             </tr>
           {/each}
@@ -59,6 +59,6 @@
   th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   td { padding: 1px 3px; }
   .fp-name { width: 7rem; font-size: 0.62rem; }
-  .fp-num { width: 3.2rem; font-size: 0.62rem; }
+  .fp :global(.fp-num) { width: 3.2rem; font-size: 0.62rem; }
   .fp-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
 </style>

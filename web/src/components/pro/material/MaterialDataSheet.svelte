@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtAt, fmtFine, toQ, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * The full data sheet for one material.
    *
@@ -20,15 +21,19 @@
   interface Props { sheet: MaterialDataSheet }
   const { sheet }: Props = $props();
 
-  const UNIT: Record<GradePropertyRow['quantity']['unit'], string> = {
-    MPa: 'MPa', GPa: 'GPa', 'kN/m3': 'kN/m³', '-': '',
+  /** What a product standard states, read in the project's units. */
+  const READ: Record<GradePropertyRow['quantity']['unit'], { unit: () => string; to: (v: number) => number }> = {
+    MPa: { unit: () => unitQ('stress'), to: (v) => toQ(v, 'stress') },
+    GPa: { unit: () => (unitQ('stress') === 'MPa' ? 'GPa' : unitQ('stress')), to: (v) => (unitQ('stress') === 'MPa' ? v : toQ(v * 1000, 'stress')) },
+    'kN/m3': { unit: () => unitQ('density'), to: (v) => toQ(v, 'density') },
+    '-': { unit: () => '', to: (v) => v },
   };
 
   function show(q: GradePropertyRow['quantity']): string {
     if (q.value === null) return '—';
-    const v = Math.abs(q.value);
+    const own = READ[q.unit].to(q.value), v = Math.abs(own);
     const d = v >= 1000 ? 0 : v >= 100 ? 1 : v >= 10 ? 2 : 3;
-    return `${q.value.toFixed(d)} ${UNIT[q.unit]}`.trim();
+    return `${own.toFixed(d)} ${READ[q.unit].unit()}`.trim();
   }
 </script>
 
@@ -88,8 +93,8 @@
         <tbody>
           {#each sheet.bands.rows as b (b.upToMm)}
             <tr>
-              <th scope="row">&gt;{b.overMm} – {b.upToMm} mm</th>
-              <td class="mono">fy {b.fy} MPa</td>
+              <th scope="row">&gt;{fmtFine(b.overMm / 1000)} – {fmtFine(b.upToMm / 1000)} {fineUnit()}</th>
+              <td class="mono">fy {fmtAt(b.fy, 'stress', 0)} {unitQ('stress')}</td>
             </tr>
           {/each}
         </tbody>

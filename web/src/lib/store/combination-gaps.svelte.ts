@@ -1,11 +1,12 @@
 /**
  * What keeps the design from standing on the combinations of the project's code. It reads and
  * never writes: `code-combinations.ts` is what replaces, and only when asked. A combination the
- * user wrote, renamed or edited is theirs: it is never reported.
+ * user wrote or edited is theirs: it is never reported. One only renamed keeps the code's factors,
+ * so what those stand for under the project's annex is still asked, beside it.
  */
 import { loadCodeFor, withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
-import type { CombinationInputs, LoadCombinationSpec } from '../codes/cirsoc101/combinations';
+import { factorText as formulaFactor, type CombinationInputs, type LoadCombinationSpec } from '../codes/cirsoc101/combinations';
 import { STEEL_TABLE } from '../codes/steel-tables';
 import { cythyeStrength } from '../codes/turkey/cythye-combinations';
 import type { LoadPlanInput } from '../engine/loads/load-plan';
@@ -22,7 +23,10 @@ import { DEFAULT_CASE_NAME_KEYS, untouchedDefaults } from '../model/default-load
 import { codeWritten, isServiceCombination } from '../engine/result-scopes';
 import { hasNonlinearBehaviour } from '../engine/member-behaviour';
 import { loadGenerationOwner } from '../model/loads/generation-owner';
+import { ANNEXES, annexCountry } from '../codes/eurocode/annexes';
+import { regionName } from '../utils/region-name';
 import { activeCombinations } from './active-results';
+import { basisInput } from './basis-input';
 import { modelStore, type LoadCase, type LoadCombination } from './model.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { uiStore } from './ui.svelte';
@@ -36,7 +40,7 @@ export type CombinationGap =
   /** There are some, and the active list leaves them all out. */
   | { kind: 'off' }
   /** The code asks for combinations the project does not have. */
-  | { kind: 'missing'; code: string; names: string[] }
+  | { kind: 'missing'; code: string; names: string[]; /** The country of the annex that asks for them, null where the project names none; absent when no annex does. */ annex?: string | null }
   /** Loads that no active combination takes and that the code has no rule for: design never sees them. */
   | { kind: 'uncombined'; cases: string[] }
   /** The combinations are no code's of the project, and there is none to compare them with. */
@@ -75,7 +79,7 @@ function tablesOf(code: CombinationCode): { every: Table; steel: Table | null } 
   const id = code.adapterId, split = STEEL_TABLE[id];
   const saved = (regulationsStore.roles.basis.settings as { codeInput?: { table?: string } } | undefined)?.codeInput;
   const by = (table?: string): Table => (present) =>
-    code.strength({ present, notActing: true }, table ? { codeInputs: { [id]: { ...saved, table } } } as unknown as LoadPlanInput : undefined).combinations;
+    code.strength({ present, notActing: true }, table ? { codeInputs: { [id]: { ...saved, table } } } as unknown as LoadPlanInput : basisInput(code)).combinations;
   if (split && saved?.table && saved.table !== split.concrete) return { every: by(saved.table), steel: null };
   const steel = !hasSteel() ? null : split ? by(split.steel) : id === 'ts500-2000-basis' ? (present: Present) => cythyeStrength({ present }) : null;
   return { every: by(split?.concrete), steel };
@@ -206,6 +210,29 @@ export function askedBeside(asked: ReadonlyArray<CaseCombination & { steel?: tru
   return asked.filter((c) => (steel && c.steel) || c.factors.some((f) => f.factor !== 0 && left.has(f.caseId)) || relieved.has(factorsKey(c.factors)));
 }
 
+/** What the code's own combinations stand for today, where the project's annex takes their permanent loads otherwise: beside them, never in their place. */
+export function readAgain(code: CombinationCode, among: readonly LoadCombination[]): CaseCombination[] {
+  const symbol = new Map(modelStore.loadCases.map((c) => [c.id, symbolOfCase(c)])), input = basisInput(code);
+  const out = new Map<string, CaseCombination>();
+  for (const c of among) {
+    if (!codeWritten(c) || !isLinear(c) || c.origin!.purpose !== 'strength' || c.origin!.code !== code.adapterId) continue;
+    // A file may state no rule, or one that is not text.
+    const today = code.today?.(typeof c.origin!.rule === 'string' ? c.origin!.rule : '6.10', input);
+    if (!today) continue;
+    let name = c.name, moved = false;
+    const factors = [...factorsByCase(c.factors)].map(([caseId, factor]) => {
+      const s = symbol.get(caseId), now = s === 'D' || s === 'H' || s === 'F' ? today.permanent(factor) : factor;
+      if (Math.abs(now - factor) > 1e-9) {
+        moved = true;
+        name = name.replace(`${formulaFactor(factor)} ${s}`, `${formulaFactor(now)} ${s}`);
+      }
+      return { caseId, factor: now };
+    });
+    if (moved) out.set(factorsKey(factors), { name: name === c.name ? `${c.name} · ${today.rule}` : name, factors, purpose: 'strength', specId: today.rule, origin: { ...c.origin!, rule: today.rule } });
+  }
+  return [...out.values()];
+}
+
 /** Only where cases superpose: with P-Delta or one-way parts a share of two combinations is not the share of their effects. */
 const superposes = (): boolean => modelStore.analysis?.perCombination !== 'pdelta' && !hasNonlinearBehaviour(modelStore.model);
 
@@ -219,7 +246,7 @@ function codeGaps(active: readonly LoadCombination[], loaded: ReadonlySet<number
   const every = codeStrength(code, loaded);
   if (!every?.length) return whole || left.size ? [{ kind: 'unread', code: code.title }] : [];
   // The code's own are not compared whole: the generator writes them with options the plain ones do not have.
-  const asked = whole ? every : askedBeside(every, active, left);
+  const again = readAgain(code, active), asked = [...(whole ? every : askedBeside(every, active, left)), ...again];
   const has = active.filter(isLinear), same = new Set(has.map((c) => factorsKey(c.factors, loaded)));
   const covered = superposes() ? coverageOf(has.map((c) => factorsByCase(c.factors, loaded)), [...loaded]) : () => false;
   const missing = new Map<string, string>();
@@ -227,9 +254,10 @@ function codeGaps(active: readonly LoadCombination[], loaded: ReadonlySet<number
     const key = factorsKey(c.factors, loaded);
     if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, c.name);
   }
+  const annexed = again.some((c) => missing.has(factorsKey(c.factors, loaded)));
   const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => a.factors.some((f) => f.caseId === c.id && f.factor !== 0))).map((c) => c.name);
   return [
-    ...(missing.size ? [{ kind: 'missing' as const, code: code.title, names: [...missing.values()] }] : []),
+    ...(missing.size ? [{ kind: 'missing' as const, code: code.title, names: [...missing.values()], ...(annexed ? { annex: annexCountry(basisInput(code)) } : {}) }] : []),
     ...(cases.length ? [{ kind: 'uncombined' as const, cases }] : []),
   ];
 }
@@ -303,11 +331,16 @@ export const windNote = (): WindNote | null => current.windNote;
 const factorText = (factor: number) => factor.toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 3 });
 export const windNoteText = (n: WindNote, tr: Tr = tp): string => tr('codeCombos.windNote', { factor: factorText(n.factor) });
 
+function annexText(code: string, country: string | null, tr: Tr): string {
+  if (!country) return tr('codeCombos.annexNone', { code });
+  return tr(ANNEXES[country] ? 'codeCombos.annexOf' : 'codeCombos.annexUnread', { country: regionName(country, i18n.locale) });
+}
+
 export function gapText(g: CombinationGap, tr: Tr = tp): string {
   switch (g.kind) {
     case 'none': return tr('codeCombos.none');
     case 'off': return tr('codeCombos.off');
-    case 'missing': return `${tr('codeCombos.title', { code: g.code })} ${tr('codeCombos.missing', { list: g.names.join(' · ') })}`;
+    case 'missing': return `${g.annex === undefined ? tr('codeCombos.title', { code: g.code }) : annexText(g.code, g.annex, tr)} ${tr('codeCombos.missing', { list: g.names.join(' · ') })}`;
     case 'uncombined': return tr('codeCombos.uncombined', { list: g.cases.join(' · ') });
     case 'noCode': return g.code ? tr('codeCombos.noCode', { code: g.code }) : tr('codeCombos.noneBound');
     case 'unread': return tr('codeCombos.unread', { code: g.code });

@@ -18,6 +18,8 @@ import { coordLabels, shownCoords } from '../axes/display';
 import { nodeShown3D, standingPlane } from '../axes/node-coords';
 import { TWO_D_DISPLACEMENT_LABELS, TWO_D_REACTION_LABELS } from '../geometry/coordinate-system';
 import { modelFigureSvg } from './report/model-figure';
+import { projectCoverHtml } from './report/project-sections';
+import type { ProjectInfo } from '../model/project-info';
 import { formatValue, toDisplay, unitLabel, type Quantity, type UnitSystem } from '../utils/units';
 import { extraDecimals, smallDisplacement } from '../utils/unit-format';
 import type { KinematicReport } from './kinematic-report';
@@ -57,6 +59,8 @@ export interface CalcReportData {
   analysisMode: AnalysisModeLabel;
   provenance: ResultProvenance;
   hasDesignChecks: boolean;
+  /** The job's data, printed on the cover: client, site, revision and signatures. */
+  projectInfo?: ProjectInfo;
   /** The units the report is written in, as chosen in Settings; SI when not given. */
   unitSystem?: UnitSystem;
   // Model
@@ -242,14 +246,15 @@ function buildTOC(sections: Array<{ num: string; title: string; anchor: string }
 
 // ─── Section: Cover ──────────────────────────────────────────────
 
-function buildCover(cfg: CalcReportConfig, modeLabel: AnalysisModeLabel, nodeCount: number, elemCount: number): string {
+function buildCover(cfg: CalcReportConfig, info: ProjectInfo | undefined, modeLabel: AnalysisModeLabel, nodeCount: number, elemCount: number): string {
   const h: string[] = ['<div class="page cover">'];
   if (cfg.companyName) h.push(`<div style="font-size:11pt;color:#555;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px">${esc(cfg.companyName)}</div>`);
   h.push(`<h1 style="border:none;font-size:24pt">${esc(cfg.projectName || t('calcReport.defaultProject'))}</h1>`);
   h.push(`<div class="subtitle">${t('report.coverSubtitle')}</div>`);
   h.push(`<div class="subtitle">${esc(tp('calcReport.coverMode', { mode: modeLabel, nodes: nodeCount, elements: elemCount }))}</div>`);
+  h.push(...projectCoverHtml(info, t));
   h.push('<div class="meta">');
-  if (cfg.engineerName) h.push(`<div>${t('calcReport.engineerName')}: ${esc(cfg.engineerName)}</div>`);
+  if (cfg.engineerName && !info?.designer) h.push(`<div>${t('calcReport.engineerName')}: ${esc(cfg.engineerName)}</div>`);
   h.push(`<div>${t('file.csvDate')}: ${esc(cfg.date)}</div>`);
   h.push('</div>');
   h.push(`<div class="disclaimer" style="margin-top:24px;font-size:8pt;color:#777">${esc(t('disclaimer.report'))}</div>`);
@@ -623,7 +628,7 @@ export function generateCalcReportHtml(data: CalcReportData): string {
 <button class="print-btn no-print" onclick="window.print()">${t('report.printBtn')}</button>
 `);
 
-  html.push(buildCover(data.config, data.analysisMode, data.nodes.length, data.elements.length));
+  html.push(buildCover(data.config, data.projectInfo, data.analysisMode, data.nodes.length, data.elements.length));
   html.push(buildTOC(sections));
   html.push('<div class="page">');
   html.push(buildReportMetadata(data));

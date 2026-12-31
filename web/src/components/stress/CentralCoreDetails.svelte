@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CentralCore, ResolvedSection } from '../../lib/engine/section-stress';
   import { t } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fineUnit, fmtFine } from '../../lib/store/display-units.svelte';
 
   interface Props {
     showCentralCoreInfo: boolean;
@@ -62,13 +62,13 @@
         <div class="nc-limit">
           <span class="nc-limit-label">{t('stress.ccLimitZ')}</span>
           <span class="nc-limit-val">
-            {(kern.z[0] * 1000).toFixed(1)} … {(kern.z[1] * 1000).toFixed(1)} mm
+            {fmtFine(kern.z[0], 1)} … {fmtFine(kern.z[1], 1)} {fineUnit()}
           </span>
         </div>
         <div class="nc-limit">
           <span class="nc-limit-label">{t('stress.ccLimitY')}</span>
           <span class="nc-limit-val">
-            {(kern.y[0] * 1000).toFixed(1)} … {(kern.y[1] * 1000).toFixed(1)} mm
+            {fmtFine(kern.y[0], 1)} … {fmtFine(kern.y[1], 1)} {fineUnit()}
           </span>
         </div>
       </div>
@@ -106,11 +106,11 @@
 
     <div class="nc-row">
       <span class="nc-label">e<sub>y,max</sub> =</span>
-      <span class="nc-val mono">{fmt(centralCore.eyMax * 1000, 1)} mm</span>
+      <span class="nc-val mono">{fmtFine(centralCore.eyMax, 1)} {fineUnit()}</span>
     </div>
     <div class="nc-row">
       <span class="nc-label">e<sub>z,max</sub> =</span>
-      <span class="nc-val mono">{fmt(centralCore.ezMax * 1000, 1)} mm</span>
+      <span class="nc-val mono">{fmtFine(centralCore.ezMax, 1)} {fineUnit()}</span>
     </div>
   </div>
 {/if}

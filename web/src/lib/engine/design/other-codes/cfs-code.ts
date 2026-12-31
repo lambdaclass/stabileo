@@ -35,6 +35,12 @@ const KV = 5.34; // unstiffened web, G2.3
 /** The shear modulus the checker assumes, as a fraction of E. */
 const CHECKER_G = 1 / 2.6;
 
+/** The engine's names of its capacities, as the checks are named on screen. */
+const CAPACITY: Record<string, string> = {
+  'Compression E': gov('compression').governing, 'Tension D': gov('tension').governing,
+  'Flexure-x F': gov('flexureStrong').governing, 'Interaction H': gov('interaction').governing,
+};
+
 /** J and Cw for the checker, such that its Me is F2.1's for this member (see the header). */
 export function ltbInputs(E: number, nu: number, J: number, Cw: number, _Lb: number): { j: number; cw: number } {
   const G = E / (2 * (1 + nu));
@@ -101,6 +107,9 @@ export const AISI_S100: OtherCode = {
       ['shear', 'G', num(r.shearRatio)], ['interaction', 'H', num(r.interactionRatio)],
     ];
     const [kind, clause, ratio] = parts.reduce((a, b) => (b[2] > a[2] ? b : a));
-    return { ratio, ...gov(kind, clause), pass: r.pass === true, unevaluated: [] };
+    // The engine always leaves out a compression without `xo`, a shear without the web's `h` and the weak axis, sent with no modulus: `at` names the three. Any other gap is a capacity it could not use.
+    const unread = (Array.isArray(r.unevaluated) ? r.unevaluated.map(String) : [])
+      .filter((k) => !(k === 'Compression E' && num(r.pn) > 0) && k !== 'Shear G' && k !== 'Flexure-y F').map((k) => CAPACITY[k] ?? k);
+    return { ratio, ...gov(kind, clause), pass: r.pass === true, unevaluated: unread };
   },
 };

@@ -136,3 +136,15 @@
     min-height: 0;
   }
 }
+
+/* The heads of the sheets, full screen on a phone: few controls, each tall enough for a finger at any density. */
+@media (max-width: 767px) {
+  :root .rcw-head.rcw-head button, :root .rcw-head.rcw-head select, :root .ssw-head.ssw-head button, :root .ssw-head.ssw-head select { min-height: 40px; }
+  :root .rcw-head.rcw-head .rcw-close, :root .ssw-head.ssw-head .ssw-close { min-width: 44px; min-height: 44px; font-size: 1rem; }
+  :root .rcw-head.rcw-head { position: relative; flex-wrap: wrap; }
+  :root .rcw-head.rcw-head .rcw-close { position: absolute; top: 8px; right: 12px; }
+  :root .rcw-head.rcw-head .rcw-code { max-width: calc(100% - 56px); }
+  :root .rcw-head.rcw-head .rcw-tools { flex: 1 1 100%; min-width: 0; margin-left: 0; flex-wrap: wrap; }
+  :root .rcw-head.rcw-head .rcw-ctl, :root .ssw-head.ssw-head .ssw-ctl { min-height: 40px; display: inline-flex; align-items: center; }
+  :root .rcw-head.rcw-head input[type='checkbox'], :root .ssw-head.ssw-head input[type='checkbox'] { width: 20px; height: 20px; }
+}

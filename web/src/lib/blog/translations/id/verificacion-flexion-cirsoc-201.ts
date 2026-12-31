@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "Balok di Stabileo PRO, pada \"Lembar beton\". Tekan \"Hitung\", kembali ke \"Lembar beton\", lalu tekan \"Desain tulangan\". \"Balok\" kemudian menampilkan tulangan yang dipilih, rasio gaya terhadap kapasitas, dan pemeriksaan yang menentukan. Ubah bebannya dan jalankan lagi. Lembar beton masih dalam pengujian: periksa hasilnya secara independen."
+      "label": "Balok di Stabileo PRO, pada \"Lembar beton\". Tekan \"Hitung\", kembali ke \"Beton\" di bawah \"Lembar\", lalu tekan \"Desain tulangan\". \"Balok\" kemudian menampilkan tulangan yang dipilih, rasio gaya terhadap kapasitas, dan pemeriksaan yang menentukan. Ubah bebannya dan jalankan lagi. Lembar beton masih dalam pengujian: periksa hasilnya secara independen."
     },
     {
       "k": "h",

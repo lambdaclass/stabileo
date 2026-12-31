@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtFine } from '../../../lib/store/display-units.svelte';
   import { portal } from '../../../lib/utils/portal';
   /**
    * Section-change approval.
@@ -63,10 +64,10 @@
 
   <div class="grid">
     <span>{t('design.advice.current')}</span>
-    <span class="mono">{(advice.currentB * 1000).toFixed(0)} × {(advice.currentH * 1000).toFixed(0)} mm</span>
+    <span class="mono">{fmtFine(advice.currentB)} × {fmtFine(advice.currentH)} {fineUnit()}</span>
     <span>{t('design.advice.proposed')}</span>
     <span class="mono strong" data-testid="advice-proposed">
-      {(advice.proposedB * 1000).toFixed(0)} × {(advice.proposedH * 1000).toFixed(0)} mm
+      {fmtFine(advice.proposedB)} × {fmtFine(advice.proposedH)} {fineUnit()}
     </span>
     <span>{t('design.advice.driver')}</span>
     <span class="mono">{advice.driver}</span>

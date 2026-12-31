@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "De ligger in Stabileo PRO, in \"Betonbladen\". Klik op \"Berekenen\", ga terug naar \"Betonbladen\" en klik op \"Wapening ontwerpen\". Onder \"Liggers\" staan dan de gekozen staven, de verhouding tussen belasting en weerstand en de maatgevende toets. Wijzig de belasting en reken opnieuw. De betonbladen zijn in de testfase: controleer de resultaten onafhankelijk."
+      "label": "De ligger in Stabileo PRO, in \"Betonbladen\". Klik op \"Berekenen\", ga terug naar \"Beton\", onder \"Bladen\", en klik op \"Wapening ontwerpen\". Onder \"Liggers\" staan dan de gekozen staven, de verhouding tussen belasting en weerstand en de maatgevende toets. Wijzig de belasting en reken opnieuw. De betonbladen zijn in de testfase: controleer de resultaten onafhankelijk."
     },
     {
       "k": "h",

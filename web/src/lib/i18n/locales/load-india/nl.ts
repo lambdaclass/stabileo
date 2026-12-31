@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), grenstoestanden",
   "steelSheet.country.IN": "India",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 volgt hier EN 1993-1-1; de uitwerking is geschreven met de uitdrukkingen en nummering daarvan ({ec3}), met γm0 = 1,10 en γm1 = 1,25 van IS 800 (tabel 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md is bij een ondersteunde staaf niet groter dan 1,2·Ze·fy/γm0, zodat er in gebruik geen vervorming achterblijft; met Ze = {Ze} mm³ is W = {W} mm³ in plaats van Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md is bij een uitkraging niet groter dan 1,5·Ze·fy/γm0, zodat er in gebruik geen vervorming achterblijft; met Ze = {Ze} mm³ is W = {W} mm³ in plaats van Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "De toetsing van EN 1993-1-1 met de partiële factoren van IS 800 (γm0 = 1,10, γm1 = 1,25, tabel 5) en αLT van 8.2.2: trek (6), druk met de krommen van tabel 10 (7.1.2), buiging en kip (8.2), dwarskracht (8.4), gecombineerde krachten (9.2, 9.3). De doorsnedeklassen en de grens voor afschuifplooien van het lijf van EN 1993-1-1, strenger dan tabel 2 en 8.4.2, blijven.",
 };
 

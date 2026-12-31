@@ -9,7 +9,9 @@ import type { EngineMessage } from '../codes/message';
 const JOINT = /refuse\.(endsMissing|endRefused|netSection|noConnection)$/;
 const ANGLE = /refuse\.(e5Condition|e6Spacing|e6Connector)$/;
 const FIRST_ORDER = /refuse\.firstOrderMoments$/;
-const STABILITY = /^direct\.unstable$/;
+/** The Euler load between supports, or a tapered member's station with no profile to read: no datum the project declares makes it readable. */
+const UNBOUNDED = /refuse\.(memberDeflection|unreadStation)$/;
+const STABILITY = /^(direct\.unstable|nbr88\.stab\.again)$/;
 /** A joint refused for what the member is (a cold-formed or drawn section), which no declared joint changes. */
 const OUT_OF_SCOPE = /refuse\.(coldFormed|drawn|builtUp|builtUpPart|noShape|shape)$/;
 
@@ -27,7 +29,7 @@ export function pendingKind(m: { reasons: readonly EngineMessage[]; rows: Readon
   for (const r of m.reasons) keys(r, ks);
   for (const r of m.rows) if (r.status === 'unsupported' || r.status === 'notVerified') for (const d of r.derivationMessages ?? []) keys(d, ks);
   if (ks.some((k) => STABILITY.test(k))) return 'stability';
-  if (ks.some((k) => OUT_OF_SCOPE.test(k))) return 'scope';
+  if (ks.some((k) => OUT_OF_SCOPE.test(k) || UNBOUNDED.test(k))) return 'scope';
   if (ks.some((k) => JOINT.test(k) || ANGLE.test(k))) return 'data';
   if (ks.some((k) => FIRST_ORDER.test(k))) return 'secondOrder';
   return 'other';

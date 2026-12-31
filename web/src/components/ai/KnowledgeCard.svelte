@@ -3,6 +3,7 @@
   import { te } from '../../lib/i18n/engine-text';
   import type { Knowledge } from '../../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice } from '../../lib/ai/knowledge/brief';
+  import { buildsLines, referenceLine, unmodelledLines } from '../../lib/ai/knowledge/card-text';
 
   let {
     brief,
@@ -24,8 +25,8 @@
 
   let confirming = $state<KnowledgeChoice | null>(null);
   const studied = $derived(knowledge.atlas.inDomain);
-  const best = $derived(knowledge.atlas.inDomain ? knowledge.atlas.rows[0] : null);
-  const num = (v: number, d = 1) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
+  const reference = $derived(referenceLine(knowledge));
+  const builds = $derived(buildsLines(brief, knowledge));
   const CHOICES: KnowledgeChoice[] = ['use', 'compare', 'optimize', 'explore', 'plain'];
   const WARN: Record<string, string> = {
     'steel.truss.bottom.bracing': 'knowledge.warn.bottomBracing',
@@ -51,11 +52,15 @@
 
 <div class="knowledge" class:settled={!!chosen} data-testid="ai-knowledge">
   <p class="notice" data-testid="ai-knowledge-notice">{studied ? t('knowledge.notice') : t('knowledge.noticeOutside')}</p>
-  {#if best}
-    <p class="line" data-testid="ai-knowledge-studied">{tp('knowledge.studied', { typology: best.typology, r: num(best.spanOverDepth), min: num(best.band[0]), max: num(best.band[1]), kg: num(best.kgM2) })}</p>
+  {#if reference}
+    <p class="line" data-testid="ai-knowledge-studied">{reference.text}{#if reference.readOnly}<span data-testid="ai-knowledge-readonly">{' '}{t('knowledge.readOnly')}</span>{/if}</p>
   {:else if !knowledge.atlas.inDomain}
     <p class="line muted" data-testid="ai-knowledge-outside">{tp('knowledge.outside', { reasons: knowledge.atlas.reasons.map(te).join('; ') })}</p>
   {/if}
+  {#each builds as line, i (i)}
+    <p class="line" class:builds={i === 0} data-testid={i === 0 ? 'ai-knowledge-builds' : 'ai-knowledge-builds-note'}>{line}</p>
+  {/each}
+  {#each unmodelledLines(brief, knowledge) as line (line)}<p class="line warn" data-testid="ai-knowledge-unmodelled">{line}</p>{/each}
   {#each knowledge.warnings ?? [] as w (w)}
     {#if WARN[w]}<p class="line warn" data-testid="ai-knowledge-warning">{t(WARN[w])}</p>{/if}
   {/each}
@@ -86,6 +91,7 @@
   .knowledge.settled { border-color: var(--st-hair); background: none; }
   .notice { margin: 0; font-weight: 500; }
   .line { margin: 0; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .builds { color: var(--st-text); }
   .muted { color: var(--st-text-3); }
   .warn { color: var(--st-warn); }
   .choices { display: flex; flex-direction: column; gap: 0.25rem; }

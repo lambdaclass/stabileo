@@ -137,7 +137,10 @@ export async function stageCodeFile(id: string, codeFile: () => Promise<{ defaul
 
 function installCode(code: NonNullable<ReturnType<typeof codeToModel>['snapshot']>): void {
   modelStore.clear();
-  const { snapshot } = mergeCode(modelStore.snapshot(), code);
+  const base = modelStore.snapshot();
+  const { snapshot } = mergeCode(base, code);
+  // An example states no job of its own: the one stated for this project stays.
+  snapshot.projectInfo ??= base.projectInfo;
   modelStore.batch(() => modelStore.restore(snapshot));
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();

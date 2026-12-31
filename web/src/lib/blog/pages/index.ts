@@ -7,6 +7,7 @@ import { reliabilityPage } from './reliability';
 import { sap2000AlternativePage } from './sap2000-alternative';
 import { etabsAlternativePage } from './etabs-alternative';
 import { staadProAlternativePage } from './staad-pro-alternative';
+import { cypecadAlternativePage } from './cypecad-alternative';
 import { coveragePage } from './coverage';
 import { integrationsPage } from './integrations';
 import { addTranslations } from '../types';
@@ -19,7 +20,7 @@ import { OFFER_PUBLISHED } from '../../offer/published';
 
 export type { StandingPage };
 
-export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, coveragePage, integrationsPage, changelogPage, termsPage, privacyPage, usageDataPage, ...(OFFER_PUBLISHED ? [refundsPage] : [])];
+export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, cypecadAlternativePage, coveragePage, integrationsPage, changelogPage, termsPage, privacyPage, usageDataPage, ...(OFFER_PUBLISHED ? [refundsPage] : [])];
 
 addTranslations([...STANDING_PAGES, ...(OFFER_PUBLISHED ? [] : [refundsPage])], (p) => `page-${p.path.slice(1)}`);
 

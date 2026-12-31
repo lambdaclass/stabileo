@@ -305,6 +305,9 @@ jobs:
           test -f dist-admin/admin.html
           echo "prerendered pages verified"
 
+      - name: The build carries the MCP Registry proof
+        run: nix develop --command node infra/mcp-registry/proof.mjs build web/dist
+
       - name: Validate the Caddyfile
         run: nix run nixpkgs#caddy -- validate --config infra/caddy/Caddyfile --adapter caddyfile --envfile "infra/caddy/$TARGET.env"
 

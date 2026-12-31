@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), sınır durumlar",
   "steelSheet.country.IN": "Hindistan",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 burada EN 1993-1-1'i izler; hesap adımları onun ifadeleri ve numaralandırmasıyla ({ec3}), IS 800'ün γm0 = 1,10 ve γm1 = 1,25 (Tablo 5) değerleriyle yazılır.",
+  "steelSheet.is800.capSupported": "8.2.1.2: mesnetli elemanda Md, kullanımda kalıcı şekil değiştirme olmaması için 1,2·Ze·fy/γm0 değerini aşmaz; Ze = {Ze} mm³ ile W, Zp = {Zp} mm³ yerine {W} mm³ olur.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: konsolda Md, kullanımda kalıcı şekil değiştirme olmaması için 1,5·Ze·fy/γm0 değerini aşmaz; Ze = {Ze} mm³ ile W, Zp = {Zp} mm³ yerine {W} mm³ olur.",
   "steelSheet.is800.scope": "IS 800'ün kısmi katsayıları (γm0 = 1,10, γm1 = 1,25, Tablo 5) ve 8.2.2'deki αLT ile EN 1993-1-1 denetleyicisi: çekme (6), Tablo 10 eğrileriyle basınç (7.1.2), eğilme ve yanal burulmalı burkulma (8.2), kesme (8.4), bileşik etkiler (9.2, 9.3). EN 1993-1-1'in kesit sınıfları ve gövde kayma burkulması sınırı, Tablo 2 ve 8.4.2'den daha sıkı olduğundan korunur.",
 };
 

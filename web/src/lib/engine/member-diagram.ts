@@ -63,6 +63,27 @@ export function diagramLineValue(start: number, change: number, rate: number, x:
   return start + rate * x + change * t;
 }
 
+/** Same value as `CLOSED` in `engine/src/postprocess/diagram_extrema.rs`: the two must agree on which curves move. */
+const CLOSED = 1e-6;
+
+/**
+ * What a moment curve lacks at x = L to reach `end`, the moment the analysis gives there: N times
+ * the relative displacement of the ends, which only a second-order analysis has. Zero below
+ * `CLOSED`, where it is round-off, and without an axial force, `axial` at both ends.
+ */
+export function chordMoment(
+  length: number, { start, end, rate, axial }: { start: number; end: number; rate: number; axial: readonly [number, number] },
+  distributed: readonly DistributedAction[], points: readonly PointAction[], sign: number,
+): number {
+  if (!axial[0] && !axial[1]) return 0;
+  let value = start + rate * length, scale = Math.abs(start) + Math.abs(rate * length) + Math.abs(end);
+  const add = (term: number) => { value += term; scale += Math.abs(term); };
+  for (const load of distributed) add(sign * distributedActionTerm(load, length, 1));
+  for (const point of points) add((point.slope ?? 0) * (length - point.a) + point.jump);
+  const chord = end - value;
+  return Number.isFinite(chord) && Math.abs(chord) > CLOSED * scale ? chord : 0;
+}
+
 export function memberDiagram(
   length: number, start: number, change: number, distributed: DistributedAction[],
   points: PointAction[], order: 'force' | 'moment' = 'force', sign = 1, rate = 0,

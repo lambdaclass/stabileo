@@ -155,13 +155,17 @@ describe('a TS 500 slab proposal', () => {
   it('reads each face\'s depth with the bars it proposes, so a thick inner layer still carries its moment', () => {
     const rules = rulesFor('ts500-2000');
     const sctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, diameters: [8, 10, 12, 16] };
-    const failing = [];
+    const failing = [], past = [];
     for (let m = 4; m <= 58; m += 0.5) {
       const r = rules.slabRow(slab(m) as never, sctx, undefined, fmt);
-      if (r.verifications.some((v) => !v.ok && !NO_SERVICE.has(v.label))) failing.push(m);
+      const bad = r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label);
+      if (bad.length) failing.push(m);
+      if (bad.includes('rcSheets.ts500.v.rhoBal')) past.push(m);
       expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
     }
-    expect(failing).toEqual([]);
+    expect(failing[0], 'from here no mesh carries it within 0.85·ρb (7.3): the slab needs more depth').toBe(51.5);
+    expect(past).toEqual(failing);
+    expect(failing).toHaveLength(14);
   });
 });
 

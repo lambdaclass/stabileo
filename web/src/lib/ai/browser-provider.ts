@@ -18,6 +18,7 @@ import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t, tp } from '../i18n';
 import { PLANE_PROTOCOL } from './capabilities/protocol';
 import { projectAids, type ProjectAids } from './project-aids';
+import { userUnitsSection } from './said-units';
 import type { AppCommandDoc } from './capabilities/app-tool';
 import { withReadableSites } from './capabilities/readable-sites';
 import { is3DWorkspace } from '../utils/workspace';
@@ -59,6 +60,7 @@ import {
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
 import { AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProgress, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { systemWithoutRepeats, toolsWithoutRepeats } from './capabilities/say-once';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -224,7 +226,7 @@ export async function reviewModel(
   signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   if (context !== undefined) checkText('context', context);
-  const system = reviewSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The solver run artifact');
+  const system = reviewSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The solver run artifact') + userUnitsSection(uiStore.unitSystem, 'The solver run artifact');
   const artifactJson = JSON.stringify(artifact, null, 2);
   const user = context !== undefined
     ? `## Solver Run Artifact\n\n\`\`\`json\n${artifactJson}\n\`\`\`\n\n## User Notes\n\n${context}`
@@ -248,7 +250,7 @@ export async function explainDiagnostic(
   locale?: string,
 ): Promise<ExplainDiagnosticResponse> {
   if (message !== undefined) checkText('message', message);
-  const system = explainSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The diagnostic');
+  const system = explainSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The diagnostic') + userUnitsSection(uiStore.unitSystem, 'The diagnostic');
   let details = `Diagnostic code: ${promptLabel(code)}\nSeverity: ${promptLabel(severity)}`;
   if (message !== undefined) details += `\nMessage: ${message}`;
   const resp = await complete(creds, {
@@ -276,7 +278,7 @@ export async function interpretResults(
   modelInfo?: { nElements?: number; nNodes?: number; maxSpan?: number; structureType?: string },
 ): Promise<InterpretResultsResponse> {
   checkText('question', question);
-  const system = interpretSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The result summary');
+  const system = interpretSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The result summary') + userUnitsSection(uiStore.unitSystem, 'The result summary');
   let user = `## Result Summary\n\n\`\`\`json\n${JSON.stringify(resultSummary, null, 2)}\n\`\`\`\n\n## Question\n\n${question}`;
   if (modelInfo) {
     user += '\n\n## Model Info\n';
@@ -448,11 +450,11 @@ export async function buildModel(
   const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined && !offXY, pro, aids, commands), intent, mayAskScope && !offXY, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
-    system,
+    system: __PUBLIC_FEATURES__.aiSayOnce ? systemWithoutRepeats(system, mode, tools) : system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(tools.length ? { tools } : {}),
+    ...(tools.length ? { tools: __PUBLIC_FEATURES__.aiSayOnce ? toolsWithoutRepeats(tools) : tools } : {}),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,

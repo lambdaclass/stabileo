@@ -28,6 +28,8 @@ export interface KnowledgeBrief {
   /** Wind suction on the roof, kN/m², when the request or the site gives it. */
   suctionKnM2?: number;
   bottomBracing?: 'each' | 'every2' | 'supports';
+  /** The roof's slope when it is asked for pitched, degrees. */
+  roofSlopeDeg?: number;
   /** The deepest truss that can travel whole, m. */
   maxDepthM?: number;
 }
@@ -59,6 +61,7 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
     ...(site ? { site } : {}),
     ...(o.wind_suction_kn_m2 !== undefined ? { suctionKnM2: num(o.wind_suction_kn_m2, 'wind_suction_kn_m2', 0, 5) } : {}),
     ...(o.bottom_chord_bracing === 'each' || o.bottom_chord_bracing === 'every2' || o.bottom_chord_bracing === 'supports' ? { bottomBracing: o.bottom_chord_bracing } : {}),
+    ...(num(o.roof_slope_deg, 'roof_slope_deg', 0, 60, 0) > 0 ? { roofSlopeDeg: o.roof_slope_deg as number } : {}),
     ...(o.max_depth_m !== undefined ? { maxDepthM: num(o.max_depth_m, 'max_depth_m', 0.3, 10) } : {}),
   };
 }
@@ -80,6 +83,7 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, aid
         deflection: { type: 'number', description: 'Deflection limit as the divisor of the span (300 for L/300, 0 for none). Default 300' },
         wind_suction_kn_m2: { type: 'number', description: 'Net wind suction on the roof, kN/m², when known; leave it out for gravity alone' },
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
+        roof_slope_deg: { type: 'number', description: 'Slope of a pitched roof, degrees (10 % is 5.7); leave it out for flat parallel chords' },
         max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
         objective: { type: 'string', enum: [...OBJECTIVES], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' },
         site: siteSchema(aids.site.codes, aids.site.titles),

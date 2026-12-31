@@ -18,6 +18,7 @@ import { physicalGroups, physicalThickness } from './physical';
 import { patchSpecialElements, specialElements, statusOf } from './special-elements';
 import { confinedWallRows, type ConfinedWallResult } from '../engine/design/masonry/confined-masonry';
 import { infillRows, infillStrut, type InfillStrut } from '../engine/design/masonry/infill-strut';
+import { isMasonry, wholeWallForces, type WholeWallForces } from './masonry-walls';
 import { extractForcesAtStation } from '../engine/station-forces';
 import type { CheckRow } from '../design-contract';
 import type { InfillEntry, MasonryChoice } from '../model/special-elements';
@@ -29,61 +30,32 @@ export type { InfillEntry, MasonryChoice };
 export interface MasonryWallCheck {
   key: string; groupId: number; name: string;
   L: number; H: number; t: number;
-  forces: { nMin: number; vu: number; mu: number; nu: number; muOut: number } | null;
+  forces: WholeWallForces | null;
   choice: MasonryChoice | undefined; result: ConfinedWallResult | null;
   rows: CheckRow[]; status: CheckRow['status'];
 }
 
 type P3 = { x: number; y: number; z: number };
 
-/** Length, height and base shells of a wall, with the unit vector along it on plan. */
+/** Length on plan and height of a wall. */
 function wallGeometry(quadIds: readonly number[]) {
-  const quads = quadIds.map((id) => modelStore.quads.get(id)).filter(Boolean) as Array<{ id: number; nodes: number[]; thickness: number }>;
-  const pts = (q: { nodes: number[] }): P3[] => q.nodes.map((n) => modelStore.nodes.get(n)!).filter(Boolean).map((n) => ({ x: n.x, y: n.y ?? 0, z: n.z ?? 0 }));
-  const all = quads.flatMap(pts);
+  const all = quadIds.flatMap((id) => modelStore.quads.get(id)?.nodes ?? []).map((n) => modelStore.nodes.get(n)).filter((n) => !!n).map((n) => ({ x: n.x, y: n.y ?? 0, z: n.z ?? 0 }));
   if (all.length < 3) return null;
-  const z0 = Math.min(...all.map((p) => p.z)), z1 = Math.max(...all.map((p) => p.z));
-  let a = all[0]!, b = all[0]!, d = -1;
-  for (const p of all) for (const q of all) { const e = Math.hypot(p.x - q.x, p.y - q.y); if (e > d) { d = e; a = p; b = q; } }
-  const u = d > 0 ? { x: (b.x - a.x) / d, y: (b.y - a.y) / d } : { x: 1, y: 0 };
-  const along = (p: P3) => (p.x - a.x) * u.x + (p.y - a.y) * u.y;
-  const base = quads.filter((q) => Math.abs(Math.min(...pts(q).map((p) => p.z)) - z0) < 1e-6);
-  return { L: d, H: z1 - z0, base, pts, along, centre: d / 2 };
-}
-
-/** Forces at the wall's base in each active combination: P (compression +), in-plane V and M, out-of-plane m per metre. */
-function wallBaseForces(g: NonNullable<ReturnType<typeof wallGeometry>>) {
-  let sets = [...activePerCombo3D().values()];
-  const single = sets.length === 0 ? activeResultSet3D() : null;
-  if (single) sets = [single];
-  const ids = new Set(g.base.map((q) => q.id));
-  let nMin = Infinity, vu = 0, mu = 0, nu = 0, muOut = 0, found = false;
-  for (const r of sets) {
-    const st = new Map((r.quadStresses ?? []).filter((s) => ids.has(s.elementId)).map((s) => [s.elementId, s]));
-    if (!st.size) continue;
-    found = true;
-    let p = 0, m = 0, v = 0;
-    for (const q of g.base) {
-      const s = st.get(q.id); if (!s) continue;
-      const us = g.pts(q).map(g.along), w = Math.max(...us) - Math.min(...us), uc = us.reduce((a, x) => a + x, 0) / us.length;
-      const f = -s.sigmaYy * q.thickness * w;
-      p += f; m += f * (uc - g.centre); v += s.tauXy * q.thickness * w;
-      muOut = Math.max(muOut, Math.abs(s.my));
-    }
-    nMin = Math.min(nMin, Math.max(0, p));
-    if (Math.abs(v) > vu) vu = Math.abs(v);
-    if (Math.abs(m) > mu) { mu = Math.abs(m); nu = Math.max(0, p); }
-  }
-  return found ? { nMin: Number.isFinite(nMin) ? nMin : 0, vu, mu, nu, muOut } : null;
+  const zs = all.map((p) => p.z);
+  let L = 0;
+  for (const p of all) for (const q of all) L = Math.max(L, Math.hypot(p.x - q.x, p.y - q.y));
+  return { L, H: Math.max(...zs) - Math.min(...zs) };
 }
 
 export function masonryWallChecks(): MasonryWallCheck[] {
   const choices = specialElements().masonry ?? {}, out: MasonryWallCheck[] = [];
+  const combos = [...activePerCombo3D().values()], single = combos.length ? null : activeResultSet3D();
+  const base = wholeWallForces(single ? [single] : combos);
   for (const g of physicalGroups()) {
-    if (g.physical.kind !== 'wall' || g.physical.typology !== 'masonry') continue;
+    if (!isMasonry(g)) continue;
     const key = `W${g.id}`, geo = wallGeometry(g.members.quads ?? []), t = physicalThickness(g);
     if (!geo || !t) continue;
-    const choice = choices[key], forces = wallBaseForces(geo);
+    const choice = choices[key], forces = base.get(g.id) ?? null;
     if (!choice || !forces) {
       const rows: CheckRow[] = [{ code: 'inpres-cirsoc-103-iii', edition: '2018', clause: '2.3', title: 'Masonry', titleKey: !choice ? 'check.masonry.material' : 'check.masonry.demand', formula: !choice ? 'state the units, mortar and confining elements' : 'solve the model', inputs: [], ratio: null, status: 'notVerified' }];
       out.push({ key, groupId: g.id, name: g.name, L: geo.L, H: geo.H, t, forces, choice, result: null, rows, status: 'notVerified' });

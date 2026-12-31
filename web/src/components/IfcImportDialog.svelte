@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from './pro/loads/QuantityInput.svelte';
+  import { fmtBare, headed, unitQ } from '../lib/store/display-units.svelte';
   import { ask } from '../lib/store/ask.svelte';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import type { IfcFootingRead, IfcStairRead, IfcMember, IfcMappingResult, IfcStorey, IfcSurface } from '../lib/ifc/ifc-mapper';
@@ -104,12 +106,9 @@
   }
   function choose(cls: string, c: ClassChoice) { choices = { ...choices, [cls]: c }; remapModel(); }
 
-  function handleToleranceChange(e: Event) {
-    const val = parseFloat((e.currentTarget as HTMLInputElement).value);
-    if (!isNaN(val) && val > 0) {
-      snapTolerance = val;
-      remapModel();
-    }
+  function handleToleranceChange(val: number) {
+    snapTolerance = val;
+    remapModel();
   }
 
   const hasModel = $derived(modelStore.nodes.size > 0 || modelStore.elements.size > 0);
@@ -171,8 +170,8 @@
         {:else}
           <div class="ifc-options">
             <div class="ifc-field">
-              <label>{t('ifc.snapTolerance')}</label>
-              <input type="number" step="0.001" min="0.001" value={snapTolerance} onchange={handleToleranceChange} />
+              <span class="ifc-name">{headed(t('ifc.snapTolerance'), unitQ('length'))}</span>
+              <QuantityInput quantity="length" min={0.001} showUnit={false} ariaLabel={headed(t('ifc.snapTolerance'), unitQ('length'))} value={snapTolerance} onchange={handleToleranceChange} />
             </div>
             <label class="ifc-check">
               <input type="checkbox" bind:checked={membersAsTruss} onchange={() => remapModel()} />
@@ -203,8 +202,8 @@
               <div class="ifc-options ifc-options-list">
                 {#if surfaces.length > 0}
                   <div class="ifc-field">
-                    <label for="ifc-mesh">{t('ifc.meshSize')}</label>
-                    <input id="ifc-mesh" type="number" step="0.1" min="0.1" bind:value={meshSize} onchange={() => remapModel()} />
+                    <span class="ifc-name">{headed(t('ifc.meshSize'), unitQ('length'))}</span>
+                    <QuantityInput quantity="length" min={0.1} showUnit={false} ariaLabel={headed(t('ifc.meshSize'), unitQ('length'))} bind:value={meshSize} onchange={() => remapModel()} />
                   </div>
                 {/if}
                 <label class="ifc-check"><input type="checkbox" bind:checked={declareElements} onchange={() => remapModel()} /> {t('ifc.declare')}</label>
@@ -242,7 +241,7 @@
                 <div class="ifc-sections">
                   <h4>{t('ifc.materialsLabel')}</h4>
                   {#each mappingResult.materials as mat}
-                    <span class="ifc-tag">{mat.name} (E={mat.e} MPa)</span>
+                    <span class="ifc-tag">{mat.name} (E={fmtBare(mat.e, 'stress', 2)} {unitQ('stress')})</span>
                   {/each}
                 </div>
               {/if}
@@ -430,12 +429,12 @@
 
   .ifc-check input { width: auto; margin: 0; }
 
-  .ifc-field label {
+  .ifc-name {
     font-size: 0.7rem;
     color: var(--st-text-3);
   }
 
-  .ifc-field input, .ifc-field select {
+  .ifc-field :global(input) {
     background: var(--st-surface-3);
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);

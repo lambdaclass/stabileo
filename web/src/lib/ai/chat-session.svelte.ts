@@ -1,3 +1,4 @@
+import type { HeldRequestCheck } from './request-check/held';
 import type { ConversationMessage, ReviewModelResponse, SolverDiagnosticMsg } from './client';
 import type { AiIntent, AiMode } from './modes';
 import type { DraftFate, ToolCall } from './conversation';
@@ -5,7 +6,8 @@ import type { AnyBuildingSpec, Assumption } from './assumptions';
 import type { DraftFinding } from './draft-check';
 import type { GeneratedSpec } from './capabilities/parametric';
 import type { AskSpec } from './capabilities/ask';
-import type { KnowledgeBrief, KnowledgeChoice } from './knowledge/brief';
+import type { KnowledgeBrief, KnowledgeChoice, Objective } from './knowledge/brief';
+import type { Unmodelled } from './knowledge/option-facts';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ViewedResults } from './results-view';
@@ -62,6 +64,10 @@ export interface ChatMessage {
   /** Keys `comparedModels`: a message's index moves once the chat is trimmed. */
   compareId?: number;
   recommended?: number;
+  /** What the options were ranked by, where it is not their weight. */
+  rankedBy?: Objective;
+  /** What of the brief the options compared do not carry: ranked again, none of them wins either. */
+  unmodelled?: Unmodelled[];
   taken?: number;
   /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
   generatorAssumptions?: string[];
@@ -72,8 +78,9 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
-  /** A status the app worked out by itself: the interpreted load against the solved one. */
-  check?: 'load';
+  /** A status the app worked out by itself: the interpreted load against the solved one, or the message against the model applied. */
+  check?: 'load' | 'request';
+  requestCheck?: HeldRequestCheck | null;
   /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
   read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
@@ -209,6 +216,7 @@ export class AiChatSession {
 
   leave(): void {
     if (!this.shown) return;
+    if (__PUBLIC_FEATURES__.aiRequestCheck) for (const m of this.messages) if (m.requestCheck) m.requestCheck = null;
     this.left = this.mark;
     this.shown = false;
     this.visit++;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { areaSaid, dimSaid } from '../../../lib/store/display-units.svelte';
   /**
    * The slabs of the building, level by level (the active storey's ceiling open), each a fold.
    * Folded: its name, typology, depth, area and free sides. Opened: its system (`SlabSystemFields`), what
@@ -25,7 +26,6 @@
 
   const levels = $derived(sortedLevels(modelStore.grid));
   const active = $derived.by(() => storeyAt(levels, uiStore.nodeCreateZ).ceiling?.id ?? null);
-  const cm = (m: number) => Math.round(m * 1000) / 10;
   const area = (ps: ReadonlyArray<{ x: number; y: number }>) => Math.abs(ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]!; return s + p.x * q.y - q.x * p.y; }, 0) / 2);
   const groups = $derived.by(() => {
     void modelStore.model.groups; void modelStore.modelVersion;
@@ -72,7 +72,7 @@
       {#each grp.rows as r (r.o.id)}
         {@const s = r.s}
         <ElementItem id={r.o.id} name={r.o.name} kind="slab"
-          meta={`${t(`physical.typ.${s.typology}`)}${SPANNED.has(s.typology) ? ` ${angleName(s.angle)}` : ''} · h ${cm(depth(s))} cm · ${area(r.o.pts).toFixed(1)} m²${r.rest.rest !== 'framed' ? ` · ${t(`building.slab.rest.${r.rest.rest}`)}` : ''}`}
+          meta={`${t(`physical.typ.${s.typology}`)}${SPANNED.has(s.typology) ? ` ${angleName(s.angle)}` : ''} · h ${dimSaid(depth(s))} · ${areaSaid(area(r.o.pts), 1)}${r.rest.rest !== 'framed' ? ` · ${t(`building.slab.rest.${r.rest.rest}`)}` : ''}`}
           selected={fold.isPicked(r.o.id)} open={fold.open === r.o.id} ontoggle={(o) => fold.toggle(r.o.id, o)} onselect={() => selectPhysical([r.o.id])} ondelete={() => deleteElements([r.g])}>
           <SlabSystemFields id={r.o.id} name={r.o.name} {s} />
           <p class="ei-info sl-rest" class:bad={r.rest.rest === 'onNothing' || r.rest.rest === 'joistsLoose'} class:warn={r.rest.rest === 'cantilever'} data-testid="slab-rest-{r.o.name}" data-rest={r.rest.rest}>
@@ -84,7 +84,7 @@
             <button class="pk-btn" onclick={() => openHole(r.o.id)} title={t('building.slab.holeHint')} data-testid="slab-hole-{r.o.name}">{t('building.slab.hole')}</button>
             {#if r.holes}<button class="pk-btn" onclick={() => noHoles(r.o.id)} data-testid="slab-noholes-{r.o.name}">{tp('building.slab.noHoles', { n: r.holes })}</button>{/if}
           </div>
-          <p class="ei-info">{area(r.o.pts).toFixed(2)} m²</p>
+          <p class="ei-info">{areaSaid(area(r.o.pts))}</p>
         </ElementItem>
       {/each}
     </details>

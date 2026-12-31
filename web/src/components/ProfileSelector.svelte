@@ -6,7 +6,6 @@
   import { familyLabel } from '../lib/data/section-catalog';
   import { profileOutline } from '../lib/section/outline';
   import { t } from '../lib/i18n';
-  import { uiStore } from '../lib/store/ui.svelte';
   import { toQ, unitQ, sigQ } from '../lib/store/display-units.svelte';
 
   interface Props {
@@ -24,11 +23,11 @@
 
   /*
    * The catalogue lists h and b in mm, A in cm² and I in cm⁴. The metric
-   * systems keep the millimetres, which is how profiles are designated;
-   * Imperial shows inches. Areas and inertias follow the chosen section units.
+   * units keep the millimetres, which is how profiles are designated;
+   * sections in inches show inches. Areas and inertias follow the chosen section units.
    */
-  const dimLabel = $derived(uiStore.unitSystem === 'Imperial' ? unitQ('sectionDim') : 'mm');
-  const dim = (mm: number) => uiStore.unitSystem === 'Imperial' ? (+toQ(mm / 1000, 'sectionDim').toFixed(2)).toString() : String(mm);
+  const dimLabel = $derived(unitQ('sectionDim') === 'in' ? 'in' : 'mm');
+  const dim = (mm: number) => dimLabel === 'in' ? (+toQ(mm / 1000, 'sectionDim').toFixed(2)).toString() : String(mm);
 
   // Representative profile for preview: use the middle-sized one from the active family
   const previewPath = $derived.by(() => {

@@ -66,4 +66,27 @@ describe('the plans of a floor with its members on the edge', () => {
     expect(sorted(p.setout)).toEqual(sorted([[-300, -100, 300, 100], [5900, -300, 6100, 300], [5700, 3900, 6300, 4100], [-100, 3700, 100, 4300]]));
     expect(p.beams).toEqual([-100, -100, 6100, 4100]);
   });
+
+  it('draw a beam in several pieces from where its first stands to where its last does, whichever way each was drawn', () => {
+    for (const reversed of [false, true]) {
+      building();
+      const m = modelStore.model, front = [...m.elements.values()].find((e) => e.nodeI === 5 && e.nodeJ === 6)!, { sectionId, materialId } = front;
+      modelStore.removeElement(front.id);
+      const mid = modelStore.addNode(3, 0, 3);
+      const piece = (from: number, to: number, i: number, j: number) => {
+        const e = modelStore.addElement(reversed ? to : from, reversed ? from : to, 'frame');
+        modelStore.updateElementSection(e, sectionId); modelStore.updateElementMaterial(e, materialId);
+        const at = (y: number) => ({ x: 0, y, z: 0 });
+        modelStore.updateElement(e, { offset: { frame: 'global', i: at(reversed ? j : i), j: at(reversed ? i : j) } } as never);
+      };
+      piece(5, mid, 0.3, 0.15); piece(mid, 6, 0.15, 0);
+      recognizePhysicalElements();
+      const lines = workDrawings(null, new Set(['formwork'] as const), planContext('es', 'A3' as never)).get('formwork')![0]!.primitives
+        .flatMap((p) => (p.kind === 'line' && p.layer === 'FW-HIDDEN' && Math.max(p.a.y, p.b.y) < 1000 && Math.abs(p.a.x - p.b.x) > 3000 ? [p.a.x < p.b.x ? [p.a, p.b] : [p.b, p.a]] : []));
+      expect(lines, `reversed ${reversed}`).toHaveLength(2);
+      const axis = [0, 1].map((k) => (lines[0]![k]!.y + lines[1]![k]!.y) / 2);
+      expect(axis[0], `reversed ${reversed}`).toBeCloseTo(300, 6);
+      expect(axis[1], `reversed ${reversed}`).toBeCloseTo(0, 6);
+    }
+  });
 });

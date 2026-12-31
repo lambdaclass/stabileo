@@ -97,6 +97,25 @@ describe('one load', () => {
     expect(moved).toBeGreaterThan(200);
   });
 
+  it('of the weight of every member is its ρ·A along the global vertical, however the member is turned', () => {
+    let compared = 0;
+    for (const family of FRAMED) for (let seed = 1; seed <= 6; seed++) {
+      structure(family, seed, (r) => { loadMembers(r); offsets(r, 0); turnedSections(r); });
+      const weighed = modelStore.solve3D(true, false), weightless = solved();
+      if (!weighed || typeof weighed === 'string' || typeof weightless === 'string') continue;
+      for (const e of [...modelStore.elements.values()]) {
+        const q = -modelStore.materials.get(e.materialId)!.rho * modelStore.sections.get(e.sectionId)!.a;
+        modelStore.addDistributedLoad3D(e.id, 0, 0, q, q, undefined, undefined, undefined, { frame: 'global' });
+      }
+      const loaded = solved();
+      if (typeof loaded === 'string') throw new Error(loaded);
+      expect(difference(weighed, loaded, {}), `${family} ${seed}`).toBeLessThan(1e-7);
+      expect(difference(weighed, weightless, {}), `${family} ${seed} without its weight`).toBeGreaterThan(1e-3);
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(FRAMED.length * 6 * 0.6);
+  });
+
   it('stated along the y of the left hand is the opposite one of the right hand', () => {
     each(FRAMED, 5, (r) => loadMembers(r), () => {
       modelStore.replaceLoads(modelStore.loads.map((l) => {

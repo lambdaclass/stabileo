@@ -13,6 +13,8 @@ export interface Ec3Reader {
   gamma: { m0: number; m1: number; m2: number };
   /** The lateral-torsional buckling curve in place of EN 1993-1-1 Table 6.4's. */
   curveLt: (curve: Ec3Curve, rolled: boolean) => Ec3Curve;
+  /** Most of the elastic modulus the bending strength may take, and the i18n key of the note that says it did. */
+  elasticLimit?: { supported: { of: number; key: string }; cantilever: { of: number; key: string } };
 }
 
 /** Clause numbers by `table`, "EN 1993-1-1 x" for the rest; a clause already mapped passes through. */

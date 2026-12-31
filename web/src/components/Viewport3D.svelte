@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { dimSaid, displayUnits, fmtCoord, lengthSaid, unitQ } from '../lib/store/display-units.svelte';
   import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
   import { is3DWorkspace } from '../lib/utils/workspace';
-  import { displayUnits, fmtCoord, unitQ } from '../lib/store/display-units.svelte';
   import QuickInfoCard from './viewport/QuickInfoCard.svelte';
   import PlateSelectionCard from './pro/plates/PlateSelectionCard.svelte';
   import { syncViewOverlays } from '../lib/viewport3d/view-overlays';
@@ -27,6 +27,7 @@
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
   import { overGizmo } from '../lib/axes/gizmo-press';
+  import { onView } from '../lib/viewport3d/press-target';
   import AxesAffordance from './AxesAffordance.svelte';
   import { userComponent, XYZ, along, modelAxisOf, modelLoad3D, planeDistributedLoad, planeGlobalAngle, twoD } from '../lib/axes/display';
   import { nodeMoveArgs3D, nodeShown3D } from '../lib/axes/node-coords';
@@ -79,8 +80,8 @@
   import { membersNearPointer, membersNearPointerWithDistance, nodesNearPointer } from '../lib/viewport3d/screen-pick';
   import { createPickCycle, mergeTargets, type PickTarget } from '../lib/viewport/pick-cycle';
   import { setCanvasUnitSystem } from '../lib/canvas/canvas-units';
-  import { fixedQuantity } from '../lib/utils/unit-format';
-  import { fromDisplay } from '../lib/utils/units';
+  import { fixedQuantity, loadQuantity } from '../lib/utils/unit-format';
+  import { fromDisplay, unitLabel } from '../lib/utils/units';
   import { quickEdit } from '../lib/store/pro-quick-edit.svelte';
   import { pickLoadsWithDistance } from '../lib/viewport/load-pick';
   import { activeStretchHandles, handleUnder, stationOnRay, moveStretchEnd, handleMeshes, type StretchHandles } from '../lib/viewport3d/load-handles';
@@ -101,6 +102,7 @@
   import { addThermalLoadIfAny } from '../lib/store/load-ops';
   import Icon from './ribbon/Icon.svelte';
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
+  import { declutterLabels } from '../lib/three/label-declutter';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
@@ -215,6 +217,7 @@
   let elementsParent: THREE.Group;
   let supportsParent: THREE.Group;
   let loadsParent: THREE.Group;
+  let labelsCleared = false;
   let resultsParent: THREE.Group;
   let shellsParent: THREE.Group;
   let shellBatch: ShellBatch | null = null;
@@ -1035,6 +1038,10 @@
         for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
         batchesDirty = !!soloHidden;
       }
+      if (dirty && loadsParent.visible && (uiStore.isMobile || labelsCleared)) {
+        declutterLabels(loadsParent, camera, container.clientWidth, container.clientHeight, uiStore.isMobile);
+        labelsCleared = uiStore.isMobile;
+      }
       scene.matrixWorldAutoUpdate = dirty;
       try {
         renderer.render(scene, camera);
@@ -1505,7 +1512,7 @@
       sections: modelStore.sections, project2D: shouldProject2DModel(), leftHand: uiStore.axisConvention3D === 'leftHand',
       basis: uiStore.despieceBasis, resultant: uiStore.despieceCombineVectors, showReactions: resultsStore.showReactions,
       loads: displayedLoads3D(r3d),
-      loadText: (v, q) => fixedQuantity(v, q, 1, uiStore.unitSystem),
+      loadText: (v, q) => loadQuantity(v, q, 1, uiStore.unitSystem),
       negligible: 0.02,
       loadMode: uiStore.despieceLoadMode === 'resultant' ? 'resultant' : 'all',
     });
@@ -1602,7 +1609,7 @@
   $effect(() => {
     if (sceneHeld()) return;
     void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups; void theme.current;
-    untrack(() => { syncElements(); syncShells(); syncSelection(); });
+    untrack(() => { syncElements(); syncShells(); syncSelection(); resultsCtx?.deformedSolids?.recolor(); });
     invalidate();
   });
 
@@ -2341,6 +2348,7 @@
   }
   function handleContextMenu3D(e: MouseEvent) {
     e.preventDefault();
+    if (!onView(e, container, renderer?.domElement)) { rightDownAt = null; return; }
     if (rightHeld) { pendingMenu = e; return; }
     if (rightDownAt && Math.hypot(e.clientX - rightDownAt.x, e.clientY - rightDownAt.y) > RIGHT_CLICK_PX) { rightDownAt = null; return; }
     rightDownAt = null;
@@ -2379,6 +2387,7 @@
 
   function handleMouseDown(e: MouseEvent) {
     if (uiStore.showAxes3D && pressOnGizmo(e, axesHit3D)) return;
+    if (!onView(e, container, renderer?.domElement)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
     // Placing: the model is view-only; a click (not a drag, which orbits) places.
     if (placementStore.active) { if (e.button === 0) mouseDownPos = { x: e.clientX, y: e.clientY }; return; }
     if (e.button === 0) {
@@ -2562,7 +2571,7 @@
     const len = planDraw.rubber;
     const into = planDraw.frames;
     const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
-    const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
+    const text = planDraw.typed ? `${planDraw.typed} ${unitLabel('length', uiStore.unitSystem)} ⏎` : into?.text ?? planDraw.size ?? (len !== null ? fixedQuantity(len, 'length', 2, uiStore.unitSystem) : '');
     // Each side of the slab the next click gives: what carries it, solid and named; free, dashed; a side partly carried, both.
     const sides = planDraw.slabEdges.flatMap((ed) => {
       const at = (t: number) => projectToScreen(ed.a.x + (ed.b.x - ed.a.x) * t, ed.a.y + (ed.b.y - ed.a.y) * t, z);
@@ -3671,6 +3680,7 @@
    * (`ProQuickEdit.svelte`). The two clicks before it have already selected it.
    */
   function handleDoubleClick3D(e: MouseEvent) {
+    if (!onView(e, container, renderer?.domElement)) return;
     if (uiStore.analysisMode !== 'pro' || uiStore.currentTool !== 'select' || !camera || uiStore.viewerMode) return;
     if (uiStore.shellNodePick.active || drawState.active) return;
     // A node or member the clicks on this spot stepped to (see pick-cycle) is what is lit, and what opens.
@@ -3978,6 +3988,7 @@
     updateMouseNDC(e);
     gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
     if (!camera || !initialized) return;
+    if (!e.buttons && !onView(e, container, renderer?.domElement)) { clearHover(); return; }
 
     // Update status bar with 3D world position (cheap single-plane raycast)
     raycaster.setFromCamera(mouse, camera);
@@ -4180,7 +4191,7 @@
         if (s) tooltipText = t('viewport3d.supportTooltip').replace('{id}', String(s.id)).replace('{type}', supportTypeShown(s.type, uiStore.is3DWorkspace));
       } else if (newHover.type === 'plate' || newHover.type === 'quad') {
         const sh = newHover.type === 'plate' ? modelStore.plates.get(newHover.id) : modelStore.quads.get(newHover.id);
-        if (sh) tooltipText = `${newHover.type === 'plate' ? 'Plate' : 'Quad'} ${newHover.id} · t=${sh.thickness}m`;
+        if (sh) tooltipText = `${newHover.type === 'plate' ? 'Plate' : 'Quad'} ${newHover.id} · t=${dimSaid(sh.thickness)}`;
         const reading = sh && shellContourActive() ? shellReading(newHover.type === 'plate' ? 'p' : 'q', newHover.id) : null;
         if (reading) tooltipText += ` · ${reading}`;
       }
@@ -4229,7 +4240,7 @@
               break;
             }
             const formatted = formatDiagramValue3D(val, kind, uiStore.unitSystem);
-            const posLabel = `x=${(station * ef.length).toFixed(2)}m`;
+            const posLabel = `x=${lengthSaid(station * ef.length)}`;
             // The certified bound holds at every point of an engine member (not a split or combined one).
             const cert = ef.pieces?.length || ef.combined ? null
               : diagramBound3D(certificateStore.stationBound<StationBound3D>(true, elemId), kind);
@@ -4266,6 +4277,24 @@
   function handleMouseLeave() {
     forgetGizmoPress(axesHit3D);
     gizmoHover = false;
+    clearHover();
+
+    // Cancel box select / drag on mouse leave
+    if (boxSelect3D) {
+      boxSelect3D = null;
+      controls.enabled = true;
+    }
+    if (draggedNodeId3D !== null) {
+      // Nothing was pushed before the first movement, so there is nothing to take back.
+      draggedNodeId3D = null;
+      dragMoved3D = false;
+      dragStartWorld3D = null;
+      controls.enabled = true;
+      finalizeDecorAfterDrag(); // triads/offset viz were suppressed during the drag
+    }
+  }
+
+  function clearHover() {
     drawFeedback.setTarget(null);
     nodeHint = null;
     stretchHint = null;
@@ -4281,20 +4310,6 @@
     }
     hoverTooltip = null;
     hoveredNodeId3D = null;
-
-    // Cancel box select / drag on mouse leave
-    if (boxSelect3D) {
-      boxSelect3D = null;
-      controls.enabled = true;
-    }
-    if (draggedNodeId3D !== null) {
-      // Nothing was pushed before the first movement, so there is nothing to take back.
-      draggedNodeId3D = null;
-      dragMoved3D = false;
-      dragStartWorld3D = null;
-      controls.enabled = true;
-      finalizeDecorAfterDrag(); // triads/offset viz were suppressed during the drag
-    }
   }
 
   function restoreColor(data: { type: string; id: number }) {

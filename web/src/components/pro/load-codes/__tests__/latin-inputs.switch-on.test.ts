@@ -2,6 +2,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { setLocale } from '../../../../lib/i18n';
 import { codeInputStatus } from '../nav-status';
+import EcBasisInput from '../eurocode/EcBasisInput.svelte';
 import NecWindInput from '../ecuador/NecWindInput.svelte';
 import NecHailInput from '../ecuador/NecHailInput.svelte';
 import NecSeismicInput from '../ecuador/NecSeismicInput.svelte';
@@ -47,6 +48,8 @@ const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const PANELS: Array<[string, any, unknown]> = [
+  ['EN basis', EcBasisInput, { annex: 'NL' }],
+  ['EN basis, no country', EcBasisInput, undefined],
   ['NEC wind', NecWindInput, { speed: 25, exposure: 'C' }],
   ['NEC hail', NecHailInput, { altitudeM: 2800 }],
   ['NEC seismic', NecSeismicInput, { zone: 'V', region: 'sierra', soil: 'D' }],

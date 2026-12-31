@@ -9,6 +9,7 @@ import { PRICING, pricingAnswer, OBSOLETE_PRICING } from '../../../../e2e/pricin
 import { isValidationModelId } from '../../templates/validation';
 import { getFixture } from '../../templates/fixture-index';
 import { staadProAlternativePage } from '../pages/staad-pro-alternative';
+import { PRO_EXAMPLES } from '../../pro/example-catalog';
 
 const LOCALES = (Object.keys(cirsocPage.i18n) as (keyof typeof cirsocPage.i18n)[]).filter((l) => cirsocPage.i18n[l]);
 
@@ -61,7 +62,7 @@ describe('every standing page', () => {
         expect(shape(l), l).toEqual(shape('en'));
         expect(page.i18n[l]!.faq.length, l).toBe(page.i18n.en.faq.length);
         expect(page.i18n[l]!.description.length, `${l} description`).toBeLessThanOrEqual(160);
-        for (const b of page.i18n[l]!.blocks) if (b.k === 'link') expect(findPost(b.slug), b.slug).toBeTruthy();
+        for (const b of page.i18n[l]!.blocks) if (b.k === 'link') expect(b.slug.startsWith('/') ? findStandingPage(b.slug) : findPost(b.slug), b.slug).toBeTruthy();
       }
     });
   }
@@ -75,7 +76,7 @@ describe('links that open the editor', () => {
     it(`${page.path}: every one names a model the app loads`, () => {
       for (const l of LOCALES.filter((code) => page.i18n[code])) {
         for (const { mode, id } of opened(page, l)) {
-          expect((mode === 'pro' && isValidationModelId(id)) || !!getFixture(id), `${l}: ${id}`).toBe(true);
+          expect((mode === 'pro' && (isValidationModelId(id) || PRO_EXAMPLES.some((e) => e.id === id))) || !!getFixture(id), `${l}: ${id}`).toBe(true);
         }
       }
     });

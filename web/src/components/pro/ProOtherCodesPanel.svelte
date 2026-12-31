@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
@@ -25,6 +26,7 @@
     OTHER_CODES, otherCode, memberContexts, runOtherCode, certifyOtherCode,
     type OtherCodeId, type OtherCodeRow, type MemberCertificate,
   } from '../../lib/engine/design/other-codes';
+  import { stiffnessShare } from '../../lib/engine/direct-analysis';
   import { certificateStore } from '../../lib/store/certificate.svelte';
   import { runCertify, hasCertify } from '../../lib/engine/certify-jobs';
   import { formatEnclosure } from '../../lib/utils/certificate-format';
@@ -66,7 +68,7 @@
       const combos = active;
       const missingNow = direct ? [] : active.filter((c) => !forces.has(c.id)).map((c) => c.id);
       // The concrete is read with the project's cover and bar steel, as the CIRSOC design reads it.
-      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, designData: otherCodesDesignData() });
+      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, ...(direct && directAnalysis.result ? { stiffness: stiffnessShare(directAnalysis.result) } : {}), designData: otherCodesDesignData() });
       otherCodesRun.record({
         run: runOtherCode(code, ctxs), contexts: ctxs, missing: missingNow, ranDirect: direct,
         runOf: direct ? directAnalysis.result : resultsStore.perCombo3D,
@@ -257,7 +259,7 @@
                 <td class="num">{ratioText(r.reading.ratio)}</td>
                 <td><span class="oc-state {v}">{v === 'pass' ? '✓' : v === 'fail' ? '✗' : '◐'} {t(v === 'pass' ? 'verdict.otherCodes.pass' : `otherCodes.status.${v}`)}</span></td>
                 <td>{t(r.reading.governing)}{r.reading.clause ? ` · ${r.reading.clause}` : ''}</td>
-                <td>{r.comboName} · x = {r.stationX.toFixed(2)} m</td>
+                <td>{r.comboName} · x = {lengthSaid(r.stationX)}</td>
                 {#if certRows}
                   {@const cr = certRows.get(r.elementId)}
                   <td class="oc-cert-cell {cr?.status ?? 'none'}" title={certTitle(cr)} data-testid="other-codes-cert-{r.elementId}">{certText(cr)}</td>

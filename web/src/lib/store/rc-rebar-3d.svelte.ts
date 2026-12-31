@@ -11,7 +11,7 @@ import { WORLD } from '../rc-sheets/rebar-3d-geometry';
 import { ghost3d, type Ghost3d } from '../rc-sheets/rebar-3d-ghost';
 import type { PieceOptions } from '../rc-sheets/schedule/pieces';
 import type { SheetFamily } from '../rc-sheets/types';
-import { storeyOf } from '../rc-sheets/storeys';
+import { floorsOf, storeyOf } from '../rc-sheets/storeys';
 import { handSetUnverifiedRows, unverifiedRows } from './rc-sheets-verified';
 
 export type Rebar3dFamily = SheetFamily;
@@ -150,8 +150,9 @@ export const pieceOptions = (rows: SheetRows): PieceOptions => {
   return { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true };
 };
 
-function withStoreys<T extends Pick<Rebar3d, 'family' | 'level' | 'storey'>>(items: T[], rows: Pick<SheetRows, 'levels'>): T[] {
-  for (const b of items) b.storey = storeyOf(b.family, b.level, rows.levels ?? []);
+function withStoreys<T extends Pick<Rebar3d, 'family' | 'level' | 'storey'>>(items: T[], rows: Pick<SheetRows, 'levels' | 'mid'>): T[] {
+  const floors = floorsOf(rows);
+  for (const b of items) b.storey = storeyOf(b.family, b.level, floors, rows.mid);
   return items;
 }
 
