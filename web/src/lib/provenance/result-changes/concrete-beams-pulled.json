@@ -10,6 +10,10 @@
       "concreteMembersUnderAciOrCirsoc"
     ]
   },
+  "quantities": [
+    "member",
+    "rc"
+  ],
   "title": {
     "en": "Concrete beams pulled along their axis",
     "es": "Vigas de hormigón traccionadas a lo largo de su eje",
