@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rulesFor, type RcSheetCodeId } from '../codes';
+import { rulesFor } from '../codes';
+import type { SheetCode } from '../types';
 import type { SlabContext, SlabDemand, SlabFace } from '../slab-row';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { is456Mat } from '../is456/basis';
@@ -23,7 +24,7 @@ const LIMIT = {
 const CASES = [['is456-2000', 25, 415], ['is456-2000', 30, 500], ['nbr6118-2023', 25, 500], ['ts500-2000', 25, 420]] as const;
 const LABEL = { 'is456-2000': 'rcSheets.is456.v.ductility', 'nbr6118-2023': 'rcSheets.nbr6118.u.ductility', 'ts500-2000': 'rcSheets.ts500.v.rhoBal' } as const;
 
-const strengthOf = (code: RcSheetCodeId, d: SlabDemand, fc: number, fy: number, adopted?: Record<SlabFace, { dia: number; spacing: number }>) => {
+const strengthOf = (code: SheetCode, d: SlabDemand, fc: number, fy: number, adopted?: Record<SlabFace, { dia: number; spacing: number }>) => {
   const r = rulesFor(code).slabRow(d, ctx(fc, fy), adopted as never, f);
   return { r, bad: r.verifications.filter((v) => !v.ok && !/deflection/i.test(v.label)).map((v) => v.label) };
 };
