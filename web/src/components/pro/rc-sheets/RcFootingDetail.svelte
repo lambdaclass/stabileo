@@ -19,6 +19,7 @@
   // A number box cleared or typed past its limits takes the nearest limit: a size or spacing of 0 would stall the drawings.
   const num = (e: Event) => Number((e.currentTarget as HTMLSelectElement).value);
   const copy = (): FootingAdopted => JSON.parse(JSON.stringify(row.adopted));
+  const lifts = (dir: 'x' | 'y') => row.verifications.some((v) => v.label === `rcSheets.v.footLifted${dir.toUpperCase()}`);
   const patch = (p: Partial<FootingAdopted>) => setAdopted(row.key, { ...copy(), ...p });
   const mesh = (dir: 'x' | 'y', p: Partial<FootingMesh>) => {
     const m = { ...row.adopted[dir], ...p };
@@ -152,14 +153,15 @@
           </label>
         </fieldset>
       {/if}
-      {#if row.group}
+      {#if !row.cap}
         {#each ['x', 'y'] as const as dir (dir)}
-          {@const tm = row.adopted.tops?.[dir]}
+          {@const tm = row.adopted.tops?.[dir] ?? (lifts(dir) ? { dia: 0, spacing: 0.2 } : null)}
           {#if tm}
             <fieldset>
               <legend>{t('rcSheets.foot.top')} {dir.toUpperCase()}</legend>
               <label>
-                <select value={tm.dia} aria-label={t('rcSheets.ed.dia')} onchange={(e) => patch({ tops: { ...(row.adopted.tops ?? {}), [dir]: { ...tm, dia: num(e) } } })}>
+                <select value={tm.dia} aria-label={t('rcSheets.ed.dia')} data-testid="rc-footing-top-{dir}" onchange={(e) => patch({ tops: { ...(row.adopted.tops ?? {}), [dir]: { ...tm, dia: num(e) } } })}>
+                  {#if !(tm.dia > 0)}<option value={0}>—</option>{/if}
                   {#each FOOTING_DIAMETERS as d (d)}<option value={d}>Ø{d}</option>{/each}
                 </select>
                 <span>c/</span>
@@ -169,6 +171,8 @@
             </fieldset>
           {/if}
         {/each}
+      {/if}
+      {#if row.group}
         {#if row.adopted.extra?.length}
           <fieldset data-testid="rc-footing-extra">
             <legend>{t('rcSheets.foot.extra')}</legend>

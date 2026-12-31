@@ -110,7 +110,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -222,7 +222,7 @@ interface FeatureSnapshotFields {
     placement?: unknown;
     seismic?: unknown;
     designOptions?: { seismic?: boolean };
-    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string; steel?: string };
     steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
@@ -866,6 +866,13 @@ const concreteCodeDeclared = (s: FeatureSnapshot): boolean => {
   const roles = s.regulations?.roles as never, c = concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles });
   return c.from === 'home' || (c.from === 'role' && !designOnlyHome(s.regulations?.roles?.concrete?.adapterId) && c.code !== codeOfLoads(roles).code);
 };
+/** The concrete code its reinforcement sheets are checked by, resolved as the app does. */
+const sheetConcreteOf = (s: FeatureSnapshot): string => concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code;
+/** Its beams are checked by the engine's kernel of ACI 318 and CIRSOC 201, in the sheets or in the design by member. */
+const concreteUnderAciOrCirsoc = (s: FeatureSnapshot): boolean => {
+  const role = s.regulations?.roles?.concrete?.adapterId ?? null;
+  return role === null || [role, sheetConcreteOf(s)].some((code) => code.startsWith('cirsoc') || code.startsWith('aci'));
+};
 /** The codes that did not hold a check on first-order moments. */
 const HELD_LATE = new Set<string>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
 /** The concrete codes whose slab rows did not check the most tension steel. */
@@ -1076,6 +1083,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     }
     if (elements.some(e => (familyOf(e.materialId) === 'concrete' || !!e.reinforcement) && diagonals.get(e.nodeI)?.has(e.nodeJ))) f.add('concreteSlabDiagonal');
     if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');
+    if (concreteUnderAciOrCirsoc(s)) f.add('concreteMembersUnderAciOrCirsoc');
     if (concreteCode === null || concreteCode.startsWith('cirsoc')) f.add('cirsoc201');
     if (concreteCode === 'aci-aisc') f.add('aci318');
   }
@@ -1144,6 +1152,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (inactivePlacementRules(s.designData)) f.add('inactivePlacementRules');
   if (ignoresAdoptedReinforcement(s.designData)) f.add('ignoredAdoptedReinforcement');
   const sheetRows = Object.keys(s.designData?.rcSheets?.adopted ?? {});
+  if (/^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))
+    && (values(s.footings).length || s.designData?.rcSheets?.foundationSystem || sheetRows.some(key => key.startsWith('footing:')))
+    && (Array.isArray(s.loadCases) ? s.loadCases : []).some(c => ['W', 'Wa', 'E'].includes(c?.type ?? '') || c?.spectral)) f.add('sheetFootingsUnderLateralLoads');
   if (assemblies.some(a => a?.kind === 'beamLine') || sheetRows.some(key => key.startsWith('beam:') || key.startsWith('line:'))) f.add('savedBeamDetailing');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.some(mark => mark && typeof mark === 'object' && 'diameterMm' in mark && typeof mark.diameterMm === 'number' && mark.diameterMm > 32))) f.add('largeBvbsMark');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.length > 0) || sheetRows.length > 0) f.add('savedBarSchedule');

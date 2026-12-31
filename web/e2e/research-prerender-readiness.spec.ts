@@ -59,18 +59,28 @@ for (const [benchmark, summaryId, pending, result] of benchmarks) {
 }
 
 const solvedOnMount = [
-  ['bathe-dvorkin-1985', 'rows'],
-  ['bathe-dvorkin-1986', 'rows'],
-  ['batoz-1980', 'rows'],
-  ['bucalem-1993', 'rows'],
-  ['menun-der-kiureghian-2000b', 'readout'],
+  ['bathe-2000', 'rows', /\d\.\d/],
+  ['bathe-dvorkin-1985', 'rows', /\d\.\d/],
+  ['bathe-dvorkin-1986', 'rows', /\d\.\d/],
+  ['batoz-1980', 'rows', /\d\.\d/],
+  ['bucalem-1993', 'rows', /\d\.\d/],
+  ['calladine-1978', 'engine-mechanisms', /^\d+$/],
+  ['chapelle-1998', 'rho', /\d\.\d/],
+  ['courant-1943', 'levels', /\d\.\d/],
+  ['kane-2014', 'readout', /\d \/ \d/],
+  ['maxwell-1864', 'source', / · /],
+  ['menun-der-kiureghian-2000b', 'readout', /\d\.\d/],
+  ['schek-1974', 'readout', /\d/],
+  ['strogatz-2005', 'readout', /\d\.\d/],
+  ['zheng-2014', 'readout', /\d\.\d/],
+  ['zienkiewicz-zhu-1987', 'readout', /\d\.\d/],
 ] as const;
 
-for (const [benchmark, resultId] of solvedOnMount) {
+for (const [benchmark, resultId, solved] of solvedOnMount) {
   test(`@smoke prerender waits for the ${benchmark} solve it starts on mount`, async ({ page }) => {
     const captured = await captureFirstRun(page, benchmark, resultId, '', 'continue');
     expect(captured).toMatchObject({ stayedPending: true, hasHold: true, alerts: [] });
-    expect(captured.summary).toMatch(/\d\.\d/);
+    expect(captured.summary).toMatch(solved);
     expect(captured.summary).not.toContain('…');
   });
 }

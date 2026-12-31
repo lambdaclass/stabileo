@@ -47,8 +47,9 @@ function oraclePhi(ed: Edition, et: number, fy: number): number {
  * and, for a T, over the flange overhangs to min(a, hf); a compression bar is net of 0,85·f'c
  * while c > d' and not credited while it is in tension; the tension steel, if a compression on
  * the section puts it in compression, likewise. The axial force Nu (22.4; compression +) acts at
- * the gross centroid, about which the moment is taken. No equilibrium (more tension than the
- * bars yield to, more compression than the section carries): no flexural strength.
+ * the gross centroid, about which the moment is taken: a tension as Pn = Nu/φ of that same state
+ * (9.5.1.1, φPn ≥ Pu with φMn ≥ Mu), a compression as Pn = Nu. No equilibrium (more tension than
+ * the bars yield to, more compression than the section carries): no flexural strength.
  */
 function oracleFlexure(q: BeamSectionQuery) {
   const b1 = oracleBeta1(q.fc);
@@ -79,7 +80,8 @@ function oracleFlexure(q: BeamSectionQuery) {
     const et = (0.003 * (q.d - c)) / c;
     const fst = steel(et);
     const T = q.As * (fst >= 0 ? fst : Math.min(fst + k, 0));
-    return { net: Cc + Cs - T - Nu, Mn: Mc + Cs * (q.d - dp) - Nu * (q.d - yc), a, et, fst };
+    const Pn = Nu < 0 ? Nu / oraclePhi(q.edition as Edition, et, q.fy) : Nu;
+    return { net: Cc + Cs - T - Pn, Mn: Mc + Cs * (q.d - dp) - Pn * (q.d - yc), a, et, fst };
   };
   let lo = 1e-9, hi = (Nu > 0 ? 1e3 : 1) * (q.h / b1 + q.d);
   if (!(forces(lo).net < 0 && forces(hi).net > 0)) return null;

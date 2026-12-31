@@ -1184,6 +1184,8 @@ const overlay: Record<string, string> = {
   "rcSheets.v.footGroup.cover": "Las bases ocupaban más de la planta que lo que admite el criterio: losa de cimentación bajo {demand}",
   "rcSheets.v.footGroup.fallback": "Las bases no se resolvían como aisladas, combinadas ni corridas: losa de cimentación bajo {demand}",
   "rcSheets.v.footGroup.project": "Losa de cimentación pedida para todo el edificio: {demand}",
+  "rcSheets.v.footLiftedX": "Refuerzo superior (X) donde la base se levanta",
+  "rcSheets.v.footLiftedY": "Refuerzo superior (Y) donde la base se levanta",
   "rcSheets.v.footMinD": "Altura útil mínima del refuerzo inferior",
   "rcSheets.v.footMinX": "Refuerzo mínimo (X)",
   "rcSheets.v.footMinY": "Refuerzo mínimo (Y)",
