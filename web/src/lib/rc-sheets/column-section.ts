@@ -1,7 +1,6 @@
 import type { Bar } from '../engine/codes/argentina/cirsoc201-section';
-import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { barArea } from './bars';
-import { columnLayout, heldBars, heldOptions, tiedRule } from './column-layout';
+import { columnLayout, heldBars, heldOptions, tiedBy } from './column-layout';
 import { ringArea, ringChord } from './round/geometry';
 import type { ConfinedTies } from './seismic';
 import type { ColumnAdopted } from './types';
@@ -22,17 +21,17 @@ const facePitch = (side: number, n: number, cornerDia: number, c: { cover: numbe
 
 /** The face bars (1 … n, between the corners) crossties hold under §25.7.2.3, symmetric about the face's middle (`heldBars`). */
 export function bracedFaceBars(side: number, n: number, dia: number, cornerDia: number, c: { cover: number }, tie: number): number[] {
-  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedRule(unbracedClearLimit(tie)));
+  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedBy(tie));
 }
 
 /** The face bars crossties hold in the confinement zones: §25.7.2.3's, or the symmetric set of `count` or more that spreads them most evenly. */
 export function confinedFaceBars(side: number, n: number, dia: number, cornerDia: number, c: { cover: number }, tie: number, count: number): number[] {
-  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedRule(unbracedClearLimit(tie), count));
+  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedBy(tie, count));
 }
 
 /** The counts of crossties along b and along h the confinement zones can take, symmetric on each face, fewest first. */
 export function confinedOptions(d: { b: number; h: number }, a: ColumnAdopted, c: { cover: number }): Array<{ x: number; y: number }> {
-  const along = (side: number, n: number, dia: number) => heldOptions(n, facePitch(side, n, a.corner, c, a.tieDia), dia, tiedRule(unbracedClearLimit(a.tieDia))).map((x) => x.length);
+  const along = (side: number, n: number, dia: number) => heldOptions(n, facePitch(side, n, a.corner, c, a.tieDia), dia, tiedBy(a.tieDia)).map((x) => x.length);
   const xs = along(d.b, a.nx, a.dx), ys = along(d.h, a.ny, a.dy);
   const out = xs.flatMap((x) => ys.map((y) => ({ x, y })));
   return out.sort((p, q) => p.x + p.y - (q.x + q.y) || Math.max(p.x, p.y) - Math.max(q.x, q.y));

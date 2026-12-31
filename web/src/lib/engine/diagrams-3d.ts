@@ -3,7 +3,7 @@
 // using equilibrium equations with distributed and point loads.
 
 import { type UnitSystem, formatDiagramValue } from '../utils/units';
-import { componentMagnitude, type MagnitudeMethod, addMagnitudeBounds, checkedCurveValue, diagramCurvePoints, fullSpanFallback, indexDiagramExtrema, memberDiagram, prepareCurveExtrema, prepareMagnitudeExtrema, sortedStations, unavailableDiagramExtrema, type DiagramCurve, type DiagramExtremum, type DiagramStation } from './member-diagram';
+import { componentMagnitude, type MagnitudeMethod, addMagnitudeBounds, checkedCurveValue, chordMoment, diagramCurvePoints, fullSpanFallback, indexDiagramExtrema, memberDiagram, prepareCurveExtrema, prepareMagnitudeExtrema, sortedStations, unavailableDiagramExtrema, type DiagramCurve, type DiagramExtremum, type DiagramStation } from './member-diagram';
 import type { ElementForces3D, EnvelopeDiagramData3D } from './types-3d';
 
 export type Diagram3DKind = 'momentY' | 'momentZ' | 'shearY' | 'shearZ' | 'axial' | 'torsion';
@@ -64,8 +64,10 @@ function leafCurve(ef: ElementForces3D, kind: Diagram3DKind): DiagramCurve {
     return memberDiagram(L, shear, 0, loads, points.map(p => ({ a: p.a, jump: p.p })));
   }
   const sign = aboutY ? 1 : -1;
-  return memberDiagram(L, aboutY ? ef.myStart : ef.mzStart, 0, loads,
-    points.map(p => ({ a: p.a, jump: 0, slope: sign * p.p })), 'moment', sign, sign * shear);
+  const [start, end] = aboutY ? [ef.myStart, ef.myEnd] : [ef.mzStart, ef.mzEnd];
+  const jumps = points.map(p => ({ a: p.a, jump: 0, slope: sign * p.p }));
+  const rate = sign * shear;
+  return memberDiagram(L, start, chordMoment(L, { start, end, rate, axial: [ef.nStart, ef.nEnd] }, loads, jumps, sign), loads, jumps, 'moment', sign, rate);
 }
 
 function joinedCutDistances(curves: Iterable<ReadonlyMap<number, number>>): Map<number, number> {

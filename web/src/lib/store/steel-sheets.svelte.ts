@@ -393,9 +393,11 @@ function createSteelSheets() {
 
     setCode(code: SteelSheetCode): Promise<void> {
       const before = steelSheetCode();
-      bindSteelOfSheet(code);
-      if (code === before) return Promise.resolve();
-      patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
+      if (code === before) { bindSteelOfSheet(code); return Promise.resolve(); }
+      modelStore.batchViews(() => {
+        bindSteelOfSheet(code);
+        patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
+      });
       fix = null;
       return resultsStore.results3D ? this.verify() : Promise.resolve();
     },

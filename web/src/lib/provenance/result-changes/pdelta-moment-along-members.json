@@ -1,0 +1,62 @@
+{
+  "id": "pdelta-moment-along-members",
+  "date": "2026-12-30",
+  "prs": [
+    3215
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "members"
+      ],
+      [
+        "analysis:pdelta",
+        "combinationsByPDelta"
+      ]
+    ]
+  },
+  "quantities": [
+    "member"
+  ],
+  "title": {
+    "en": "Moment along members with P-Δ",
+    "es": "Momento a lo largo de las barras con P-Δ",
+    "pt": "Momento ao longo das barras com P-Δ",
+    "de": "Moment entlang der Stäbe bei P-Δ",
+    "fr": "Moment le long des barres avec P-Δ",
+    "hu": "Nyomaték a rudak mentén P-Δ számításnál",
+    "tr": "P-Δ ile elemanlar boyunca moment",
+    "it": "Momento lungo le aste con P-Δ",
+    "nl": "Moment langs de staven bij P-Δ",
+    "zh": "P-Δ 分析中沿构件的弯矩",
+    "id": "Momen sepanjang batang dengan P-Δ",
+    "ja": "P-Δ 解析における部材に沿った曲げモーメント",
+    "ko": "P-Δ 해석에서 부재를 따른 모멘트",
+    "pl": "Moment wzdłuż prętów przy P-Δ",
+    "ru": "Момент вдоль стержней при P-Δ",
+    "vi": "Mô men dọc theo thanh với P-Δ"
+  },
+  "explanation": {
+    "en": "In a compressed member whose ends move relative to each other, the moment diagram of a P-Δ analysis left the first node correctly and did not reach the moment at the other end. A cantilever column drawn from top to bottom showed 60 kN·m at its base instead of 77.9, and was checked with that value. The diagram now ends at the moment the analysis gives. Forces at the nodes, reactions and displacements do not change. Check columns and other compressed members again, whatever their material.",
+    "es": "En una barra comprimida cuyos extremos se desplazan uno respecto del otro, el diagrama de momentos de un análisis P-Δ salía bien del primer nudo y no llegaba al momento del otro extremo. Una columna en ménsula dibujada de arriba hacia abajo mostraba 60 kN·m en la base en lugar de 77,9, y se verificaba con ese valor. Ahora el diagrama termina en el momento que da el análisis. Los esfuerzos en los nudos, las reacciones y los desplazamientos no cambian. Verificá de nuevo las columnas y demás barras comprimidas, de cualquier material.",
+    "pt": "Em uma barra comprimida cujos extremos se deslocam um em relação ao outro, o diagrama de momentos de uma análise P-Δ saía correto do primeiro nó e não chegava ao momento do outro extremo. Um pilar em balanço desenhado de cima para baixo mostrava 60 kN·m na base em vez de 77,9, e era verificado com esse valor. Agora o diagrama termina no momento que a análise dá. Os esforços nos nós, as reações e os deslocamentos não mudam. Verifique novamente os pilares e demais barras comprimidas, de qualquer material.",
+    "de": "Bei einem Druckstab, dessen Enden sich gegeneinander verschieben, begann die Momentenlinie einer P-Δ-Berechnung am ersten Knoten richtig und erreichte das Moment am anderen Ende nicht. Eine von oben nach unten gezeichnete Kragstütze zeigte am Fuß 60 kN·m statt 77,9 und wurde mit diesem Wert nachgewiesen. Die Linie endet jetzt beim Moment aus der Berechnung. Knotenschnittgrößen, Auflagerkräfte und Verschiebungen ändern sich nicht. Weisen Sie Stützen und andere Druckstäbe erneut nach, unabhängig vom Baustoff.",
+    "fr": "Dans une barre comprimée dont les extrémités se déplacent l’une par rapport à l’autre, le diagramme des moments d’une analyse P-Δ partait correctement du premier nœud et n’atteignait pas le moment de l’autre extrémité. Un poteau en console dessiné de haut en bas affichait 60 kN·m au pied au lieu de 77,9, et était vérifié avec cette valeur. Le diagramme se termine maintenant au moment donné par l’analyse. Les efforts aux nœuds, les réactions et les déplacements ne changent pas. Vérifiez de nouveau les poteaux et les autres barres comprimées, quel que soit leur matériau.",
+    "hu": "Olyan nyomott rúdnál, amelynek végei egymáshoz képest elmozdulnak, a P-Δ számítás nyomatéki ábrája az első csomópontból helyesen indult, de nem érte el a másik vég nyomatékát. Egy felülről lefelé rajzolt konzolos oszlop a tövénél 77,9 helyett 60 kN·m-t mutatott, és ezzel az értékkel ellenőrizte a program. Az ábra most a számítás által adott nyomatékban végződik. A csomóponti igénybevételek, a reakciók és az elmozdulások nem változnak. Ellenőrizze újra az oszlopokat és a többi nyomott rudat, anyaguktól függetlenül.",
+    "tr": "Uçları birbirine göre yer değiştiren basınç elemanında, P-Δ analizinin moment diyagramı ilk düğümden doğru çıkıyor, ancak diğer uçtaki momente ulaşmıyordu. Yukarıdan aşağıya çizilmiş bir konsol kolon, tabanında 77,9 yerine 60 kN·m gösteriyor ve bu değerle denetleniyordu. Diyagram artık analizin verdiği momentte bitiyor. Düğüm kuvvetleri, mesnet tepkileri ve yer değiştirmeler değişmez. Malzemesi ne olursa olsun kolonları ve diğer basınç elemanlarını yeniden denetleyin.",
+    "it": "In un’asta compressa le cui estremità si spostano l’una rispetto all’altra, il diagramma dei momenti di un’analisi P-Δ partiva corretto dal primo nodo e non arrivava al momento dell’altra estremità. Una colonna a mensola disegnata dall’alto verso il basso mostrava 60 kN·m alla base invece di 77,9, e veniva verificata con quel valore. Ora il diagramma termina nel momento dato dall’analisi. Le sollecitazioni ai nodi, le reazioni e gli spostamenti non cambiano. Verifica di nuovo le colonne e le altre aste compresse, di qualsiasi materiale.",
+    "nl": "Bij een gedrukte staaf waarvan de uiteinden ten opzichte van elkaar verplaatsen, begon de momentenlijn van een P-Δ-berekening goed bij de eerste knoop en bereikte die het moment aan het andere uiteinde niet. Een van boven naar beneden getekende uitkragende kolom toonde 60 kN·m aan de voet in plaats van 77,9 en werd met die waarde getoetst. De lijn eindigt nu bij het moment dat de berekening geeft. Krachten in de knopen, reacties en verplaatsingen veranderen niet. Toets kolommen en andere gedrukte staven opnieuw, ongeacht het materiaal.",
+    "zh": "对于两端发生相对位移的受压构件，P-Δ 分析的弯矩图从第一个节点正确起始，却没有到达另一端的弯矩。一根自上而下绘制的悬臂柱，柱底显示 60 kN·m 而不是 77.9，并按该值验算。现在弯矩图终止于分析给出的弯矩。节点内力、反力和位移不变。请重新验算柱及其他受压构件，无论何种材料。",
+    "id": "Pada batang tekan yang kedua ujungnya bergeser satu terhadap yang lain, diagram momen analisis P-Δ mulai dengan benar dari titik simpul pertama tetapi tidak mencapai momen di ujung lainnya. Kolom kantilever yang digambar dari atas ke bawah menampilkan 60 kN·m di dasarnya, bukan 77,9, dan diperiksa dengan nilai itu. Diagram kini berakhir pada momen yang diberikan analisis. Gaya di titik simpul, reaksi, dan perpindahan tidak berubah. Periksa kembali kolom dan batang tekan lainnya, apa pun materialnya.",
+    "ja": "両端が相対的に移動する圧縮材では、P-Δ 解析の曲げモーメント図は始端の節点では正しく、他端のモーメントに達していませんでした。上から下へ描いた片持ち柱では、柱脚が 77.9 ではなく 60 kN·m と表示され、その値で検定されていました。現在はモーメント図が解析の与えるモーメントで終わります。節点の部材力、反力、変位は変わりません。材料にかかわらず、柱とその他の圧縮材をもう一度検定してください。",
+    "ko": "양 끝이 서로 상대 변위를 일으키는 압축 부재에서 P-Δ 해석의 모멘트도는 첫 절점에서는 올바르게 시작했지만 반대쪽 끝의 모멘트에 도달하지 않았습니다. 위에서 아래로 그린 캔틸레버 기둥은 밑면에서 77.9가 아니라 60 kN·m을 표시했고 그 값으로 검토되었습니다. 이제 모멘트도는 해석이 주는 모멘트에서 끝납니다. 절점의 부재력, 반력, 변위는 바뀌지 않습니다. 재료에 관계없이 기둥과 그 밖의 압축 부재를 다시 검토하십시오.",
+    "pl": "W pręcie ściskanym, którego końce przemieszczają się względem siebie, wykres momentów z analizy P-Δ wychodził poprawnie z pierwszego węzła i nie dochodził do momentu na drugim końcu. Słup wspornikowy narysowany z góry na dół pokazywał u podstawy 60 kN·m zamiast 77,9 i z tą wartością był sprawdzany. Wykres kończy się teraz momentem z analizy. Siły w węzłach, reakcje i przemieszczenia się nie zmieniają. Sprawdź ponownie słupy i inne pręty ściskane, niezależnie od materiału.",
+    "ru": "В сжатом стержне, концы которого смещаются друг относительно друга, эпюра моментов расчёта P-Δ верно начиналась у первого узла и не доходила до момента на другом конце. Консольная колонна, начерченная сверху вниз, показывала в основании 60 кН·м вместо 77,9 и проверялась с этим значением. Теперь эпюра заканчивается моментом, который даёт расчёт. Усилия в узлах, реакции и перемещения не меняются. Проверьте ещё раз колонны и другие сжатые стержни из любого материала.",
+    "vi": "Với thanh chịu nén có hai đầu dịch chuyển tương đối với nhau, biểu đồ mô men của phân tích P-Δ bắt đầu đúng từ nút đầu nhưng không đạt tới mô men ở đầu kia. Một cột công xôn vẽ từ trên xuống cho 60 kN·m ở chân cột thay vì 77,9 và được kiểm tra với giá trị đó. Nay biểu đồ kết thúc tại mô men do phân tích đưa ra. Nội lực tại nút, phản lực và chuyển vị không đổi. Hãy kiểm tra lại các cột và các thanh chịu nén khác, bất kể vật liệu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-second-order-along-members.md",
+    "heading": "The moment diagram reaches the end moment of a P-Delta analysis"
+  }
+}

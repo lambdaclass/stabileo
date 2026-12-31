@@ -133,7 +133,7 @@ describe('each entry point, with the engine down', () => {
     expect(seed).toContain(`const specs = runEngineAction(() => {
       if (__PUBLIC_FEATURES__.proPlatesUnified) {
         const basis = boundBasis?.();
-        if (basis) return [...basis.strength({ present }).combinations, ...basis.service({ present })];
+        if (basis) return [...basis.strength({ present }, basisInput(basis)).combinations, ...basis.service({ present })];
       }
       return [...generateCombinations({ present }), ...generateServiceCombinations({ present })];
     });

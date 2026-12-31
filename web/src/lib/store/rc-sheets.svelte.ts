@@ -1,6 +1,5 @@
 import { beamRectangle, isRectangle, isRound } from '../rc-sheets/section-shape';
 import { ec2SetOf } from '../rc-sheets/ec2/basis';
-import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
@@ -9,7 +8,8 @@ import type { StairRow } from '../rc-sheets/stair-row';
 import { tp } from '../i18n';
 import { uiStore } from './ui.svelte';
 import { modelStore } from './model.svelte';
-import { loadFamilyOfRegulations, type LoadFamilyChoice } from '../codes/families/stacks';
+import { concreteCodeInForce } from '../rc-sheets/code-in-force';
+import { bindConcreteOfSheet } from './design-code-choice';
 import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
@@ -90,7 +90,7 @@ import { settleCoupled103 } from '../rc-sheets/inpres103/coupled';
 import { lintelOverstrength103, lintelRow103, type LintelRow } from '../rc-sheets/inpres103/coupling';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
 import { sheetStrength } from '../rc-sheets/concrete-classes';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -243,27 +243,6 @@ export function liveAdopted(d: RcSheetsData, code: SheetCode): Record<string, Ad
 /** The rows the engineer edited by hand. */
 export const editedKeys = (): ReadonlySet<string> => new Set(rcSheetsData().edited ?? []);
 
-const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
-  cirsoc: 'cirsoc201-2025',
-  eurocode: 'en1992-1-1',
-  uk: 'bs-en1992-1-1',
-  us: 'aci318-19',
-  turkey: 'ts500-2000',
-  ecuador: 'aci318-19',
-  brazil: 'nbr6118-2023',
-  mexico: 'ntc-concreto-2023',
-  india: 'is456-2000',
-  colombia: 'nsr10-c-2010',
-  peru: 'e060-2009',
-  bangladesh: 'bnbc2020-concrete',
-  pakistan: 'aci318-19',
-  chile: 'ds60-2011',
-  bolivia: 'aci318-19',
-  vietnam: 'tcvn5574-2018',
-  indonesia: 'sni2847-2019',
-};
-const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };
-
 /** The code the sheets design to: the one chosen for them, else the project's concrete code. */
 export function sheetCode(): SheetCode {
   return codeOf(designData().rcSheets);
@@ -275,20 +254,28 @@ export const inpres103Settings = (code: SheetCode = sheetCode()) => (code === 'c
 
 export const capacitySettings = (code: SheetCode = sheetCode()): SeismicDesignSettings => (code === 'e060-2009' ? { ...seismicSettings(), ...E060_JOINT } : seismicSettings());
 
-/** The sheet of a concrete code whose country has no load codes of its own here (Spain, Italy): the load family cannot name it. */
-function designOnlySheet(adapterId: string | null | undefined): SheetCode | undefined {
-  const home = jurisdictionOfOption(adapterId ?? '');
-  return home && !home.loadFamily ? sheetCodeOfOption(adapterId) : undefined;
-}
+const inForce = (own: SheetCode | undefined) => concreteCodeInForce({ own, foreign: designData().foreignCodes?.concrete, roles: regulationsStore.roles });
+const codeOf = (d: Pick<RcSheetsData, 'code'> | undefined): SheetCode => inForce(d?.code).code;
 
-function codeOf(d: Pick<RcSheetsData, 'code'> | undefined): SheetCode {
-  const own = d?.code;
-  if (own && SHEET_CODES[own]) return own;
-  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? designOnlySheet(regulationsStore.roles.concrete?.adapterId) ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
+/** The concrete code the regulations state and nobody chose, where the sheets design to that of the loads. */
+export function codeUnsettled(): { stated: SheetCode; used: SheetCode } | null {
+  const { code, unsettled } = inForce(designData().rcSheets?.code);
+  return unsettled ? { stated: unsettled, used: code } : null;
 }
 
 export function setSheetCode(code: SheetCode): void {
   save({ ...rcSheetsData(), code });
+}
+
+/** The code to design to, in the sheets and in the project's regulations, as one step to undo; whether the sheets had another. */
+export function chooseSheetCode(code: SheetCode): boolean {
+  const other = code !== sheetCode();
+  if (!other && regulationsStore.roles.concrete.adapterId === SHEET_CODES[code].option) return false;
+  modelStore.batchViews(() => {
+    bindConcreteOfSheet(code);
+    setSheetCode(code);
+  });
+  return other;
 }
 
 /** One of the design options in the design data: the design it fed is retired and the sheets are out of date. */

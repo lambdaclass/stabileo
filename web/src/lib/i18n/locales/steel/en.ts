@@ -1515,6 +1515,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.check.flexureWeak': 'Flexure, weak axis',
   'steelSheet.check.flexure': 'Flexure',
   'steelSheet.check.shear': 'Shear',
+  'steelSheet.check.slenderness': 'Slenderness',
   'steelSheet.check.interaction': 'Axial and flexure',
   'steelSheet.exportXlsx': 'Whole sheet as Excel',
   'steelSheet.fileName': 'steel-sheet',

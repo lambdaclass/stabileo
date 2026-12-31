@@ -17,6 +17,8 @@ export interface RcNoticeInput {
   /** What the rows were read from, when it is not the design combinations. */
   basis?: string;
   wallsNoMesh?: number;
+  /** Nobody chose the concrete code, and what the regulations state is not what the sheets design to. */
+  codeUnsettled?: { stated: string; used: string; keep: () => void };
 }
 
 export function testingNotice(t: (key: string) => string): SheetNotice {
@@ -60,7 +62,11 @@ function leftOutNotices(left: readonly LeftOut[], w: CoverWords): SheetNotice[] 
 }
 
 export function rcSheetNotices(i: RcNoticeInput): SheetNotice[] {
-  const { t, tpn } = i.words, out: SheetNotice[] = [];
+  const { t, tp, tpn } = i.words, out: SheetNotice[] = [];
+  if (i.codeUnsettled) {
+    const { keep, ...codes } = i.codeUnsettled;
+    out.push({ id: 'codeUnsettled', tone: 'warning', text: tp('rcSheets.codeUnsettled.text', codes), note: tp('rcSheets.codeUnsettled.note', codes), action: { id: 'rc-code-keep', label: tp('rcSheets.codeUnsettled.button', codes), run: keep } });
+  }
   if (i.covers.length) {
     const c = coversNotice(i.covers, i.words);
     out.push({

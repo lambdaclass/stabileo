@@ -59,6 +59,8 @@ export interface HeldRule { limit?: number; alternate?: boolean; maxRun?: number
 
 /** CIRSOC 201-2025 and ACI 318-19 §25.7.2.3: every corner and alternate bar held (a), none farther than `limit` clear from a held one (b). */
 export const tiedRule = (limit: number, minCount = 0): HeldRule => ({ limit, alternate: true, minCount });
+/** The rule of §25.7.2.3 for a tie of `tie` mm. */
+export const tiedBy = (tie: number, minCount = 0): HeldRule => tiedRule(unbracedClearLimit(tie), minCount);
 
 /**
  * The bars 1 … n between a face's corners a crosstie holds, symmetric about the face's middle and
@@ -199,7 +201,7 @@ export function columnLayout(d: { b: number; h: number }, a: ColumnAdopted, cove
   const depthOnFace = (side: number, n: number, diameter: number, confined: number) => {
     const offset = cover + a.tieDia / 1000 + a.corner / 2000;
     const pitch = (side - 2 * offset) / (n + 1);
-    const rule = tiedRule(unbracedClearLimit(a.tieDia));
+    const rule = tiedBy(a.tieDia);
     const held = new Set([...heldBars(n, pitch, diameter, rule), ...(confined ? heldBars(n, pitch, diameter, { ...rule, minCount: confined }) : [])]);
     return (index: number) => held.has(index + 1) ? toBar(diameter) : cover + a.tieDia / 1000 + diameter / 2000;
   };

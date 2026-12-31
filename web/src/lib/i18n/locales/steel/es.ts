@@ -1521,6 +1521,7 @@ const steelEs: Record<string, string> = {
   'steelSheet.check.flexureWeak': 'Flexión, eje débil',
   'steelSheet.check.flexure': 'Flexión',
   'steelSheet.check.shear': 'Corte',
+  'steelSheet.check.slenderness': 'Esbeltez',
   'steelSheet.check.interaction': 'Axil y flexión',
   'steelSheet.exportXlsx': 'Excel de toda la planilla',
   'steelSheet.fileName': 'planilla-acero',

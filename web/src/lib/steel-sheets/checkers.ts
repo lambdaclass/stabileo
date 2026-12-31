@@ -15,7 +15,8 @@ import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
-import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
+import { amplifiedByCompression, checkSteelMember, deflectionStated, heldOnFirstOrder, withOwnDeflection } from '../engine/verification-service';
+import { UNBOUNDED_DEFLECTION } from '../engine/steel/member-second-order';
 import { resultsStore } from '../store/results.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
@@ -30,7 +31,7 @@ import { seismicReading, type SeismicTrial } from './seismic';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
 import { COLD_FORMED_CODES, coldFormedCodeOf, type ColdFormedCode, type ColdFormedSteel } from '../engine/codes/cold-formed-codes';
 import { serviceDemandBasis, transientCombinations } from '../store/service-demands';
-import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
+import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type ColdFormedSizingResult, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
 export { VERDICT_RANK, type MemberVerdict };
@@ -66,20 +67,21 @@ function mayPassEach(p: SteelProfile, members: readonly OptimiseMember[], materi
   return [...byGrade].every(([g, ms]) => mayPass(p, ms, g));
 }
 
-const coldFormedCandidates = new Map<string, import('../store/model.svelte').Section>();
+type Section = import('../store/model.svelte').Section;
+const coldFormedCandidates = new Map<string, Section>();
 
 /**
  * The section a member would have with `profile`: its own when it already has that profile, else
  * the profile turned as its own is. A cold-formed one is read by CIRSOC 303 from its catalogue
  * fields alone, so it skips the canonical section, a mesh and a torsion solve per profile.
  */
-function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').Section | undefined): import('../store/model.svelte').Section {
+function sectionFor(profile: SteelProfile, own: Section | undefined): Section {
   if (own && own.name === profile.name && own.profileFamily === profile.family && !own.drawn && !own.built && !own.composition && !own.declared) return own;
   const rotation = own?.rotation ?? 0;
   if (!isColdFormedSection({ name: profile.name, profileFamily: profile.family })) return candidateSection(profile, rotation);
   const key = `${profile.family}|${profile.name}|${rotation}`;
   let s = coldFormedCandidates.get(key);
-  if (!s) coldFormedCandidates.set(key, (s = { id: -1, ...profileFields(profile), rotation } as import('../store/model.svelte').Section));
+  if (!s) coldFormedCandidates.set(key, (s = { id: -1, ...profileFields(profile), rotation } as Section));
   return s;
 }
 
@@ -88,6 +90,9 @@ export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perC
 
 /** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
 const secondOrder = (amplified: boolean) => !amplified && secondOrderForces();
+
+/** A profile whose member reaches its Euler load between its nodes is not a choice, whatever its other checks read. */
+const trialOf = (m: SheetMember): Trial => ({ ratio: m.ratio ?? 0, verdict: m.reasonKeys.some((k) => k === UNBOUNDED_DEFLECTION) ? 'fail' : m.verdict });
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
@@ -101,9 +106,9 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     const section = sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
     const cf = coldFormedGeometryOf(section);
     if (cf) {
-      const read = coldFormedMember(m, cf, material, spec, amplified);
+      const read = coldFormedMember(m, cf, material, spec, amplified, section);
       if (!read.rows.length) return null;
-      worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+      worst = joinTrials(worst, trialOf(read));
       const d = deflectionTrial(deflections.get(m.elementId), section);
       if (d) worst = joinTrials(worst, d);
       continue;
@@ -113,7 +118,7 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     if (!v) return null;
     const checked = heldOnFirstOrder(v, amplified);
     const read = withSeismic(steelMember(checked, spec), spec, { verification: checked, section, material, amplified, screen });
-    worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+    worst = joinTrials(worst, trialOf(read));
     const d = deflectionTrial(deflections.get(m.elementId), section);
     if (d) worst = joinTrials(worst, d);
   }
@@ -240,26 +245,36 @@ const readsService = (spec: string) => { const c = coldFormedCodeOf(spec); retur
 const coldFormedBasis = (spec: string) => (readsService(spec) ? serviceDemandBasis() : steelDemandBasis());
 const transientFor = (code: ColdFormedCode) => (COLD_FORMED_CODES[code].workingStress ? transientCombinations() : undefined);
 
+/** The member's forces with the moments its own deflection adds, where the specification reads second-order ones: IS 801 divides by 1 − fa/F′e itself. */
+function coldFormedDemand(m: OptimiseMember, geometry: ColdFormedGeometry, section: Section, material: Material, code: ColdFormedCode, amplified: boolean): Pick<OptimiseMember, 'demand'> & { bent?: ReturnType<typeof withOwnDeflection>['bent'] } {
+  if (!secondOrder(amplified) || COLD_FORMED_CODES[code].workingStress || !material.e) return { demand: m.demand };
+  const lengths = m.lengths as { L: number; Lb: number; Lx?: number; Ly?: number };
+  return withOwnDeflection(m.demand, { ...lengths, Ly: lengths.Ly ?? lengths.Lb }, { ...section, shape: geometry.shape, h: geometry.h / 1000, b: geometry.b / 1000, t: geometry.t / 1000, c: geometry.d / 1000 }, material.e);
+}
+
 /**
  * A cold-formed member under the specification that goes with the sheet's steel code
  * (`cold-formed-codes.ts`). Under a code without one the member is reported not checked.
  */
-export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: ColdFormedSteel, amplified: boolean): SheetMember {
+export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: ColdFormedSteel, amplified: boolean, section: Section): SheetMember {
   const code = coldFormedCodeOf(spec);
   if (!code) return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
   const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-  const r = runCirsoc303({ code, elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified), transient: transientFor(code) });
+  const own = coldFormedDemand(m, geometry, section, material, code, amplified);
+  const r = runCirsoc303({ code, elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: own.demand, declarations, secondOrder: secondOrder(amplified), transient: transientFor(code) });
   if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
   if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
-  const rows = cirsoc303Rows(r, code);
+  const stated = own.bent && deflectionStated(own.bent);
+  const rows = cirsoc303Rows(r, code).map((row) => (stated && row.titleKey?.endsWith('.interaction') ? { ...row, derivationMessages: [...(row.derivationMessages ?? []), stated] } : row));
   const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
+  if (own.bent?.unbounded) held.push({ key: UNBOUNDED_DEFLECTION });
   return memberOf(m.elementId, rows, held.map((h) => h.key), held);
 }
 
 /** The engine's sizing request for the cold-formed members `ids`, which share one section, read as the sheet reads them. */
 export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria, spec: string): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
   const live = ids.filter((id) => modelStore.elements.has(id));
-  const geometry = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1));
+  const section = modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1), geometry = coldFormedGeometryOf(section);
   const code = coldFormedCodeOf(spec);
   if (!geometry || !code || !resultsStore.results3D || coldFormedBasis(spec).withheld) return { refusal: 'notReadable' };
   const { members, materialOf } = membersFor(live, coldFormedBasis(spec));
@@ -268,9 +283,9 @@ export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFo
   const secondOrderDemands = secondOrder(amplifiedNow());
   const inputs: SizingMemberInput[] = members.map((m) => {
     const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
-    const deflection = deflections.get(m.elementId);
+    const deflection = deflections.get(m.elementId), material = materialOf.get(m.elementId)!;
     return {
-      code, elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands, transient: transientFor(code),
+      code, elementId: m.elementId, material, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands, transient: transientFor(code),
       ...(declarations ? { declarations } : {}),
       ...(deflection ? { deflection } : {}),
     };
@@ -300,9 +315,9 @@ function coldFormedMembers(ids: readonly number[], spec: ColdFormedSteel): Map<n
   const { members, materialOf } = membersFor(ids, basis);
   const amplified = amplifiedNow();
   for (const m of members) {
-    const g = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
+    const section = modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1), g = coldFormedGeometryOf(section);
     const material = materialOf.get(m.elementId);
-    if (g && material) out.set(m.elementId, coldFormedMember(m, g, material, spec, amplified));
+    if (g && section && material) out.set(m.elementId, coldFormedMember(m, g, material, spec, amplified, section));
   }
   for (const id of ids) if (!out.has(id)) out.set(id, memberOf(id, [], ['steelSheet.reason.noCheck']));
   return out;
@@ -316,10 +331,34 @@ function* searchColdFormed(ids: readonly number[], family: ProfileFamily, criter
   if ('refusal' in req) return null;
   yield;
   const passing = runSizing(req).alternatives.filter((a) => a.status === 'passes' && (a.mass ?? 0) >= (criteria?.minWeight ?? 0) - 1e-9);
-  const pick = passing.find((a) => a.family === family) ?? passing[0];
-  const profile = pick ? profileOfAlternative(pick) : undefined;
-  const trial = profile ? memberTrial(profile, members, materialOf, false, spec, amplifiedNow(), sheetDeflections(ids)) : null;
-  return profile && trial && trial.ratio <= target && trial.verdict !== 'fail' ? { profile, trial } : null;
+  const deflections = sheetDeflections(ids);
+  for (const pick of [...passing.filter((a) => a.family === family), ...passing.filter((a) => a.family !== family)]) {
+    const profile = profileOfAlternative(pick);
+    const trial = profile ? memberTrial(profile, members, materialOf, false, spec, amplifiedNow(), deflections) : null;
+    if (profile && trial && trial.ratio <= target && trial.verdict !== 'fail') return { profile, trial };
+    yield;
+  }
+  return null;
+}
+
+/**
+ * The alternatives of a sizing whose members are compressed and bent, each passing one read again
+ * with its own stiffness: the engine sizes on the moments of the straight member, which leaves out
+ * no section that passes, and each one adds its own with its deflection.
+ */
+export function* readOnOwnStiffness(result: ColdFormedSizingResult, ids: readonly number[], criteria: ColdFormedSizingCriteria, spec: string): Generator<void, ColdFormedSizingResult> {
+  const { members, materialOf } = membersFor(ids, coldFormedBasis(spec));
+  const compressed = members.filter((m) => m.demand.Nc > 0);
+  if (!compressed.length || !secondOrder(amplifiedNow()) || readsService(spec)) return result;
+  const deflections = sheetDeflections(ids), target = criteria.target ?? 1, alternatives: ColdFormedSizingResult['alternatives'] = [];
+  for (const a of result.alternatives) {
+    const profile = a.status === 'passes' ? profileOfAlternative(a) : undefined;
+    const trial = profile && memberTrial(profile, compressed, materialOf, false, spec as ColdFormedSteel, amplifiedNow(), deflections);
+    alternatives.push(!trial ? a : { ...a, ratio: trial.ratio, ...(trial.ratio > target || trial.verdict === 'fail' ? { status: 'fails' as const } : {}) });
+    if (profile) yield;
+  }
+  const passing = alternatives.filter((a) => a.status === 'passes');
+  return { ...result, alternatives: [...passing, ...alternatives.filter((a) => a.status !== 'passes')], chosen: passing[0]?.name };
 }
 
 const isColdFormedProfile = (p: SteelProfile) => COLD_FORMED_SIZING_FAMILIES.includes(p.family as ProfileFamily);
