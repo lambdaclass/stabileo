@@ -37,7 +37,7 @@ describe('the concrete code in force', () => {
 
   it('a role nobody chose does not replace the code the loads gave', () => {
     const roles = project('EU', { concrete: chosen('concrete', 'cirsoc', 0) });
-    expect(concrete(roles)).toEqual({ code: 'en1992-1-1', from: 'loads' });
+    expect(concrete(roles)).toEqual({ code: 'en1992-1-1', from: 'loads', unsettled: 'cirsoc201-2025' });
     expect(features(roles)).not.toContain('concreteCodeAsDeclared');
   });
 

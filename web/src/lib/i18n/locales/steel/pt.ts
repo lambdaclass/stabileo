@@ -1518,6 +1518,7 @@ const steelPt: Record<string, string> = {
   'steelSheet.check.flexureWeak': 'Flexão, eixo fraco',
   'steelSheet.check.flexure': 'Flexão',
   'steelSheet.check.shear': 'Cisalhamento',
+  'steelSheet.check.slenderness': 'Esbeltez',
   'steelSheet.check.interaction': 'Força normal e flexão',
   'steelSheet.exportXlsx': 'Excel da planilha inteira',
   'steelSheet.fileName': 'planilha-aco',

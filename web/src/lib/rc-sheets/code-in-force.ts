@@ -32,14 +32,15 @@ export interface ConcreteCodeData { own?: string; foreign?: string; roles?: Part
  * else the code of the country its steel names, else the one of its load codes, else CIRSOC 201. A concrete role left
  * at its default (revision 0) does not outvote the loads chosen after it.
  */
-export function concreteCodeInForce(d: ConcreteCodeData): { code: SheetCode; from: 'own' | 'foreign' | 'role' | 'home' | 'loads' | 'default' } {
+export function concreteCodeInForce(d: ConcreteCodeData): { code: SheetCode; from: 'own' | 'foreign' | 'role' | 'home' | 'loads' | 'default'; /** The code the regulations state without anyone having chosen it, where the loads put another in force. */ unsettled?: SheetCode } {
   if (d.own && Object.hasOwn(SHEET_CODES, d.own)) return { code: d.own as SheetCode, from: 'own' };
   if (d.foreign && Object.hasOwn(FROM_PROJECT, d.foreign)) return { code: FROM_PROJECT[d.foreign]!, from: 'foreign' };
   const bound = d.roles?.concrete, role = sheetCodeOfOption(bound?.adapterId);
   if (role && ((bound?.appliedAtRevision ?? 0) > 0 || designOnlyHome(bound?.adapterId))) return { code: role, from: 'role' };
   const home = bound?.adapterId ? undefined : designOnlyHome(d.roles?.steel?.adapterId)?.options.map(sheetCodeOfOption).find((c) => c);
   if (home) return { code: home, from: 'home' };
-  return codeOfLoads(d.roles);
+  const loads = codeOfLoads(d.roles);
+  return role && role !== loads.code ? { ...loads, unsettled: role } : loads;
 }
 
 /** The concrete code the project's load codes go with. */

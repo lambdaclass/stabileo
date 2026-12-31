@@ -1683,6 +1683,7 @@ const steelPl: Translations = {
   "steelSheet.check.flexureWeak": "Zginanie, oś słaba",
   "steelSheet.check.flexure": "Zginanie",
   "steelSheet.check.shear": "Ścinanie",
+  "steelSheet.check.slenderness": "Smukłość",
   "steelSheet.check.interaction": "Siła podłużna i zginanie",
   "steelSheet.exportXlsx": "Cały arkusz jako Excel",
   "steelSheet.fileName": "arkusz-stali",

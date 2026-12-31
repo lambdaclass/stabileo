@@ -227,8 +227,13 @@ export function sheetCode(): SheetCode {
 /** The seismic settings with the two factors E.060 fixes (21.7.2.1, 21.6.2.2) in place of the project's, when it is the sheets' code. */
 export const capacitySettings = (code: SheetCode = sheetCode()): SeismicDesignSettings => (code === 'e060-2009' ? { ...seismicSettings(), ...E060_JOINT } : seismicSettings());
 
-function codeOf(d: Pick<RcSheetsData, 'code'> | undefined): SheetCode {
-  return concreteCodeInForce({ own: d?.code, foreign: designData().foreignCodes?.concrete, roles: regulationsStore.roles }).code;
+const inForce = (own: SheetCode | undefined) => concreteCodeInForce({ own, foreign: designData().foreignCodes?.concrete, roles: regulationsStore.roles });
+const codeOf = (d: Pick<RcSheetsData, 'code'> | undefined): SheetCode => inForce(d?.code).code;
+
+/** The concrete code the regulations state and nobody chose, where the sheets design to that of the loads. */
+export function codeUnsettled(): { stated: SheetCode; used: SheetCode } | null {
+  const { code, unsettled } = inForce(designData().rcSheets?.code);
+  return unsettled ? { stated: unsettled, used: code } : null;
 }
 
 export function setSheetCode(code: SheetCode): void {

@@ -1692,6 +1692,7 @@ const steelTr: Translations = {
   'steelSheet.check.flexureWeak': 'Eğilme, zayıf eksen',
   'steelSheet.check.flexure': 'Eğilme',
   'steelSheet.check.shear': 'Kesme',
+  'steelSheet.check.slenderness': 'Narinlik',
   'steelSheet.check.interaction': 'Eksenel kuvvet ve eğilme',
   'steelSheet.exportXlsx': 'Tüm çizelge Excel olarak',
   'steelSheet.fileName': 'celik-cizelge',

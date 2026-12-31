@@ -1683,6 +1683,7 @@ const steelVi: Translations = {
   "steelSheet.check.flexureWeak": "Uốn, trục yếu",
   "steelSheet.check.flexure": "Uốn",
   "steelSheet.check.shear": "Cắt",
+  "steelSheet.check.slenderness": "Độ mảnh",
   "steelSheet.check.interaction": "Lực dọc và uốn",
   "steelSheet.exportXlsx": "Toàn bộ bảng dưới dạng Excel",
   "steelSheet.fileName": "bang-thep",

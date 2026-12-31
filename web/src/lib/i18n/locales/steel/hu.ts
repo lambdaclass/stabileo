@@ -1637,6 +1637,7 @@ const steelHu: Translations = {
   'steelSheet.check.flexureWeak': 'Hajlítás, gyenge tengely',
   'steelSheet.check.flexure': 'Hajlítás',
   'steelSheet.check.shear': 'Nyírás',
+  'steelSheet.check.slenderness': 'Karcsúság',
   'steelSheet.check.interaction': 'Normálerő és hajlítás',
   'steelSheet.exportXlsx': 'A teljes lap Excelben',
   'steelSheet.fileName': 'acel-lap',

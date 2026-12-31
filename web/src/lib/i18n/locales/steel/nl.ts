@@ -1640,6 +1640,7 @@ const steelNl: Translations = {
   "steelSheet.check.flexureWeak": "Buiging, zwakke as",
   "steelSheet.check.flexure": "Buiging",
   "steelSheet.check.shear": "Dwarskracht",
+  "steelSheet.check.slenderness": "Slankheid",
   "steelSheet.check.interaction": "Normaalkracht en buiging",
   "steelSheet.check.lateralTorsional": "Kip (6.3.4, algemene methode)",
   "steelSheet.mode.title": "Knikvorm van de staaf",

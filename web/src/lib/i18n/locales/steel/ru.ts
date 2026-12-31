@@ -1638,6 +1638,7 @@ const steelRu: Translations = {
   "steelSheet.check.flexureWeak": "Изгиб, слабая ось",
   "steelSheet.check.flexure": "Изгиб",
   "steelSheet.check.shear": "Сдвиг",
+  "steelSheet.check.slenderness": "Гибкость",
   "steelSheet.check.interaction": "Продольная сила и изгиб",
   "steelSheet.check.lateralTorsional": "Потеря устойчивости плоской формы изгиба (6.3.4, общий метод)",
   "steelSheet.mode.title": "Форма потери устойчивости стержня",

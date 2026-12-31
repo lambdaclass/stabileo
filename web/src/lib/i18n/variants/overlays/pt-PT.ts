@@ -742,6 +742,7 @@ const overlay: Record<string, string> = {
   "rcSheets.bbs.bvbsTitle": "Transferir BVBS para dobradeiras",
   "rcSheets.bbs.csvTitle": "Transferir a planilha em CSV",
   "rcSheets.bbs.unverifiedFabrication": "Há barras definidas à mão que não verificam nesta tabela (marcadas Não verificado no CSV): nenhum ficheiro para máquina de dobrar é gerado até que verifiquem.",
+  "rcSheets.codeUnsettled.text": "As normas do projeto indicam {stated} para o betão, e estas planilhas dimensionam por {used}, a norma das suas cargas.",
   "rcSheets.coversNotice.exposed": "{kind}: {cover} mm ({origin}). Expostos ao tempo ou em contacto com o solo, a tabela pede ao menos {min} mm.",
   "rcSheets.coversNotice.ground": "{kind}: {cover} mm ({origin}). Na base sobre betão de limpeza, o cobrimento exigido é de {min} mm, excluindo a camada de limpeza.",
   "rcSheets.designData.concreteHint": "Atribui o betão de pilares, vigas, lajes e paredes de uma vez, em todos os níveis ou em um. Muda o material do modelo: depois é preciso calculá-lo de novo.",
