@@ -1,0 +1,58 @@
+{
+  "id": "eurocode-annex-expression",
+  "date": "2026-12-30",
+  "prs": [
+    0
+  ],
+  "area": "loads",
+  "when": {
+    "any": [
+      "euroReducedPermanent"
+    ]
+  },
+  "quantities": [
+    "member",
+    "rc",
+    "steel"
+  ],
+  "title": {
+    "en": "Eurocode combinations follow the national annex",
+    "es": "Las combinaciones del Eurocódigo siguen el anejo nacional",
+    "pt": "As combinações do Eurocódigo seguem o anexo nacional",
+    "de": "Eurocode-Kombinationen folgen dem nationalen Anhang",
+    "fr": "Les combinaisons Eurocode suivent l’annexe nationale",
+    "hu": "Az Eurocode-kombinációk a nemzeti mellékletet követik",
+    "tr": "Eurocode kombinasyonları ulusal eki izliyor",
+    "it": "Le combinazioni Eurocodice seguono l’annesso nazionale",
+    "nl": "Eurocode-combinaties volgen de nationale bijlage",
+    "zh": "欧洲规范组合遵循国家附录",
+    "ru": "Сочетания Еврокода следуют национальному приложению",
+    "id": "Kombinasi Eurocode mengikuti lampiran nasional",
+    "ja": "ユーロコードの荷重組合せが国家附属書に従います",
+    "vi": "Tổ hợp Eurocode theo phụ lục quốc gia",
+    "ko": "유로코드 하중 조합이 국가 부속서를 따릅니다",
+    "pl": "Kombinacje Eurokodu zgodne z załącznikiem krajowym"
+  },
+  "explanation": {
+    "en": "The generated Eurocode combinations took 1.15 on the permanent loads while a variable load led (equation 6.10b), in every country. The national annexes of Germany, Spain, France, Italy and others do not take that reduction, and there the design loads came out up to 13 % low. Choose the project's country, or add the combinations of equation 6.10 from the notice in the design sheets, and calculate again. Until then no element is shown as verified.",
+    "es": "Las combinaciones generadas del Eurocódigo tomaban 1,15 en las cargas permanentes cuando predominaba una variable (ecuación 6.10b), en todos los países. Los anejos nacionales de Alemania, España, Francia, Italia y otros no hacen esa reducción, y ahí las cargas de cálculo quedaban hasta un 13 % por debajo. Elegí el país del proyecto, o agregá las combinaciones de la ecuación 6.10 desde el aviso de las planillas, y volvé a calcular. Hasta entonces ningún elemento figura como verificado.",
+    "pt": "As combinações geradas do Eurocódigo tomavam 1,15 nas cargas permanentes quando uma variável era a principal (equação 6.10b), em todos os países. Os anexos nacionais da Alemanha, Espanha, França, Itália e outros não fazem essa redução, e ali as cargas de cálculo ficavam até 13 % abaixo. Escolha o país do projeto, ou adicione as combinações da equação 6.10 pelo aviso das planilhas, e calcule de novo. Até lá nenhum elemento aparece como verificado.",
+    "de": "Die erzeugten Eurocode-Kombinationen setzten bei führender veränderlicher Last in allen Ländern 1,15 auf die ständigen Lasten an (Gleichung 6.10b). Die nationalen Anhänge Deutschlands, Spaniens, Frankreichs, Italiens und weiterer Länder kennen diese Abminderung nicht, dort lagen die Bemessungslasten bis zu 13 % zu niedrig. Wählen Sie das Land des Projekts oder ergänzen Sie über den Hinweis in den Bemessungsblättern die Kombinationen nach Gleichung 6.10 und berechnen Sie neu. Bis dahin gilt kein Bauteil als nachgewiesen.",
+    "fr": "Les combinaisons Eurocode générées prenaient 1,15 sur les charges permanentes lorsqu’une charge variable dominait (équation 6.10b), dans tous les pays. Les annexes nationales de l’Allemagne, de l’Espagne, de la France, de l’Italie et d’autres pays ne font pas cette réduction, et les charges de calcul y étaient jusqu’à 13 % trop faibles. Choisissez le pays du projet, ou ajoutez les combinaisons de l’équation 6.10 depuis l’avis des feuilles de calcul, puis relancez le calcul. D’ici là, aucun élément n’est indiqué comme vérifié.",
+    "hu": "A generált Eurocode-kombinációk minden országban 1,15-ös tényezőt vettek az állandó terhekre, amikor egy esetleges teher volt a kiemelt (6.10b egyenlet). Németország, Spanyolország, Franciaország, Olaszország és mások nemzeti melléklete nem alkalmazza ezt a csökkentést, ott a tervezési terhek akár 13%-kal alacsonyabbak voltak. Válassza ki a projekt országát, vagy adja hozzá a 6.10 egyenlet kombinációit a méretezési lapok értesítéséből, majd számoljon újra. Addig egyetlen elem sem jelenik meg megfelelőként.",
+    "tr": "Üretilen Eurocode kombinasyonları, bir hareketli yük baskınken bütün ülkelerde kalıcı yükler için 1,15 alıyordu (denklem 6.10b). Almanya, İspanya, Fransa, İtalya ve başka ülkelerin ulusal ekleri bu azaltmayı yapmaz; oralarda tasarım yükleri %13'e varan oranda düşük kalıyordu. Projenin ülkesini seçin ya da hesap tablolarındaki bildirimden denklem 6.10 kombinasyonlarını ekleyin ve yeniden hesaplayın. O zamana kadar hiçbir eleman doğrulanmış olarak gösterilmez.",
+    "it": "Le combinazioni Eurocodice generate prendevano 1,15 sui carichi permanenti quando dominava un carico variabile (equazione 6.10b), in tutti i paesi. Gli annessi nazionali di Germania, Spagna, Francia, Italia e altri non applicano questa riduzione, e lì i carichi di progetto risultavano fino al 13 % più bassi. Scegli il paese del progetto, oppure aggiungi le combinazioni dell’equazione 6.10 dall’avviso delle schede, e ricalcola. Fino ad allora nessun elemento risulta verificato.",
+    "nl": "De gegenereerde Eurocode-combinaties namen in elk land 1,15 op de permanente belastingen wanneer een veranderlijke belasting overheerste (vergelijking 6.10b). De nationale bijlagen van Duitsland, Spanje, Frankrijk, Italië en andere landen kennen die vermindering niet, en daar vielen de rekenbelastingen tot 13% te laag uit. Kies het land van het project, of voeg via de melding in de rekenbladen de combinaties van vergelijking 6.10 toe, en reken opnieuw. Tot die tijd wordt geen enkel element als voldoende getoond.",
+    "zh": "此前生成的欧洲规范组合在可变荷载为主导时，对所有国家的永久荷载都取 1.15（式 6.10b）。德国、西班牙、法国、意大利等国的国家附录不采用这一折减，在这些国家设计荷载最多偏低 13%。请选择项目所在国家，或在计算表的提示中添加式 6.10 的组合，然后重新计算。在此之前，任何构件都不会显示为已通过验算。",
+    "ru": "Созданные сочетания Еврокода во всех странах брали 1,15 на постоянные нагрузки, когда преобладала временная (уравнение 6.10b). Национальные приложения Германии, Испании, Франции, Италии и других стран такого снижения не допускают, и расчётные нагрузки там были занижены до 13 %. Выберите страну проекта или добавьте сочетания по уравнению 6.10 из уведомления в расчётных таблицах и выполните расчёт заново. До этого ни один элемент не показывается как проверенный.",
+    "id": "Kombinasi Eurocode yang dihasilkan memakai 1,15 pada beban permanen saat beban variabel dominan (persamaan 6.10b), di semua negara. Lampiran nasional Jerman, Spanyol, Prancis, Italia, dan lainnya tidak memakai pengurangan itu, sehingga di sana beban desain bisa sampai 13% terlalu rendah. Pilih negara proyek, atau tambahkan kombinasi persamaan 6.10 dari pemberitahuan di lembar perhitungan, lalu hitung ulang. Sampai saat itu tidak ada elemen yang ditampilkan sebagai memenuhi.",
+    "ja": "生成されたユーロコードの組合せは、変動荷重が主となるとき、すべての国で永続荷重に 1.15 を用いていました（式 6.10b）。ドイツ、スペイン、フランス、イタリアなどの国家附属書はこの低減を採用しておらず、これらの国では設計荷重が最大で 13% 小さくなっていました。プロジェクトの国を選ぶか、計算シートの通知から式 6.10 の組合せを追加して、もう一度計算してください。それまでは、どの部材も検証済みとは表示されません。",
+    "vi": "Các tổ hợp Eurocode được tạo lấy 1,15 cho tải trọng thường xuyên khi một tải trọng tạm thời là chủ đạo (phương trình 6.10b), ở mọi quốc gia. Phụ lục quốc gia của Đức, Tây Ban Nha, Pháp, Ý và các nước khác không dùng mức giảm này, nên ở đó tải trọng tính toán thấp hơn tới 13%. Hãy chọn quốc gia của dự án, hoặc thêm các tổ hợp theo phương trình 6.10 từ thông báo trong bảng tính, rồi tính lại. Cho đến lúc đó, không cấu kiện nào được hiển thị là đạt.",
+    "ko": "생성된 유로코드 조합은 변동하중이 지배할 때 모든 국가에서 영구하중에 1.15를 적용했습니다(식 6.10b). 독일, 스페인, 프랑스, 이탈리아 등의 국가 부속서는 이 감소를 쓰지 않으므로 그 나라들에서는 설계하중이 최대 13% 낮게 나왔습니다. 프로젝트의 국가를 고르거나 계산 시트의 알림에서 식 6.10의 조합을 추가한 뒤 다시 계산하세요. 그때까지는 어떤 부재도 검증된 것으로 표시되지 않습니다.",
+    "pl": "Wygenerowane kombinacje Eurokodu we wszystkich krajach przyjmowały 1,15 dla obciążeń stałych, gdy dominowało obciążenie zmienne (równanie 6.10b). Załączniki krajowe Niemiec, Hiszpanii, Francji, Włoch i innych krajów nie stosują tej redukcji i tam obciążenia obliczeniowe były zaniżone nawet o 13%. Wybierz kraj projektu albo dodaj kombinacje z równania 6.10 z powiadomienia w arkuszach i oblicz ponownie. Do tego czasu żaden element nie jest pokazywany jako spełniający wymagania."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-eurocode-annex-expression.md",
+    "heading": "The national annex chooses the combinations of EN 1990"
+  }
+}

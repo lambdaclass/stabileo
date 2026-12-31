@@ -22,6 +22,7 @@ import type { Locale } from './offered';
 import { axesStore } from '../axes/axes.svelte';
 import { userLetterIn } from '../axes/frame';
 import { axisTokensIn } from '../axes/case-names';
+import { regionName } from '../utils/region-name';
 
 /**
  * Locale-aware number formatting for message parameters.
@@ -65,6 +66,7 @@ export function teAt(m: EngineMessage, locale: string): string {
     // Nested messages resolve inside-out, so a sentence can quote a regulation label.
     if (isMessage(v)) return teAt(v, locale);
     if (typeof v === 'number') return formatSubstitutionOperand(m.key, name, v, locale) ?? formatNumber(v, locale);
+    if (name === 'country') return regionName(String(v), locale);
     return AXIS_PARAMS.has(name) ? axisTokensIn(axesStore.frame, String(v)) : String(v);
   });
 }

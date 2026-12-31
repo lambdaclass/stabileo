@@ -172,10 +172,4 @@ export function loadCommunity(): Promise<Community | null> {
   return promise;
 }
 
-export function countryLabel(code: string, locale: string): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
+export { regionName as countryLabel } from './utils/region-name';

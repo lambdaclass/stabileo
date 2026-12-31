@@ -66,6 +66,16 @@ describe('a load case added by an edit enters the combinations of the model', ()
     }
   });
 
+  it.each([['DE', '1:1.35 2:1.5'], ['SE', '1:1.2015 2:1.5'], ['PL', '1:1.1475 2:1.5'], [undefined, '1:1.35 2:1.5']])('with Eurocode loads in %s, a live load takes the permanent factor of that annex', (annex, want) => {
+    const dead = CASES.slice(0, 1), start = [{ id: 1, name: '1.35 D', factors: [{ caseId: 1, factor: 1.35 }], origin: { code: 'en1990', family: 'eurocode', edition: '2002', rule: '6.10a-1', purpose: 'strength' } }];
+    const regulations = { version: 2, roles: { basis: { adapterId: 'en1990', settings: annex ? { codeInput: { annex } } : {} } } };
+    const { combos, left } = after(model(dead, start, { regulations }), addCase({ type: 'L', name: 'Live' }), 'en1990');
+    expect(left).toEqual([]);
+    const live = combos.filter((c) => c.factors.some((f) => f.caseId !== 1 && f.factor === 1.5)).map((c) => c.factors.map((f) => `${f.caseId === 1 ? 1 : 2}:${f.factor}`).sort().join(' '));
+    expect(live).toContain(want);
+    expect(Math.max(...live.map((k) => Number(k.split(' ')[0]!.slice(2))))).toBeCloseTo(Number(want.split(' ')[0]!.slice(2)), 9);
+  });
+
   it('says it when the code does not combine that action, and leaves the combinations as they were', () => {
     const basis = BASES.find((b) => b.adapterId === 'nbr8681-basis')!;
     const start = written(basis, CASES.slice(0, 2));

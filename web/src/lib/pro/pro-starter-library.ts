@@ -10,7 +10,7 @@ import { toMaterialFields } from '../material/material-choice';
 import { computeSectionProperties, generateSectionName } from '../data/section-shapes';
 import { isTranslationOf, tp } from '../i18n';
 import { DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
-import { jurisdictionOfCountry, regulationsForCountry } from '../codes/country-defaults';
+import { countriesWithCodes, jurisdictionOfCountry, regulationsForCountry } from '../codes/country-defaults';
 import { rebarOfCountry } from '../data/reinforcing-steels';
 import { JURISDICTIONS } from '../codes/jurisdictions';
 import { REGULATIONS_SCHEMA_VERSION } from '../codes/roles';
@@ -110,7 +110,7 @@ const sameRoles = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
 function followCountryCodes(country: string): boolean {
   const roles = modelStore.model.regulations?.roles;
   const next = regulationsForCountry(country);
-  if (!roles || sameRoles(roles, next) || !JURISDICTIONS.some((j) => sameRoles(roles, regulationsForCountry(j.id)))) return false;
+  if (!roles || sameRoles(roles, next) || !countriesWithCodes().some((c) => sameRoles(roles, regulationsForCountry(c)))) return false;
   modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: next };
   return true;
 }
