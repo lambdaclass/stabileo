@@ -1,7 +1,8 @@
 /**
  * What keeps the design from standing on the combinations of the project's code. It reads and
  * never writes: `code-combinations.ts` is what replaces, and only when asked. A combination the
- * user wrote, renamed or edited is theirs: it is never reported.
+ * user wrote or edited is theirs: it is never reported. One only renamed keeps the code's factors,
+ * so what those stand for under the project's annex is still asked, beside it.
  */
 import { loadCodeFor, withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
@@ -215,7 +216,8 @@ export function readAgain(code: CombinationCode, among: readonly LoadCombination
   const out = new Map<string, CaseCombination>();
   for (const c of among) {
     if (!codeWritten(c) || !isLinear(c) || c.origin!.purpose !== 'strength' || c.origin!.code !== code.adapterId) continue;
-    const today = code.today?.(c.origin!.rule, input);
+    // A file may state no rule, or one that is not text.
+    const today = code.today?.(typeof c.origin!.rule === 'string' ? c.origin!.rule : '6.10', input);
     if (!today) continue;
     let name = c.name, moved = false;
     const factors = [...factorsByCase(c.factors)].map(([caseId, factor]) => {
