@@ -102,9 +102,9 @@ describe('the explained methods in the user axes', () => {
     expect(joints.applies(ctx).ok).toBe(true);
     const doc = stepDocIn(joints.build!(ctx), makeFrame(Y_UP));
     expect(texts(doc)).not.toMatch(/R_z\b/);
-    expect(stepTextIn(makeFrame(Y_UP), 'steps.trusses.reactionsCaption', 'Reactions (positive toward +x, toward +z and counterclockwise).')).toBe('Reactions (positive toward +x, toward +y and counterclockwise).');
-    expect(stepTextIn(makeFrame(Y_UP), 'steps.cuts.intro.membersCaption', 'the angle of the local x axis from the global X axis')).toBe('the angle of the local x axis from the global X axis');
-    expect(stepTextIn(makeFrame({ up: '+X', right: '+Y', hand: 'right' }), 'steps.cuts.intro.membersCaption', 'the angle of the local x axis from the global X axis')).toBe('the angle of the local x axis from the global Y axis');
+    expect(stepTextIn(makeFrame(Y_UP), 'Reactions (positive toward +x, toward +z and counterclockwise).')).toBe('Reactions (positive toward +x, toward +y and counterclockwise).');
+    expect(stepTextIn(makeFrame(Y_UP), 'the angle of the local x axis from the global X axis')).toBe('the angle of the local x axis from the global X axis');
+    expect(stepTextIn(makeFrame({ up: '+X', right: '+Y', hand: 'right' }), 'the angle of the local x axis from the global X axis')).toBe('the angle of the local x axis from the global Y axis');
   });
 });
 

@@ -77,8 +77,11 @@ export const methods: ExplainedMethod[] = [
     build: (ctx) => {
       const c = chosenInput(ctx)!;
       const unit = unitSolver(ctx.input);
-      const dir = UNIT_LOAD_DIR[c.input.direction];
-      const points = computePoints(unit, c.input.quantity, c.input.target, 20, dir, c.input.direction);
+      const own = UNIT_LOAD_DIR[c.input.direction];
+      const turn = (c.input.direction === 'vertical' ? ctx.signs?.z : ctx.signs?.x) ?? 1;
+      const dir = { x: turn * own.x + 0, z: turn * own.z + 0 };
+      const line = computePoints(unit, c.input.quantity, c.input.target, 20, own, c.input.direction);
+      const points = turn === 1 ? line : line.map((p) => ({ ...p, value: -p.value + 0 }));
       return buildInfluenceDoc({
         unit, pm: ctx.pm, quantity: c.input.quantity, target: c.input.target, points, dir,
         vertical: c.input.direction === 'vertical', loads: c.input.loads, placement: c.input.placement,

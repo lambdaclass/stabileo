@@ -12,6 +12,7 @@
  *
  * The systems, plank types, deck profiles and heads live in the design data.
  */
+import { combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { physicalGroups } from './physical';
 import { designData, patchOwnDesignData } from './design-data';
@@ -148,7 +149,7 @@ export function matChecks(): { rows: CheckRow[]; status: CheckRow['status']; nod
   const geo = modelStore.model.geotechnical;
   const profile = geo?.profiles.find((p) => p.id === geo.defaultProfileId) ?? geo?.profiles[0];
   const qadm = profile && profile.bearing.kind === 'allowablePressure' ? profile.bearing.allowableBearingKPa : null;
-  const comboName = new Map(modelStore.model.combinations.map((c) => [c.id, c.name]));
+  const comboName = combinationNames();
   let per = [...activePerCombo3D()].map(([id, r]) => ({ name: comboName.get(id) ?? String(id), r }));
   const single = per.length === 0 ? activeResultSet3D() : null;
   if (single) per = [{ name: 'solve', r: single }];

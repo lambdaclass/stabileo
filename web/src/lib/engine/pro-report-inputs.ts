@@ -104,7 +104,7 @@ export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES, us
   /** A 2D member load's angle from its base direction, and its axes when they are global. */
   const turn = (d: { angle?: number; isGlobal?: boolean }) =>
     (d.angle ? `, θ=${n(d.angle)}°` : '') + (d.isGlobal ? ` (${t('report.loadGlobal')})` : '');
-  const caseName = (id: number | undefined) => { const c = modelStore.model.loadCases.find((x) => x.id === (id ?? 1)); return c ? caseNameIn(frame, c) : undefined; };
+  const caseName = (id: number | undefined) => { const c = modelStore.model.loadCases.find((x) => x.id === (id ?? 1)); return c ? caseNameIn(frame, c, modelStore.model.loadCases) : undefined; };
   for (const load of loadsIn(axes)) {
     let tipo = '', destino = '', valores = '';
     switch (load.type) {
@@ -208,7 +208,7 @@ function serializeCombinations(frame: AxesFrame): ReportData['combinations'] {
     factors: c.factors
       .map((f) => {
         const lc = modelStore.model.loadCases.find((lc2) => lc2.id === f.caseId);
-        return lc ? { caseName: caseNameIn(frame, lc), factor: f.factor } : null;
+        return lc ? { caseName: caseNameIn(frame, lc, modelStore.model.loadCases), factor: f.factor } : null;
       })
       .filter((f): f is { caseName: string; factor: number } => f !== null),
   }));
@@ -237,7 +237,7 @@ export function reportStoryDrifts(frame: AxesFrame = axesStore.frame): { drifts:
     if (!r) continue;
     const out = seismicDrifts({ nodes: modelStore.nodes, elements: modelStore.elements.values(), displacements: r.displacements, cd, group, condition: 'D', embedded2D, levels: modelStore.grid?.levels });
     if (!out) continue;
-    limit = out.limit; cases.push(caseNameIn(frame, c));
+    limit = out.limit; cases.push(caseNameIn(frame, c, modelStore.model.loadCases));
     for (const d of out.stories) {
       const key = Math.round(d.level * 1000);
       const prev = worst.get(key);
@@ -311,7 +311,7 @@ export function buildProReportData(opts: {
   data.resultSetName = chosen?.results ? chosen.name : resultSetName(reportFrame);
   const combos = activePerCombo3D();
   const cname = new Map(modelStore.combinations.map((c) => [c.id, combinationNameIn(reportFrame, c, modelStore.model.loadCases)]));
-  const kname = new Map(modelStore.loadCases.map((c) => [c.id, caseNameIn(reportFrame, c)]));
+  const kname = new Map(modelStore.loadCases.map((c) => [c.id, caseNameIn(reportFrame, c, modelStore.model.loadCases)]));
   data.resultSets = combos.size > 0
     ? [...combos].map(([id, r]) => ({ id, name: cname.get(id) ?? String(id), results: r }))
     : [...resultsStore.perCase3D].map(([id, r]) => ({ id, name: kname.get(id) ?? String(id), results: r }));

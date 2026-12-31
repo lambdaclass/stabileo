@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -64,8 +65,8 @@
   </div>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="vn-seismic-x" />X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="vn-seismic-y" />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="vn-seismic-x" />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="vn-seismic-y" />{axisName(1)}</label>
     <label class="pk-check"><input type="checkbox" checked={v.combine30 ?? true} onchange={(e) => set({ combine30: e.currentTarget.checked })} />{t('loads.ec.ui.combine30')}</label>
   </div>
   <label class="pk-check"><input type="checkbox" checked={vertical?.on ?? false} disabled={!vertical} onchange={(e) => set({ vertical: e.currentTarget.checked })} data-testid="vn-seismic-vertical" />{t('loads.ec.ui.vertical')}{#if vertical && vertical.avg > AVG_THRESHOLD}{` (avg = ${vertical.avg.toFixed(2)} g)`}{/if}</label>

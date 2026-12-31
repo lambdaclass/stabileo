@@ -1,3 +1,4 @@
+import { caseNameOf } from '../axes/case-names';
 import type { LoadModelData } from '../engine/loads/load-plan';
 import { isConvex } from '../engine/loads/floor-tributary';
 import type { FloorLoadDef } from '../model/loads/floor-definitions';
@@ -69,7 +70,7 @@ export const physicalLoadProvider: PhysicalLoadProvider = {
       write() {
         for (const d of onPlates.values()) {
           const def: FloorLoadDef & { generatedBy: string } = { caseId: d.caseId, q: d.q, target: { by: 'group', groupId: d.groupId }, distribution: 'slab', ...(d.dir ? { dir: d.dir } : {}), generatedBy };
-          const name = `${modelStore.model.groups.get(d.groupId)?.name ?? `#${d.groupId}`} · ${modelStore.model.loadCases.find((c) => c.id === d.caseId)?.name ?? d.caseId}`;
+          const name = `${modelStore.model.groups.get(d.groupId)?.name ?? `#${d.groupId}`} · ${caseNameOf(d.caseId) ?? d.caseId}`;
           modelStore.addGroup(name, 'floorLoad', {}, { data: def as unknown as Record<string, unknown> });
         }
       },

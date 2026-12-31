@@ -1,4 +1,5 @@
 <script lang="ts" generics="I extends WindFields716">
+  import { axisName } from '../../../../lib/axes/display';
   import UnitInput from '../../../UnitInput.svelte';
   import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import type { Snippet } from 'svelte';
@@ -62,8 +63,8 @@
   {/if}
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="{id}-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="{id}-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="{id}-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="{id}-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

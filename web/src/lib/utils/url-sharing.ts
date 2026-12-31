@@ -4,6 +4,7 @@
 
 import { projectSetup } from '../store/project-setup.svelte';
 import type { ProjectSetup } from '../model/project-setup';
+import { markCasesOfEarlierProject } from '../axes/case-names';
 import { readProjectInfo, type ProjectInfo } from '../model/project-info';
 import { canonicalizeModelAliases, ModelAliasConflict, NO_RELEASE } from '../model/canonical-aliases';
 import { withSavedCovers } from '../model/stored-design-data';
@@ -986,6 +987,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
     adoptLinkSetup(r.setup);
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
+    markCasesOfEarlierProject(r.setup);
     adoptLoadCases();
     if (isPlainCodeFragment(hash)) markAssistantDraft();
     queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
@@ -1027,6 +1029,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
   const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
   modelStore.model.projectInfo = readProjectInfo(meta?.projectInfo);
   adoptLinkSetup(meta?.setup);
+  markCasesOfEarlierProject(meta?.setup);
   // Same pre-metadata convention note as a .ded open — a shared link is the most
   // common cross-machine entry point, so a legacy 3D model must not change axes
   // silently here. (New models carry the tag below, so this never false-fires.)
@@ -1081,6 +1084,7 @@ export function loadFromShareLink(url: string): boolean {
     adoptLinkSetup(r.setup);
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
+    markCasesOfEarlierProject(r.setup);
     adoptLoadCases();
     if (isPlainCodeFragment(url.slice(i))) markAssistantDraft();
     queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
@@ -1100,6 +1104,7 @@ export function loadFromShareLink(url: string): boolean {
   const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
   modelStore.model.projectInfo = readProjectInfo(meta?.projectInfo);
   adoptLinkSetup(meta?.setup);
+  markCasesOfEarlierProject(meta?.setup);
   // Same pre-metadata convention note as a .ded open — a shared link is the most
   // common cross-machine entry point, so a legacy 3D model must not change axes
   // silently here. (New models carry the tag below, so this never false-fires.)

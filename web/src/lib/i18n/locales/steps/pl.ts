@@ -283,7 +283,7 @@ const stepsPl: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Każdy pręt, jako ciało sztywne obracające się o ψ, wnosi pracę (M_ij + M_ji)·ψ swoich momentów końcowych. Węzły się nie obracają, więc przyłożone do nich momenty skupione nie wykonują pracy; nie wykonują jej też reakcje, bo postać respektuje podpory. Konstrukcja jest w równowadze, więc praca całkowita jest zerowa.",
   "steps.frames.kin.storyShear": "Gdy postacią jest przesuw kondygnacji o pionowych słupach, w każdym słupie ψ = −1/h, a równanie postaci jest równaniem sił poprzecznych kondygnacji: siły poprzeczne w słupach sumują się do obciążenia poziomego działającego powyżej kondygnacji.",
   "steps.frames.kin.jointLoads": "Obciążenia przęsłowe przechodzą na węzły jako reakcje belki swobodnie podpartej ze zmienionym znakiem. Z nich i z obciążeń przyłożonych w węzłach wynika praca każdej postaci.",
-  "steps.frames.kin.jointLoadsCaption": "Obciążenia węzłów (układ globalny, z w górę).",
+  "steps.frames.kin.jointLoadsCaption": "Obciążenia węzłów (układ globalny, Z w górę).",
   "steps.frames.kin.work": "Praca obciążeń w postaci {k}",
   "steps.frames.fem.title": "Momenty przywęzłowe",
   "steps.frames.fem.intro": "Przy wszystkich węzłach zablokowanych każdy pręt pracuje jak obustronnie utwierdzony pod własnymi obciążeniami.",

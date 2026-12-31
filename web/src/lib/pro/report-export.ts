@@ -20,6 +20,7 @@
  * rather than not going out.
  */
 
+import { caseNameShown } from '../axes/case-names';
 import { prestressOutputs } from '../store/prestressed.svelte';
 import { assertExportCurrent, captureProvenanceToken, provenanceForExport, provenanceLabels, scopeOfResultSet, ExportChangedError } from '../store/result-provenance';
 import { reportProvenanceLines } from '../export/provenance-attach';
@@ -193,7 +194,7 @@ export function reportResultFigures(config: ReportConfig, c: ReportFigureChoices
       const loaded = modelStore.model.loadCases.filter((c) => modelStore.loads.some((l) => (l.data.caseId ?? 1) === c.id));
       const one = loaded.length <= 1;
       out.loads = loaded.slice(0, MAX_LOAD_FIGURES)
-        .map((c) => asReportFigure('model', { ...o, loads: true, numbering: false, loadCases: [c.id] }, one ? tr('figures.modelLoaded') : `${tr('figures.modelLoaded')}: ${c.name}`))
+        .map((c) => asReportFigure('model', { ...o, loads: true, numbering: false, loadCases: [c.id] }, one ? tr('figures.modelLoaded') : `${tr('figures.modelLoaded')}: ${caseNameShown(c)}`))
         .filter((f): f is ReportFigure => !!f);
       if (loaded.length > MAX_LOAD_FIGURES) out.loadsOmitted = loaded.length - MAX_LOAD_FIGURES;
     }

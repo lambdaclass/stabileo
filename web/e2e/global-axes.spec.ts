@@ -99,6 +99,53 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await triadAffordance(page, 'axes-open-2d');
   });
 
+  test('@smoke in Basic 2D the triad turns the plane to X and Y: the reactions keep their values under their new names, and a reload keeps them', async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    await page.evaluate(async () => {
+      await window.__stabileoActions.loadExample('cantilever');
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      const tip = file.snapshot.nodes.map((n: [number, { x: number }]) => n).sort((a: [number, { x: number }], b: [number, { x: number }]) => b[1].x - a[1].x)[0][0];
+      file.snapshot.loads = [{ type: 'nodal', data: { id: 1, nodeId: tip, fx: 3, fz: -10, my: 0 } }];
+      if (!window.__stabileoActions.loadProject(file)) throw Error('Cantilever reopen failed');
+      await window.__stabileoActions.solve();
+    });
+    const table = page.locator('.results-table-wrap').first();
+    await page.getByTestId('rb-cmd-axial').click();
+    await expect(table).toBeVisible();
+    const reactions = table.locator('table').filter({ has: page.locator('th', { hasText: /^R[xyz] / }) });
+    const told = async () => ({ heads: (await reactions.locator('th').allTextContents()).slice(1).map((h) => h.split(' ')[0]), values: (await reactions.locator('tbody tr').first().locator('td').allTextContents()).slice(1, 3).map((v) => Number(v.replace(',', '.').replace('−', '-'))) });
+    await table.getByRole('button', { name: 'Reactions', exact: true }).click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Rz', 'My'], values: [-3, 10] });
+
+    const triad = (await page.getByTestId('axes-open-2d').boundingBox())!;
+    await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+    const picker = page.getByTestId('axes-picker');
+    await picker.getByTestId('axes-up-+Y').click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [-3, 10] });
+    await picker.getByTestId('axes-right--X').click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [3, 10] });
+    await picker.getByTestId('axes-new-use').click();
+    await expect(picker.getByTestId('axes-new-same')).toBeVisible();
+    await picker.getByTestId('axes-done').click();
+    await expect(picker).toHaveCount(0);
+
+    const axes = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes);
+    expect(await axes()).toMatchObject({ up: '+Y', right: '-X' });
+    await page.evaluate(() => window.__stabileoActions.autosaveNow());
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    expect(await axes()).toMatchObject({ up: '+Y', right: '-X' });
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect.poll(axes).toMatchObject({ up: '+Y', right: '-X' });
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await page.getByTestId('rb-cmd-axial').click();
+    await expect(table).toBeVisible();
+    await table.getByRole('button', { name: 'Reactions', exact: true }).click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [3, 10] });
+    await page.screenshot({ path: test.info().outputPath('basic-2d-y-up.png') });
+  });
+
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {
     await page.getByTestId('pro-settings').click();
     await expect(page.getByTestId('cfg-axes-summary')).toContainText('Z');

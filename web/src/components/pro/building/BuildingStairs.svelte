@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dimSaid, dimText, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
+  import { heightValue } from '../../../lib/axes/plan-names';
   import UnitInput from '../../UnitInput.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
@@ -39,7 +40,7 @@
   {#if c && c.layout.flights.length}
     <StairPreview layout={c.layout} zFrom={c.spec.zFrom} zTo={c.spec.zTo} testid="building-stair-preview" />
     <div class="bs-chips" data-testid="building-stair-pieces">
-      <span class="bs-chip">{t('building.stairs.foot')} · {lengthSaid(c.spec.zFrom)}</span>
+      <span class="bs-chip">{t('building.stairs.foot')} · {lengthSaid(heightValue(c.spec.zFrom))}</span>
       {#each c.layout.flights as f, i (i)}
         <span class="bs-chip" class:ramp={f.kind === 'ramp'}>
           {#if f.kind === 'stairs'}
@@ -50,9 +51,9 @@
             {tp('building.stairs.ramp', { n: i + 1 })} · {((f.slope ?? 0) * 100).toFixed(1)} %
           {/if}
         </span>
-        {#if i < c.layout.landings.length}<span class="bs-chip bs-land">{tp('building.stairs.landing', { n: i + 1 })} · {lengthSaid(c.layout.landings[i]!.z)}</span>{/if}
+        {#if i < c.layout.landings.length}<span class="bs-chip bs-land">{tp('building.stairs.landing', { n: i + 1 })} · {lengthSaid(heightValue(c.layout.landings[i]!.z))}</span>{/if}
       {/each}
-      <span class="bs-chip">{t('building.stairs.head')} · {lengthSaid(c.spec.zTo)}</span>
+      <span class="bs-chip">{t('building.stairs.head')} · {lengthSaid(heightValue(c.spec.zTo))}</span>
     </div>
     {#each c.layout.issues as is, i (i)}<p class="pk-warn" data-testid="building-stair-issue">{tp(`building.stairs.issue.${is.kind}`, { n: ('flight' in is ? is.flight : 0) + 1, v: 'value' in is ? (is.kind === 'slopeSteep' ? `${(is.value * 100).toFixed(1)} %` : dimSaid(is.value)) : '' })}</p>{/each}
   {:else}

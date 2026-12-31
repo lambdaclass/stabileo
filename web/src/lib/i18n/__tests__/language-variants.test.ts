@@ -31,9 +31,9 @@ const merged = {
 };
 
 const SRC = join(import.meta.dirname, '../../..');
-const OUTSIDE_BASIC = /[\\/]components[\\/](pro|landing|blog)[\\/]|[\\/]lib[\\/]pro[\\/]|LandingPage\.svelte$/;
+const OUTSIDE_BASIC = /[\\/]components[\\/](pro|landing|blog)[\\/]|[\\/]lib[\\/]pro[\\/]|LandingPage\.svelte$|[\\/]i18n[\\/]text-axes\.ts$/;
 
-/** The source files App.svelte reaches, following relative imports, without entering PRO, the landing page or the blog. */
+/** The source files App.svelte reaches, following relative imports, without entering PRO, the landing page, the blog or the list of the texts that name an axis. */
 function basicFiles(): string[] {
   const seen = new Set<string>();
   const stack = [join(SRC, 'App.svelte')];

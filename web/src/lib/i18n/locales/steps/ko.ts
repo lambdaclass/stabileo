@@ -283,7 +283,7 @@ const stepsKo: Translations = {
   "steps.frames.kin.virtualWorkWhy": "각 부재는 ψ만큼 회전하는 강체이며, 단부 모멘트의 일 (M_ij + M_ji)·ψ를 받습니다. 절점은 회전하지 않으므로 절점에 작용하는 우력은 일을 하지 않습니다. 모드가 지점 조건을 지키므로 반력도 일을 하지 않습니다. 구조물은 평형 상태이므로 전체 일은 0입니다.",
   "steps.frames.kin.storyShear": "모드가 수직 기둥을 가진 한 층의 변위일 때는 모든 기둥에서 ψ = −1/h이고, 그 모드의 방정식은 층 전단력 방정식이 됩니다. 기둥 전단력의 합이 그 층 위의 수평 하중과 같습니다.",
   "steps.frames.kin.jointLoads": "경간 하중은 단순보 반력의 부호를 바꾼 값으로 절점에 전달됩니다. 이 값과 절점에 작용하는 하중으로부터 각 모드의 일을 구합니다.",
-  "steps.frames.kin.jointLoadsCaption": "절점 하중 (전체 좌표, z 위쪽).",
+  "steps.frames.kin.jointLoadsCaption": "절점 하중 (전체 좌표, Z 위쪽).",
   "steps.frames.kin.work": "모드 {k}에서 하중이 한 일",
   "steps.frames.fem.title": "고정단 모멘트",
   "steps.frames.fem.intro": "모든 절점을 고정하면 각 부재는 자기 하중을 받는 양단 고정보로 거동합니다.",

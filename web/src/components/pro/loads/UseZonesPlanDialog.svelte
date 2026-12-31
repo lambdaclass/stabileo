@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameOf } from '../../../lib/axes/case-names';
   import { portal } from '../../../lib/utils/portal';
   import InfoTip from '../../InfoTip.svelte';
   /**
@@ -13,7 +14,7 @@
 
   let { onclose }: { onclose: () => void } = $props();
   const plan = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return zoneLoadPlan(); });
-  const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? `#${id}`;
+  const caseName = (id: number) => caseNameOf(id) ?? `#${id}`;
   let result = $state<string | null>(null);
   function apply() {
     if (!plan) return;

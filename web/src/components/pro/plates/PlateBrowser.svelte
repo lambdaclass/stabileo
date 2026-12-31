@@ -5,6 +5,7 @@
   import { keptWhileMeshing } from '../../../lib/store/mesh-progress.svelte';
   import { plateArea, plateGeometry } from '../../../lib/model/physical/plate';
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
+  import { heightValue } from '../../../lib/axes/plan-names';
   import { byLevel, plateLevelKey, plateMeshState, thicknessText } from './plate-state';
   import PlateMeshDialog from './PlateMeshDialog.svelte';
 
@@ -16,7 +17,7 @@
   const levelName = (id?: string) => {
     const l = levels.find((x) => x.id === id);
     if (l) return l.name;
-    const z = zOf(id);
+    const z = heightValue(zOf(id));
     return `${z >= 0 ? '+' : ''}${fmtQ(z, 'length')} ${unitQ('length')}`;
   };
 

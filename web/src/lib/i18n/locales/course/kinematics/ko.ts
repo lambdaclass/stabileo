@@ -11,7 +11,7 @@ const words: Translations = {
   "course.kinematics.req.coupleAtPin": "모든 부재가 힌지를 통해 절점 {n}에 닿고 그곳에 우력이 가해져 있어 이를 평형시킬 것이 없습니다. 우력을 제거하거나 접합부 하나를 강접합으로 바꾸세요.",
   "course.kinematics.req.imposedRigid": "지정된 움직임이 축방향으로 강한 부재 구속 (u_j − u_i)·n = αΔTL과 양립하지 않습니다. 축강성을 포함하세요.",
   "course.kinematics.req.mechanism": "이 가정에서는 구조물이 메커니즘입니다. 어떤 절점 변위도 부재, 2력 부재, 스프링 어느 것에도 저항받지 않습니다. 축강성 포함을 켜거나 지점을 확인하세요.",
-  "course.kinematics.req.inclined": "절점 {n}의 지점이 경사져 있습니다. 이 방법은 x와 z 방향의 지점에 적용됩니다.",
+  "course.kinematics.req.inclined": "절점 {n}의 지점이 경사져 있습니다. 이 방법은 X와 Z 방향의 지점에 적용됩니다.",
   "course.kinematics.req.noUnknowns": "축소된 연립방정식에는 독립적인 기하학적 미지수가 없습니다. 유지된 모든 회전과 병진이 구속되어 있습니다. 그러면 0 상태(힌지 단부를 이미 해제한 고정단 힘)가 곧 해이며, 양단 고정보와 같습니다. 이 방법에는 세울 방정식이 없습니다. 힌지 단부의 회전각은 0이 아닙니다. 해제된 각 부재 자체의 해에서 구합니다. 이를 단계별로 풀어 보려면 힌지 단부의 회전각을 미지수로를 켜세요.",
   "course.kinematics.req.tooMany": "기하학적 미지수가 {n}개이며 풀이 과정은 최대 {max}개까지 표시합니다. 병진을 줄여 주는 축방향으로 강한 부재를 시도해 보세요.",
   "course.kinematics.gic.title": "기하학적 미지수(기하학적 부정정 차수)",

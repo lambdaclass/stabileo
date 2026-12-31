@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heightName, heightValue } from '../../../lib/axes/plan-names';
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { groupDetail } from '../../../lib/rc-sheets/footing-group-detail';
@@ -30,7 +31,7 @@
 </script>
 
 <figure class="rft" data-testid="rc-footing-group-figure">
-  <figcaption>{row.name} · {cm(row.B)} × {cm(row.L)} × {cm(row.h)} cm · z = {fmt(row.founding, 2)} m</figcaption>
+  <figcaption>{row.name} · {cm(row.B)} × {cm(row.L)} × {cm(row.h)} cm · {heightName()} = {fmt(heightValue(row.founding), 2)} m</figcaption>
   <div class="rft-views">
     <svg width={planW} height={planH} viewBox="0 0 {planW} {planH}" role="img" aria-label={t('rcSheets.footFig.plan')} data-testid="rc-footing-group-plan">
       <rect x={PX(-row.B / 2)} y={PY(row.L / 2)} width={row.B * k} height={row.L * k} class="conc" />

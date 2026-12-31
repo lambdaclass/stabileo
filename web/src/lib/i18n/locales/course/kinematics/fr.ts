@@ -12,7 +12,7 @@ const words: Translations = {
   'course.kinematics.req.coupleAtPin': 'Au nœud {n}, toutes les barres arrivent articulées et un couple y est appliqué : rien ne l’équilibre. Retirez le couple ou rendez rigide l’une des liaisons.',
   'course.kinematics.req.imposedRigid': "Les déplacements imposés sont incompatibles avec (u_j − u_i)·n = αΔTL pour les barres axialement rigides. Activez la rigidité axiale.",
   'course.kinematics.req.mechanism': 'Avec ces hypothèses la structure est un mécanisme : un déplacement des nœuds n’est retenu par aucune barre, bielle ni ressort. Essayez Inclure la rigidité axiale ou vérifiez les appuis.',
-  'course.kinematics.req.inclined': 'L’appui du nœud {n} est incliné ; cette méthode travaille avec des appuis selon x et z.',
+  'course.kinematics.req.inclined': 'L’appui du nœud {n} est incliné ; cette méthode travaille avec des appuis selon X et Z.',
   'course.kinematics.req.noUnknowns': 'Le système réduit n’a pas d’inconnue cinématique indépendante : chaque rotation et chaque translation qu’il conserve est bloquée. L’état 0 (les efforts d’encastrement, extrémités articulées déjà libérées) est alors déjà la solution, comme pour une poutre encastrée aux deux extrémités, et cette méthode n’a pas d’équation à poser. Les rotations des extrémités articulées ne sont pas nulles : elles se déduisent de la solution de chaque barre libérée. Pour les voir résolues pas à pas, activez Rotations des extrémités articulées comme inconnues.',
   'course.kinematics.req.tooMany': 'Elle a {n} inconnues cinématiques et le développement est affiché jusqu’à {max}. Essayez avec des barres axialement rigides, qui réduisent les translations.',
 

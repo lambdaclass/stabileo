@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { AXIS_NAMES } from '../../lib/axes/frame';
+  import { boxBound, withBoxBound, type BoxBounds } from '../../lib/axes/box-bounds';
+  import { heightName, heightValue } from '../../lib/axes/plan-names';
   import { fmtAt, fmtCoord, fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { isInternalZone } from '../../lib/model/use-zones';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
-  import { caseNameShown } from '../../lib/axes/case-names';
+  import { caseNameShown, caseNameOf } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
   import PickKind from './PickKind.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
@@ -37,7 +40,7 @@
       const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
       if (a && b && Math.abs((a.z ?? 0) - (b.z ?? 0)) < 1e-3 && Math.hypot(a.x - b.x, a.y - b.y) > 1e-3) zs.add(Math.round((a.z ?? 0) * 1000) / 1000);
     }
-    return [...zs].sort((a, b) => a - b).map((z) => ({ name: `z = ${fmtCoord(z)} ${unitQ('length')}`, z }));
+    return [...zs].sort((a, b) => a - b).map((z) => ({ name: `${heightName()} = ${fmtCoord(heightValue(z))} ${unitQ('length')}`, z }));
   });
 
   let targetKey = $state('');
@@ -49,7 +52,7 @@
   let perPlanArea = $state(false);
   let name = $state('');
   /** SI; an empty field leaves its axis unbounded. */
-  let range = $state<Record<'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1', number | null>>({ x0: null, x1: null, y0: null, y1: null, z0: null, z1: null });
+  let range = $state<BoxBounds>({ x0: null, x1: null, y0: null, y1: null, z0: null, z1: null });
   let applied = $state<string | null>(null);
 
   const targets = $derived<Array<{ key: string; label: string }>>([
@@ -127,10 +130,10 @@
   const defs = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad'));
   // Shared with the rewrite after each edit (`expandDefinitions` keeps it until the model changes).
   const expanded = $derived.by(() => { void modelStore.modelVersion; return new Map(expandDefinitions().map((e) => [e.defId, e])); });
-  const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? '—';
+  const caseName = (id: number) => caseNameOf(id) ?? '—';
   function targetText(d: FloorLoadDef): string {
     const tg = d.target;
-    if (tg.by === 'level') return `z = ${fmtCoord(tg.z)} ${unitQ('length')}`;
+    if (tg.by === 'level') return `${heightName()} = ${fmtCoord(heightValue(tg.z))} ${unitQ('length')}`;
     if (tg.by === 'group') return modelStore.model.groups.get(tg.groupId)?.name ?? '—';
     if (tg.by === 'zone') return `${t('loadZone.zone')} · ${modelStore.model.groups.get(tg.zoneId)?.name ?? '—'}`;
     if (tg.by === 'range') return t('floorLoad.range');
@@ -163,8 +166,8 @@
     {#if targetKey === 'range'}
       <span class="fl-range-label">{t('floorLoad.rangeBox')}</span>
       <span class="fl-range" data-testid="fl-range">
-        {#each ['x', 'y', 'z'] as a (a)}
-          <span>{a.toUpperCase()} <QuantityInput bind:value={range[`${a}0` as 'x0']} nullable quantity="length" showUnit={false} cls="fl-num" testid="fl-range-{a}0" /> … <QuantityInput bind:value={range[`${a}1` as 'x1']} nullable quantity="length" cls="fl-num" testid="fl-range-{a}1" /></span>
+        {#each AXIS_NAMES as a (a)}
+          <span>{a} <QuantityInput bind:value={() => boxBound(range, a, 0), (v) => (range = withBoxBound(range, a, 0, v))} nullable quantity="length" showUnit={false} cls="fl-num" testid="fl-range-{a.toLowerCase()}0" /> … <QuantityInput bind:value={() => boxBound(range, a, 1), (v) => (range = withBoxBound(range, a, 1, v))} nullable quantity="length" cls="fl-num" testid="fl-range-{a.toLowerCase()}1" /></span>
         {/each}
       </span>
     {/if}

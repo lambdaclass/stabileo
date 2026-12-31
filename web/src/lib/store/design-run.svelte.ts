@@ -13,6 +13,7 @@
 // Reinforcement is written exclusively through `modelStore.reinforcementTransaction`,
 // so one command is one undo step, results survive, and no structural solve fires.
 
+import { namedCombinations } from '../axes/case-names';
 import { emptyStoredDecisions, migrateStoredDecisions, withProposals } from '../design-contract/decisions';
 import { lateralResolver } from './lateral-system';
 import type { ProvidedReinforcement } from '../design-contract/reinforcement';
@@ -180,7 +181,7 @@ function createDesignRunStore() {
     try {
       const md = modelData();
       const computed = computeStationDemands(
-        activePerCombo3D(), activeCombinations(), md as never,
+        activePerCombo3D(), namedCombinations(activeCombinations()), md as never,
       );
       // Design follows the member's behaviour: inactive members out, one-way ones masked.
       const stationData = { ...computed, demands: designDemands(computed.demands, (id) => { const e = modelStore.elements.get(id); return isDesignedMember(e, modelStore.sections) ? e?.behaviour : 'inactive'; }) };

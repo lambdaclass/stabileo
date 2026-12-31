@@ -44,6 +44,7 @@
  * obsolete node is `notDesigned` too, because for THIS model nothing was designed there.
  */
 
+import { combinationNames } from '../axes/case-names';
 import { activeResultSet3D } from './active-results';
 import { jointCode, jointCombinations, stabilityDue, stabilityHold } from './steel-demand-basis';
 import { modelStore } from './model.svelte';
@@ -80,10 +81,10 @@ function createJointDesignStore() {
     const perCombo = jointCombinations();
     if (!perCombo) return [];
     if (perCombo.size > 0) {
-      const names = modelStore.model.combinations ?? [];
+      const names = combinationNames();
       return [...perCombo.entries()].map(([id, r]) => ({
         id,
-        name: (names as Array<{ id: number; name?: string }>).find((c) => c.id === id)?.name ?? null,
+        name: names.get(id) ?? null,
         elementForces: (r.elementForces ?? []) as never,
       }));
     }

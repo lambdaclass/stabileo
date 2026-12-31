@@ -55,7 +55,7 @@ import { coordLabels, shownCoords } from '../axes/display';
 import { nodeShown3D, standingPlane } from '../axes/node-coords';
 import { axesStore } from '../axes/axes.svelte';
 import { axesStatement } from '../axes/statement';
-import { combinationNameShown } from '../axes/case-names';
+import { combinationNameShown, namedCombinations } from '../axes/case-names';
 import { supportNameShown, supportTypeShown } from '../axes/user-names';
 
 interface ExcelExportOptions {
@@ -578,7 +578,7 @@ export function combinationPeakRows(): Array<[string, number, number, number, nu
     // In PRO the sheet lists the combinations design reads: the active list.
     const perCombo = activePerCombo3D();
     const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
-    const { stations } = computeStationDemands(perCombo, activeCombinations(), md as never);
+    const { stations } = computeStationDemands(perCombo, namedCombinations(activeCombinations()), md as never);
     const along = new Map<number, Omit<Peaks, 'disp'>>();
     for (const esr of stations.values()) {
       for (const cr of esr.comboResults) {

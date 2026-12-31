@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modelVec, userVec } from '../../lib/axes/display';
   import InfoTip from '../InfoTip.svelte';
   /**
    * The view: named cameras, a second window on one of them, what the labels say, and the
@@ -46,13 +47,14 @@
   let noteText = $state('');
   let noteAt = $state('');
   // The note's point, typed as "x; y; z" in the display units, read back to SI.
+  const pointOf = ([x, y, z]: readonly [number, number, number]) => ({ x, y, z });
   const parseAt = (v: string) => {
     const p = v.split(/[;\s]+/).filter(Boolean).map((x) => fromDisplay(Number(x.replace(',', '.')), 'length', uiStore.unitSystem));
-    return p.length === 3 && p.every(Number.isFinite) ? { x: p[0]!, y: p[1]!, z: p[2]! } : null;
+    return p.length === 3 && p.every(Number.isFinite) ? pointOf(modelVec(p[0]!, p[1]!, p[2]!)) : null;
   };
   const shownAt = (v: number) => +toDisplay(v, 'length', uiStore.unitSystem).toFixed(3);
   function pickNotePoint() {
-    placementStore.pickPoints(1, () => t('view.notePick'), (pts) => { const p = pts[0]; if (p) noteAt = `${shownAt(p[0])}; ${shownAt(p[1])}; ${shownAt(p[2])}`; });
+    placementStore.pickPoints(1, () => t('view.notePick'), (pts) => { const p = pts[0]; if (p) noteAt = userVec(...p).map(shownAt).join('; '); });
   }
   function addNoteNow() {
     const at = parseAt(noteAt);

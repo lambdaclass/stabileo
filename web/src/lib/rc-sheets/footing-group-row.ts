@@ -1,3 +1,4 @@
+import { planAxis, planMoment, planPair, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { foundingOf, MIN_D, pedestalOf, spacingClause, type FootingRowCode } from './footing-design';
@@ -11,7 +12,7 @@ import { liftedChecks } from './footing-lifted';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingGroup, FootingRow, GroupResult } from './footing-types';
 
-const stripName = (s: GroupAnalysis['strips'][number]) => `${s.dir.toUpperCase()}: ${s.columns.join('–')}`;
+const stripName = (s: GroupAnalysis['strips'][number]) => `${planAxis(s.dir)}: ${s.columns.join('–')}`;
 
 function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: FootingAdopted, c: FootingContext, code: FootingRowCode, fmt: Fmt, needs?: number): CheckLine[] {
   const out: CheckLine[] = [];
@@ -78,7 +79,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
       check('rcSheets.v.footTieArm', t.H >= lim.minH - 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `H = ${m(t.H)}`, capacity: `≥ ${m(lim.minH)}` }),
       check('rcSheets.v.footTieOffset', t.e <= lim.maxE * t.H + 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `e = ${m(t.e)}`, capacity: `≤ ${m(lim.maxE * t.H)}`, ratio: t.e / (lim.maxE * t.H) }),
       check('rcSheets.v.footTieSlide', t.mu * t.Ns >= lim.slide * t.Ts - 1e-6, { clause: `${CRITERION} · ${t.column}`, demand: `${fmt(lim.slide, 1)}·Ts = ${kn(lim.slide * t.Ts)}`, capacity: `μ·Ns = ${kn(t.mu * t.Ns)}`, ratio: (lim.slide * t.Ts) / Math.max(t.mu * t.Ns, 1e-9) }),
-      check('rcSheets.v.footTieNoPartner', false, { clause: `${CRITERION} · ${t.column}`, demand: t.axis.toUpperCase() }),
+      check('rcSheets.v.footTieNoPartner', false, { clause: `${CRITERION} · ${t.column}`, demand: planAxis(t.axis) }),
     );
   }
   out.push(...strapPullChecks(r.straps, fmt));
@@ -96,7 +97,7 @@ function steps(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: FootingAd
     { label: 'rcSheets.s.footSize', formula: 'B × L × h', value: `${cm(a.B)} × ${cm(a.L)} × ${cm(a.h)} cm`, ...(reached !== null ? { ok: reached } : {}) },
     { label: 'rcSheets.s.footFounding', formula: 'z', value: `${fmt(foundingOf(d, a.h), 2)} m` },
     ...(b ? [{ label: 'rcSheets.s.footPressure', formula: 'qmáx · qmín · qmed', value: `${fmt(b.qMax, 0)} · ${fmt(b.qMin, 0)} · ${fmt(b.qMean, 0)} kPa`, ok: b.ok }] : []),
-    { label: 'rcSheets.s.footGroupMesh', formula: 'X · Y', value: `${meshText(a.x)} · ${meshText(a.y)}${a.tops ? ` / ${a.tops.x ? meshText(a.tops.x) : '—'} · ${a.tops.y ? meshText(a.tops.y) : '—'}` : ''}` },
+    { label: 'rcSheets.s.footGroupMesh', formula: planPair(' · '), value: `${meshText(a.x)} · ${meshText(a.y)}${a.tops ? ` / ${a.tops.x ? meshText(a.tops.x) : '—'} · ${a.tops.y ? meshText(a.tops.y) : '—'}` : ''}` },
   ];
   const strips: Step[] = r.strips.flatMap((s): Step[] => [
     { label: 'rcSheets.s.footStrip', formula: `${stripName(s)} · b = ${cm(s.width)} cm`, value: `Mu+ ${fmt(s.mBottom, 1)} · Mu− ${fmt(s.mTop, 1)} kN·m → ${fmt(s.asBottom, 2)} · ${fmt(s.asTop, 2)} cm²`, ok: s.mBottom <= s.phiMnBottom + 1e-6 && s.mTop <= s.phiMnTop + 1e-6 },
@@ -171,7 +172,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
     punching: worstPunch ? { vu: worstPunch.punching!.vu, phiVc: worstPunch.punching!.phiVc, utilization: worstPunch.punching!.utilization, bo: worstPunch.punching!.bo, position: worstPunch.punching!.position as 'interior' } : null,
     dowels: firstDowel ? { count: firstDowel.count, dia: firstDowel.dia, ldc: Math.max(firstDowel.ldc, firstDowel.ldh), available: firstDowel.available, lap: firstDowel.lap, tension: firstDowel.tension } : null,
     utilization: governingOf(ratios), verifications: v,
-    combos: { headers: ['N', 'Mx', 'My', 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
+    combos: { headers: ['N', planSymbol('M', 'x'), planSymbol('M', 'y'), 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(planMoment('x', k.mx), 1), fmt(planMoment('y', k.my), 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
     status, generous: false, steps: steps(d, g, r, a, code, fmt, prop ? prop.reached : null),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), group,
   };

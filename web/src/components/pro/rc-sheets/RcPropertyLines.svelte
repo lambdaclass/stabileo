@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planSide } from '../../../lib/axes/plan-names';
   import InfoTip from '../../InfoTip.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
@@ -26,7 +27,6 @@
     patchDesignData({ propertyLines: on.length ? asLines(on) : undefined });
     draft = null;
   }
-  const SIDE: Record<PropertySide, string> = { minX: '−X', maxX: '+X', minY: '−Y', maxY: '+Y' };
 
   const none = $derived(!PROPERTY_SIDES.some((k) => lines[k]));
   const all = $derived(PROPERTY_SIDES.every((k) => lines[k]));
@@ -71,8 +71,8 @@
       {#each PROPERTY_SIDES as k (k)}
         {@const s = plan.sides[k]}
         <line class="side" class:on={!!lines[k]} x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} />
-        <line class="hit" x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} role="button" tabindex="0" aria-pressed={!!lines[k]} aria-label={tp('rcSheets.footLines.side', { side: SIDE[k] })}
-          onclick={() => toggle(k)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(k); } }} data-testid="rc-property-line-{k}"><title>{tp('rcSheets.footLines.side', { side: SIDE[k] })}</title></line>
+        <line class="hit" x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} role="button" tabindex="0" aria-pressed={!!lines[k]} aria-label={tp('rcSheets.footLines.side', { side: planSide(k) })}
+          onclick={() => toggle(k)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(k); } }} data-testid="rc-property-line-{k}"><title>{tp('rcSheets.footLines.side', { side: planSide(k) })}</title></line>
       {/each}
       {#each plan.shapes as f (f.key)}
         <polygon class="fdn {f.kind}" class:fail={f.fail} points={f.points} data-testid="rc-property-footing" data-kind={f.kind}><title>{f.name}</title></polygon>
@@ -96,7 +96,7 @@
     <div class="rpl-side">
       <div class="rpl-chips" role="group" aria-label={t('fdn.propertyLines')}>
         {#each PROPERTY_SIDES as k (k)}
-          <button type="button" class:on={!!lines[k]} aria-pressed={!!lines[k]} onclick={() => toggle(k)} data-testid="rc-property-chip-{k}">{SIDE[k]}</button>
+          <button type="button" class:on={!!lines[k]} aria-pressed={!!lines[k]} onclick={() => toggle(k)} data-testid="rc-property-chip-{k}">{planSide(k)}</button>
         {/each}
         <button type="button" class:on={all} aria-pressed={all} onclick={() => setAll(!all)} data-testid="rc-property-chip-all">{t('rcSheets.footLines.all')}</button>
       </div>

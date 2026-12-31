@@ -45,7 +45,7 @@ it('known wrong result: #1986 the disabled importer refuses before dropping cano
   for (const [sheet, rows] of [['LoadData', longLoads], ['SelfWeight', weight]] as const) {
     const workbook = { ...nodes, ...cases, [sheet]: rows };
     expect(parseWorkbook(workbook)).toMatchObject({ problems: [], counts: { [sheet === 'LoadData' ? 'Loads' : sheet]: 1 } });
-    vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+    vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: false });
     try {
       const before = modelStore.snapshot();
       const outcome = applyWorkbook(workbook);

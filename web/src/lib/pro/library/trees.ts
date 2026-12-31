@@ -57,7 +57,7 @@ export function treeRoof(t: TreeRoof) {
         const wall = (s: string) => { const rows = res.pressures.filter((r) => r.surface === s && r.gcpiSign === sign); return (rows.find((r) => r.zM >= z / 2) ?? rows[rows.length - 1]!).pNm2 / 1000; };
         const far = axis === 'x' ? t.width : t.depth;
         winds.push({
-          id: b.loadCase('W', label(`${axis}${sign < 0 ? ' (−GCpi)' : ''}`)),
+          id: b.loadCase('W', label(`${axis.toUpperCase()}${sign < 0 ? ' (−GCpi)' : ''}`)),
           up: (x, y) => -(q * res.factors.G.value * flatRoofCp(z / plan, axis === 'x' ? x : y, z).cp[0] - sign * gcpi),
           side: (x, y) => {
             const at = axis === 'x' ? x : y, push = at === 0 ? wall('windwardWall') : at === far ? -wall('leewardWall') : 0;
@@ -69,7 +69,7 @@ export function treeRoof(t: TreeRoof) {
     } else {
       const qh = velocityPressure(z, { ...site, enclosure: 'open', L: t.width, B: t.depth }) / 1000;
       for (const axis of ['x', 'y'] as const) for (const c of ['A', 'B'] as const) {
-        winds.push({ id: b.loadCase('W', label(`${axis} ${c}`)), up: (x, y) => -qh * G_RIGID * freeRoofCnByDistance(axis === 'x' ? x : y, z, c, false).cn });
+        winds.push({ id: b.loadCase('W', label(`${axis.toUpperCase()} ${c}`)), up: (x, y) => -qh * G_RIGID * freeRoofCnByDistance(axis === 'x' ? x : y, z, c, false).cn });
       }
     }
     for (const x of xs) for (const y of ys) {

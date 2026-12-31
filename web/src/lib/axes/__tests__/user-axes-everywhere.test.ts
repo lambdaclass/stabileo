@@ -31,7 +31,7 @@ describe('generated case names', () => {
     axesStore.choice = Y_UP;
     expect(caseNameShown({ name: 'Viento +Y, caso 1', axisNamed: true })).toBe('Viento −Z, caso 1');
     expect(caseNameShown({ name: 'Sismo X (+5 % excentricidad)', axisNamed: true })).toBe('Sismo X (+5 % excentricidad)');
-    expect(caseNameShown({ name: 'Sismo Y', axisNamed: true })).toBe('Sismo Z');
+    expect(caseNameShown({ name: 'Sismo Y', axisNamed: true })).toBe('Sismo −Z');
     expect(caseNameShown({ name: 'N -X · D', axisNamed: true })).toBe('N -X · D');
     expect(caseNameShown({ name: 'Viento +Y' })).toBe('Viento +Y');
     axesStore.choice = MIRRORED;

@@ -1,3 +1,5 @@
+import { caseNameShown } from '../axes/case-names';
+import { globalComponent } from '../axes/display';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, scenarioIntents, scenarioSurfaceExpectations, scenarioSurfaceIntentOf, type ScenarioSurfaceIntent } from './accounting-source';
 import { accountingOrigin } from './accounting-source';
 import { tp } from '../i18n';
@@ -27,7 +29,7 @@ const inPlane = (frame: Frame, x: number, y: number): Vector => frame === 'xz' ?
 const planeMoment = (frame: Frame, m: number): LoadVector => LoadVector.from(frame === 'xz' ? [0, -m, 0] : [0, 0, m]);
 
 function caseLabel(model: ModelData, id: number): string {
-  const name = model.loadCases?.find(c => c.id === id)?.name;
+  const found = model.loadCases?.find(c => c.id === id), name = found && caseNameShown(found);
   return name ? `#${id} (${name})` : `#${id}`;
 }
 
@@ -41,8 +43,13 @@ function compareComponent(
   if (!agreesAtScale(entered, assembled, scale, underflow)) mismatch(label, component, entered, assembled);
 }
 
+const GLOBAL_COMPONENT = /^(|(?:s·)?F|M)([xyzXYZ])$/;
+
 function mismatch(label: string, component: string, entered: number, assembled: number): never {
-  throw new SolveAccountingError(tp('svc.accountingMismatch', { case: label, component, entered, assembled }));
+  const along = GLOBAL_COMPONENT.exec(component);
+  const c = globalComponent(!!along, 'xyz'.indexOf(along?.[2]!.toLowerCase() ?? 'x') as 0 | 1 | 2, along?.[1] === 'M' ? 'pseudovector' : 'vector');
+  const shown = !along ? component : along[1] ? `${along[1]}${c.name.toLowerCase()}` : c.name;
+  throw new SolveAccountingError(tp('svc.accountingMismatch', { case: label, component: shown, entered: c.value(entered), assembled: c.value(assembled) }));
 }
 
 function compareMeasures(label: string, names: readonly string[], entered: Wrench, assembled: Wrench): void {

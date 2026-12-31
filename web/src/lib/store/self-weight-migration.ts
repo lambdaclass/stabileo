@@ -15,6 +15,7 @@
  * Not an edit: nothing the user did changes, so it takes no undo step. It is done once the model
  * is loaded, from wherever it came (a file, an example, a link, a tab), in the PRO panel.
  */
+import { caseNameOf } from '../axes/case-names';
 import { untrack } from 'svelte';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
@@ -49,7 +50,7 @@ export function migrateSelfWeightIfNeeded(opts: { quiet?: boolean } = {}): boole
   // Said only for a project that already had members and loads: someone drawing a first member
   // has nothing that changed under them.
   if (!opts.quiet && hadMembers && modelStore.loads.length > 0 && uiStore.includeSelfWeight && selfWeight.length) {
-    const name = modelStore.model.loadCases.find((c) => c.id === selfWeight[0]!.caseId)?.name ?? '';
+    const name = caseNameOf(selfWeight[0]!.caseId) ?? '';
     uiStore.toast(t(plan.deadCases > 1 && selfWeight[0]!.caseId === plan.caseId ? 'selfWeight.migratedMany' : 'selfWeight.migrated').replaceAll('{case}', name).replaceAll('{n}', String(plan.deadCases)), 'info');
   }
   return true;

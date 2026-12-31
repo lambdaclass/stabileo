@@ -49,7 +49,7 @@ export function resultSetName(f: AxesFrame = axesStore.frame): string {
   // A single load case is the single view with a case chosen.
   if (v === 'single' && resultsStore.activeCaseId !== null) {
     const c = modelStore.loadCases.find((x) => x.id === resultsStore.activeCaseId);
-    return c ? caseNameIn(f, c) : resultCaseName(resultsStore.activeCaseId, [], t('svc.settlementCase'), t('pro.caseN'));
+    return c ? caseNameIn(f, c, modelStore.loadCases) : resultCaseName(resultsStore.activeCaseId, [], t('svc.settlementCase'), t('pro.caseN'));
   }
   if (v === 'envelope') return resultsStore.viewedEnvelopeName ?? t('tables.mode.envelope');
   if (v === 'single' && resultsStore.hasMultipleSolvedCases) return t('tables.shownSum');

@@ -12,6 +12,7 @@ import { REGULATION_ROLES, type RegulationRole, type RoleBinding } from '../code
 import { withProjectLateralOnly } from '../model/lateral-system';
 import { peopleOf, readStart, withPeople, type ProjectStart } from '../model/project-setup';
 import { projectSetup } from './project-setup.svelte';
+import { markGeneratedCases } from '../axes/case-names';
 
 const KEY = 'stabileo-office-templates';
 
@@ -125,7 +126,7 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
       modelStore.addSection(rest as never);
     }
     const caseId = new Map(plan.existingCase);
-    for (const c of plan.loadCases) caseId.set(c.id, modelStore.addLoadCase(c.name, c.type as never));
+    for (const c of plan.loadCases) caseId.set(c.id, modelStore.addLoadCase(c.name, c.type as never, { axisNamed: c.axisNamed }));
     for (const c of plan.combinations) {
       const factors = c.factors.map((f) => ({ caseId: caseId.get(f.caseId), factor: f.factor }));
       if (factors.some((f) => f.caseId === undefined)) continue;
@@ -141,7 +142,7 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
       setDesignData(own ? { ...next, lateralSystem: { ...withProjectLateralOnly(next).lateralSystem, members: own } } : withProjectLateralOnly(next));
     }
     if (start.units) projectSetup.setUnits(start.units);
-    if (start.axes) projectSetup.setAxes(start.axes);
+    if (start.axes) { markGeneratedCases(); projectSetup.setAxes(start.axes); }
   }, { withSetup: true });
   return { ...plan, regulationChanges };
 }

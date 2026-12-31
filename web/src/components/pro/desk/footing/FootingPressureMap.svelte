@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planShown } from '../../../../lib/axes/plan-names';
   /**
    * The soil under a footing: the service pressure in plan, darker where it is higher and blank
    * where the base has lifted, with the pressure read at any point the pointer rests on. A pile cap
@@ -51,7 +52,7 @@
   </svg>
   <p class="pm-read" role="status" data-testid="footing-pressure-probe">
     {#if field}
-      {#if probe}{tp('fdnEd.pressureAt', { x: probe.x.toFixed(2), y: probe.y.toFixed(2), q: probe.q.toFixed(1) })}
+      {#if probe}{tp('fdnEd.pressureAt', { x: planShown(probe)[0].toFixed(2), y: planShown(probe)[1].toFixed(2), q: probe.q.toFixed(1) })}
       {:else}{tp('fdnEd.pressureSummary', { q: field.qMax.toFixed(1), c: (field.contact * 100).toFixed(0) })}{/if}
     {:else}{t('fdnEd.pileReactions')}{/if}
   </p>

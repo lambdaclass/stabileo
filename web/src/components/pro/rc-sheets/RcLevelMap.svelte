@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis } from '../../../lib/axes/plan-names';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -196,7 +197,7 @@
     {:else if strips.length}
       <div class="ramp keys"><span><i class="bottom"></i>{t('rcSheets.col.bottom')}</span><span><i class="top"></i>{t('rcSheets.col.top')}</span><span>{tp('rcSheets.pane.stripMax', { v: fmt(stripMax, 1) })}</span></div>
     {:else if view === 'footingBars'}
-      {#if steel.length}<div class="ramp keys"><span><i class="barx"></i>X</span><span><i class="bary"></i>Y</span></div>{/if}
+      {#if steel.length}<div class="ramp keys"><span><i class="barx"></i>{planAxis('x')}</span><span><i class="bary"></i>{planAxis('y')}</span></div>{/if}
     {:else if !painted}
       <div class="ramp keys">{#each [...new Set(['ok', 'warn', 'fail'].map(heldStatus))] as s (s)}<span class="st-{s}"><i class="state"></i>{t(`rcSheets.status.${s}`)}</span>{/each}</div>
     {/if}

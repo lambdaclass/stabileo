@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planShown } from '../../../lib/axes/plan-names';
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { fmtAt, lengthSaid } from '../../../lib/store/display-units.svelte';
   import { portal } from '../../../lib/utils/portal';
@@ -41,7 +42,7 @@
     const r = applyConversion(u, plan, { beamSection, columnSection, materialId, tol, columnFootZ: below?.z ?? null, memberLayers, columnLayers });
     result = tp('convert.applied', { members: r.members, arcs: r.arcs, columns: r.columns });
   }
-  const pt = (p: [number, number]) => `(${fmtAt(p[0], 'length', 2)}; ${lengthSaid(p[1])})`;
+  const pt = (p: [number, number]) => { const [a, b] = planShown({ x: p[0], y: p[1] }); return `(${fmtAt(a, 'length', 2)}; ${lengthSaid(b)})`; };
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />

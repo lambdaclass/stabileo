@@ -12,6 +12,8 @@ import { migrateStoredDesignData } from '../model/stored-design-data';
 import { globalAxes } from '../features';
 import type { SupportType } from '../model/support-types';
 import { caseNameShown, combinationNameShown } from '../axes/case-names';
+import { namesDirection } from '../axes/frame';
+import { planeName } from '../axes/user-names';
 import { te } from '../i18n/engine-text';
 import type { NonlinearSolveOptions } from '../engine/solver-pool';
 import { migrateStoredDecisions } from '../design-contract/decisions';
@@ -1375,7 +1377,7 @@ function createModelStore() {
         const dx = nj.x - ni.x, dy = nj.y - ni.y;
         const L = Math.sqrt(dx * dx + dy * dy);
         if (L < 1e-8) {
-          const planeLabel = plane.toUpperCase();
+          const planeLabel = planeName(plane);
           return t('svc.planeCollapse')
             .replace('{elem}', String(elem.id))
             .replace('{plane}', planeLabel);
@@ -1386,7 +1388,7 @@ function createModelStore() {
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
       const kind = spaceSupportInPlane(plane, sup);
-      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: plane.toUpperCase() }));
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: planeName(plane) }));
       if (kind === 'none') continue;
       remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
@@ -4447,7 +4449,7 @@ function createModelStore() {
     getLoadCaseName(caseId: number, cases = model.loadCases): string {
       const lc = cases.find(c => c.id === caseId);
       if (!lc) return '?';
-      return lc.type || lc.name || '?';
+      return lc.type || caseNameShown(lc) || '?';
     },
 
     // ─── Load Case / Combination CRUD ───
@@ -5408,7 +5410,7 @@ function withAxisNamedCases(store: ReturnType<typeof createModelStore>) {
   const add = store.addLoadCase.bind(store), ensure = store.ensureLoadCase.bind(store);
   const mark = (id: number, axisNamed: boolean | undefined) => {
     const c = store.model.loadCases.find(c => c.id === id);
-    if (globalAxes() && axisNamed && c && /(?<![A-Za-z])[XYZ](?![A-Za-z])/.test(c.name)) c.axisNamed = true;
+    if (globalAxes() && axisNamed && c && namesDirection(c.name)) c.axisNamed = true;
     return id;
   };
   return Object.assign(store, {

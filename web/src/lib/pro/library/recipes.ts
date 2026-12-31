@@ -61,7 +61,7 @@ function scordelisLo(o: RecipeOptions): RecipeModel | null {
 
 function shed(r: ShedRecipe) {
   return (o: RecipeOptions): RecipeModel | null => shedRecipe(r, {
-    dead: o.names.dead, roofLive: o.names.roofLive ?? 'Lr', windX: o.names.windX ?? 'W x', windXSuction: o.names.windXSuction ?? 'W x', windY: o.names.windY ?? 'W y',
+    dead: o.names.dead, roofLive: o.names.roofLive ?? 'Lr', windX: o.names.windX ?? 'W X', windXSuction: o.names.windXSuction ?? 'W X', windY: o.names.windY ?? 'W Y',
   });
 }
 

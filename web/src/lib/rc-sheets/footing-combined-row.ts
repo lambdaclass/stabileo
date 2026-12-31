@@ -1,3 +1,4 @@
+import { planAxis, planMoment, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
@@ -62,12 +63,12 @@ function steps(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted, code: F
     ...(b ? [{ label: 'rcSheets.s.footPressure', formula: 'qmáx · qmín · qmed', value: `${fmt(b.qMax, 0)} · ${fmt(b.qMin, 0)} · ${fmt(b.qMean, 0)} kPa`, ok: b.ok }] : []),
   ];
   const line: Step[] = [
-    { label: 'rcSheets.s.footCombinedBottom', formula: `Mu+ (${X})`, value: `${fmt(r.along.mu, 1)} kN·m → ${fmt(r.along.asReq, 2)} cm² · ${meshText(r.along.dir === 'x' ? a.x : a.y)} (${fmt(r.along.asProvided, 2)})`, ok: r.along.mu <= r.along.phiMn + 1e-6 },
-    { label: 'rcSheets.s.footCombinedTop', formula: `Mu− (${X})`, value: `${fmt(r.top.mu, 1)} kN·m → ${fmt(r.top.asReq, 2)} cm² · ${a.top ? meshText(a.top) : '—'} (${fmt(r.top.asProvided, 2)})`, ok: r.top.mu <= r.top.phiMn + 1e-6 },
+    { label: 'rcSheets.s.footCombinedBottom', formula: `Mu+ (${planAxis(r.along.dir)})`, value: `${fmt(r.along.mu, 1)} kN·m → ${fmt(r.along.asReq, 2)} cm² · ${meshText(r.along.dir === 'x' ? a.x : a.y)} (${fmt(r.along.asProvided, 2)})`, ok: r.along.mu <= r.along.phiMn + 1e-6 },
+    { label: 'rcSheets.s.footCombinedTop', formula: `Mu− (${planAxis(r.along.dir)})`, value: `${fmt(r.top.mu, 1)} kN·m → ${fmt(r.top.asReq, 2)} cm² · ${a.top ? meshText(a.top) : '—'} (${fmt(r.top.asProvided, 2)})`, ok: r.top.mu <= r.top.phiMn + 1e-6 },
     { label: `rcSheets.s.footVu${X}`, formula: `${code.oneWayFormula} (${code.oneWayClause})`, value: `${fmt(r.along.vu, 1)} ≤ ${fmt(r.along.phiVc, 1)} kN`, ok: r.along.vu <= r.along.phiVc + 1e-6 },
   ];
   const across: Step[] = r.bands.flatMap((k, i): Step[] => [
-    { label: 'rcSheets.s.footCombinedBand', formula: `${r.cols[i]!.demand.name}: b = c + d · Mu = (Nu/W)·v²/2 (${T})`, value: `${cm(k.width)} cm · ${fmt(k.mu, 1)} kN·m → ${fmt(k.asReq, 2)} ≤ ${fmt(k.asProvided, 2)} cm²`, ok: k.asProvided >= k.asReq - 1e-6 },
+    { label: 'rcSheets.s.footCombinedBand', formula: `${r.cols[i]!.demand.name}: b = c + d · Mu = (Nu/W)·v²/2 (${planAxis(r.across.dir)})`, value: `${cm(k.width)} cm · ${fmt(k.mu, 1)} kN·m → ${fmt(k.asReq, 2)} ≤ ${fmt(k.asProvided, 2)} cm²`, ok: k.asProvided >= k.asReq - 1e-6 },
     { label: `rcSheets.s.footVu${T}`, formula: `${code.oneWayFormula} (${code.oneWayClause})`, value: `${fmt(k.vu, 1)} ≤ ${fmt(k.phiVc, 1)} kN`, ok: k.vu <= k.phiVc + 1e-6 },
   ]);
   const punch: Step[] = r.punching.map((p, i) => ({ label: 'rcSheets.s.footPunchVc', formula: `${r.cols[i]!.demand.name} (${p.position})`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa (${p.combo})`, ok: p.utilization <= 1 + 1e-6 }));
@@ -109,7 +110,7 @@ export function combinedRow(d: FootingDemand, c: FootingContext, adopted: Footin
     dowels: rowDowels(r.dowels[0]),
     secondDowels: rowDowels(r.dowels[1]),
     utilization: governingOf(ratios), verifications: v,
-    combos: { headers: ['N', 'Mx', 'My', 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
+    combos: { headers: ['N', planSymbol('M', 'x'), planSymbol('M', 'y'), 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(planMoment('x', k.mx), 1), fmt(planMoment('y', k.my), 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
     status, generous: false,
     steps: steps(d, r, a, code, fmt, prop ? prop.reached : null),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c),

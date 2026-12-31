@@ -126,13 +126,13 @@ function supportsSheet(
 }
 
 function casesSheet(m: WorkbookModel, f: AxesFrame | null): WorkbookSheet {
-  return { name: 'LoadCases', rows: [['id', 'name', 'type', 'alternatives'], ...m.loadCases.map((c) => [c.id, safeText(f ? caseNameIn(f, c) : c.name), c.type, safeText(c.alternatives ?? '')])] };
+  return { name: 'LoadCases', rows: [['id', 'name', 'type', 'alternatives'], ...m.loadCases.map((c) => [c.id, safeText(f ? caseNameIn(f, c, m.loadCases) : c.name), c.type, safeText(c.alternatives ?? '')])] };
 }
 
 /** Long form, as the importer reads it: one row per combination and case. */
 function combinationsSheet(m: WorkbookModel, frame: AxesFrame | null): WorkbookSheet {
   const rows: WorkbookSheet['rows'] = [['combination', 'case', 'factor', 'id']];
-  for (const c of m.combinations) for (const f of c.factors) rows.push([safeText(frame ? combinationNameIn(frame, c) : c.name), f.caseId, f.factor, c.id]);
+  for (const c of m.combinations) for (const f of c.factors) rows.push([safeText(frame ? combinationNameIn(frame, c, m.loadCases) : c.name), f.caseId, f.factor, c.id]);
   return { name: 'Combinations', rows };
 }
 
