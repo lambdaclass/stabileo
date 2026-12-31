@@ -1061,4 +1061,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'fat.title',
   'rcSheets.mc.hardening',
   'rcSheets.mc.section',
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

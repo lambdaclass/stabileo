@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { barArea } from '../../../rc-sheets/bars';
 import { aggregateFactor, basicShearStress, bucklingLeg, concreteRange, leastShearSteel, shearStressLimit, stirrupShear } from '../basis';
-import { beamHoops103, beamRhoLeast, beamRhoMost, beamShearMost, beamShearSpacing, beamSlenderness, beamVc, compressionShare, diagonalFrom, elasticShear, shearToResist, slabReach, swayShear, throughBar, widestWeb } from '../beam';
+import { beamHoops103, beamRhoLeast, beamRhoMost, beamShearMost, beamShearSpacing, beamSlenderness, beamVc, compressionShare, cutReach103, diagonalFrom, elasticShear, hingedMomentAt, hingesInSpan, shearToResist, slabReach, swayShear, throughBar, widestWeb, yieldReach } from '../beam';
 
 const full = { edition: '2021', ductility: 'full' } as const, old = { edition: '2005', ductility: 'full' } as const;
 
@@ -105,5 +105,29 @@ describe('stresses', () => {
     expect(stirrupShear(1.253, 420, 0.75, 0.096)).toBeCloseTo(411.1, 1);
     expect(leastShearSteel(25, 420, 0.4, 0.2)).toBeCloseTo(0.794, 3);
     expect(concreteRange('2021')).toEqual({ min: 20, max: 70 });
+  });
+});
+
+describe('bars', () => {
+  it('start anchoring eight diameters into the column, or at its middle', () => {
+    expect(yieldReach(0.75, 20)).toBeCloseTo(0.16, 9);
+    expect(yieldReach(0.3, 25)).toBeCloseTo(0.15, 9);
+  });
+  it('follow the moment between two hinges, a line without load and a parabola with it', () => {
+    const bare = { near: 300, far: 100, ln: 4, vg: 0 };
+    expect(hingedMomentAt(bare, 200)).toBeCloseTo(1, 9);
+    expect(hingedMomentAt(bare, 300)).toBe(0);
+    const loaded = { ...bare, vg: 60 }, x = hingedMomentAt(loaded, 200);
+    expect(300 - (400 / 4 + 60) * x + (60 / 4) * x * x).toBeCloseTo(200, 9);
+    expect(x).toBeLessThan(1);
+  });
+  it('run ld + d past the face, 1.3·d past where the rest reach the moment, and to where they do without overstrength', () => {
+    const m = { near: 300, far: 100, ln: 4, vg: 0 }, rest = (mo: number) => ({ mo, mn: mo / 1.4 });
+    expect(cutReach103(m, { rest: rest(280), ld: 0.8, d: 0.5 })).toBeCloseTo(1.3, 9);
+    expect(cutReach103(m, { rest: rest(150), ld: 0.8, d: 0.5 })).toBeCloseTo(1.5 + 0.65, 9);
+    expect(cutReach103(m, { rest: rest(150), ld: 0.2, d: 0.2 })).toBeCloseTo((300 - 150 / 1.4) / 100, 9);
+  });
+  it('hinge in the span once its load leaves more shear than its hinges', () => {
+    expect([99, 101].map((vg) => hingesInSpan({ near: 300, far: 100, ln: 4, vg }))).toEqual([false, true]);
   });
 });

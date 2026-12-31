@@ -95,3 +95,24 @@ export function beamShearSpacing(fc: number, b: number, d: number, vs: number) {
   const close = vs > 0.07 * fc * b * d * 1000;
   return leastOf(close ? [{ name: 'd/4', value: d / 4 }, { name: '300 mm', value: 0.3 }] : [{ name: 'd/2', value: d / 2 }, { name: '600 mm', value: 0.6 }]);
 }
+
+/** How far into its column a bar yields before its anchorage starts, m (2.2.9.4). */
+export const yieldReach = (depth: number, dia: number): number => Math.min(depth / 2, (8 * dia) / 1000);
+
+/** What the hinges bring a span from one of its faces, kN·m: Mo there, Mn turning the other way at the far one, and the shear, kN, its load leaves at the faces (2.2.9.2). */
+export interface HingedMoments103 { near: number; far: number; ln: number; vg: number }
+
+/** Where past the face that moment falls to `to`, m. */
+export function hingedMomentAt({ near, far, ln, vg }: HingedMoments103, to: number): number {
+  if (to >= near) return 0;
+  const half = vg / ln, slope = (near + far) / ln + vg, gone = near - to;
+  return Math.min(ln, half > 1e-9 ? (slope - Math.sqrt(Math.max(0, slope * slope - 4 * half * gone))) / (2 * half) : gone / slope);
+}
+
+/** How far past the face bars cut together run, m: from where they work whole, the face, and from where the rest reach the moment, by their Mo and, unextended, by their Mn (2.2.9.3, C 2.2.9.2). */
+export const cutReach103 = (m: HingedMoments103, o: { rest: { mo: number; mn: number }; ld: number; d: number }): number =>
+  Math.max(o.ld + o.d, hingedMomentAt(m, o.rest.mo) + CUT_103 * o.d, hingedMomentAt(m, o.rest.mn));
+export const CUT_103 = 1.3;
+
+/** Whether a span's load outweighs its hinges' shear, so that the sagging one forms away from the face. */
+export const hingesInSpan = (m: HingedMoments103): boolean => m.vg > (m.near + m.far) / m.ln;

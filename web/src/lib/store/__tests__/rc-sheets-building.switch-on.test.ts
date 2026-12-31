@@ -12,6 +12,7 @@ import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, setRcOption } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { slabSpanKind } from '../../rc-sheets/slab-plan';
 import { DEFLECTION_ROOF_SERVICE } from '../../rc-sheets/missing-input';
@@ -65,7 +66,7 @@ async function seismicRows() {
   meshBeforeAnalysis.value = true;
   expect(preparePlatesForAnalysis()).toMatchObject({ ok: true });
   solve(true);
-  setRcOption('seismic', true);
+  setRcOption('seismic', true); setSeismicBasis('aci');
   try { return buildSheetRows(); } finally { setRcOption('seismic', false); }
 }
 

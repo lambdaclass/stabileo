@@ -500,4 +500,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.id.wind.preview',
   'loads.id.seismic.derivation.period',
   'steel.grades.region.CL',
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

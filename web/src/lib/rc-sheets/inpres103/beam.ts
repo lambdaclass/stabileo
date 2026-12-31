@@ -8,6 +8,7 @@ import type { Fmt } from '../format';
 import { throughColumn } from '../seismic';
 import { extentOf } from '../support-end';
 import { BEAM_BAR_RANGE, check, inRange, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type Step } from '../types';
+import { anchors103 } from './anchor';
 import { barsPerLeg, spreadLegs } from './steel';
 import type { EndMoments, SlabSteel } from './types';
 
@@ -95,16 +96,16 @@ export function faces103(d: Beam, c: BeamContext, sd: number, at: At) {
 const FLOOR_LEAST = 0.05;
 
 /** A span's context with the bars `bars103` lets it choose, and hoops as close as the thinnest of them asks where the project's own floor is wider. */
-export function given103<C extends BeamContext>(given: C, beams: ReadonlyArray<Pick<Beam, 'ends' | 'line'>>, floor: number): C {
-  const s = settingsOf(given), diameters = bars103(given.diameters, beams, floor, s), asks = ((s.ductility === 'full' ? 6 : 10) * Math.min(...diameters)) / 1000;
+export function given103<C extends BeamContext>(given: C, beams: readonly Beam[], floor: number): C {
+  const s = settingsOf(given), diameters = bars103(given, beams, floor), asks = ((s.ductility === 'full' ? 6 : 10) * Math.min(...diameters)) / 1000;
   return { ...given, diameters, ...(asks < floor - 1e-9 ? { minTieSpacing: Math.max(FLOOR_LEAST, roundDown(asks + 1e-9, 0.005)) } : {}) };
 }
 
-/** The bars a span chooses from: 12 mm at least, and those that run through its columns, or the thinnest where none does. */
-export function bars103(list: readonly number[], beams: ReadonlyArray<Pick<Beam, 'ends' | 'line'>>, floor: number, s: Settings103): number[] {
-  const most = Math.min(...beams.map((b) => throughBar(throughColumn(b)))), db = s.ductility === 'full' ? 6 : 10;
+/** The bars a span chooses from: 12 mm at least, and those that run through its columns, or the thinnest where none does. Ones too thin for the project's hoops stay out unless no other hooks in the line's last columns. */
+export function bars103(given: BeamContext, beams: readonly Beam[], floor: number): number[] {
+  const list = given.diameters, s = settingsOf(given), most = Math.min(...beams.map((b) => throughBar(throughColumn(b)))), db = s.ductility === 'full' ? 6 : 10;
   const own = list.filter((x) => inRange(x, BEAM_BAR_RANGE) && x >= RUN_103.dia - 1e-9), roomy = own.filter((x) => (db * x) / 1000 >= floor - 1e-9);
-  const pool = roomy.some((x) => x <= most + 1e-9) ? roomy : own, kept = pool.filter((x) => x <= most + 1e-9);
+  const pool = roomy.some((x) => x <= most + 1e-9 && beams.every((b) => anchors103(b, given, x))) ? roomy : own, kept = pool.filter((x) => x <= most + 1e-9);
   return kept.length || !pool.length ? (kept.length ? kept : [...list]) : [Math.min(...pool)];
 }
 

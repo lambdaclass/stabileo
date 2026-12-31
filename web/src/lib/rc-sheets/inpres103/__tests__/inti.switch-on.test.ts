@@ -8,6 +8,7 @@ import type { ColumnContext, ColumnDemand } from '../../column-row';
 import { makeFmt } from '../../format';
 import { beamInpres103, overstrength103, slabPull } from '../beam';
 import { columnInpres103, footOverstrength103, strength103 } from '../column';
+import { bottomThrough103, topReach103 } from '../cuts';
 import { columnActions103 } from '../frame-actions';
 import { INTI, corner } from './tower';
 
@@ -40,6 +41,18 @@ describe('beam V148', () => {
     expect(r.checks.find((x) => x.label === 'rcSheets.v.seisBeamVe')).toMatchObject({ ok: true });
     const bare = beamInpres103(d, c, { ...a, stirrups: { ...a.stirrups, legs: 2, spacing: 0.15 } }, at, f);
     expect(bare.checks.find((x) => x.label === 'rcSheets.v.seisBeamVe')).toMatchObject({ ok: false });
+  });
+  it('cuts its 16 mm bar 1.59 m from the face, ld + d, and another pair past the middle of the span', () => {
+    const faces = { start: at(), end: at() }, cut = (run: number, ld: number) => topReach103(d, c, { end: 'start', faces, run: { dia: 20, count: run }, sd: 10, ld, depth: 0.75 });
+    expect(cut(4, 0.84)).toBeCloseTo(1.59, 6);
+    expect(cut(2, 1.31)).toBeCloseTo(2.06, 6);
+    // The line from 755 to −428.6 kN·m falls to the 413.6 of two 20 mm bars and the slab: 341.4/(1183.6/3.7 + 40) = 0.95 m, and 1.3·d beyond.
+    within(cut(2, 0.5), 0.95 + 0.975, 0.03);
+  });
+  it('lets its bottom bars stop short of the columns only while its hinges outweigh its load', () => {
+    const faces = { start: at(), end: at() }, over = (max: number) => bottomThrough103({ ...d, inpres: { ...d.inpres!, gravity: { max, min: 40 } } }, c, faces, { dia: 20, count: 2 }, 10);
+    // Two 20 mm bars reach 1.4·187 = 259 kN·m against the 428 of the far face's top bars: (259 + 428)/3.7 = 186 kN.
+    expect([over(170), over(200)]).toEqual([false, true]);
   });
 });
 

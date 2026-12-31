@@ -11,7 +11,10 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimumBeside, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
+import { CUT_103 } from '../codes/inpres103/beam';
+import { hookNeed103 } from './inpres103/anchor';
 import { LINE_103, SECTION_103, given103 } from './inpres103/beam';
+import { bottomThrough103, topReach103, type SpanEnd } from './inpres103/cuts';
 import { extentOf, holds, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
@@ -103,8 +106,8 @@ export interface LineCode {
   flatHooked?(c: BeamContext, hook: FlatHook): number;
   /** The least length a hook is shortened to where its bar is short of its yield, m. Absent: a hook develops the bar whole, whatever its stress. */
   hookedPartly?(c: BeamContext, dia: number): number;
-  /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
-  jointHooked?(c: BeamContext, dia: number): number;
+  /** What a hooked bar needs from the face of a column of a special moment frame, `depth` m along it, where the code gives it for its joints. */
+  jointHooked?(c: BeamContext, dia: number, depth: number, site?: HookSite): number;
   /** The seismic provisions of a code with its own; absent, chapter 18's. */
   seismic?: LineSeismic;
   text: {
@@ -170,7 +173,8 @@ export const CIRSOC_LINE: LineCode = {
   mandrel: (dia) => minMandrelDiameter(dia, 'longitudinal').value,
   straightAtSupport: { factor: 1.3, into: 0.15 },
   hook180Extension: (dia) => Math.max(4 * dia / 1000, 0.065),
-  jointHooked: (c, dia) => Math.max((c.mat.fy * dia) / (5.4 * developmentSqrtFc(c.mat.fc)), 8 * dia, 150) / 1000,
+  jointHooked: (c, dia, depth, site) => (c.seismic?.inpres ? hookNeed103(c.mat, dia, depth, site) : Math.max((c.mat.fy * dia) / (5.4 * developmentSqrtFc(c.mat.fc)), 8 * dia, 150) / 1000),
+  cutExtension: (c, dia, _top, _h, d) => Math.max(c.seismic?.inpres ? CUT_103 * d : d, (12 * dia) / 1000),
   stirrupMax: (c, b, d, sd) => transverseSpacingLimits(EDITION, { VsRequired: 0, bw: b, d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd }).alongMax,
   text: {
     cutoff: { notInTension: '§9.7.3.5: M = 0', lowShear: '§9.7.3.5(a): Vu ≤ ⅔·φVn', doubleArea: '§9.7.3.5(b): As,cont ≥ 2·As,req; Vu ≤ ¾·φVn', extraStirrups: '§9.7.3.5(c): s ≤ d/8; Av/s ≥ 0.41·bw/fyt', illegal: '—' },
@@ -303,7 +307,7 @@ interface Span { row: BeamRow; x0: number; L: number; b: number; h: number; d: n
 interface HookMisfit { mark: string; face: 'top' | 'bottom'; kind: LineBar['kind']; end: 0 | 1; dia: number; leg: number; room: number; depth: number }
 
 /** A post's side across a beam it holds over `extent` m of its axis. */
-const postAcross = (post: SupportPost, extent: number): number => (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b);
+export const postAcross = (post: SupportPost, extent: number): number => (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b);
 
 /** An end of the bottom run left straight at a support with no column (§9.7.3.8.3(a)): ld against what the end develops, m. */
 interface StraightEnd { mark: string; end: 0 | 1; ld: number; reach: number; la: number }
@@ -495,17 +499,17 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const endOfLine = (i: 0 | 1) => (i === 0 ? endStart : endEnd);
   /** What a hooked bar ending at a support needs: ldh, or the joint's under chapter 18 at a column; a bent bar's ends are top bars. */
   const anchorNeed = (dia: number, top: boolean, e: BeamEnd | undefined, site?: HookSite) =>
-    (c.seismic && code.jointHooked && e?.kind === 'column' ? code.jointHooked(c, dia) : site && code.hookedAt ? code.hookedAt(c, dia, site) : code.hooked(c, dia, top, hMax));
+    (c.seismic && code.jointHooked && e?.kind === 'column' ? code.jointHooked(c, dia, extentOf(e), site) : site && code.hookedAt ? code.hookedAt(c, dia, site) : code.hooked(c, dia, top, hMax));
   const ldhOf = (b: Pick<LineBar, 'bars' | 'face' | 'kind' | 'hookNeed'>, i: 0 | 1) => b.hookNeed?.[i] ?? anchorNeed(b.bars.dia, b.face === 'top' || b.kind === 'bent', endOfLine(i));
   /** How `count` bars of a face stand where they hook at an end of the line, with stirrups of `sd`. */
   const hookSite = (i: 0 | 1, count: number, dia: number, sd: number): HookSite => {
     const s = spans[i === 0 ? 0 : spans.length - 1]!, e = endOfLine(i), post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, clear = c.cover + sd / 1000;
     const pitch = count > 1 ? Math.max(0, (s.b - 2 * clear - dia / 1000) / (count - 1)) : Infinity;
     if (e?.kind === 'beam' || e?.wall) return { pitch, side: Infinity };
-    return { pitch, side: Math.max(0, clear + (post && e ? (postAcross(post, extentOf(e)) - s.b) / 2 : 0)), core: e?.kind === 'column' };
+    return { pitch, side: Math.max(0, clear + (post && e ? (postAcross(post, extentOf(e)) - s.b) / 2 : 0)), core: e?.kind === 'column', behind: inset(i === 0 ? 0 : spans.length - 1) };
   };
   const withHookNeeds = (bars: LineBar[], sdOf: (k: number) => number) => {
-    if (!code.hookedAt) return;
+    if (!code.hookedAt && !c.seismic?.inpres) return;
     for (const i of [0, 1] as const) for (const top of [true, false]) {
       const hooked = bars.filter((b) => b.hooks[i] && (b.face === 'top' || b.kind === 'bent') === top), n = hooked.reduce((t, b) => t + b.bars.count, 0);
       for (const b of hooked) (b.hookNeed ??= [null, null])[i] = anchorNeed(b.bars.dia, top, endOfLine(i), hookSite(i, n, b.bars.dia, sdOf(i === 0 ? 0 : spans.length - 1)));
@@ -685,6 +689,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       cuts.push({ face, x: cut.x, legality: cut.legality, bar: bars.length });
       if (cut.own) own.push({ face, x: cut.x, ...cut.own, bar: bars.length });
     };
+    const faceSteel = (j: number, k: number): SpanSides => ({ top: sectionGroups(a.top, a.supportTop[j] ? [a.supportTop[j]!] : [], spans[k]!.b, c, sdOf(k)), bottom: [a.bottom] });
+    const hinged = c.seismic?.inpres ? (k: number): Record<SpanEnd, SpanSides> => ({ start: faceSteel(k, k), end: faceSteel(k + 1, k) }) : null;
     const tops = supports.map((xs, j) => {
       const g = a.supportTop[j];
       if (!g || g.count <= 0) return null;
@@ -699,7 +705,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const ln = Math.max(0, s.L - (line[k] ?? 0) - (line[k + 1] ?? 0));
         const third = groupsArea([a.top]) < (groupsArea([a.top]) + groupsArea([g])) / 3 ? inflection + Math.max(ext, ln / 16) : 0;
         const face = (fromStart ? s.row.demand.faces?.start : s.row.demand.faces?.end) ?? 0;
-        const needed = Math.max(need + ext, face + ld, third);
+        const needed = Math.max(need + ext, face + ld, third, hinged ? face + topReach103(s.row.demand, c, { end: fromStart ? 'start' : 'end', faces: hinged(k), run: a.top, sd: sdOf(k), ld, depth: s.d }) : 0);
         const set = a.cuts?.top?.[j]?.[fromStart ? 'after' : 'before'];
         const dist = Math.min(s.L, set === undefined ? step(needed) : Math.max(LEAST_REACH, set));
         if (dist >= s.L - 1e-6) return { dist };
@@ -745,6 +751,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       if (to - from < LEAST_REACH) { to = Math.min(s.L, from + LEAST_REACH); from = Math.max(0, to - LEAST_REACH); }
       if (set?.from === undefined && from < (line[k] ?? 0) - 1e-9) from = 0;
       if (set?.to === undefined && to > s.L - (line[k + 1] ?? 0) + 1e-9) to = s.L;
+      if (hinged && bottomThrough103(s.row.demand, c, hinged(k), a.bottom, sdOf(k))) { if (set?.from === undefined) from = 0; if (set?.to === undefined) to = s.L; }
       const lf = from > 1e-6 ? legality(k, from, 'bottom', g.dia, false) : null, lt = to < s.L - 1e-6 ? legality(k, to, 'bottom', g.dia, true) : null;
       if (lf && !lf.ok && set?.from === undefined) from = 0;
       if (lt && !lt.ok && set?.to === undefined) to = s.L;
@@ -1704,6 +1711,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const points = s.row.demand.env ?? [];
     return !!s.row.demand.missing?.length || !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
   });
+  const cutRule = c.seismic?.inpres ? `${code.text.formula.cut}; INPRES-CIRSOC 103-II 2.2.9.3: x(Mo,i → Mn,j) + 1.3·d ≥ c + ld + d` : code.text.formula.cut;
   const seismicStrength = c.seismic ? spanAdopted.map((sa, k) => seismicRules.faces(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!)) : [];
   const verifications: CheckLine[] = [
     ...(seismicStrength.length ? [
@@ -1719,13 +1727,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(hangers.length ? [check('rcSheets.v.lineHangers', false, { clause: '—', capacity: hangers.map((h) => `${h.end === 'start' ? '←' : '→'} Vu = ${fmt(h.vu)} kN: ${fmt(h.area)} cm² · ${h.count} × ${stirrupsLabel(h.stirrups).replace(/ c\/\d+$/, '')}`).join(' · ') })] : []),
     ...(lastCuts.some(cut => cut.legality === 'illegal') ? [check('rcSheets.s.lineCutoff', false, { demand: lastCuts.filter(cut => cut.legality === 'illegal').map(cut => cut.mark).join(', ') })] : []),
     ...((w) => (w ? [check('rcSheets.v.lineOwnCut', w.placed >= w.needed - 1e-6, {
-      clause: code.text.formula.cut, demand: `${w.mark} (x = ${fmt(w.x)} m): ≥ ${fmt(w.needed)} m`, capacity: `${fmt(w.placed)} m`, ratio: ratioOf(w.needed, w.placed),
+      clause: cutRule, demand: `${w.mark} (x = ${fmt(w.x)} m): ≥ ${fmt(w.needed)} m`, capacity: `${fmt(w.placed)} m`, ratio: ratioOf(w.needed, w.placed),
     })] : []))(lastOwn.reduce<OwnCut | undefined>((w, x) => (!w || x.needed - x.placed > w.needed - w.placed ? x : w), undefined)),
     check('rcSheets.v.lineFit', fitOk, { clause: code.text.clause.fit }),
     check('rcSheets.v.lineHooks', hookOk, { clause: code.text.clause.hooks, ...(shortHook ? { demand: `${shortHook.mark} ${shortHook.end === 0 ? '←' : '→'}: ldh Ø${shortHook.dia} = ${fmt(shortHook.ldh * 100, 0)} cm > ${fmt(Math.max(0, shortHook.room) * 100, 0)} cm` } : {}), capacity: anchorage.map((x) => `Ø${x.dia}: ldh ${fmt(x.ldh * 100, 0)} cm`).join(' · ') }),
     ...(worstShear ? [check('rcSheets.v.lineShear', !missingStations.length && ratioOf(worstShear.v, worstShear.phiVn) <= 1 + 1e-6, { clause: code.text.clause.shear, demand: `${fmt(worstShear.v)} kN (x = ${fmt(worstShear.x)} m)`, capacity: `${fmt(worstShear.phiVn)} kN`, ratio: ratioOf(worstShear.v, worstShear.phiVn) })] : []),
     ...(endAnchors.length ? [((worstEnd) => check('rcSheets.v.lineEndAnchor', endAnchors.every((x) => x.ldh <= x.room + 1e-6), {
-      clause: c.seismic && code.jointHooked ? code.text.clause.jointHooks ?? code.text.clause.hooks : !code.alongBar && endAnchors.some((x) => x.along) && code.alongFallback ? code.alongFallback.clause : code.text.clause.hooks,
+      clause: c.seismic?.inpres ? '2.2.9.1, 2.2.9.4' : c.seismic && code.jointHooked ? code.text.clause.jointHooks ?? code.text.clause.hooks : !code.alongBar && endAnchors.some((x) => x.along) && code.alongFallback ? code.alongFallback.clause : code.text.clause.hooks,
       demand: `${worstEnd.along && !code.alongBar ? 'ld' : 'ldh'} Ø${worstEnd.dia} = ${fmt(worstEnd.ldh * 100, 0)} cm`,
       capacity: worstEnd.along ? `${fmt(worstEnd.room * 100, 0)} cm (↓ ${fmt(worstEnd.along.tail * 100, 0)} cm)` : `${fmt(worstEnd.room * 100, 0)} cm`, ratio: worstEnd.ldh / Math.max(1e-6, worstEnd.room),
     }))(endAnchors.reduce((w, x) => (x.ldh / x.room > w.ldh / w.room ? x : w)))] : []),
@@ -1761,7 +1769,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     poor: code.poorAt ?? ((_h, y) => y > 0.3 + 1e-9), development: (dia, high, h, layer) => dev(c, dia, high, h, layer),
     hook: ({ end, reach, tail, layer, ...hook }) => {
       const e = endOfLine(end), joint = c.seismic && code.jointHooked && e?.kind === 'column';
-      const need = joint || !code.flatHooked ? anchorNeed(hook.dia, hook.high, e) : code.flatHooked(c, hook);
+      const need = joint || !code.flatHooked ? anchorNeed(hook.dia, hook.high, e, joint ? { pitch: Infinity, side: Infinity, behind: hook.turned ? Infinity : hook.behind } : undefined) : code.flatHooked(c, hook);
       if (code.alongBar) return { need, gives: alongReach(hook.dia, reach, tail) };
       return need <= reach + 1e-9 || hook.turned || joint || !code.alongFallback ? { need, gives: reach } : { need: dev(c, hook.dia, hook.high, hook.h, layer), gives: alongReach(hook.dia, reach, tail) };
     },
@@ -1786,7 +1794,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       title: 'rcSheets.g.lineMethod',
       steps: [
         { label: 'rcSheets.s.lineRun', formula: 'As,cont ≥ max(As,min; As⁺max/4)', value: `${groupsLabel([a.bottom])} · ${groupsLabel([a.top])}` },
-        { label: 'rcSheets.s.lineCut', formula: code.text.formula.cut, value: '' },
+        { label: 'rcSheets.s.lineCut', formula: cutRule, value: '' },
         { label: 'rcSheets.s.lineThird', formula: code.text.formula.third, value: '' },
         { label: 'rcSheets.s.lineDev', formula: 'As,ef(x) = As·min(1; dist/ld)', value: '' },
         ...lastJoined.map((x) => ({ label: 'rcSheets.s.lineJoined', formula: `${x.mark} ↑ x = ${fmt(x.from)} → ${fmt(x.to)} m (${x.supports[0] + 1}–${x.supports[1] + 1})`, value: CRITERION })),

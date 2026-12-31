@@ -277,4 +277,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "whatif.thermalTerm",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

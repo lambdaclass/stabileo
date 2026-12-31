@@ -17,6 +17,7 @@ import { ensurePhysicalModel } from '../plates-from-shells';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { deserializeProject } from '../file';
 import { adoptAll, buildSheetRows, rcSheetsData, setAdopted, setColumnEndZones, setRcOption, setSheetCode, setTorsionMode, type SheetRows } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { designSheets, sheetsStale } from '../rc-sheets-view.svelte';
 import { sheetCoverShortfalls } from '../rc-sheets-covers';
 import { designData, patchDesignData, setDesignData, setMemberCovers, storedDesignData, verifyOptions } from '../design-data';
@@ -126,7 +127,7 @@ describe('the project\'s design data in the sheets', () => {
     const rows = buildSheetRows();
     expect(columnTies(rows).every((a) => a.tieDia >= 8)).toBe(true);
     expect([...lineStirrups(rows), ...rows.beam.map((r) => r.adopted.stirrups)].every((s) => s.dia >= 8)).toBe(true);
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     expect(columnTies(buildSheetRows()).every((a) => a.tieDia >= 8)).toBe(true);
   });
 
@@ -155,7 +156,7 @@ describe('the project\'s design data in the sheets', () => {
 
   it('minTieSpacingMm: no stirrup, hoop or tie is proposed closer, also under chapter 18', () => {
     frame();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     patchDesignData({ minTieSpacingMm: 100 });
     const rows = buildSheetRows();
     expect([...lineStirrups(rows), ...rows.beam.map((r) => r.proposed.stirrups)].every((s) => s.spacing >= 0.1 - 1e-9)).toBe(true);
@@ -304,7 +305,7 @@ describe('the options the design takes before it starts, in the design data', ()
     changed('torsion', () => setTorsionMode('compatibility'), () => storedDesignData().designOptions?.torsion === 'compatibility' && rcSheetsData().torsion === 'compatibility');
     changed('bentBars', () => setRcOption('bentBars', true), (r) => r.line.some((l) => l.bars.some((x) => x.kind === 'bent') || l.bentNotes.length > 0));
     changed('endZones', () => setColumnEndZones(true), (r) => columnTieLayout(r.column[0]!, 'cirsoc201-2025', { endZones: designData().columnEndZones === true }).zones.some((z) => z.kind === 'end'));
-    changed('seismic', () => setRcOption('seismic', true), (r) => r.column.every((x) => !!x.confinement));
+    changed('seismic', () => { setRcOption('seismic', true); setSeismicBasis('aci'); }, (r) => r.column.every((x) => !!x.confinement));
   });
 
   it('says the clause each applies under the code in force, and why chapter 18 and the project\'s column ends do not apply where they do not', () => {

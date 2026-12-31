@@ -833,4 +833,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'c301.t302.torsion',
   'steel.grades.region.CL',
   'rcSheets.mc.hardening',
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

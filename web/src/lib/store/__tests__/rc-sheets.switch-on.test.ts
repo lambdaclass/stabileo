@@ -14,6 +14,7 @@ import { ensurePhysicalModel, ensurePlates } from '../plates-from-shells';
 import { meshBeforeAnalysis } from '../mesh-policy.svelte';
 const modelEntryShells = (id: number) => modelStore.model.groups.get(id)!.members.quads?.length ?? 0;
 import { buildSheetRows, sheetsHavePhysical, redesignerOf, setSheetCode, rcSheetsData, saveRcSheetsData, setLineBentBars, setAdopted, setTorsionMode, adoptAll, setRcOption, meshWallsForSheets, wallsToMeshForSheets, WALL_MESH_SIZE } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { barActsAt } from '../../rc-sheets/beam-line';
 import { bendAngles } from '../../rc-sheets/shape';
 import { barArea } from '../../rc-sheets/bars';
@@ -397,7 +398,7 @@ describe('reinforcement sheets from a solved model', () => {
     const ln = rows.line[0]!;
     expect(ln.adopted.bent?.some((g) => g.count > 0)).toBe(true);
     adoptAll([...rows.column, ...rows.line]);
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     rows = buildSheetRows();
     expect(rows.line[0]!.isAdopted).toBe(false);
     expect(rows.line[0]!.bars.some((b) => b.kind === 'bent')).toBe(false);
@@ -405,7 +406,7 @@ describe('reinforcement sheets from a solved model', () => {
     setRcOption('seismic', false);
     expect(buildSheetRows().line[0]!.isAdopted).toBe(true);
     setAdopted(ln.key, ln.adopted);
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const byHand = buildSheetRows().line[0]!;
     expect(byHand.isAdopted).toBe(true);
     expect(byHand.verifications.find((v) => v.label === 'rcSheets.v.lineSeismicBent')?.ok).toBe(false);
@@ -486,7 +487,7 @@ describe('reinforcement sheets from a solved model', () => {
     for (let i = 0; i < 3; i++) { const e = modelStore.addElement(top[i]!, top[i + 1]!, 'frame'); modelStore.updateElementSection(e, bm); modelStore.updateElementMaterial(e, conc); modelStore.addDistributedLoad3D(e, 0, 0, -30, -30, undefined, undefined, D); }
     modelStore.addCombination('1.4D', [{ caseId: D, factor: 1.4 }]);
     solve();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const ln = buildSheetRows().line[0]!;
     const bottom = ln.splices.filter((x) => x.face === 'bottom');
     expect(ln.length).toBeGreaterThan(12);
@@ -1008,7 +1009,7 @@ describe('reinforcement sheets from a solved model', () => {
     for (const k of [0, 1]) modelStore.addSupport(n[0]![k]!, 'fixed3d');
     modelStore.addCombination('1.4D', [{ caseId: D, factor: 1.4 }]);
     solve();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const rows = buildSheetRows();
     const lower = rows.column.filter((r) => r.verifications.some((v) => v.label === 'rcSheets.v.seisScwb'));
     expect(lower.length).toBe(2);

@@ -172,10 +172,14 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
   const end = zone(crit, legs.end, ties, a.tieSpacing, true), so = columnHoops103(crit, minDim, thinnest, !!a.ring), normal = columnHoops103(rest, minDim, thinnest, !!a.ring);
   /** 2.2.10.3 and 2.3.11.3: one leg holds each lapped corner bar. */
   const overLap = (legArea * 48 * fyt) / (thickest * fy) / 10;
-  const holds = (spacing: number) => { const z = zone(rest, legs.middle, basic, spacing, false); return z.ashOk && z.ateOk && z.shearOk && z.farOk; };
-  let middle = Math.max(a.tieSpacing, roundDown(Math.min(normal.value, overLap) + 1e-9, 0.005));
-  while (middle > a.tieSpacing + 1e-9 && !holds(middle)) middle = Math.max(a.tieSpacing, Math.round((middle - 0.005) * 1000) / 1000);
-  const middleOk = holds(middle) && middle <= normal.value + 1e-9 && middle <= overLap + 1e-9;
+  const between = (tied: boolean) => {
+    const at = (spacing: number) => zone(rest, tied ? legs.end : legs.middle, tied ? ties : basic, spacing, false), holds = (z: ReturnType<typeof zone>) => z.ashOk && z.ateOk && z.shearOk && z.farOk;
+    let spacing = Math.max(a.tieSpacing, roundDown(Math.min(normal.value, overLap) + 1e-9, 0.005)), z = at(spacing);
+    while (spacing > a.tieSpacing + 1e-9 && !holds(z)) z = at(spacing = Math.max(a.tieSpacing, Math.round((spacing - 0.005) * 1000) / 1000));
+    const most = Math.min(normal.value, overLap, ...z.shear.map((x) => x.far));
+    return { spacing, most, tied, ratio: Math.max(ratioOf(spacing, most), ...z.shear.map((x) => x.ratio)), ok: holds(z) && spacing <= most + 1e-9 };
+  };
+  const bare = between(false), rich = bare.ok || (legs.end.x === legs.middle.x && legs.end.y === legs.middle.y) ? bare : between(true), mid = rich.ok ? rich : bare, middle = mid.spacing;
 
   const bend = bendingOf(d, cap, mn.joint, fmt), rho = columnRho(fy), puMost = axialMost(fc, fy, own.alone ? Ag / own.ratio : Ag, ast, 1), puUsual = PHI_103.flexure * puMost;
   const slim = AXES.map((k) => columnSlenderness(k === 'x' ? { b: d.b, h: d.h, ln: d.lu } : { b: d.h, h: d.b, ln: d.lu })), limits = concreteRange(s.edition);
@@ -204,7 +208,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     ...(a.ring ? [] : [check('rcSheets.inpres.v.buckling', end.ateOk, { clause: cl.buckling, demand: `Ate ≥ ${fmt(end.ate)} cm²`, capacity: `${fmt(legArea)} cm²`, ratio: ratioOf(end.ate, legArea) })]),
     check('rcSheets.v.seisColVe', worstV <= 1 + 1e-6, { clause: cite(cl.shear, cl.vc), demand: `Vu = ${fmt(end.shear[0]!.ve)} · ${fmt(end.shear[1]!.ve)} kN`, capacity: `Vn = ${fmt(end.shear[0]!.vn)} · ${fmt(end.shear[1]!.vn)} kN`, ratio: worstV }),
     check('rcSheets.inpres.v.leastHoops', end.farOk && a.tieSpacing <= overLap + 1e-9, { clause: cite(cl.spacing, cl.lap), demand: cm(a.tieSpacing, 1), capacity: `≤ ${cm(Math.min(overLap, ...end.shear.map((x) => x.far)), 1)}`, ratio: Math.max(least, ratioOf(a.tieSpacing, overLap)) }),
-    check('rcSheets.inpres.v.middle', middleOk, { clause: cl.ashOut, demand: cm(middle, 1), capacity: `≤ ${cm(Math.min(normal.value, overLap), 1)}` }),
+    check('rcSheets.inpres.v.middle', mid.ok, { clause: cl.ashOut, demand: cm(middle, 1), capacity: `≤ ${cm(mid.most, 1)}`, ratio: mid.ratio }),
     check('rcSheets.e060.v.concrete', fc >= limits.min - 1e-9 && fc <= limits.max + 1e-9 && fy <= 420 + 1e-9, { clause: '1.2', demand: `f'c = ${fmt(fc, 0)} · fy = ${fmt(fy, 0)} MPa`, capacity: `${limits.min} … ${limits.max} · ≤ 420 MPa` }),
     ...AXES.filter((k) => cap.webs[k] !== undefined && !a.ring).map((k) => ({ k, v: verticalSteel(a, k) })).sort((p, q) => q.v.need - q.v.has - p.v.need + p.v.has).slice(0, 1).map(({ k, v }) => check('rcSheets.inpres.v.vertical', !uncrossed(a, cap, k), { clause: clauses103(s).joint.vertical, demand: `${k}: Avj = ${fmt(v.has)} cm²`, capacity: `≥ 0.40·As = ${fmt(v.need)} cm²`, ratio: ratioOf(v.need, v.has) })),
     ...(cap.over ? [check('rcSheets.inpres.v.jointHoops', AXES.every((k) => legs.end[k] * legArea / a.tieSpacing >= cap.over![k] - 1e-6), { clause: clauses103(s).joint.hoops, demand: pair((k) => (legs.end[k] * legArea) / a.tieSpacing, 'cm²/m'), capacity: `≥ ${pair((k) => cap.over![k], 'cm²/m')}`, ratio: Math.max(...AXES.map((k) => ratioOf(cap.over![k], (legs.end[k] * legArea) / a.tieSpacing))) })] : []),
@@ -220,12 +224,12 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     ...(hinges ? [{ label: 'rcSheets.inpres.s.columnOverstrength', formula: "Moc = [1.40 + 2·(Pu/f'c·Ag − 0.10)²]·Mn", value: pair((k) => f[k].moc ?? 0, 'kN·m') }] : []),
     { label: 'rcSheets.e060.s.capacityShear', formula: `${hinges ? (cap.hinge.top || (cap.storey === 1 && headHinges(s)) ? 'Vu = (Moc + Moc)/Ln' : 'Vu = (Moc + Mu)/Ln') : 'Vu = k·φob·VE'} ≥ 1.70·VE (${cite(cl.shear, cl.shearLeast)})`, value: `${pair((k) => f[k].ve, 'kN')}${f.x.capped || f.y.capped ? ` (≤ ${s.edition === '2021' ? 'R' : 'μ'}/1.5)` : ''}` },
     { label: 'rcSheets.s.seisColConf', formula: `lp = max(${lp.sides}·h; ${fmt(lp.share, 2)}·Hc) (${cl.length}); s ≤ min(${so.text})`, value: `${cm(lp.value)} · ${cm(so.value, 1)}` },
-    { label: 'rcSheets.inpres.s.outside', formula: `s ≤ min(${normal.text}) (${cl.ashOut})`, value: cm(middle, 1), ...(middleOk ? {} : { ok: false }) },
+    { label: 'rcSheets.inpres.s.outside', formula: `s ≤ min(${normal.text}) (${cl.ashOut})`, value: cm(middle, 1), ...(mid.ok ? {} : { ok: false }) },
   ];
   const needs = (k: Axis) => Math.max((end.volume ? (end.volume.need * core.x * 1e4) / 2 : end.asked[k] / a.tieSpacing), (Math.max(0, ...f[k].at.map((x) => x.ve - x.end)) * 10) / (fyt * f[k].depth));
   return {
     checks, steps, ok: checks.every((x) => x.ok), needs: { x: needs('x'), y: needs('y') },
-    confinement: { lo: Math.min(lp.value, d.lu / 2), so: so.value, middle, ...(hinges ? { lapRoom: Math.max(d.lu / 2, d.lu - 2 * lp.value) } : { lapAtFloor: true as const }), clauses: { end: cl.ash, middle: cl.ashOut, lap: cl.lap, joint: clauses103(s).joint.hoops } },
+    confinement: { lo: Math.min(lp.value, d.lu / 2), so: so.value, middle, ...(mid.tied ? { tied: true as const } : {}), ...(hinges ? { lapRoom: Math.max(d.lu / 2, d.lu - 2 * lp.value) } : { lapAtFloor: true as const }), clauses: { end: cl.ash, middle: cl.ashOut, lap: cl.lap, joint: clauses103(s).joint.hoops } },
   };
 }
 

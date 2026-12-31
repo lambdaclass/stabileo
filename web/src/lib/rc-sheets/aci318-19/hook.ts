@@ -2,7 +2,7 @@ import { developmentSqrtFc } from '../../codes/cirsoc201/anchorage';
 import type { Materials } from '../types';
 
 /** How hooked bars stand where they end, m: centre to centre of each other, and the concrete beside them, normal to the hooks' plane; `core`, inside a column's core. */
-export interface HookSite { pitch: number; side: number; core?: boolean }
+export interface HookSite { pitch: number; side: number; core?: boolean; /** The concrete behind the tail. */ behind?: number }
 
 /** No. 11, the thickest bar Table 25.4.3.2 eases. */
 const EASED = 36;

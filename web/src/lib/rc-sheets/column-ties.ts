@@ -100,7 +100,7 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
   if (row.confinement && (fam === 'aci' || row.confinement.clauses)) {
     const lo = Math.min(row.confinement.lo, clear / 2);
     const named = row.confinement.clauses, end = named?.end ?? '§18.7.5.1, §18.7.5.3';
-    if (row.confinement.middle !== undefined) middle(row.confinement.middle, named?.middle ?? '');
+    if (row.confinement.middle !== undefined) { middle(row.confinement.middle, named?.middle ?? ''); if (row.confinement.tied) zones.at(-1)!.confined = true; }
     else middle(Math.min(0.006 * thinnest, 0.15, row.checks.tieMax), '§18.7.5.5', '§22.5');
     zones.push({ kind: 'end', from: 0, to: lo, spacing: s, clause: end, confined: true }, { kind: 'end', from: clear - lo, to: clear, spacing: s, clause: end, confined: true });
     if (row.lap && row.confinement.lapAtFloor) {
