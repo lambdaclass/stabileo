@@ -1144,6 +1144,20 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const fitsFaces = (a: LineAdopted, laid: LineBar[]) => spanAdoptedOf(a, laid).every((sa, k) => (['start', 'span', 'end'] as const).every((sec) => faceLayout(sa.at![sec]!.top, spans[k]!.b, c.cover, sa.stirrups.dia).fits && faceLayout(sa.at![sec]!.bottom, spans[k]!.b, c.cover, sa.stirrups.dia).fits));
   /** Hooks too deep for the beam: the same area in a smaller diameter whose 90° hook fits, where the face still holds it. */
+  /** Drops the bars over a support or in a span that a twisted line's runs, raised after them, no longer need. */
+  const dropSpare = () => {
+    if (!spans.some((s) => torsionShare(s) > 0) || worstOf(env) > 1 + 1e-6 || minShortOf(proposed, bars).length) return;
+    for (const at of ['supportTop', 'spanBottom'] as const) proposed[at].forEach((_, i) => {
+      for (let whole = true; proposed[at][i]!.count > 0; whole = false) {
+        const next: LineAdopted = JSON.parse(JSON.stringify(proposed)), g = next[at][i]!;
+        g.count = whole ? 0 : g.count - 1;
+        const laid = layout(next), misfits = lastMisfits.length, e = verify(next, laid);
+        const holds = worstOf(e) <= 1 + 1e-6 && !minShortOf(next, laid).length && unanchored(laid) <= unanchored(bars) && endsShort(laid) <= endsShort(bars);
+        bars = layout(proposed);
+        if (holds && misfits <= lastMisfits.length) { proposed = next; bars = layout(proposed); env = verify(proposed, bars); } else if (!whole) break;
+      }
+    });
+  };
   const depthTrade = () => {
     if (!lastMisfits.length) return;
     const kept = { proposed, bars, env, iterations, misfits: lastMisfits.length };
@@ -1313,6 +1327,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       }
       if (!found) ({ proposed, bars, env, iterations } = kept);
     }
+    dropSpare();
     depthTrade();
     if (lastMisfits.length && code.hook180Extension) { allow180 = true; bars = layout(proposed); env = verify(proposed, bars); }
   };

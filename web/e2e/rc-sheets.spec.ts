@@ -362,7 +362,7 @@ if (BUILD_FEATURES.proRcSheets) {
         await expect(row).toBeVisible();
         await row.click();
         const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : code === 'is456-2000' ? '26.5.3.1(a)' : code === 'nbr6118-2023' ? '17.3.5.3' : code === 'tcvn5574-2018' ? '10.3.3' : code === 'nsr10-c-2010' ? 'C.10.9.1' : code === 'e060-2009' ? '10.9.1' : '§10.6.1.1')
-          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : code === 'is456-2000' ? '26.5.2.1' : code === 'nbr6118-2023' ? '19.3.3.2' : code === 'tcvn5574-2018' ? '8.1.1, 10.3.3' : code === 'nsr10-c-2010' ? 'C.10.5.4' : code === 'e060-2009' ? '9.7.2' : '§8.7.2.2';
+          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? '11.4.5' : code === 'is456-2000' ? '26.5.2.1' : code === 'nbr6118-2023' ? '19.3.3.2' : code === 'tcvn5574-2018' ? '8.1.1, 10.3.3' : code === 'nsr10-c-2010' ? 'C.10.5.4' : code === 'e060-2009' ? '9.7.2' : '§8.7.2.2';
         await expect(ws.getByTestId('rc-checks').first()).toContainText(criterion);
         if (euro) {
           const material = ws.getByTestId('rc-step').filter({ hasText: 'fck · fyk → fcd · fyd' }).locator('.val').first();

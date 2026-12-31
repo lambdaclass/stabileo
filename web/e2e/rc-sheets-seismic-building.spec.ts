@@ -9,7 +9,8 @@ if (BUILD_FEATURES.proRcSheets) {
    * The seven-storey concrete building solved as the app solves it and designed by the sheets with
    * chapter 18: opened from its gallery card no other row fails, the core's walls standing on the base the
    * card holds, and a column states its hoops against Ash and hx; with its core base released, the
-   * core's ground-floor walls fail, for resting on a node, until one click holds their bases; then M3 alone
+   * core's ground-floor walls fail, for resting on a node, and so do the capacity shear of the beam the core
+   * then twists and the joint of the column it meets, until one click holds the walls' bases; then M3 alone
    * fails, its edge over 0.2·f'c and too thin for boundary ties at the least spacing. The
    * balconies' deflection cannot be read from service combinations that carry the roof live load,
    * so each of the seven is refused for that reason alone.
@@ -221,10 +222,10 @@ if (BUILD_FEATURES.proRcSheets) {
     await designSeismic(page);
     await expectNoAdoptedFootings(page);
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled();
-    await expect(page.getByTestId('rc-open-beam')).toContainText(/\b0 failing/);
+    await expect(page.getByTestId('rc-open-beam')).toContainText(BUILD_FEATURES.proPlatesUnified ? /\b1 failing/ : /\b0 failing/);
     if (BUILD_FEATURES.proPlatesUnified) {
       await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
-      await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
+      await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b4 failing/);
     } else {
       await expect(await sheetNotice(page, 'wallsNoMesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/21 walls have fewer than two elements along their base/);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b21 failing/);
@@ -239,6 +240,15 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(ws.locator('[data-testid="rc-row"][data-family="wall"]')).toHaveCount(unmeshed);
       await expect(ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail')).toHaveCount(unmeshed);
       await expect(ws.locator('[data-testid="rc-row"][data-family="column"].st-fail')).toHaveCount(0);
+    }
+    else {
+      const joint = ws.locator('[data-testid="rc-row"][data-family="column"].st-fail');
+      await expect(joint).toHaveCount(1);
+      await expect(joint).toContainText('C5');
+      await joint.click();
+      const bad = ws.getByTestId('rc-checks').first().locator('tr.bad');
+      await expect(bad).toHaveCount(1);
+      await expect(bad).toContainText('§18.8.4');
     }
     const ground = ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail').filter({ hasText: 'N0' });
     await expect(ground).toHaveCount(3);
