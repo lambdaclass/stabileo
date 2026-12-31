@@ -5,9 +5,9 @@ export type Hold = 'fixed' | 'pinned' | 'roller' | 'slider';
 
 export interface DraftedSupport { id: number; nodeId: number; at: number; hold: Hold }
 /** kN/m, upward positive. */
-export interface DraftedLine { from: number; to: number; qFrom: number; qTo: number; elementId: number; loadId: number | null }
+export interface DraftedLine { from: number; to: number; qFrom: number; qTo: number; elementId: number; loadId: number | null; caseId: number }
 /** kN, upward positive. */
-export interface DraftedPoint { at: number; value: number; nodeId: number | null; elementId: number | null; loadId: number | null }
+export interface DraftedPoint { at: number; value: number; nodeId: number | null; elementId: number | null; loadId: number | null; caseId: number }
 
 /** Stations (`at`, `from`, `to`) are metres from the left end. */
 export interface DraftedBeam {
@@ -90,13 +90,13 @@ export function readDrafted(snapshot: Record<string, unknown>, plane: DrawPlane)
   for (const load of loads) {
     const d = load?.data;
     if (!d || typeof d !== 'object') return null;
-    const loadId = Number.isFinite(num(d.id)) ? num(d.id) : null;
+    const loadId = Number.isFinite(num(d.id)) ? num(d.id) : null, caseId = num(d.caseId ?? 1);
     if (load.type === 'nodal') {
       if (!nodes.has(num(d.nodeId))) return null;
       const fz = num(d.fz ?? 0);
       if (!Number.isFinite(fz)) return null;
       if (set(d.fx) || set(d.my) || set(d.mz)) others++;
-      if (Math.abs(fz) > TINY) points.push({ at: station(num(d.nodeId)), value: fz, nodeId: num(d.nodeId), elementId: null, loadId });
+      if (Math.abs(fz) > TINY) points.push({ at: station(num(d.nodeId)), value: fz, nodeId: num(d.nodeId), elementId: null, loadId, caseId });
     } else if (load.type === 'distributed') {
       const span = spanOf.get(num(d.elementId));
       const qI = num(d.qI), qJ = num(d.qJ);
@@ -108,14 +108,14 @@ export function readDrafted(snapshot: Record<string, unknown>, plane: DrawPlane)
       const forward = span.j > span.i;
       const at = (x: number) => (forward ? span.i + x : span.i - x);
       lines.push(forward
-        ? { from: at(a), to: at(b), qFrom: qI, qTo: qJ, elementId: span.id, loadId }
-        : { from: at(b), to: at(a), qFrom: qJ, qTo: qI, elementId: span.id, loadId });
+        ? { from: at(a), to: at(b), qFrom: qI, qTo: qJ, elementId: span.id, loadId, caseId }
+        : { from: at(b), to: at(a), qFrom: qJ, qTo: qI, elementId: span.id, loadId, caseId });
     } else if (load.type === 'pointOnElement') {
       const span = spanOf.get(num(d.elementId));
       const a = num(d.a), p = num(d.p);
       if (!span || !Number.isFinite(a) || !Number.isFinite(p) || set(d.angle) || set(d.isGlobal) || a < -TINY || a > span.to - span.from + 1e-6 * length) return null;
       if (set(d.px) || set(d.my) || set(d.mz)) others++;
-      if (Math.abs(p) > TINY) points.push({ at: span.j > span.i ? span.i + a : span.i - a, value: p, nodeId: null, elementId: span.id, loadId });
+      if (Math.abs(p) > TINY) points.push({ at: span.j > span.i ? span.i + a : span.i - a, value: p, nodeId: null, elementId: span.id, loadId, caseId });
     } else if (load.type === 'thermal') {
       others++;
     } else {

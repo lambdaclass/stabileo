@@ -300,6 +300,63 @@ describe('what counts as the same, and what does not', () => {
     expect(said(cancelled, 'line')).toEqual([['differs', 'loads that cancel each other']]);
   });
 
+  const inCase = (q: number, id: number, caseId: number) => ({ type: 'distributed', data: { id, elementId: 1, qI: q, qJ: q, caseId } });
+  const pointIn = (p: number, id: number, caseId: number, a = 3) => ({ type: 'pointOnElement', data: { id, elementId: 1, a, p, caseId } });
+
+  it('loads of different cases are not added up: neither to what was asked nor to nothing', () => {
+    const cancelled = checkRequest(TEXT, null, withLoads([inCase(-10, 1, 1), inCase(10, 2, 3)]), 'xy', { selfWeight: false })!;
+    expect(said(cancelled, 'line')).toEqual([['same', '10 kN/m downward'], ['differs', '10 kN/m upward']]);
+    const split = checkRequest(TEXT, null, withLoads([inCase(-4, 1, 1), inCase(-6, 2, 2)]), 'xy', { selfWeight: false })!;
+    expect(said(split, 'line')).toEqual([['differs', '4 kN/m downward'], ['differs', '6 kN/m downward']]);
+    expect(checkRequest(TEXT, null, withLoads([inCase(-4, 1, 2), inCase(-6, 2, 2)]), 'xy', { selfWeight: false })!.differs).toBe(false);
+    const text = 'Viga simplemente apoyada de 6 m con 50 kN en el centro';
+    const points = checkRequest(text, null, withLoads([pointIn(-20, 1, 1), pointIn(-50, 2, 2)]), 'xy', { selfWeight: false })!;
+    expect(said(points, 'point')).toEqual([['same', '50 kN downward at midspan'], ['differs', '20 kN downward at midspan']]);
+  });
+
+  it('the line load and the point load of a message may be in a case each', () => {
+    const text = 'Viga simplemente apoyada de 6 m con 10 kN/m y 50 kN en el centro';
+    expect(checkRequest(text, null, withLoads([inCase(-10, 1, 1), pointIn(-50, 2, 2)]), 'xy', { selfWeight: false })!.differs).toBe(false);
+  });
+
+  it('a cantilever said to be fixed at its left end is not one fixed at its right end', () => {
+    const s = place('create_cantilever', { length: 3, q: -2 }) as any;
+    const right = { ...s, supports: s.supports.map(([id, x]: [number, any]) => [id, { ...x, nodeId: 2 }]) };
+    for (const text of ['Cantilever of 3 m, fixed at the left end, with 2 kN/m downward', 'Viga empotrada a la izquierda y libre a la derecha de 3 m con 2 kN/m hacia abajo', 'Balanço de 3 m engastado à esquerda com 2 kN/m para baixo']) {
+      expect(checkRequest(text, null, s, 'xy', { selfWeight: false })!.differs, text).toBe(false);
+      const check = checkRequest(text, null, right, 'xy', { selfWeight: false })!;
+      expect(differing(check), text).toEqual(['supports']);
+      expect(said(check, 'supports')).toEqual([['differs', 'Fixed at 3 m']]);
+      expect(sideSaid(check.rows.find((r) => r.key === 'supports')!.asked)).toBe('Fixed at 0 m');
+    }
+    for (const text of ['Cantilever of 3 m with 2 kN/m downward', 'A beam cantilevering 3 m from a wall with 2 kN/m']) expect(checkRequest(text, null, right, 'xy', { selfWeight: false })!.differs, text).toBe(false);
+  });
+
+  it('a draft of thousands of members and loads is compared at once, and its rows stay few', () => {
+    const n = 15000, s = base() as any, element = s.elements[0][1];
+    const model = {
+      ...s,
+      nodes: Array.from({ length: n + 1 }, (_, k) => [k + 1, { id: k + 1, x: 6 * k / n, y: 0 }]),
+      elements: Array.from({ length: n }, (_, k) => [k + 1, { ...element, id: k + 1, nodeI: k + 1, nodeJ: k + 2 }]),
+      supports: s.supports.map(([id, x]: [number, any]) => [id, { ...x, nodeId: x.nodeId === 1 ? 1 : n + 1 }]),
+      loads: Array.from({ length: n }, (_, k) => ({ type: 'distributed', data: { id: k + 1, elementId: k + 1, qI: -10, qJ: -10 } })),
+    };
+    expect(checkRequest(TEXT, null, model, 'xy', { selfWeight: false })!.differs).toBe(false);
+    const points = Array.from({ length: n }, (_, k) => ({ type: 'nodal', data: { id: k + 1, nodeId: k + 1, fx: 0, fz: -1, my: 0 } }));
+    const many = checkRequest(TEXT, null, { ...model, loads: [...model.loads, ...points] }, 'xy', { selfWeight: false })!;
+    expect(said(many, 'point')).toHaveLength(9);
+    expect(said(many, 'point').at(-1)).toEqual(['differs', `and ${n - 8} more`]);
+  });
+
+  it('partial loads that overlap are added where they act together', () => {
+    const part = (q: number, id: number, a: number, b: number) => ({ type: 'distributed', data: { id, elementId: 1, qI: q, qJ: q, a, b } });
+    expect(checkRequest(TEXT, null, withLoads([part(-10, 1, 0, 4), part(-10, 2, 4, 6)]), 'xy', { selfWeight: false })!.differs).toBe(false);
+    expect(checkRequest(TEXT, null, withLoads([part(-10, 1, 0, 4), part(-5, 2, 4, 6), part(-5, 3, 4, 6)]), 'xy', { selfWeight: false })!.differs).toBe(false);
+    expect(said(checkRequest(TEXT, null, withLoads([part(-10, 1, 0, 4), part(-10, 2, 3, 6)]), 'xy', { selfWeight: false })!, 'line')).toEqual([['differs', 'varies along the member']]);
+    const ramps = [{ type: 'distributed', data: { id: 1, elementId: 1, qI: -10, qJ: 0 } }, { type: 'distributed', data: { id: 2, elementId: 1, qI: 0, qJ: -10 } }];
+    expect(checkRequest(TEXT, null, withLoads(ramps), 'xy', { selfWeight: false })!.differs).toBe(false);
+  });
+
   it('a horizontal force, a moment and a temperature are loads the message does not ask for', () => {
     const others = [line(-10), { type: 'nodal', data: { id: 2, nodeId: 2, fx: 5, fz: 0, my: 0 } }, { type: 'nodal', data: { id: 3, nodeId: 2, fx: 0, fz: 0, my: 7 } }, { type: 'thermal', data: { id: 4, elementId: 1, dtUniform: 20, dtGradient: 0 } }];
     const check = checkRequest(TEXT, null, withLoads(others), 'xy', { selfWeight: false })!;

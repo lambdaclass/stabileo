@@ -19,6 +19,8 @@ export interface StatedRequest {
   structure: Stated<Structure>;
   /** Metres. */
   length: Stated<number>;
+  /** Null when the end that is fixed was not written; written, it is the left one: no other is read. */
+  fixedEnd: Stated<'left'> | null;
   /** Null when the supports were not written. */
   supports: Stated<'simple'> | null;
   selfWeight: Stated<boolean> | null;
@@ -26,10 +28,10 @@ export interface StatedRequest {
 }
 
 type Token = { from: string } & (
-  | { t: 'structure'; v: Structure }
+  | { t: 'structure'; v: Structure; left?: true }
   | { t: 'cantilevered' }
   | { t: 'supports' }
-  | { t: 'fixity' }
+  | { t: 'fixity'; left: boolean }
   | { t: 'length'; v: number }
   | { t: 'role' }
   | { t: 'line'; v: number }
@@ -43,6 +45,7 @@ type Token = { from: string } & (
   | { t: 'all'; both: boolean }
   | { t: 'with' }
   | { t: 'filler' }
+  | { t: 'unread' }
   | { t: 'break' }
   | { t: 'stop' }
 );
@@ -94,9 +97,12 @@ function phrases(): Array<[Kind, string[]]> {
 
   return [
     [{ t: 'structure', v: 'cantilever' }, [
-      'voladizo', 'ménsula', 'viga en voladizo', 'viga en ménsula', 'viga empotrada en un extremo y libre en el otro', 'viga empotrada a la izquierda y libre a la derecha',
-      'cantilever', 'cantilever beam', 'cantilevered beam', 'beam cantilevering', 'cantilevering beam', 'beam fixed at one end and free at the other', 'beam fixed at the left and free at the right', 'beam fixed at the left end and free at the right end',
-      'balanço', 'viga em balanço', 'viga engastada à esquerda e livre à direita', 'viga engastada numa extremidade e livre na outra',
+      'voladizo', 'ménsula', 'viga en voladizo', 'viga en ménsula', 'viga empotrada en un extremo y libre en el otro',
+      'cantilever', 'cantilever beam', 'cantilevered beam', 'beam cantilevering', 'cantilevering beam', 'beam fixed at one end and free at the other',
+      'balanço', 'viga em balanço', 'viga engastada numa extremidade e livre na outra',
+    ]],
+    [{ t: 'structure', v: 'cantilever', left: true }, [
+      'viga empotrada a la izquierda y libre a la derecha', 'beam fixed at the left and free at the right', 'beam fixed at the left end and free at the right end', 'viga engastada à esquerda e livre à direita',
     ]],
     [{ t: 'structure', v: 'beam' }, ['viga', 'beam']],
     [{ t: 'cantilevered' }, ['en voladizo', 'en ménsula', 'cantilevered', 'em balanço']],
@@ -106,9 +112,10 @@ function phrases(): Array<[Kind, string[]]> {
       ...each(['', 'on'], ['a pin and a roller', 'a pin and roller', 'pin and roller', 'pin and roller supports']),
       'simplesmente apoiada', 'simplesmente apoiado', 'biapoiada', 'biapoiado', 'bi-apoiada', ...each(['', 'sobre', 'entre'], ['dois apoios simples', 'dois apoios']),
     ]],
-    [{ t: 'fixity' }, [
+    [{ t: 'fixity', left: false }, ['from a wall']],
+    [{ t: 'fixity', left: true }, [
       'empotrada a la izquierda', 'empotrado a la izquierda', 'empotrada en el extremo izquierdo', 'empotrado en el extremo izquierdo', 'empotrada en su extremo izquierdo', 'empotrado en su extremo izquierdo', 'libre a la derecha',
-      'fixed at the left', 'fixed at the left end', 'fixed at its left end', 'free at the right', 'free at the right end', 'from a wall',
+      'fixed at the left', 'fixed at the left end', 'fixed at its left end', 'free at the right', 'free at the right end',
       'engastada à esquerda', 'engastado à esquerda', 'engastada na extremidade esquerda', 'engastado na extremidade esquerda', 'livre à direita',
     ]],
     [{ t: 'role' }, ['luz', 'largo', 'longitud', 'separados', 'separadas', 'span', 'spanning', 'long', 'length', 'apart', 'projecting', 'extending', 'vão', 'comprimento', 'l =', 'l=']],
@@ -174,6 +181,8 @@ function phrases(): Array<[Kind, string[]]> {
       'ambas as cargas atuam', 'as duas cargas atuam', 'ambas atuam',
     ]],
     [{ t: 'all', both: false }, ['actúan', 'van', 'atuam']],
+    // "Draw up a beam" and "put down 2 kN/m" name no sense of a load for certain.
+    [{ t: 'unread' }, each(['draw', 'make', 'build', 'model', 'create', 'put', 'place'], ['up', 'down'])],
     [{ t: 'break' }, [',', 'y', 'e', 'and', 'plus', 'quanto']],
     [{ t: 'stop' }, ['.', '?', '!', ';']],
     [{ t: 'with' }, ['con', 'with', 'com']],
@@ -267,7 +276,7 @@ function lex(original: string): Token[] | null {
       if (digits || at(NEXT_NUMBER, after)) return null;
     }
     const word = words.get(text[i]!)?.find((entry) => text.startsWith(entry.phrase, i) && !(entry.closed && WORD_CHAR.test(text[i + entry.phrase.length] ?? '')));
-    if (!word) return null;
+    if (!word || word.kind.t === 'unread') return null;
     i += word.phrase.length;
     tokens.push({ ...word.kind, from: original.slice(start, i) } as Token);
   }
@@ -299,7 +308,8 @@ function besideLoad(clause: Token[], place: Token): boolean {
  * 4 kN at the tip") is that of every load after it that names none; one alone in its clause
  * ("…, upward") is that of the only load of the sentence; one beside a verb the loads share
  * ("downward act 2 kN/m and 4 kN at the tip") is that of every load that names none. A verb of
- * pushing or pulling says nothing without its sense. `false`: the sentence is not read.
+ * pushing or pulling says nothing without its sense. A sense after the verb that the next load does
+ * not take, or that no load follows, leaves the sentence unread: nothing written is dropped. `false`: the sentence is not read.
  */
 function loadsOf(sentence: Token[], cantilever: boolean): { loads: Read[]; all: { sense: Sense; both: boolean } | null } | false {
   let lead: Sense | null = null, all: { sense: Sense; both: boolean } | null = null, leadFrom = 0;
@@ -325,7 +335,7 @@ function loadsOf(sentence: Token[], cantilever: boolean): { loads: Read[]; all: 
     }
   }
   const loads: Read[] = [];
-  let trailing: Sense | null = null;
+  let trailing: Sense | null = null, followed = false;
   for (const clause of split(rest, 'break')) {
     const lines = only(clause, 'line'), forces = only(clause, 'force'), places = only(clause, 'place'), nouns = only(clause, 'noun'), covers = only(clause, 'cover');
     const direction = sense(only(clause, 'direction'));
@@ -348,19 +358,22 @@ function loadsOf(sentence: Token[], cantilever: boolean): { loads: Read[]; all: 
       const apart = clause.slice(Math.min(weight, at) + 1, Math.max(weight, at)).some((x) => x.t === 'with');
       if (!apart && (weight < at || (clause[weight] as Extract<Token, { t: 'selfWeight' }>).bare)) return false;
     }
-    const said = direction ?? (rest.indexOf(load) >= leadFrom ? lead : null);
+    const led = !!lead && rest.indexOf(load) >= leadFrom;
+    const said = direction ?? (led ? lead : null);
+    if (led && !followed && said!.v !== lead!.v) return false;
+    followed ||= led;
     const base = { value: load.v, from: load.from, direction: said?.v ?? 'down', directionFrom: said?.from ?? null } as const;
     if (load.t === 'line') {
       if (places.length) return false;
-      loads.push({ load: { kind: 'line', ...base, place: 'span' }, own: !!direction });
+      loads.push({ load: { kind: 'line', ...base, place: 'span' }, own: !!said });
       continue;
     }
     const place = places[0];
     if (!place || covers.length || (place.beside && !besideLoad(clause, place))) return false;
     if (place.v === 'mid' ? cantilever : !cantilever) return false;
-    loads.push({ load: { kind: 'point', ...base, from: `${load.from} ${place.from}`, place: place.v === 'mid' ? 'mid' : 'tip' }, own: !!direction });
+    loads.push({ load: { kind: 'point', ...base, from: `${load.from} ${place.from}`, place: place.v === 'mid' ? 'mid' : 'tip' }, own: !!said });
   }
-  if (lead && !loads.length) return false;
+  if (lead && !followed) return false;
   if (trailing) {
     const [one, ...more] = loads;
     if (!one || more.length || one.load.directionFrom !== null) return false;
@@ -406,8 +419,10 @@ export function readRequest(typed: string): StatedRequest | null {
   // A load «including self-weight» may already hold the weight, or have it added: which one is not read.
   if (weight?.within && loads.length) return null;
 
+  const left = structures[0]!.left ? structures[0]! : only(tokens, 'fixity').find((x) => x.left);
   return {
     structure,
+    fixedEnd: left ? { value: 'left', from: left.from } : null,
     length: { value: lengths[0]!.v, from: lengths[0]!.from },
     supports: supports[0] ? { value: 'simple', from: supports[0].from } : null,
     selfWeight: weight ? { value: weight.v, from: weight.from } : null,

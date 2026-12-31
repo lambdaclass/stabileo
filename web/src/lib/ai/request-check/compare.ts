@@ -59,18 +59,34 @@ type NetLine =
   | { is: 'uniform'; q: number }
   | { is: 'part'; q: number; from: number; to: number };
 
-function netLine(d: DraftedBeam): NetLine {
-  if (!d.lines.length) return { is: 'none' };
-  const stations = [...new Set([0, d.length, ...d.lines.flatMap((l) => [l.from, l.to])])].sort((a, b) => a - b);
-  const largest = Math.max(...d.lines.flatMap((l) => [Math.abs(l.qFrom), Math.abs(l.qTo)]));
+/** Loads of different cases do not act together until a combination says so: each case is read on its own. */
+function byCase<T extends { caseId: number }>(loads: readonly T[]): T[][] {
+  const cases = new Map<number, T[]>();
+  for (const load of loads) {
+    const same = cases.get(load.caseId);
+    if (same) same.push(load); else cases.set(load.caseId, [load]);
+  }
+  return [...cases.values()];
+}
+
+function netLine(lines: readonly DraftedLine[], length: number): NetLine {
+  if (!lines.length) return { is: 'none' };
+  const ends = lines.flatMap((l) => {
+    const slope = (l.qTo - l.qFrom) / (l.to - l.from);
+    return [{ at: l.from, q: l.qFrom, slope, open: 1 }, { at: l.to, q: -l.qTo, slope: -slope, open: -1 }];
+  }).sort((a, b) => a.at - b.at || a.open - b.open);
+  const largest = lines.reduce((most, l) => Math.max(most, Math.abs(l.qFrom), Math.abs(l.qTo)), 0);
   const zero = (q: number) => Math.abs(q) <= 1e-9 * Math.max(1, largest);
-  const at = (l: DraftedLine, s: number) => l.qFrom + (l.qTo - l.qFrom) * (s - l.from) / (l.to - l.from);
   const pieces: Array<{ from: number; to: number; a: number; b: number }> = [];
-  for (let k = 0; k + 1 < stations.length; k++) {
-    const from = stations[k]!, to = stations[k + 1]!;
-    if (to - from <= 1e-9 * d.length) continue;
-    const over = d.lines.filter((l) => l.from <= from + 1e-9 * d.length && l.to >= to - 1e-9 * d.length);
-    pieces.push({ from, to, a: over.reduce((s, l) => s + at(l, from), 0), b: over.reduce((s, l) => s + at(l, to), 0) });
+  let open = 0, q0 = 0, slope = 0, last = 0;
+  for (const end of ends) {
+    const reach = end.at - last;
+    if (reach > 1e-9 * length && open) pieces.push({ from: last, to: end.at, a: q0, b: q0 + slope * reach });
+    q0 += slope * reach + end.q;
+    slope += end.slope;
+    open += end.open;
+    last = end.at;
+    if (!open) q0 = slope = 0;
   }
   const loaded = pieces.filter((p) => !zero(p.a) || !zero(p.b));
   if (!loaded.length) return { is: 'cancels' };
@@ -79,7 +95,7 @@ function netLine(d: DraftedBeam): NetLine {
   const joined = loaded.every((p, k) => k === 0 || near(p.from, loaded[k - 1]!.to, 1e-9));
   if (!even || !joined) return { is: 'varies' };
   const from = loaded[0]!.from, to = loaded.at(-1)!.to;
-  return sameLength(to - from, d.length) ? { is: 'uniform', q } : { is: 'part', q, from, to };
+  return sameLength(to - from, length) ? { is: 'uniform', q } : { is: 'part', q, from, to };
 }
 
 function lineSaid(net: NetLine): Phrase[] {
@@ -94,15 +110,17 @@ function lineSaid(net: NetLine): Phrase[] {
 
 interface NetPoint { at: number; value: number; first: DraftedPoint }
 
-function netPoints(d: DraftedBeam): NetPoint[] {
+function netPoints(points: readonly DraftedPoint[], length: number): NetPoint[] {
   const groups: NetPoint[] = [];
-  for (const p of d.points) {
-    const group = groups.find((g) => near(g.at, p.at, 1e-6) || Math.abs(g.at - p.at) <= 1e-6 * d.length);
-    if (group) group.value += p.value; else groups.push({ at: p.at, value: p.value, first: p });
+  for (const p of [...points].sort((a, b) => a.at - b.at)) {
+    const group = groups.at(-1);
+    if (group && p.at - group.at <= 1e-6 * length) group.value += p.value; else groups.push({ at: p.at, value: p.value, first: p });
   }
-  const largest = Math.max(0, ...d.points.map((p) => Math.abs(p.value)));
+  const largest = points.reduce((most, p) => Math.max(most, Math.abs(p.value)), 0);
   return groups.filter((g) => Math.abs(g.value) > 1e-9 * Math.max(1, largest));
 }
+
+const MOST_ROWS = 8;
 
 const loadTarget = (p: { loadId: number | null; elementId: number | null; nodeId?: number | null }, d: DraftedBeam): Target =>
   p.loadId !== null ? { kind: 'load', id: p.loadId } : p.elementId !== null ? { kind: 'element', id: p.elementId } : p.nodeId != null ? { kind: 'node', id: p.nodeId } : { kind: 'element', id: d.elements[0]! };
@@ -117,9 +135,14 @@ export function compareRequest(stated: StatedRequest, drafted: Drafted, setting:
   const d = drafted;
   const kind = held(d);
   const statedSupports = stated.structure.value === 'cantilever' ? 'cantilever' : stated.supports ? 'simple' : null;
+  const { fixedEnd } = stated;
+  const otherEnd = !!fixedEnd && kind === 'cantilever' && !sameLength(d.supports[0]!.at, 0);
+  const fixedAtEnd = (x: number): Phrase[] => [{ say: 'ai.req.supportAt', with: { what: { say: SUPPORT_NAME.fixed }, x } }];
   const supportTarget: Target = d.supports[0] ? { kind: 'support', id: d.supports[0].id } : { kind: 'node', id: d.ends[0] };
   rows.push(statedSupports
-    ? { key: 'supports', state: kind === statedSupports ? 'same' : 'differs', asked: [structure], from: stated.supports?.from ?? stated.structure.from, drafted: supportsSaid(d), where: supportTarget }
+    ? otherEnd
+      ? { key: 'supports', state: 'differs', asked: fixedAtEnd(0), from: fixedEnd.from, drafted: fixedAtEnd(d.supports[0]!.at), where: supportTarget }
+      : { key: 'supports', state: kind === statedSupports ? 'same' : 'differs', asked: [structure], from: stated.supports?.from ?? stated.structure.from, drafted: supportsSaid(d), where: supportTarget }
     : { key: 'supports', state: 'assumed', asked: [], from: null, drafted: supportsSaid(d), where: supportTarget });
 
   rows.push({
@@ -134,16 +157,16 @@ export function compareRequest(stated: StatedRequest, drafted: Drafted, setting:
     ...(load.directionFrom ? [] : [{ say: 'ai.req.assumedDown' }]),
   ];
 
-  const net = netLine(d);
   const line = stated.loads.find((l) => l.kind === 'line');
-  const lineTarget = loadTarget(d.lines[0] ?? { loadId: null, elementId: d.elements[0]! }, d);
-  if (line) {
-    rows.push({ key: 'line', state: net.is === 'uniform' && sameLoad(net.q, signed(line)) ? 'same' : 'differs', asked: askedOf(line), from: line.from, drafted: lineSaid(net), where: lineTarget });
-  } else if (net.is !== 'none') {
-    rows.push({ key: 'line', state: unasked, asked: [], from: null, drafted: lineSaid(net), where: lineTarget });
-  }
+  const asIs = (net: NetLine) => !!line && net.is === 'uniform' && sameLoad(net.q, signed(line));
+  const nets = byCase(d.lines).map((lines) => ({ net: netLine(lines, d.length), where: loadTarget(lines[0]!, d) }));
+  const taken = line ? nets.find((n) => asIs(n.net)) ?? nets[0] ?? { net: { is: 'none' } as const, where: loadTarget({ loadId: null, elementId: d.elements[0]! }, d) } : undefined;
+  if (line && taken) rows.push({ key: 'line', state: asIs(taken.net) ? 'same' : 'differs', asked: askedOf(line), from: line.from, drafted: lineSaid(taken.net), where: taken.where });
+  const lines = nets.filter((n) => n !== taken);
+  for (const n of lines.slice(0, MOST_ROWS)) rows.push({ key: 'line', state: unasked, asked: [], from: null, drafted: lineSaid(n.net), where: n.where });
+  if (lines.length > MOST_ROWS) rows.push({ key: 'line', state: unasked, asked: [], from: null, drafted: [{ say: 'edit.overlapMore', with: { n: lines.length - MOST_ROWS } }], where: null });
 
-  const points = netPoints(d);
+  const points = byCase(d.points).flatMap((of) => netPoints(of, d.length));
   const fixedAt = kind === 'cantilever' ? d.supports[0]!.at : null;
   const tip = fixedAt === null ? null : sameLength(fixedAt, 0) ? d.length : 0;
   const placeSaid = (at: number): Phrase[] => [
@@ -155,7 +178,8 @@ export function compareRequest(stated: StatedRequest, drafted: Drafted, setting:
   let left = points;
   if (point) {
     const want = point.place === 'mid' ? d.length / 2 : tip;
-    const there = want === null ? undefined : points.find((p) => sameLength(p.at, want) || Math.abs(p.at - want) <= 1e-4 * d.length);
+    const placed = want === null ? [] : points.filter((p) => sameLength(p.at, want) || Math.abs(p.at - want) <= 1e-4 * d.length);
+    const there = placed.find((p) => sameLoad(p.value, signed(point))) ?? placed[0];
     const found = there ?? points.find((p) => sameLoad(p.value, signed(point))) ?? (points.length === 1 ? points[0] : undefined);
     left = points.filter((p) => p !== found);
     rows.push({
@@ -164,7 +188,8 @@ export function compareRequest(stated: StatedRequest, drafted: Drafted, setting:
       where: found ? loadTarget(found.first, d) : { kind: 'element', id: d.elements[0]! },
     });
   }
-  for (const p of left) rows.push({ key: 'point', state: unasked, asked: [], from: null, drafted: pointSaid(p), where: loadTarget(p.first, d) });
+  for (const p of left.slice(0, MOST_ROWS)) rows.push({ key: 'point', state: unasked, asked: [], from: null, drafted: pointSaid(p), where: loadTarget(p.first, d) });
+  if (left.length > MOST_ROWS) rows.push({ key: 'point', state: unasked, asked: [], from: null, drafted: [{ say: 'edit.overlapMore', with: { n: left.length - MOST_ROWS } }], where: null });
   if (d.others) rows.push({ key: 'other', state: unasked, asked: [], from: null, drafted: [{ say: 'ai.req.others', with: { n: d.others } }], where: null });
 
   const weight: Phrase = { say: setting.selfWeight ? 'ai.req.weightOn' : 'ai.req.weightOff' };
@@ -199,11 +224,11 @@ export function understood(call: ToolCall | null | undefined): DraftedBeam | nul
   if (placed && !(typeof p.p_at === 'number' && p.p_at >= 0 && p.p_at <= length)) return null;
   const holds = name === 'create_beam' ? [HOLD_OF[String(p.support_left ?? 'pinned')], HOLD_OF[String(p.support_right ?? 'rollerX')]] : [HOLD_OF.fixed];
   if (holds.some((h) => !h)) return null;
-  const point = (at: number, value: number, nodeId: number | null) => ({ at, value, nodeId, elementId: nodeId === null ? 1 : null, loadId: null });
+  const point = (at: number, value: number, nodeId: number | null) => ({ at, value, nodeId, elementId: nodeId === null ? 1 : null, loadId: null, caseId: 1 });
   return {
     kind: 'beam', length, ends: [1, 2], elements: [1],
     supports: holds.map((hold, k) => ({ id: k + 1, nodeId: k + 1, at: k * length, hold: hold! })),
-    lines: q ? [{ from: 0, to: length, qFrom: q, qTo: q, elementId: 1, loadId: null }] : [],
+    lines: q ? [{ from: 0, to: length, qFrom: q, qTo: q, elementId: 1, loadId: null, caseId: 1 }] : [],
     points: [...(tip ? [point(length, tip, 2)] : []), ...(mid ? [point(length / 2, mid, null)] : []), ...(placed ? [point(p.p_at as number, placed, null)] : [])],
     others: 0,
   };

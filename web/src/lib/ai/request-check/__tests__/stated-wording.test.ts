@@ -40,6 +40,32 @@ describe('a sense said with a participle, or drawn as an arrow', () => {
   });
 });
 
+describe('a sense that is not of the load, or that no load takes', () => {
+  it.each([
+    'Draw up a simply supported beam of 6 m with 10 kN/m',
+    'Put up a 6 m simply supported beam with 10 kN/m',
+    'Build up a 3 m cantilever with 2 kN/m',
+    'A 3 m cantilever. Put down 2 kN/m',
+    'Voladizo de 3 m con 2 kN/m, aplicá hacia arriba',
+    'Viga biapoyada de 6 m con 10 kN/m y carga hacia arriba',
+    'Balanço de 3 m com 2 kN/m, aplique para cima',
+    'A 3 m cantilever. Apply downward 2 kN/m upward',
+    'A 3 m cantilever. Apply downward 2 kN/m and 4 kN at the tip, both loads act upward',
+    'Voladizo de 3 m. Aplicá hacia abajo 2 kN/m y 4 kN en la punta, ambas cargas actúan hacia arriba',
+  ])('%s is not read', (text) => {
+    expect(said(text)).toBeNull();
+  });
+
+  it.each([
+    ['A 3 m cantilever. Apply downward 2 kN/m and 4 kN at the tip, both loads act downward', cantilever(3, [line(2), point(4, 'tip')])],
+    ['A 3 m cantilever. Apply downward 2 kN/m and upward 4 kN at the tip', cantilever(3, [line(2), point(4, 'tip', 'up')])],
+    ['Voladizo de 3 m con 2 kN/m, hacia arriba', cantilever(3, [line(2, 'up')])],
+    ['Set up a 3 m cantilever with 2 kN/m', cantilever(3, [line(2, 'down', false)])],
+  ])('%s', (text, stated) => {
+    expect(said(text)).toEqual(stated);
+  });
+});
+
 describe('self-weight left out or counted, in the words for it', () => {
   it.each([
     ['Sin contar el peso propio, voladizo de 2 m con 1 kN/m hacia abajo', false],
