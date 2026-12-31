@@ -16,6 +16,6 @@ export function settle(cases: BankCase[], rows: ResultRow[], known: Known[]): vo
 
 /** A run narrowed to one case leaves the other areas with nothing to run, and Vitest fails a suite without tests. */
 export function selected<T>(list: T[]): T[] {
-  if (list.length === 0 && narrowed()) it.skip('no case of this area was selected', () => {});
+  if (list.length === 0) it('no case of this area was selected', () => { expect(narrowed(), 'the bank of this area is empty').toBe(true); });
   return list;
 }

@@ -68,6 +68,14 @@ describe('every code has its place in the validation registry', () => {
   const banks = Object.fromEntries(AREAS.map((a) => [a, wholeBank(a)])) as Record<string, Bank>;
   const baseline = readJson<Baseline>('baseline.json');
   const byOption = new Map(inventory.options.map((o) => [o.id, o] as const));
+  const writeValidation = (matrix: ReturnType<typeof buildMatrix>) => {
+    const dir = resolve(ROOT, 'validation');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(resolve(dir, 'matrix.json'), matrixJson(matrix));
+    writeFileSync(resolve(dir, 'matrix.csv'), matrixCsv(matrix));
+    writeFileSync(resolve(dir, 'MATRIX.md'), matrixMarkdown(matrix));
+    if (process.env.CODE_DIFFERENTIAL_BASELINE === '1') writeFileSync(resolve(ROOT, 'baseline.json'), baselineJson(baselineOf(matrix, baseline.grandfatheredClaims)));
+  };
   const sha256 = (...files: string[]) => { const h = createHash('sha256'); for (const f of [...files].sort()) { h.update(`${f.split('/').pop()}\0`); h.update(readFileSync(f)); h.update('\0'); } return h.digest('hex'); };
 
   it('lists every option of the catalogue, and nothing else', () => {
@@ -169,17 +177,10 @@ describe('every code has its place in the validation registry', () => {
     writeOut('results.json', rows);
     if (narrowed()) return;
     const matrix = buildMatrix(inventory, registry, banks, known, sources, rows);
-    if (WRITE) {
-      const dir = resolve(ROOT, 'validation');
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(resolve(dir, 'matrix.json'), matrixJson(matrix));
-      writeFileSync(resolve(dir, 'matrix.csv'), matrixCsv(matrix));
-      writeFileSync(resolve(dir, 'MATRIX.md'), matrixMarkdown(matrix));
-      if (process.env.CODE_DIFFERENTIAL_BASELINE === '1') writeFileSync(resolve(ROOT, 'baseline.json'), baselineJson(baselineOf(matrix, baseline.grandfatheredClaims)));
-      return;
-    }
-    expect(regressions(matrix, baseline), 'coverage went backwards against testing/code-differential/baseline.json').toEqual([]);
-    const fresh = matrix.codes.filter((c) => !baseline.entries[c.option] && c.validation.status === 'differential');
+    if (WRITE) writeValidation(matrix);
+    const inForce = readJson<Baseline>('baseline.json');
+    expect(regressions(matrix, inForce), 'coverage went backwards against testing/code-differential/baseline.json').toEqual([]);
+    const fresh = matrix.codes.filter((c) => !inForce.entries[c.option] && c.validation.status === 'differential');
     expect(fresh.flatMap((c) => newCodeGaps(c).map((gap) => `${c.option}: ${gap}`)), 'a code new to the registry is compared only with all its evidence; otherwise it is experimental').toEqual([]);
     expect(JSON.parse(readFileSync(resolve(ROOT, 'validation/matrix.json'), 'utf8')), 'validation/matrix.json is out of date: run make code-differential.matrix').toEqual(JSON.parse(JSON.stringify(matrix)));
   });
