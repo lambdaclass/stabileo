@@ -19261,6 +19261,7 @@ const tr: Translations = {
   "rcSheets.v.footMinD": "Alt donatının minimum faydalı yüksekliği",
   "rcSheets.v.footNoCompression": "Tüm kombinasyonlarda dayanım (bunlar zemine net basınç vermiyor: zemin gerilmesi, eğilme, kesme ve zımbalama bunlar için doğrulanmadı)",
   "rcSheets.v.footUplift": "Temel ağırlığı kalkmayı karşılıyor",
+  "rcSheets.v.footStands": "Bileşke temelin içinde kalıyor",
   "rcSheets.v.footBearingStrength": "Kolon ile temel arasında ezilme",
   "rcSheets.v.footDowelArea": "Kolon filiz donatısı",
   "rcSheets.v.footDowelAnchor": "Filizlerin temelde kenetlenmesi",

@@ -575,6 +575,7 @@ const body: PostBody = {
         ["SA-2026-150", "Une poutre finissant sur un poteau de rive comptait jusqu’au double de l’ancrage disponible : 73 % au lieu de 161 %. Les poteaux rectangulaires y étaient mal placés et tournés de 90° sur les plans. Recalculez, redimensionnez et revoyez les rives avant de construire.", "Critique", "Prochaine version après la 0.6.4"],
         ["SA-2026-152", "Les poutres en béton à section tournée, ou inversées (I ↔ J) dans PRO, recevaient leurs aciers supérieurs en bas et inversement, avec la mention « vérifiée ». En acier, la semelle maintenue était échangée. Redimensionnez-les.", "Critique", "Prochaine version après la 0.6.4"],
         ["SA-2026-153", "Inverser une barre dans PRO (I ↔ J) échangeait ses semelles maintenues, tournait sa section dans l'autre sens et décalait parfois ses charges partielles. Vérifiez à la main ces barres.", "Élevée", "Prochaine version après la 0.6.4"],
+        ["SA-2026-156", "Une combinaison de vent ou de séisme dont la résultante sort de la semelle passait sans moment ni tranchant : 1,80 m au lieu de 3,50 m. Revoyez les fondations.", "Critique", "Prochaine version après la 0.6.4"],
         ["SA-2026-158", "Selon CIRSOC 201 et ACI 318-19, les poutres en béton tendues le long de leur axe recevaient trop de résistance en flexion, car la traction n'était pas divisée par φ : 1,7 % de trop à 30 % de ce que portent leurs barres, 7,5 % à 80 %. Recalculez ces projets.", "Élevée", "Prochaine version après la 0.6.4"],
       ]
     },

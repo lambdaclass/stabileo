@@ -19516,6 +19516,7 @@ const ja: Translations = {
   'rcSheets.v.footMinD': "下端筋の最小有効せい",
   'rcSheets.v.footNoCompression': "全組合せの強度（以下の組合せは地盤に正味の圧縮を与えないため、支圧、曲げ、せん断、押抜きは検定されていません）",
   'rcSheets.v.footUplift': "基礎の重量で浮上がりに抵抗",
+  'rcSheets.v.footStands': "合力が基礎底面内に収まる",
   'rcSheets.v.footBearingStrength': "柱と基礎間の支圧",
   'rcSheets.v.footDowelArea': "柱の差筋",
   'rcSheets.v.footDowelAnchor': "基礎内での差筋の定着",

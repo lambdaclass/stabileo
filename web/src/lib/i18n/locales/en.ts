@@ -19424,6 +19424,7 @@ const en: Record<string, string> = {
   "rcSheets.v.footMinD": "Minimum effective depth of the bottom bars",
   "rcSheets.v.footNoCompression": "Strength of every combination (these put no net compression on the soil: bearing, bending, shear and punching were not checked for them)",
   "rcSheets.v.footUplift": "The base's weight holds the uplift",
+  "rcSheets.v.footStands": "The resultant falls within the base",
   "rcSheets.v.footBearingStrength": "Bearing between column and footing",
   "rcSheets.v.footDowelArea": "Column dowels",
   "rcSheets.v.footDowelAnchor": "Dowel development in the footing",

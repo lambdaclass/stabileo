@@ -1,7 +1,7 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
-import { pressureField } from '../engine/foundation/pressure-field';
+import type { PressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, factoredField, heldWeight, shortSide, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -68,7 +68,7 @@ export interface LineReading {
  * bears down over its width with its moment as a couple at its axis. M(s) is the moment of what
  * lies before the section; positive puts the bottom in tension.
  */
-export function lineReading(f: ReturnType<typeof pressureField>, a: Pick<FootingAdopted, 'B' | 'L'>, axis: Axis, cols: ReadonlyArray<PlacedColumn & { N: number; w: number }>, d: number): LineReading {
+export function lineReading(f: PressureField, a: Pick<FootingAdopted, 'B' | 'L'>, axis: Axis, cols: ReadonlyArray<PlacedColumn & { N: number; w: number }>, d: number): LineReading {
   const st = strips(f, a, axis);
   const S = axis === 'x' ? a.B : a.L;
   const span = (c: PlacedColumn) => { const s = axis === 'x' ? c.x : c.y, half = (axis === 'x' ? c.b : c.h) / 2; return [s - half, s + half] as const; };
@@ -114,6 +114,8 @@ export interface CombinedAnalysis {
   closure: number;
   /** The combination whose columns together pull the footing up the most, with the weight that holds it down. */
   uplift: UpliftReading | null;
+  /** The combination whose resultant comes nearest to leaving the footing, or leaves it, with its weight (`standingOf`). */
+  standing: StandingReading | null;
 }
 
 export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingAdopted, code: FootingRowCode): CombinedAnalysis {
@@ -136,14 +138,19 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const across = (p: PlacedColumn) => cantileverAcross(p, cross, W);
   const bandWidth = (p: PlacedColumn) => Math.min(S, (axis === 'x' ? p.b : p.h) + dAcross);
   const nets: Array<{ combo: string; N: number; dead?: { least: number } }> = [];
+  const weight = baseWeight(a.B, a.L, a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT), standings: Array<StandingReading | null> = [];
   for (const name of d.combos.map((x) => x.combo)) {
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name));
     const net = acts.every(Boolean) ? acts.reduce((t, x) => t + x!.N, 0) : NaN;
     const deads = acts.map((x) => x?.dead?.least).filter((f): f is number => f !== undefined);
-    nets.push({ combo: name, N: net, ...(deads.length ? { dead: { least: Math.min(...deads) } } : {}) });
-    if (!(net > 0)) continue;
-    const at = atCentroid(cols, (x) => x.combos.find((q) => q.combo === name), lever, name);
-    const f = pressureField(a.B, a.L, at.N, at.My, -at.Mx);
+    const dead = deads.length ? { dead: { least: Math.min(...deads), most: Math.max(...acts.map((x) => x?.dead?.most ?? 0)) } } : {};
+    nets.push({ combo: name, N: net, ...dead });
+    if (!Number.isFinite(net)) continue;
+    const at = { ...atCentroid(cols, (x) => x.combos.find((q) => q.combo === name), lever, name), ...dead };
+    const own = standingOf(plan, at, 0, weight);
+    if (!(net > 0) && !own) continue;
+    standings.push(own);
+    const f = factoredField(plan, at, 0, heldWeight(at, weight));
     const placed = cols.map((p, i) => ({ ...p, N: acts[i]!.N, w: axis === 'x' ? acts[i]!.My + lever * acts[i]!.Vx : -(acts[i]!.Mx - lever * acts[i]!.Vy) }));
     const lr = lineReading(f, a, axis, placed, dAlong);
     if (lr.mBottom > line.mBottom) line = { ...line, mBottom: lr.mBottom };
@@ -151,7 +158,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     line.vu = Math.max(line.vu, lr.vu); line.closure = Math.max(line.closure, Math.abs(lr.closure));
     const parts: number[] = [], bandsHere: Array<{ mu: number; vu: number }> = [];
     cols.forEach((p, i) => {
-      const band = bandAcross(acts[i]!.N, transverseMoment(acts[i]!, cross === 'x' ? p.x : p.y, cross, lever), W, cross === 'x' ? p.x : p.y, (cross === 'x' ? p.b : p.h) / 2, dAcross);
+      const band = bandAcross(acts[i]!.N, transverseMoment(acts[i]!, cross === 'x' ? p.x : p.y, cross, lever), W, cross === 'x' ? p.x : p.y, (cross === 'x' ? p.b : p.h) / 2, dAcross, stands(own));
       bandMu[i] = Math.max(bandMu[i]!, band.mu);
       bandVu[i] = Math.max(bandVu[i]!, band.vu);
       bandsHere.push(band);
@@ -160,7 +167,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
       if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name, sectionChecked: pp.sectionChecked };
       parts.push(pp.utilization);
     });
-    perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts], bands: bandsHere });
+    perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts, own?.ratio ?? 0], bands: bandsHere });
   }
   const { asOf, capOf, vcOf } = stripReading(c, a.h, code);
   const sizeOf = { B: a.B, L: a.L, ex: 0, ey: 0 };
@@ -211,7 +218,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   return {
     axis, plan, lever, layers, cols, bearing, along, across: acrossDir, top, bands, punching: punching.filter(Boolean), bearingStrength: bearingStrengths, dowels,
     sMax: footingSpacing(c, a.h).s, combos, closure: line.closure,
-    uplift: upliftOf(nets, baseWeight(a.B, a.L, a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT)),
+    uplift: upliftOf(nets, weight), standing: worstStanding(standings),
   };
 }
 
@@ -304,7 +311,8 @@ export function proposeCombined(d: FootingDemand, c: FootingContext, code: Footi
       const a = { ...size, ...proposeBars(d, c, size, code) };
       if (code.bearingOnly) return { adopted: { ...a, x: { dia: 0, spacing: 0 }, y: { dia: 0, spacing: 0 }, top: undefined }, reached: true };
       const r = analyseCombined(d, c, a, code);
-      if (!holdsThickness(r)) h += STEP_H;
+      if (!stands(r.standing)) { if (shortSide(r.standing!) === axis) S += STEP; else W += STEP; }
+      else if (!holdsThickness(r)) h += STEP_H;
       else if (!r.along.anchorage.ok || !r.top.anchorage.ok) S += STEP;
       else if (!r.across.anchorage.ok) W += STEP;
       else return { adopted: a, reached: true };

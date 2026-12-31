@@ -2,7 +2,7 @@ import type { Fmt } from './format';
 import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
 import { punchSectionLine } from './footing-punching-row';
-import { soilChecks, upliftChecks } from './footing-needs';
+import { soilChecks, standingChecks, upliftChecks } from './footing-needs';
 import { analyseCombined, proposeCombined, type CombinedAnalysis } from './footing-combined';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingRow } from './footing-types';
@@ -31,7 +31,7 @@ function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted,
   if (a.top) out.push(check('rcSheets.v.footSpacingTop', a.top.spacing <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(a.top.spacing), capacity: `≤ ${cm(r.sMax)}` }));
   out.push(check(`rcSheets.v.footShear${X}`, L.vu <= L.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(L.vu), capacity: kn(L.phiVc), ratio: ratioOf(L.vu, L.phiVc) }));
   if (d.carriedHeld) out.push(check('rcSheets.u.footCarriedLine', false, { demand: d.carried?.name ?? '', capacity: '—' }));
-  out.push(...upliftChecks(r.uplift, fmt));
+  out.push(...upliftChecks(r.uplift, fmt), ...standingChecks(r.standing, fmt));
   r.punching.forEach((p, i) => out.push(...punchSectionLine(p, r.cols[i]!.demand.name)));
   r.punching.forEach((p, i) => out.push(check('rcSheets.v.footPunching', p.utilization <= 1 + 1e-6, { clause: `§22.6, §13.2.6.2(b) · ${r.cols[i]!.demand.name}`, demand: `${fmt(p.vu, 3)} MPa`, capacity: `${fmt(p.phiVc, 3)} MPa`, ratio: p.utilization })));
   const dMin = Math.min(r.layers.dx, r.layers.dy);
@@ -94,7 +94,7 @@ export function combinedRow(d: FootingDemand, c: FootingContext, adopted: Footin
   const r = analyseCombined(d, c, a, code);
   const v = verifications(d, r, a, code, fmt, adopted ? undefined : prop?.needs);
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const ratios = [r.along.mu / Math.max(r.along.phiMn, 1e-9), r.top.mu / Math.max(r.top.phiMn, 1e-9), ratioOf(r.along.vu, r.along.phiVc), ...r.bands.flatMap((k) => [ratioOf(k.mu, k.phiMn), ratioOf(k.vu, k.phiVc)]), ...r.punching.map((p) => p.utilization), r.bearing?.use ?? 0];
+  const ratios = [r.along.mu / Math.max(r.along.phiMn, 1e-9), r.top.mu / Math.max(r.top.phiMn, 1e-9), ratioOf(r.along.vu, r.along.phiVc), ...r.bands.flatMap((k) => [ratioOf(k.mu, k.phiMn), ratioOf(k.vu, k.phiVc)]), ...r.punching.map((p) => p.utilization), r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
   const x = r.along.dir === 'x' ? r.along : r.across, y = r.along.dir === 'y' ? r.along : r.across;
   const name = `${d.name} + ${d.carried!.name}`;
   return {
