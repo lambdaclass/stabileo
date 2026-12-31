@@ -572,7 +572,7 @@ export function runSteelVerification(
     if (!isDesignedMember(elem as never, model.sections as never)) {
       // A member of variable section: checked station by station (`checkVariableSteelMember`).
       const vm = isDesigned((elem as { behaviour?: string }).behaviour as never) && isVariableMember(model.sections as never, elem as never)
-        ? checkVariableSteelMember(ef.elementId, elem as never, model.sections as never, material as SteelMaterialData, stationDiagrams?.get(ef.elementId), memberLengths(), stiffness, spec)
+        ? checkVariableSteelMember(ef.elementId, elem as never, model.sections as never, material as SteelMaterialData, stationDiagrams?.get(ef.elementId), taperedLengths(memberLengths(), model, spec), stiffness, spec)
         : null;
       if (vm) verifs.push(heldOnFirstOrder(vm, amplified));
       continue;
@@ -893,6 +893,19 @@ export function resolveTensionEnds(section: TensionSectionInput, ends: readonly 
     refused: `barra ${r.at.elementId} extremo ${r.at.end.toUpperCase()}: ${r.refused.message}`,
     refusedMessage: { key: 'c301.refuse.endRefused', params: { end: `#${r.at.elementId} ${r.at.end.toUpperCase()}`, reason: { key: `steel.tc.refuse.${r.refused.code}` } } },
   };
+}
+
+/** A tapered member's lengths, with each end connection read on the section of its own end: the one that leaves least governs. */
+function taperedLengths(lengths: ReturnType<typeof steelMemberLengths>, model: Parameters<typeof runSteelVerification>[1], spec?: SteelSpec): Parameters<typeof checkSteelMember>[4] {
+  const { tensionEnds: ends = [], ...rest } = lengths;
+  const sectionOf = ({ elementId, end }: MemberEnd) => {
+    const e = model.elements.get(elementId) as { sectionId: number; variableSection?: { sectionJ: number } };
+    return model.sections.get(end === 'j' && isVariableMember(model.sections as never, e as never) ? e.variableSection!.sectionJ : e.sectionId) as TensionSectionInput;
+  };
+  if (!ends.length) return rest;
+  if (ends.some((end) => !end.connection)) return { ...rest, tensionConnection: resolveTensionEnds(sectionOf(ends[0]!), ends, spec) };
+  const each = ends.map((end) => resolveTensionEnds(sectionOf(end), [end], spec));
+  return { ...rest, tensionConnection: each.find((c) => !c.resolved) ?? each.reduce((least, c) => (c.resolved!.Ae < least.resolved!.Ae ? c : least)) };
 }
 
 /**

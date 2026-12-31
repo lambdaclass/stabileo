@@ -316,7 +316,7 @@ export function steelSectionAt(sections: ReadonlyMap<number, Section>, e: Variab
   const i = sections.get(e.sectionId), j = e.variableSection && sections.get(e.variableSection.sectionJ);
   if (!sec || sec.shape || !i?.shape || i.shape !== j?.shape) return sec;
   const plates = Object.fromEntries(PLATES.flatMap((k) => (i[k] !== undefined && j[k] !== undefined ? [[k, lerp(i[k]!, j[k]!, t)]] : [])));
-  return { ...sec, shape: i.shape, ...plates, ...(i.fabrication === j.fabrication ? { fabrication: i.fabrication } : {}) };
+  return { ...sec, shape: i.shape, ...plates, ...(i.fabrication === j.fabrication ? { fabrication: i.fabrication } : {}), ...(i.profileFamily === j.profileFamily ? { profileFamily: i.profileFamily } : {}) };
 }
 
 /**
