@@ -11,6 +11,7 @@ import { wallTieRule } from '../wall-detail';
 import { wallVerticalBars } from '../wall-member';
 import type { WallComboForces, WallContext, WallDemand } from '../wall-row';
 import type { WallBoundaryHoops, WallSeismic } from '../wall-seismic';
+import { edgeDensity103, pitchOf } from './edge';
 import { wallStrength } from './section';
 import type { WallPlace103 } from './types';
 
@@ -33,13 +34,6 @@ const placeOf = (d: WallDemand, c: WallContext): WallPlace103 | undefined => c.w
 
 export const verticalBars103 = (d: Pick<WallDemand, 'length' | 'thickness'>, cover: number, a: WallAdopted): Bar103[] =>
   wallVerticalBars(d.length, d.thickness, cover, a).map((b) => ({ x: b.x, y: b.y, area: b.area * 1e4, dia: b.boundary ? a.boundary!.diameter : a.vertical.diameter, edge: !!b.boundary }));
-
-const pitchOf = (edge: NonNullable<WallAdopted['boundary']>): number => edge.pitch ?? Math.max(0.05, (2 * edge.diameter) / 1000);
-/** The steel of a wall's edge over the concrete it stands in, where its bars are densest. */
-export function edgeDensity103(a: WallAdopted, thickness: number): number {
-  const edge = a.boundary && a.boundary.count > 0 ? a.boundary : null, bar = edge?.diameter ?? a.vertical.diameter, apart = edge && edge.count > a.curtains ? pitchOf(edge) : a.vertical.spacing;
-  return (a.curtains * barArea(bar) * 1e-4) / (thickness * apart);
-}
 
 const EDGE_PITCH = 0.1;
 /** The pitch of a wall's concentrated bars, m: no denser than 3.5.4 lets the steel be. */

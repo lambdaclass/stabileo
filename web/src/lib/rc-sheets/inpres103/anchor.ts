@@ -1,7 +1,7 @@
 import { hookNeed103 } from '../../codes/inpres103/anchorage';
-import { COLUMN_BAR, postAcross } from '../beam-line';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { extentOf } from '../support-end';
+import { COLUMN_BAR, postAcross } from '../support-post';
 
 /** Whether a bar hooks inside the columns a beam's line ends at. */
 export function anchors103(d: Pick<BeamDemand, 'b' | 'ends' | 'line' | 'posts'>, c: Pick<BeamContext, 'mat' | 'cover' | 'stirrupDia'>, dia: number): boolean {

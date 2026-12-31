@@ -5,7 +5,7 @@ import type { Fmt } from '../format';
 import { check, tieDiametersOf, tieFloorOf } from '../types';
 import { wallVerticalBars } from '../wall-member';
 import type { WallRow } from '../wall-row';
-import { edgeDensity103 } from './wall';
+import { edgeDensity103 } from './edge';
 
 /** How a hinge zone's verticals are spliced over its floor: m up to each group's splice, whether couplers join them, and the ties that hold each lap. */
 export interface WallLaps103 { rises: number[]; coupled: boolean; ties: { dia: number; spacing: number } | null }

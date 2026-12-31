@@ -16,6 +16,7 @@ import { hookNeed103 } from '../codes/inpres103/anchorage';
 import { LINE_103, SECTION_103, given103 } from './inpres103/beam';
 import { bottomThrough103, topReach103, type SpanEnd } from './inpres103/cuts';
 import { extentOf, holds, outerOf } from './support-end';
+import { COLUMN_BAR, postAcross } from './support-post';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
@@ -34,8 +35,6 @@ const SHEAR_PHI = 0.75;
 
 const EDITION = '2025' as const;
 const STOCK_LENGTH = STOCK_BAR;
-/** A column's longitudinal bar the beam's bars stop inside of, m. */
-export const COLUMN_BAR = 0.016;
 const step = (x: number) => Math.ceil(x / 0.05 - 1e-9) * 0.05;
 
 /** One section of a span the line asks a capacity of: the bars in tension and in compression, and whether it sags (the flange then counts). */
@@ -305,9 +304,6 @@ export interface LineLayout {
 interface Span { row: BeamRow; x0: number; L: number; b: number; h: number; d: number }
 
 interface HookMisfit { mark: string; face: 'top' | 'bottom'; kind: LineBar['kind']; end: 0 | 1; dia: number; leg: number; room: number; depth: number }
-
-/** A post's side across a beam it holds over `extent` m of its axis. */
-export const postAcross = (post: SupportPost, extent: number): number => (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b);
 
 /** An end of the bottom run left straight at a support with no column (§9.7.3.8.3(a)): ld against what the end develops, m. */
 interface StraightEnd { mark: string; end: 0 | 1; ld: number; reach: number; la: number }
