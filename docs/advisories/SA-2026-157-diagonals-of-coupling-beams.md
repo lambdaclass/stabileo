@@ -5,7 +5,7 @@
 | Severity | High |
 | Status | Published 2026-12-31 |
 | Issue | — |
-| Fix | PR [#9999](https://github.com/lambdaclass/stabileo/pull/9999) |
+| Fix | PR [#3223](https://github.com/lambdaclass/stabileo/pull/3223) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | the wall sheets, only on stabileo.com, from 2026-12-05 until the fix |
 | Re-check registry | web/src/lib/provenance/result-changes/`coupling-beam-diagonals`.json |
@@ -32,7 +32,7 @@ Its concrete code is CIRSOC 201, seismic design is on, and the sheet of a wall l
 
 ## Fixed in
 
-PR [#9999](https://github.com/lambdaclass/stabileo/pull/9999) and the next release after 0.6.4.
+PR [#3223](https://github.com/lambdaclass/stabileo/pull/3223) and the next release after 0.6.4.
 
 ## Workaround
 
