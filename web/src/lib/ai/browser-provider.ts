@@ -60,6 +60,7 @@ import {
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
 import { AiInterruptedError, AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProgress, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { systemWithoutRepeats, toolsWithoutRepeats } from './capabilities/say-once';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -478,11 +479,11 @@ export async function buildModel(
   const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined && !offXY, pro, aids, commands), intent, mayAskScope && !offXY, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
-    system,
+    system: __PUBLIC_FEATURES__.aiSayOnce ? systemWithoutRepeats(system, mode, tools) : system,
     ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: BUILD_MAX_TOKENS,
-    ...(tools.length ? { tools } : {}),
+    ...(tools.length ? { tools: __PUBLIC_FEATURES__.aiSayOnce ? toolsWithoutRepeats(tools) : tools } : {}),
     signal,
     effort: 'medium',
     onProgress: opts.onProgress,

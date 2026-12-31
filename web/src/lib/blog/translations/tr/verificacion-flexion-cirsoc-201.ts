@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "Kiriş Stabileo PRO'da, \"Betonarme föyleri\" içinde. \"Hesapla\" düğmesine basın, \"Betonarme föyleri\" bölümüne dönün ve \"Donatıları boyutlandır\" düğmesine basın. \"Kirişler\" bölümünde seçilen donatılar, talep/kapasite oranı ve belirleyici kontrol görünür. Yükü değiştirip yeniden çalıştırın. Betonarme föyleri test aşamasındadır: sonuçları bağımsız olarak doğrulayın."
+      "label": "Kiriş Stabileo PRO'da, \"Betonarme föyleri\" içinde. \"Hesapla\" düğmesine basın, \"Föyler\" altındaki \"Beton\" bölümüne dönün ve \"Donatıları boyutlandır\" düğmesine basın. \"Kirişler\" bölümünde seçilen donatılar, talep/kapasite oranı ve belirleyici kontrol görünür. Yükü değiştirip yeniden çalıştırın. Betonarme föyleri test aşamasındadır: sonuçları bağımsız olarak doğrulayın."
     },
     {
       "k": "h",

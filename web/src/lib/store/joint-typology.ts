@@ -89,11 +89,13 @@ export function proposeAllJoints(nodeIds?: readonly number[], overwrite = false)
 
 /**
  * Make the plates equal across joints alike: the same typology between the same sections takes the
- * largest of each parameter among them, so one detail serves them all. Returns the groups changed.
+ * largest of each parameter among them, so one detail serves them all. Given nodes, only their joints
+ * are read and written. Returns the groups changed.
  */
-export function equalizeJointPlates(): number {
+export function equalizeJointPlates(nodeIds?: readonly number[]): number {
   const groups = new Map<string, Array<{ nodeId: number; params: Partial<TypologyParams> }>>();
   for (const j of steelJoints()) {
+    if (nodeIds && !nodeIds.includes(j.nodeId)) continue;
     const t = jointDesignStore.choicesFor(j.nodeId).typology;
     if (!t?.params) continue;
     const key = `${t.kind}|${j.elementIds.map((id) => sectionOf(id)?.name ?? '?').sort().join('+')}`;

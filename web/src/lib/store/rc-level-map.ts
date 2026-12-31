@@ -2,7 +2,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { structurePlanOf } from './rc-structure-plan';
 import { caseNameShown, combinationNameShown } from '../axes/case-names';
-import { FOUNDATIONS, levelOfStorey, storeyOf } from '../rc-sheets/storeys';
+import { FOUNDATIONS, floorsOf, levelOfStorey, storeyOf } from '../rc-sheets/storeys';
 import { shellTriangles, type MapTriangle } from '../rc-sheets/level-map';
 import type { PlanAxisLine, PlanItem } from '../rc-sheets/structure-plan';
 import type { PlanBox } from '../rc-sheets/plan-view';
@@ -21,13 +21,13 @@ export interface LevelMap {
 
 /** Everything the sheets design on one storey, in the model's plan: its verticals, the floor over them, and the footings where it is the foundations. */
 export function levelMapOf(storey: string, rows: SheetRows): LevelMap {
-  const order = rows.levels ?? [], base = storey === FOUNDATIONS;
+  const order = floorsOf(rows), base = storey === FOUNDATIONS;
   const beamLevel = levelOfStorey('line', storey, order), standing = base ? order[0] : levelOfStorey('column', storey, order);
   const plans = [
     ...(beamLevel !== undefined ? [structurePlanOf('beam', beamLevel, rows)] : []),
     ...(standing !== undefined ? [structurePlanOf('vertical', standing, rows)] : []),
   ];
-  const slabs = rows.slab.filter((r) => storeyOf('slab', r.level, order) === storey);
+  const slabs = rows.slab.filter((r) => storeyOf('slab', r.level, order, rows.mid) === storey);
   const footings = base ? footingsOnPlan(rows.footing) : [];
   const items = plans.flatMap((p) => p.items);
   const boxes: PlanBox[] = [

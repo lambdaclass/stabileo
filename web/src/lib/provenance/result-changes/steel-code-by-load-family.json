@@ -1,0 +1,57 @@
+{
+  "id": "steel-code-by-load-family",
+  "date": "2026-12-30",
+  "prs": [
+    3204
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelCodeFromLoads"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel of projects with the loads of Pakistan, Bolivia or Vietnam",
+    "es": "Acero de proyectos con las cargas de Pakistán, Bolivia o Vietnam",
+    "pt": "Aço de projetos com as cargas do Paquistão, da Bolívia ou do Vietnã",
+    "de": "Stahl in Projekten mit den Lasten Pakistans, Boliviens oder Vietnams",
+    "fr": "Acier des projets aux charges du Pakistan, de la Bolivie ou du Vietnam",
+    "hu": "Acél a pakisztáni, bolíviai vagy vietnámi terheket használó projektekben",
+    "tr": "Pakistan, Bolivya veya Vietnam yüklerini kullanan projelerde çelik",
+    "it": "Acciaio dei progetti con i carichi di Pakistan, Bolivia o Vietnam",
+    "nl": "Staal in projecten met de belastingen van Pakistan, Bolivia of Vietnam",
+    "zh": "采用巴基斯坦、玻利维亚或越南荷载规范的项目中的钢构件",
+    "ru": "Сталь в проектах с нагрузками Пакистана, Боливии или Вьетнама",
+    "id": "Baja pada proyek dengan beban Pakistan, Bolivia, atau Vietnam",
+    "ja": "パキスタン・ボリビア・ベトナムの荷重を使うプロジェクトの鋼部材",
+    "vi": "Thép trong dự án dùng tải trọng của Pakistan, Bolivia hoặc Việt Nam",
+    "ko": "파키스탄, 볼리비아, 베트남 하중을 쓰는 프로젝트의 강재",
+    "pl": "Stal w projektach z obciążeniami Pakistanu, Boliwii lub Wietnamu"
+  },
+  "explanation": {
+    "en": "With no steel code chosen, the steel members of these projects were checked by CIRSOC 301. They are now checked by AISC 360-22 with the loads of Pakistan or Bolivia, and by EN 1993-1-1 with those of Vietnam, the codes a new project of each country starts with. Verify the steel sheet again.",
+    "es": "Sin una norma de acero elegida, las barras de acero de estos proyectos se verificaban con CIRSOC 301. Ahora se verifican con AISC 360-22 si las cargas son de Pakistán o Bolivia, y con EN 1993-1-1 si son de Vietnam, las normas con las que empieza un proyecto nuevo de cada país. Verificá de nuevo la planilla de acero.",
+    "pt": "Sem uma norma de aço escolhida, as barras de aço destes projetos eram verificadas pela CIRSOC 301. Agora são verificadas pela AISC 360-22 com as cargas do Paquistão ou da Bolívia, e pela EN 1993-1-1 com as do Vietnã, as normas com que começa um projeto novo de cada país. Verifique novamente a planilha de aço.",
+    "de": "Ohne gewählte Stahlnorm wurden die Stahlstäbe dieser Projekte nach CIRSOC 301 nachgewiesen. Mit den Lasten Pakistans oder Boliviens gilt jetzt AISC 360-22, mit denen Vietnams EN 1993-1-1: die Normen, mit denen ein neues Projekt des jeweiligen Landes beginnt. Weisen Sie das Stahlblatt erneut nach.",
+    "fr": "Sans norme d’acier choisie, les barres en acier de ces projets étaient vérifiées selon CIRSOC 301. Elles le sont désormais selon AISC 360-22 avec les charges du Pakistan ou de la Bolivie, et selon EN 1993-1-1 avec celles du Vietnam, les normes avec lesquelles démarre un nouveau projet de chaque pays. Vérifiez à nouveau la feuille d’acier.",
+    "hu": "Kiválasztott acélszabvány nélkül e projektek acélrúdjait a CIRSOC 301 szerint ellenőriztük. Mostantól pakisztáni vagy bolíviai terheknél az AISC 360-22, vietnámi terheknél az EN 1993-1-1 érvényes: az a szabvány, amellyel az adott ország új projektje indul. Ellenőrizze újra az acéllapot.",
+    "tr": "Çelik yönetmeliği seçilmemişse bu projelerin çelik çubukları CIRSOC 301’e göre kontrol ediliyordu. Artık Pakistan veya Bolivya yükleriyle AISC 360-22’ye, Vietnam yükleriyle EN 1993-1-1’e göre kontrol ediliyor: her ülkenin yeni projesinin başladığı yönetmelikler. Çelik föyünü yeniden kontrol edin.",
+    "it": "Senza una norma dell’acciaio scelta, le aste in acciaio di questi progetti erano verificate secondo CIRSOC 301. Ora lo sono secondo AISC 360-22 con i carichi di Pakistan o Bolivia, e secondo EN 1993-1-1 con quelli del Vietnam, le norme con cui inizia un nuovo progetto di ciascun Paese. Verifica di nuovo il foglio dell’acciaio.",
+    "nl": "Zonder gekozen staalnorm werden de stalen staven van deze projecten getoetst volgens CIRSOC 301. Nu geldt AISC 360-22 bij de belastingen van Pakistan of Bolivia en EN 1993-1-1 bij die van Vietnam: de normen waarmee een nieuw project van elk land begint. Toets het staalblad opnieuw.",
+    "zh": "未选择钢结构规范时，这些项目的钢构件此前按 CIRSOC 301 验算。现在，采用巴基斯坦或玻利维亚荷载的项目按 AISC 360-22 验算，采用越南荷载的项目按 EN 1993-1-1 验算，即各国新项目默认的规范。请重新验算钢结构计算表。",
+    "ru": "Если норма по стали не была выбрана, стальные стержни этих проектов проверялись по CIRSOC 301. Теперь при нагрузках Пакистана или Боливии применяется AISC 360-22, а при нагрузках Вьетнама применяется EN 1993-1-1: нормы, с которых начинается новый проект каждой страны. Проверьте лист по стали заново.",
+    "id": "Tanpa peraturan baja yang dipilih, batang baja proyek ini diperiksa menurut CIRSOC 301. Kini dengan beban Pakistan atau Bolivia dipakai AISC 360-22, dan dengan beban Vietnam dipakai EN 1993-1-1, yaitu peraturan awal proyek baru di tiap negara. Periksa kembali lembar baja.",
+    "ja": "鋼構造規準を選んでいない場合、これらのプロジェクトの鋼部材は CIRSOC 301 で検定されていました。現在は、パキスタンまたはボリビアの荷重では AISC 360-22、ベトナムの荷重では EN 1993-1-1 で検定します。いずれも各国の新規プロジェクトの初期規準です。鋼構造シートをもう一度検定してください。",
+    "vi": "Khi chưa chọn tiêu chuẩn thép, các thanh thép của những dự án này được kiểm tra theo CIRSOC 301. Nay với tải trọng của Pakistan hoặc Bolivia, chúng được kiểm tra theo AISC 360-22, còn với tải trọng của Việt Nam theo EN 1993-1-1, là tiêu chuẩn ban đầu của dự án mới ở mỗi nước. Hãy kiểm tra lại bảng thép.",
+    "ko": "강구조 기준을 선택하지 않으면 이 프로젝트의 강재 부재는 CIRSOC 301로 검토되었습니다. 이제 파키스탄이나 볼리비아 하중에는 AISC 360-22, 베트남 하중에는 EN 1993-1-1로 검토하며, 이는 각 나라의 새 프로젝트가 시작하는 기준입니다. 강재 시트를 다시 검토하세요.",
+    "pl": "Bez wybranej normy stalowej pręty stalowe tych projektów sprawdzano według CIRSOC 301. Teraz przy obciążeniach Pakistanu lub Boliwii obowiązuje AISC 360-22, a przy obciążeniach Wietnamu EN 1993-1-1: normy, od których zaczyna się nowy projekt w danym kraju. Sprawdź ponownie arkusz stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-steel-code-by-load-family.md",
+    "heading": "The steel sheets of Pakistan, Bolivia and Vietnam"
+  }
+}

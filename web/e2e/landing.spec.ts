@@ -1171,7 +1171,7 @@ test.describe('@landing the model the deck states', () => {
   test('the footer links every alternative page, with a 44px target each', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await bootLanding(page);
-    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative'], ['/staad-pro-alternative', 'STAAD.Pro alternative']]) {
+    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative'], ['/staad-pro-alternative', 'STAAD.Pro alternative'], ['/cypecad-alternative', 'CYPECAD alternative']]) {
       const link = page.locator(`.landing .footer-links a[href$="${path}/"], .landing .footer-links a[href$="${path}"]`);
       await expect(link).toHaveText(name);
       const box = (await link.boundingBox())!;

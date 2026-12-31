@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuPlace } from '../../lib/ui/menu-place';
   /**
    * The phone bar's view control, at the right end of the row: its face is the view command used
    * last (zoom to fit until another is chosen) and its caret lists the rest. A plane model has only
@@ -12,13 +13,13 @@
 
   let open = $state(false);
   let pickId = $state('fit');
-  let top = $state(0);
+  let place = $state('');
   const actions = $derived(space ? cameraActions() : cameraActions().filter((a) => a.id === 'fit'));
   const picked = $derived(actions.find((a) => a.id === pickId) ?? actions[0]);
 
   function toggle(e: MouseEvent) {
     if (open) { open = false; return; }
-    top = Math.round((e.currentTarget as HTMLElement).closest('.pvb')!.getBoundingClientRect().bottom + 4);
+    place = menuPlace((e.currentTarget as HTMLElement).closest('.pvb')!.getBoundingClientRect(), window.innerHeight);
     open = true;
   }
 </script>
@@ -53,7 +54,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="pvb-backdrop" onclick={() => (open = false)}></div>
-  <div class="pvb-menu" style:top="{top}px" data-testid="{testid}-camera-menu">
+  <div class="pvb-menu" style={place} data-testid="{testid}-camera-menu">
     {#each actions as a (a.id)}
       <button
         class="pvb-item"
