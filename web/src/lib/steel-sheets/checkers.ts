@@ -92,7 +92,7 @@ export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perC
 const secondOrder = (amplified: boolean) => !amplified && secondOrderForces();
 
 /** A profile whose member reaches its Euler load between its nodes is not a choice, whatever its other checks read. */
-const trialOf = (m: SheetMember): Trial => ({ ratio: m.ratio ?? 0, verdict: m.reasonKeys.includes(UNBOUNDED_DEFLECTION) ? 'fail' : m.verdict });
+const trialOf = (m: SheetMember): Trial => ({ ratio: m.ratio ?? 0, verdict: m.reasonKeys.some((k) => k === UNBOUNDED_DEFLECTION) ? 'fail' : m.verdict });
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
