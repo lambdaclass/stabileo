@@ -181,16 +181,16 @@ serves_new || fail "the new release does not answer"
 sudo test -e "$marker" || fail "the server is not marked"
 ok "with the register down the deploy does not start; with it back it passes, healthy"
 
-rollback || fail "a rollback with nothing recorded failed"
-serves_old || fail "the old release is not back"
-sudo test ! -e "$marker" || fail "the mark stayed, so the old release could not start again"
-artifact two00000
-deploy two00000 || fail "the deploy after the rollback failed"
-serves_new || fail "the new release does not answer after the rollback"
-ok "with nothing recorded the code goes back and forth"
+before=$(main_pid)
+if rollback; then fail "the code went back alone, to a release that cannot write balances on this schema"; fi
+grep -q 'Refuse a code-only rollback across the credit migrations' "$work/ansible.log" || fail "the refusal does not say why"
+undisturbed "the refused code-only rollback" new
+sudo test -e "$marker" || fail "the refused rollback removed the mark"
+ok "the code does not go back alone across the credit migrations; the service never stopped"
 
 rollback true || fail "a rollback of the migrations with nothing recorded failed"
 serves_old || fail "the old release is not back"
+sudo test ! -e "$marker" || fail "the mark stayed, so the old release could not start again"
 [ "$(sql -c "SELECT count(*) FROM information_schema.tables WHERE table_name = 'privacy_requests'")" = 0 ] || fail "the migrations stayed"
 artifact two00001
 if deploy two00001; then fail "a database that lost its ledger was taken for a new one"; fi
