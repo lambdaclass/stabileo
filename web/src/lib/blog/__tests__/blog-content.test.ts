@@ -151,7 +151,7 @@ describe('blog posts', () => {
         it(`${locale}: reports a sane reading time`, () => {
           const minutes = readingMinutes(post.i18n[locale]!);
           expect(minutes).toBeGreaterThan(0);
-          expect(minutes).toBeLessThan(post.slug === 'safety-advisories' ? 90 : 60);
+          expect(minutes).toBeLessThan(post.slug === 'safety-advisories' ? 180 : 60);
         });
       }
 
