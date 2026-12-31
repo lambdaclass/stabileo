@@ -110,7 +110,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'seismicWallsCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'seismicWallsCirsoc', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -1095,6 +1095,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     }
     if (elements.some(e => (familyOf(e.materialId) === 'concrete' || !!e.reinforcement) && diagonals.get(e.nodeI)?.has(e.nodeJ))) f.add('concreteSlabDiagonal');
     if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');
+    if ([concreteCode ?? sheetsUnder, sheetsUnder].some((code) => code.startsWith('cirsoc') || code.startsWith('aci'))) f.add('concreteMembersUnderAciOrCirsoc');
     if (concreteCode === null || concreteCode.startsWith('cirsoc')) f.add('cirsoc201');
     if (concreteCode === 'aci-aisc') f.add('aci318');
   }

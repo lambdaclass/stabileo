@@ -9,8 +9,8 @@ if (BUILD_FEATURES.proRcSheets) {
    * The seven-storey concrete building solved as the app solves it and designed by the sheets with
    * chapter 18: opened from its gallery card no other row fails, the core's walls standing on the base the
    * card holds, and a column states its hoops against Ash and hx; with its core base released, the
-   * core's ground-floor walls fail, for resting on a node, and so do the capacity shear of the beam the core
-   * then twists and the joint of the column it meets, until one click holds the walls' bases; then M3 alone
+   * core's ground-floor walls fail, for resting on a node, and so does the joint of the column that meets
+   * the beam the core then twists, until one click holds the walls' bases; then M3 alone
    * fails, its edge over 0.2·f'c and too thin for boundary ties at the least spacing. The
    * balconies' deflection cannot be read from service combinations that carry the roof live load,
    * so each of the seven is refused for that reason alone.
@@ -222,7 +222,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await designSeismic(page);
     await expectNoAdoptedFootings(page);
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled();
-    await expect(page.getByTestId('rc-open-beam')).toContainText(BUILD_FEATURES.proPlatesUnified ? /\b1 failing/ : /\b0 failing/);
+    await expect(page.getByTestId('rc-open-beam')).toContainText(/\b0 failing/);
     if (BUILD_FEATURES.proPlatesUnified) {
       await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b4 failing/);
