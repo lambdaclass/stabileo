@@ -30,8 +30,8 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
-  /** One end is held by nothing: a cantilever. */
-  freeEnd?: boolean;
+  /** Nothing holds one of its ends across it or in rotation (`steel/unbraced-length.ts`). */
+  cantilever?: boolean;
   /** The analysed element's own length, m, and the nodes the solver put along it, as t (`steel/member-second-order.ts`). */
   elementLength?: number;
   cuts?: readonly number[];

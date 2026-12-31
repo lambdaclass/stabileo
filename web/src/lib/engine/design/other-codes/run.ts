@@ -93,7 +93,7 @@ export function memberContexts(
       elementId: id, element: e, section, material, kind,
       elementLength: raw.length, ...(cuts.has(id) ? { cuts: cuts.get(id)! } : {}),
       L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
-      ...(len ? { flanges: len.flanges } : {}), ...(len?.freeEnd ? { freeEnd: true } : {}),
+      ...(len ? { flanges: len.flanges } : {}), ...(len?.cantilever ? { cantilever: true } : {}),
       ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
       ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
