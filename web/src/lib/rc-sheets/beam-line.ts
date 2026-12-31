@@ -349,7 +349,7 @@ const markOf = (n: number): string => String.fromCharCode(65 + (n % 26)) + (n >=
 
 const AREA_LABELS: ReadonlySet<string> = new Set(['rcSheets.v.minTop', 'rcSheets.v.minBottom']);
 /** What a heavier run is raised for: a span's combinations, its areas and its flexure. */
-const RAISED_FOR: ReadonlySet<string> = new Set([...AREA_LABELS, 'rcSheets.v.everyCombo', 'rcSheets.v.axialOnly', ...(['Pos', 'Neg'] as const).flatMap((m) => (['start', 'span', 'end'] as const).map((x) => `rcSheets.v.flex${m}.${x}`))]);
+const RAISED_FOR: ReadonlySet<string> = new Set([...AREA_LABELS, 'rcSheets.v.everyCombo', 'rcSheets.v.axialOnly', ...(['start', 'span', 'end'] as const).flatMap((x) => [`rcSheets.v.flexPos.${x}`, `rcSheets.v.flexNeg.${x}`])]);
 
 export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopted | undefined, fmt: Fmt, code: LineCode = CIRSOC_LINE, settled = false): LineLayout {
   const c = beamContext(given.seismic?.inpres ? given103(given, rows.map((r) => r.demand), tieFloorOf(given)) : given.seismic && !code.seismic ? { ...given, diameters: jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = given.seismic?.inpres ? LINE_103 : code.seismic ?? CHAPTER_18;
