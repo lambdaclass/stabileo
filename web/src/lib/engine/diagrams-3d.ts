@@ -184,7 +184,7 @@ export function criticalDiagramStations3D(ef: ElementForces3D, purpose: 'diagram
   const cuts = joinedCutDistances(curves.map(({ curve }) => curve.cutDistances));
   const extrema = curves.flatMap(({ kind, curve }) => {
     const peaks = [...indexDiagramExtrema(curve.extrema()).values()];
-    if (peaks.some(peak => cuts.has(peak.t) || !peak.canTransfer(peak.t))) throw unavailableDiagramExtrema();
+    if (peaks.some(peak => !peak.canTransfer(peak.t))) throw unavailableDiagramExtrema();
     return purpose === 'concrete-design' && usesSampledBending(ef, kind) ? [] : peaks;
   });
   return sortedStations([...cuts.keys(), ...extrema.map(peak => peak.t)]).flatMap(t => {

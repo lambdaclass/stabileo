@@ -97,8 +97,9 @@
   import { PRO_TAB_TITLE } from '../../lib/pro/tab-title';
   import ProSteelSheetsTab from './steel-sheets/ProSteelSheetsTab.svelte';
   import ProOtherSheetsTab from './other-sheets/ProOtherSheetsTab.svelte';
+  import ProMasonrySheetsTab from './masonry-sheets/ProMasonrySheetsTab.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets' | 'otherSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets' | 'otherSheets' | 'masonrySheets';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
@@ -334,6 +335,8 @@
           <ProResultsTab />
         {:else if activeTab === 'steelSheets'}
           <ProSteelSheetsTab />
+        {:else if activeTab === 'masonrySheets'}
+          <ProMasonrySheetsTab />
         {:else if activeTab === 'otherSheets'}
           <ProOtherSheetsTab />
         <!--

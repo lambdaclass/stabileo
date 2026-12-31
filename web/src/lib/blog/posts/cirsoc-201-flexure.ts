@@ -170,7 +170,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=rcSheets",
-          "label": "La viga en Stabileo PRO, en \"Planillas de hormigón\". Tocá \"Calcular\", volvé a \"Planillas de hormigón\" y tocá \"Dimensionar armaduras\". En \"Vigas\" quedan las barras elegidas, la relación entre solicitación y resistencia, y la verificación que gobierna. Cambiá la carga y volvé a correrlo. Las planillas de hormigón están en prueba: verificá los resultados de forma independiente."
+          "label": "La viga en Stabileo PRO, en \"Planillas de hormigón\". Tocá \"Calcular\", volvé a \"Hormigón\", en \"Planillas\", y tocá \"Dimensionar armaduras\". En \"Vigas\" quedan las barras elegidas, la relación entre solicitación y resistencia, y la verificación que gobierna. Cambiá la carga y volvé a correrlo. Las planillas de hormigón están en prueba: verificá los resultados de forma independiente."
         },
         {
           "k": "h",
@@ -347,7 +347,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=rcSheets",
-          "label": "The beam in Stabileo PRO, in \"Concrete sheets\". Press \"Solve\", go back to \"Concrete sheets\" and press \"Design reinforcement\". \"Beams\" then shows the bars chosen, the demand-to-capacity ratio and the check that governs. Change the load and run it again. The concrete sheets are in testing: check the results independently."
+          "label": "The beam in Stabileo PRO, in \"Concrete sheets\". Press \"Solve\", go back to \"Concrete\", under \"Sheets\", and press \"Design reinforcement\". \"Beams\" then shows the bars chosen, the demand-to-capacity ratio and the check that governs. Change the load and run it again. The concrete sheets are in testing: check the results independently."
         },
         {
           "k": "h",
@@ -524,7 +524,7 @@ export const cirsoc201Flexure: Post = {
           "k": "embed",
           "mode": "pro",
           "query": "example=rc-beam-flexure&proTab=rcSheets",
-          "label": "A viga no Stabileo PRO, em \"Planilhas de concreto\". Toque em \"Calcular\", volte a \"Planilhas de concreto\" e toque em \"Dimensionar armaduras\". Em \"Vigas\" aparecem as barras escolhidas, a relação entre solicitação e resistência e a verificação que governa. Mude a carga e rode de novo. As planilhas de concreto estão em teste: verifique os resultados de forma independente."
+          "label": "A viga no Stabileo PRO, em \"Planilhas de concreto\". Toque em \"Calcular\", volte a \"Concreto\", em \"Planilhas\", e toque em \"Dimensionar armaduras\". Em \"Vigas\" aparecem as barras escolhidas, a relação entre solicitação e resistência e a verificação que governa. Mude a carga e rode de novo. As planilhas de concreto estão em teste: verifique os resultados de forma independente."
         },
         {
           "k": "h",

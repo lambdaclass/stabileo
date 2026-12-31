@@ -63,6 +63,13 @@
   {#if uiStore.isMobile}
     <section class="cfg-sec">
       <h4 class="cfg-heading cfg-mobile-heading">{t('config.mobileSection')}</h4>
+      <div class="cfg-field">
+        <label for="cfg-phone-bar" title={t('config.tip.phoneBar')}>{t('config.phoneBar')}</label>
+        <select id="cfg-phone-bar" bind:value={uiStore.phoneBarSide} data-testid="cfg-phone-bar">
+          <option value="top">{t('config.phoneBarTop')}</option>
+          <option value="bottom">{t('config.phoneBarBottom')}</option>
+        </select>
+      </div>
       <div class="cfg-field cfg-density">
         <label for="cfg-density">{t('config.touchDensity')}<InfoTip text={t('config.tip.touchDensity')} /></label>
         <select id="cfg-density" bind:value={uiStore.touchDensity} data-testid="cfg-density-select">

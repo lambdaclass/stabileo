@@ -7,7 +7,7 @@ import type { SpecialElementsData } from '../../model/special-elements';
 import { NBR7190_CLASSES, nbr7190Class, nbr7190Reference } from '../../engine/codes/brazil/nbr7190/classes';
 import type { TimberReference } from '../../engine/design/materials/timber';
 import type { CompositeSpec } from '../../engine/design/materials/composite';
-import { activeCombinations, activeResultSet3D, designCombinationsWithheld } from '../../store/active-results';
+import { activeCombinations, activePerCombo3D, activeResultSet3D, designCombinationsWithheld, solvedInSecondOrder } from '../../store/active-results';
 import { designData, patchDesignData } from '../../store/design-data';
 import { fireSettings, patchFire } from '../../store/fire';
 import { fatigueRows, fatigueSettings, setFatigue, setFatigueDetail } from '../../store/fatigue-check';
@@ -50,7 +50,11 @@ const solved = () => !!activeResultSet3D() && !designCombinationsWithheld();
 export const onThisProject = () => { const epoch = modelStore.loadEpoch; return () => modelStore.loadEpoch === epoch; };
 const left = () => refuse(t('ai.projectChanged'));
 /** What a reading stands on: how many combinations, and the order of their analysis. */
-export const readOn = () => ({ combinations: activeCombinations().length, analysis: modelStore.model.analysis?.perCombination === 'pdelta' ? 'second order (P-Δ)' : 'first order' });
+export const readOn = () => ({
+  combinations: activeCombinations().length,
+  analysis: solvedInSecondOrder(activePerCombo3D()) ? 'second order (P-Δ)'
+    : modelStore.model.analysis?.perCombination === 'pdelta' ? 'first order: P-Δ is chosen, but members or supports that work in one sense only are solved without it' : 'first order',
+});
 const NBR_FLOORS = 'floor vibration under walking is read by NBR 8800 Annex I, with Brazil\'s codes in force';
 const NBR_FATIGUE = 'fatigue is read by NBR 8800 Annex H, with Brazil\'s codes in force';
 /** Ids that end in a number, told once per stem: a-b1, a-b2 as a-b{1|2}; any other id as it is. */

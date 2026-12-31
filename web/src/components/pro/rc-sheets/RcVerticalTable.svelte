@@ -14,6 +14,7 @@
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcSteps from './RcSteps.svelte';
+  import { cardTable } from '../../../lib/ui/card-table';
   import RcVerdictCells from './RcVerdictCells.svelte';
   import RcPierInteraction from './RcPierInteraction.svelte';
   import { readRow } from '../../../lib/rc-sheets/governing';
@@ -74,7 +75,7 @@
   {/if}
 {/snippet}
 
-<table class="rcw-table" data-testid="rc-table-vertical">
+<table class="rcw-table st-cards" use:cardTable data-testid="rc-table-vertical">
   <thead>
     <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.type')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.col.section')}</th><th class="n">Pu</th><th class="n">Mu</th><th class="n">Vu</th>
       <th class="n">ρ {t('rcSheets.req')}</th><th>{t('rcSheets.col.bars')}</th><th>{t('rcSheets.col.transverse')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
