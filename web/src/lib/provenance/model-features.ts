@@ -876,7 +876,7 @@ const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 function shellsBesideWalls(s: FeatureSnapshot): boolean {
   const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
   const quads = new Set(members.flatMap((m) => m?.quads ?? [])), plates = new Set(members.flatMap((m) => m?.plates ?? []));
-  return values(s.quads).some((q) => !quads.has(q.id)) || values(s.plates).some((p) => !plates.has(p.id));
+  return values(s.quads).some((q) => !quads.has(q.id!)) || values(s.plates).some((p) => !plates.has(p.id!));
 }
 
 /** The features of one saved model. */
