@@ -270,6 +270,7 @@ const steelEs: Record<string, string> = {
   'generator.webPattern.pratt': 'Pratt (diagonales que bajan al centro, traccionadas)',
   'generator.webPattern.howe': 'Howe (diagonales que suben al centro, comprimidas)',
   'generator.webPattern.warren': 'Warren (diagonales alternadas, sin montantes)',
+  'generator.webPattern.warrenPosts': 'Warren con montantes (diagonales alternadas y un montante en cada nudo)',
   'generator.webPattern.x': 'Cruz de San Andrés (dos diagonales por panel)',
   'generator.webPattern.k': 'K (diagonales que se encuentran a media altura del montante)',
   'generator.ui.all': 'Generadores',
