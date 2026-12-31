@@ -1,7 +1,7 @@
 import { buildLoadPlan, type LoadModelData, type LoadPlan, type LoadPlanInput } from '../../engine/loads/load-plan';
 import { FAMILY_STACKS, type LoadFamilyChoice } from '../../codes/families/stacks';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations, type RegulationRole } from '../../codes/roles';
-import { verdictOf, type BankCase, type CombinationSet, type Observed } from '../compare';
+import { factorsBySymbol, verdictOf, type BankCase, type CombinationSet, type Observed } from '../compare';
 
 const WIND = { enabled: true, basicSpeed: 45, exposure: 'C', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } };
 const SEISMIC = { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: true }, vertical: false };
@@ -103,11 +103,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
     const sum = (types: string[]) => -cases.filter((k) => types.includes(k.type)).reduce((s, k) => s + k.z, 0);
     const wind = cases.filter((k) => k.type === 'W');
     const senses = ['x', 'y'].flatMap((axis) => [1, -1].map((sign) => wind.some((k) => sign * (k as unknown as Record<string, number>)[axis]! > 1e-6)));
-    const strength: CombinationSet = p.combinations.filter((k) => (k.purpose ?? 'strength') === 'strength').map((k) => {
-      const out: Record<string, number> = {};
-      for (const t of k.terms) out[t.symbol] = Math.max(out[t.symbol] ?? 0, Math.abs(t.factor));
-      return out;
-    });
+    const strength: CombinationSet = p.combinations.filter((k) => (k.purpose ?? 'strength') === 'strength').map((k) => factorsBySymbol(k.terms));
     const weight = factor(p, 'seismicWeight'), shear = factor(p, 'baseShear');
     const quake = p.cases.findIndex((k, i) => k.type === 'E' && Math.abs(cases[i]!.x) > 1e-6);
     const z = (id: number) => input.model.nodes.get(id)!.z ?? 0;

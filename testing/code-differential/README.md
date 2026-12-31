@@ -113,8 +113,9 @@ record and the sources with what was read of each. `matrix.json` is the data a p
 page would read.
 
 `baseline.json` holds, per option, its state, its number of comparisons, the checks it covers and
-each difference on record by case, quantity and side. The suite fails when any of them goes
-backwards, and on a difference the baseline does not name. An option that is not
+each difference on record by case, quantity and side, and what its evidence still lacks (`gaps`).
+The suite fails when any of them goes backwards, and on a difference or a gap the baseline does
+not name. An option that is not
 in the baseline is new: it is `differential` only with a numeric comparison, a pair of cases on
 both sides of a verdict (design codes), a case with invalid or missing data and a source read
 against its text; otherwise it is `experimental`. The list `grandfatheredClaims` names

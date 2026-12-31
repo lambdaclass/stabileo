@@ -11,14 +11,15 @@ It reads two revisions as data and runs nothing of either. From the diff it work
                   difference of theirs retired. A case of another code, a file rewritten with
                   the same content, or a document do not count.
 
-  the exceptions  code logic with no evidence for its codes; a baseline that gives ground; a
+  the exceptions  code logic with no evidence for its codes; a baseline that gives ground, or
+                  that lists a code as compared with a gap in its evidence; a
                   difference added to the record, or one whose recorded value or bounds change;
                   an expected value, a tolerance or a case of the bank changed or removed; a
                   source reclassified; this gate or its policy changed.
 
 A branch that left the base before the gate existed holds no bank to be read against. Where it
-changes code logic that has cases in the bank of the base it fails until the base is merged
-into it; where it changes none, it owes nothing.
+changes code logic that has cases in the bank of the base, or writes under this directory, it
+fails until the base is merged into it; where it does neither, it owes nothing.
 
 An exception needs two things, and the second cannot come from the author: a commit trailer
 that states the reason (`Code-Exception: <why>`), and an approving review of the head commit by
@@ -132,6 +133,12 @@ def baseline_changes(was, now):
     out = []
     if was is None or now is None:
         return out if was is None else ['the baseline was removed']
+    for option, new in sorted(now.get('entries', {}).items()):
+        old = was.get('entries', {}).get(option, {})
+        if new['status'] == 'differential' and 'gaps' not in new:
+            out.append('baseline: %s does not say what its evidence lacks' % option)
+        for gap in [g for g in new.get('gaps', []) if g not in old.get('gaps', [])]:
+            out.append('baseline: %s is listed as compared with %s' % (option, gap))
     grown = sorted(set(now.get('grandfatheredClaims', [])) - set(was.get('grandfatheredClaims', [])))
     if grown:
         out.append('claims newly exempted from the bank: %s' % ', '.join(grown))
@@ -196,8 +203,11 @@ def named(scope):
 def owed_before_the_gate(repo, base, merge_base, head, paths):
     """A branch that left the base before the gate existed carries no bank of its own: what it owes is read from the bank of the base."""
     bank = list(cases_of(repo, base).values())
-    return ['code logic of %s (%s): %s' % (scope[0], named(scope), ', '.join(files[:4]))
-            for scope, files in sorted(scopes_of(repo.changed(merge_base, head), paths).items(), key=str) if any(within(scope)(c) for c in bank)]
+    changed = repo.changed(merge_base, head)
+    own = [p for p in changed if p.startswith(ROOT_REL + '/')]
+    return (['the validation data or the gate itself: %s' % ', '.join(own[:4])] if own else []) + [
+        'code logic of %s (%s): %s' % (scope[0], named(scope), ', '.join(files[:4]))
+        for scope, files in sorted(scopes_of(changed, paths).items(), key=str) if any(within(scope)(c) for c in bank)]
 
 
 def analyse(repo, base, head, paths):
@@ -286,7 +296,7 @@ def decide(repo, base, head, paths, policy, pr):
         if not owed:
             lines.append('The branch started at %s, before the evidence gate existed, and changes no code logic that has cases in the bank.' % merge_base[:10])
             return lines, failures
-        lines.append('The branch started at %s, before the evidence gate existed, and changes code logic that has cases in the bank:' % merge_base[:10])
+        lines.append('The branch started at %s, before the evidence gate existed, and changes what the gate reads:' % merge_base[:10])
         lines += ['  - ' + o for o in owed]
         failures.append('bring the base (%s) into the branch: what this change owes can only be read against a branch that holds the bank' % base)
         return lines, failures

@@ -285,6 +285,7 @@ test('the staleness check reports missing, disabled and stale workflows, and lea
   await h.run();
   const created = h.writes().filter((c) => c.name === 'create').map((c) => c.args);
   assert.deepEqual(created.map((i) => i.title).sort(), [
+    'CI failure: Code differential',
     'CI failure: Differential',
     'CI failure: Mutation testing (TypeScript engine logic)',
     'CI failure: Supply chain',

@@ -153,7 +153,7 @@ export function buildMatrix(inventory: Inventory, registry: Registry, banks: Rec
 }
 
 /** `known` names each recorded difference of the option by case, quantity and outcome: a count would let one failure stand in for another. */
-export interface BaselineEntry { status: ValidationStatus; comparisons: number; covered: string[]; known: string[] }
+export interface BaselineEntry { status: ValidationStatus; comparisons: number; covered: string[]; known: string[]; gaps: string[] }
 export interface Baseline { schema: number; grandfatheredClaims: string[]; entries: Record<string, BaselineEntry> }
 
 export const identityOf = (k: { quantity: string; outcome: Outcome }, row: { case: string }): string => `${row.case} · ${k.quantity} · ${k.outcome}`;
@@ -164,11 +164,12 @@ export function baselineOf(matrix: Matrix, grandfathered: string[]): Baseline {
     entries: Object.fromEntries(matrix.codes.map((c) => [c.option, {
       status: c.validation.status, comparisons: c.comparisons.total, covered: c.coverage.covered,
       known: c.known.flatMap((k) => k.rows.map((r) => identityOf(k, r))).sort(),
+      gaps: c.validation.status === 'differential' ? newCodeGaps(c) : [],
     }])),
   };
 }
 
-/** What went backwards against the baseline: fewer comparisons, a check no longer covered, a lower status, a difference on record the baseline does not name. */
+/** What went backwards against the baseline: fewer comparisons, a check no longer covered, a lower status, a difference on record or a gap in the evidence the baseline does not name. */
 export function regressions(matrix: Matrix, baseline: Baseline): string[] {
   const out: string[] = [];
   const rank: Record<ValidationStatus, number> = { differential: 3, experimental: 2, reserved: 1, unsupported: 0 };
@@ -181,6 +182,7 @@ export function regressions(matrix: Matrix, baseline: Baseline): string[] {
     const lost = was.covered.filter((k) => !is.covered.includes(k));
     if (lost.length) out.push(`${option}: no longer covers ${lost.join(', ')}`);
     for (const id of is.known.filter((k) => !was.known.includes(k))) out.push(`${option}: a difference the baseline does not name: ${id}`);
+    for (const gap of is.gaps.filter((k) => !was.gaps?.includes(k))) out.push(`${option}: a gap in its evidence the baseline does not name: ${gap}`);
   }
   return out;
 }

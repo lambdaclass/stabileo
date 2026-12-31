@@ -16,7 +16,7 @@ import { buildSheetRows, setAdopted, sheetCode } from '../../store/rc-sheets.sve
 import { evaluateDiagramAt } from '../../engine/diagrams-3d';
 import type { ElementForces3D } from '../../engine/types-3d';
 import en from '../../i18n/locales/en';
-import { verdictOf, type BankCase, type Observed } from '../compare';
+import { factorsBySymbol, verdictOf, type BankCase, type Observed } from '../compare';
 import { OFFICES, SITE } from './loads';
 
 interface Bars { count: number; dia_mm: number }
@@ -62,8 +62,7 @@ const sum = (r: { reactions: Array<{ fx: number; fy: number; fz: number }> }) =>
 function combinationsOf(factors: Record<string, number>) {
   const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, String(c.type)]));
   return modelStore.combinations.filter((c) => {
-    const got: Record<string, number> = {};
-    for (const f of c.factors) { const t = typeOf.get(f.caseId) ?? '?'; if (Math.abs(f.factor) > 1e-9) got[t] = Math.max(got[t] ?? 0, Math.abs(f.factor)); }
+    const got = factorsBySymbol(c.factors.filter((f) => Math.abs(f.factor) > 1e-9).map((f) => ({ symbol: typeOf.get(f.caseId) ?? '?', factor: f.factor })));
     const keys = Object.keys(factors);
     return Object.keys(got).length === keys.length && keys.every((k) => got[k] !== undefined && Math.abs(got[k]! - factors[k]!) < 5e-4);
   });

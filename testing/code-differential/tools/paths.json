@@ -414,11 +414,89 @@
    ]
   },
   {
+   "glob": "web/src/lib/engine/codes/brazil/nbr7190/**",
+   "area": "modules",
+   "codes": [
+    "timber"
+   ]
+  },
+  {
    "glob": "web/src/lib/engine/codes/brazil/**",
    "area": "steel",
    "codes": [
     "nbr8800-2024",
     "nbr8800-2008"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/cirsoc201*.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/cirsoc-flex*.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/flex-demand-from-model.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/interaction-diagram.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/losas.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/section-polygon.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/section-shape.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/serviceability.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/cirsoc303*.ts",
+   "area": "modules",
+   "codes": [
+    "cold-formed"
    ]
   },
   {
@@ -795,6 +873,46 @@
    "glob": "engine/src/postprocess/steel_check.rs",
    "area": "steel",
    "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/column-capacity-kernel.ts",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "engine/src/column_capacity_kernel.rs",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "engine/src/rc_section_kernel.rs",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc201_design.rs",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc201_section.rs",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
   },
   {
    "glob": "engine/src/postprocess/cirsoc201_check.rs",

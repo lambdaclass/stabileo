@@ -18,6 +18,7 @@ with open(os.path.join(HERE, 'paths.json')) as f:
 POLICY = dict(minimumPermission='write', approvers=[])
 PERU = 'web/src/lib/codes/peru/pe-combinations.ts'
 STEEL = 'web/src/lib/engine/codes/argentina/cirsoc301.ts'
+CONCRETE = 'web/src/lib/engine/codes/argentina/cirsoc201-beam-kernel.ts'
 
 
 def case(ident, area, code, value, tol=0.01):
@@ -33,7 +34,7 @@ START = {
     'bank/steel.json': bank('steel', [case('steel/a/aisc360-22', 'steel', 'aisc360-22', 580.0), case('steel/b/aisc360-22', 'steel', 'aisc360-22', 300.0), case('steel/a/en1993-1-1', 'steel', 'en1993-1-1', 559.0)]),
     'bank/loads.json': bank('loads', [case('loads/building/peru', 'loads', 'peru', 304.2)]),
     'known.json': dict(schema=2, known=[dict(id='D-9.capacity', quantity='capacity', outcome='unsafe', classification='product-defect', note='n', rows=[dict(case='steel/b/aisc360-22', observed=330.0)])]),
-    'baseline.json': dict(schema=2, grandfatheredClaims=[], entries={'aisc360-22': dict(status='differential', comparisons=2, covered=['c'], known=['steel/b/aisc360-22 · capacity · unsafe'])}),
+    'baseline.json': dict(schema=2, grandfatheredClaims=[], entries={'aisc360-22': dict(status='differential', comparisons=2, covered=['c'], known=['steel/b/aisc360-22 · capacity · unsafe'], gaps=[])}),
     'sources.json': dict(schema=1, sources=[dict(id='aisc-360-22', access='memory', read=[])]),
     'tools/paths.json': PATHS, 'tools/policy.json': POLICY, 'tools/gate.py': open(os.path.join(HERE, 'gate.py')).read(),
 }
@@ -134,6 +135,25 @@ class Owed(unittest.TestCase):
         self.s.commit('logic with someone else\'s evidence')
         self.assertTrue(any('code logic of loads (peru)' in e for e in exceptions(self.s.judge())))
 
+    def test_each_file_of_a_shared_directory_answers_for_its_own_material(self):
+        for path, area in ((STEEL, 'steel'), (CONCRETE, 'concrete'), ('engine/src/postprocess/cirsoc201_section.rs', 'concrete'),
+                           ('web/src/lib/engine/codes/argentina/cirsoc303.ts', 'modules'), ('web/src/lib/engine/codes/brazil/nbr7190/member.ts', 'modules'), ('web/src/lib/engine/codes/brazil/nbr8800/member.ts', 'steel')):
+            self.assertEqual([scope[0] for scope in gate.scopes_of([path], PATHS)], [area], path)
+
+    def test_a_concrete_change_is_paid_by_a_concrete_case_and_not_by_a_steel_one(self):
+        self.s.write({ROOT + '/bank/concrete.json': bank('concrete', [case('concrete/a/cirsoc201-2025', 'concrete', 'cirsoc201-2025', 90.0)]), CONCRETE: 'export const phi = 0.9;\n'})
+        base = self.s.commit('a concrete bank')
+        steel = self.s.data('bank/steel.json')
+        steel['cases'].append(case('steel/c/aisc360-22', 'steel', 'aisc360-22', 10.0))
+        self.s.write({CONCRETE: 'export const phi = 0.8;\n', ROOT + '/bank/steel.json': steel})
+        self.s.commit('concrete logic, steel case')
+        self.assertEqual(exceptions(self.s.judge(base=base)), ['code logic of concrete (aci318-19, cirsoc201-2025) changed with no case added, changed or retired for it: ' + CONCRETE])
+        concrete = self.s.data('bank/concrete.json')
+        concrete['cases'].append(case('concrete/b/cirsoc201-2025', 'concrete', 'cirsoc201-2025', 70.0))
+        self.s.write({ROOT + '/bank/concrete.json': concrete})
+        self.s.commit('its case')
+        self.assertEqual(self.s.judge(base=base)[1], [])
+
     def test_a_file_written_again_with_the_same_cases_does_not_pay_for_it(self):
         self.s.write({PERU: 'export const live = 1.6;\n'})
         loads = self.s.data('bank/loads.json')
@@ -205,6 +225,13 @@ class LeftBeforeTheGate(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertIn('changes no code logic that has cases in the bank', lines[0])
 
+    def test_nothing_is_written_under_the_gate_from_before_it(self):
+        self.s.write({ROOT + '/bank/another.json': bank('steel', [])})
+        self.s.commit('validation data')
+        lines, failures = self.s.judge(self.s.pr([self.s.review('ben')]), base=self.gated)
+        self.assertEqual(exceptions((lines, failures)), ['the validation data or the gate itself: ' + ROOT + '/bank/another.json'])
+        self.assertIn('bring the base', failures[0])
+
     def test_nor_does_logic_of_a_module_with_no_case_in_the_bank(self):
         self.s.write({'web/src/lib/bridge/checks.ts': 'export const k = 2;\n'})
         self.s.commit('bridge')
@@ -250,6 +277,15 @@ class Exceptions(unittest.TestCase):
         def edit(b):
             b['entries']['aisc360-22']['known'].append('steel/a/aisc360-22 · capacity · unsafe')
         self.assertEqual(self.change('baseline.json', edit), ['baseline: aisc360-22 admits a difference it did not name: steel/a/aisc360-22 · capacity · unsafe'])
+
+    def test_a_code_listed_as_compared_without_all_its_evidence(self):
+        new = dict(status='differential', comparisons=1, covered=['c'], known=[])
+        self.assertEqual(self.change('baseline.json', lambda b: b['entries'].update({'csa-s16': dict(new, gaps=['no numeric comparison'])})), ['baseline: csa-s16 is listed as compared with no numeric comparison'])
+        self.assertEqual(self.change('baseline.json', lambda b: b['entries'].update({'csa-s16': new})), ['baseline: csa-s16 does not say what its evidence lacks'])
+        self.assertEqual(self.change('baseline.json', lambda b: b['entries'].update({'csa-s16': dict(new, gaps=[])})), [])
+
+    def test_a_code_in_force_whose_evidence_loses_ground(self):
+        self.assertEqual(self.change('baseline.json', lambda b: b['entries']['aisc360-22'].update(gaps=['no source read against its text'])), ['baseline: aisc360-22 is listed as compared with no source read against its text'])
 
     def test_a_claim_newly_exempted(self):
         self.assertEqual(self.change('baseline.json', lambda b: b['grandfatheredClaims'].append('nec15-hail')), ['claims newly exempted from the bank: nec15-hail'])

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIN_REL, VERDICTS, compare, triage, verdictOf, type BankCase, type Expectation, type Known, type Observed, type ResultRow } from '../compare';
+import { PIN_REL, VERDICTS, compare, factorsBySymbol, triage, verdictOf, type BankCase, type Expectation, type Known, type Observed, type ResultRow } from '../compare';
 import { baselineOf, regressions, type Matrix, type MatrixCode } from '../matrix';
 
 const ratio: Expectation = { quantity: 'interaction.ratio', kind: 'demand', unit: '-', value: 1.1685828295798362, tolRel: 0.025, clause: 'H1.1', source: 'aisc-360-22' };
@@ -143,6 +143,51 @@ describe('the baseline names each recorded difference', () => {
 
   it('and one that goes away is not', () => {
     expect(regressions(matrix([]), baselineOf(matrix(entry(ONE.id)), []))).toEqual([]);
+  });
+});
+
+describe('a gap in the evidence of a code is named by the baseline', () => {
+  const code = (boundary: number, sources: string[]): Matrix => ({ codes: [{
+    option: 'csa-s16', role: 'steel', validation: { status: 'differential' }, coverage: { covered: [] }, comparisons: { total: 4 }, known: [],
+    evidence: { numeric: 2, boundary, invalid: 1, missingData: 0 }, sources: sources.map((access) => ({ access })),
+  }] }) as unknown as Matrix;
+
+  it('one that was not there is a regression, and one that closes is not', () => {
+    const whole = code(1, ['text-read']), short = code(0, ['memory']);
+    expect(baselineOf(short, []).entries['csa-s16']!.gaps).toEqual(['no pair of cases on both sides of a verdict', 'no source read against its text']);
+    expect(regressions(short, baselineOf(whole, []))).toEqual([
+      'csa-s16: a gap in its evidence the baseline does not name: no pair of cases on both sides of a verdict',
+      'csa-s16: a gap in its evidence the baseline does not name: no source read against its text',
+    ]);
+    expect(regressions(whole, baselineOf(short, []))).toEqual([]);
+  });
+
+  it('so an entry written by hand without its gaps does not hide them', () => {
+    const baseline = baselineOf(code(0, ['text-read']), []);
+    baseline.entries['csa-s16']!.gaps = [];
+    expect(regressions(code(0, ['text-read']), baseline)).toHaveLength(1);
+  });
+});
+
+describe('a combination is read with the sign of each action', () => {
+  const wanted: Expectation = { quantity: 'combinations.strength', kind: 'combination-set', required: [{ D: [1.4] }, { D: [0.9], W: [1.6] }], clause: '2.3.1', source: 'asce7-22' };
+  const read = (...sets: Array<Array<[string, number]>>) => compare(strut('loads/building', 'fast', [wanted]), {
+    'combinations.strength': sets.map((s) => factorsBySymbol(s.map(([symbol, factor]) => ({ symbol, factor })))),
+  })[0]!;
+
+  it('wind and earthquake count in either sense', () => {
+    expect(read([['D', 1.4]], [['D', 0.9], ['W', -1.6]]).outcome).toBe('match');
+    expect(factorsBySymbol([{ symbol: 'E', factor: 1 }, { symbol: 'E', factor: -0.3 }])).toEqual({ E: 1 });
+  });
+
+  it('a dead load that lifts is not the dead load the standard asks for', () => {
+    expect(read([['D', -1.4]], [['D', 0.9], ['W', 1.6]])).toMatchObject({ outcome: 'unsafe', detail: 'absent: 1.4 D' });
+  });
+
+  it('nor are two dead loads that disagree', () => {
+    expect(read([['D', 1.4], ['D', -1.4]], [['D', 0.9], ['W', 1.6]]).outcome).toBe('unsafe');
+    expect(read([['D', 1.4], ['D', 0.9]], [['D', 0.9], ['W', 1.6]]).outcome).toBe('unsafe');
+    expect(read([['D', 1.4], ['D', 1.4]], [['D', 0.9], ['W', 1.6]]).outcome).toBe('match');
   });
 });
 

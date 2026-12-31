@@ -125,6 +125,19 @@ function verdict(e: Expectation, observed: unknown): Pick<ResultRow, 'observed' 
   return { observed: observed as Verdict, diff: null, outcome, detail };
 }
 
+const BOTH_SENSES = new Set(['W', 'E']);
+
+/** The factor of each symbol in one combination. Wind and earthquake act in both senses and count by size; any other action keeps its sign, and terms of one action that disagree leave a value no requirement matches. */
+export function factorsBySymbol(terms: Iterable<{ symbol: string; factor: number }>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const { symbol, factor } of terms) {
+    const was = out[symbol];
+    if (BOTH_SENSES.has(symbol)) out[symbol] = Math.max(was ?? 0, Math.abs(factor));
+    else out[symbol] = was === undefined || sameFactor(was, factor) ? was ?? factor : NaN;
+  }
+  return out;
+}
+
 const sameFactor = (a: number, b: number) => Math.abs(a - b) <= 5e-4;
 
 function hasCombination(set: CombinationSet, wanted: Record<string, number[]>): boolean {

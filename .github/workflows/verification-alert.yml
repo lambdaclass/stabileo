@@ -11,6 +11,7 @@ on:
       - Nightly verification
       - Verify
       - Differential
+      - Code differential
       - Mutation testing (TypeScript engine logic)
       - Verification dashboard
       - Supply chain

@@ -59,7 +59,7 @@ baseline did not name, is an exception (below).
 ## Exceptions are approved by somebody else
 
 Some changes go against this policy and are sometimes right: code logic that brings no case for
-its code, a baseline that gives ground, a difference added to `known.json` or one whose recorded
+its code, a baseline that gives ground or lists a code as compared with a gap in its evidence, a difference added to `known.json` or one whose recorded
 value or bounds change, an expected value, a tolerance or a case of the bank changed or removed, a
 source reclassified in `sources.json`, the gate or its policy changed. `Code Evidence` lists the
 ones it finds in a pull request and passes only with both of these:
@@ -78,7 +78,9 @@ The author's statement alone never passes, and neither does changing `baseline.j
 `known.json` or the gate in the same pull request: the gate, its path map and
 `tools/policy.json` are read from the base branch, and a change to them is itself an exception.
 `policy.json` can narrow who may approve (`approvers`). When the review cannot be read, the job
-fails. A review that arrives after the job ran reruns it (`code-evidence-review.yml`).
+fails. A review that arrives after the job ran reruns it (`code-evidence-review.yml`). A pull
+request from a fork is the exception: GitHub gives its reviews a read-only token, so a maintainer
+reruns the failed `Code Evidence` job after approving.
 
 ## What CI enforces
 
@@ -92,8 +94,9 @@ fails. A review that arrives after the job ran reruns it (`code-evidence-review.
   same content, or a document do not pay for it. What is missing, and everything in the list
   above, is an exception. In a merge group each pull request is judged on its own range with its
   own reviews. A branch that started before the gate existed holds no bank to be read against:
-  where it changes code logic that has cases in the bank of the base it fails until the base is
-  merged into it, and where it changes none it owes nothing. `make test.code-evidence` tests the
+  where it changes code logic that has cases in the bank of the base, or writes under
+  `testing/code-differential`, it fails until the base is merged into it, and where it does
+  neither it owes nothing. `make test.code-evidence` tests the
   gate.
 - **`Code differential`** (nightly, `code-differential.yml`) runs the fast tier plus seeded cases
   with a seed that moves daily and is printed. A failure reproduces with
