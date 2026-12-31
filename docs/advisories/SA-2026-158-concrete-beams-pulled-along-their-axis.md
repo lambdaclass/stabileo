@@ -5,7 +5,7 @@
 | Severity | High |
 | Status | Published 2026-12-31 |
 | Issue | — |
-| Fix | PR [#3223](https://github.com/lambdaclass/stabileo/pull/3223) |
+| Fix | PR [#3230](https://github.com/lambdaclass/stabileo/pull/3230) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | 0.3.0 to 0.6.4, and stabileo.com from 2026-10-18 until the fix |
 | Re-check registry | web/src/lib/provenance/result-changes/`concrete-beams-pulled`.json |
@@ -35,7 +35,7 @@ Its concrete code is CIRSOC 201 or ACI 318-19 and some beam has an axial tension
 
 ## Fixed in
 
-PR [#3223](https://github.com/lambdaclass/stabileo/pull/3223) and the next release after 0.6.4.
+PR [#3230](https://github.com/lambdaclass/stabileo/pull/3230) and the next release after 0.6.4.
 
 ## Workaround
 
