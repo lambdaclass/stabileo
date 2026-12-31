@@ -59,14 +59,20 @@ jobs:
           SEED: ${{ github.event.inputs.seed }}
           COUNT: ${{ github.event.inputs.count }}
         run: |
-          echo "seed=${SEED:-$(date -u +%Y%m%d)}" >> "$GITHUB_OUTPUT"
-          echo "count=${COUNT:-40}" >> "$GITHUB_OUTPUT"
+          seed=${SEED:-$(date -u +%Y%m%d)}
+          count=${COUNT:-40}
+          case "$seed$count" in *[!0-9]*) echo "::error::seed and count are whole numbers"; exit 2 ;; esac
+          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Fast tier
         run: make test.code-differential
       - name: Seeded cases
+        env:
+          SEED: ${{ steps.seed.outputs.seed }}
+          COUNT: ${{ steps.seed.outputs.count }}
         run: |
-          echo "Reproduce with: make test.code-differential.nightly SEED=${{ steps.seed.outputs.seed }} COUNT=${{ steps.seed.outputs.count }}"
-          make test.code-differential.nightly SEED=${{ steps.seed.outputs.seed }} COUNT=${{ steps.seed.outputs.count }}
+          echo "Reproduce with: make test.code-differential.nightly SEED=$SEED COUNT=$COUNT"
+          make test.code-differential.nightly "SEED=$SEED" "COUNT=$COUNT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

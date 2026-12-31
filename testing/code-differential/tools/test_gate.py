@@ -2,6 +2,7 @@
 """The evidence gate on small repositories built for each case: what it owes, what it excepts, who may approve."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -83,6 +84,14 @@ class Sandbox:
         self.git('add', '-A')
         self.git('commit', '-q', '--allow-empty', '-m', message, *(['-m', trailer] if trailer else []))
         return self.git('rev-parse', 'HEAD')
+
+    def trunk_from_before_the_gate(self):
+        """A trunk whose first commit holds the product without the gate and whose second brings it."""
+        self.git('checkout', '-q', '--orphan', 'trunk')
+        shutil.rmtree(os.path.join(self.path, ROOT))
+        old = self.commit('before the gate')
+        self.write({ROOT + '/' + k: v for k, v in START.items()})
+        return old, self.commit('the gate arrives')
 
     def judge(self, pr=None, base=None, head='HEAD', policy=POLICY):
         return gate.decide(self.repo, base or self.base, head, PATHS, policy, pr)
@@ -172,6 +181,46 @@ class Bootstrap(unittest.TestCase):
         lines, failures = s.judge(base=empty)
         self.assertEqual(failures, [])
         self.assertIn('has no evidence gate yet', lines[0])
+
+
+class LeftBeforeTheGate(unittest.TestCase):
+    def setUp(self):
+        self.s = Sandbox()
+        self.addCleanup(self.s.dir.cleanup)
+        self.old, self.gated = self.s.trunk_from_before_the_gate()
+        self.s.git('checkout', '-q', '-b', 'late', self.old)
+
+    def test_logic_that_has_cases_in_the_bank_of_the_base_fails_until_the_base_is_merged(self):
+        self.s.write({PERU: 'export const live = 1.6;\n'})
+        self.s.commit('logic', 'Code-Exception: renamed, no number changes')
+        lines, failures = self.s.judge(self.s.pr([self.s.review('ben')]), base=self.gated)
+        self.assertEqual(exceptions((lines, failures)), ['code logic of loads (peru): ' + PERU])
+        self.assertEqual(len(failures), 1)
+        self.assertIn('bring the base (%s) into the branch' % self.gated, failures[0])
+
+    def test_a_change_with_no_code_logic_owes_nothing(self):
+        self.s.write({'docs/note.md': 'b\n'})
+        self.s.commit('docs')
+        lines, failures = self.s.judge(base=self.gated)
+        self.assertEqual(failures, [])
+        self.assertIn('changes no code logic that has cases in the bank', lines[0])
+
+    def test_nor_does_logic_of_a_module_with_no_case_in_the_bank(self):
+        self.s.write({'web/src/lib/bridge/checks.ts': 'export const k = 2;\n'})
+        self.s.commit('bridge')
+        self.assertEqual(self.s.judge(base=self.gated)[1], [])
+
+    def test_with_the_base_merged_it_is_judged_as_any_other(self):
+        self.s.write({PERU: 'export const live = 1.6;\n'})
+        self.s.commit('logic')
+        self.s.git('merge', '-q', '--no-ff', '-m', 'take the trunk in', 'trunk')
+        result = self.s.judge(base=self.gated)
+        self.assertEqual(exceptions(result), ['code logic of loads (peru) changed with no case added, changed or retired for it: ' + PERU])
+        loads = self.s.data('bank/loads.json')
+        loads['cases'].append(case('loads/roof/peru', 'loads', 'peru', 1.0))
+        self.s.write({ROOT + '/bank/loads.json': loads})
+        self.s.commit('a case')
+        self.assertEqual(self.s.judge(base=self.gated), (['1 normative files, 1 cases added or changed, 0 recorded differences retired.', 'Nothing here is an exception to the validation policy.'], []))
 
 
 class Exceptions(unittest.TestCase):
@@ -418,6 +467,66 @@ class Wrapper(unittest.TestCase):
         self.answer(1, a, [])
         self.answer(2, b, ['ben'])
         self.assertEqual(self.run_wrapper('queue', self.s.base, 'HEAD').returncode, 0)
+
+    def late(self, files, message='logic'):
+        self.s.git('checkout', '-q', '-b', 'late', self.old)
+        self.s.write(files)
+        return self.s.commit(message, 'Code-Exception: renamed, no number changes')
+
+    def test_a_pull_request_that_left_before_the_gate_is_sent_to_take_the_base_in(self):
+        self.old, gated = self.s.trunk_from_before_the_gate()
+        head = self.late({PERU: 'export const live = 1.6;\n'})
+        self.answer(2, head, ['ben'])
+        result = self.run_wrapper('pr', gated, 'HEAD', '2')
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('code logic of loads (peru): ' + PERU, result.stdout)
+        self.assertIn('bring the base (%s) into the branch' % gated, result.stderr)
+
+    def test_one_that_left_before_the_gate_and_owes_nothing_passes(self):
+        self.old, gated = self.s.trunk_from_before_the_gate()
+        head = self.late({'docs/note.md': 'b\n'}, 'docs')
+        self.answer(2, head, [])
+        result = self.run_wrapper('pr', gated, 'HEAD', '2')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('changes no code logic that has cases in the bank', result.stdout)
+
+    def test_in_a_merge_group_too(self):
+        self.old, gated = self.s.trunk_from_before_the_gate()
+        head = self.late({PERU: 'export const live = 1.6;\n'})
+        self.s.git('checkout', '-q', 'trunk')
+        self.s.git('merge', '-q', '--no-ff', '-m', 'Merge pull request #2 from x/late', 'late')
+        self.answer(2, head, ['ben'])
+        result = self.run_wrapper('queue', gated, 'HEAD')
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('bring the base (%s^1) into the branch' % self.s.git('rev-parse', 'HEAD'), result.stderr)
+
+    def group_where_the_first_brings_the_gate(self, files):
+        self.s.git('checkout', '-q', '--orphan', 'trunk')
+        shutil.rmtree(os.path.join(self.s.path, ROOT))
+        self.old = self.s.commit('before the gate')
+        self.s.git('checkout', '-q', '-b', 'gate')
+        self.s.write({ROOT + '/' + k: v for k, v in START.items()})
+        first = self.s.commit('the gate arrives')
+        self.s.git('checkout', '-q', 'trunk')
+        self.s.git('merge', '-q', '--no-ff', '-m', 'Merge pull request #1 from x/gate', 'gate')
+        second = self.late(files)
+        self.s.git('checkout', '-q', 'trunk')
+        self.s.git('merge', '-q', '--no-ff', '-m', 'Merge pull request #2 from x/late', 'late')
+        self.answer(1, first, [])
+        self.answer(2, second, ['ben'])
+        return self.run_wrapper('queue', self.old, 'HEAD')
+
+    def test_a_group_whose_first_pull_request_brings_the_gate_holds_the_second_to_it(self):
+        result = self.group_where_the_first_brings_the_gate({PERU: 'export const live = 1.6;\n'})
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        first, second = result.stdout.split('Pull request #2:')
+        self.assertIn('has no evidence gate yet', first)
+        self.assertIn('code logic of loads (peru): ' + PERU, second)
+
+    def test_and_lets_through_a_second_that_owes_nothing(self):
+        result = self.group_where_the_first_brings_the_gate({'docs/note.md': 'b\n'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('changes no code logic that has cases in the bank', result.stdout)
 
     def test_a_merge_group_whose_merge_is_not_of_the_current_head_is_refused(self):
         b = self.exception('b')

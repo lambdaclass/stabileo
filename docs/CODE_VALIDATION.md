@@ -91,7 +91,10 @@ fails. A review that arrives after the job ran reruns it (`code-evidence-review.
   recorded difference of theirs retired. A case of another code, a file written again with the
   same content, or a document do not pay for it. What is missing, and everything in the list
   above, is an exception. In a merge group each pull request is judged on its own range with its
-  own reviews. `make test.code-evidence` tests the gate.
+  own reviews. A branch that started before the gate existed holds no bank to be read against:
+  where it changes code logic that has cases in the bank of the base it fails until the base is
+  merged into it, and where it changes none it owes nothing. `make test.code-evidence` tests the
+  gate.
 - **`Code differential`** (nightly, `code-differential.yml`) runs the fast tier plus seeded cases
   with a seed that moves daily and is printed. A failure reproduces with
   `make test.code-differential.nightly SEED=<seed>`.

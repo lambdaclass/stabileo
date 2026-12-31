@@ -115,7 +115,7 @@
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/nbr6118-2023", "observed": 197.07},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000", "observed": 170.56}
  ]},
-{"id": "D-1.shear-capacity", "quantity": "shear.capacity", "outcome": "unsafe", "classification": "product-defect", "record": "D-1 (differential round of 2026-12-30)", "note": "With a demand that carries no station actions the ACI 318-19 and CIRSOC 201-2025 route checks shear with a nominal one-row depth (554 mm) whatever bars are adopted. A simply supported beam with eight 20 mm bars in two rows has d = 535 mm: the sheet shows 3,6 % more shear resistance than 22.5 gives. The station route takes the depth of the bars in tension. Whether a solved model can reach the envelope route is not established.", "rows": [
+{"id": "D-1.shear-capacity", "quantity": "shear.capacity", "outcome": "unsafe", "classification": "product-defect", "record": "D-1 (differential round of 2026-12-30)", "note": "With a demand that carries no station actions the ACI 318-19 and CIRSOC 201-2025 route checks shear with a nominal one-row depth (554 mm) whatever bars are adopted. A simply supported beam with eight 20 mm bars in two rows has d = 535 mm: the sheet shows 3,6 % more shear resistance than 22.5 gives. A solved model does not reach that route: it brings its stations and the sheet takes the depth of the bars in tension (journeys/concrete-beam-two-rows/AR and US agree with the reference). Only a demand entered without stations does.", "rows": [
   {"case": "concrete/beam-shear-sagging-end/b300x600-8d20-fc30/aci318-19", "observed": 233.1},
   {"case": "concrete/beam-shear-sagging-end/b300x600-8d20-fc30/cirsoc201-2025", "observed": 233.1}
  ]},

@@ -987,13 +987,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if ! git cat-file -e "$BASE:testing/code-differential/tools/evidence-ci.sh"; then
+          script=testing/code-differential/tools/evidence-ci.sh
+          from=$BASE
+          if [ "$EVENT" = merge_group ]; then
+            for step in $(git rev-list --first-parent --reverse "$BASE..HEAD"); do
+              git cat-file -e "$from:$script" 2>/dev/null && break
+              from=$step
+            done
+          fi
+          if ! git cat-file -e "$from:$script" 2>/dev/null; then
             echo "$BASE has no evidence gate yet; the pull request's own copy is not trusted to judge it."
             exit 0
           fi
-          git show "$BASE:testing/code-differential/tools/evidence-ci.sh" > "$RUNNER_TEMP/evidence-ci.sh"
+          git show "$from:$script" > "$RUNNER_TEMP/evidence-ci.sh"
           if [ "$EVENT" = merge_group ]; then
-            bash "$RUNNER_TEMP/evidence-ci.sh" queue "$BASE" HEAD
+            bash "$RUNNER_TEMP/evidence-ci.sh" queue "$from" HEAD
           else
             bash "$RUNNER_TEMP/evidence-ci.sh" pr "$BASE" HEAD "$PR"
           fi

@@ -16,6 +16,10 @@ It reads two revisions as data and runs nothing of either. From the diff it work
                   an expected value, a tolerance or a case of the bank changed or removed; a
                   source reclassified; this gate or its policy changed.
 
+A branch that left the base before the gate existed holds no bank to be read against. Where it
+changes code logic that has cases in the bank of the base it fails until the base is merged
+into it; where it changes none, it owes nothing.
+
 An exception needs two things, and the second cannot come from the author: a commit trailer
 that states the reason (`Code-Exception: <why>`), and an approving review of the head commit by
 somebody with write access who is neither the author of the pull request nor of any of its
@@ -166,10 +170,8 @@ def source_changes(was, now):
     return out
 
 
-def analyse(repo, base, head, paths):
-    """Returns (owed scopes, exceptions) for the range, from the data of both revisions."""
-    merge_base = repo.git('merge-base', base, head).strip()
-    changed = repo.changed(merge_base, head)
+def scopes_of(changed, paths):
+    """The normative paths among the changed ones, by (area, codes)."""
     scopes = {}
     for path in changed:
         if matches(path, paths['excluded']):
@@ -179,6 +181,30 @@ def analyse(repo, base, head, paths):
                 key = (rule['area'], '*' if rule['codes'] == '*' else tuple(sorted(rule['codes'])))
                 scopes.setdefault(key, []).append(path)
                 break
+    return scopes
+
+
+def within(scope):
+    area, codes = scope
+    return lambda c: c['area'] == area and (codes == '*' or c['code'] in codes)
+
+
+def named(scope):
+    return 'every code' if scope[1] == '*' else ', '.join(scope[1])
+
+
+def owed_before_the_gate(repo, base, merge_base, head, paths):
+    """A branch that left the base before the gate existed carries no bank of its own: what it owes is read from the bank of the base."""
+    bank = list(cases_of(repo, base).values())
+    return ['code logic of %s (%s): %s' % (scope[0], named(scope), ', '.join(files[:4]))
+            for scope, files in sorted(scopes_of(repo.changed(merge_base, head), paths).items(), key=str) if any(within(scope)(c) for c in bank)]
+
+
+def analyse(repo, base, head, paths):
+    """Returns (owed scopes, exceptions) for the range, from the data of both revisions."""
+    merge_base = repo.git('merge-base', base, head).strip()
+    changed = repo.changed(merge_base, head)
+    scopes = scopes_of(changed, paths)
     before, after = cases_of(repo, merge_base), cases_of(repo, head)
     exceptions = []
     touched = []
@@ -206,13 +232,12 @@ def analyse(repo, base, head, paths):
     exceptions += source_changes(repo.json_at(merge_base, 'sources.json'), repo.json_at(head, 'sources.json'))
     exceptions += ['the gate or its policy changed: %s/%s' % (ROOT_REL, f) for f in POLICY_FILES if '%s/%s' % (ROOT_REL, f) in changed]
     uncovered = []
-    for (area, codes), files in sorted(scopes.items(), key=str):
-        inside = lambda c: c['area'] == area and (codes == '*' or c['code'] in codes)
-        named = 'every code' if codes == '*' else ', '.join(codes)
+    for scope, files in sorted(scopes.items(), key=str):
+        inside = within(scope)
         if not any(inside(c) for c in before.values()):
-            uncovered.append('%s (%s) has no case in the bank yet: nothing is owed for %s' % (area, named, ', '.join(files[:4])))
+            uncovered.append('%s (%s) has no case in the bank yet: nothing is owed for %s' % (scope[0], named(scope), ', '.join(files[:4])))
         elif not any(inside(c) for c in touched + retired):
-            exceptions.append('code logic of %s (%s) changed with no case added, changed or retired for it: %s' % (area, named, ', '.join(files[:4])))
+            exceptions.append('code logic of %s (%s) changed with no case added, changed or retired for it: %s' % (scope[0], named(scope), ', '.join(files[:4])))
     return dict(merge_base=merge_base, normative=sum(len(f) for f in scopes.values()), touched=len(touched), retired=len(retired), exceptions=exceptions, uncovered=uncovered)
 
 
@@ -252,8 +277,18 @@ def independent_approval(pr, head_sha, policy):
 
 def decide(repo, base, head, paths, policy, pr):
     lines, failures = [], []
-    if repo.json_at(repo.git('merge-base', base, head).strip(), 'tools/paths.json') is None:
+    if repo.json_at(base, 'tools/paths.json') is None:
         lines.append('%s has no evidence gate yet: there is no earlier state to hold this change to.' % base)
+        return lines, failures
+    merge_base = repo.git('merge-base', base, head).strip()
+    if repo.json_at(merge_base, 'tools/paths.json') is None:
+        owed = owed_before_the_gate(repo, base, merge_base, head, paths)
+        if not owed:
+            lines.append('The branch started at %s, before the evidence gate existed, and changes no code logic that has cases in the bank.' % merge_base[:10])
+            return lines, failures
+        lines.append('The branch started at %s, before the evidence gate existed, and changes code logic that has cases in the bank:' % merge_base[:10])
+        lines += ['  - ' + o for o in owed]
+        failures.append('bring the base (%s) into the branch: what this change owes can only be read against a branch that holds the bank' % base)
         return lines, failures
     result = analyse(repo, base, head, paths)
     head_sha = repo.git('rev-parse', head).strip()
