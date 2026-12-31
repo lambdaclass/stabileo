@@ -868,6 +868,12 @@ const concreteCodeDeclared = (s: FeatureSnapshot): boolean => {
   const roles = s.regulations?.roles as never, c = concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles });
   return c.from === 'home' || (c.from === 'role' && !designOnlyHome(s.regulations?.roles?.concrete?.adapterId) && c.code !== codeOfLoads(roles).code);
 };
+/** Its beams are checked by the engine's kernel of ACI 318 and CIRSOC 201, in the sheets or in the design by member. */
+const concreteUnderAciOrCirsoc = (s: FeatureSnapshot): boolean => {
+  const role = s.regulations?.roles?.concrete?.adapterId ?? null;
+  const sheets = concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code;
+  return role === null || [role, sheets].some((code) => code.startsWith('cirsoc') || code.startsWith('aci'));
+};
 /** The codes that did not hold a check on first-order moments. */
 const HELD_LATE = new Set<string>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
 /** The concrete codes whose slab rows did not check the most tension steel. */
@@ -1095,7 +1101,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     }
     if (elements.some(e => (familyOf(e.materialId) === 'concrete' || !!e.reinforcement) && diagonals.get(e.nodeI)?.has(e.nodeJ))) f.add('concreteSlabDiagonal');
     if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');
-    if ([concreteCode ?? sheetsUnder, sheetsUnder].some((code) => code.startsWith('cirsoc') || code.startsWith('aci'))) f.add('concreteMembersUnderAciOrCirsoc');
+    if (concreteUnderAciOrCirsoc(s)) f.add('concreteMembersUnderAciOrCirsoc');
     if (concreteCode === null || concreteCode.startsWith('cirsoc')) f.add('cirsoc201');
     if (concreteCode === 'aci-aisc') f.add('aci318');
   }
