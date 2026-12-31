@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_SCHEMA, APP_WEB, atlasTable, queryAtlas, useAtlas, type AtlasTable } from '../atlas';
+import { ATLAS_SCHEMA, APP_SHAPE, atlasTable, queryAtlas, useAtlas, type AtlasTable } from '../atlas';
 import { te } from '../../../i18n/engine-text';
 import { findProfile } from '../../../engine/generators/profile-resolve';
 
@@ -79,7 +79,7 @@ describe('the truss atlas', () => {
     }
   });
 
-  it('builds the flat typologies the app has, and reads the pitched and Fink ones only', () => {
-    expect(Object.entries(APP_WEB).filter(([, w]) => w).map(([k]) => k).sort()).toEqual(['howe', 'k', 'pratt', 'warren']);
+  it('builds the typologies the generator has with the studied geometry, and reads the others only', () => {
+    expect(Object.entries(APP_SHAPE).filter(([, s]) => s).map(([k]) => k).sort()).toEqual(['howe', 'pratt', 'trapecial_howe', 'trapecial_pratt', 'triangular_howe', 'triangular_pratt', 'warren_v']);
   });
 });

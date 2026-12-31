@@ -226,6 +226,7 @@ const steelRu: Translations = {
   "generator.webPattern.pratt": "Пратта (раскосы нисходят к середине пролёта, растянуты)",
   "generator.webPattern.howe": "Хау (раскосы восходят к середине пролёта, сжаты)",
   "generator.webPattern.warren": "Уоррена (чередующиеся раскосы, без стоек)",
+  "generator.webPattern.warrenPosts": "Уоррена со стойками (чередующиеся раскосы и стойка в каждом узле)",
   "generator.webPattern.x": "X (два раскоса на панель)",
   "generator.webPattern.k": "K (раскосы, сходящиеся на середине высоты стойки)",
   "generator.ui.all": "Генераторы",

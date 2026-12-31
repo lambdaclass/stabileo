@@ -79,6 +79,8 @@ export interface AtlasRow {
   scenario: AtlasScenario;
   /** Read off one computed case, or interpolated between the cases around it. */
   interpolated: boolean;
+  /** Read at the computed spacing under the same line loads, not at the spacing or dead load asked for. */
+  equivalent?: boolean;
   /** Its best depth is over the transportable one asked for. */
   tooDeep: boolean;
   source: 'atlas-v1' | 'atlas-v1-302';
@@ -144,7 +146,7 @@ export function queryAtlas(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
   const reasons: EngineMessage[] = [];
   let scenarios = t.scenarios.map((s, i) => ({ s, i }));
   for (const [k, v] of Object.entries(want) as Array<[keyof AtlasScenario, number | string]>) {
-    const same = (x: number | string) => (typeof v === 'number' ? (k === 'deadKnM2' ? Math.abs((x as number) - v) <= 0.1 : near(x as number, v)) : x === v);
+    const same = (x: number | string) => (typeof v === 'number' ? near(x as number, v) : x === v);
     const kept = scenarios.filter(({ s }) => same(s[k]));
     if (!kept.length) { reasons.push(typeof v === 'number' && ASKED[k] ? msg(ASKED[k], { v }) : msg('knowledge.out.other')); break; }
     scenarios = kept;
@@ -170,8 +172,39 @@ export function queryAtlas(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
   return { inDomain: false, reasons, table: t.id };
 }
 
-/** The app's flat-truss web pattern each typology is built with; pitched and Fink trusses are read only, not built from the table. */
-export const APP_WEB: Record<AtlasTypology, 'pratt' | 'howe' | 'warren' | 'k' | null> = {
-  pratt: 'pratt', howe: 'howe', warren: 'warren', k: 'k', warren_v: null, fink: null,
-  trapecial_howe: null, trapecial_pratt: null, triangular_howe: null, triangular_pratt: null,
+/** The spacing and dead load of the gravity cases computed over the widest range of spans and live loads. */
+const GRAVITY_CASE = { spacingM: 6, deadKnM2: 0.35 } as const;
+const ULS_DEAD_OVER_LIVE = 1.2 / 1.6;
+
+/**
+ * What the table knows of a truss at a spacing or dead load it was not computed at. A plane truss
+ * sees its line loads only, so under gravity it is read at the computed spacing with the live load
+ * that gives the same ones: a dead load over the computed one is taken as live in full, one under
+ * it takes off what weighs the same in 1.2D + 1.6L, neither lighter than asked in strength or
+ * deflection. The weight per square metre is over the spacing asked for. A suction is read only at
+ * its own scenario: a lighter roof is the worse one there.
+ */
+export function queryTruss(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
+  const exact = queryAtlas(q, t);
+  if (exact.inDomain || q.lateral || q.suctionKnM2 || (q.bottomBracing && q.bottomBracing !== 'each')) return exact;
+  const spacingM = q.spacingM ?? GRAVITY_CASE.spacingM, share = spacingM / GRAVITY_CASE.spacingM;
+  const excess = (q.deadKnM2 ?? GRAVITY_CASE.deadKnM2) * share - GRAVITY_CASE.deadKnM2;
+  const liveKnM2 = q.liveKnM2 * share + (excess > 0 ? excess : excess * ULS_DEAD_OVER_LIVE);
+  const same = queryAtlas({ ...q, ...GRAVITY_CASE, liveKnM2 }, t);
+  if (!same.inDomain) return same.reasons.some((r) => r.key === 'knowledge.out.live') ? exact : same;
+  return { ...same, rows: same.rows.map((r) => ({ ...r, liveKnM2: q.liveKnM2, kgM2: Math.round((r.kgM2 / share) * 100) / 100, equivalent: true })) };
+}
+
+export interface AppShape { kind: 'pratt' | 'trapezoidal'; web: 'pratt' | 'howe' | 'warrenPosts'; pointed?: true }
+
+/**
+ * The generator's truss with the very geometry a typology was computed with. The study's Warren
+ * has two diagonals a panel meeting at mid-panel on top, its K opens towards midspan and its Fink
+ * has four panels over three: the generator has none of the three, so they are read only.
+ */
+export const APP_SHAPE: Record<AtlasTypology, AppShape | null> = {
+  pratt: { kind: 'pratt', web: 'pratt' }, howe: { kind: 'pratt', web: 'howe' }, warren_v: { kind: 'pratt', web: 'warrenPosts' },
+  trapecial_pratt: { kind: 'trapezoidal', web: 'pratt' }, trapecial_howe: { kind: 'trapezoidal', web: 'howe' },
+  triangular_pratt: { kind: 'trapezoidal', web: 'pratt', pointed: true }, triangular_howe: { kind: 'trapezoidal', web: 'howe', pointed: true },
+  warren: null, k: null, fink: null,
 };
