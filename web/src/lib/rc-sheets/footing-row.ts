@@ -3,7 +3,7 @@ import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestal
 import { ceilTo } from './footing-mechanics';
 import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
 import { liftedChecks, liftedRatios, topSpacingChecks } from './footing-lifted';
-import { meshText } from './footing-mesh';
+import { anchorageText, meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
 import { punchSectionLine } from './footing-punching-row';
@@ -117,7 +117,7 @@ function verifications(d: FootingDemand, r: FootingAnalysis, a: FootingAdopted, 
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= r.sMax + 1e-9 && (m.outer ?? 0) <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(Math.max(m.spacing, m.outer ?? 0)), capacity: `≤ ${cm(r.sMax)}` }));
     if (k.band) out.push(check(`rcSheets.v.footBand${X}`, k.band.asProvided >= k.band.asReq - 1e-6, { clause: '§13.3.3.3', demand: cm2(k.band.asReq), capacity: cm2(k.band.asProvided) }));
     out.push(check(`rcSheets.v.footShear${X}`, k.vu <= k.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(k.vu), capacity: kn(k.phiVc), ratio: ratioOf(k.vu, k.phiVc) }));
-    out.push(check(`rcSheets.v.footAnchor${X}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, demand: `${k.anchorage.hooked ? 'ldh' : 'ld'} ${cm(k.anchorage.ld)}`, capacity: cm(k.anchorage.available) }));
+    out.push(check(`rcSheets.v.footAnchor${X}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, ...anchorageText(k.anchorage, k.anchorage.hooked ? 'ldh' : 'ld', fmt) }));
   }
   out.push(...topSpacingChecks([a.tops?.x, a.tops?.y], r.sMax, spacingClause(r.sMax, a.h), fmt), ...upliftChecks(r.uplift, fmt), ...standingChecks(r.standing, fmt));
   if (r.punching) out.push(...punchSectionLine(r.punching, d.name));

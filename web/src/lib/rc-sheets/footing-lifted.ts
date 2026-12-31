@@ -1,6 +1,6 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { Fmt } from './format';
-import { hookFits, meshText, proposeLayer } from './footing-mesh';
+import { anchorageText, hookOver, meshText, proposeLayer } from './footing-mesh';
 import type { FootingAnchorage, FootingRowCode, StripReading } from './footing-design';
 import type { BandReading } from './footing-mechanics';
 import type { FootingAdopted, FootingContext, FootingMesh, LiftedTop } from './footing-types';
@@ -16,11 +16,11 @@ export const topDepth = (h: number, cover: number, m: FootingMesh | undefined, o
 export function liftedTop(c: FootingContext, an: FootingAnchorage | undefined, { asOf, capOf, vcOf }: StripReading, h: number, width: number, depth: number, m: FootingMesh | undefined, area: number, k: Pick<BandReading, 'top' | 'up' | 'room'>): LiftedTop {
   const laid = !!m && m.dia > 0 && area > 0;
   const ld = laid && an ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia) : 0, available = Math.max(0, (Number.isFinite(k.room) ? k.room : 0) - c.cover);
-  const fits = !laid || !(k.top > LIFTS) || (!!an && hookFits(an, m.dia, h, c.cover));
+  const held = laid && k.top > LIFTS, tall = held && an ? hookOver(an, m.dia, h, c.cover) : undefined, fits = !held || (!!an && !tall);
   return {
     mu: k.top, vu: k.up, asReq: Math.max(asOf(k.top, width, depth), slabProvisions('2025', c.fy, h).AsMin * width), asProvided: laid ? area : 0,
     phiMn: laid ? capOf(area, width, depth) : 0, phiVc: laid ? vcOf(area, width, depth) : 0,
-    anchorage: { ld, available, fits, ok: fits && (!laid || !(k.top > LIFTS) || ld <= available + 1e-9) },
+    anchorage: { ld, available, fits, ok: fits && (!held || ld <= available + 1e-9), ...(tall ? { tall } : {}) },
   };
 }
 export const liftedRatios = (k: Pick<LiftedTop, 'phiMn' | 'phiVc'> | undefined, own: Pick<BandReading, 'top' | 'up'>): number[] => {
@@ -40,13 +40,13 @@ export function proposeTops(asked: ReadonlyArray<readonly ['x' | 'y', number]>, 
 export function liftedChecks(k: LiftedTop | undefined, m: FootingMesh | undefined, dir: 'x' | 'y', where: string, code: Pick<FootingRowCode, 'anchorage' | 'oneWayClause'>, fmt: Fmt): CheckLine[] {
   if (!k || !(Math.max(k.mu, k.vu) > LIFTS)) return [];
   const [bend, shear] = liftedRatios(k, { top: k.mu, up: k.vu }) as [number, number], at = where ? ` · ${where}` : '', X = dir.toUpperCase();
-  const knm = (v: number) => `${fmt(v, 1)} kN·m`, cm2 = (v: number) => `${fmt(v, 2)} cm²`, cm = (v: number) => `${fmt(v * 100, 1)} cm`;
+  const knm = (v: number) => `${fmt(v, 1)} kN·m`, cm2 = (v: number) => `${fmt(v, 2)} cm²`;
   const laid = k.asProvided > 0 && !!m;
   return [
     check(`rcSheets.v.footLifted${X}`, laid && bend <= 1 + 1e-9 && k.asProvided >= k.asReq - 1e-6, { clause: `§13.2.7.1, §8.6.1.1${at}`, demand: `${knm(k.mu)} · ${cm2(k.asReq)}`, capacity: laid ? `${meshText(m)} · ${knm(k.phiMn)} · ${cm2(k.asProvided)}` : '—', ratio: laid ? bend : Infinity }),
     ...(laid ? [
       ...(k.vu > LIFTS ? [check(`rcSheets.v.footShear${X}`, shear <= 1 + 1e-9, { clause: `§13.2.7.2, ${code.oneWayClause}${at}`, demand: `↑ ${fmt(k.vu, 1)} kN`, capacity: `${fmt(k.phiVc, 1)} kN`, ratio: shear })] : []),
-      ...(k.mu > LIFTS ? [check('rcSheets.v.footTopAnchor', k.anchorage.ok, { clause: `${code.anchorage?.clause.hooked ?? ''}${at}`, demand: `ldh ${cm(k.anchorage.ld)}`, capacity: cm(k.anchorage.available) })] : []),
+      ...(k.mu > LIFTS ? [check('rcSheets.v.footTopAnchor', k.anchorage.ok, { clause: `${code.anchorage?.clause.hooked ?? ''}${at}`, ...anchorageText(k.anchorage, 'ldh', fmt) })] : []),
     ] : []),
   ];
 }

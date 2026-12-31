@@ -2,12 +2,12 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { PressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
-import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
+import { hookOver, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { LIFTS, liftedHolds, liftedRatios, liftedTop, proposeTops, topDepth } from './footing-lifted';
 import { ratioOf } from './types';
-import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh, LiftedTop } from './footing-types';
+import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh, LayerAnchorage, LiftedTop } from './footing-types';
 import { columnDowelSet } from './footing-types';
 
 const EDITION = '2025' as const;
@@ -106,7 +106,7 @@ export interface CombinedAnalysis {
   bearing: (ServiceBearing & { allowable: number | null; edgeFactor: number; use: number; ok: boolean }) | null;
   /** Bottom bars along the line and across it (as bands under the columns), as directions. */
   along: FootingDirection; across: FootingDirection;
-  top: { mu: number; asReq: number; asProvided: number; phiMn: number; anchorage: { ld: number; available: number; hooked: boolean; ok: boolean } };
+  top: { mu: number; asReq: number; asProvided: number; phiMn: number; anchorage: LayerAnchorage };
   bands: Array<{ width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number; /** The length of the base its side that lifts is read over, m. */ reach: number; lifted: LiftedTop }>;
   punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean }>;
   bearingStrength: Array<{ column: number; footing: number; root: number; pu: number }>;
@@ -181,7 +181,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const an = code.anchorage;
   const anchorAlong = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAlong, a.h, c.cover, cantAlong);
   const anchorAcross = layerAnchorage(an, { fc: c.fc, fy: c.fy }, meshAcross, a.h, c.cover, shortestOverhang(cols.map(across)));
-  const fin = (x: { ld: number; available: number; hooked: boolean; ok: boolean }) => (Number.isFinite(x.available) ? x : { ...x, available: 0, ok: true });
+  const fin = (x: LayerAnchorage) => (Number.isFinite(x.available) ? x : { ...x, available: 0, ok: true });
   const along: FootingDirection = {
     dir: axis, mu: line.mBottom, vu: line.vu, width: W, d: dAlong, asReq: Math.max(asOf(line.mBottom, W, dAlong), asMinAlong), asMin: asMinAlong, asProvided: pAlong.area,
     phiMn: capOf(pAlong.area, W, dAlong), phiVc: vcOf(pAlong.area, W, dAlong), anchorage: fin(anchorAlong),
@@ -205,9 +205,10 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const topRoom = Math.max(0, S / 2 - Math.abs(line.atTop) - c.cover);
   const ldStraight = topMesh.dia > 0 && an ? 1.3 * an.ld({ fc: c.fc, fy: c.fy }, topMesh.dia, a.h, { cover: c.cover, spacing: topMesh.spacing }) : 0;
   const ldTop = ldStraight <= topRoom + 1e-9 || !an || !(topMesh.dia > 0) ? ldStraight : an.ldh({ fc: c.fc, fy: c.fy }, topMesh.dia);
+  const topHooked = ldTop !== ldStraight, topTall = topHooked ? hookOver(an!, topMesh.dia, a.h, c.cover) : undefined;
   const top = {
     mu: line.mTop, asReq: topReq, asProvided: pTop.area, phiMn: capOf(pTop.area, W, dTop),
-    anchorage: { ld: ldTop, available: topRoom, hooked: ldTop !== ldStraight, ok: !(line.mTop > 1e-6) || (ldTop <= topRoom + 1e-9 && (ldTop === ldStraight || hookFits(an!, topMesh.dia, a.h, c.cover))) },
+    anchorage: { ld: ldTop, available: topRoom, hooked: topHooked, ok: !(line.mTop > 1e-6) || (ldTop <= topRoom + 1e-9 && !topTall), ...(topTall ? { tall: topTall } : {}) },
   };
   const bearingStrengths = cols.map((p, i) => ({ ...bearingStrength({ ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, (i === 0 ? c.columnFc : c.second?.columnFc) ?? c.fc, c.fc), pu: pu[i]! }));
   const dowels = cols.map((p, i) => p.demand.column
