@@ -54,17 +54,14 @@ const nextReleaseAdvisories = [
   'SA-2026-158-concrete-beams-pulled-along-their-axis.md',
 ];
 
-export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {
-  return nextReleaseAdvisories.flatMap<Block>((filename) => {
-    const id = filename.split('-', 3).join('-');
-    return [
-      { k: 'note', t: `${id} — ${status}` },
-      {
-        k: 'ext',
-        href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${filename}`,
-        label: id,
-        t: linkText,
-      },
-    ];
-  });
+export function nextReleaseAdvisoryBlocks(status: string, contents: string, lead: string): Block[] {
+  return [
+    { k: 'note', t: `${status}${status.endsWith('。') ? '' : ' '}${contents}` },
+    ...nextReleaseAdvisories.map<Block>((filename) => ({
+      k: 'ext',
+      href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${filename}`,
+      label: filename.split('-', 3).join('-'),
+      t: lead,
+    })),
+  ];
 }
