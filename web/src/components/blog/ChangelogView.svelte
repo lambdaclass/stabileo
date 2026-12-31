@@ -9,6 +9,7 @@
     changelogByMonth,
     changesPerArea,
     formatChangeMonth,
+    advisoriesIn,
     itemsByArea,
     type ChangelogArea,
   } from '../../lib/changelog';
@@ -105,9 +106,9 @@
                     <ul class="cl-items">
                       {#each g.items as item, i (i)}<li>{item}</li>{/each}
                     </ul>
-                    {#if g.area === 'engine' && entry.advisories}
-                      <p>
-                        {#each entry.advisories as advisory, i (advisory.id)}
+                    {#if advisoriesIn(entry, g.area).length}
+                      <p class="cl-advisories">
+                        {#each advisoriesIn(entry, g.area) as advisory, i (advisory.id)}
                           {#if i > 0}{' · '}{/if}<a href={advisory.href}>{advisory.id}</a>
                         {/each}
                       </p>
@@ -403,6 +404,16 @@
 
   .cl-shot.portrait {
     max-width: 260px;
+  }
+
+  .cl-advisories {
+    margin: 0.6rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+
+  .cl-advisories a {
+    white-space: nowrap;
   }
 
   .cl-shot :global(img) {
