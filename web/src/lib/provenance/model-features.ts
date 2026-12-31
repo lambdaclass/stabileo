@@ -98,7 +98,7 @@ export const FEATURE_IDS = [
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
-  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
+  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
@@ -1256,7 +1256,11 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (cases.some((c) => c.alternatives?.startsWith('move:'))) f.add('movingLoads');
   if (s.includeSelfWeight || s.analysis?.selfWeight?.length) f.add('selfWeight');
   if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && HELD_LATE.has(steelCodeOf(s).code)) f.add('swaySteelOnLinearAnalysis');
-  if (f.has('steelMembers') && s.analysis?.perCombination === 'pdelta' && (f.has('contactElements') || f.has('cableMembers') || supports.some((x) => x.curves)) && values(s.sections).some((x) => isColdFormedSection(x as Parameters<typeof isColdFormedSection>[0]))) f.add('coldFormedOneWayPDelta');
+  const coldFormed = () => values(s.sections).some((x) => isColdFormedSection(x as Parameters<typeof isColdFormedSection>[0]));
+  if ((f.has('steelMembers') && (!HELD_LATE.has(steelCodeOf(s).code) || coldFormed())) || elements.some((e) => { const c = (e as { composite?: { kind?: string } }).composite; return !!c && c.kind !== 'beam'; })) f.add('steelOnItsOwnDeflection');
+  if (f.has('steelMembers') && steelCodeOf(s).code === 'is800-2007') f.add('steelIs800');
+  if (elements.length && s.analysis?.perCombination === 'pdelta') f.add('combinationsByPDelta');
+  if (f.has('steelMembers') && s.analysis?.perCombination === 'pdelta' && (f.has('contactElements') || f.has('cableMembers') || supports.some((x) => x.curves)) && coldFormed()) f.add('coldFormedOneWayPDelta');
   addSelfWeightFeatures(s, materials, cases, f);
   if (s.analysis?.standaloneSelfWeight === 'gravity' && s.includeSelfWeight !== true &&
       (elements.length || quads.length || values(s.plates).length)) {

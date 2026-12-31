@@ -21,7 +21,10 @@ import { gradeById } from '../data/structural-grades';
 import { timberMemberRows, timberRegulation } from './timber-check';
 import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/aluminium';
 import type { CompositeSpec } from '../engine/design/materials/composite';
-import { compositeMemberRows, compositeRegulation } from './composite-check';
+import { compositeColumnStiffness, compositeMemberRows, compositeRegulation } from './composite-check';
+import { UNBOUNDED_DEFLECTION, withMemberDeflection } from '../engine/steel/member-second-order';
+import { ConcurrentDemand } from '../engine/concurrent-demand';
+import { completeMemberDemands } from '../engine/member-demand-gate';
 import { stageMoments } from './composite-stage';
 import { heldRows, stabilityHold } from './steel-demand-basis';
 import { shapeKind, steelShape } from './steel-shape';
@@ -110,7 +113,8 @@ function checkInto(out: Map<number, MaterialMemberResult>, contexts: readonly Me
   for (const ctx of contexts) {
     const fam = otherFamilyOf(ctx.element as never, ctx.section as never, ctx.material as never)!;
     const geo = { L: ctx.L, Lb: ctx.Lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) };
-    const forces = ctx.demands.map((d) => ({ n: d.forces.n, vStrong: d.forces.vz, vWeak: d.forces.vy, mStrong: d.forces.my, mWeak: d.forces.mz, comboName: d.comboName, x: d.stationX, caseTypes: typesOf.get(d.comboId) ?? [], shares: sharesOf.get(d.comboId) ?? [] }));
+    const asForces = (d: Pick<MemberContext['demands'][number], 'comboId' | 'comboName' | 'stationX' | 'forces'>) => ({ n: d.forces.n, vStrong: d.forces.vz, vWeak: d.forces.vy, mStrong: d.forces.my, mWeak: d.forces.mz, comboName: d.comboName, x: d.stationX, caseTypes: typesOf.get(d.comboId) ?? [], shares: sharesOf.get(d.comboId) ?? [] });
+    const forces = ctx.demands.map(asForces);
     if (fam === 'timber') {
       out.set(ctx.elementId, result(ctx.elementId, fam, timber.code, timberMemberRows(timber, ctx, settings, geo, forces)));
     } else if (fam === 'aluminium') {
@@ -119,7 +123,12 @@ function checkInto(out: Map<number, MaterialMemberResult>, contexts: readonly Me
     } else if (fam === 'composite') {
       const spec = (ctx.element as { composite?: CompositeSpec }).composite!;
       const stage = spec.kind === 'beam' && composite.code === 'nbr-8800' ? stageMoments(ctx.elementId, ctx.L, spec) : undefined;
-      out.set(ctx.elementId, result(ctx.elementId, fam, composite.code, compositeMemberRows(composite, steelShape(ctx.section, ctx.material.fy ?? 250), spec, { ...geo, ...(stage ? { stage } : {}) }, forces)));
+      const shape = steelShape(ctx.section, ctx.material.fy ?? 250), stiffness = spec.kind === 'beam' ? null : compositeColumnStiffness(composite, shape, spec);
+      const length = ctx.elementLength ?? ctx.L, straight = stiffness ? ConcurrentDemand.fromCompleteTuples(completeMemberDemands([ctx], [ctx.elementId])).values.map((r) => r.demand) : [];
+      const bent = stiffness && stiffness.strong > 0 && stiffness.weak > 0 ? withMemberDeflection(straight, length, stiffness, { cuts: ctx.cuts, strong: ctx.Lx, weak: ctx.Ly }) : null;
+      const added = bent && bent.demands !== straight ? bent.demands.map(asForces) : [];
+      const rows = compositeMemberRows(composite, shape, spec, { ...geo, ...(stage ? { stage } : {}) }, [...forces, ...added]);
+      out.set(ctx.elementId, result(ctx.elementId, fam, composite.code, bent?.unbounded ? [...rows, unsupported(composite.code, composite.code === 'nbr-8800' ? 'M' : 'I5', 'Axial force and flexure', UNBOUNDED_DEFLECTION, 'N ≥ π²·EIeff/L²')] : rows));
     } else cfs.push(ctx);
   }
   // Cold-formed: the AISI S100 checker CIRSOC 303 adopts, its governing reading per member.

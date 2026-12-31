@@ -12205,7 +12205,7 @@ const pl: Translations = {
   'direct.source': "Siły",
   'direct.source.linear': "Analiza liniowa",
   'direct.source.direct': "Analiza bezpośrednia (AISC 360, rozdz. C)",
-  'direct.note': "Analiza II rzędu dla każdej kombinacji przy zredukowanej sztywności (0.8·E wszędzie oraz τb dla zginania prętów stalowych) z siłami zastępczymi Ni = 0.002·Yi w obciążonych węzłach. Kombinacje tylko grawitacyjne sprawdzają +X, −X, +Y i −Y i zachowują największe przechyłowe przemieszczenie; w kombinacjach z obciążeniem poziomym siły zastępcze dodaje się, gdy Δ₂/Δ₁ przekracza 1.7. Efekt P-δ wynika z geometrycznej sztywności każdego pręta, bez ich podziału. Przemieszczenia nie służą do sprawdzeń użytkowalności.",
+  'direct.note': "Analiza II rzędu dla każdej kombinacji przy zredukowanej sztywności (0.8·E wszędzie oraz τb dla zginania prętów stalowych) z siłami zastępczymi Ni = 0.002·Yi w obciążonych węzłach. Kombinacje tylko grawitacyjne sprawdzają +X, −X, +Y i −Y i zachowują największe przechyłowe przemieszczenie; w kombinacjach z obciążeniem poziomym siły zastępcze dodaje się, gdy Δ₂/Δ₁ przekracza 1.7. Efekt P-δ wchodzi do sił na końcach przez geometryczną sztywność każdego pręta; moment od jego ugięcia między węzłami dodaje sprawdzenie stali. Przemieszczenia nie służą do sprawdzeń użytkowalności.",
   'direct.notional': "Siły zastępcze",
   'direct.tauB': "τb",
   'direct.tauB.iterate': "Iteracyjnie (C2.3b)",

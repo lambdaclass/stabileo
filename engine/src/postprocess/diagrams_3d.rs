@@ -122,7 +122,7 @@ fn spatial_curve<'a>(
         "torsion" => (ef.mx_start, 0.0, ef.mx_end - ef.mx_start, Response::Force(1.0), &[][..], 0.0, 0.0, &[][..]),
         _ => (0.0, 0.0, 0.0, Response::Force(1.0), &[][..], 0.0, 0.0, &[][..]),
     };
-    Curve {
+    let curve = Curve {
         length: ef.length, start, change, slope, response,
         distributed: distributed_actions(ef.length, loads, qi, qj),
         points: points.iter().filter(|p| p.p != 0.0).map(move |p| {
@@ -132,6 +132,12 @@ fn spatial_curve<'a>(
             };
             PointAction { a: p.a, jump, slope }
         }),
+    };
+    let axial = [ef.n_start, ef.n_end];
+    match kind {
+        "momentY" => curve.reaching(ef.my_end, axial),
+        "momentZ" => curve.reaching(ef.mz_end, axial),
+        _ => curve,
     }
 }
 

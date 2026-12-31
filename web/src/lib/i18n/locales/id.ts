@@ -12308,7 +12308,7 @@ const id: Translations = {
   'direct.source': "Gaya",
   'direct.source.linear': "Analisis linear",
   'direct.source.direct': "Analisis langsung (AISC 360, Bab C)",
-  'direct.note': "Orde kedua per kombinasi pada kekakuan tereduksi (0,8·E di seluruh bagian dan τb pada lentur batang baja) dengan beban notional Ni = 0,002·Yi di titik simpul yang dibebani. Kombinasi yang hanya gravitasi mencoba +X, −X, +Y, dan −Y serta mempertahankan goyangan terbesar; pada kombinasi lateral, beban notional ditambahkan bila Δ₂/Δ₁ melebihi 1,7. P-δ berasal dari kekakuan geometrik setiap batang, tanpa membaginya. Perpindahan ini tidak untuk kemampuan layan.",
+  'direct.note': "Orde kedua per kombinasi pada kekakuan tereduksi (0,8·E di seluruh bagian dan τb pada lentur batang baja) dengan beban notional Ni = 0,002·Yi di titik simpul yang dibebani. Kombinasi yang hanya gravitasi mencoba +X, −X, +Y, dan −Y serta mempertahankan goyangan terbesar; pada kombinasi lateral, beban notional ditambahkan bila Δ₂/Δ₁ melebihi 1,7. P-δ masuk ke gaya ujung melalui kekakuan geometrik setiap batang; momen akibat lendutannya di antara titik simpul ditambahkan oleh pemeriksaan baja. Perpindahan ini tidak untuk kemampuan layan.",
   'direct.notional': "Notional",
   'direct.tauB': "τb",
   'direct.tauB.iterate': "Iterasi (C2.3b)",

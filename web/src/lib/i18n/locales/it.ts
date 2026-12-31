@@ -12911,7 +12911,7 @@ const it: Translations = {
   'direct.source': "Sollecitazioni",
   'direct.source.linear': "Analisi lineare",
   'direct.source.direct': "Analisi diretta (AISC 360, Cap. C)",
-  'direct.note': "Secondo ordine per ogni combinazione con rigidezza ridotta (0,8·E ovunque e τb sulla flessione delle aste in acciaio) con carichi nozionali Ni = 0,002·Yi nei nodi caricati. Le combinazioni di soli carichi gravitazionali provano +X, −X, +Y e −Y e mantengono lo spostamento laterale maggiore; in quelle laterali i carichi nozionali si aggiungono quando Δ₂/Δ₁ supera 1,7. P-δ deriva dalla rigidezza geometrica di ciascuna asta, senza suddividerle. Gli spostamenti non valgono per le verifiche di esercizio.",
+  'direct.note': "Secondo ordine per ogni combinazione con rigidezza ridotta (0,8·E ovunque e τb sulla flessione delle aste in acciaio) con carichi nozionali Ni = 0,002·Yi nei nodi caricati. Le combinazioni di soli carichi gravitazionali provano +X, −X, +Y e −Y e mantengono lo spostamento laterale maggiore; in quelle laterali i carichi nozionali si aggiungono quando Δ₂/Δ₁ supera 1,7. Il P-δ entra nelle sollecitazioni di estremità tramite la rigidezza geometrica di ciascuna asta; il momento della sua freccia tra i nodi lo aggiunge la verifica acciaio. Gli spostamenti non valgono per le verifiche di esercizio.",
   'direct.notional': "Nozionale",
   'direct.tauB': "τb",
   'direct.tauB.iterate': "Iterato (C2.3b)",

@@ -12309,7 +12309,7 @@ const de: Translations = {
   'direct.source': 'Schnittgrößen',
   'direct.source.linear': 'Lineare Berechnung',
   'direct.source.direct': 'Direkte Berechnung (AISC 360, Kap. C)',
-  'direct.note': 'Theorie II. Ordnung je Kombination mit abgeminderter Steifigkeit (0.8·E überall und τb bei der Biegung der Stahlstäbe) mit Ersatzlasten Ni = 0.002·Yi an den belasteten Knoten. Reine Schwerelastkombinationen testen +X, −X, +Y und −Y und behalten die größte Seitenverschiebung; in Kombinationen mit Horizontallasten werden die Ersatzlasten hinzugefügt, wenn Δ₂/Δ₁ den Wert 1,7 überschreitet. P-δ ergibt sich aus der geometrischen Steifigkeit jedes Stabs, ohne ihn zu unterteilen. Die Verschiebungen gelten nicht für die Gebrauchstauglichkeit.',
+  'direct.note': 'Theorie II. Ordnung je Kombination mit abgeminderter Steifigkeit (0.8·E überall und τb bei der Biegung der Stahlstäbe) mit Ersatzlasten Ni = 0.002·Yi an den belasteten Knoten. Reine Schwerelastkombinationen testen +X, −X, +Y und −Y und behalten die größte Seitenverschiebung; in Kombinationen mit Horizontallasten werden die Ersatzlasten hinzugefügt, wenn Δ₂/Δ₁ den Wert 1,7 überschreitet. P-δ geht über die geometrische Steifigkeit jedes Stabs in seine Endschnittgrößen ein; das Moment aus seiner Durchbiegung zwischen den Knoten ergänzt der Stahlnachweis. Die Verschiebungen gelten nicht für die Gebrauchstauglichkeit.',
   'direct.notional': 'Ersatzlast',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'Iteriert (C2.3b)',

@@ -13355,7 +13355,7 @@ const es: Record<string, string> = {
   'direct.source': 'Esfuerzos',
   'direct.source.linear': 'Análisis lineal',
   'direct.source.direct': 'Análisis directo (AISC 360, cap. C)',
-  'direct.note': 'Segundo orden por combinación sobre rigidez reducida (0,8·E en todo y τb en la flexión de las barras de acero) con cargas nocionales Ni = 0,002·Yi en los nudos cargados. En las combinaciones sólo gravitatorias se prueban +X, −X, +Y y −Y y queda la de mayor desplazamiento; en las laterales, las nocionales se agregan si Δ₂/Δ₁ supera 1,7. El P-δ lo da la rigidez geométrica de cada barra, sin subdividirlas. Los desplazamientos no son para servicio.',
+  'direct.note': 'Segundo orden por combinación sobre rigidez reducida (0,8·E en todo y τb en la flexión de las barras de acero) con cargas nocionales Ni = 0,002·Yi en los nudos cargados. En las combinaciones sólo gravitatorias se prueban +X, −X, +Y y −Y y queda la de mayor desplazamiento; en las laterales, las nocionales se agregan si Δ₂/Δ₁ supera 1,7. El P-δ llega a los esfuerzos de los extremos por la rigidez geométrica de cada barra; el momento de su flecha entre nudos lo suma la verificación de acero. Los desplazamientos no son para servicio.',
   'direct.notional': 'Nocional',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'Iterado (C2.3b)',

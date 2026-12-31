@@ -12,7 +12,10 @@ import { initSolver } from '../wasm-solver';
 import { finishPDelta3D } from '../solve-finish';
 import { solve_pdelta_3d } from '../../wasm/dedaliano_engine.js';
 import { evaluateDiagramAt } from '../diagrams-3d';
-import { runDirectAnalysis, tauBOf, nodeGravity, notionalLoads, mainThreadPDelta, workerPDelta } from '../direct-analysis';
+import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
+import { runOtherCode } from '../design/other-codes/run';
+import { AISC360 } from '../design/other-codes/steel-codes';
+import { runDirectAnalysis, stiffnessShare, tauBOf, nodeGravity, notionalLoads, mainThreadPDelta, workerPDelta } from '../direct-analysis';
 import { buildSolverInput3D, caseSolverLoads3D, comboSolverLoads3D } from '../solver-service';
 
 beforeAll(async () => { await initSolver(); });
@@ -173,6 +176,38 @@ describe('the design reads the direct analysis with K = 1', () => {
     const linear = memberContexts(modelStore.model as never, r.perCombo, combos);
     expect(direct[0]).toMatchObject({ kStrong: 1, kWeak: 1 });
     expect(linear[0]).toMatchObject({ kStrong: 2, kWeak: 2 });
+  });
+});
+
+describe('the moment a member adds with its own deflection, on direct-analysis forces', () => {
+  it.each([['0.8·EI', 2000, false], ['0.8·τb·EI', 3400, true]] as const)('is read on %s', async (_name, N, reduced) => {
+    const L = 4, q = 40, profile = profileByName('HEB 260')!;
+    const bottom = modelStore.addNode(0, 0, 0), top = modelStore.addNode(0, 0, L), e = modelStore.addElement(bottom, top, 'frame');
+    modelStore.updateElementMaterial(e, modelStore.addMaterial({ name: 'S355', e: 200000, nu: 0.3, rho: 0, fy: 355, fu: 490 } as never));
+    modelStore.updateElementSection(e, modelStore.addSection({ name: profile.name, profileFamily: profile.family, ...profileToSectionFull(profile), fabrication: 'rolled' } as never));
+    modelStore.addSupport(bottom, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: true } } as never);
+    modelStore.addSupport(top, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: false, rx: false, ry: false, rz: false } } as never);
+    modelStore.addNodalLoad3D(top, 0, 0, -N, 0, 0, 0);
+    modelStore.addDistributedLoad3D(e, 0, 0, -q, -q);
+    const combo = modelStore.addCombination('U', [{ caseId: 1, factor: 1 }]);
+    const r = await runDirectAnalysis(data() as never, modelStore.model.loadCases, modelStore.model.combinations, { includeSelfWeight: false });
+    if (typeof r === 'string') throw new Error(r);
+    const tau = r.info.get(combo)!.tauB.get(e) ?? 1;
+    expect(tau < 1).toBe(reduced);
+    const read = (stiffness?: ReturnType<typeof stiffnessShare>) => {
+      const own = modelStore.model.combinations.filter((c) => c.id === combo);
+      const [row] = runOtherCode(AISC360, memberContexts(modelStore.model as never, r.perCombo, own, undefined, { unitK: true, ...(stiffness ? { stiffness } : {}) })).rows;
+      if (row?.status !== 'checked') throw new Error(JSON.stringify(row));
+      expect(row.reading.governing).toBe('otherCodes.gov.interaction');
+      return row.reading.ratio;
+    };
+    const exact = (share: number) => {
+      const k = Math.sqrt(N / (share * 200e6 * profileToSectionFull(profile).iy!));
+      return (q / k ** 2) * (1 / Math.cos((k * L) / 2) - 1);
+    };
+    const straight = read(() => 1e9), first = (q * L * L) / 8;
+    expect((read(stiffnessShare(r)) - straight) / (read() - straight)).toBeCloseTo((exact(0.8 * tau) - first) / (exact(1) - first), 2);
+    expect(exact(0.8 * tau) / exact(1)).toBeGreaterThan(1.03);
   });
 });
 

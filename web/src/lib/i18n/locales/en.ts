@@ -13366,7 +13366,7 @@ const en: Record<string, string> = {
   'direct.source': 'Forces',
   'direct.source.linear': 'Linear analysis',
   'direct.source.direct': 'Direct analysis (AISC 360, Ch. C)',
-  'direct.note': 'Second order per combination on reduced stiffness (0.8·E throughout and τb on the flexure of steel members) with notional loads Ni = 0.002·Yi at the loaded nodes. Gravity-only combinations try +X, −X, +Y and −Y and keep the largest sway; in lateral ones the notional loads are added when Δ₂/Δ₁ exceeds 1.7. P-δ comes from each member\'s geometric stiffness, without subdividing them. The displacements are not for serviceability.',
+  'direct.note': 'Second order per combination on reduced stiffness (0.8·E throughout and τb on the flexure of steel members) with notional loads Ni = 0.002·Yi at the loaded nodes. Gravity-only combinations try +X, −X, +Y and −Y and keep the largest sway; in lateral ones the notional loads are added when Δ₂/Δ₁ exceeds 1.7. P-δ reaches the forces at the ends of each member through its geometric stiffness; the steel check adds the moment of its deflection between nodes. The displacements are not for serviceability.',
   'direct.notional': 'Notional',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'Iterated (C2.3b)',

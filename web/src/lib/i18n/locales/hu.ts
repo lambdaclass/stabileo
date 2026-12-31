@@ -11949,7 +11949,7 @@ const hu: Translations = {
   "direct.source": "Erők",
   "direct.source.linear": "Lineáris analízis",
   "direct.source.direct": "Közvetlen analízis (AISC 360, C fejezet)",
-  "direct.note": "Másodrendű számítás kombinációnként csökkentett merevségen (végig 0,8·E, és τb az acélelemek hajlítására) névleges terhekkel, Ni = 0,002·Yi a terhelt csomópontokon. A csak gravitációs kombinációk +X, −X, +Y és −Y irányt próbálják, és a legnagyobb kilengést tartják meg; az oldalirányúaknál a névleges terhek hozzáadódnak, ha Δ₂/Δ₁ meghaladja az 1,7-et. A P-δ az egyes rudak geometriai merevségéből adódik, a rudak felosztása nélkül. Az elmozdulások nem használhatósági ellenőrzésre valók.",
+  "direct.note": "Másodrendű számítás kombinációnként csökkentett merevségen (végig 0,8·E, és τb az acélelemek hajlítására) névleges terhekkel, Ni = 0,002·Yi a terhelt csomópontokon. A csak gravitációs kombinációk +X, −X, +Y és −Y irányt próbálják, és a legnagyobb kilengést tartják meg; az oldalirányúaknál a névleges terhek hozzáadódnak, ha Δ₂/Δ₁ meghaladja az 1,7-et. A P-δ a rudak geometriai merevségén keresztül jut a rúdvégi igénybevételekbe; a csomópontok közötti lehajlás nyomatékát az acélellenőrzés adja hozzá. Az elmozdulások nem használhatósági ellenőrzésre valók.",
   "direct.notional": "Névleges",
   "direct.tauB": "τb",
   "direct.tauB.iterate": "Iterált (C2.3b)",

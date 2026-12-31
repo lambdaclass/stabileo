@@ -155,7 +155,7 @@ describe('knowledge for a brief', () => {
 });
 
 describe('the options built and sized by the app, with no LLM', () => {
-  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet leaves no member pending, and at the atlas profiles turns down the bottom chord, whose bending as a continuous member the study left out, and one top panel by 0.2 %, both in second order', async () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet verifies every member at the atlas profiles, in second order, and the two halves of each chord alike', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const pratt = knowledgeFor(truss, S275).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
@@ -167,19 +167,21 @@ describe('the options built and sized by the app, with no LLM', () => {
     const sheet = buildSheet(steelSheetCode());
     expect(modelStore.analysis?.perCombination).toBe('pdelta');
     expect(sheet.counts.incomplete).toBe(0);
-    const bad = sheet.groups.flatMap((g) => g.members).filter((m) => m.verdict !== 'ok');
-    expect(bad.length + sheet.counts.ok).toBe(modelStore.elements.size);
-    const chords = { bottom: 0, top: 0 };
-    for (const m of bad) {
-      const e = modelStore.elements.get(m.elementId)!, [a, b] = [e.nodeI, e.nodeJ].map((n) => modelStore.nodes.get(n)!.z ?? 0);
-      expect(a).toBeCloseTo(b!, 6);
-      const chord = Math.abs(a!) < 1e-6 ? 'bottom' as const : 'top' as const;
-      chords[chord]++;
-      expect(m.rows.filter((r) => r.status === 'fail').map((r) => r.clause)).toEqual(['7.1.1']);
-      expect(m.rows.find((r) => r.clause === (chord === 'bottom' ? '3.1(a)' : '4.2'))!.ratio).toBeLessThan(0.95);
-      if (chord === 'top') expect(m.ratio).toBeLessThan(1.005);
+    expect(sheet.counts).toMatchObject({ fail: 0, ok: modelStore.elements.size });
+    const level = (id: number) => modelStore.nodes.get(id)!, chords = { bottom: [] as Array<{ x: number; ratio: number }>, top: [] as Array<{ x: number; ratio: number }> };
+    for (const m of sheet.groups.flatMap((g) => g.members)) {
+      const e = modelStore.elements.get(m.elementId)!, [a, b] = [level(e.nodeI), level(e.nodeJ)];
+      if (Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-6) continue;
+      chords[Math.abs(a.z ?? 0) < 1e-6 ? 'bottom' : 'top'].push({ x: (a.x + b.x) / 2, ratio: m.ratio! });
     }
-    expect(chords).toEqual({ bottom: 2, top: 1 });
+    for (const [chord, inner, outer] of [['bottom', 0.926, 0.651], ['top', 0.961, 0.721]] as const) {
+      const ratios = chords[chord].sort((a, b) => a.x - b.x).map((p) => p.ratio);
+      expect(ratios).toHaveLength(4);
+      expect(ratios[3]).toBeCloseTo(ratios[0]!, 6);
+      expect(ratios[2]).toBeCloseTo(ratios[1]!, 6);
+      expect(ratios[1]).toBeCloseTo(inner, 2);
+      expect(ratios[0]).toBeCloseTo(outer, 2);
+    }
   }, 240_000);
 
   it('a 12 m truss: each option is placed, sized by the steel sheet and weighed, the model on the canvas comes back, and the lightest the sheet verified whole is recommended, under each objective without computing again', async () => {

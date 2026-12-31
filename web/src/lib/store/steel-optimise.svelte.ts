@@ -132,7 +132,7 @@ export function steelDemandsWithheld() {
  * the model they and their chains are, and the analysis on hand cut to them.
  */
 export function memberInputsFor(ids: readonly number[], basis = steelDemandBasis()): MemberInputs {
-  const { perCombo, combinations } = basis;
+  const { perCombo, combinations, stiffness } = basis;
   const lengths = steelLengthsOnLocalZ(modelStore.model as never);
   // Only these members and the chains their Cb reads: the rest of the model is not asked about.
   const wanted = new Set<number>(ids);
@@ -150,6 +150,7 @@ export function memberInputsFor(ids: readonly number[], basis = steelDemandBasis
     },
     perCombo: new Map([...perCombo].map(([id, r]) => [id, resultsFor(r, wanted)])),
     combinations: $state.snapshot(combinations) as never,
+    ...(stiffness !== undefined ? { stiffness } : {}),
     results: resultsFor(resultsStore.results3D ?? ({ elementForces: [], displacements: [], reactions: [] } as never), wanted),
     lengths: new Map([...wanted].flatMap((id) => { const l = lengths.get(id); return l ? [[id, l] as const] : []; })),
     ends: new Map(ids.map((id) => [id, withTypicalEnds(id, memberEndsFor(id, modelStore.model as never, lengths.get(id)?.chain), modelStore.model as never)])),

@@ -31,6 +31,7 @@ fn ipe300_s275() -> Ec3MemberData {
         buckling_curve_z: BucklingCurve::B,
         buckling_curve_lt: BucklingCurve::B,
         gamma_m0: Some(1.0),
+        moment_limit: None,
         gamma_m1: Some(1.0),
         c1: Some(1.0),
         av: Some(25.7e-4), // ~50% of gross area for I-section
@@ -340,4 +341,41 @@ fn ec3_shear_past_the_plastic_shear_never_restores_the_bending_resistance() {
     let r = check_ec3_members_traced(&input).remove(0);
     let section = r.checks.expect("traced").section.expect("6.2.9 asked");
     assert!(!section.pass, "a section past Vpl,Rd passed bending with axial force at {}", section.ratio);
+}
+
+/// A ceiling on the strength (IS 800:2007 8.2.1.2) is not a smaller section: the shear of 6.2.8 comes off the
+/// section's own plastic modulus, and the ceiling cuts what is left.
+#[test]
+fn ec3_moment_limit_cuts_the_strength_and_not_the_section() {
+    let (h, b, tw, tf, fy, g0) = (1.0_f64, 0.04_f64, 0.02_f64, 0.01_f64, 275e6, 1.1);
+    let hw = h - 2.0 * tf;
+    let wpl = b * tf * (h - tf) + tw * hw * hw / 4.0;
+    let wel = (b * h.powi(3) - (b - tw) * hw.powi(3)) / (6.0 * h);
+    let limit = 1.2 * wel;
+    assert!(wpl > limit);
+    let deep = |moment_limit| Ec3MemberData {
+        a: 2.0 * b * tf + hw * tw, wpl_y: wpl, wel_y: wel, wpl_z: 2.0 * wel, wel_z: wel, fy, av: Some(hw * tw), lb: 0.0, lcr_y: 0.1, lcr_z: 0.1,
+        gamma_m0: Some(g0), gamma_m1: Some(g0), moment_limit, geometry: Some(Ec3Geometry::I { h, b, tw, tf, r: 0.0 }), ..ipe300_s275()
+    };
+    let vpl = hw * tw * fy / 3f64.sqrt() / g0;
+    let checks = |moment_limit, n: f64, v: f64| {
+        let force = Ec3DesignForces { element_id: 1, n_ed: Some(n), my_ed: Some(1e3), mz_ed: Some(1e3), v_ed: Some(v * vpl) };
+        let input = Ec3TracedInput { input: Ec3CheckInput { members: vec![deep(moment_limit)], forces: vec![force] }, trace: true };
+        check_ec3_members_traced(&input).remove(0).checks.expect("traced")
+    };
+    let capped = Some(MomentLimit { y: Some(limit), z: Some(1.2 * wel) });
+    let md = |w: f64| w * fy / g0 / 1e3;
+    let near = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-9, "{a} against {b}");
+    for v in [0.0, 0.6, 0.8, 0.99] {
+        let rho = if v > 0.5 { (2.0 * v - 1.0_f64).powi(2) } else { 0.0 };
+        let left = wpl - rho * (hw * tw).powi(2) / (4.0 * tw);
+        near(checks(None, 0.0, v).flexure_y.capacity, md(left));
+        near(checks(capped, 0.0, v).flexure_y.capacity, md(left.min(limit)));
+    }
+    let free = checks(None, -1e3, 0.0);
+    let held = checks(capped, -1e3, 0.0);
+    near(held.flexure_z.expect("weak axis").capacity, md(1.2 * wel));
+    near(free.flexure_z.expect("weak axis").capacity, md(2.0 * wel));
+    assert!(held.section.expect("9.3.1").ratio > free.section.expect("9.3.1").ratio);
+    assert!(held.interaction.expect("9.3.2").ratio > free.interaction.expect("9.3.2").ratio);
 }
