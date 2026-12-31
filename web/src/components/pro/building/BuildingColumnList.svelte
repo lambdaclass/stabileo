@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../loads/QuantityInput.svelte';
+  import { dimSaid, dimText, fromQ } from '../../../lib/store/display-units.svelte';
   /**
    * Every column and wall of the building, as CYPECAD's table of columns but all at once, each a
    * fold. Folded: its name, typology, section and the storeys it spans. Opened: its name, typology,
@@ -80,7 +82,6 @@
     if (at + width >= length - 0.1) { note = t('planDraw.refused.openingFit'); return; }
     openings(id, [...list, { offset: at, width, sill, height }]);
   }
-  const cmv = (m: number) => Math.round(m * 1000) / 10;
   function bulk() {
     let n = 0;
     modelStore.batch(() => { for (const id of picked) if (setColumnRange(id, bulkFrom, bulkTo)) n++; });
@@ -99,10 +100,10 @@
   /** «30×40» or «30 40», cm. */
   function resize(fixedPoint: [number, number], piece: number, text: string) {
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*[x×*\s]\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(text);
-    say(!!m && resizeColumnPiece(piece, Number(m[1]!.replace(',', '.')) / 100, Number(m[2]!.replace(',', '.')) / 100, fixedPoint), 'building.cols.badSize');
+    say(!!m && resizeColumnPiece(piece, fromQ(Number(m[1]!.replace(',', '.')), 'sectionDim'), fromQ(Number(m[2]!.replace(',', '.')), 'sectionDim'), fixedPoint), 'building.cols.badSize');
   }
   const isRect = (sectionId: number) => { const sec = modelStore.sections.get(sectionId); return !!sec?.b && !!sec?.h && !sec.composite && (!sec.shape || sec.shape === 'rect'); };
-  const cmOf = (sectionId: number) => { const sec = modelStore.sections.get(sectionId); return sec?.b && sec?.h ? `${Math.round(sec.b * 100)}×${Math.round(sec.h * 100)}` : ''; };
+  const cmOf = (sectionId: number) => { const sec = modelStore.sections.get(sectionId); return sec?.b && sec?.h ? `${dimText(sec.b)}×${dimText(sec.h)}` : ''; };
   /** Another typology; a column turned steel takes the profile it has, or the one being drawn. */
   function retype(id: number, typology: string, profile: string) {
     const materialId = buildingUi.materialFor(typologyFamily('column', typology), 'column');
@@ -185,7 +186,7 @@
     </ElementItem>
   {/each}
   {#each rows.walls as w (w.id)}
-    <ElementItem id={w.id} name={w.name} kind="wall" meta={`${t(`physical.typ.${w.typology}`)} · ${w.thickness ? `e ${Math.round(w.thickness * 100)} cm` : ''} · ${levelName(w.from)} → ${levelName(w.to)}`}
+    <ElementItem id={w.id} name={w.name} kind="wall" meta={`${t(`physical.typ.${w.typology}`)} · ${w.thickness ? `e ${dimSaid(w.thickness)}` : ''} · ${levelName(w.from)} → ${levelName(w.to)}`}
       selected={fold.isPicked(w.id)} open={fold.open === w.id} ontoggle={(o) => fold.toggle(w.id, o)} onselect={() => select(w.id, w.from)} ondelete={() => remove(w.id)}>
       {#if w.state}<WallSystemFields id={w.id} name={w.name} w={w.state} />{/if}
       <div class="cl-op" data-testid="wall-openings-{w.name}-{levelName(w.from)}">
@@ -198,10 +199,10 @@
                 {@const put = (patch: Partial<WallOpening>) => openings(w.id, w.openings.map((x, i) => (i === k ? { ...x, ...patch } : x)))}
                 <tr>
                   <td>{t(o.sill > 1e-6 ? 'planDraw.window' : 'planDraw.door')}</td>
-                  <td><input class="cl-num" type="number" step="1" value={cmv(o.offset)} onchange={(e) => put({ offset: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-offset-{w.name}-{k}" /></td>
-                  <td><input class="cl-num" type="number" min="10" step="1" value={cmv(o.width)} onchange={(e) => put({ width: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-width-{w.name}-{k}" /></td>
-                  <td><input class="cl-num" type="number" min="0" step="1" value={cmv(o.sill)} onchange={(e) => put({ sill: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-sill-{w.name}-{k}" /></td>
-                  <td><input class="cl-num" type="number" min="10" step="1" value={cmv(o.height)} onchange={(e) => put({ height: Number(e.currentTarget.value) / 100 })} data-testid="wall-opening-height-{w.name}-{k}" /></td>
+                  <td><QuantityInput cls="cl-num" value={o.offset} quantity="sectionDim" onchange={(v) => put({ offset: v })} testid="wall-opening-offset-{w.name}-{k}" /></td>
+                  <td><QuantityInput cls="cl-num" value={o.width} quantity="sectionDim" min={0.1} onchange={(v) => put({ width: v })} testid="wall-opening-width-{w.name}-{k}" /></td>
+                  <td><QuantityInput cls="cl-num" value={o.sill} quantity="sectionDim" min={0} onchange={(v) => put({ sill: v })} testid="wall-opening-sill-{w.name}-{k}" /></td>
+                  <td><QuantityInput cls="cl-num" value={o.height} quantity="sectionDim" min={0.1} onchange={(v) => put({ height: v })} testid="wall-opening-height-{w.name}-{k}" /></td>
                   <td><button class="pk-btn" onclick={() => openings(w.id, w.openings.filter((_, i) => i !== k))} aria-label={t('building.wall.removeOpening')} title={t('building.wall.removeOpening')} data-testid="wall-opening-remove-{w.name}-{k}">×</button></td>
                 </tr>
               {/each}
@@ -240,7 +241,7 @@
   .cl-p { border-collapse: collapse; font-size: 0.64rem; }
   .cl-p th { font-weight: 500; color: var(--st-text-3); padding: 0 4px; text-align: left; }
   .cl-p td { padding: 1px 4px; }
-  .cl-num { width: 3.6em; font: inherit; }
+  :global(.cl-num) { width: 3.6em; font: inherit; }
   .cl-size { width: 4.6em; font: inherit; }
   .cl-op { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
   .cl-op-h { font-size: 0.64rem; font-weight: 600; color: var(--st-text-2); }

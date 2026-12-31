@@ -499,7 +499,7 @@
   /* Input rows */
 
 
-  .node-input {
+  .node-input, label :global(.node-input) {
     width: 48px;
     padding: 4px 6px;
     background: var(--st-surface);
@@ -511,7 +511,7 @@
     text-align: center;
   }
 
-  .node-input:focus {
+  .node-input:focus, label :global(.node-input:focus) {
     border-color: var(--st-surface-3);
     outline: none;
   }

@@ -2,7 +2,7 @@
   import { t } from '../../lib/i18n';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import {
-    DEFAULT_AXES, gravityLabel, plane2D, signedLabel, makeFrame,
+    DEFAULT_AXES, gravityLabel, plane2D, signedLabel, makeFrame, sameChoice,
     type AxesChoice, type Handedness, type SignedAxis,
   } from '../../lib/axes/frame';
   import AxesFigure from './AxesFigure.svelte';
@@ -29,7 +29,7 @@
     if (next.right[1] === next.up[1]) next.right = SIGNED.find((s) => s[1] !== next.up[1])!;
     axesStore.choice = next;
   };
-  const samePreset = (c: AxesChoice) => c.up === choice.up && c.right === choice.right && c.hand === choice.hand;
+  const samePreset = (c: AxesChoice) => sameChoice(c, choice);
   const thirdName = $derived(['X', 'Y', 'Z'].find((n) => n !== choice.up[1] && n !== choice.right[1])!);
   const handFormula = (h: Handedness) => {
     const f = makeFrame({ ...choice, hand: h });

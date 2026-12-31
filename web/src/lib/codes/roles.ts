@@ -936,6 +936,8 @@ export interface StoredRegulations {
    * finds what was stated for it, and a code never inherits another's settings.
    */
   settingsByCode?: Record<string, Record<string, unknown>>;
+  /** What each pending role was bound to, for Cancel. In the project, so another tab's cancel cannot take it. */
+  displaced?: Partial<ProjectRegulations>;
 }
 
 
@@ -1014,7 +1016,8 @@ export function migrateRegulations(raw: unknown): RegulationsMigration {
     // Each code's settings come along: every restore (open, undo, autosave) goes through here,
     // and dropping them lost what was stated for a code the moment its role was bound elsewhere.
     const settingsByCode = storedSettingsByCode(src.settingsByCode);
-    return { stored: { version: REGULATIONS_SCHEMA_VERSION, roles, ...(settingsByCode ? { settingsByCode } : {}) }, rescuedAggregateMm: null, notices };
+    const displaced = storedDisplaced(src.displaced);
+    return { stored: { version: REGULATIONS_SCHEMA_VERSION, roles, ...(settingsByCode ? { settingsByCode } : {}), ...(displaced ? { displaced } : {}) }, rescuedAggregateMm: null, notices };
   }
 
   // v1 CIRSOC-specific shape.
@@ -1067,6 +1070,13 @@ export function migrateRegulations(raw: unknown): RegulationsMigration {
   }
 
   return { stored: { version: REGULATIONS_SCHEMA_VERSION, roles }, rescuedAggregateMm: rescued, notices };
+}
+
+function storedDisplaced(v: unknown): Partial<ProjectRegulations> | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const { roles } = migrateRegulations({ version: REGULATIONS_SCHEMA_VERSION, roles: v }).stored;
+  const kept = REGULATION_ROLES.filter((r) => (v as Record<string, unknown>)[r]);
+  return kept.length ? Object.fromEntries(kept.map((r) => [r, roles[r]])) : undefined;
 }
 
 /** A stored `settingsByCode`, keeping only adapters whose settings are an object; none: undefined. */

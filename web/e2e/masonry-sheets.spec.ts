@@ -1,5 +1,18 @@
-import { test, expect, ribbonCmd, solveModel } from './fixtures';
+import { test, expect, resultCmd, ribbonCmd, solveModel, type Page } from './fixtures';
 import { says } from './sheet-notices';
+
+/** How many pixels are not the same in two shots. */
+const changed = (page: Page, a: string, b: string) => page.evaluate(async (two) => {
+  const [p, q] = await Promise.all(two.map(async (d) => {
+    const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob());
+    const c = new OffscreenCanvas(im.width, im.height).getContext('2d')!;
+    c.drawImage(im, 0, 0);
+    return c.getImageData(0, 0, im.width, im.height).data;
+  }));
+  let n = 0;
+  for (let i = 0; i < p!.length; i += 4) if (Math.abs(p![i]! - q![i]!) + Math.abs(p![i + 1]! - q![i + 1]!) + Math.abs(p![i + 2]! - q![i + 2]!) > 12) n++;
+  return n;
+}, [a, b]);
 
 test.describe('@smoke the masonry sheets', () => {
   test('a solved house reads its walls, a changed bar follows and goes back, and the code changes its checks', async ({ pro: page }) => {
@@ -91,22 +104,42 @@ test.describe('@smoke the masonry sheets', () => {
     const shot = async (v: string) => { await look.selectOption(v); await page.waitForTimeout(400); return (await canvas.screenshot()).toString('base64'); };
     const plain = await shot('plain'), brick = await shot('brick'), block = await shot('block');
     const again = await shot('plain');
-    const changed = (a: string, b: string) => page.evaluate(async (two) => {
-      const [p, q] = await Promise.all(two.map(async (d) => {
-        const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob());
-        const c = new OffscreenCanvas(im.width, im.height).getContext('2d')!;
-        c.drawImage(im, 0, 0);
-        return c.getImageData(0, 0, im.width, im.height).data;
-      }));
-      let n = 0;
-      for (let i = 0; i < p!.length; i += 4) if (Math.abs(p![i]! - q![i]!) + Math.abs(p![i + 1]! - q![i + 1]!) + Math.abs(p![i + 2]! - q![i + 2]!) > 12) n++;
-      return n;
-    }, [a, b]);
-    const [bricks, blocks, back] = [await changed(plain, brick), await changed(brick, block), await changed(plain, again)];
+    const [bricks, blocks, back] = [await changed(page, plain, brick), await changed(page, brick, block), await changed(page, plain, again)];
     expect(bricks).toBeGreaterThan(5000);
     expect(blocks).toBeGreaterThan(5000);
     expect(back).toBeLessThan(200);
     expect(shaderErrors).toEqual([]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-model-colours') ?? 'null').masonry)).toBe('plain');
+  });
+
+  test('a wall keeps its bond on the deformed shape, and the settings change it there too', async ({ pro: page }) => {
+    const shaderErrors: string[] = [];
+    page.on('console', (m) => { if (/Shader Error|not compiled|INVALID_|VALIDATE_STATUS/i.test(m.text())) shaderErrors.push(m.text()); });
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pl-shelf-mad').click();
+    await page.locator('[data-example="pro-confined-masonry-house"] .pp-ex').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length), { timeout: 30_000 }).toBeGreaterThan(50);
+    const out = await page.evaluate(() => window.__stabileoActions.solve());
+    expect(out && 'ok' in out && out.ok, JSON.stringify(out)).toBe(true);
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('solve-progress-done').click();
+    await page.getByTestId('cam-menu').dispatchEvent('click');
+    await page.getByTestId('cam-bars-sections').dispatchEvent('click');
+    await page.locator('.cam-backdrop').dispatchEvent('click', undefined, { timeout: 1_000 }).catch(() => {});
+    await (await resultCmd(page, 'deformed')).click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('deformed');
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('Settings');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('containment-notice'), 'the notice over the view closes by itself').toHaveCount(0, { timeout: 20_000 });
+    const look = page.getByTestId('cfg-model-masonry'), canvas = page.locator('.viewport3d-wrapper canvas:not(.axis-gizmo):not(.tl-frame):not(.fb-overlay)').first();
+    const shot = async (v: string) => { await look.selectOption(v); await page.waitForTimeout(400); return (await canvas.screenshot()).toString('base64'); };
+    const plain = await shot('plain'), brick = await shot('brick'), block = await shot('block'), again = await shot('plain');
+    expect(await changed(page, plain, brick)).toBeGreaterThan(5000);
+    expect(await changed(page, brick, block)).toBeGreaterThan(5000);
+    expect(await changed(page, plain, again)).toBeLessThan(200);
+    expect(shaderErrors).toEqual([]);
   });
 });

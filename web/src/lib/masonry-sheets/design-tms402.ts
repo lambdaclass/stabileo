@@ -26,7 +26,7 @@ export function designTms402(w: MasonryWall, loads: WallLoads, o: MasonrySheetDa
   let vertical = a.vertical;
   if (!vertical) {
     const [dia, s] = first(VERTICALS, ([d, sp]) => passes(rows({ vertical: { endBars: 1, endDia: d, dia: d, s: sp }, horizontal: trial }), /spacingV|minBar|rhoV|outOfPlane/)).value;
-    const [endBars, endDia] = first(ENDS.filter(([n, d]) => n * barArea(d) >= barArea(dia) - 1), ([n, d]) => passes(rows({ vertical: { endBars: n, endDia: d, dia, s }, horizontal: trial }), /flexure/)).value;
+    const [endBars, endDia] = first(ENDS.filter(([n, d]) => n * barArea(d) >= barArea(dia) - 1), ([n, d]) => passes(rows({ vertical: { endBars: n, endDia: d, dia, s }, horizontal: trial }), /flexure|tension/)).value;
     vertical = { endBars, endDia, dia, s };
   }
   const at = (l: readonly [number, number, number]) => ({ bars: l[0], barDia: l[1], s: l[2] });

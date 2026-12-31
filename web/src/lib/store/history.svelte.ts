@@ -1,3 +1,5 @@
+import { projectSetup } from './project-setup.svelte';
+import type { ProjectSetup } from '../model/project-setup';
 import type { StoredRegulations } from '../codes/roles';
 import type { RevisionVector } from '../codes/revisions';
 import type { DetailingStore } from '../engine/detailing/assembly';
@@ -150,6 +152,9 @@ export interface ModelSnapshot {
   jointDesigns?: StoredJointDesigns;
 }
 
+/** An entry taken before a step that also changes how the project is read (another one opened, a template applied) keeps how it was read. */
+type HistoryEntry = ModelSnapshot & { setup?: ProjectSetup };
+
 export interface SelfWeightSetting { on: boolean; caseId: number | null }
 
 const MAX_HISTORY = 50;
@@ -219,6 +224,13 @@ function createHistoryStore() {
     selfWeightSteps.set(onto, { ...tied, mark: uiStore.selfWeightMark });
   };
 
+  // Such a step takes the units and axes back with it; every other one leaves them alone.
+  const swapSetup = (into: HistoryEntry, left: HistoryEntry) => {
+    if (!into.setup) return;
+    left.setup = projectSetup.capture();
+    projectSetup.adopt(into.setup);
+  };
+
   /** That its steel is checked with the stability analysis of NBR 8800 is a record of the project, not an edit: a step taken back keeps it. */
   const stabilityOnRecord = () => modelStore.model.designData?.steelSheets?.stability === true;
   const carryStability = (on: boolean) => {
@@ -252,8 +264,8 @@ function createHistoryStore() {
      * Defaulting to 'structural' is the safe choice for any caller that doesn't
      * pass it explicitly: worst case is a full restore, never a skipped one.
      */
-    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind }): void {
-      const snapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind; withSetup?: boolean }): void {
+      const snapshot: HistoryEntry = { ...modelStore.snapshot(), presentation3D: presentationNow(), ...(opts?.withSetup ? { setup: projectSetup.capture() } : {}) };
       const kind: SnapshotKind = opts?.kind ?? 'structural';
       undoStack.push(snapshot);
       undoKinds.push(kind);
@@ -274,11 +286,12 @@ function createHistoryStore() {
     undo(): void {
       if (undoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const stability = stabilityOnRecord();
       const kind = undoKinds.pop() ?? 'structural';
       const prev = undoStack.pop()!;
       const prevSel = undoSel.pop() ?? null;
+      swapSetup(prev, current);
       redoStack.push(current);
       redoKinds.push(kind);
       redoSel.push(selNow());
@@ -303,11 +316,12 @@ function createHistoryStore() {
     redo(): void {
       if (redoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
       const stability = stabilityOnRecord();
       const kind = redoKinds.pop() ?? 'structural';
       const next = redoStack.pop()!;
       const nextSel = redoSel.pop() ?? null;
+      swapSetup(next, current);
       undoStack.push(current);
       undoKinds.push(kind);
       undoSel.push(selNow());
@@ -371,7 +385,7 @@ function createHistoryStore() {
     // modelStore wraps this fn for the notifying ('structural') path — bumping
     // modelVersion and firing _onMutation BEFORE calling it — and calls it raw
     // (tagged 'reinforcement') for the silent path used by reinforcementTransaction.
-    modelStore?._setHistoryPush?.((kind) => store.pushState({ notifyMutation: false, kind }));
+    modelStore?._setHistoryPush?.((kind, withSetup) => store.pushState({ notifyMutation: false, kind, withSetup }));
   });
 
   return store;

@@ -14,7 +14,7 @@
   import { taperMembers, validateTaper, DEFAULT_TAPER_SEGMENTS, type TaperSpec } from '../../lib/model/edit/taper';
   import { unifyProperties } from '../../lib/model/edit/cleanup';
   import { checkModel, overlappingCollinearWarnings } from '../../lib/engine/model-diagnostics';
-  import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtQ, unitQ, fineUnit } from '../../lib/store/display-units.svelte';
   import { weldTolerance, setWeldTolerance } from '../../lib/model/weld-tolerance';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
@@ -139,21 +139,19 @@
   }
 
   // ── Taper: welded I from depth hI at end I to hJ at end J, in prismatic segments ──
-  let taper = $state({ hI: 600, hJ: 300, b: 200, tf: 12, tw: 8, segments: DEFAULT_TAPER_SEGMENTS });
+  let taper = $state<TaperSpec>({ hI: 0.6, hJ: 0.3, b: 0.2, tf: 0.012, tw: 0.008, segments: DEFAULT_TAPER_SEGMENTS });
   /** Start from the first selected member's own I, when it has one. */
   $effect(() => {
     const first = members[0];
     const sec = first != null ? modelStore.sections.get(modelStore.elements.get(first)?.sectionId ?? -1) : undefined;
     if (sec && (sec.shape === 'I' || sec.shape === 'H') && sec.h && sec.b && sec.tf && sec.tw) {
-      const mm = (v: number) => Math.round(v * 10000) / 10;
-      untrack(() => { taper = { ...taper, hI: mm(sec.h!), hJ: mm(sec.h! / 2), b: mm(sec.b!), tf: mm(sec.tf!), tw: mm(sec.tw!) }; });
+      untrack(() => { taper = { ...taper, hI: sec.h!, hJ: sec.h! / 2, b: sec.b!, tf: sec.tf!, tw: sec.tw! }; });
     }
   });
-  const taperSpec = $derived<TaperSpec>({ hI: taper.hI / 1000, hJ: taper.hJ / 1000, b: taper.b / 1000, tf: taper.tf / 1000, tw: taper.tw / 1000, segments: taper.segments });
-  const taperProblems = $derived(validateTaper(taperSpec));
+  const taperProblems = $derived(validateTaper(taper));
   function doTaper() {
-    const r = taperMembers(members, taperSpec);
-    message = tp('edit.tapered', { n: r.tapered.length / taperSpec.segments, s: r.sections }) + (r.skipped.length ? ` ${tp('edit.flipSkipped', { n: r.skipped.length })}` : '');
+    const r = taperMembers(members, taper);
+    message = tp('edit.tapered', { n: r.tapered.length / taper.segments, s: r.sections }) + (r.skipped.length ? ` ${tp('edit.flipSkipped', { n: r.skipped.length })}` : '');
   }
 
   /** Selected members, and the members wholly between selected nodes. */
@@ -171,10 +169,10 @@
     : tp('edit.scopeAll', { n: modelStore.elements.size }));
 
   // What the clean-up would find, counted before it runs.
-  /** The weld tolerance, mm on screen; every weld reads it (`model/weld-tolerance.ts`). */
-  let weldMm = $state(weldTolerance() * 1000);
+  /** The weld tolerance; every weld reads it (`model/weld-tolerance.ts`). */
+  let weld = $state(weldTolerance());
   const findings = $derived.by(() => {
-    void weldMm;
+    void weld;
     void modelStore.modelVersion;
     const coincident = coincidentNodeGroups().reduce((s, g) => s + g.length - 1, 0);
     // Exact duplicates (the same two nodes) as the model check finds them; the clean-up removes them.
@@ -289,7 +287,7 @@
   <section class="pk-card">
     <h4 class="pk-heading">{t('edit.cleanTitle')}</h4>
     <label class="pk-row ep-weld">{t('edit.weldTol')}
-      <input type="number" min="0.001" max="100" step="0.1" value={weldMm} onchange={(e) => (weldMm = setWeldTolerance(Number(e.currentTarget.value) / 1000) * 1000)} data-testid="ep-weld-tol" /> mm
+      <QuantityInput fine value={weld} quantity="sectionDim" min={1e-6} max={0.1} cls="ep-num" onchange={(v) => (weld = setWeldTolerance(v))} testid="ep-weld-tol" />
     </label>
     <ul class="ep-findings">
       <li>{tp('edit.found.coincident', { n: findings.coincident })} <button class="pk-btn" disabled={findings.coincident === 0} onclick={() => (message = cleanupMessage(mergeCoincidentNodes()))} data-testid="ep-merge-nodes">{t('edit.fix')}</button></li>
@@ -320,11 +318,10 @@
   <section class="pk-card" data-testid="ep-taper">
     <h4 class="pk-heading">{t('edit.taperTitle')}<InfoTip text={t('edit.taperNote')} /></h4>
     <div class="pk-row ep-row">
-      {#each ['hI', 'hJ', 'b', 'tf', 'tw'] as k (k)}
-        <label>{k}<input type="number" min="1" step="1" value={taper[k as 'hI']} data-testid="ep-taper-{k}"
-          onchange={(e) => (taper = { ...taper, [k]: Number(e.currentTarget.value) })} /></label>
+      {#each ['hI', 'hJ', 'b', 'tf', 'tw'] as const as k (k)}
+        <label>{k}<QuantityInput fine showUnit={false} value={taper[k]} quantity="sectionDim" above={0} cls="ep-num" testid="ep-taper-{k}" onchange={(v) => (taper = { ...taper, [k]: v })} /></label>
       {/each}
-      <span class="ep-unit">mm</span>
+      <span class="ep-unit">{fineUnit()}</span>
       <label>{t('edit.taperSegments')}<input type="number" min="2" max="50" step="1" value={taper.segments} data-testid="ep-taper-n"
         onchange={(e) => (taper = { ...taper, segments: Number(e.currentTarget.value) })} /></label>
     </div>
@@ -338,7 +335,7 @@
 <style>
   .ep-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-3); }
   .ep-row input[type='number'] { width: 56px; text-align: right; }
-  .ep-row :global(input.ep-num) { width: 56px; text-align: right; }
+  .ep-row :global(input.ep-num), .ep-weld :global(input.ep-num) { width: 56px; text-align: right; }
   .ep-note { margin: 0; font-size: 0.64rem; color: var(--st-text-3); line-height: 1.35; }
   .ep-note.warn { color: var(--st-warn); }
   .ep-unit { color: var(--st-text-3); font-size: 0.64rem; }

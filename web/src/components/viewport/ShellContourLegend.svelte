@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { shellUnit, toShell } from '../../lib/store/display-units.svelte';
   import { currentShellContourField, shellStressInputs } from '../../lib/store/shell-contour';
   // Shell contour legend (CP2). Floats over the 3D viewport while a shell
   // contour colour map is active. Computes its own min/max from the shell
@@ -54,8 +55,8 @@
 
   /** Plate stresses come in kN/m²; they are shown in the stress unit the bars' scale uses, so one card reads in one unit. */
   const isStress = $derived(meta.unit === 'kN/m²');
-  const shown = (v: number) => (isStress ? toDisplay(v / 1000, 'stress', uiStore.unitSystem) : v);
-  const unit = $derived(isStress ? unitLabel('stress', uiStore.unitSystem) : meta.unit);
+  const shown = (v: number) => (isStress ? toDisplay(v / 1000, 'stress', uiStore.unitSystem) : meta.unit === 'kN·m/m' ? toShell(v, 'moment') : v);
+  const unit = $derived(isStress ? unitLabel('stress', uiStore.unitSystem) : meta.unit === 'kN·m/m' ? shellUnit('moment') : meta.unit);
 
   function fmt(v: number): string {
     if (v === 0) return '0';

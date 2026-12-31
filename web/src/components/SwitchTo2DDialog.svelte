@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fromQ, unitQ } from '../lib/store/display-units.svelte';
   /**
    * Choosing what to carry into 2D.
    *
@@ -62,7 +63,7 @@
   const normalValue = (value: number) => userComponent(plane === 'xy' ? 2 : plane === 'xz' ? 1 : 0, value, 'vector');
 
   /** Empty is not zero: an unanswered field must not silently cut at the origin. */
-  const offset = $derived(offsetText.trim() === '' ? null : normalValue(Number(offsetText)));
+  const offset = $derived(offsetText.trim() === '' ? null : normalValue(fromQ(Number(offsetText), 'length')));
   const offsetValid = $derived(offset !== null && Number.isFinite(offset));
 
   /** The cut the typed distance names, if it names one. */
@@ -140,7 +141,7 @@
   }
 
   /** Format a distance the way the list and the field both read it. */
-  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(3).replace(/0+$/, ''));
+  const fmt = (v: number) => String(Number(fmtAt(v, 'length', 3)));
 </script>
 
 {#if open}
@@ -209,7 +210,7 @@
                 placeholder={cuts.length ? fmt(normalValue(cuts[0].value)) : '0'}
                 data-testid="s2d-offset"
               />
-              <span class="s2d-unit">m</span>
+              <span class="s2d-unit">{unitQ('length')}</span>
             </label>
 
             {#if cuts.length}
@@ -222,7 +223,7 @@
                     onclick={() => (offsetText = fmt(normalValue(c.value)))}
                     data-testid={`s2d-cut-${fmt(c.value)}`}
                   >
-                    <span class="s2d-cut-at">{normal} = {fmt(normalValue(c.value))}</span>
+                    <span class="s2d-cut-at">{normal} = {fmt(normalValue(c.value))} {unitQ('length')}</span>
                     <span class="s2d-cut-n">
                       {c.elements} {t('switch2d.members')}
                       <!--

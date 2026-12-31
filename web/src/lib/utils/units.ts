@@ -1,17 +1,17 @@
-// Unit system conversion utilities
+// Unit system conversion utilities: the factors come from `unit-atoms.ts`, which unit each
+// magnitude takes from `unit-choice.ts`.
 // Internal model always uses SI (m, kN, kN/m, kN·m, MPa, m², m⁴); files keep SI whatever is shown.
 // SI (mm) display is SI with lengths in mm: coordinates, displacements and section properties
 //   (mm, mm², mm⁴, mm³); forces, loads per metre and per square metre, stresses stay as in SI.
 // Technical metric (MKS) display uses: m, tf, tf/m, tf·m, kgf/cm², cm², cm⁴, cm of displacement
 // Imperial display uses: ft, kip, kip/ft, kip·ft, ksi, in², in⁴
 
-export type UnitSystem = 'SI' | 'SImm' | 'MKS' | 'Imperial';
+import { composedUnit, scaled, type Ratio } from './unit-atoms';
+import { isUnitPreset, unitsOf, UNIT_SYSTEMS, type UnitKind, type UnitPreset, type UnitSystem } from './unit-choice';
 
-/** Every display system, in the order a selector offers them. */
-export const UNIT_SYSTEMS: readonly UnitSystem[] = ['SI', 'SImm', 'MKS', 'Imperial'];
-
-/** Whether a stored value names a display system (a preference read back from the browser). */
-export const isUnitSystem = (v: unknown): v is UnitSystem => (UNIT_SYSTEMS as readonly unknown[]).includes(v);
+export { UNIT_SYSTEMS, type UnitPreset, type UnitSystem };
+/** Whether a stored value names a quick system (a preference read back from the browser). */
+export const isUnitSystem = isUnitPreset;
 
 export type Quantity =
   | 'length'           // m ↔ ft
@@ -38,188 +38,53 @@ export type Quantity =
   | 'sectionModulus'   // m³ → cm³ ↔ in³
   | 'sectionDim';      // m → cm ↔ in (a dimension of a cross-section)
 
-// Conversion factors: multiply SI value by factor to get imperial value
-const FACTORS: Record<Quantity, number> = {
-  length: 3.28084,             // m → ft
-  force: 0.224809,             // kN → kip
-  moment: 0.737562,            // kN·m → kip·ft
-  bimoment: 0.224809 * 3.28084 ** 2, // kN·m² → kip·ft²
-  distributedLoad: 0.0685218,  // kN/m → kip/ft
-  stress: 0.145038,            // MPa → ksi
-  area: 1550.003,              // m² → in²
-  planArea: 10.7639104,        // m² → ft²
-  inertia: 2402509.61,         // m⁴ → in⁴
-  density: 6.36587,            // kN/m³ → pcf
-  displacement: 39.3701,       // m → in
-  rotation: 1,                 // rad → rad
-  springK: 0.0685218,          // kN/m → kip/ft
-  springKr: 0.737562,          // kN·m/rad → kip·ft/rad
-  temperature: 1,              // special handling (affine)
-  temperatureDelta: 1.8,        // Δ°C → Δ°F
-  areaLoad: 20.8854,           // kN/m² → psf
-  speed: 2.23694,              // m/s → mph
-  sectionArea: 1550.003,       // m² → in²
-  sectionInertia: 2402509.61,  // m⁴ → in⁴
-  sectionModulus: 61023.74,    // m³ → in³
-  sectionDim: 39.3701,         // m → in
+/** Which chosen unit each quantity is written in, and the power of it. */
+const WRITTEN: Record<Exclude<Quantity, 'rotation'>, readonly [UnitKind | 'area' | 'plan', string?]> = {
+  length: ['length'], force: ['force'], moment: ['moment'], bimoment: ['moment', '²'], distributedLoad: ['distributedLoad'], stress: ['stress'],
+  area: ['area', '²'], planArea: ['plan', '²'], inertia: ['area', '⁴'], density: ['density'], displacement: ['displacement'],
+  springK: ['springK'], springKr: ['springKr'], temperature: ['temperature'], temperatureDelta: ['temperature'], areaLoad: ['areaLoad'], speed: ['speed'],
+  sectionArea: ['sectionProps', '²'], sectionInertia: ['sectionProps', '⁴'], sectionModulus: ['sectionProps', '³'], sectionDim: ['sectionDim'],
 };
+export const UNIT_QUANTITIES = [...Object.keys(WRITTEN), 'rotation'] as readonly Quantity[];
 
-/** SI shows section properties in cm; everything else as stored. */
-const SI_FACTORS: Partial<Record<Quantity, number>> = { sectionArea: 1e4, sectionInertia: 1e8, sectionModulus: 1e6, sectionDim: 100 };
-/** SI (mm): lengths in mm. */
-const SIMM_FACTORS: Partial<Record<Quantity, number>> = {
-  length: 1000, displacement: 1000, area: 1e6, inertia: 1e12,
-  sectionArea: 1e6, sectionInertia: 1e12, sectionModulus: 1e9, sectionDim: 1000,
-};
+const SPEEDS: Record<string, Ratio> = { 'm/s': [1, 1], 'km/h': [18, 5], mph: [1, 0.44704] };
 
-/** kN → tf (a tonne-force is 9.80665 kN). */
-const TF = 1 / 9.80665;
+/** A display value is `v × num / den + offset`. */
+interface Shown { label: string; num: number; den: number; offset: number }
 
-// Conversion factors to the technical metric system: multiply the SI value.
-const MKS_FACTORS: Record<Quantity, number> = {
-  length: 1,
-  force: TF,
-  moment: TF,
-  bimoment: TF,
-  distributedLoad: TF,
-  stress: 1e6 / 98066.5,  // MPa → kgf/cm²: 1 kgf/cm² = 9.80665 N / 1 cm² = 98 066,5 Pa
-  area: 1e4,
-  planArea: 1,
-  inertia: 1e8,
-  density: TF,
-  displacement: 100,
-  rotation: 1,
-  springK: TF,
-  springKr: TF,
-  temperature: 1,
-  temperatureDelta: 1,
-  areaLoad: 1000 * TF,  // kN/m² → kgf/m²
-  speed: 1,
-  sectionArea: 1e4,
-  sectionInertia: 1e8,
-  sectionModulus: 1e6,
-  sectionDim: 100,
-};
+function shownIn(q: Quantity, system: UnitSystem): Shown {
+  if (q === 'rotation') return { label: 'rad', num: 1, den: 1, offset: 0 };
+  const own = unitsOf(system), [kind, power = ''] = WRITTEN[q];
+  const label = (kind === 'plan' ? (own.length === 'ft' || own.length === 'in' ? 'ft' : 'm') : own[kind]) + power;
+  if (kind === 'temperature') return label === '°F' ? { label, num: 9, den: 5, offset: q === 'temperature' ? 32 : 0 } : { label, num: 1, den: 1, offset: 0 };
+  const ratio = kind === 'speed' ? SPEEDS[label]! : composedUnit(label)!.ratio;
+  const [num, den] = kind === 'stress' ? scaled(ratio, 1000) : ratio;
+  return { label, num, den, offset: 0 };
+}
 
-// Technical metric labels
-const MKS_LABELS: Record<Quantity, string> = {
-  length: 'm',
-  force: 'tf',
-  moment: 'tf·m',
-  bimoment: 'tf·m²',
-  distributedLoad: 'tf/m',
-  stress: 'kgf/cm²',
-  area: 'cm²',
-  planArea: 'm²',
-  inertia: 'cm⁴',
-  density: 'tf/m³',
-  displacement: 'cm',
-  rotation: 'rad',
-  springK: 'tf/m',
-  springKr: 'tf·m/rad',
-  temperature: '°C',
-  temperatureDelta: '°C',
-  areaLoad: 'kgf/m²',
-  speed: 'm/s',
-  sectionArea: 'cm²',
-  sectionInertia: 'cm⁴',
-  sectionModulus: 'cm³',
-  sectionDim: 'cm',
-};
+const tables = new Map<UnitSystem, Map<Quantity, Shown>>();
+function shown(q: Quantity, system: UnitSystem): Shown {
+  let table = tables.get(system);
+  if (!table) tables.set(system, table = new Map(UNIT_QUANTITIES.map((k) => [k, shownIn(k, system)])));
+  return table.get(q)!;
+}
 
-// SI unit labels
-const SI_LABELS: Record<Quantity, string> = {
-  length: 'm',
-  force: 'kN',
-  moment: 'kN·m',
-  bimoment: 'kN·m²',
-  distributedLoad: 'kN/m',
-  stress: 'MPa',
-  area: 'm²',
-  planArea: 'm²',
-  inertia: 'm⁴',
-  density: 'kN/m³',
-  displacement: 'm',
-  rotation: 'rad',
-  springK: 'kN/m',
-  springKr: 'kN·m/rad',
-  temperature: '°C',
-  temperatureDelta: '°C',
-  areaLoad: 'kN/m²',
-  speed: 'm/s',
-  sectionArea: 'cm²',
-  sectionInertia: 'cm⁴',
-  sectionModulus: 'cm³',
-  sectionDim: 'cm',
-};
-
-// SI (mm) labels: SI's, with lengths in mm
-const SIMM_LABELS: Record<Quantity, string> = {
-  ...SI_LABELS,
-  length: 'mm',
-  displacement: 'mm',
-  area: 'mm²',
-  inertia: 'mm⁴',
-  sectionArea: 'mm²',
-  sectionInertia: 'mm⁴',
-  sectionModulus: 'mm³',
-  sectionDim: 'mm',
-};
-
-// Imperial unit labels
-const IMPERIAL_LABELS: Record<Quantity, string> = {
-  length: 'ft',
-  force: 'kip',
-  moment: 'kip·ft',
-  bimoment: 'kip·ft²',
-  distributedLoad: 'kip/ft',
-  stress: 'ksi',
-  area: 'in²',
-  planArea: 'ft²',
-  inertia: 'in⁴',
-  density: 'pcf',
-  displacement: 'in',
-  rotation: 'rad',
-  springK: 'kip/ft',
-  springKr: 'kip·ft/rad',
-  temperature: '°F',
-  temperatureDelta: '°F',
-  areaLoad: 'psf',
-  speed: 'mph',
-  sectionArea: 'in²',
-  sectionInertia: 'in⁴',
-  sectionModulus: 'in³',
-  sectionDim: 'in',
-};
-
-/**
- * Convert an SI value to display value in the given unit system.
- */
+/** Convert an SI value to display value in the given unit system. */
 export function toDisplay(value: number, qty: Quantity, system: UnitSystem): number {
-  if (system === 'SI') return value * (SI_FACTORS[qty] ?? 1);
-  if (system === 'SImm') return value * (SIMM_FACTORS[qty] ?? SI_FACTORS[qty] ?? 1);
-  if (system === 'MKS') return value * MKS_FACTORS[qty];
-  if (qty === 'temperature') return value * 9 / 5 + 32; // °C → °F
-  return value * FACTORS[qty];
+  const { num, den, offset } = shown(qty, system);
+  const v = den === 1 ? value * num : value * num / den;
+  return offset ? v + offset : v;
 }
 
-/**
- * Convert a display value (in the given unit system) back to SI.
- */
+/** Convert a display value (in the given unit system) back to SI. */
 export function fromDisplay(value: number, qty: Quantity, system: UnitSystem): number {
-  if (system === 'SI') return value / (SI_FACTORS[qty] ?? 1);
-  if (system === 'SImm') return value / (SIMM_FACTORS[qty] ?? SI_FACTORS[qty] ?? 1);
-  if (system === 'MKS') return value / MKS_FACTORS[qty];
-  if (qty === 'temperature') return (value - 32) * 5 / 9; // °F → °C
-  return value / FACTORS[qty];
+  const { num, den, offset } = shown(qty, system);
+  const v = offset ? value - offset : value;
+  return den === 1 ? v / num : v * den / num;
 }
 
-/**
- * Get the unit label string for a quantity in a given system.
- */
-export function unitLabel(qty: Quantity, system: UnitSystem): string {
-  return system === 'SI' ? SI_LABELS[qty] : system === 'SImm' ? SIMM_LABELS[qty] : system === 'MKS' ? MKS_LABELS[qty] : IMPERIAL_LABELS[qty];
-}
+/** Get the unit label string for a quantity in a given system. */
+export const unitLabel = (qty: Quantity, system: UnitSystem): string => shown(qty, system).label;
 
 /**
  * Format a value with appropriate precision for display.
@@ -269,6 +134,7 @@ export function formatCoordinate(value: number, system: UnitSystem, decimals?: n
  */
 let displayDecimals: Partial<Record<Quantity, number>> = {};
 export function setDisplayDecimals(d: Partial<Record<Quantity, number>>): void { displayDecimals = { ...d }; }
+export const shownDecimals = (q: Quantity): number | undefined => displayDecimals[q];
 
 /**
  * A diagram value with its unit, the one formatter of the 2D and 3D labels: the reader's decimals
@@ -279,7 +145,9 @@ export function formatDiagramValue(value: number, qty: 'force' | 'moment', syste
   if (!Number.isFinite(value)) return '—';
   const v = toDisplay(qty === 'moment' ? -value : value, qty, system);
   const abs = Math.abs(v);
-  const d = displayDecimals[qty] ?? (abs >= 99.5 ? 0 : abs >= 9.95 ? 1 : 2);
+  const sized = abs >= 99.5 ? 0 : abs >= 9.95 ? 1 : 2;
+  // What SI reads as something is not nothing in a larger unit: 5 kN is 0.005 MN.
+  const d = displayDecimals[qty] ?? (abs < 0.005 && Math.abs(value) >= 0.005 ? 1 - Math.floor(Math.log10(abs)) : sized);
   const s = v.toFixed(d);
   return `${Number(s) === 0 ? (0).toFixed(d) : s} ${unitLabel(qty, system)}`;
 }

@@ -63,7 +63,7 @@ export interface SeniorReview {
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
-const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
+const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, useGrouping: false });
 /** A group this far under its capacity is heavier than it needs to be. */
 export const UNDERUSED = 0.35;
 

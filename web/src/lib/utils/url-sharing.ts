@@ -2,6 +2,9 @@
 // v1: LZ-String (legacy, still decoded for old links)
 // v2: compact JSON + fflate deflate + base64url (new default)
 
+import { projectSetup } from '../store/project-setup.svelte';
+import type { ProjectSetup } from '../model/project-setup';
+import { readProjectInfo, type ProjectInfo } from '../model/project-info';
 import { canonicalizeModelAliases, ModelAliasConflict, NO_RELEASE } from '../model/canonical-aliases';
 import { withSavedCovers } from '../model/stored-design-data';
 import { adoptLoadCases } from '../store/load-cases-mode';
@@ -21,7 +24,7 @@ import { viewVisibility } from '../store/view-state.svelte';
 import type { Release } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
-import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId, deserializeProject } from '../store/file';
+import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseId, deserializeProject, sayProjectUnits } from '../store/file';
 import { DED_HASH, decodeDed } from './ded-link';
 import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
@@ -200,6 +203,10 @@ export interface ShareMeta {
   includeSelfWeight?: boolean;
   /** `null`: the first dead-load case. Absent: an older link, which put it in every one. */
   selfWeightCaseId?: number | null;
+  /** The units, decimals and axes the project is read in; the model in the link is SI. */
+  setup?: ProjectSetup;
+  /** The job's data, which the compact model has no place for. */
+  projectInfo?: ProjectInfo;
   // Live calc
   liveCalc?: boolean;
   // Viewport state (2D)
@@ -765,6 +772,8 @@ function buildShareMeta(includeViewport: boolean): ShareMeta {
     // Always written (`null` is not a default the compact form drops): see statedSelfWeightCaseId.
     selfWeightCaseId: statedSelfWeightCaseId(),
     liveCalc: uiStore.liveCalc,
+    setup: projectSetup.capture(),
+    ...(includeViewport && modelStore.projectInfo ? { projectInfo: modelStore.snapshot().projectInfo } : {}),
   };
   if (includeViewport) {
     meta.zoom = uiStore.zoom;
@@ -801,7 +810,7 @@ export function generateShareURL(): { url: string; length: number } | null {
   // A model the compact format would change (every PRO addition: behaviours, sections' own
   // properties, supports that lift, the analysis rules, the grid…) is shared as its code, which
   // carries all of it. The feedback widget attaches this link to every report, PRO ones included.
-  if (mode === 'pro' || compactLosesCanonical(snapshot)) return codeShareUrl(snapshot, `${location.origin}${location.pathname}`);
+  if (mode === 'pro' || compactLosesCanonical(snapshot)) return codeShareUrl(snapshot, `${location.origin}${location.pathname}`, projectSetup.capture());
   const meta = buildShareMeta(true);
 
   const compressed = compressV2(snapshot, meta);
@@ -847,7 +856,7 @@ const STORE_DEFAULTS: Record<string, () => unknown> = {
 };
 
 /** Bookkeeping the decoder rebuilds or the link sets itself. */
-const IGNORED_TOP = ['nextId', 'analysisMode', '_shareMeta', 'localAxisConvention'] as const;
+const IGNORED_TOP = ['nextId', 'analysisMode', '_shareMeta', 'localAxisConvention', 'projectInfo'] as const;
 
 function isBlank(v: unknown): boolean {
   if (v === undefined || v === null || v === false || v === 0 || v === '') return true;
@@ -879,6 +888,11 @@ export function generateEmbedURL(): { url: string; length: number } | null {
   const compressed = compressV2(snapshot, meta);
   const url = `${location.origin}${location.pathname}#embed=${compressed}`;
   return { url, length: compressed.length };
+}
+
+function adoptLinkSetup(stated: unknown): void {
+  projectSetup.adopt(stated);
+  sayProjectUnits(stated);
 }
 
 // ─── Restore meta helper ──────────────────────────────────────────────────
@@ -967,8 +981,9 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
       if (r.errors[0]) uiStore.toast(r.errors[0].message, 'error');
       return null;
     }
-    modelStore.clear();
+    modelStore.clear({ newProject: true });
     const { snapshot } = mergeCode(modelStore.snapshot(), r.snapshot);
+    adoptLinkSetup(r.setup);
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
     adoptLoadCases();
@@ -1009,6 +1024,9 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
   modelStore.restore(withSavedCovers(snapshot));
   adoptLoadCases();
   restoreMeta(snapshot);
+  const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
+  modelStore.model.projectInfo = readProjectInfo(meta?.projectInfo);
+  adoptLinkSetup(meta?.setup);
   // Same pre-metadata convention note as a .ded open — a shared link is the most
   // common cross-machine entry point, so a legacy 3D model must not change axes
   // silently here. (New models carry the tag below, so this never false-fires.)
@@ -1058,8 +1076,9 @@ export function loadFromShareLink(url: string): boolean {
       if (r.errors[0]) uiStore.toast(r.errors[0].message, 'error');
       return false;
     }
-    modelStore.clear();
+    modelStore.clear({ newProject: true });
     const { snapshot } = mergeCode(modelStore.snapshot(), r.snapshot);
+    adoptLinkSetup(r.setup);
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
     adoptLoadCases();
@@ -1078,6 +1097,9 @@ export function loadFromShareLink(url: string): boolean {
   modelStore.restore(snapshot);
   adoptLoadCases();
   restoreMeta(snapshot);
+  const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
+  modelStore.model.projectInfo = readProjectInfo(meta?.projectInfo);
+  adoptLinkSetup(meta?.setup);
   // Same pre-metadata convention note as a .ded open — a shared link is the most
   // common cross-machine entry point, so a legacy 3D model must not change axes
   // silently here. (New models carry the tag below, so this never false-fires.)

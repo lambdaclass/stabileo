@@ -96,6 +96,8 @@
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
   import { projectSettings } from './lib/store/project-settings.svelte';
+  import { projectSetup } from './lib/store/project-setup.svelte';
+  import type { ProjectSetup } from './lib/model/project-setup';
   import {
     currentWorkspace, enterPlane, enterPro, enterSpace, leaveProInPlace, needsBasicCopy, openBasicCopy,
     viewProInBasic, moveViewToNewTab, viewName, viewNoticeClosable, type Workspace,
@@ -129,6 +131,12 @@
    * state covers every path there is.
    */
   $effect(() => { syncModelTabWithResults(uiStore.appMode, basicPanel, basicDataTab); });
+
+  $effect(() => {
+    if (!projectSetup.choices || uiStore.embedMode || uiStore.viewerMode) return;
+    const soon = setTimeout(requestWorkspaceSave, 400);
+    return () => clearTimeout(soon);
+  });
 
   $effect(() => {
     const open = basicPanel !== null;
@@ -753,7 +761,7 @@
   // When switching between básico/edu/pro, save the current model and restore
   // the target mode's model (or start empty if first visit to that mode).
   import type { ModelSnapshot } from './lib/store/history.svelte';
-  const modeSnapshots = new Map<AppMode, ModelSnapshot>();
+  const modeSnapshots = new Map<AppMode, { model: ModelSnapshot; setup: ProjectSetup }>();
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
   /** The tab the last walkthrough ran in: the next one reuses it only while its model is still the one a walkthrough left. */
@@ -896,7 +904,7 @@
       return;
     }
     // Save current model into the mode we're leaving
-    modeSnapshots.set(prev, modelStore.snapshot());
+    modeSnapshots.set(prev, { model: modelStore.snapshot(), setup: projectSetup.capture() });
     // Clear results + UI state
     resultsStore.clear();
     resultsStore.diagramType = 'none';
@@ -906,9 +914,11 @@
     // Restore target mode's model or start empty
     const saved = modeSnapshots.get(target);
     if (saved) {
-      modelStore.restore(saved);
+      modelStore.restore(saved.model);
+      projectSetup.adopt(saved.setup);
     } else {
-      modelStore.clear();
+      modelStore.clear({ newProject: true });
+      projectSetup.startNew();
     }
     // Set the actual analysis mode + per-mode defaults
     if (target === 'basico') {
@@ -978,7 +988,7 @@
   function restoreAutosave() {
     if (autosaveData) {
       // As a .ded open adopts it (`adoptStoredProject`): its hand edits and exports with it.
-      adoptStoredProject(autosaveData.snapshot, autosaveData.name, autosaveData.analysisMode);
+      adoptStoredProject(autosaveData.snapshot, autosaveData.name, autosaveData.analysisMode, autosaveData.setup);
       if (autosaveData.axisConvention3D) uiStore.axisConvention3D = autosaveData.axisConvention3D;
       if (autosaveData.viewportPresentation3D) uiStore.viewportPresentation3D = autosaveData.viewportPresentation3D;
       // As a .ded open does: the project's own toggle, so an older PRO autosave is migrated with
@@ -2485,7 +2495,7 @@
     {#if examplesUi.view === 'examples'}<ExamplesDialog mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onModeChange={syncModeRoute} />{/if}
     {#if examplesUi.view === 'tutorials'}<TutorialsDialog onStart={startTutorial} />{/if}
   {/if}
-  {#if uiStore.appMode === 'pro' && projectSettings.page}<ProjectSettingsDialog />{/if}
+  {#if projectSettings.page}<ProjectSettingsDialog />{/if}
 
   <!--
     Mobile drawers (overlay on top of canvas) — PRO and Education only.

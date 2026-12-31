@@ -118,7 +118,6 @@ const overlay: Record<string, string> = {
   "config.tip.color": "Colours the members all alike, or by the material or section assigned to each: a quick check that the right one went where you meant.",
   "config.tip.lengths": "Labels every member with its length. A quick way to catch a node placed one metre off.",
   "config.tip.theme": "Colours of the interface and the model. System follows your device setting.",
-  "config.tip.units": "The units results and details are shown in: diagrams, the results table, the colour scale, the status bar and the node and member details. Data tables, tools, load labels and the grid always work in SI (m, kN, MPa).",
   "conn.gap.aluminium.missing": "Aluminium. The filter uses isSteel(), and materialFamilyOf cannot tell aluminium from steel by the magnitude of fy until the material declares its grade.",
   "conn.gap.aluminium.note": "And the bolt and electrode tables are steel: applying them to aluminium would be wrong even if the joint appeared.",
   "conn.gap.aluminium.scope": "Models with aluminium members: their joints fall outside this list, and the steel inventory does not list them either — it names them in a notice, because the bolt and electrode tables are steel’s.",

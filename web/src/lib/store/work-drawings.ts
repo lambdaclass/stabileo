@@ -6,7 +6,10 @@
  * schedule and the construction details. Each comes out as a `DrawingInput` the sheet set
  * composes; the drawing itself is a pure builder in `lib/sheets/plans/`.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Element } from './model.svelte';
+import type { DesignSpan } from '../engine/design/design-spans';
+import { uiStore } from './ui.svelte';
+import { columnUnit } from '../utils/column-units';
 import { detailingStore } from './detailing.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints } from './joint-typology';
@@ -119,12 +122,23 @@ function gridOf(): { axes: PlanAxis[]; levels: Array<{ name: string; z: number }
   return { axes: g.axes.map((a) => ({ name: a.name, axis: a.axis, at: a.at })), levels: levels.filter((l) => l.z > base + TOL) };
 }
 
+/** How far from a node of its own a member stands, m in plan. */
+function aside(id: number, node: (e: Element) => number): V2 {
+  const m = modelStore.model, e = m.elements.get(id);
+  return e?.offset ? memberOffsetAt(e as never, node(e), m.nodes as never, m.sections as never) : { x: 0, y: 0 };
+}
+
 /** Where a member modelled between two points stands, its offset taken in, m in plan; its height stays the nodes'. */
 function standing(f: Pick<Frame, 'id'>, p: V3, end: 'nodeI' | 'nodeJ'): V3 {
-  const m = modelStore.model, e = m.elements.get(f.id);
-  if (!e?.offset) return p;
-  const o = memberOffsetAt(e as never, e[end], m.nodes as never, m.sections as never);
+  const o = aside(f.id, (e) => e[end]);
   return { x: p.x + o.x, y: p.y + o.y, z: p.z };
+}
+
+/** An end of a beam's span where the piece that gets there stands, whichever way that piece was drawn. */
+function spanEnd(span: DesignSpan, node: number): V3 {
+  const m = modelStore.model, n = m.nodes.get(node)!, piece = span.elements.find((id) => { const e = m.elements.get(id); return e?.nodeI === node || e?.nodeJ === node; });
+  const o = piece === undefined ? { x: 0, y: 0 } : aside(piece, () => node);
+  return { x: n.x + o.x, y: n.y + o.y, z: n.z ?? 0 };
 }
 
 /** A column's section in plan; `rotDeg` is the turn of its width b from global X. */
@@ -173,13 +187,12 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
     // One beam per span between supports, named as the desk names it (`member-names.ts`): the
     // pieces the slab's mesh cut it into are one beam on the plan.
     const named = memberNames(), spansDrawn = new Set<string>();
-    const P = (id: number) => { const n = m.nodes.get(id)!; return { x: n.x, y: n.y, z: n.z ?? 0 }; };
     const beams: PlanBeam[] = mergeCollinearBeams(all.filter((f) => !isVertical(f) && isLevel(f) && Math.abs(f.a.z - lv.z) < TOL).flatMap((f) => {
       const s = m.sections.get(f.sectionId);
       const sp = named.span(f.id);
       if (sp && spansDrawn.has(sp.key)) return [];
       if (sp) spansDrawn.add(sp.key);
-      return [{ name: named.name(f.id), a: standing(f, sp ? P(sp.start) : f.a, 'nodeI'), b: standing(f, sp ? P(sp.end) : f.b, 'nodeJ'), width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
+      return [{ name: named.name(f.id), a: sp ? spanEnd(sp, sp.start) : standing(f, f.a, 'nodeI'), b: sp ? spanEnd(sp, sp.end) : standing(f, f.b, 'nodeJ'), width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
     }));
     const slabs: PlanSlab[] = [], walls: PlanWall[] = [];
     for (const g of groups) {
@@ -402,6 +415,7 @@ function appliedLoads(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: st
   const m = modelStore.model, out: DrawingInput[] = [];
   const caseName = (id?: number) => { const lc = m.loadCases.find((x) => x.id === (id ?? 1)); return lc ? caseNameShown(lc) : ''; };
   const at = (id: number) => m.nodes.get(id);
+  const load = (v: number, token: string, d: number, si = token) => { const u = columnUnit(token, '', uiStore.unitSystem); return u ? `${c.fmt(u.to(v), d + u.more)} ${u.unit}` : `${c.fmt(v, d)} ${si}`; };
   for (const lv of levels) {
     const on = (z?: number) => Math.abs((z ?? 0) - lv.z) < TOL;
     const loads: FloorLoads = { lines: [], points: [], areas: [] };
@@ -410,16 +424,16 @@ function appliedLoads(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: st
         const e = m.elements.get(l.data.elementId), a = e && at(e.nodeI), b = e && at(e.nodeJ);
         if (!a || !b || !on(a.z) || !on(b.z)) continue;
         const q = Math.max(Math.abs(l.data.qZI), Math.abs(l.data.qZJ), Math.abs(l.data.qYI), Math.abs(l.data.qYJ));
-        loads.lines.push({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, text: `${c.fmt(q, 1)} kN/m · ${caseName(l.data.caseId)}` });
+        loads.lines.push({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, text: `${load(q, 'kN/m', 1)} · ${caseName(l.data.caseId)}` });
       } else if (l.type === 'nodal3d') {
         const n = at(l.data.nodeId);
         if (!n || !on(n.z)) continue;
-        loads.points.push({ at: { x: n.x, y: n.y }, text: `${c.fmt(Math.hypot(l.data.fx, l.data.fy, l.data.fz), 1)} kN · ${caseName(l.data.caseId)}` });
+        loads.points.push({ at: { x: n.x, y: n.y }, text: `${load(Math.hypot(l.data.fx, l.data.fy, l.data.fz), 'kN', 1)} · ${caseName(l.data.caseId)}` });
       } else if (l.type === 'surface3d') {
         const q = m.quads.get(l.data.quadId) ?? m.plates.get(l.data.quadId);
         const pts = (q as { nodes?: number[] } | undefined)?.nodes?.map(at).filter((p): p is NonNullable<typeof p> => !!p) ?? [];
         if (pts.length < 3 || !pts.every((p) => on(p.z))) continue;
-        loads.areas.push({ outline: pts.map((p) => ({ x: p.x, y: p.y })), text: `${c.fmt(l.data.q, 2)} kPa` });
+        loads.areas.push({ outline: pts.map((p) => ({ x: p.x, y: p.y })), text: load(l.data.q, 'kN/m²', 2, 'kPa') });
       }
     }
     // Shells of one slab carry the same load: one text per value, not one per shell.

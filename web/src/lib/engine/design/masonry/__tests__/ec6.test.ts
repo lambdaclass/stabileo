@@ -34,6 +34,25 @@ describe('the masonry', () => {
   });
 });
 
+describe('a wall that is pulled', () => {
+  const holds = (seismic: boolean) => (2 * 4 * Math.PI * 64 * 500) / (seismic ? 1 : 1.15) / 1000;
+
+  it('fails past As·fyd with no moment on it, and is not asked for it under compression', () => {
+    for (const seismic of [true, false]) {
+      const pulled = (k: number) => get(wall({ loads: [load({ n: -k * holds(seismic), m: 0, v: 0, seismic })] }), 'tension');
+      expect(pulled(1.05)).toMatchObject({ status: 'fail', capacity: expect.closeTo(holds(seismic), 0) });
+      expect(pulled(0.8).ratio).toBeCloseTo(0.8, 2);
+    }
+    expect(has(wall(), 'tension')).toBe(false);
+  });
+
+  it('spends the tension of its mortar before it bends across', () => {
+    const at = (n: number) => get(wall({ loads: [load({ n, across: 0.5 })] }), 'outOfPlane').capacity!;
+    expect(at(-20)).toBeLessThan(at(1e-6));
+    expect(at(-1000)).toBe(0);
+  });
+});
+
 describe('axial load', () => {
   it('Φ = 0,9 at the ends with the least eccentricity, less with slenderness and none with the load off the wall', () => {
     expect(ec6Reduction(0, 0.25, 0.5)).toBeCloseTo(0.9, 9);

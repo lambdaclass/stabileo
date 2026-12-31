@@ -116,7 +116,7 @@
       perCombo: activePerCombo3D(),
       comboNames: new Map(combinations.map((c) => [c.id, c.name])),
       elementNodes: elementNodes(),
-    }, t);
+    }, t, uiStore.unitSystem);
 
     const stem = `forces-${(modelStore.model.name || 'model').replace(/[^\w.-]+/g, '-')}`;
     try {

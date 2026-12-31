@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, toQ, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
@@ -39,10 +40,10 @@
     return r.elementForces.filter((f) => (!onlySelection || uiStore.selectedElements.has(f.elementId)) && !read.has(f.elementId)).length;
   });
 
-  const fmt = (v: number) => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(2));
+  const fmt = (v: number) => (Math.abs(v) < 5e-4 ? '0' : fmtAt(v, 'stress', 2));
   function csv() {
-    void downloadResultText(toCsv([t('pro.elemLabel'), 'x (m)', `${t('mstress.tension')} (MPa)`, `${t('mstress.compression')} (MPa)`, t('mstress.basis')],
-      rows.map((r) => [r.elementId, r.x, ...(r.basis === 'none' ? ['', ''] : [r.sigmaMax, r.sigmaMin]), r.basis])), 'member-stresses.csv', 'text/csv;charset=utf-8');
+    void downloadResultText(toCsv([t('pro.elemLabel'), `x (${unitQ('length')})`, `${t('mstress.tension')} (${unitQ('stress')})`, `${t('mstress.compression')} (${unitQ('stress')})`, t('mstress.basis')],
+      rows.map((r) => [r.elementId, toQ(r.x, 'length'), ...(r.basis === 'none' ? ['', ''] : [toQ(r.sigmaMax, 'stress'), toQ(r.sigmaMin, 'stress')]), r.basis])), 'member-stresses.csv', 'text/csv;charset=utf-8');
   }
   function pick(id: number) { uiStore.selectMode = 'elements'; uiStore.selectElement(id, false); }
 </script>
@@ -56,12 +57,12 @@
 </div>
 <div class="pro-res-table-wrap">
   <table class="pro-res-table" data-testid="ms-table">
-    <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('mstress.note')} /></th><th>x (m)</th><th>{t('mstress.tension')} (MPa)</th><th>{t('mstress.compression')} (MPa)</th></tr></thead>
+    <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('mstress.note')} /></th><th>x ({unitQ('length')})</th><th>{t('mstress.tension')} ({unitQ('stress')})</th><th>{t('mstress.compression')} ({unitQ('stress')})</th></tr></thead>
     <tbody>
       {#each rows.slice(0, ROW_CAP) as r, i (i)}
         <tr onclick={() => pick(r.elementId)} style="cursor:pointer" title={r.basis === 'bounds' ? t('mstress.boundsHint') : r.basis === 'none' ? t('mstress.noOutline') : undefined}>
           <td class="col-id">{r.elementId}{r.basis === 'bounds' ? ' *' : ''}</td>
-          <td class="col-num">{r.x.toFixed(2)}</td>
+          <td class="col-num">{fmtAt(r.x, 'length', 2)}</td>
           <td class="col-num ms-t">{r.basis === 'none' ? '—' : fmt(Math.max(0, r.sigmaMax))}</td>
           <td class="col-num ms-c">{r.basis === 'none' ? '—' : fmt(Math.min(0, r.sigmaMin))}</td>
         </tr>

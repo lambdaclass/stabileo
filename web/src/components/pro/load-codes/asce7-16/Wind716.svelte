@@ -1,4 +1,6 @@
 <script lang="ts" generics="I extends WindFields716">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import type { Snippet } from 'svelte';
   import { t, tp } from '../../../../lib/i18n';
   import InfoTip from '../../../InfoTip.svelte';
@@ -43,8 +45,8 @@
       </select></label>
     <label class="al-field"><span class="al-label">K<sub>zt</sub></span>
       <input type="number" min="1" step="0.01" value={v.kzt ?? ''} placeholder="1" oninput={(e) => set({ kzt: num(e) })} data-testid="{id}-wind-kzt" /></label>
-    <label class="al-field"><span class="al-label">{t('loads.asce7.ui.groundElevation')} [m]</span>
-      <input type="number" min="0" step="10" value={v.groundElevationM ?? ''} placeholder="0" oninput={(e) => set({ groundElevationM: num(e) })} data-testid="{id}-wind-elevation" /></label>
+    <label class="al-field"><span class="al-label">{t('loads.asce7.ui.groundElevation')}</span>
+      <UnitInput value={v.groundElevationM ?? NaN} qty="length" min={0} placeholder="0" live onchange={(groundElevationM) => set({ groundElevationM })} onempty={() => set({ groundElevationM: undefined })} testid="{id}-wind-elevation" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('autoLoad.windEnclosure')}</span>
       <select value={v.enclosure ?? WIND_DEFAULTS_716.enclosure} onchange={(e) => set({ enclosure: e.currentTarget.value as Enclosure })} data-testid="{id}-wind-enclosure">
         {#each ENCLOSURES as x (x)}<option value={x}>{t(`loads.cirsoc102.enclosure.${x}`)}</option>{/each}
@@ -53,8 +55,8 @@
   {#if refusal || speed === undefined}<p class="pk-warn" data-testid="{id}-wind-missing">{refusal ? tp(refusal.key, refusal.params as Record<string, string | number>) : t(`${prefix}.wind.blocked.speed`)}</p>
   {:else}
     <table class="pk-bands" data-testid="{id}-wind-bands">
-      <thead><tr><th>z [m]</th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>
-      <tbody>{#each HEIGHTS as z (z)}<tr><td>{z}</td><td>{(velocityPressure(z, { V: speed, exposure, kzt: v.kzt ?? WIND_DEFAULTS_716.kzt, ke }) / 1000).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>z [{unitQ('length')}]</th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each HEIGHTS as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{fmtAt(velocityPressure(z, { V: speed, exposure, kzt: v.kzt ?? WIND_DEFAULTS_716.kzt, ke }) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
     <p class="pk-hint">{tp(`${prefix}.wind.preview`, { v: speed.toFixed(1), ke: ke.toFixed(3) })}</p>
   {/if}

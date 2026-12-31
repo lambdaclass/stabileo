@@ -15,7 +15,8 @@ import { provenanceBlockHtml, withPrintedManifest, type ResultProvenance as Prov
 import { provenanceDay } from '../model/provenance';
 import { reportConfigScript, printedManifest, printedTables } from './report/printed-values';
 import { memberSectionLabel } from '../section/variable';
-import { plainNumber } from '../utils/units';
+import { plainNumber, type Quantity, type UnitSystem } from '../utils/units';
+import { columnReader, type ColumnOf } from '../utils/column-units';
 import katex from 'katex';
 import katexCss from 'katex/dist/katex.min.css?raw';
 
@@ -98,6 +99,9 @@ export interface ReportConfig {
   resultSetKey?: string;
   /** The axes global coordinates and results are printed in; the model's own when absent. */
   axes?: AxesChoice;
+  /** The units its figures are printed in, and the decimals fixed for each quantity; SI, as each table writes it, when absent. */
+  units?: UnitSystem;
+  decimals?: Partial<Record<Quantity, number>>;
   /** A plane model printed standing in X–Z, as the view showed it when the report was made; the current view's when absent. */
   uprightPlane?: boolean;
 }
@@ -200,6 +204,9 @@ export function formatAmplitudeMm(metres: number): string {
   if (mm === 0) return '0';
   return Math.abs(mm) >= 0.01 && Math.abs(mm) < 1e6 ? String(Number(mm.toPrecision(3))) : mm.toExponential(2);
 }
+
+/** A heading that ends in a unit, with the one its column is in. */
+const headed = (text: string, unit: string) => text.replace(/\([^()]*\)\s*$/, `(${unit})`);
 
 function escHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -311,6 +318,10 @@ export function generateReportHtml(data: ReportData): string {
   const vec = (x: number, y: number, z: number) => quantityTransform(frame).triple({ kind: 'vector', values: [x, y, z] }).map((v) => v + 0);
   const { vec: resultVec, rot } = resultComponents(frame, results);
   const alongName = (k: 0 | 1 | 2) => userAxisAlong(frame, k).name;
+
+  const read = columnReader(data.config?.units, data.config?.decimals);
+  const SHELL: ColumnOf = { shell: true }, MOVED: ColumnOf = { displacement: true };
+  const fig = (v: number, token: string, dec = 2, key = '', of: ColumnOf = {}) => read.text(v, token, dec, (x) => fmtNum(x, dec), key, of);
 
   const html: string[] = [];
 
@@ -448,11 +459,11 @@ export function generateReportHtml(data: ReportData): string {
   html.push(`<h2>${subNo('sec-model-data')} ${escHtml(tr('report.nodes'))} (${nodes.length})</h2>`);
     // The name column only when some node has one.
     const named = nodes.some((n) => n.name);
-    html.push(`<table><thead><tr><th>ID</th>${named ? `<th>${escHtml(tr('pro.thName'))}</th>` : ''}<th>${km('X')} (m)</th><th>${km('Y')} (m)</th><th>${km('Z')} (m)</th></tr></thead><tbody>`);
+    html.push(`<table><thead><tr><th>ID</th>${named ? `<th>${escHtml(tr('pro.thName'))}</th>` : ''}<th>${km('X')} (${read.unit('m')})</th><th>${km('Y')} (${read.unit('m')})</th><th>${km('Z')} (${read.unit('m')})</th></tr></thead><tbody>`);
     const upright = data.config?.uprightPlane ?? standingPlane();
     for (const n of nodes) {
       const [x, y, z] = upright ? vec(n.x, 0, n.y) : vec(n.x, n.y, n.z ?? 0);
-      html.push(`<tr><td>${n.id}</td>${named ? `<td>${escHtml(n.name ?? '')}</td>` : ''}<td class="num">${fmtNum(x!, 3)}</td><td class="num">${fmtNum(y!, 3)}</td><td class="num">${fmtNum(z!, 3)}</td></tr>`);
+      html.push(`<tr><td>${n.id}</td>${named ? `<td>${escHtml(n.name ?? '')}</td>` : ''}<td class="num">${fig(x!, 'm', 3)}</td><td class="num">${fig(y!, 'm', 3)}</td><td class="num">${fig(z!, 'm', 3)}</td></tr>`);
     }
     html.push(`</tbody></table>`);
   }
@@ -460,9 +471,9 @@ export function generateReportHtml(data: ReportData): string {
   // Materials table
   if (showPart('materials')) {
   html.push(`<h2>${subNo('sec-model-data')} ${escHtml(tr('report.materials'))} (${materials.length})</h2>`);
-  html.push(`<table><thead><tr><th>ID</th><th>${escHtml(tr('report.name'))}</th><th>${km('E')} (MPa)</th><th>${km('\\nu')}</th><th>${km('\\gamma')} (kN/m³)</th><th>${km("f'_c / f_y")} (MPa)</th></tr></thead><tbody>`);
+  html.push(`<table><thead><tr><th>ID</th><th>${escHtml(tr('report.name'))}</th><th>${km('E')} (${read.unit('MPa')})</th><th>${km('\\nu')}</th><th>${km('\\gamma')} (${read.unit('kN/m³')})</th><th>${km("f'_c / f_y")} (${read.unit('MPa')})</th></tr></thead><tbody>`);
   for (const m of materials) {
-    html.push(`<tr><td>${m.id}</td><td>${escHtml(m.name)}</td><td class="num">${plainNumber(m.e, 0)}</td><td class="num">${m.nu}</td><td class="num">${m.rho}</td><td class="num">${m.fy ?? '—'}</td></tr>`);
+    html.push(`<tr><td>${m.id}</td><td>${escHtml(m.name)}</td><td class="num">${read.text(m.e, 'MPa', 0, (x) => plainNumber(x, 0))}</td><td class="num">${m.nu}</td><td class="num">${read.text(m.rho, 'kN/m³', 2, String)}</td><td class="num">${m.fy === undefined ? '—' : read.text(m.fy, 'MPa', 0, String)}</td></tr>`);
   }
   html.push(`</tbody></table>`);
   }
@@ -470,11 +481,11 @@ export function generateReportHtml(data: ReportData): string {
   // Sections table
   if (showPart('sections')) {
   html.push(`<h2>${subNo('sec-model-data')} ${escHtml(tr('report.sections'))} (${sections.length})</h2>`);
-  html.push(`<table><thead><tr><th>ID</th><th>${escHtml(tr('report.name'))}</th><th>${km('A')} (m²)</th><th>${km('I_y')} (m⁴)</th><th>${km('I_z')} (m⁴)</th><th>${km('J')} (m⁴)</th><th>${km('A_{s,y}')} / ${km('A_{s,z}')}</th><th>${km('b')} (m)</th><th>${km('h')} (m)</th></tr></thead><tbody>`);
+  html.push(`<table><thead><tr><th>ID</th><th>${escHtml(tr('report.name'))}</th><th>${km('A')} (${read.unit('m²')})</th><th>${km('I_y')} (${read.unit('m⁴')})</th><th>${km('I_z')} (${read.unit('m⁴')})</th><th>${km('J')} (${read.unit('m⁴')})</th><th>${km('A_{s,y}')} / ${km('A_{s,z}')} (${read.unit('m²')})</th><th>${km('b')} (${read.unit('m', 'b')})</th><th>${km('h')} (${read.unit('m', 'h')})</th></tr></thead><tbody>`);
   for (const s of sections) {
     const sa = (s as { shearAreas?: { basis: string; asY?: number; asZ?: number } }).shearAreas;
-    const shear = !sa ? '—' : sa.basis === 'declared' ? `${fmtNum(sa.asY ?? 0, 6)} / ${fmtNum(sa.asZ ?? 0, 6)}` : escHtml(tr('report.shearFromGeometry'));
-    html.push(`<tr><td>${s.id}</td><td>${escHtml(s.name)}</td><td class="num">${fmtNum(s.a, 6)}</td><td class="num">${s.iy !== undefined ? fmtNum(s.iy, 8) : '—'}</td><td class="num">${fmtNum(s.iz, 8)}</td><td class="num">${s.j !== undefined ? fmtNum(s.j, 8) : '—'}</td><td class="num">${shear}</td><td class="num">${s.b ? fmtNum(s.b, 3) : '—'}</td><td class="num">${s.h ? fmtNum(s.h, 3) : '—'}</td></tr>`);
+    const shear = !sa ? '—' : sa.basis === 'declared' ? `${fig(sa.asY ?? 0, 'm²', 6)} / ${fig(sa.asZ ?? 0, 'm²', 6)}` : escHtml(tr('report.shearFromGeometry'));
+    html.push(`<tr><td>${s.id}</td><td>${escHtml(s.name)}</td><td class="num">${fig(s.a, 'm²', 6)}</td><td class="num">${s.iy !== undefined ? fig(s.iy, 'm⁴', 8) : '—'}</td><td class="num">${fig(s.iz, 'm⁴', 8)}</td><td class="num">${s.j !== undefined ? fig(s.j, 'm⁴', 8) : '—'}</td><td class="num">${shear}</td><td class="num">${s.b ? fig(s.b, 'm', 3, 'b') : '—'}</td><td class="num">${s.h ? fig(s.h, 'm', 3, 'h') : '—'}</td></tr>`);
   }
   html.push(`</tbody></table>`);
   }
@@ -579,20 +590,20 @@ export function generateReportHtml(data: ReportData): string {
 
     if (losas.length > 0) {
       html.push(`<h3>${escHtml(tr('report.slabs'))}</h3>`);
-      html.push(`<table><thead><tr><th>IDs</th><th>${escHtml(tr('report.count'))}</th><th>${escHtml(tr('report.thickness'))}</th><th>${escHtml(tr('report.material'))}</th><th>${escHtml(tr('report.totalAreaM2'))}</th></tr></thead><tbody>`);
+      html.push(`<table><thead><tr><th>IDs</th><th>${escHtml(tr('report.count'))}</th><th>${escHtml(headed(tr('report.thickness'), read.unit('m', 't')))}</th><th>${escHtml(tr('report.material'))}</th><th>${escHtml(headed(tr('report.totalAreaM2'), read.unit('m²', 'area')))}</th></tr></thead><tbody>`);
       for (const g of losas) {
         const idList = g.ids.length <= 10 ? g.ids.join(', ') : `${g.ids.slice(0, 8).join(', ')}… (${g.ids.length})`;
-        html.push(`<tr><td>${idList}</td><td>${g.ids.length}</td><td class="num">${g.thickness.toFixed(2)}</td><td>${escHtml(g.matName)}</td><td class="num">${g.totalArea.toFixed(1)}</td></tr>`);
+        html.push(`<tr><td>${idList}</td><td>${g.ids.length}</td><td class="num">${read.text(g.thickness, 'm', 2, (x) => x.toFixed(2), 't')}</td><td>${escHtml(g.matName)}</td><td class="num">${read.text(g.totalArea, 'm²', 1, (x) => x.toFixed(1), 'area')}</td></tr>`);
       }
       html.push(`</tbody></table>`);
     }
 
     if (tabiques.length > 0) {
       html.push(`<h3>${escHtml(tr('report.walls'))}</h3>`);
-      html.push(`<table><thead><tr><th>IDs</th><th>${escHtml(tr('report.count'))}</th><th>${escHtml(tr('report.thickness'))}</th><th>${escHtml(tr('report.material'))}</th><th>${escHtml(tr('report.totalAreaM2'))}</th></tr></thead><tbody>`);
+      html.push(`<table><thead><tr><th>IDs</th><th>${escHtml(tr('report.count'))}</th><th>${escHtml(headed(tr('report.thickness'), read.unit('m', 't')))}</th><th>${escHtml(tr('report.material'))}</th><th>${escHtml(headed(tr('report.totalAreaM2'), read.unit('m²', 'area')))}</th></tr></thead><tbody>`);
       for (const g of tabiques) {
         const idList = g.ids.length <= 10 ? g.ids.join(', ') : `${g.ids.slice(0, 8).join(', ')}… (${g.ids.length})`;
-        html.push(`<tr><td>${idList}</td><td>${g.ids.length}</td><td class="num">${g.thickness.toFixed(2)}</td><td>${escHtml(g.matName)}</td><td class="num">${g.totalArea.toFixed(1)}</td></tr>`);
+        html.push(`<tr><td>${idList}</td><td>${g.ids.length}</td><td class="num">${read.text(g.thickness, 'm', 2, (x) => x.toFixed(2), 't')}</td><td>${escHtml(g.matName)}</td><td class="num">${read.text(g.totalArea, 'm²', 1, (x) => x.toFixed(1), 'area')}</td></tr>`);
       }
       html.push(`</tbody></table>`);
     }
@@ -602,8 +613,8 @@ export function generateReportHtml(data: ReportData): string {
     const totalTabArea = tabiques.reduce((s, g) => s + g.totalArea, 0);
     const totalLosaVol = losas.reduce((s, g) => s + g.totalArea * g.thickness, 0);
     const totalTabVol = tabiques.reduce((s, g) => s + g.totalArea * g.thickness, 0);
-    html.push(`<p>${escHtml(interp(tr('report.slabTotalArea'), { area: totalLosaArea.toFixed(1), vol: totalLosaVol.toFixed(2) }))}</p>`);
-    html.push(`<p>${escHtml(interp(tr('report.wallTotalArea'), { area: totalTabArea.toFixed(1), vol: totalTabVol.toFixed(2) }))}</p>`);
+    html.push(`<p>${escHtml(interp(read.said(tr('report.slabTotalArea'), 'area'), { area: read.text(totalLosaArea, 'm²', 1, (x) => x.toFixed(1), 'area'), vol: read.text(totalLosaVol, 'm³', 2, (x) => x.toFixed(2)) }))}</p>`);
+    html.push(`<p>${escHtml(interp(read.said(tr('report.wallTotalArea'), 'area'), { area: read.text(totalTabArea, 'm²', 1, (x) => x.toFixed(1), 'area'), vol: read.text(totalTabVol, 'm³', 2, (x) => x.toFixed(2)) }))}</p>`);
   }
   // Load combinations reference table (inside modelData section)
   if (showSection('modelData') && showPart('combinations') && data.combinations && data.combinations.length > 0) {
@@ -639,10 +650,10 @@ export function generateReportHtml(data: ReportData): string {
   // Reactions
   html.push(`<h2>${subNo('sec-results')} ${escHtml(tr('report.reactions'))}</h2>`);
   if (showTable('reactions')) {
-  html.push(`<table data-printed="reactions"><thead><tr><th>${escHtml(tr('pro.nodeLabel'))}</th><th>${km('F_x')} (kN)</th><th>${km('F_y')} (kN)</th><th>${km('F_z')} (kN)</th><th>${km('M_x')} (kN·m)</th><th>${km('M_y')} (kN·m)</th><th>${km('M_z')} (kN·m)</th></tr></thead><tbody>`);
+  html.push(`<table data-printed="reactions"><thead><tr><th>${escHtml(tr('pro.nodeLabel'))}</th><th>${km('F_x')} (${read.unit('kN')})</th><th>${km('F_y')} (${read.unit('kN')})</th><th>${km('F_z')} (${read.unit('kN')})</th><th>${km('M_x')} (${read.unit('kN·m')})</th><th>${km('M_y')} (${read.unit('kN·m')})</th><th>${km('M_z')} (${read.unit('kN·m')})</th></tr></thead><tbody>`);
   for (const r of results.reactions) {
     const v = [...resultVec(r.fx, r.fy, r.fz), ...rot(r.mx, r.my, r.mz)];
-    html.push(`<tr><td>${r.nodeId}</td>${v.map((x) => `<td class="num">${fmtNum(x)}</td>`).join('')}</tr>`);
+    html.push(`<tr><td>${r.nodeId}</td>${v.map((x, i) => `<td class="num">${fig(x, i < 3 ? 'kN' : 'kN·m')}</td>`).join('')}</tr>`);
   }
   html.push(`</tbody></table>`);
   }
@@ -651,10 +662,10 @@ export function generateReportHtml(data: ReportData): string {
   // Element forces
   html.push(`<h2>${subNo('sec-results')} ${escHtml(tr('report.forces'))}</h2>`);
   if (showTable('forces')) {
-    html.push(`<table data-printed="forces"><thead><tr><th>${escHtml(tr('pro.elemLabel'))}</th><th>${escHtml(tr('report.ext'))}</th><th>${km('N')} (kN)</th><th>${km('V_y')} (kN)</th><th>${km('V_z')} (kN)</th><th>${km('M_x')} (kN·m)</th><th>${km('M_y')} (kN·m)</th><th>${km('M_z')} (kN·m)</th></tr></thead><tbody>`);
+    html.push(`<table data-printed="forces"><thead><tr><th>${escHtml(tr('pro.elemLabel'))}</th><th>${escHtml(tr('report.ext'))}</th><th>${km('N')} (${read.unit('kN')})</th><th>${km('V_y')} (${read.unit('kN')})</th><th>${km('V_z')} (${read.unit('kN')})</th><th>${km('M_x')} (${read.unit('kN·m')})</th><th>${km('M_y')} (${read.unit('kN·m')})</th><th>${km('M_z')} (${read.unit('kN·m')})</th></tr></thead><tbody>`);
     for (const ef of results.elementForces) {
-      html.push(`<tr><td rowspan="2">${ef.elementId}</td><td>i</td><td class="num">${fmtNum(ef.nStart)}</td><td class="num">${fmtNum(ef.vyStart)}</td><td class="num">${fmtNum(ef.vzStart)}</td><td class="num">${fmtNum(ef.mxStart)}</td><td class="num">${fmtNum(ef.myStart)}</td><td class="num">${fmtNum(ef.mzStart)}</td></tr>`);
-      html.push(`<tr><td>j</td><td class="num">${fmtNum(ef.nEnd)}</td><td class="num">${fmtNum(ef.vyEnd)}</td><td class="num">${fmtNum(ef.vzEnd)}</td><td class="num">${fmtNum(ef.mxEnd)}</td><td class="num">${fmtNum(ef.myEnd)}</td><td class="num">${fmtNum(ef.mzEnd)}</td></tr>`);
+      html.push(`<tr><td rowspan="2">${ef.elementId}</td><td>i</td><td class="num">${fig(ef.nStart, 'kN')}</td><td class="num">${fig(ef.vyStart, 'kN')}</td><td class="num">${fig(ef.vzStart, 'kN')}</td><td class="num">${fig(ef.mxStart, 'kN·m')}</td><td class="num">${fig(ef.myStart, 'kN·m')}</td><td class="num">${fig(ef.mzStart, 'kN·m')}</td></tr>`);
+      html.push(`<tr><td>j</td><td class="num">${fig(ef.nEnd, 'kN')}</td><td class="num">${fig(ef.vyEnd, 'kN')}</td><td class="num">${fig(ef.vzEnd, 'kN')}</td><td class="num">${fig(ef.mxEnd, 'kN·m')}</td><td class="num">${fig(ef.myEnd, 'kN·m')}</td><td class="num">${fig(ef.mzEnd, 'kN·m')}</td></tr>`);
     }
     html.push(`</tbody></table>`);
   }
@@ -663,10 +674,10 @@ export function generateReportHtml(data: ReportData): string {
   // Displacements
   html.push(`<h2>${subNo('sec-results')} ${escHtml(tr('report.displacements'))}</h2>`);
   if (showTable('displacements')) {
-    html.push(`<table data-printed="displacements"><thead><tr><th>${escHtml(tr('pro.nodeLabel'))}</th><th>${km('u_x')} (m)</th><th>${km('u_y')} (m)</th><th>${km('u_z')} (m)</th><th>${km('\\theta_x')} (rad)</th><th>${km('\\theta_y')} (rad)</th><th>${km('\\theta_z')} (rad)</th></tr></thead><tbody>`);
+    html.push(`<table data-printed="displacements"><thead><tr><th>${escHtml(tr('pro.nodeLabel'))}</th><th>${km('u_x')} (${read.unit('m', '', MOVED)})</th><th>${km('u_y')} (${read.unit('m', '', MOVED)})</th><th>${km('u_z')} (${read.unit('m', '', MOVED)})</th><th>${km('\\theta_x')} (rad)</th><th>${km('\\theta_y')} (rad)</th><th>${km('\\theta_z')} (rad)</th></tr></thead><tbody>`);
     for (const d of results.displacements) {
       const v = [...resultVec(d.ux, d.uy, d.uz), ...rot(d.rx, d.ry, d.rz)];
-      html.push(`<tr><td>${d.nodeId}</td>${v.map((x) => `<td class="num">${fmtNum(x, 6)}</td>`).join('')}</tr>`);
+      html.push(`<tr><td>${d.nodeId}</td>${v.map((x, i) => `<td class="num">${i < 3 ? fig(x, 'm', 6, '', MOVED) : fmtNum(x, 6)}</td>`).join('')}</tr>`);
     }
     html.push(`</tbody></table>`);
   }
@@ -696,9 +707,9 @@ export function generateReportHtml(data: ReportData): string {
       // Governing values (provenance for the engineer)
       const gv = rows.reduce((a, b) => (b.vm > a.vm ? b : a), rows[0]);
       const g1 = rows.reduce((a, b) => (Math.abs(b.s1) > Math.abs(a.s1) ? b : a), rows[0]);
-      html.push(`<p>${escHtml(interp(tr('report.shellGoverning'), {
-        vm: fmtNum(gv.vm), vmEl: `${gv.kind} ${gv.id}`,
-        s1: fmtNum(g1.s1), s1El: `${g1.kind} ${g1.id}`,
+      html.push(`<p>${escHtml(interp(read.said(tr('report.shellGoverning'), '', SHELL), {
+        vm: fig(gv.vm, 'kN/m²', 2, '', SHELL), vmEl: `${gv.kind} ${gv.id}`,
+        s1: fig(g1.s1, 'kN/m²', 2, '', SHELL), s1El: `${g1.kind} ${g1.id}`,
       }))}</p>`);
 
       const shown = showTable('shells') ? rows : [];
@@ -710,19 +721,19 @@ export function generateReportHtml(data: ReportData): string {
         + `<th>${km('\\sigma_{vM}')}</th></tr></thead><tbody>`);
       for (const r of shown) {
         html.push(`<tr><td>${escHtml(r.kind)} ${r.id}</td>`
-          + `<td class="num">${fmtNum(r.sxx)}</td><td class="num">${fmtNum(r.syy)}</td><td class="num">${fmtNum(r.txy)}</td>`
-          + `<td class="num">${fmtNum(r.s1)}</td><td class="num">${fmtNum(r.s2)}</td>`
-          + `<td class="num">${fmtNum(r.mx)}</td><td class="num">${fmtNum(r.my)}</td><td class="num">${fmtNum(r.mxy)}</td>`
-          + `<td class="num">${fmtNum(r.vm)}</td></tr>`);
+          + `<td class="num">${fig(r.sxx, 'kN/m²', 2, '', SHELL)}</td><td class="num">${fig(r.syy, 'kN/m²', 2, '', SHELL)}</td><td class="num">${fig(r.txy, 'kN/m²', 2, '', SHELL)}</td>`
+          + `<td class="num">${fig(r.s1, 'kN/m²', 2, '', SHELL)}</td><td class="num">${fig(r.s2, 'kN/m²', 2, '', SHELL)}</td>`
+          + `<td class="num">${fig(r.mx, 'kN·m/m', 2, '', SHELL)}</td><td class="num">${fig(r.my, 'kN·m/m', 2, '', SHELL)}</td><td class="num">${fig(r.mxy, 'kN·m/m', 2, '', SHELL)}</td>`
+          + `<td class="num">${fig(r.vm, 'kN/m²', 2, '', SHELL)}</td></tr>`);
       }
       if (shown.length) html.push(`</tbody></table>`);
-      html.push(`<p class="note">${escHtml(tr('report.shellUnitsNote'))}</p>`);
+      html.push(`<p class="note">${escHtml(read.said(tr('report.shellUnitsNote'), '', SHELL))}</p>`);
     }
   }
 
-  if (showSection('envelope') && data.resultSets?.length) html.push(...envelopeSectionHtml(data.resultSets, tr, `${subNo('sec-results')} ${tr('report.env.title')}`, axes));
-  if (showSection('statics') && data.statics) html.push(...staticsSectionHtml(data.statics, tr, `${subNo('sec-results')} ${tr('pro.statics.title')}`, axes));
-  if (showSection('deflections') && data.deflections?.length) html.push(...deflectionSectionHtml(data.deflections, tr, `${subNo('sec-results')} ${tr('defl.title')}`));
+  if (showSection('envelope') && data.resultSets?.length) html.push(...envelopeSectionHtml(data.resultSets, tr, `${subNo('sec-results')} ${tr('report.env.title')}`, axes, read));
+  if (showSection('statics') && data.statics) html.push(...staticsSectionHtml(data.statics, tr, `${subNo('sec-results')} ${tr('pro.statics.title')}`, axes, read));
+  if (showSection('deflections') && data.deflections?.length) html.push(...deflectionSectionHtml(data.deflections, tr, `${subNo('sec-results')} ${tr('defl.title')}`, read));
 
   } // end showSection('results')
 
@@ -737,7 +748,7 @@ export function generateReportHtml(data: ReportData): string {
 
   // ─── Quantities ─────────────────────────────────────────
   if (showSection('quantities') && quantities) {
-    html.push(...quantitiesSectionHtml(quantities, tr, numbered('sec-quantities', tr('report.quantities'))));
+    html.push(...quantitiesSectionHtml(quantities, tr, numbered('sec-quantities', tr('report.quantities')), read));
   }
 
   // ─── Advanced Analysis Summary ──────────────────────────
@@ -797,9 +808,9 @@ export function generateReportHtml(data: ReportData): string {
     if (adv.spectral && wants('spectral')) {
       html.push(`<h3>${escHtml(tr('report.spectralTitle'))}</h3>`);
       html.push(`<table><tbody>`);
-      if (adv.spectral.baseShearX != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(0)}</td><td class="num">${fmtNum(adv.spectral.baseShearX)} kN</td></tr>`);
-      if (adv.spectral.baseShearY != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(1)}</td><td class="num">${fmtNum(adv.spectral.baseShearY)} kN</td></tr>`);
-      if (adv.spectral.baseShearZ != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(2)}</td><td class="num">${fmtNum(adv.spectral.baseShearZ)} kN</td></tr>`);
+      if (adv.spectral.baseShearX != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(0)}</td><td class="num">${fig(adv.spectral.baseShearX, 'kN')} ${read.unit('kN')}</td></tr>`);
+      if (adv.spectral.baseShearY != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(1)}</td><td class="num">${fig(adv.spectral.baseShearY, 'kN')} ${read.unit('kN')}</td></tr>`);
+      if (adv.spectral.baseShearZ != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(2)}</td><td class="num">${fig(adv.spectral.baseShearZ, 'kN')} ${read.unit('kN')}</td></tr>`);
       html.push(`</tbody></table>`);
     }
 
@@ -820,7 +831,7 @@ export function generateReportHtml(data: ReportData): string {
       html.push(`<tr><td>${escHtml(tr('pro.responseNode'))}</td><td class="num">${adv.harmonic.node} (${escHtml(adv.harmonic.direction)})</td></tr>`);
       html.push(`<tr><td>ξ</td><td class="num">${fmtNum(adv.harmonic.damping, 3)}</td></tr>`);
       if (adv.harmonic.peakFrequency != null) html.push(`<tr><td>${escHtml(tr('proAnalysis.peakSampledFrequency'))}</td><td class="num">${fmtNum(adv.harmonic.peakFrequency, 3)} Hz</td></tr>`);
-      if (adv.harmonic.peakAmplitude != null) html.push(`<tr><td>${escHtml(tr('pro.peakAmplitude'))}</td><td class="num">${formatAmplitudeMm(adv.harmonic.peakAmplitude)} mm</td></tr>`);
+      if (adv.harmonic.peakAmplitude != null) html.push(`<tr><td>${escHtml(tr('pro.peakAmplitude'))}</td><td class="num">${read.text(adv.harmonic.peakAmplitude * 1000, 'mm', 2, () => formatAmplitudeMm(adv.harmonic!.peakAmplitude!))} ${read.unit('mm')}</td></tr>`);
       html.push(`</tbody></table>`);
     }
   }
@@ -835,11 +846,11 @@ export function generateReportHtml(data: ReportData): string {
           .replace('{cd}', String(b.cd)).replace('{group}', b.group)
           .replace('{limit}', (b.limit * 100).toFixed(2)).replace('{cases}', b.cases.join(', '))
       : tr('report.driftLimit'))}</p>`);
-    html.push(`<table data-printed="drift"><thead><tr><th>${escHtml(tr('report.level'))} (m)</th><th>h (m)</th><th>Δ${alongName(0).toLowerCase()} (mm)</th><th>Δ${alongName(1).toLowerCase()} (mm)</th><th>Δ${alongName(0).toLowerCase()}/h</th><th>Δ${alongName(1).toLowerCase()}/h</th><th>${escHtml(tr('report.status'))}</th></tr></thead><tbody>`);
+    html.push(`<table data-printed="drift"><thead><tr><th>${escHtml(tr('report.level'))} (${read.unit('m')})</th><th>h (${read.unit('m')})</th><th>Δ${alongName(0).toLowerCase()} (${read.unit('mm')})</th><th>Δ${alongName(1).toLowerCase()} (${read.unit('mm')})</th><th>Δ${alongName(0).toLowerCase()}/h</th><th>Δ${alongName(1).toLowerCase()}/h</th><th>${escHtml(tr('report.status'))}</th></tr></thead><tbody>`);
     for (const d of data.storyDrifts) {
       const statusStr = d.status === 'ok' ? '✓ OK' : d.status === 'fail' ? `✗ ${tr('report.fail')}` : `⚠ ${tr('report.attention')}`;
       const cls = d.status === 'fail' ? ' style="color:#e94560;font-weight:bold"' : d.status === 'warn' ? ' style="color:#f0a500"' : '';
-      html.push(`<tr${cls}><td class="num">${d.level.toFixed(2)}</td><td class="num">${d.height.toFixed(2)}</td><td class="num">${(d.driftX * 1000).toFixed(2)}</td><td class="num">${(d.driftY * 1000).toFixed(2)}</td><td class="num">${d.ratioX.toFixed(4)}</td><td class="num">${d.ratioY.toFixed(4)}</td><td>${statusStr}</td></tr>`);
+      html.push(`<tr${cls}><td class="num">${read.text(d.level, 'm', 2, (x) => x.toFixed(2))}</td><td class="num">${read.text(d.height, 'm', 2, (x) => x.toFixed(2))}</td><td class="num">${read.text(d.driftX * 1000, 'mm', 2, (x) => x.toFixed(2))}</td><td class="num">${read.text(d.driftY * 1000, 'mm', 2, (x) => x.toFixed(2))}</td><td class="num">${d.ratioX.toFixed(4)}</td><td class="num">${d.ratioY.toFixed(4)}</td><td>${statusStr}</td></tr>`);
     }
     html.push(`</tbody></table>`);
   }

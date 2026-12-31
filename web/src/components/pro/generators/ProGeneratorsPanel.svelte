@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { areaSaid, fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Generadores — the surface that invokes the parametric generators.
@@ -476,7 +477,7 @@
           · {topology.slopePercent.toFixed(0)}% {t('generator.ui.slope')}
         {/if}
         {#if 'areaM2' in topology}
-          · {(topology as { areaM2: number }).areaM2.toFixed(0)} m²
+          · {areaSaid((topology as { areaM2: number }).areaM2, 0)}
         {/if}
       </p>
       <details class="assume">
@@ -720,7 +721,7 @@
       data-testid="gen-grade-trigger"
     >{grade ? grade.designation : t('steel.grades.none')}</button>
     {#if grade}
-      <span class="grade-meta">{grade.productStandard} · fy {grade.fyMPa} MPa</span>
+      <span class="grade-meta">{grade.productStandard} · fy {fmtBare(grade.fyMPa, 'stress', 2)} {unitQ('stress')}</span>
       <button type="button" class="grade-clear" onclick={() => { gradeId = null; }}
               data-testid="gen-grade-clear">{t('generator.ui.materialClear')}</button>
     {:else}
