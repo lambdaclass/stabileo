@@ -23,6 +23,9 @@ import { steelCoverage } from './senior-review';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 import { t } from '../i18n';
 import type { CompareSpec } from '../ai/capabilities/compare';
+import type { GeneratedSpec } from '../ai/capabilities/parametric';
+import type { TrussParams } from '../engine/generators/truss-topology';
+import { hasRoof, roofDeflectionN, wholeDivisor } from './roof-deflection';
 
 /** Why the steel sheet could not size an option: its profiles stay the generator's, unchecked. */
 export type Unsized = 'solveFailed' | 'withheld' | 'nothingChecked';
@@ -39,12 +42,17 @@ export interface OptionResult {
   worst: number | null;
   /** The largest deflection as L/n, and the limit it is read against. */
   deflection: { n: number; limit: number } | null;
+  /** A limit was asked for and the deflection could not be read against it. */
+  deflectionUnread?: true;
   /** The sheet verified every steel member: none fails and none is left to confirm. */
   converged: boolean;
   /** Sections still failing that no profile of their family makes pass. */
   unresolved: string[];
   /** Steel members the sheet could not verify: data to declare, second order, out of its scope, left out. */
   pending: number;
+  /** Joints and distinct profiles of the option sized, for the other objectives; a comparison kept from before has neither. */
+  joints?: number;
+  profiles?: number;
   unsized?: Unsized;
   /** The option sized, as the canvas would hold it. */
   snapshot: ModelSnapshot;
@@ -56,6 +64,11 @@ export type OptionRow = Omit<OptionResult, 'snapshot'>;
 export interface SheetProgress { stage: FixStage; round: number; done: number; total: number }
 
 export interface CompareProgress { option: number; total: number; label: string; sizing: SheetProgress | null }
+
+export function distinctProfiles(s: ModelSnapshot): number {
+  const used = new Set(s.elements.map(([, e]) => e.sectionId));
+  return new Set(s.sections.filter(([id]) => used.has(id)).map(([, x]) => x.name)).size;
+}
 
 /** Steel weight of the model's members, kg. */
 export function steelWeightKg(): number {
@@ -78,12 +91,17 @@ function planArea(): number | null {
   return area > 1 ? area : null;
 }
 
-function worstDeflection(): OptionResult['deflection'] {
+/** The roof's between its bearings; for a structure with no roof, the worst member's against its rule. */
+function optionDeflection(spec: GeneratedSpec, limit: number): OptionResult['deflection'] {
   try {
+    if (hasRoof(spec)) {
+      const n = roofDeflectionN(spec);
+      return n === null ? null : { n, limit };
+    }
     const rows = [...deflectionChecks().rows.values()];
     if (!rows.length) return null;
     const w = rows.reduce((a, b) => (b.check.ratio > a.check.ratio ? b : a));
-    return w.check.deltaTotal > 0 ? { n: Math.round(w.check.limitLength / w.check.deltaTotal), limit: w.check.limitDivisor } : null;
+    return w.check.deltaTotal > 0 ? { n: wholeDivisor(w.check.limitLength / w.check.deltaTotal), limit: w.check.limitDivisor } : null;
   } catch {
     return null;
   }
@@ -155,12 +173,14 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
       own = modelStore.loadEpoch;
       const sized = await sizeOption(paceFor(() => own, (g) => onProgress({ option: k + 1, total: spec.options.length, label: o.label, sizing: g })));
       const kg = steelWeightKg();
-      const area = planArea();
+      const area = planArea() ?? (o.spec.spacingM ? (o.spec.params as TrussParams).spanM * o.spec.spacingM : null);
+      const limit = spec.deflectionLimit ?? 0, deflection = sized.unsized ? null : optionDeflection(o.spec, limit);
+      const snapshot = plainDeepCopy(modelStore.snapshot()) as ModelSnapshot;
       out.push({
         label: o.label, summary: o.summary, kg, perM2: area ? kg / area : null,
-        ...sized,
-        deflection: sized.unsized ? null : worstDeflection(),
-        snapshot: plainDeepCopy(modelStore.snapshot()) as ModelSnapshot,
+        ...sized, joints: snapshot.nodes.length, profiles: distinctProfiles(snapshot),
+        deflection, ...(limit > 0 && !deflection ? { deflectionUnread: true as const } : {}),
+        snapshot,
       });
       onOption?.(out.at(-1)!);
     }
@@ -182,12 +202,15 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
   return out;
 }
 
-/** The lightest option the steel sheet verified whole: the one to recommend. */
+export const overDeflection = (r: Pick<OptionRow, 'deflection'>): boolean => !!r.deflection?.limit && r.deflection.n < r.deflection.limit;
+
+export const passes = (r: OptionRow): boolean => r.converged && !r.unresolved.length && !r.unsized && !r.pending && !r.deflectionUnread && !overDeflection(r);
+
+/** The lightest option that passes: the one to recommend. */
 export function lightestSound(results: readonly OptionResult[]): number {
   let best = -1;
   results.forEach((r, k) => {
-    if (!r.converged || r.unresolved.length || r.unsized || r.pending) return;
-    if (best < 0 || r.kg < results[best]!.kg) best = k;
+    if (passes(r) && (best < 0 || r.kg < results[best]!.kg)) best = k;
   });
   return best;
 }

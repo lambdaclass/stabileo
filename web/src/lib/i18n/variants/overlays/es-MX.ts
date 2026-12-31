@@ -483,6 +483,8 @@ const overlay: Record<string, string> = {
   "codes.subtitle": "Jurisdicción, ediciones adoptadas y datos del concreto. Se imprimen en todo certificado y plano.",
   "colorMap.envelopeNoState": "Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para pintar los esfuerzos.",
   "compare.deflection": "Deflexión",
+  "compare.deflectionUnread": "no se pudo leer la deflexión contra el límite pedido",
+  "compare.overDeflection": "la deflexión pasa el límite pedido, L/{limit}",
   "config.axialColorsSwapped": "Axial con colores: tensión en azul y compresión en rojo",
   "config.designLimits.torsion": "La torsión de compatibilidad sólo se toma con la rigidez torsional fisurada del análisis, y las contratrabes no se diseñan como barras propias.",
   "config.tip.axialColorsSwapped": "Por defecto la tensión va en rojo y la compresión en azul. Muchos programas y libros lo dibujan al revés: marcalo para invertirlo en el modelo y en su leyenda.",
