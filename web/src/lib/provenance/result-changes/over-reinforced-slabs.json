@@ -1,0 +1,56 @@
+{
+  "id": "over-reinforced-slabs",
+  "date": "2026-12-31",
+  "prs": [
+    0
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "slabsWithoutSteelLimit"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Slabs with more steel than the code allows",
+    "es": "Losas con más armadura que la permitida",
+    "pt": "Lajes com mais armadura que a permitida",
+    "de": "Platten mit mehr Bewehrung als zulässig",
+    "fr": "Dalles avec plus d’acier que la norme n’en admet",
+    "hu": "Lemezek a megengedettnél több vasalással",
+    "tr": "İzin verilenden fazla donatılı döşemeler",
+    "it": "Solette con più armatura di quella ammessa",
+    "nl": "Platen met meer wapening dan toegestaan",
+    "zh": "配筋超过规范限值的板",
+    "id": "Pelat dengan tulangan melebihi batas",
+    "ja": "規準の上限を超える鉄筋量のスラブ",
+    "ko": "허용량보다 철근이 많은 슬래브",
+    "pl": "Płyty ze zbrojeniem większym niż dopuszczalne",
+    "ru": "Плиты с арматурой сверх допустимой",
+    "vi": "Bản có cốt thép vượt mức cho phép"
+  },
+  "explanation": {
+    "en": "IS 456 (38.1), NBR 6118 (14.6.4.3) and TS 500 (7.3) limit the tension steel so that it yields before the concrete crushes. The slab sheets did not check it: with high moments a slab could verify up to 28 % past the limiting moment by IS 456, 34 % by NBR 6118 and 14 % by TS 500. The row now fails and says so. Check again thin slabs with heavy reinforcement. A slab past the limit needs more depth.",
+    "es": "IS 456 (38.1), NBR 6118 (14.6.4.3) y TS 500 (7.3) limitan la armadura traccionada para que fluya antes de que se aplaste el hormigón. Las planillas de losas no lo verificaban: con momentos altos, una losa podía verificar hasta un 28 % por encima del momento límite con IS 456, un 34 % con NBR 6118 y un 14 % con TS 500. Ahora la fila no verifica y lo dice. Verificá de nuevo las losas delgadas con mucha armadura. Una losa que supera el límite necesita más espesor.",
+    "pt": "A IS 456 (38.1), a NBR 6118 (14.6.4.3) e a TS 500 (7.3) limitam a armadura tracionada para que ela escoe antes do esmagamento do concreto. As planilhas de lajes não verificavam isso: com momentos altos, uma laje podia passar até 28 % acima do momento limite pela IS 456, 34 % pela NBR 6118 e 14 % pela TS 500. Agora a linha não passa e informa o motivo. Verifique novamente as lajes delgadas com muita armadura. Uma laje acima do limite precisa de mais espessura.",
+    "de": "IS 456 (38.1), NBR 6118 (14.6.4.3) und TS 500 (7.3) begrenzen die Zugbewehrung, damit sie fließt, bevor der Beton bricht. Die Plattenblätter prüften das nicht: Bei hohen Momenten konnte eine Platte nach IS 456 bis zu 28 %, nach NBR 6118 bis zu 34 % und nach TS 500 bis zu 14 % über dem Grenzmoment als nachgewiesen gelten. Die Zeile ist jetzt nicht erfüllt und nennt den Grund. Weisen Sie dünne Platten mit starker Bewehrung erneut nach. Eine Platte über der Grenze braucht mehr Dicke.",
+    "fr": "L’IS 456 (38.1), la NBR 6118 (14.6.4.3) et la TS 500 (7.3) limitent les aciers tendus pour qu’ils plastifient avant l’écrasement du béton. Les feuilles des dalles ne le vérifiaient pas : sous de forts moments, une dalle pouvait être vérifiée jusqu’à 28 % au-delà du moment limite selon l’IS 456, 34 % selon la NBR 6118 et 14 % selon la TS 500. La ligne n’est plus vérifiée et le dit. Vérifiez de nouveau les dalles minces très armées. Une dalle au-delà de la limite demande plus d’épaisseur.",
+    "hu": "Az IS 456 (38.1), az NBR 6118 (14.6.4.3) és a TS 500 (7.3) korlátozza a húzott vasalást, hogy az előbb folyjon meg, mint ahogy a beton összemorzsolódik. A lemezek lapjai ezt nem ellenőrizték: nagy nyomatéknál egy lemez a határnyomaték fölött is megfelelhetett, az IS 456 szerint legfeljebb 28 %-kal, az NBR 6118 szerint 34 %-kal, a TS 500 szerint 14 %-kal. A sor most nem felel meg, és ezt jelzi. Ellenőrizze újra az erősen vasalt vékony lemezeket. A határon túli lemeznek nagyobb vastagság kell.",
+    "tr": "IS 456 (38.1), NBR 6118 (14.6.4.3) ve TS 500 (7.3), beton ezilmeden önce aksın diye çekme donatısını sınırlar. Döşeme föyleri bunu denetlemiyordu: büyük momentlerde bir döşeme sınır momentin IS 456 ile %28, NBR 6118 ile %34 ve TS 500 ile %14 üstüne kadar yeterli görünebiliyordu. Satır artık yetersiz çıkıyor ve nedenini söylüyor. Çok donatılı ince döşemeleri yeniden denetleyin. Sınırı aşan bir döşemenin daha kalın olması gerekir.",
+    "it": "La IS 456 (38.1), la NBR 6118 (14.6.4.3) e la TS 500 (7.3) limitano l’armatura tesa perché si snervi prima dello schiacciamento del calcestruzzo. Le schede delle solette non lo verificavano: con momenti elevati una soletta poteva risultare verificata fino al 28 % oltre il momento limite con la IS 456, al 34 % con la NBR 6118 e al 14 % con la TS 500. Ora la riga non verifica e lo dice. Verifica di nuovo le solette sottili molto armate. Una soletta oltre il limite richiede più spessore.",
+    "nl": "IS 456 (38.1), NBR 6118 (14.6.4.3) en TS 500 (7.3) begrenzen de trekwapening, zodat die vloeit voordat het beton stuikt. De bladen van de platen controleerden dat niet: bij grote momenten kon een plaat tot 28 % boven het grensmoment voldoen volgens IS 456, 34 % volgens NBR 6118 en 14 % volgens TS 500. De rij voldoet nu niet en meldt dat. Toets dunne platen met veel wapening opnieuw. Een plaat boven de grens heeft meer dikte nodig.",
+    "zh": "IS 456（38.1）、NBR 6118（14.6.4.3）和 TS 500（7.3）限制受拉钢筋用量，使钢筋在混凝土压碎之前屈服。板的验算表此前没有检查这一点：弯矩较大时，板在超过极限弯矩的情况下仍可能显示满足，按 IS 456 最多超出 28 %，按 NBR 6118 为 34 %，按 TS 500 为 14 %。现在该行显示不满足并说明原因。请重新验算配筋较多的薄板。超过限值的板需要加大厚度。",
+    "id": "IS 456 (38.1), NBR 6118 (14.6.4.3) dan TS 500 (7.3) membatasi tulangan tarik agar leleh sebelum beton hancur. Lembar pelat tidak memeriksanya: dengan momen besar, pelat bisa dinyatakan memenuhi hingga 28 % di atas momen batas menurut IS 456, 34 % menurut NBR 6118 dan 14 % menurut TS 500. Kini barisnya tidak memenuhi dan menyebutkan alasannya. Periksa kembali pelat tipis dengan tulangan banyak. Pelat yang melewati batas perlu lebih tebal.",
+    "ja": "IS 456（38.1）、NBR 6118（14.6.4.3）、TS 500（7.3）は、コンクリートが圧壊する前に鉄筋が降伏するよう、引張鉄筋量を制限しています。スラブのシートはこれを確認していませんでした。曲げモーメントが大きい場合、限界モーメントを IS 456 で最大 28 %、NBR 6118 で 34 %、TS 500 で 14 % 超えても「OK」になることがありました。現在は NG となり、理由を示します。鉄筋の多い薄いスラブをもう一度検定してください。上限を超えるスラブには、より大きい厚さが必要です。",
+    "ko": "IS 456(38.1), NBR 6118(14.6.4.3), TS 500(7.3)은 콘크리트가 압괴하기 전에 철근이 항복하도록 인장철근량을 제한합니다. 슬래브 시트는 이를 검토하지 않았습니다. 모멘트가 큰 경우 한계 모멘트를 IS 456에서 최대 28 %, NBR 6118에서 34 %, TS 500에서 14 % 넘어도 만족으로 표시될 수 있었습니다. 이제 해당 행은 불만족으로 표시되고 이유를 알려 줍니다. 철근이 많은 얇은 슬래브를 다시 검토하십시오. 한계를 넘는 슬래브는 더 두꺼워야 합니다.",
+    "pl": "IS 456 (38.1), NBR 6118 (14.6.4.3) i TS 500 (7.3) ograniczają zbrojenie rozciągane, aby uplastyczniło się, zanim beton ulegnie zmiażdżeniu. Arkusze płyt tego nie sprawdzały: przy dużych momentach płyta mogła spełniać warunek nawet 28 % powyżej momentu granicznego według IS 456, 34 % według NBR 6118 i 14 % według TS 500. Teraz wiersz nie spełnia warunku i podaje przyczynę. Sprawdź ponownie cienkie płyty z dużym zbrojeniem. Płyta powyżej granicy wymaga większej grubości.",
+    "ru": "IS 456 (38.1), NBR 6118 (14.6.4.3) и TS 500 (7.3) ограничивают растянутую арматуру, чтобы она текла раньше, чем раздавится бетон. Листы плит этого не проверяли: при больших моментах плита могла проходить проверку с превышением предельного момента до 28 % по IS 456, 34 % по NBR 6118 и 14 % по TS 500. Теперь строка не проходит проверку и называет причину. Проверьте ещё раз тонкие плиты с большим количеством арматуры. Плите сверх предела нужна большая толщина.",
+    "vi": "IS 456 (38.1), NBR 6118 (14.6.4.3) và TS 500 (7.3) giới hạn cốt thép chịu kéo để thép chảy trước khi bê tông bị nén vỡ. Bảng tính bản trước đây không kiểm tra điều này: với mô men lớn, bản có thể đạt dù vượt mô men giới hạn tới 28 % theo IS 456, 34 % theo NBR 6118 và 14 % theo TS 500. Nay dòng đó không đạt và nêu lý do. Hãy kiểm tra lại các bản mỏng có nhiều cốt thép. Bản vượt giới hạn cần dày hơn."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-over-reinforced-slabs.md",
+    "heading": "Slabs with more steel than the code allows"
+  }
+}

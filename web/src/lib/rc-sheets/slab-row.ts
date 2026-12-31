@@ -55,6 +55,17 @@ export interface SlabContext {
   criteria?: Criteria;
 }
 
+/** The first proposal that holds, from every bar listed down to the thinnest alone: a thinner layer leaves more depth. Where none does, the one from every bar. */
+export function proposalWithin(diameters: readonly number[], propose: (dias: number[]) => SlabAdopted, holds: (p: SlabAdopted) => boolean): SlabAdopted {
+  const dias = [...diameters].sort((a, b) => a - b), first = propose(dias);
+  if (holds(first)) return first;
+  for (let n = dias.length - 1; n > 0; n--) {
+    const p = propose(dias.slice(0, n));
+    if (holds(p)) return p;
+  }
+  return first;
+}
+
 /**
  * The proposal with each face the base mat does for set to it: one that needs no steel, or where
  * `holds` says the base mat meets the face's demand (absent: as much steel as the proposal, no wider
