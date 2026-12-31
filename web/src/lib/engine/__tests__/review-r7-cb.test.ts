@@ -6,6 +6,7 @@ import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { momentGradient } from '../steel/moment-gradient';
 import type { AnalysisResults3D } from '../types-3d';
 import { elementFlanges } from '../steel/flange-bracing';
+import { deflectedLine } from './helpers/deflected-line';
 
 const section = { ...profileToSectionFull(profileByName('IPE 300')!), fabrication: 'rolled' as const };
 const steel = { fy: 250, fu: 400, e: 200000 };
@@ -16,13 +17,14 @@ const stations: ElementStationResult = { elementId: 1, length: 16, stationTs: ts
 const ef = { elementId: 1, length: 16, nStart: -100, nEnd: -100, myStart: 0, myEnd: -80,
   mzStart: 0, mzEnd: 0, vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, mxStart: 0, mxEnd: 0, qYI: 0, qYJ: 0, qZI: 0, qZJ: 0 } as AnalysisResults3D['elementForces'][number];
 const demand = () => steelDemandOf(ef, extractGoverningDemands(stations), stations);
+const bent = (m0: number, m1: number) => { const m = deflectedLine(m0, m1, 100, 16, steel.e * 1000 * section.iy!); return ts.map(t => ({ t, m: m(t) })); };
 
 for (const screen of [false, true]) {
   for (const bottom of [8, 15.999, 16, 16.001]) {
     it(`#2080 selected bottom span ${bottom} determines flexure and interaction Cb screen=${screen}`, () => {
       const actual = checkDeclaredSteelMember(1, demand(), section, steel, { L: 16, Lb: 4, LbNeg: bottom, loadPosition: 'web' }, undefined, { screen })!;
       const own = checkDeclaredSteelMember(1, demand(), section, steel, { L: 16, Lb: bottom, loadPosition: 'web' }, undefined, { screen })!;
-      const cb = bottom === 16 ? momentGradient({ stations: diagram, tStart: 0, tEnd: 1, shape: 'I' }).cb : 1;
+      const cb = bottom === 16 ? momentGradient({ stations: bent(0, -80), tStart: 0, tEnd: 1, shape: 'I' }).cb : 1;
       const fixed = { ...demand(), diagrams: undefined };
       const unity = checkDeclaredSteelMember(1, fixed, section, steel, { L: 16, Lb: bottom, loadPosition: 'web' }, undefined, { screen })!;
       expect(actual.flexureZ.phiMn).toBeCloseTo(unity.flexureZ.phiMn * cb, 8);
@@ -61,9 +63,14 @@ it('an unavailable combination diagram retains unity and a uniform moment retain
   const lengths = { L: 16, Lb: 8, LbNeg: 16, loadPosition: 'web' as const };
   expect(checkDeclaredSteelMember(1, d, section, steel, lengths, missing)!.flexureZ.phiMn)
     .toBe(checkDeclaredSteelMember(1, noDiagram, section, steel, lengths)!.flexureZ.phiMn);
-  const uniform = { ...d, diagrams: new Map([[1, ts.map(t => ({ t, m: -80 }))]]) };
-  expect(checkDeclaredSteelMember(1, uniform, section, steel, lengths)!.flexureZ.phiMn)
-    .toBe(checkDeclaredSteelMember(1, noDiagram, section, steel, lengths)!.flexureZ.phiMn);
+  const uniformUnder = (n: number) => {
+    const s = { ...stations, comboResults: [{ ...stations.comboResults[0]!, stations: stations.comboResults[0]!.stations.map(x => ({ ...x, n, my: -80 })) }] };
+    const read = { ...steelDemandOf({ ...ef, nStart: n, nEnd: n, myStart: -80 }, extractGoverningDemands(s), s) };
+    return checkDeclaredSteelMember(1, read, section, steel, lengths)!.flexureZ.phiMn;
+  };
+  const unity = checkDeclaredSteelMember(1, noDiagram, section, steel, lengths)!.flexureZ.phiMn;
+  expect(uniformUnder(0)).toBe(unity);
+  expect(uniformUnder(-100)).toBeCloseTo(unity * momentGradient({ stations: bent(-80, -80), tStart: 0, tEnd: 1, shape: 'I' }).cb, 8);
 });
 
 for (const reverse of [false, true]) {

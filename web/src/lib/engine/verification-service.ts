@@ -1332,7 +1332,9 @@ export function deflectionStated(bent: MemberDeflection, comboId?: number): Engi
 
 function withDeflectionStated(v: SteelVerification, bent: MemberDeflection): SteelVerification {
   const stated = v.interaction && deflectionStated(bent, v.governingCombos?.interaction?.comboId);
-  return stated ? { ...v, interaction: { ...v.interaction!, messages: [...(v.interaction!.messages ?? []), stated] } } : v;
+  if (!stated) return v;
+  const working = v.interaction!.messages ?? [], key = working.some(m => m.key.startsWith('a360.')) ? stated.key.replace('c301.', 'a360.') : stated.key;
+  return { ...v, interaction: { ...v.interaction!, messages: [...working, { ...stated, key }] } };
 }
 
 const COMBO_OF = { tension: 'tension', compression: 'compression', flexureZ: 'flexure', flexureY: 'flexureY', shear: 'shear', shearWeak: 'shearWeak', slenderness: 'slenderness', interaction: 'interaction' } as const;
