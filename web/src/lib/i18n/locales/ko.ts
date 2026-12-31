@@ -19605,6 +19605,7 @@ const ko: Translations = {
   'rcSheets.v.footMinD': "하부 철근의 최소 유효깊이",
   'rcSheets.v.footNoCompression': "모든 조합의 강도(다음 조합은 지반에 순압축을 주지 않아 지압, 휨, 전단, 펀칭을 검토하지 않았습니다)",
   'rcSheets.v.footUplift': "기초 중량으로 인발에 저항",
+  'rcSheets.v.footStands': "합력이 기초 저면 안에 있음",
   'rcSheets.v.footBearingStrength': "기둥과 기초 사이의 지압",
   'rcSheets.v.footDowelArea': "기둥 다우얼 철근",
   'rcSheets.v.footDowelAnchor': "기초 내 다우얼 철근 정착",

@@ -11,7 +11,7 @@ const TOPICS: Record<string, string> = {
   'rcSheets.v.punching': 'punching punchingStirrups punchingOpening punchingMax punchingCrush punchingSteel footPunching footPunchCage footPunchOuter footPunchCeiling footPunchDrop footPunchDropEdge pilePunching',
   'rcSheets.gov.soil': 'footBearing footWinklerPressure footTieSlide',
   'rcSheets.gov.bearing': 'footBearingStrength',
-  'rcSheets.gov.uplift': 'footUplift footStrapPull footTiePull',
+  'rcSheets.gov.uplift': 'footUplift footStands footStrapPull footTiePull',
   'rcSheets.gov.tie': 'footTie capStmTieX capStmTieY',
   'rcSheets.gov.strut': 'capStmNodeColumn capStmNodePile capStmStrut',
   'rcSheets.gov.pile': 'pileLoad pileTension pileGroup',
