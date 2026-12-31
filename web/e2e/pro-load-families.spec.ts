@@ -72,7 +72,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
               .sort((a, b) => a.nodeId - b.nodeId).map(({ nodeId, fx, fy, fz }) => ({ nodeId, fx, fy, fz }));
           };
           return { wind: forces('Wind +X'), seismic: forces('Seismic X + 0.3 Y, e +'),
-            factors: snap.combinations.find(c => c.name === '1.35 D + 0.9 W (Wind +X)')?.factors,
+            factors: snap.combinations.find(c => c.name === '1.35 D + 1.5 W (Wind +X)')?.factors,
+            reduced: snap.combinations.filter(c => /^1\.35 D \+ 0\.9 W|^1\.147 D/.test(c.name)).map(c => c.name),
             deadId: snap.loadCases.find(c => c.type === 'D')!.id, windId: named('Wind +X') };
         });
       };
@@ -87,7 +88,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
         }
       }
       expect(applied.seismic.reduce((sum, l) => sum + l.fy, 0)).toBeCloseTo(0.3 * applied.seismic.reduce((sum, l) => sum + l.fx, 0), 8);
-      expect(applied.factors).toEqual([{ caseId: applied.deadId, factor: 1.35 }, { caseId: applied.windId, factor: 0.9 }]);
+      expect(applied.factors).toEqual([{ caseId: applied.deadId, factor: 1.35 }, { caseId: applied.windId, factor: 1.5 }]);
+      expect(applied.reduced, 'with no country stated, expression 6.10 alone').toEqual([]);
 
       await page.getByTestId('pro-auto-loads-btn').click();
       await expect(page.getByTestId('al-family')).toHaveValue('eurocode');
