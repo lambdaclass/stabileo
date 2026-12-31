@@ -14,6 +14,7 @@
   import { viewState, viewVisibility, visibleElements as shownElements, visibleNodes as shownNodes, visiblePlates, visibleQuads } from '../lib/store/view-state.svelte';
   import { insidePolygon, extendLasso } from '../lib/viewport/lasso';
   import { timeHistoryView } from '../lib/store/time-history-view.svelte';
+  import { diagramSides } from '../lib/store/diagram-sides.svelte';
   import { contourOptions } from '../lib/store/contour-options.svelte';
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
@@ -1937,7 +1938,7 @@
     resultsStore.screen.diagram;
     resultsStore.diagramScale;
     resultsStore.showDiagramValues;
-    resultsStore.drawPositiveTowardLocalAxes; // rebuild diagrams immediately on toggle (no re-solve)
+    diagramSides.towardLocal; diagramSides.inverted; // rebuild diagrams immediately on toggle (no re-solve)
     resultsStore.overlayResults3D;
     resultsStore.screen.envelopeActive;
     resultsStore.screen.envelope3D;
