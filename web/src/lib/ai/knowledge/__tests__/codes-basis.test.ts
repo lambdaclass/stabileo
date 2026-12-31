@@ -41,9 +41,9 @@ describe('what the steel options are sized on', () => {
   afterEach(() => setWorkingCountry('AR'));
 
   it('CIRSOC\'s own basis is the one the library was studied on, with no notice', () => {
-    expect(steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240 });
+    expect(steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240, steelGradeId: 'iram-f24' });
     const brief = parseBrief({ kind: 'truss', span_m: 18 });
-    expect(knowledgeFor(brief, steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')!).basis).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240 });
+    expect(knowledgeFor(brief, steelBasis(HOME, 'cirsoc301-2018', 'iram-f24')!).basis).toEqual({ loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 240, steelGradeId: 'iram-f24' });
   });
 
   // Dead and roof live of the governing gravity combination, from each code: ASCE 7-22 2.3.1(3), EN 1990 6.10b
