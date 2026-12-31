@@ -6,7 +6,8 @@
  * ── What is done, clause by clause ─────────────────────────────────
  *
  *   C2.1   second-order: the engine's P-Delta, per combination, on that combination's own factored
- *          loads. P-δ is carried by each element's geometric stiffness; members are not subdivided,
+ *          loads. Each element's geometric stiffness carries P-δ into the forces at its ends; the moment
+ *          it adds between them is the member check's (`steel/member-second-order.ts`). Members are not subdivided,
  *          which the result states.
  *   C2.2b  notional loads Ni = 0.002·α·Yi, α = 1 (LRFD), applied at the nodes where the gravity load
  *          acts and in proportion to it, so each level receives 0.002 of its own gravity load.
@@ -60,6 +61,9 @@ export type TauBMode = 'iterate' | 'unity';
 export type StabilityMethod = 'aisc' | 'nbr8800';
 export type SwayClass = 'small' | 'medium' | 'large';
 const NBR_NOTIONAL = 0.003;
+/** The share of the stiffness a medium or large sway class is solved with. */
+const NBR_STIFFNESS = 0.8;
+export const stiffnessOf = (r: Pick<DirectAnalysisResult, 'sway'> | null): number => (r?.sway && r.sway.class !== 'small' ? NBR_STIFFNESS : 1);
 
 /** 4.10.4: sensitivity to lateral displacement by the largest second- over first-order drift, on unreduced stiffness. */
 export const swayClassOf = (ratio: number): SwayClass => (ratio <= 1.1 ? 'small' : ratio <= 1.4 ? 'medium' : 'large');
@@ -435,7 +439,7 @@ export async function runDirectAnalysis(
   if (sway.class !== 'small') {
     perCombo.clear();
     info.clear();
-    await solveAll({ ...nbr, stiffness: 0.8, lateral: () => (sway.class === 'large' ? NBR_NOTIONAL : 0) });
+    await solveAll({ ...nbr, stiffness: NBR_STIFFNESS, lateral: () => (sway.class === 'large' ? NBR_NOTIONAL : 0) });
   }
   return { perCombo, info, settings, sway };
 }

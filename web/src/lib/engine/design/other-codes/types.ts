@@ -30,6 +30,9 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
+  /** The analysed element's own length, m, and the nodes the solver put along it, as t (`steel/member-second-order.ts`). */
+  elementLength?: number;
+  cuts?: readonly number[];
   /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
   flanges?: import('../../steel/flange-bracing').MemberFlanges;
   /**

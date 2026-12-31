@@ -215,6 +215,11 @@ export class ConcurrentDemand {
     return new ConcurrentDemand(this.#complete, this.comboId, this.elementId, this.coverage, this.comboName, Object.freeze({ ...this.forces, n }), this.transverseLoading, this.ends);
   }
 
+  withMoments(my: number, mz: number): ConcurrentDemand {
+    if (!this.#concurrent) throw new Error('Concurrent demand required');
+    return new ConcurrentDemand(this.#complete, this.comboId, this.elementId, this.coverage, this.comboName, Object.freeze({ ...this.forces, my, mz }), this.transverseLoading, this.ends);
+  }
+
   section(axis: 'My' | 'Mz'): ConcurrentSectionDemand {
     if (!this.#concurrent) throw new Error('Concurrent demand required');
     return ConcurrentSectionDemand.at(this, axis);

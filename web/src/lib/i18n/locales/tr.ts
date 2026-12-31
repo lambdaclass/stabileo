@@ -12315,7 +12315,7 @@ const tr: Translations = {
   'direct.source': 'İç kuvvetler',
   'direct.source.linear': 'Doğrusal analiz',
   'direct.source.direct': 'Doğrudan analiz (AISC 360, Bölüm C)',
-  'direct.note': 'Azaltılmış rijitlikle (her yerde 0,8·E, çelik çubukların eğilmesinde ayrıca τb) ve yüklü düğümlerde Ni = 0.002·Yi fiktif yükleriyle, kombinasyon bazında ikinci mertebe. Yalnızca düşey yük içeren kombinasyonlar +X, −X, +Y ve −Y yönlerini dener ve en büyük yanal ötelemeyi tutar; yatay yüklü kombinasyonlarda fiktif yükler Δ₂/Δ₁ oranı 1,7\'yi aştığında eklenir. P-δ, çubuklar alt parçalara bölünmeden her çubuğun geometrik rijitliğinden gelir. Yer değiştirmeler kullanılabilirlik kontrolü için değildir.',
+  'direct.note': 'Azaltılmış rijitlikle (her yerde 0,8·E, çelik çubukların eğilmesinde ayrıca τb) ve yüklü düğümlerde Ni = 0.002·Yi fiktif yükleriyle, kombinasyon bazında ikinci mertebe. Yalnızca düşey yük içeren kombinasyonlar +X, −X, +Y ve −Y yönlerini dener ve en büyük yanal ötelemeyi tutar; yatay yüklü kombinasyonlarda fiktif yükler Δ₂/Δ₁ oranı 1,7\'yi aştığında eklenir. P-δ, her çubuğun geometrik rijitliği üzerinden uç kuvvetlerine girer; düğümler arasındaki sehiminin momentini çelik kontrolü ekler. Yer değiştirmeler kullanılabilirlik kontrolü için değildir.',
   'direct.notional': 'Fiktif',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'İteratif (C2.3b)',

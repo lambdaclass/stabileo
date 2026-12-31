@@ -12591,7 +12591,7 @@ const nl: Translations = {
   "direct.source": "Krachten",
   "direct.source.linear": "Lineaire berekening",
   "direct.source.direct": "Directe berekening (AISC 360, Hfdst. C)",
-  "direct.note": "Tweede orde per combinatie op verlaagde stijfheid (overal 0.8·E en τb op de buigstijfheid van stalen staven) met fictieve belastingen Ni = 0.002·Yi op de belaste knopen. Combinaties met alleen zwaartekracht proberen +X, −X, +Y en −Y en houden de grootste zijdelingse verplaatsing aan; bij horizontale worden de fictieve belastingen toegevoegd als Δ₂/Δ₁ groter is dan 1.7. P-δ komt uit de geometrische stijfheid van elke staaf, zonder ze te onderverdelen. De verplaatsingen zijn niet bedoeld voor de gebruiksgrenstoestand.",
+  "direct.note": "Tweede orde per combinatie op verlaagde stijfheid (overal 0.8·E en τb op de buigstijfheid van stalen staven) met fictieve belastingen Ni = 0.002·Yi op de belaste knopen. Combinaties met alleen zwaartekracht proberen +X, −X, +Y en −Y en houden de grootste zijdelingse verplaatsing aan; bij horizontale worden de fictieve belastingen toegevoegd als Δ₂/Δ₁ groter is dan 1.7. P-δ komt via de geometrische stijfheid van elke staaf in de krachten aan de uiteinden; de staaltoets telt het moment uit de doorbuiging tussen de knopen erbij op. De verplaatsingen zijn niet bedoeld voor de gebruiksgrenstoestand.",
   "direct.notional": "Fictief",
   "direct.tauB": "τb",
   "direct.tauB.iterate": "Iteratief (C2.3b)",

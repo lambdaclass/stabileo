@@ -12684,7 +12684,7 @@ const pt: Translations = {
   'direct.source': 'Esforços',
   'direct.source.linear': 'Análise linear',
   'direct.source.direct': 'Análise direta (AISC 360, cap. C)',
-  'direct.note': 'Segunda ordem por combinação sobre rigidez reduzida (0,8·E em tudo e τb na flexão das barras de aço) com cargas nocionais Ni = 0,002·Yi nos nós carregados. Nas combinações só gravitacionais testam-se +X, −X, +Y e −Y e fica a de maior deslocamento; nas laterais, as nocionais são somadas se Δ₂/Δ₁ passar de 1,7. O P-δ vem da rigidez geométrica de cada barra, sem subdividi-las. Os deslocamentos não são para serviço.',
+  'direct.note': 'Segunda ordem por combinação sobre rigidez reduzida (0,8·E em tudo e τb na flexão das barras de aço) com cargas nocionais Ni = 0,002·Yi nos nós carregados. Nas combinações só gravitacionais testam-se +X, −X, +Y e −Y e fica a de maior deslocamento; nas laterais, as nocionais são somadas se Δ₂/Δ₁ passar de 1,7. O P-δ entra nos esforços das extremidades pela rigidez geométrica de cada barra; o momento da sua flecha entre nós é somado pela verificação de aço. Os deslocamentos não são para serviço.',
   'direct.notional': 'Nocional',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'Iterado (C2.3b)',

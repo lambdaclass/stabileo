@@ -24,7 +24,7 @@ const STEP = 2;
 /** The same check a few members at a time, yielding how many are done, so a caller can let the page draw between them. */
 export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: number; total: number }, SteelVerification[] | { refused: 'noResults' }> {
   const results3D = resultsStore.results3D;
-  const { perCombo, combinations: combos, withheld } = steelDemandBasis();
+  const { perCombo, combinations: combos, withheld, stiffness } = steelDemandBasis();
   if (!results3D || withheld) return { refused: 'noResults' };
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
@@ -41,7 +41,7 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
   yield { done: 0, total: forces.length };
   for (let i = 0; i < forces.length; i += STEP) {
     const slice = forces.slice(i, i + STEP);
-    out.push(...runSteelVerification({ ...results3D, elementForces: slice }, md as never, demands, stations, lengths, amplified, spec, new Set(slice.map((ef) => ef.elementId))));
+    out.push(...runSteelVerification({ ...results3D, elementForces: slice }, md as never, demands, stations, lengths, amplified, spec, new Set(slice.map((ef) => ef.elementId)), stiffness));
     yield { done: Math.min(i + STEP, forces.length), total: forces.length };
   }
   return out;

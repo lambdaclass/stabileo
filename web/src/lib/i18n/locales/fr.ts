@@ -12308,7 +12308,7 @@ const fr: Translations = {
   'direct.source': 'Efforts',
   'direct.source.linear': 'Analyse linéaire',
   'direct.source.direct': 'Analyse directe (AISC 360, chap. C)',
-  'direct.note': 'Second ordre par combinaison sur rigidité réduite (0.8·E partout et τb sur la flexion des barres en acier) avec charges notionnelles Ni = 0.002·Yi aux nœuds chargés. Les combinaisons de gravité seule essaient +X, −X, +Y et −Y et retiennent le plus grand déplacement latéral ; dans les combinaisons latérales, les charges notionnelles sont ajoutées lorsque Δ₂/Δ₁ dépasse 1,7. Le P-δ provient de la rigidité géométrique de chaque barre, sans les subdiviser. Les déplacements ne sont pas destinés aux états limites de service.',
+  'direct.note': 'Second ordre par combinaison sur rigidité réduite (0.8·E partout et τb sur la flexion des barres en acier) avec charges notionnelles Ni = 0.002·Yi aux nœuds chargés. Les combinaisons de gravité seule essaient +X, −X, +Y et −Y et retiennent le plus grand déplacement latéral ; dans les combinaisons latérales, les charges notionnelles sont ajoutées lorsque Δ₂/Δ₁ dépasse 1,7. Le P-δ entre dans les efforts aux extrémités par la rigidité géométrique de chaque barre ; la vérification acier ajoute le moment dû à sa flèche entre les nœuds. Les déplacements ne sont pas destinés aux états limites de service.',
   'direct.notional': 'Notionnelles',
   'direct.tauB': 'τb',
   'direct.tauB.iterate': 'Itéré (C2.3b)',

@@ -68,7 +68,7 @@ export function columnCurve(pno: number, pe: number): number {
   return pno / pe <= 2.25 ? pno * 0.658 ** (pno / pe) : 0.877 * pe;
 }
 
-export interface ColumnStrength { pno: number; pe: number; pn: number; eiEff: number; compact: boolean; steps: string[] }
+export interface ColumnStrength { pno: number; pe: number; pn: number; eiEff: number; /** EIeff about each axis, kN·m². */ stiffness: { strong: number; weak: number }; compact: boolean; steps: string[] }
 
 /** The available compressive strength of a composite column about its weaker axis, kN. */
 export function compositeColumnStrength(s: SteelShape, spec: Extract<CompositeSpec, { kind: 'filled' | 'encased' }>, kl: { y: number; z: number }): ColumnStrength {
@@ -98,7 +98,7 @@ export function compositeColumnStrength(s: SteelShape, spec: Extract<CompositeSp
   }
   pno *= 1000;
   const pe = Math.min((Math.PI ** 2 * eiY) / kl.y ** 2, (Math.PI ** 2 * eiZ) / kl.z ** 2) * 1000;
-  return { pno, pe, pn: columnCurve(pno, pe), eiEff: Math.min(eiY, eiZ), compact, steps };
+  return { pno, pe, pn: columnCurve(pno, pe), eiEff: Math.min(eiY, eiZ), stiffness: { strong: eiY * 1000, weak: eiZ * 1000 }, compact, steps };
 }
 
 /**

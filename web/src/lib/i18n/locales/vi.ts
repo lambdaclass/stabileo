@@ -12205,7 +12205,7 @@ const vi: Translations = {
   'direct.source': "Lực",
   'direct.source.linear': "Phân tích tuyến tính",
   'direct.source.direct': "Phân tích trực tiếp (AISC 360, Ch. C)",
-  'direct.note': "Bậc hai theo từng tổ hợp trên độ cứng giảm (0.8·E toàn bộ và τb cho độ cứng uốn của các thanh thép) với tải trọng giả định Ni = 0.002·Yi tại các nút chịu tải. Các tổ hợp chỉ có trọng lực thử +X, −X, +Y và −Y và giữ lại chuyển vị ngang lớn nhất; ở các tổ hợp có tải ngang, tải trọng giả định được thêm vào khi Δ₂/Δ₁ vượt quá 1.7. P-δ lấy từ độ cứng hình học của từng thanh, không chia nhỏ chúng. Các chuyển vị này không dùng cho trạng thái giới hạn sử dụng.",
+  'direct.note': "Bậc hai theo từng tổ hợp trên độ cứng giảm (0.8·E toàn bộ và τb cho độ cứng uốn của các thanh thép) với tải trọng giả định Ni = 0.002·Yi tại các nút chịu tải. Các tổ hợp chỉ có trọng lực thử +X, −X, +Y và −Y và giữ lại chuyển vị ngang lớn nhất; ở các tổ hợp có tải ngang, tải trọng giả định được thêm vào khi Δ₂/Δ₁ vượt quá 1.7. P-δ đi vào nội lực đầu thanh qua độ cứng hình học của từng thanh; mô men do độ võng của thanh giữa các nút được bước kiểm tra thép cộng thêm. Các chuyển vị này không dùng cho trạng thái giới hạn sử dụng.",
   'direct.notional': "Giả định",
   'direct.tauB': "τb",
   'direct.tauB.iterate': "Lặp (C2.3b)",

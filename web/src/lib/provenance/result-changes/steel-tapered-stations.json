@@ -1,0 +1,58 @@
+{
+  "id": "steel-tapered-stations",
+  "date": "2026-12-30",
+  "prs": [
+    0
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelMembers",
+      "variableSectionMembers"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel: tapered members between two catalogue profiles",
+    "es": "Acero: barras de sección variable entre dos perfiles de catálogo",
+    "pt": "Aço: barras de seção variável entre dois perfis de catálogo",
+    "de": "Stahl: Stäbe mit veränderlichem Querschnitt zwischen zwei Katalogprofilen",
+    "fr": "Acier : barres à section variable entre deux profilés du catalogue",
+    "hu": "Acél: változó keresztmetszetű rudak két katalógusszelvény között",
+    "tr": "Çelik: iki katalog profili arasında değişken kesitli elemanlar",
+    "it": "Acciaio: aste a sezione variabile tra due profili di catalogo",
+    "nl": "Staal: staven met verlopende doorsnede tussen twee catalogusprofielen",
+    "zh": "钢结构：两种型钢之间的变截面构件",
+    "id": "Baja: batang berpenampang variabel antara dua profil katalog",
+    "ja": "鋼構造：カタログ形鋼どうしの変断面部材",
+    "ko": "강구조: 두 카탈로그 형강 사이의 변단면 부재",
+    "pl": "Stal: pręty o zmiennym przekroju między dwoma profilami katalogowymi",
+    "ru": "Сталь: элементы переменного сечения между двумя каталожными профилями",
+    "vi": "Thép: thanh tiết diện thay đổi giữa hai thép hình trong danh mục"
+  },
+  "explanation": {
+    "en": "The steel check of a member that goes from one catalogue profile to another read only its two ends and left out every station between them, so a member overloaded along its span could read as passing. Each station is now checked with the section it has there. Check these members again.",
+    "es": "La verificación de acero de una barra que va de un perfil de catálogo a otro leía solo sus dos extremos y dejaba afuera todas las estaciones intermedias, así que una barra excedida en el tramo podía figurar como verificada. Ahora cada estación se verifica con la sección que tiene en ese punto. Verificá de nuevo estas barras.",
+    "pt": "A verificação de aço de uma barra que vai de um perfil de catálogo a outro lia apenas as duas extremidades e deixava de fora todas as estações intermediárias, de modo que uma barra sobrecarregada no vão podia aparecer como aprovada. Agora cada estação é verificada com a seção que tem naquele ponto. Verifique essas barras novamente.",
+    "de": "Der Stahlnachweis eines Stabs zwischen zwei Katalogprofilen las nur die beiden Enden und ließ alle Stellen dazwischen aus. Ein im Feld überlasteter Stab konnte so als nachgewiesen erscheinen. Jetzt wird jede Stelle mit ihrem dortigen Querschnitt nachgewiesen. Prüfen Sie diese Stäbe erneut.",
+    "fr": "La vérification en acier d’une barre allant d’un profilé du catalogue à un autre ne lisait que ses deux extrémités et laissait de côté toutes les stations intermédiaires. Une barre surchargée en travée pouvait donc apparaître comme vérifiée. Chaque station est maintenant vérifiée avec sa propre section. Vérifiez à nouveau ces barres.",
+    "hu": "Két katalógusszelvény közötti változó keresztmetszetű rúd acélellenőrzése csak a két véget olvasta, a közbenső pontokat kihagyta, így a mezőben túlterhelt rúd megfelelőnek látszhatott. Most minden pont a saját keresztmetszetével van ellenőrizve. Ellenőrizze újra ezeket a rudakat.",
+    "tr": "Bir katalog profilinden diğerine geçen elemanın çelik tahkiki yalnızca iki ucunu okuyor, aradaki tüm noktaları atlıyordu; açıklıkta aşırı yüklenen bir eleman uygun görünebiliyordu. Artık her nokta kendi kesitiyle tahkik ediliyor. Bu elemanları yeniden kontrol edin.",
+    "it": "La verifica in acciaio di un’asta che va da un profilo di catalogo a un altro leggeva solo le due estremità e tralasciava tutte le stazioni intermedie, quindi un’asta sovraccarica in campata poteva risultare verificata. Ora ogni stazione è verificata con la propria sezione. Verificare di nuovo queste aste.",
+    "nl": "De staaltoets van een staaf die van het ene catalogusprofiel naar het andere verloopt, las alleen de twee uiteinden en sloeg alle punten daartussen over. Een in het veld overbelaste staaf kon daardoor als voldoende verschijnen. Nu wordt elk punt getoetst met de doorsnede ter plaatse. Toets deze staven opnieuw.",
+    "zh": "对于从一种型钢过渡到另一种型钢的构件，钢结构验算只读取两端，遗漏了中间所有截面位置，因此跨中超限的构件可能显示为通过。现在每个位置都按该处的截面验算。请重新验算这些构件。",
+    "id": "Pemeriksaan baja batang yang beralih dari satu profil katalog ke profil lain hanya membaca kedua ujungnya dan melewatkan semua titik di antaranya, sehingga batang yang kelebihan beban di bentang dapat tampak memenuhi. Kini setiap titik diperiksa dengan penampangnya sendiri. Periksa kembali batang-batang ini.",
+    "ja": "カタログ形鋼から別の形鋼へ変化する部材の鋼材検定が両端だけを読み、中間の検定位置をすべて除外していたため、スパン中央で耐力を超える部材が合格と表示されることがありました。現在は各位置をその断面で検定します。該当する部材を再検定してください。",
+    "ko": "한 카탈로그 형강에서 다른 형강으로 변하는 부재의 강재 검토가 양 끝만 읽고 중간 위치를 모두 빠뜨려, 경간에서 초과된 부재가 통과로 표시될 수 있었습니다. 이제 각 위치를 그 단면으로 검토합니다. 해당 부재를 다시 검토하십시오.",
+    "pl": "Sprawdzenie stalowego pręta przechodzącego z jednego profilu katalogowego w drugi odczytywało tylko oba końce i pomijało wszystkie punkty pośrednie, więc pręt przeciążony w przęśle mógł figurować jako spełniający warunki. Teraz każdy punkt jest sprawdzany z przekrojem w tym miejscu. Sprawdź te pręty ponownie.",
+    "ru": "Проверка стального элемента, переходящего от одного каталожного профиля к другому, читала только два конца и пропускала все промежуточные сечения, поэтому перегруженный в пролёте элемент мог считаться прошедшим проверку. Теперь каждое сечение проверяется со своими размерами. Проверьте эти элементы заново.",
+    "vi": "Kiểm tra thép của thanh chuyển từ một thép hình sang thép hình khác chỉ đọc hai đầu và bỏ qua mọi vị trí ở giữa, nên thanh quá tải trong nhịp có thể hiện là đạt. Nay mỗi vị trí được kiểm tra với tiết diện tại đó. Hãy kiểm tra lại các thanh này."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-steel-tapered-stations.md",
+    "heading": "Steel members between two catalogue profiles"
+  }
+}
