@@ -358,6 +358,8 @@ const overlay: Record<string, string> = {
   "codes.subtitle": "Jurisdicción, ediciones adoptadas y datos del concreto. Se imprimen en todo certificado y plano.",
   "colorMap.envelopeNoState": "Una envolvente no es un estado de equilibrio: elegí un caso o una combinación para pintar los esfuerzos.",
   "compare.deflection": "Deflexión",
+  "compare.deflectionUnread": "no se pudo leer la deflexión contra el límite pedido",
+  "compare.overDeflection": "la deflexión pasa el límite pedido, L/{limit}",
   "config.axialColorsSwapped": "Axial con colores: tracción en azul y compresión en rojo",
   "config.designLimits.torsion": "La torsión de compatibilidad sólo se toma con la rigidez torsional fisurada del análisis, y las vigas de cimentación no se diseñan como barras propias.",
   "config.tip.localAxes": "Muestra los ejes propios de cada barra: las direcciones en las que se miden sus fuerzas internas. Sirve para leer hacia dónde flexiona un momento.",

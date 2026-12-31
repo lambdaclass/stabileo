@@ -48,7 +48,7 @@ export function readToday(rule: string, family: EcFamily, country: string | null
   const { expression, gInf, gLead } = permanentRule(family, country);
   return {
     rule: expression === '6.10' ? rule.replace(/^6\.10[ab]/, '6.10') : rule,
-    permanent: (factor) => (factor > 1 + 1e-6 ? Math.max(factor, gLead) : Math.abs(factor - 1) < 1e-6 ? gInf : factor),
+    permanent: (factor) => (factor > 1 + 1e-6 ? Math.max(factor, gLead) : factor > 0 ? gInf : factor),
   };
 }
 

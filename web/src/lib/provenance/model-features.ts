@@ -874,6 +874,13 @@ const NO_STEEL_LIMIT_IN_SLABS = new Set<string>(['is456-2000', 'nbr6118-2023', '
 /** The load families that did not name a steel code. */
 const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 
+/** Some shell of the model stands in no wall: what the sheets read as a slab. */
+function shellsBesideWalls(s: FeatureSnapshot): boolean {
+  const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
+  const quads = new Set(members.flatMap((m) => m?.quads ?? [])), plates = new Set(members.flatMap((m) => m?.plates ?? []));
+  return values(s.quads).some((q) => !quads.has(q.id!)) || values(s.plates).some((p) => !plates.has(p.id!));
+}
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -948,7 +955,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const sheetsUnder = s.designData?.rcSheets?.code ?? concreteCode ?? 'cirsoc201-2025';
   if (['aci318-19', 'aci-aisc'].includes(sheetsUnder) || (sheetsUnder.startsWith('cirsoc') && adoptedBarOver(s.designData?.rcSheets?.adopted, 25))) f.add('hookedBarsBySize');
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
-  if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: string; rule?: string } } | null)?.origin; return by?.code === 'en1990' && !!by.rule?.startsWith('6.10b'); })) f.add('euroReducedPermanent');
+  if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: unknown; rule?: unknown } } | null)?.origin; return by?.code === 'en1990' && typeof by.rule === 'string' && by.rule.startsWith('6.10b'); })) f.add('euroReducedPermanent');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
   if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
   if (roles.seismic?.adapterId === 'tbdy2018') f.add('turkishSeismicCode');
@@ -1161,7 +1168,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
   if (f.has('seismicSheetDesign') && f.has('shells') && (sheetConcrete === undefined || sheetConcrete.startsWith('cirsoc'))) f.add('seismicWallsCirsoc');
-  if (f.has('shells') && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
+  if (shellsBesideWalls(s) && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();
   const quadThickness = new Map(s.quads);

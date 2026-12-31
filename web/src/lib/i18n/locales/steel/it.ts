@@ -228,6 +228,7 @@ const steelIt: Translations = {
   "generator.webPattern.pratt": "Pratt (diagonali discendenti verso la mezzeria, tese sotto carichi gravitazionali verso il basso)",
   "generator.webPattern.howe": "Howe (diagonali ascendenti verso la mezzeria, compresse sotto carichi gravitazionali verso il basso)",
   "generator.webPattern.warren": "Warren (diagonali alternate, senza montanti)",
+  "generator.webPattern.warrenPosts": "Warren con montanti (diagonali alternate e un montante in ogni nodo)",
   "generator.webPattern.x": "X (due diagonali per pannello)",
   "generator.webPattern.k": "K (diagonali che si incontrano a metà altezza del montante)",
   "generator.ui.all": "Generatori",

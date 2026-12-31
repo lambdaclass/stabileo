@@ -4,9 +4,8 @@ import type { BeamContext, BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
 import { cutoffStations, type CutoffLegality } from '../cutoff';
 import { IS456_BENDS, is456Mat, lapOf, ldOf, rhoMinBeam } from './basis';
-import { beamStrip } from './beam-flexure';
+import { mrOf } from './beam-flexure';
 import { shearState, vrOf } from './beam-shear';
-import { stripCapacity } from './section';
 import { beamRow as is456BeamRow } from './beam';
 
 /** 26.2.3.2: a bar stopped in a tension zone where the shear there is at most ⅔ of what the section takes, or where bars of 36 mm or less continue with twice the area flexure needs and the shear is at most ¾; the extra-stirrup alternative (b) is not taken, so the bar runs on. */
@@ -30,7 +29,7 @@ export const IS456_LINE: LineCode = {
   spanRow: is456BeamRow,
   lap: (c, dia, top) => lapOf(is456Mat(c.mat), dia, true, { top, cover: c.cover }),
   minBottom: (c, b, d) => rhoMinBeam(is456Mat(c.mat)) * b * d * 1e4,
-  moments: (c, qs) => { const t = is456Mat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },
+  moments: (c, qs) => { const t = is456Mat(c.mat); return qs.map((q) => mrOf(q.demand, c, t, q.tension, q.compression, q.sd, q.sagging, Math.min(0, q.nc ?? 0))); },
   shear: (c, q, st) => {
     const t = is456Mat(c.mat);
     const d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, q.sd).centroidFromFace;

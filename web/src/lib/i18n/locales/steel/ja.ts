@@ -226,6 +226,7 @@ const steelJa: Translations = {
   "generator.webPattern.pratt": "Pratt（斜材は中央に向かって下がり、引張）",
   "generator.webPattern.howe": "Howe（斜材は中央に向かって上がり、圧縮）",
   "generator.webPattern.warren": "Warren（斜材が交互、束材なし）",
+  "generator.webPattern.warrenPosts": "束材付き Warren（斜材が交互、各節点に束材）",
   "generator.webPattern.x": "X（1 パネルに斜材 2 本）",
   "generator.webPattern.k": "K（斜材が束材の中間高さで出会う）",
   "generator.ui.all": "ジェネレーター",

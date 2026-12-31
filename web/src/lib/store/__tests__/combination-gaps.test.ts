@@ -16,9 +16,10 @@ import { defaultCombinations } from '../../model/default-loads';
 import { i18n } from '../../i18n';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
-import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, windNote, windNoteText, type CombinationGap } from '../combination-gaps.svelte';
+import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, replaceable, windNote, windNoteText, type CombinationGap } from '../combination-gaps.svelte';
 import { addGeneratedCombinations } from '../generated-combinations';
 import { stateBasis } from '../basis-input';
+import { modelFeatures } from '../../provenance/model-features';
 import { regulationsStore } from '../regulations.svelte';
 import { setWorkingCountry } from '../working-country';
 
@@ -514,6 +515,45 @@ describe('Eurocode combinations written before the project named its national an
     saved([D, W]);
     stateBasis({ annex: 'NL' });
     expect(missing()).toContain('0.9 D + 1.5 W');
+  });
+
+  it.each(['DE', null])('takes the relieving 0.9 of the Dutch annex back to 1 when the project is of %s', (country) => {
+    project('NL', [D, L, W]);
+    useCodeCombinations();
+    modelStore.model.analysis = { ...modelStore.analysis, perCombination: 'pdelta' } as typeof modelStore.analysis;
+    expect(sets()).toContain(`${D}:0.9 ${W}:1.5`);
+    expect(combinationGaps()).toEqual([]);
+    stateBasis({ annex: country ?? undefined });
+    expect(missing()).toEqual(expect.arrayContaining(['1.0 D + 1.5 W', '1.35 D + 1.5 W + 1.05 L']));
+    useCodeCombinations();
+    expect(sets()).toEqual(expect.arrayContaining([`${D}:1 ${W}:1.5`, `${D}:0.9 ${W}:1.5`]));
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('writes each one once where the whole set of the code is asked too', () => {
+    saved();
+    const first = modelStore.combinations[0]!;
+    modelStore.model.combinations = [...modelStore.combinations, { ...first, id: 900, name: '1.2 D + 1.6 L', factors: [{ caseId: D, factor: 1.2 }, { caseId: L, factor: 1.6 }], origin: { ...first.origin!, code: 'asce7-22' } }];
+    expect(replaceable(projectCombinationCode()!)).toEqual(new Set([900]));
+    useCodeCombinations();
+    const written = sets();
+    expect(written).toContain(`${D}:1.35 ${L}:1.5`);
+    expect(new Set(written).size).toBe(written.length);
+  });
+
+  it('still asks for one only renamed, whose factors are the code\'s, and keeps the name given to it', () => {
+    saved();
+    for (const c of reduced()) modelStore.updateCombination(c.id, { name: 'La mía' });
+    expect(missing()).toEqual(['La mía · 6.10-L-1']);
+    useCodeCombinations();
+    expect(modelStore.combinations.map((c) => c.name)).toEqual(expect.arrayContaining(['La mía', 'La mía · 6.10-L-1']));
+  });
+
+  it.each([7, undefined, null])('a file whose combinations state %s for their rule opens and is asked the same', (rule) => {
+    saved();
+    modelStore.model.combinations = modelStore.combinations.map((c) => ({ ...c, origin: { ...c.origin!, rule } })) as never;
+    expect(missing()).toEqual(['1.35 D + 1.5 L']);
+    expect(() => modelFeatures(modelStore.snapshot() as never)).not.toThrow();
   });
 
   it('leaves the ones the user edited, and a project under P-Delta is asked one by one', () => {

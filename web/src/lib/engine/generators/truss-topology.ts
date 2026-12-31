@@ -74,16 +74,16 @@ export type ArchCurve = (typeof ARCH_CURVES)[number];
  * Alternating diagonals with no posts: the web is a row of triangles, each diagonal leaning
  * opposite its neighbour. Members alternate tension and compression under gravity, and the
  * absence of verticals is the point — it is what makes a Warren lighter and its panel points
- * fewer. Posts are not offered as a variant here; a Warren with verticals is a different
- * truss and should be asked for as one.
+ * fewer. `warrenPosts` alternates the same way with a post at every panel point: a different
+ * truss, asked for by its own name.
  */
-export const WEB_PATTERNS = ['pratt', 'howe', 'warren', 'x', 'k'] as const;
+export const WEB_PATTERNS = ['pratt', 'howe', 'warren', 'warrenPosts', 'x', 'k'] as const;
 /**
  * The patterns built from one diagonal per panel, the ones a diagonal subdivision applies to.
  * X has two crossing diagonals per panel and K two half-diagonals meeting mid-post; both were
  * the "lattice girder" of the structures list, which this generator now covers.
  */
-const SINGLE_DIAGONAL: readonly WebPattern[] = ['pratt', 'howe', 'warren'];
+const SINGLE_DIAGONAL: readonly WebPattern[] = ['pratt', 'howe', 'warren', 'warrenPosts'];
 export type WebPattern = (typeof WEB_PATTERNS)[number];
 
 export interface TrussParams {
@@ -474,7 +474,7 @@ export function generateTruss(params: Partial<TrussParams> = {}): Topology {
       if (bottomIdx[to] !== topIdx[to]) web(m, bottomIdx[to], 'diagonal');
       continue;
     }
-    if (p.webPattern === 'warren') {
+    if (p.webPattern === 'warren' || p.webPattern === 'warrenPosts') {
       /*
        * Alternate on the panel index, not on the half. Mirroring a Warren about midspan the
        * way Pratt and Howe are mirrored would put two same-leaning diagonals side by side at

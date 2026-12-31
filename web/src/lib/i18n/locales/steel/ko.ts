@@ -226,6 +226,7 @@ const steelKo: Translations = {
   "generator.webPattern.pratt": "프랫 (사재가 경간 중앙으로 내려가며 인장)",
   "generator.webPattern.howe": "하우 (사재가 경간 중앙으로 올라가며 압축)",
   "generator.webPattern.warren": "워런 (사재가 교대로 놓이며 수직재 없음)",
+  "generator.webPattern.warrenPosts": "수직재가 있는 워런 (사재가 교대로 놓이고 절점마다 수직재)",
   "generator.webPattern.x": "X (패널당 사재 두 개)",
   "generator.webPattern.k": "K (사재가 수직재의 중간 높이에서 만남)",
   "generator.ui.all": "생성기",

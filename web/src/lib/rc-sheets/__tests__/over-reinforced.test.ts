@@ -4,6 +4,7 @@ import type { SheetCode } from '../types';
 import type { SlabContext, SlabDemand, SlabFace } from '../slab-row';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { is456Mat } from '../is456/basis';
+import { IS456_LINE } from '../is456/line';
 import { momentWithinLimit, stripAtAxial } from '../is456/section';
 import { modelFeatures, type FeatureSnapshot } from '../../provenance/model-features';
 import { regulationsForCountry } from '../../codes/country-defaults';
@@ -132,6 +133,8 @@ describe('IS 456 holds the moment of an over-reinforced section at its limit (An
     const most = 0.36 * 25 * 1000 * k * (1 - 0.42 * k) * 0.3 * span.d ** 2;
     expect(span.phiMn).toBeGreaterThan(most);
     expect(span.phiMn, 'the limit and the couple of 2Ø10').toBeLessThan(most + 1.571e-4 * 0.87 * 415 * 1000 * (span.d - 0.038));
+    const line = IS456_LINE.moments(c, [{ demand: beam(120), tension: heavy.bottom, compression: heavy.top, sd: heavy.stirrups.dia, sagging: true } as never]);
+    expect(line[0], 'the continuous beam reads the same strength as its span').toBeCloseTo(span.phiMn, 6);
   });
 });
 
@@ -147,6 +150,8 @@ describe('who is told', () => {
 
   it('not one without slabs, nor one of another country or designed to another code', () => {
     expect(told('IN', {}, [])).toBe(false);
+    const group = (kind: string) => ({ groups: [[7, { id: 7, name: 'G', members: { quads: [1] }, data: { kind } }]] });
+    expect([told('IN', group('wall')), told('IN', group('slab')), told('IN', group('wall'), [...plate, [2, { id: 2, nodes: [3, 4, 5, 6], materialId: 1, thickness: 0.12 }]])]).toEqual([false, true, true]);
     for (const country of ['AR', 'US', 'DE', 'CO']) expect(told(country), country).toBe(false);
     expect(told('BR', { designData: { rcSheets: { code: 'aci318-19' } } })).toBe(false);
   });

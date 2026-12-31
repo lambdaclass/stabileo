@@ -226,6 +226,7 @@ const steelVi: Translations = {
   "generator.webPattern.pratt": "Pratt (các thanh xiên đi xuống về giữa nhịp, chịu kéo)",
   "generator.webPattern.howe": "Howe (các thanh xiên đi lên về giữa nhịp, chịu nén)",
   "generator.webPattern.warren": "Warren (các thanh xiên xen kẽ, không có thanh đứng)",
+  "generator.webPattern.warrenPosts": "Warren có thanh đứng (các thanh xiên xen kẽ và một thanh đứng tại mỗi nút)",
   "generator.webPattern.x": "X (hai thanh xiên trong mỗi khoang)",
   "generator.webPattern.k": "K (các thanh xiên gặp nhau ở giữa chiều cao của thanh đứng)",
   "generator.ui.all": "Bộ tạo mô hình",
