@@ -61,7 +61,7 @@ function sheet(code: SteelSheetCode, c: Case) {
 
 function readings(code: SteelSheetCode, c: Case) {
   const [id] = solved(c), m = checkerFor(code).check([id!]).get(id!)!;
-  return { m, steps: m.rows.flatMap((r) => r.derivationMessages ?? []).filter((d) => d.key === 'c301.memberDeflection') };
+  return { m, steps: m.rows.flatMap((r) => r.derivationMessages ?? []).filter((d) => /^(c301|a360)\.memberDeflection$/.test(d.key)) };
 }
 
 const moment = (code: SteelSheetCode, c: Case) => readings(code, c).m.rows.find((r) => /flexureStrong$/.test(String(r.titleKey)))!.demand as number;
@@ -118,7 +118,8 @@ describe('a compressed and bent member, solved by P-Delta', () => {
 
   it('says how much the deflection added, and nothing without compression or in tension', () => {
     const [step] = readings('aisc360-22', {}).steps;
-    expect(step).toMatchObject({ key: 'c301.memberDeflection', params: { ratio: '0.326', first: '95.1', second: '142.5' } });
+    expect(step).toMatchObject({ key: 'a360.memberDeflection', params: { ratio: '0.326', first: '95.1', second: '142.5' } });
+    expect(readings('cirsoc301-2018', {}).steps[0]!.key).toBe('c301.memberDeflection');
     for (const axial of [0, -N]) expect(readings('aisc360-22', { axial }).steps).toEqual([]);
   });
 
