@@ -9,6 +9,7 @@ defmodule StabileoPrivacy.Tasks do
 
   import Ecto.Query
 
+  alias StabileoBilling.Workers.CloseErased
   alias StabileoPrivacy.ConversionJobs
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{PrivacyRequest, PrivacyRequestTask}
@@ -38,12 +39,19 @@ defmodule StabileoPrivacy.Tasks do
     others =
       for %{system: system} = external <- impact.external,
           system in ~w(google_ads ai_provider payment_processor mailbox backups server_logs),
-          do: {system, "verify", if(n = external[:count], do: %{"count" => n}, else: %{})}
+          do: {system, "verify", evidence(external)}
 
     reviews = for code <- impact.reviews, do: {code, "decide", %{}}
 
     upsert(request, ads ++ research ++ others ++ reviews)
     follow_sends(request, jobs.in_flight)
+  end
+
+  defp evidence(external) do
+    for {key, value} <- [{"count", external[:count]}, {"customers", external[:customers]}],
+        value not in [nil, []],
+        into: %{},
+        do: {key, value}
   end
 
   @doc "Follows jobs a worker was executing, next to the ones already followed."
@@ -186,7 +194,7 @@ defmodule StabileoPrivacy.Tasks do
   @doc """
   Under the request's lock. Refused once the request is closed, and for review tasks, which only
   the review itself decides. A platform, and the sends themselves, cannot be closed while one of
-  them has no outcome, nor on what was known before an outcome changed the task.
+  them has no outcome, the payment processor's while a subscription is still to be ended there, nor on what was known before an outcome changed the task.
   """
   def update(%PrivacyRequestTask{id: id, action: seen}, attrs, admin) do
     task = Repo.get!(PrivacyRequestTask, id)
@@ -315,6 +323,10 @@ defmodule StabileoPrivacy.Tasks do
       task -> Enum.any?(pending_jobs(task), &(&1["platform"] == system))
     end
   end
+
+  defp unsettled?(%{system: "payment_processor", request_id: request_id}),
+    do:
+      PrivacyRequest |> Repo.get!(request_id) |> Map.get(:account_hash) |> CloseErased.pending?()
 
   defp unsettled?(_task), do: false
 

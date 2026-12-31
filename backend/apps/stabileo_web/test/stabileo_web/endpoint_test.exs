@@ -104,6 +104,34 @@ defmodule StabileoWeb.EndpointTest do
     assert get_resp_header(conn, "access-control-allow-origin") == ["http://localhost:4000"]
   end
 
+  test "every custom header the web app sends with an AI request passes the CORS preflight", %{
+    conn: conn
+  } do
+    sent =
+      Path.expand("../../../../../web/src/lib/ai", __DIR__)
+      |> Path.join("**/*.{ts,svelte}")
+      |> Path.wildcard()
+      |> Enum.reject(&String.contains?(&1, "__tests__"))
+      |> Enum.flat_map(&Regex.scan(~r/['"](X-Stabileo-[A-Za-z-]+)['"]/, File.read!(&1)))
+      |> Enum.map(fn [_, name] -> String.downcase(name) end)
+      |> Enum.uniq()
+
+    assert "x-stabileo-ai-reservation" in sent
+    assert "x-stabileo-ai-step" in sent
+
+    allowed =
+      conn
+      |> put_req_header("origin", "http://localhost:4000")
+      |> put_req_header("access-control-request-method", "POST")
+      |> put_req_header("access-control-request-headers", Enum.join(sent, ","))
+      |> options("/api/v1/billing/sandbox/ai/chat/completions")
+      |> get_resp_header("access-control-allow-headers")
+      |> Enum.flat_map(&String.split(&1, ","))
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+
+    assert sent -- allowed == []
+  end
+
   test "CORS does not answer an unknown origin", %{conn: conn} do
     conn =
       conn

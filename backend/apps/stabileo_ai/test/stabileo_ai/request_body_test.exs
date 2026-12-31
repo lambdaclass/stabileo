@@ -38,7 +38,7 @@ defmodule StabileoAi.RequestBodyTest do
     assert {:ok, prepared} = RequestBody.prepare(params)
     assert prepared.model == "anthropic/claude-opus-5.5"
     assert prepared.stream? == true
-    assert Jason.decode!(prepared.body) == params
+    assert prepared.params == params
   end
 
   test "a whole answer is not a stream" do
@@ -51,7 +51,7 @@ defmodule StabileoAi.RequestBodyTest do
 
     assert {:ok, prepared} = RequestBody.prepare(chat(%{"model" => "openai/gpt-6-astra"}))
     assert prepared.model == "anthropic/claude-sonnet-5.5"
-    assert Jason.decode!(prepared.body)["model"] == "anthropic/claude-sonnet-5.5"
+    assert prepared.params["model"] == "anthropic/claude-sonnet-5.5"
   end
 
   test "a model off the list is refused" do

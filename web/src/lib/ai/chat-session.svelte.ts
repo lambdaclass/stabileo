@@ -85,6 +85,8 @@ export interface ChatMessage {
   read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
+  /** The kept intent this not-run message offers to retry, by key. */
+  spendRetry?: string;
   /** The two ways to take a change of the model, and the one the person chose. */
   scope?: { spec: ScopeSpec; request: string; chosen: Scope | null; repair?: { onReviewed: boolean } };
   /** What this draft does to the members of the model it was asked on; `whole`: it takes the place of all of them. */

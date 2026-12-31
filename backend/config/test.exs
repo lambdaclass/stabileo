@@ -10,7 +10,7 @@ config :stabileo_repo, StabileoRepo.Repo,
   port: String.to_integer(System.get_env("PGPORT", "5452")),
   database: "stabileo_test#{System.get_env("MIX_TEST_PARTITION")}#{inst_suffix}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: System.schedulers_online() * 2
+  pool_size: max(System.schedulers_online() * 2, 16)
 
 config :stabileo_marketing, Oban, testing: :manual
 
@@ -56,6 +56,23 @@ config :stabileo_ai,
     stripe_webhook_secret: "whsec_test_secret"
   ],
   openrouter: [api_key: "test-openrouter-key"]
+
+config :stabileo_billing, StabileoBilling.Http, StabileoBilling.HttpStub
+
+config :stabileo_billing, live_allowed: System.get_env("BILLING_LIVE_BUILD") == "1"
+
+config :stabileo_billing,
+  config: [
+    provider: "simulated",
+    app_url: "http://localhost:4000",
+    simulated: [webhook_secret: "sim_test_secret"],
+    paddle: [
+      environment: "sandbox",
+      api_key: "pdl_sdbx_apikey_fake-for-tests",
+      client_token: "test_0123456789abcdef0123456789",
+      webhook_secret: "pdl_ntfset_test_secret"
+    ]
+  ]
 
 config :stabileo_insights, retention: false
 config :stabileo_privacy, retention: false

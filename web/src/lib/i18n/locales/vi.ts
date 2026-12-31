@@ -22892,6 +22892,7 @@ const vi: Translations = {
   "account.delete.count.sessions": "Phiên đang mở: {count}",
   "account.delete.shared": "Một phần dữ liệu này cũng thuộc về người khác, ví dụ bài làm của học sinh trong bài thi của bạn hoặc bài làm của bạn trong bài thi của giáo viên khác. Chúng tôi đóng tài khoản ngay bây giờ, xem xét phần đó trước khi xóa và báo kết quả cho bạn.",
   "account.delete.purchases": "Tài khoản của bạn có các lần mua số dư AI. Chúng tôi xem xét bản ghi kế toán trước khi xóa hoặc tách nó khỏi danh tính của bạn, rồi báo kết quả cho bạn. Số dư còn lại sẽ không dùng được nữa.",
+  "account.delete.subscription": "Gói đăng ký của bạn bị hủy ngay: không còn khoản thu nào nữa và số tín dụng còn lại không dùng được nữa. Nếu bạn đã thanh toán trong 14 ngày qua, bạn có thể yêu cầu hoàn tiền tại contact@stabileo.com.",
   "account.delete.blocked": "Tài khoản này có quyền quản trị nên không thể xóa tại đây. Hãy viết cho contact@stabileo.com.",
   "account.delete.noGoogle": "Tài khoản của bạn không đăng nhập bằng Google nên chúng tôi không thể xác nhận tại đây. Hãy viết cho contact@stabileo.com từ địa chỉ của tài khoản, chúng tôi sẽ làm giúp bạn.",
   "account.delete.keeps": "Tài khoản Google của bạn không bị ảnh hưởng. Các mô hình chỉ lưu trong trình duyệt này hoặc trên máy tính của bạn vẫn ở nguyên chỗ cũ.",

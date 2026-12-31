@@ -27,6 +27,10 @@ defmodule StabileoRepo.Features do
   @ai_signup_grant_micros_range 0..100_000_000
   @ai_model "ai_model"
   @ai_markup_percent_default 50
+  @ai_credit_policy "ai_credit_policy"
+  @billing_enabled "billing_enabled"
+  @billing_sales "billing_sales"
+  @billing_sales_states ~w(closed staff open)
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -262,6 +266,73 @@ defmodule StabileoRepo.Features do
   def set_ai_model(model) when is_binary(model) do
     SystemSettings.set(@ai_model, %{"value" => model}, "The model Stabileo AI runs on")
   end
+
+  @doc """
+  The staff's changes to the credit policy of a mode, `%{}` when none or unreadable
+  (`StabileoAi.CreditPolicy`). `live` and `test` are kept apart, so trying a policy in the sandbox
+  never changes how real credits are spent.
+  """
+  def ai_credit_policy(mode \\ "live") do
+    case SystemSettings.get(policy_key(mode)) do
+      %{} = policy -> Map.drop(policy, ["value"])
+      _ -> %{}
+    end
+  rescue
+    _ -> %{}
+  end
+
+  def set_ai_credit_policy(%{} = policy, mode \\ "live") do
+    SystemSettings.set(
+      policy_key(mode),
+      policy,
+      "How AI credits are spent and expire, and what refunds, chargebacks and plan changes do to them"
+    )
+  end
+
+  defp policy_key("test"), do: @ai_credit_policy <> "_test"
+  defp policy_key(_live), do: @ai_credit_policy
+
+  @doc "Off when unset or unreadable: plans, checkouts and the pricing page stay hidden."
+  def billing_enabled? do
+    SystemSettings.get_flag(@billing_enabled, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_billing_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @billing_enabled,
+      enabled,
+      "Signed-in users may see plans and buy subscriptions and credit packs (sandbox until live is built)"
+    )
+  end
+
+  @doc """
+  Who may start a new purchase in a mode: `closed` (nobody), `staff` (accounts with a billing role)
+  or `open`. Real money starts closed, and an unreadable or unknown value is closed in both modes.
+  """
+  def billing_sales(mode) do
+    case SystemSettings.get(sales_key(mode)) do
+      nil -> if(mode == "test", do: "open", else: "closed")
+      %{"value" => state} when state in @billing_sales_states -> state
+      _ -> "closed"
+    end
+  rescue
+    _ -> "closed"
+  end
+
+  def billing_sales_states, do: @billing_sales_states
+
+  def set_billing_sales(state, mode) when state in @billing_sales_states do
+    SystemSettings.set(
+      sales_key(mode),
+      %{"value" => state},
+      "Who may start a new purchase: closed, staff or open. Renewals, cancellations and webhooks do not depend on it"
+    )
+  end
+
+  defp sales_key("test"), do: @billing_sales <> "_test"
+  defp sales_key(_live), do: @billing_sales
 
   defp number(key, range, default \\ 0) do
     case SystemSettings.get(key) do

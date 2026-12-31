@@ -69,14 +69,18 @@ test('a person erases their account from the profile', async ({ page, request })
   const dialog = page.getByTestId('delete-account-dialog');
   await expect(dialog.getByTestId('delete-account-counts').locator('li')).toHaveCount(3);
   await expect(dialog.getByTestId('delete-account-download-projects')).toBeVisible();
+  await expect(dialog.getByTestId('delete-account-subscription')).toContainText('contact@stabileo.com');
   await expect(dialog.getByTestId('delete-account-confirm')).toBeDisabled();
   await dialog.getByTestId('delete-account-cancel').click();
 
+  const closing = "oban_jobs WHERE worker = 'StabileoBilling.Workers.CloseErased' AND args->>'external_id' = 'sub_made_up'";
   const untouched = async () => {
     expect((await request.get(`${API}/api/v1/projects`, { headers: { authorization: seen.token } })).status()).toBe(200);
     expect(count(`accounts WHERE id = '${id}' AND is_active AND restricted_at IS NULL`)).toBe(1);
     expect(count(`projects WHERE account_id = '${id}' AND is_active`)).toBe(1);
     expect(count(`privacy_requests WHERE account_hash = '${hashOf(id)}'`)).toBe(0);
+    expect(count(`billing_subscriptions WHERE account_id = '${id}' AND status = 'active'`)).toBe(1);
+    expect(count(closing)).toBe(0);
   };
   await untouched();
 
@@ -92,7 +96,9 @@ test('a person erases their account from the profile', async ({ page, request })
   await page.screenshot({ path: `${process.env.INTEGRATED_OUTPUT}/profile-receipt.png` });
 
   expect(count(`accounts WHERE id = '${id}'`)).toBe(0);
-  for (const table of ['projects', 'feedback', 'sessions', 'consents', 'signup_sources', ...AI]) expect(count(`${table} WHERE account_id = '${id}'`), table).toBe(0);
+  for (const table of ['projects', 'feedback', 'sessions', 'consents', 'signup_sources', 'billing_customers', 'billing_subscriptions', ...AI]) expect(count(`${table} WHERE account_id = '${id}'`), table).toBe(0);
+  expect(count(closing)).toBe(1);
+  expect(sql("SELECT total, account_id IS NULL FROM billing_transactions WHERE external_id = 'txn_made_up'")).toBe('2000|t');
   expect(sql(`SELECT kind, status, reference FROM privacy_requests WHERE account_hash = '${hashOf(id)}'`)).toBe(`erasure|executed|${reference}`);
   expect((await request.get(`${API}/api/v1/projects`, { headers: { authorization: seen.token } })).status()).toBe(401);
   expect(await page.evaluate(() => localStorage.getItem('stabileo-refresh-token'))).toBeNull();

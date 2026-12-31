@@ -11,6 +11,7 @@ export type BuildFeatures = Readonly<{
   shedCrane: boolean;
   aiRequestCheck: boolean;
   planReading: boolean;
+  billing: boolean;
 }>;
 
 export function validateFeatures(value: unknown, label: string): BuildFeatures;

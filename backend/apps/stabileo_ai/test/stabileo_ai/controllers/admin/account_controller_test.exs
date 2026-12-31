@@ -38,7 +38,14 @@ defmodule StabileoAi.Controllers.Admin.AccountControllerTest do
     audit = Repo.one!(from(a in AdminAction, where: a.action == "ai.grant"))
     assert audit.admin_id == admin.id
     assert audit.target_id == account.id
-    assert audit.details == %{"amount_micros" => 5_000_000, "note" => "staff test"}
+
+    assert audit.details == %{
+             "amount_micros" => 5_000_000,
+             "note" => "staff test",
+             "origin" => "admin",
+             "mode" => "live",
+             "expires_at" => nil
+           }
   end
 
   test "a negative grant removes balance", %{token: token, account: account} do
@@ -108,11 +115,12 @@ defmodule StabileoAi.Controllers.Admin.AccountControllerTest do
     assert zero["data"]["amount_micros"] == -1_000_000
     assert Ledger.balance(account.id) == 0
 
-    details =
-      Repo.all(from(a in AdminAction, where: a.action == "ai.grant", order_by: a.inserted_at))
-      |> Enum.map(& &1.details["target_micros"])
+    moves =
+      Repo.all(from(a in AdminAction, where: a.action == "ai.grant"))
+      |> Enum.map(&{&1.details["target_micros"], &1.details["amount_micros"]})
+      |> Enum.sort(:desc)
 
-    assert details == [2_500_000, 1_000_000, 0]
+    assert moves == [{2_500_000, 2_500_000}, {1_000_000, -1_500_000}, {0, -1_000_000}]
   end
 
   test "a target equal to the balance, negative, or without a note is refused", %{

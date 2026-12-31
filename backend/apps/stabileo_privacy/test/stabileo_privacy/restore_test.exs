@@ -30,9 +30,13 @@ defmodule StabileoPrivacy.RestoreTest do
     Account,
     AdminAction,
     AiBalance,
+    AiLedgerEntry,
     AiPayment,
     AiRequest,
     AssignmentAttempt,
+    BillingCustomer,
+    BillingSubscription,
+    BillingTransaction,
     Feedback,
     PrivacyRequest,
     Project
@@ -106,6 +110,48 @@ defmodule StabileoPrivacy.RestoreTest do
     assert kept_by == keeps.id
     assert Repo.aggregate(AiRequest, :count) == 0
     assert Repo.aggregate(AiBalance, :count) == 0
+  end
+
+  test "a restored copy does not bring back an erased person's plan: it is ended again, and nobody else's is touched",
+       ctx do
+    %{account: gone} = Fixtures.populated()
+    stays = Fixtures.google_account()
+    hers = Fixtures.billing(gone)
+    his = Fixtures.billing(stays)
+
+    ending = fn ->
+      from(j in Oban.Job, where: like(j.worker, "%CloseErased"), select: j.args["external_id"])
+      |> Repo.all()
+      |> Enum.sort()
+    end
+
+    Drill.backup(ctx)
+    run_erasure(gone)
+    ended = ending.()
+    assert hers.subscription.external_id in ended
+
+    Drill.restore(ctx)
+    assert Repo.get(Account, gone.id)
+    assert Repo.get!(BillingSubscription, hers.subscription.id).account_id == gone.id
+    assert ending.() == []
+    assert gate() == {{:held, :restore_needed}, false}
+
+    assert {:ok, %{replayed: 1, uncertain: []}} = Restore.reconcile()
+    assert ending.() == ended
+    assert Repo.get(Account, gone.id) == nil
+    assert Repo.get(BillingSubscription, hers.subscription.id) == nil
+    kept = Repo.get!(BillingTransaction, hers.transaction.id)
+    assert {kept.account_id, kept.total} == {nil, 2_000}
+
+    for schema <- [AiBalance, AiLedgerEntry, BillingCustomer],
+        do: refute(Repo.exists?(from(r in schema, where: r.account_id == ^gone.id)))
+
+    assert Repo.get!(BillingSubscription, his.subscription.id).account_id == stays.id
+    assert Repo.get!(BillingTransaction, his.transaction.id).account_id == stays.id
+    assert Repo.exists?(from(e in AiLedgerEntry, where: e.account_id == ^stays.id))
+
+    assert {:ok, %{replayed: 0}} = Restore.reconcile()
+    assert ending.() == ended
   end
 
   test "a backup from before two erasures is cleaned from the ledger alone before the service may open",

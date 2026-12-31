@@ -3,7 +3,7 @@
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
        test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects test.infra.sql-dump check.web.translations check.web.route-size \
-       test test.engine test.engine.benchmark-protocol test.backend test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
+       test test.engine test.engine.benchmark-protocol test.backend test.backend.live-billing test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
        wasm web.setup web.run web.build admin.run admin.build \
        ai-backend.run ai-backend.build \
@@ -74,6 +74,7 @@ help:
 	@echo "  make test.engine.experimental-nonlinear - Feature-enabled nonlinear driver tests (FILTER=...)"
 	@echo "  make test.engine.experimental-nonlinear-wasm - Feature-enabled nonlinear WASM tests (FILTER=...)"
 	@echo "  make test.backend   - Elixir backend tests"
+	@echo "  make test.backend.live-billing - Billing tests on the build that allows real money"
 	@echo "  make test.backend.file FILE=apps/... - One backend test file or dir"
 	@echo "  make test.web       - Web (Vitest) tests"
 	@echo "  make test.ai-backend - Legacy Rust AI backend tests"
@@ -178,6 +179,39 @@ sync.building-codes:
 	cp web/src/lib/codes/lineage.ts research/papers/building-codes/stabileo-sources/lineage.ts
 	$(NIX_RUN) python3 research/papers/building-codes/formal/gen_lineage.py
 
+## Paddle Sandbox on this machine (docs/billing/paddle-sandbox.md §11): its own database and only
+## the webhook reachable from outside. Load the secrets first: source scripts/billing-sandbox/secrets.sh
+.PHONY: billing.sandbox.backend billing.sandbox.gate billing.sandbox.bootstrap billing.sandbox.takeover billing.sandbox.port-owner billing.sandbox.doctor billing.sandbox.check billing.sandbox.gate.test billing.sandbox.rehearsal billing.sandbox.migrations
+billing.sandbox.backend: services
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/backend.sh
+
+billing.sandbox.gate:
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh
+
+billing.sandbox.bootstrap:
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh bootstrap
+
+billing.sandbox.takeover:
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/gate.sh takeover
+
+billing.sandbox.port-owner:
+	scripts/billing-sandbox/port-owner.sh $(or $(MODE),gate)
+
+billing.sandbox.check:
+	scripts/billing-sandbox/secrets-check.sh
+
+billing.sandbox.rehearsal: services
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/rehearsal.sh
+
+billing.sandbox.migrations: services
+	$(NIX_RUN) env INST=$(INST) scripts/billing-sandbox/migration-check.sh
+
+billing.sandbox.doctor:
+	$(NIX_RUN) env INST=$(INST) node scripts/billing-sandbox/doctor.mjs --online
+
+billing.sandbox.gate.test:
+	$(NIX_RUN) node --test scripts/billing-sandbox/webhook-gate.test.mjs scripts/billing-sandbox/doctor.test.mjs scripts/billing-sandbox/secrets.test.mjs
+
 ## Use the versioned git hooks (scripts/hooks): pre-push runs the web typecheck and the related
 ## unit tests. Set in the repository's config, so every worktree of this clone gets it; skip one
 ## push with `git push --no-verify`; undo with `git config --unset core.hooksPath`.
@@ -278,6 +312,10 @@ test.engine.experimental-nonlinear-wasm: scripts/tests/arc-review-wasm.mjs scrip
 
 test.backend: services
 	$(NIX_RUN) bash -c "cd backend && MIX_ENV=test mix ecto.create --quiet && MIX_ENV=test mix ecto.migrate --quiet && mix test"
+
+# The billing build that allows real money, compiled apart so the locked one keeps its artifacts.
+test.backend.live-billing: services
+	$(NIX_RUN) bash -c "cd backend && export MIX_ENV=test BILLING_LIVE_BUILD=1 MIX_BUILD_PATH=$(CURDIR)/backend/_build/test_live && mix ecto.create --quiet && mix ecto.migrate --quiet && mix test --only live_build apps/stabileo_billing/test/stabileo_billing/live_build_test.exs"
 
 # FILE is relative to backend/.
 test.backend.file: services

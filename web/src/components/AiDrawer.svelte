@@ -81,6 +81,9 @@
   import { aiExamples, examplePlace } from '../lib/ai/examples';
   import { regulationsStore } from '../lib/store/regulations.svelte';
   import { workingCountry } from '../lib/store/working-country';
+  import { guarded } from '../lib/ai/spend-guard';
+  import type { SpendRun } from '../lib/ai/reservation';
+  import { KEEP_INTENT, mayHold, notRunMessage, panelIntents, spendControlState, spendErrorKey, spendOperation, spendPrompt, type KeptIntent } from '../lib/ai/spend-control.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { placeGenerated } from '../lib/ai/generated-place';
   import { placeBridge } from '../lib/ai/bridge-place';
@@ -562,11 +565,41 @@
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
   const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
-  /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
-  async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
-    const resp = await aiTabs.ask(chat, run);
+  /**
+   * Runs a request under the account's spending control. The answer, once it can be used: null when its tab was
+   * closed meanwhile, or when nothing ran and the chat was told why.
+   */
+  async function paid(
+    again: Asked,
+    operation: ReturnType<typeof spendOperation>,
+    kept: KeptIntent | undefined,
+    signal: AbortSignal,
+    run: (spend: SpendRun | null) => Promise<BuildModelResponse>,
+  ): Promise<BuildModelResponse | null> {
+    const key = kept?.key ?? panelIntents.newKey();
+    const spend = await aiTabs.ask(chat, async () => guarded({
+      control: await spendControlState(),
+      ...operation,
+      key,
+      resume: !!kept?.mayHold,
+      signal,
+      confirm: (estimate) => spendPrompt.ask(estimate, chat.tabId, signal),
+      run,
+    }));
     if (chat.shown) clearLivePreview();
     aiTabs.announce(chat);
+    if (spend.status !== 'ran' && spend.status !== 'disabled') {
+      const stopped = notRunMessage(spend);
+      const keep = KEEP_INTENT.has(spend.status);
+      if (keep) panelIntents.keep({ again, key, tabId: chat.tabId, accountId: authStore.account?.id ?? null, mayHold: !!kept?.mayHold || mayHold(spend) });
+      else panelIntents.settled(key);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
+      chat.messages.push({ role: 'system', tone: stopped?.tone ?? 'info', text: t(stopped?.key ?? 'spend.failed'), ...(keep ? { spendRetry: key } : {}) });
+      scrollChatToBottom();
+      return null;
+    }
+    panelIntents.settled(key);
+    const resp = spend.value;
     if (needsModel(resp)) await initSolver();
     return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
   }
@@ -577,11 +610,12 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: Asked = {}) {
+  async function handleBuildSend(opts: Asked = {}, kept?: KeptIntent) {
     if (chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
     const images = opts.images ?? [];
     const text = (opts.text ?? '').trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
+    if (!kept) panelIntents.drop();
     chat.planFiles = [];
     chat.buildError = null;
     chat.staleAsk = false;
@@ -658,9 +692,10 @@
       }
       const { epoch } = chat.mark, on = modelKey(chat), print = designFingerprint();
       streamEpoch = epoch;
-      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
+      const resp = await paid({ ...opts, text, ...(images.length ? { images } : {}), keepReading: true }, spendOperation(images.length, withModel, intent), kept, ac.signal, (spend) => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
         images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.on ? {} : { commands: commandDocs() }), ...(intent ? { intent } : {}),
         ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope && chat.scope !== 'rebuild' ? { keepsScope: chat.scope } : {}), ...(opts.on ? { detached: true } : {}),
+        ...(spend ? { spend } : {}),
       }));
       if (!resp || chat.id !== talk) return;
 
@@ -797,7 +832,10 @@
         restoreDraftView();
         frameModel();
       }
-      if (e.name === 'AbortError') {
+      const spendKey = spendErrorKey(e);
+      if (spendKey) {
+        chat.messages.push({ role: 'system', tone: 'warning', text: t(spendKey) });
+      } else if (e.name === 'AbortError') {
         chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled'), ...retryOf(opts, text, images, correcting) });
       } else {
         landed = true;
@@ -827,6 +865,12 @@
   function retryOf(opts: Asked, text: string, images: AiImage[], correcting: ChatMessage | undefined): Pick<ChatMessage, 'retry'> {
     if (opts.appTurn || (correcting && !chat.pendingDraft)) return {};
     return { retry: { ...opts, text, ...(images.length ? { images } : {}) } };
+  }
+
+  /** Sends again, under its own key, the request spending control left unsettled. */
+  function retryKept() {
+    const kept = panelIntents.kept;
+    if (kept) void handleBuildSend($state.snapshot(kept.again) as Asked, kept);
   }
 
   /** Sends a failed request again, in the place of the one that failed. */
@@ -1250,6 +1294,11 @@
     }
   }
 
+  $effect(() => {
+    const kept = panelIntents.kept;
+    if (kept && (kept.tabId !== tabManager.activeTabId || kept.accountId !== (authStore.account?.id ?? null))) panelIntents.drop();
+  });
+
   /** Lets go of the account's request the service still holds, which one cut on its way leaves behind. */
   async function releaseStuck(index: number) {
     const msg = chat.messages[index];
@@ -1418,6 +1467,9 @@
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
                   {#if msg.check === 'load'}<details class="status-more" data-testid="ai-load-basis"><summary>{t('ai.load.how')}</summary>{t('ai.load.basis')}</details>{/if}
+                  {#if msg.spendRetry && panelIntents.kept?.key === msg.spendRetry}
+                    <button type="button" class="next-chip release-btn" disabled={chat.buildLoading} onclick={retryKept} data-testid="ai-spend-retry">{t('spend.retry')}</button>
+                  {/if}
                   {#if __PUBLIC_FEATURES__.aiRequestCheck && msg.check === 'request'}<details class="status-more" data-testid="ai-request-applied-scope"><summary>{t('ai.req.scopeTitle')}</summary>{t('ai.req.scope')}</details>{/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
@@ -1489,6 +1541,15 @@
             {/if}
           </div>
         {/each}
+        {#if spendPrompt.pending && spendPrompt.tabId === chat.tabId}
+          <div class="spend-confirm" data-testid="ai-spend-confirm">
+            <p>{tp('spend.confirmQuestion', { n: Math.ceil(spendPrompt.pending.micros / 10_000) })}</p>
+            <div class="spend-confirm-actions">
+              <button class="spend-yes" onclick={() => spendPrompt.answer(true)} data-testid="ai-spend-yes">{t('spend.confirmYes')}</button>
+              <button onclick={() => spendPrompt.answer(false)} data-testid="ai-spend-no">{t('spend.confirmNo')}</button>
+            </div>
+          </div>
+        {/if}
         {#if chat.buildError}
           <div class="error-box">{chat.buildError}</div>
         {/if}
@@ -1866,6 +1927,11 @@
   }
   .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
   .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+  .spend-confirm { margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--st-warn); background: var(--st-warn-bg); font-size: 0.82rem; }
+  .spend-confirm p { margin: 0 0 6px; }
+  .spend-confirm-actions { display: flex; gap: 6px; }
+  .spend-confirm-actions button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--st-border); background: transparent; color: inherit; cursor: pointer; }
+  .spend-confirm-actions .spend-yes { background: var(--st-accent-fill); border-color: transparent; color: var(--st-text-on-accent); }
 
   /* The phone's sheet: one conversation to read and one row to write in, at sizes a thumb and an eye can use. */
   @media (max-width: 767px) {

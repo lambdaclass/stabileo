@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { offerCopy } from '../src/lib/offer/i18n';
+import { BUILD_FEATURES } from './build-features';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 
 const heading = (page: Page, id: string) => page.locator(`#app #${id}`);
@@ -37,7 +38,9 @@ test.describe('@smoke the prices page', () => {
       await page.locator('#app [data-testid="see-offer"]').press('Enter');
       await expectArrived(page, 'offer-title');
       expect(await page.locator('#app .landing').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-      expect(requests.filter((url) => /paddle|openrouter|\/billing/i.test(url))).toEqual([]);
+      expect(requests.filter((url) => /paddle|openrouter/i.test(url))).toEqual([]);
+      const asked = requests.filter((url) => url.includes('/api/v1/billing')).map((url) => new URL(url).pathname);
+      expect(asked).toEqual(BUILD_FEATURES.billing ? ['/api/v1/billing/config'] : []);
     });
   }
 

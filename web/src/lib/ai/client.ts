@@ -11,6 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
+import { SandboxRouteUnavailable, type SpendRun } from './reservation';
 import type { AiIntent } from './modes';
 import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
@@ -409,6 +410,8 @@ export interface BuildOptions {
   keepsScope?: 'modify' | 'adapt';
   /** The model sent is not the one on the canvas: only tools that answer with a whole model work on it. */
   detached?: boolean;
+  /** The held run every call of this build spends from. */
+  spend?: SpendRun;
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;
@@ -448,6 +451,7 @@ export async function buildModel(
       creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal, opts,
     );
   }
+  if (opts.spend) throw new SandboxRouteUnavailable();
   if (opts.images?.length || messages?.some((m) => m.images?.length)) throw new Error(t('ai.attach.backendNoImages'));
   // The earlier service takes no mode: it cannot be held to changing the model only, so Modify does not go through it.
   if (opts.intent === 'modify') throw new Error(t('ai.err.modifyNeedsKey'));

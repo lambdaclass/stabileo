@@ -48,6 +48,16 @@
       changed_when: false
       when: "'target=no' in privacy.stdout_lines and 'live=yes' in privacy.stdout_lines"
 
+    # The previous release upserts AI balances on an index the billing release drops.
+    - name: Refuse a code-only rollback across the credit migrations, with the service still running
+      shell: |
+        has() { ls "$1"/backend/lib/stabileo_repo-*/priv/repo/migrations/ | grep -q '_drop_ai_balances_account_index_phase_b' && echo yes || echo no; }
+        [ "$(has {{ deploy_dir }})" = "$(has {{ releases_dir }}/{{ latest_backup.stdout }})" ]
+      args:
+        executable: /bin/bash
+      changed_when: false
+      when: not (rollback_db | default(false) | bool)
+
     - name: Stop the backend service
       command: sudo -n /usr/bin/systemctl stop {{ service_name }}
       ignore_errors: yes

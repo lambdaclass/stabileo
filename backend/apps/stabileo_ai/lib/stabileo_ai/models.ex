@@ -12,6 +12,12 @@ defmodule StabileoAi.Models do
     openai/gpt-6-astra
   )
   @default "anthropic/claude-opus-5.5"
+  @dearest_nanos %{
+    "anthropic/claude-opus-5.5" => {8_000, 20_000},
+    "anthropic/claude-sonnet-5.5" => {4_000, 10_000},
+    "anthropic/claude-haiku-5.5" => {1_000, 2_500},
+    "openai/gpt-6-astra" => {25_000, 75_000}
+  }
   @max_output_tokens 64_000
 
   def all, do: @models
@@ -34,6 +40,12 @@ defmodule StabileoAi.Models do
       {:ok, model, {"settings", "ai_model"}, %{model: model}}
     end
   end
+
+  @doc """
+  The dearest input and output prices OpenRouter lists for a model (long prompts and one-hour cache
+  writes included), in nano-dollars per token. Read from its public price list on 2026-12-23.
+  """
+  def dearest_price(model), do: Map.fetch!(@dearest_nanos, model)
 
   def max_output_tokens, do: @max_output_tokens
 end

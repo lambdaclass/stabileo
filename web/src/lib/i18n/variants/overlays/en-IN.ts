@@ -1,6 +1,7 @@
 const overlay: Record<string, string> = {
   "a360.f.aiscLoadWeb": "  Load at the shear centre or on the web: Cb = {Cb}",
   "a360.refuse.e4ShearCentre": "§E4: shear centre unknown",
+  "account.delete.subscription": "Your subscription is cancelled right away: there are no more charges, and any credits left can no longer be used. If you paid in the last 14 days, you can ask contact@stabileo.com for a refund.",
   "admin.metrics.v.diagram.shearY": "Shear Fy",
   "admin.metrics.v.diagram.shearZ": "Shear Fz",
   "adv.specialModelling": "Special modelling",

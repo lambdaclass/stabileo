@@ -1,18 +1,23 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { publicI18n, tPublic as t } from '../../lib/i18n/store.svelte';
   import { OFFER, offerPrice } from '../../lib/offer/offer';
   import { offerCopy } from '../../lib/offer/i18n';
+  import { offerOnSale } from '../../lib/offer/on-sale';
   import PublicLink from './PublicLink.svelte';
 
   const copy = $derived(offerCopy[publicI18n.locale] ?? offerCopy.en);
   const count = (n: number) => n.toLocaleString(publicI18n.locale);
   const price = (amount: number) => offerPrice(amount, publicI18n.locale);
+  let onSale = $state(false);
+
+  onMount(async () => { onSale = await offerOnSale(); });
 </script>
 
 <section class="sec sec--ink offer" aria-labelledby="offer-title" data-testid="offer">
   <div class="wrap">
     <h2 id="offer-title" tabindex="-1" class="display">{copy.title}</h2>
-    {#if !(__PUBLIC_FEATURES__ as { billing?: boolean }).billing}<p class="soon" data-testid="offer-soon">{copy.soon}</p>{/if}
+    {#if !onSale}<p class="soon" data-testid="offer-soon">{copy.soon}</p>{/if}
     <div class="offer-cards">
       <article class="plan">
         <h3>{OFFER.plan.name}</h3>
@@ -33,6 +38,7 @@
         <p class="small">{copy.packs}</p>
       </article>
     </div>
+    {#if __PUBLIC_FEATURES__.billing && onSale}{#await import('../billing/BillingPricingLink.svelte') then { default: BillingPricingLink }}<BillingPricingLink />{/await}{/if}
     <p class="condition">{copy.usage}</p>
     <p class="condition">{copy.tax} {copy.seller}</p>
     <p class="condition">{copy.refund}</p>

@@ -84,6 +84,13 @@ test('the aiKnowledge switch drops the component it guards from a build without 
   assert.equal(prunePublicBuildBranches(code, { ...off, aiKnowledge: true }).code, code);
 });
 
+test('the billing switch drops the component it guards from a build without it', () => {
+  const header = "<script>import KnowledgeCard from './ai/KnowledgeCard.svelte';</script>";
+  const code = header + '{#if __PUBLIC_FEATURES__.billing && msg.knowledge}<KnowledgeCard />{/if}';
+  assert.equal(prunePublicBuildBranches(code, { ...off, billing: false }).code, '<script></script>');
+  assert.equal(prunePublicBuildBranches(code, { ...off, billing: true }).code, code);
+});
+
 test('known wrong result: #1928 the original switches retain the published component module dependency', () => {
   const header = "<script>import Picker from './Picker.svelte';</script>";
   for (const flag of ['research', 'accounts', 'tools', 'globalAxes', 'diagramGame']) {

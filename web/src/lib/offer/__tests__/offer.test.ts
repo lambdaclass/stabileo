@@ -37,14 +37,14 @@ describe('the prices the public site announces', () => {
     expect(text).not.toMatch(/\{\w+\}/);
   });
 
-  it('says it is not on sale yet while purchases are off, and only then', async () => {
+  it('says it is not on sale yet, in both builds, until the server says otherwise', async () => {
     const { render } = await import('svelte/server');
     const { setPublicLocale } = await import('../../i18n/store.svelte');
     setPublicLocale('en');
     const { default: OfferPrices } = await import('../../../components/landing/OfferPrices.svelte');
     for (const billing of [false, true]) {
       vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, billing });
-      expect(render(OfferPrices).body.includes(offerCopy.en.soon)).toBe(!billing);
+      expect(render(OfferPrices).body.includes(offerCopy.en.soon)).toBe(true);
     }
   });
 

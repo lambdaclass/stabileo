@@ -7,6 +7,9 @@ alias StabileoRepo.Schemas.{
   AiRequest,
   Assignment,
   AssignmentAttempt,
+  BillingCustomer,
+  BillingSubscription,
+  BillingTransaction,
   Consent,
   Feedback,
   Project,
@@ -65,6 +68,29 @@ profile = person.("profile", current)
 project.(profile, "Puente")
 ai_use.(profile)
 Repo.insert!(%SignupSource{account_id: profile.id, channel: "meta", fbclid: "IwAR-made-up"})
+
+paid = %{account_id: profile.id, provider: "paddle", mode: "test"}
+Repo.insert!(struct(BillingCustomer, Map.put(paid, :external_id, "ctm_made_up")))
+
+subscription =
+  Repo.insert!(
+    struct(BillingSubscription, Map.merge(paid, %{external_id: "sub_made_up", status: "active"}))
+  )
+
+Repo.insert!(
+  struct(
+    BillingTransaction,
+    Map.merge(paid, %{
+      external_id: "txn_made_up",
+      kind: "subscription_first",
+      status: "completed",
+      currency: "USD",
+      total: 2_000,
+      subscription_id: subscription.id,
+      external_subscription_id: "sub_made_up"
+    })
+  )
+)
 
 project.(person.("old-terms", "2020-01-01"), "Portico")
 project.(person.("outage", current), "Cercha")

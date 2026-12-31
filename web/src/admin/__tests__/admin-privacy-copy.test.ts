@@ -22,6 +22,16 @@ describe('what the privacy inbox says of a refusal', () => {
     }
   });
 
+  it('names what an erasure does with a subscription in each language, not in English', () => {
+    const words = (locale: string) => {
+      const { categories, actions, warnings } = privacyCopy(locale);
+      return [categories.subscriptions, categories.payments, actions.end, actions.unlink, warnings.subscription_ends_now];
+    };
+    const en = words('en');
+    for (const word of en) expect(word).toBeTruthy();
+    for (const locale of ['es', 'pt']) words(locale).forEach((word, i) => { expect(word).toBeTruthy(); expect(word).not.toBe(en[i]); });
+  });
+
   it('says a date is impossible whichever field it was', () => {
     const copy = privacyCopy('en');
     for (const field of ['received_at', 'due_at', 'receipt_sent_at', 'answered_at'])
