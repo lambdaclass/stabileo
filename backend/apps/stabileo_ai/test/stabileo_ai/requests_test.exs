@@ -263,4 +263,58 @@ defmodule StabileoAi.RequestsTest do
       assert row.charged_micros == request.charged_micros
     end
   end
+
+  describe "an account being erased" do
+    setup %{account: account} do
+      fund(account, 1_000_000)
+      {:ok, started} = Requests.start(account, @params)
+      %{request: started.request}
+    end
+
+    defp restrict(account) do
+      account
+      |> Ecto.Changeset.change(is_active: false, restricted_at: ~U[2026-12-23 12:00:00Z])
+      |> Repo.update!()
+    end
+
+    test "restricted, it starts no request and gets no balance", %{account: account} do
+      {:ok, _} = Features.set_ai_signup_grant_micros(500)
+      Repo.delete_all(AiRequest)
+      restrict(account)
+      admin = Factory.insert(:admin)
+
+      assert Requests.start(account, @params) == {:error, :account_unavailable}
+      assert Ledger.opening_balance(account.id) == 1_000_000
+
+      assert Ledger.admin_grant(admin, account.id, %{"amount_micros" => 5, "note" => "trial"}) ==
+               {:error, :account_unavailable}
+
+      assert Repo.aggregate(AiRequest, :count) == 0
+      assert [%{kind: "admin_grant", amount_micros: 1_000_000}] = Repo.all(AiLedgerEntry)
+    end
+
+    test "restricted, the answer already running is still charged", %{
+      account: account,
+      request: request
+    } do
+      restrict(account)
+      assert {:ok, %{status: "completed"}} = Requests.finish(request, "completed", @usage, 10)
+      assert Ledger.balance(account.id) == 1_000_000 - 21_000
+    end
+
+    test "erased, what was running writes nothing and brings no row back", %{
+      account: account,
+      request: request
+    } do
+      Repo.delete!(account)
+
+      assert Requests.finish(request, "completed", @usage, 10) == {:error, :request_erased}
+      assert Requests.finish_cut(request, "failed", "gen-1", 10) == {:error, :request_erased}
+      assert Requests.charge_generation(request.id, %{}) == {:error, :request_erased}
+      assert Requests.cost_missing(request.id) == {:ok, nil}
+
+      for schema <- [AiBalance, AiLedgerEntry, AiRequest],
+          do: assert(Repo.aggregate(schema, :count) == 0)
+    end
+  end
 end

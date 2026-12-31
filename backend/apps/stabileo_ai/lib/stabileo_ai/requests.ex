@@ -10,7 +10,7 @@ defmodule StabileoAi.Requests do
 
   alias StabileoAi.{InFlight, Ledger, Pricing, RequestBody}
   alias StabileoAi.Workers.GenerationCost
-  alias StabileoRepo.{Features, Listing, Repo}
+  alias StabileoRepo.{AccountLock, Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, AiRequest}
   alias StabileoUtils.RateLimit
 
@@ -38,6 +38,7 @@ defmodule StabileoAi.Requests do
   end
 
   defp accept(account_id, prepared) do
+    AccountLock.share!(account_id)
     balance = Ledger.lock(account_id)
     close_stale(account_id)
 
@@ -76,6 +77,7 @@ defmodule StabileoAi.Requests do
       })
 
     Repo.transaction(fn ->
+      still_there!(request)
       balance = Ledger.lock(request.account_id)
 
       with {:ok, request} <- request |> AiRequest.finish_changeset(attrs) |> Repo.update(),
@@ -116,6 +118,8 @@ defmodule StabileoAi.Requests do
     }
 
     Repo.transaction(fn ->
+      still_there!(request)
+
       case request |> AiRequest.finish_changeset(attrs) |> Repo.update() do
         {:ok, request} ->
           ask_cut_cost(request, generation_id)
@@ -125,6 +129,12 @@ defmodule StabileoAi.Requests do
           Repo.rollback(reason)
       end
     end)
+  end
+
+  # The account may have been erased, with its requests, while the answer was streaming.
+  defp still_there!(%AiRequest{id: id, account_id: account_id}) do
+    AccountLock.share(account_id)
+    if Repo.get(AiRequest, id) == nil, do: Repo.rollback(:request_erased)
   end
 
   defp ask_cut_cost(request, nil),
@@ -148,10 +158,10 @@ defmodule StabileoAi.Requests do
   per request, so a generation is never charged twice.
   """
   def charge_generation(id, report) do
-    %AiRequest{account_id: account_id} = Repo.get!(AiRequest, id)
-
     Repo.transaction(fn ->
-      balance = Ledger.lock(account_id)
+      request = Repo.get(AiRequest, id) || Repo.rollback(:request_erased)
+      still_there!(request)
+      balance = Ledger.lock(request.account_id)
       request = Repo.one!(from(r in AiRequest, where: r.id == ^id, lock: "FOR UPDATE"))
 
       case charge_pending(balance, request, report) do
@@ -187,7 +197,7 @@ defmodule StabileoAi.Requests do
         set: [cost_status: "missing"]
       )
 
-    {:ok, List.first(rows) || Repo.get!(AiRequest, id)}
+    {:ok, List.first(rows) || Repo.get(AiRequest, id)}
   end
 
   defp charge(_balance, %AiRequest{charged_micros: 0}), do: {:ok, nil}

@@ -415,6 +415,24 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
       assert {:ok, _code} = google_sign_in(user)
     end
 
+    test "enable is refused while an erasure of the account is open", %{token: token} do
+      user = Factory.insert(:account, is_active: false)
+
+      %StabileoRepo.Schemas.PrivacyRequest{}
+      |> StabileoRepo.Schemas.PrivacyRequest.create_changeset(%{
+        reference: "RSTR-RSTR-RSTR",
+        kind: "erasure",
+        channel: "email",
+        received_at: DateTime.utc_now()
+      })
+      |> Ecto.Changeset.change(account_id: user.id, status: "restricted")
+      |> Repo.insert!()
+
+      body = admin_request(:post, "/users/#{user.id}/enable", %{}, token) |> json_body(409)
+      assert body["error"] == "erasure_in_progress"
+      refute Repo.get!(StabileoRepo.Schemas.Account, user.id).is_active
+    end
+
     test "force-logout revokes every session and reports how many", %{token: token} do
       user = Factory.insert(:account)
       %{access_token: access} = log_in(user)

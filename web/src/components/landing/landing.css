@@ -307,6 +307,13 @@
   min-height: calc(100svh - var(--lp-nav-h));
 }
 
+.landing .hero-consumer {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+  color: var(--fg-2);
+}
+
 .landing .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);

@@ -28,12 +28,41 @@ defmodule StabileoAuth.GoogleOAuth do
     strategy(kind).authorize_url(config(kind))
   end
 
-  @doc "Exchanges the callback params for the user's normalized claims."
+  @doc """
+  Exchanges the callback params for the user's normalized claims, plus the ID token's
+  `auth_time` when Google sent one (the strategy drops it from the user, after validating the token).
+  """
   def callback(params, session_params, kind \\ :admin) do
     case strategy(kind).callback(config(kind) ++ [session_params: session_params], params) do
-      {:ok, %{user: user}} -> {:ok, user}
+      {:ok, %{user: user} = answer} -> {:ok, with_auth_time(user, answer[:token])}
       {:error, _reason} -> {:error, :callback_failed}
     end
+  end
+
+  defp with_auth_time(user, %{"id_token" => token}) when is_binary(token) do
+    with [_header, payload, _signature] <- String.split(token, "."),
+         {:ok, json} <- Base.url_decode64(payload, padding: false),
+         {:ok, %{"auth_time" => at}} when is_integer(at) <- Jason.decode(json) do
+      Map.put(user, "auth_time", at)
+    else
+      _ -> user
+    end
+  end
+
+  defp with_auth_time(user, _token), do: user
+
+  # Google documents no way to force a new sign-in: the account chooser is shown every time, and
+  # `auth_time` is asked for as an essential claim so the request can record when it happened.
+  defp config(:app_reauth) do
+    config(:app) ++
+      [
+        authorization_params: [
+          scope: "email profile",
+          prompt: "select_account",
+          max_age: 0,
+          claims: Jason.encode!(%{id_token: %{auth_time: %{essential: true}}})
+        ]
+      ]
   end
 
   defp config(:app) do
@@ -55,6 +84,8 @@ defmodule StabileoAuth.GoogleOAuth do
       redirect_uri: oauth[:redirect_uri]
     ]
   end
+
+  defp strategy(:app_reauth), do: strategy(:app)
 
   defp strategy(:app),
     do: Application.get_env(:stabileo_auth, :app_google_strategy) || strategy(:admin)

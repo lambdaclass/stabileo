@@ -58,6 +58,7 @@ config :stabileo_ai,
   openrouter: [api_key: "test-openrouter-key"]
 
 config :stabileo_insights, retention: false
+config :stabileo_privacy, retention: false
 
 config :stabileo_assignments, retention: false
 

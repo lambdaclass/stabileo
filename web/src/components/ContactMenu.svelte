@@ -21,6 +21,8 @@
   import { t } from '../lib/i18n';
   import { contactChannels } from '../lib/contact/channels';
   import { canSendFeedback, openFeedback } from '../lib/actions/feedback';
+  import ConsumerLinks from './legal/ConsumerLinks.svelte';
+  import { accounts } from '../lib/features';
 
   const feedback = $derived(canSendFeedback());
 
@@ -110,11 +112,15 @@
           </li>
         {/each}
       </ul>
+      {#if __PUBLIC_FEATURES__.accounts && accounts()}
+        <div class="contact-consumer"><ConsumerLinks variant="menu" /></div>
+      {/if}
     </div>
   {/if}
 </div>
 
 <style>
+  .contact-consumer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--st-hair); color: var(--st-text-2); }
   .contact-feedback {
     display: block;
     width: 100%;

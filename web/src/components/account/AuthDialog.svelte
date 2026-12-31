@@ -5,6 +5,7 @@
   import { legalHref, TERMS_PATH, PRIVACY_PATH } from '../../lib/legal/legal';
   import { untrack } from 'svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
   import { GoogleSignInError } from '../../lib/auth/google-popup';
   import { ApiError } from '../../lib/api/client';
   import { tracking } from '../../lib/tracking/tracking';
@@ -28,6 +29,7 @@
 
   let acceptTerms = $state(false);
   let allowResearch = $state(false);
+  let shareUsage = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let fields = $state<Record<string, string>>({});
@@ -40,6 +42,7 @@
       step = { kind: 'start' };
       acceptTerms = false;
       allowResearch = false;
+      shareUsage = false;
       error = null;
       fields = {};
     });
@@ -91,7 +94,7 @@
     busy = true;
     error = null;
     fields = {};
-    const usage = usageConsent.choice !== 'denied';
+    const usage = shareUsage;
     try {
       const account = await authStore.completeGoogleSignup({
         signup_token: step.token,
@@ -150,6 +153,10 @@
           </label>
           {#if fields.accept_terms}<span class="acc-field-err">{fields.accept_terms}</span>{/if}
           <label class="acc-check">
+            <input type="checkbox" bind:checked={shareUsage} data-testid="auth-share-usage" />
+            <span>{t('usage.registerOptIn')}</span>
+          </label>
+          <label class="acc-check">
             <input type="checkbox" bind:checked={allowResearch} data-testid="auth-allow-research" />
             <span>{t('account.researchToggle')}</span>
           </label>
@@ -203,6 +210,7 @@
           <button type="button" class="acc-btn" onclick={close}>{t('account.cancel')}</button>
         </div>
       {/if}
+      <div class="acc-consumer"><ConsumerLinks variant="menu" /></div>
     </div>
   </div>
 {/if}
@@ -229,6 +237,7 @@
     box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
   }
 
+  .acc-consumer { margin-top: 12px; color: var(--st-text-2); }
   .acc-title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
   .acc-lede { margin: 0 0 14px; font-size: 0.72rem; line-height: 1.5; color: var(--st-text-3); }
 

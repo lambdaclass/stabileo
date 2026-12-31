@@ -32,6 +32,7 @@ defmodule StabileoRepo.Schemas.Account do
     field(:last_ip, :string)
     field(:last_active_at, :utc_datetime)
     field(:is_active, :boolean, default: true)
+    field(:restricted_at, :utc_datetime)
 
     timestamps()
   end

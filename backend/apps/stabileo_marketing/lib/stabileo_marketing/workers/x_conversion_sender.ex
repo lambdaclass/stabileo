@@ -3,12 +3,19 @@ defmodule StabileoMarketing.Workers.XConversionSender do
 
   use Oban.Worker, queue: :ad_conversions, max_attempts: 5
 
-  alias StabileoMarketing.{Conversions, HttpClient}
+  alias StabileoMarketing.{Conversions, HttpClient, Suppression}
 
   @ads_api "https://ads-api.x.com/12"
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"conversions" => conversions}}) do
+    case Suppression.sendable(:x, conversions) do
+      [] -> {:cancel, :privacy_suppressed}
+      sendable -> send_configured(sendable)
+    end
+  end
+
+  defp send_configured(conversions) do
     case Conversions.x_credentials() do
       {:ok, pixel_id, token} ->
         "#{@ads_api}/measurement/conversions/#{pixel_id}"

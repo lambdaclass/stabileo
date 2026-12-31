@@ -16,13 +16,13 @@ defmodule StabileoProjects.Controllers.Admin.ProjectController do
            AdminAudit.run(conn.assigns.current_account, "project.research_download", fn ->
              research_download(id)
            end) do
-      json(conn, %{data: ProjectJSON.full(project)})
+      json(conn, %{data: ProjectJSON.research(project)})
     end
   end
 
   defp research_download(id) do
     with {:ok, p} <- Projects.research_content(id),
-         do: {:ok, p, {"project", p.id}, %{name: p.name}}
+         do: {:ok, p, {"project", p.id}, %{}}
   end
 
   defp row_json({project, account, research}) do

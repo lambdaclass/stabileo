@@ -1,8 +1,9 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Locale } from '../src/lib/i18n/offered';
 import { bootLanding } from './landing-helpers';
+import { offerCopy } from '../src/lib/offer/i18n';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
-import { PRICING, OBSOLETE_PRICING } from './pricing-contract';
+import { PRICING, OBSOLETE_PRICING, pricingAnswer } from './pricing-contract';
 
 // Landing animations have wedged the shared CI browser on subsequent contexts.
 // Each case owns a browser process; retain the configured launch/context options
@@ -54,7 +55,7 @@ export function landingPricingTests(locale: Locale) {
       test(`pricing falls back to English when ${locale} is not published`, async ({ page }) => {
         await bootLanding(page, { locale });
         const pricing = await openPricing(page);
-        await expect(pricing.locator('.lead')).toHaveText(PRICING.en.intro);
+        await expect(pricing.locator('.lead')).toHaveText(PRICING.en.lead);
         await expect(pricing.locator('thead th:not(:first-child)')).toHaveText(PRICING.en.audiences);
       });
       return;
@@ -77,11 +78,11 @@ export function landingPricingTests(locale: Locale) {
           [copy.free, copy.free],
           [copy.free, copy.free],
           [`${copy.testers}*`, copy.free],
-          [`${copy.atCost}**`, `${copy.atCost}**`],
-          ['', copy.free],
+          [`${copy.paid} · Stabileo+**`, `${copy.paid} · Stabileo+**`],
+          [`—${offerCopy[locale].na}`, copy.free],
         ];
         expect(rows).toEqual(copy.modules.map((mod, i) => [mod, ...prices[i]]));
-        await expect(pricing.locator('.lead')).toHaveText(copy.intro);
+        await expect(pricing.locator('.lead')).toHaveText(copy.lead);
         for (const [index, note] of copy.notes.entries()) {
           await expect(pricing.locator('.mode-note').nth(index)).toHaveText(`${'*'.repeat(index + 1)} ${note}`);
         }
@@ -146,7 +147,7 @@ export function landingPricingTests(locale: Locale) {
           await expectResponsiveNavigation(page, width);
           // An independent policy contract: reverting either FAQ must fail.
           await expect(article.locator('.post-body > p').filter({ hasText: PRICING[locale].intro }))
-            .toHaveText(PRICING[locale].intro);
+            .toHaveText(pricingAnswer(locale));
           await expect(article).not.toContainText(OBSOLETE_PRICING[locale]);
           const metrics = await article.evaluate((el) => {
             const elements = [el, ...el.querySelectorAll<HTMLElement>('*')];

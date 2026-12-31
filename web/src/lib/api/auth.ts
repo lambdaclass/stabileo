@@ -4,6 +4,7 @@ export interface Consents {
   terms: { version: string; accepted_at: string } | null;
   terms_current: boolean;
   usage_analytics: boolean;
+  usage_analytics_decided?: boolean;
   model_research: boolean;
 }
 

@@ -100,7 +100,10 @@ function restorePublicScroll(hash: string, readTop: number, focused: string | un
     let id = hash.slice(1);
     try { id = decodeURIComponent(id); } catch { /* Treat malformed escapes literally. */ }
     const target = document.getElementById(id);
-    if (target && root?.contains(target)) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (target && root?.contains(target)) {
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (!focused) target.focus({ preventScroll: true });
+    }
   }
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }

@@ -162,7 +162,7 @@ not:
 
 ## Pricing
 
-The core program, for structural analysis in the browser, is open source and free for everyone. Some specialised modules are paid; universities get those modules free. Stabileo AI and heavy cloud compute are paid by everyone, universities included, priced to cover what they cost.
+The core program, for structural analysis in the browser, is open source and free for everyone. Some specialised modules are paid; universities get those modules free. Stabileo AI is paid for everyone, universities included, with the Stabileo+ subscription. Stabileo+ is the commercial name of the subscription; PRO is a working mode of the app and does not require it.
 
 ## Business Expansion Order
 

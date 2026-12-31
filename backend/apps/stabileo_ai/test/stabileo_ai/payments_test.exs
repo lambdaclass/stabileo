@@ -469,4 +469,30 @@ defmodule StabileoAi.PaymentsTest do
       assert Repo.get!(AiPayment, second.id).status == "paid"
     end
   end
+
+  describe "an account being erased" do
+    test "restricted, it starts no purchase, and one paid meanwhile is still recorded", %{
+      account: account
+    } do
+      payment = started(account)
+
+      account
+      |> Ecto.Changeset.change(is_active: false, restricted_at: ~U[2026-12-23 12:00:00Z])
+      |> Repo.update!()
+
+      assert Payments.start(account, %{"amount_cents" => 1_000}, @return) ==
+               {:error, :account_unavailable}
+
+      stripe(fn -> PaymentsHttpStub.paid_session("cs_1") end)
+      assert {:ok, %{status: "paid"}} = Payments.settle(payment.id)
+      assert [%{amount_micros: 10_000_000}] = entries(account, "purchase")
+      assert Repo.aggregate(AiPayment, :count) == 1
+    end
+
+    test "erased, settling finds nothing", %{account: account} do
+      payment = started(account)
+      Repo.delete!(account)
+      assert Payments.settle(payment.id) == {:error, :not_found}
+    end
+  end
 end

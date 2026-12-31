@@ -21,7 +21,7 @@ it.each([
   ['c301.f.ltbElastic', 'min(Mcr, Mp)'],
   ['steel.workflow.results.ae', 'Tabel J.3.3'],
   ['steel.status.DEMAND_UNAVAILABLE', 'Krachtsresultaten niet beschikbaar'],
-  ['account.researchHint', 'Standaard uit'],
+  ['account.researchHint', 'Staat standaard uit'],
 ])('Dutch %s states the applicable engineering or product condition', (key, required) => {
   expect(nl[key]).toContain(required);
 });

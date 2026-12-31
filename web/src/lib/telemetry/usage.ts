@@ -25,13 +25,11 @@ export const EVENTS_PATH = '/api/v1/insights/events';
 
 const FLUSH_MS = 30_000;
 const MAX_QUEUE = 50;
-const MAX_HELD = 200;
 const MAX_STRING = 120;
 const PROP_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 const EVENT_NAME = /^[a-z][a-z0-9_.:-]{0,63}$/;
 
 let queue: QueuedEvent[] = [];
-let held: QueuedEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let serverOff = false;
 let context: UsageContext = { appMode: () => null, locale: () => null, enabled: () => false };
@@ -96,26 +94,17 @@ function schedule(): void {
   else if (queue.length > 0 && !timer) timer = setTimeout(() => void flushUsage(), FLUSH_MS);
 }
 
-/** Until the person answers the usage notice, events wait in memory: sent if they agree, dropped if not. */
+/** Only after a "yes": nothing that happened before the answer is kept, in memory or anywhere else. */
 export function trackUsage(name: string, props: Record<string, unknown> = {}): void {
   if (!__PUBLIC_FEATURES__.accounts) return;
-  if (usageConsent.choice === 'denied' || serverOff || automated() || !EVENT_NAME.test(name)) return;
+  if (!usageConsent.granted || serverOff || automated() || !EVENT_NAME.test(name)) return;
   const dim3 = 'dim3' in props ? props.dim3 : context.space?.();
-  const event = { name, at: new Date().toISOString(), props: cleanProps(dim3 == null ? props : { ...props, dim3 }) };
-  if (!usageConsent.granted) {
-    if (held.length < MAX_HELD) held.push(event);
-    return;
-  }
-  queue.push(event);
+  queue.push({ name, at: new Date().toISOString(), props: cleanProps(dim3 == null ? props : { ...props, dim3 }) });
   schedule();
 }
 
 export function pendingUsage(): readonly QueuedEvent[] {
   return queue;
-}
-
-export function heldUsage(): readonly QueuedEvent[] {
-  return held;
 }
 
 function payload(events: QueuedEvent[]) {
@@ -164,15 +153,17 @@ export function installUsageLifecycle(): () => void {
   return () => document.removeEventListener('visibilitychange', onHide);
 }
 
-usageConsent.onChange((c) => {
-  if (c === 'denied') {
-    queue = [];
-    held = [];
-    forgetInstallId();
-  } else if (held.length > 0) {
-    queue.push(...held);
-    held = [];
-    schedule();
+/** Drops what is queued, stops the timer and forgets the browser's id: on a refusal and after an erasure. */
+export function resetUsage(): void {
+  queue = [];
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
   }
+  forgetInstallId();
+}
+
+usageConsent.onChange((c) => {
+  if (c !== 'granted') resetUsage();
 });
 

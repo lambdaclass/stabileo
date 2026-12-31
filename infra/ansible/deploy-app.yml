@@ -40,6 +40,7 @@
 
     # The daemon admits only paths signed by the trusted key: never pass --no-check-sigs.
     - name: Import the release's signed Nix closure
+      tags: [nix]
       shell: |
         set -euo pipefail
         xargs {{ nix_bin }}/nix --extra-experimental-features nix-command \
@@ -48,6 +49,7 @@
         executable: /bin/bash
 
     - name: Pin the closure against garbage collection
+      tags: [nix]
       shell: |
         set -euo pipefail
         mkdir -p {{ gcroots_dir }}/{{ commit_sha }}
@@ -79,7 +81,33 @@
       args:
         executable: /bin/bash
 
+    # Before anything is stopped: a server that is not ready keeps the release it has. A deploy never
+    # creates the register, because a restored database looks like a new one (docs/privacy/restore.md).
+    - name: Read how the service is set up
+      command: systemctl show {{ service_name }} --property=RuntimeDirectoryPreserve --property=ExecStartPre --property=NeedDaemonReload
+      register: service_unit
+      changed_when: false
+
+    - name: Verify the service keeps its continuity note and refuses a release without the register
+      fail:
+        msg: >-
+          {{ service_name }} is not ready for the privacy register. Run
+          infra/ansible/privacy-register-setup.yml once on this server; the current release keeps running.
+      when: >-
+        'NeedDaemonReload=no' not in service_unit.stdout_lines or
+        'RuntimeDirectoryPreserve=yes' not in service_unit.stdout_lines or
+        privacy_marker not in service_unit.stdout
+
+    - name: Preflight - verify the privacy register answers, is protected and agrees with the database
+      shell: |
+        cd {{ tmp_dir }}
+        set -a && source .env && set +a
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.preflight()"
+      args:
+        executable: /bin/bash
+
     - name: Stage the Caddyfile
+      tags: [caddy]
       copy:
         src: "{{ tmp_dir }}/caddy/Caddyfile"
         dest: "{{ caddy_dir }}/Caddyfile.next"
@@ -87,12 +115,15 @@
         mode: '0644'
 
     - name: Validate the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/caddy validate --config {{ caddy_dir }}/Caddyfile.next --adapter caddyfile --envfile /etc/caddy/stabileo.env
 
     - name: Install the Caddyfile
+      tags: [caddy]
       command: sudo -n /usr/bin/install -m 0644 -o root -g root {{ caddy_dir }}/Caddyfile.next /etc/caddy/Caddyfile
 
     - name: Reload Caddy
+      tags: [caddy]
       command: sudo -n /usr/bin/systemctl reload caddy
 
     - name: Stop the backend service
@@ -130,6 +161,13 @@
     - name: Install new deployment (atomic swap)
       command: mv {{ tmp_dir }} {{ deploy_dir }}
 
+    # From here on the unit refuses to start a release that would ignore what this one records.
+    - name: Mark the server as one with a privacy register
+      file:
+        path: "{{ privacy_marker }}"
+        state: touch
+        mode: '0644'
+
     - name: Start the backend service
       command: sudo -n /usr/bin/systemctl start {{ service_name }}
 
@@ -139,6 +177,8 @@
         host: 127.0.0.1
         timeout: 60
 
+    # 503 with checks.privacy_gate "held": the journal names the reason and docs/privacy/restore.md the
+    # way out. The service stays up, receiving privacy requests only.
     - name: Health check
       uri:
         url: "http://127.0.0.1:{{ backend_port }}/api/v1/health"
@@ -151,7 +191,7 @@
 
     - name: Cleanup old releases (keep {{ max_releases }})
       shell: |
-        cd {{ releases_dir }}
+        cd {{ releases_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 1 }} | while read -r dir; do
           rm -rf -- "$dir"
         done
@@ -161,7 +201,7 @@
 
     - name: Unpin closures no kept release needs
       shell: |
-        cd {{ gcroots_dir }}
+        cd {{ gcroots_dir }} || exit 1
         ls -t | tail -n +{{ max_releases + 2 }} | while read -r dir; do
           rm -rf -- "$dir"
         done

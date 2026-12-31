@@ -184,7 +184,7 @@ export const staadProAlternativePage: StandingPage = {
         },
         {
           "q": "¿Stabileo es realmente gratis?",
-          "a": "El programa principal, para análisis estructural en el navegador, es de código abierto y gratuito para todos. Los módulos de diseño normativo son gratuitos para las universidades y para quienes nos ayuden a testearlos. Stabileo IA y el cómputo intensivo en la nube son pagos para todos, incluidas las universidades, a un precio que cubre su costo."
+          "a": "El programa principal, para análisis estructural en el navegador, es de código abierto y gratuito para todos. Los módulos de diseño normativo son gratuitos para las universidades y para quienes nos ayuden a testearlos. Stabileo IA es paga para todos, incluidas las universidades, con la suscripción Stabileo+. Si usás tu propia clave de un proveedor de IA, te cobra ese proveedor y no necesitás Stabileo+."
         },
         {
           "q": "¿Funciona en Mac o Linux?",
@@ -357,7 +357,7 @@ export const staadProAlternativePage: StandingPage = {
         },
         {
           "q": "Is Stabileo really free?",
-          "a": "The core program, for structural analysis in the browser, is open source and free for everyone. Code-design modules are free for universities and for the users who help us test them. Stabileo AI and heavy cloud compute are paid by everyone, universities included, priced to cover what they cost."
+          "a": "The core program, for structural analysis in the browser, is open source and free for everyone. Code-design modules are free for universities and for the users who help us test them. Stabileo AI is paid for everyone, universities included, with the Stabileo+ subscription. If you use your own key from an AI provider, that provider bills you and you do not need Stabileo+."
         },
         {
           "q": "Does it run on Mac or Linux?",
@@ -530,7 +530,7 @@ export const staadProAlternativePage: StandingPage = {
         },
         {
           "q": "O Stabileo é mesmo grátis?",
-          "a": "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Os módulos de dimensionamento normativo são gratuitos para as universidades e para quem nos ajudar a testá-los. O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo."
+          "a": "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Os módulos de dimensionamento normativo são gratuitos para as universidades e para quem nos ajudar a testá-los. O Stabileo IA é pago para todos, inclusive para as universidades, com a assinatura Stabileo+. Se você usa sua própria chave de um provedor de IA, esse provedor cobra de você e o Stabileo+ não é necessário."
         },
         {
           "q": "Funciona no Mac ou no Linux?",

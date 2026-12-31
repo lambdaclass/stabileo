@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Czy Stabileo jest naprawdę bezpłatne?",
-      "a": "Program podstawowy, do analizy konstrukcji w przeglądarce, jest open source i bezpłatny dla wszystkich. Niektóre specjalistyczne moduły są płatne; uczelnie dostają te moduły bezpłatnie. Za Stabileo AI i ciężkie obliczenia w chmurze płacą wszyscy, także uczelnie, w cenie pokrywającej ich koszt."
+      "a": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Moduły wymiarowania według norm są bezpłatne dla uczelni i dla osób, które pomagają nam je testować. Stabileo AI jest płatne dla wszystkich, również dla uczelni, w ramach subskrypcji Stabileo+. Jeśli używasz własnego klucza dostawcy AI, rozlicza Cię ten dostawca i nie potrzebujesz Stabileo+."
     },
     {
       "q": "Czy działa na Macu albo Linuksie?",

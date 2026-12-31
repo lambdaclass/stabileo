@@ -155,7 +155,7 @@ test.describe('the ads sign-up page', () => {
     expect(backend.trackers.some((u) => u.includes('facebook') || u.includes('googletagmanager'))).toBe(false);
   });
 
-  test('from a Meta ad to the first result: usage is shared unless refused, and the first solve is one Activation, with the id the server sends', async ({ page }) => {
+  test('from a Meta ad to the first result: usage starts off and is shared when ticked, and the first solve is one Activation, with the id the server sends', async ({ page }) => {
     const backend = await boot(page, '?utm_source=fb&utm_medium=paid&utm_campaign=120210&fbclid=IwAR123');
     const activity: { milestones?: string[] }[] = [];
     const seen = new Set<string>();
@@ -172,7 +172,8 @@ test.describe('the ads sign-up page', () => {
     await page.evaluate(() => localStorage.setItem('stabileo-tutorials-done', '["welcome"]'));
 
     await page.getByTestId('register-cta-hero').click();
-    await expect(page.getByTestId('register-share-usage')).toBeChecked();
+    await expect(page.getByTestId('register-share-usage')).not.toBeChecked();
+    await page.getByTestId('register-share-usage').check();
     await page.getByTestId('register-accept-terms').check();
     await page.getByTestId('register-terms-submit').click();
     await expect(page).toHaveURL(/\/app\/basic\?example=portal-frame/);
@@ -195,7 +196,7 @@ test.describe('the ads sign-up page', () => {
     expect(queue.filter((call) => call[1] === 'Activation')).toHaveLength(1);
   });
 
-  test('declining advertising cookies: no tracker, no cookie, and the account still knows its campaign', async ({ page }) => {
+  test('declining advertising cookies: no tracker, no cookie, and the account keeps only what in the page asked for it', async ({ page }) => {
     const backend = await boot(page, '?utm_source=ig&utm_medium=paid&utm_campaign=120210&fbclid=IwAR123');
     await page.getByTestId('ad-consent-decline').click();
     await expect(page.getByTestId('ad-consent')).toHaveCount(0);
@@ -206,7 +207,7 @@ test.describe('the ads sign-up page', () => {
     await expect(page).toHaveURL(/\/app\/basic\?example=portal-frame/);
 
     const sent = backend.register[0] as { source: Record<string, string>; attribution: Record<string, unknown> };
-    expect(sent.source).toMatchObject({ utm_source: 'ig', utm_campaign: '120210', trigger: 'register.hero' });
+    expect(sent.source).toEqual({ trigger: 'register.hero' });
     expect(sent.attribution).toEqual({});
     expect(backend.trackers).toEqual([]);
     const cookies = await page.context().cookies();

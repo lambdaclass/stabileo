@@ -31,6 +31,7 @@
   const ICON_PATHS: Record<AdminPage, string> = {
     overview: 'M3 3h6v6H3V3zm8 0h6v4h-6V3zM3 11h6v6H3v-6zm8-2h6v8h-6V9z',
     users: 'M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6 7c0-3 2.7-5 6-5s6 2 6 5',
+    privacy: 'M10 3l6 2.5V10c0 3.7-2.6 6.2-6 7.5-3.4-1.3-6-3.8-6-7.5V5.5L10 3zM7.5 10h5',
     institutions: 'M3 17h14M4 17V7l6-4 6 4v10M8 10h4M8 13h4',
     map: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM3.5 10h13M10 3c2 2.2 2 11.8 0 14M10 3c-2 2.2-2 11.8 0 14',
     metrics: 'M4 16V9m4 7V5m4 11v-5m4 5V7',

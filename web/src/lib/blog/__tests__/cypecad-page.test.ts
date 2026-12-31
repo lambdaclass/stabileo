@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PRICING } from '../../../../e2e/pricing-contract';
+import { pricingAnswer } from '../../../../e2e/pricing-contract';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { SHEET_CODES } from '../../rc-sheets/types';
 import { findStandingPage } from '../pages';
@@ -69,7 +69,7 @@ describe('the CYPECAD page', () => {
   it('states the testing notice, the public list of open errors and the pricing policy', () => {
     for (const l of LOCALES) {
       expect(of(l, 'ext').map((b) => b.href), l).toEqual(['https://github.com/lambdaclass/stabileo/blob/main/docs/under-audit.md']);
-      expect(cypecadAlternativePage.i18n[l]!.faq.map((f) => f.a), l).toContain(PRICING[l].intro);
+      expect(cypecadAlternativePage.i18n[l]!.faq.map((f) => f.a), l).toContain(pricingAnswer(l));
     }
   });
 });

@@ -116,7 +116,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Ist Stabileo für CIRSOC-Nachweise kostenlos?",
-      "a": "Das Kernprogramm für die Tragwerksberechnung im Browser ist Open Source und für alle kostenlos. Die Module für die normgerechte Bemessung sind für Universitäten und für alle, die uns beim Testen helfen, kostenlos. Stabileo AI und rechenintensive Cloud-Berechnungen sind für alle kostenpflichtig, auch für Universitäten. Der Preis deckt die anfallenden Kosten."
+      "a": "Das Kernprogramm für die Tragwerksberechnung im Browser ist Open Source und für alle kostenlos. Die Module für die normgerechte Bemessung sind für Universitäten und für alle, die uns beim Testen helfen, kostenlos. Stabileo AI ist für alle kostenpflichtig, auch für Universitäten, und zwar mit dem Abonnement Stabileo+. Wenn Sie Ihren eigenen Schlüssel eines KI-Anbieters verwenden, rechnet dieser Anbieter mit Ihnen ab und Sie benötigen Stabileo+ nicht."
     },
     {
       "q": "Kann ich Stabileo für eine Berechnung verwenden, die ich unterschreibe?",

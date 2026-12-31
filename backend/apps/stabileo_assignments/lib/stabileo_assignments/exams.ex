@@ -4,7 +4,7 @@ defmodule StabileoAssignments.Exams do
   import Ecto.Query
 
   alias StabileoAssignments.Assignments
-  alias StabileoRepo.Repo
+  alias StabileoRepo.{AccountLock, Repo}
   alias StabileoRepo.Schemas.{Account, Assignment, AssignmentAttempt}
 
   @grace_seconds 30
@@ -14,10 +14,15 @@ defmodule StabileoAssignments.Exams do
   def exam(%Account{id: account_id}, code) do
     with :ok <- Assignments.enabled(),
          {:ok, {assignment, owner}} <- by_code(code) do
-      Repo.transaction(fn ->
-        attempt = attempt_for(assignment.id, account_id)
-        {assignment, owner, attempt && finalize_read(attempt, now())}
-      end)
+      Repo.transaction(fn -> read_exam(assignment, owner, account_id) end)
+    end
+  end
+
+  defp read_exam(assignment, owner, account_id) do
+    case attempt_for(assignment.id, account_id) do
+      nil when owner.is_active -> {assignment, owner, nil}
+      nil -> Repo.rollback(:not_found)
+      attempt -> {assignment, owner, finalize_read(attempt, now())}
     end
   end
 
@@ -32,8 +37,10 @@ defmodule StabileoAssignments.Exams do
   end
 
   defp start_locked(account_id, code, now) do
-    with {:ok, {assignment, _owner}} <- by_code(code, lock: true),
-         {:ok, attempt} <- existing_or_new(assignment, account_id, now) do
+    AccountLock.share!(account_id)
+
+    with {:ok, {assignment, owner}} <- by_code(code, lock: true),
+         {:ok, attempt} <- existing_or_new(assignment, owner, account_id, now) do
       {attempt, assignment}
     else
       {:error, reason} -> Repo.rollback(reason)
@@ -129,10 +136,12 @@ defmodule StabileoAssignments.Exams do
     if open && DateTime.compare(open, closes_at) == :gt, do: open, else: closes_at
   end
 
-  defp existing_or_new(assignment, account_id, now) do
+  # An owner whose erasure is under way keeps the attempts already started; nobody starts a new one.
+  defp existing_or_new(assignment, owner, account_id, now) do
     case attempt_for(assignment.id, account_id) do
       %AssignmentAttempt{} = attempt -> {:ok, finalize_read(attempt, now || now())}
-      nil -> insert(assignment, account_id, now || now())
+      nil when owner.is_active -> insert(assignment, account_id, now || now())
+      nil -> {:error, :not_found}
     end
   end
 
@@ -205,6 +214,8 @@ defmodule StabileoAssignments.Exams do
 
   defp locked_write(account, id, now, revision, changeset) do
     Repo.transaction(fn ->
+      AccountLock.share!(account.id)
+
       with {:ok, attempt} <- fetch(account, id, lock: true),
            at = now || now(),
            :ok <- writable(attempt, at),
@@ -246,13 +257,18 @@ defmodule StabileoAssignments.Exams do
   defp required_answers(%{"answers" => answers}), do: {:ok, answers}
   defp required_answers(_params), do: {:error, {:validation, %{answers: ["can't be blank"]}}}
 
+  defp owner_reachable,
+    do: dynamic([owner: o], o.is_active or not is_nil(o.restricted_at))
+
   defp by_code(code, opts \\ [])
 
   defp by_code(code, opts) when is_binary(code) do
     query =
       from(a in Assignment,
         join: o in assoc(a, :account),
-        where: a.code == ^String.upcase(code) and o.is_active,
+        as: :owner,
+        where: a.code == ^String.upcase(code),
+        where: ^owner_reachable(),
         select: {a, o}
       )
 
@@ -272,7 +288,9 @@ defmodule StabileoAssignments.Exams do
            from(t in AssignmentAttempt,
              join: a in assoc(t, :assignment),
              join: o in assoc(a, :account),
-             where: t.id == ^uuid and t.account_id == ^account_id and o.is_active,
+             as: :owner,
+             where: t.id == ^uuid and t.account_id == ^account_id,
+             where: ^owner_reachable(),
              preload: [assignment: a]
            ),
          query = if(opts[:lock], do: lock(query, "FOR UPDATE OF a0"), else: query),

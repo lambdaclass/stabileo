@@ -116,7 +116,7 @@ const body: StandingPage['i18n']['en'] =  {
     },
     {
       "q": "Is Stabileo gratis voor CIRSOC-toetsingen?",
-      "a": "Het kernprogramma, voor constructieberekeningen in de browser, is open source en gratis voor iedereen. De modules voor normtoetsing zijn gratis voor universiteiten en voor iedereen die ons helpt ze te testen. Stabileo AI en zware cloudberekeningen worden door iedereen betaald, universiteiten inbegrepen, tegen een prijs die de kosten dekt."
+      "a": "Het kernprogramma, voor constructieberekeningen in de browser, is open source en gratis voor iedereen. De modules voor normtoetsing zijn gratis voor universiteiten en voor iedereen die ons helpt ze te testen. Stabileo AI is voor iedereen betaald, universiteiten inbegrepen, met het abonnement Stabileo+. Gebruik je je eigen sleutel van een AI-aanbieder, dan rekent die aanbieder met je af en heb je Stabileo+ niet nodig."
     },
     {
       "q": "Kan ik Stabileo gebruiken voor een berekening die ik ga ondertekenen?",

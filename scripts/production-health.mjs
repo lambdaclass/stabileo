@@ -40,13 +40,14 @@ const P = 50, L = 4, EI = 200000 * 1000 * 1e-4;
 const EXPECTED = { tipDeflection: (P * L ** 3) / (3 * EI), tipRotation: (P * L ** 2) / (2 * EI), reaction: P, moment: P * L };
 const REL_TOL = 1e-9;
 
-async function fetchCheck(url, { type, contains }) {
+async function fetchCheck(url, { type, contains, lacks }) {
   const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT) });
   const ct = res.headers.get('content-type') || '';
   if (res.status !== 200) throw new Error(`${url}: HTTP ${res.status}`);
   if (type && !ct.startsWith(type)) throw new Error(`${url}: content-type ${ct}, expected ${type}`);
   const body = await res.text();
   if (contains && !contains.test(body)) throw new Error(`${url}: body does not match ${contains}`);
+  if (lacks && lacks.test(body)) throw new Error(`${url}: body matches ${lacks}`);
   return `${url}: 200 ${ct}, ${body.length} bytes`;
 }
 
@@ -112,12 +113,15 @@ async function appCheck(browser, base) {
   }
 }
 
+// The node keeps working, but account erasures wait: see docs/privacy/restore.md.
+const REGISTER_WARNS = /"privacy_register":\{"status":"warn"\}/;
+
 async function checkSite(browser, base) {
   base = base.replace(/\/+$/, '');
   const checks = [
     ['landing', () => fetchCheck(`${base}/`, { type: 'text/html', contains: /Stabileo/ })],
     ['blog', () => fetchCheck(`${base}/en/blog/`, { type: 'text/html', contains: /<title>[^<]*Blog/ })],
-    ['backend health', () => fetchCheck(`${base}/api/v1/health`, { type: 'application/json' })],
+    ['backend health', () => fetchCheck(`${base}/api/v1/health`, { type: 'application/json', lacks: REGISTER_WARNS })],
     ['app, WASM and reference solve', () => appCheck(browser, base)],
   ];
   const results = [];

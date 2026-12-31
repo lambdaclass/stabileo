@@ -17,6 +17,7 @@ Roles, organizations, venues, impersonation and password reset arrive with tenan
 
 - Admin sign-in with Google, limited to the allowed domains and the allowlist; password sign-in in dev/test only
 - Admin tokens separate from product tokens: product routes reject them and vice versa
+- Privacy requests (`/api/v1/admin/privacy`, `specs/services/privacy.md`): the inbox of erasure, access, objection, cancellation and withdrawal requests. The user drawer separates Disable, Force logout and Manage erasure
 - Accounts: list with search, status, channel, category (new, active, occasional, dormant, never returned, under the definition of active the request sends) and activity filters, sorting (by last activity too) and pagination; detail with live session count, Google's given and family name and picture, the sign-up and last address with their approximate place; disable (revokes every session), enable, force logout
 - An active account is one whose `last_active_at` falls in the window asked for (`active_within=N` days); `inactive_for=N` keeps the ones not seen in N days, never-seen included
 - Annotations: what admins note about an account (name, company, job title, country, institution, notes), one row per account in `account_annotations`, kept apart from the account's own fields, which it never writes. The admin site shows it beside them, in brackets
@@ -61,7 +62,7 @@ Prefix `/api/v1/admin`, router `StabileoAuth.AdminRouter`. `/auth/*` sign-in rou
 | `GET` | `/users/map` | `200 {data: <user map>}`; takes the list's filters and `basis` (`last`, default, or `signup`) | 401 |
 | `GET` | `/users/:id` | `200 {data: <admin account>}` | 401, 404 |
 | `POST` | `/users/:id/disable` | `200 {data: <admin account>}` | 401, 404, 422 `cannot_disable_self` |
-| `POST` | `/users/:id/enable` | `200 {data: <admin account>}` | 401, 404 |
+| `POST` | `/users/:id/enable` | `200 {data: <admin account>}` | 401, 404, 409 `erasure_in_progress` (an erasure of the account is open) |
 | `POST` | `/users/:id/force-logout` | `200 {data: <admin account>, revoked: <count>}` | 401, 404 |
 | `GET` | `/settings` | `200 {data: <settings>}` | 401 |
 | `PUT` | `/settings` | `200 {data: <settings>}`; any subset of the three flags, recorded in the audit log | 401, 422 `validation_error` (a flag that is not a boolean, or no known flag) |

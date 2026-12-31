@@ -276,4 +276,48 @@ defmodule StabileoAuth.Controllers.GoogleControllerTest do
       end
     end
   end
+
+  describe "re-authentication" do
+    test "asks Google for the account chooser and for auth_time" do
+      conn = get_with_session("/google", %{"attempt" => @attempt, "purpose" => "reauth"}, %{})
+      [location] = get_resp_header(conn, "location")
+      query = location |> URI.parse() |> Map.get(:query) |> URI.decode_query()
+      assert query["prompt"] == "select_account"
+      assert query["max_age"] == "0"
+
+      assert Jason.decode!(query["claims"]) == %{
+               "id_token" => %{"auth_time" => %{"essential" => true}}
+             }
+
+      assert get_session(conn, :user_oauth_purpose) == "erasure"
+    end
+
+    test "the callback answers a re-authentication code that carries the ID token's auth_time" do
+      Factory.insert(:account, email: "someone@gmail.com")
+      |> Ecto.Changeset.change(google_subject: "g-someone")
+      |> Repo.update!()
+
+      payload =
+        %{"sub" => "g-someone", "auth_time" => 1_800_000_123}
+        |> Jason.encode!()
+        |> Base.url_encode64(padding: false)
+
+      GoogleStrategyStub.put_token(%{"id_token" => "header." <> payload <> ".signature"})
+      on_exit(fn -> GoogleStrategyStub.put_token(%{}) end)
+
+      conn =
+        get_with_session(
+          "/google/callback",
+          %{"state" => "stub-state", "code" => "abc"},
+          Map.put(@in_flight, :user_oauth_purpose, "erasure")
+        )
+
+      %{"code" => code} = redirect_query(conn)
+
+      assert {:ok, %{auth_time: 1_800_000_123}} =
+               StabileoAuth.UserOAuth.verify_reauth(code, @verifier, "erasure")
+
+      assert {:error, :invalid_or_expired_code} = StabileoAuth.UserOAuth.exchange(code, @verifier)
+    end
+  end
 end

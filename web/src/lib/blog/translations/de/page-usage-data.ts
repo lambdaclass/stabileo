@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Welche anonymen Nutzungsdaten Stabileo sendet",
+  "title": "Welche Nutzungsdaten Stabileo sendet",
   "description": "Die vollständige Liste der anonymen Nutzungsdaten, die Stabileo sendet, was nie gesendet wird und wie Sie die Übermittlung ausschalten.",
   "eyebrow": "Datenschutz",
-  "lead": "Mit Konto teilt Stabileo anonyme Nutzungsdaten ab der Kontoerstellung, ohne Konto nur, wenn Sie das möchten. Sie können es jederzeit in den Einstellungen oder in Ihrem Profil ändern. Die Daten zeigen uns, welche Werkzeuge genutzt werden und welche fehlschlagen, damit wir entscheiden können, was wir zuerst verbessern. Dies ist die vollständige Liste dessen, was gesendet wird.",
+  "lead": "Stabileo sendet Nutzungsdaten nur, wenn Sie sie teilen möchten: Bis Sie antworten, wird nichts gesendet. Sie können das jederzeit in den Einstellungen oder in Ihrem Profil ändern. Sie zeigen uns, welche Werkzeuge genutzt werden und welche versagen, damit wir entscheiden können, was wir zuerst verbessern. Dies ist die vollständige Liste dessen, was gesendet wird.",
   "blocks": [
     {
       "k": "h",
@@ -19,7 +19,7 @@ const body: StandingPage['i18n']['en'] = {
         "Die Anleitungen, die Sie beginnen und abschließen, und die Karte, bei der Sie eine unvollendet verlassen.",
         "Exporte, mit ihrem Format.",
         "Der Modus (Basic oder PRO), die App-Version und die Sprache.",
-        "Eine zufällige Kennung für diesen Besuch. Wenn Sie den Hinweis mit „Verstanden“ bestätigen, zusätzlich eine für diesen Browser, die darin gespeichert wird, um verschiedene Browser zu zählen. Keine von beiden ist mit Ihrem Konto verknüpft."
+        "Eine zufällige Kennung dieses Besuchs und eine dieses Browsers, die darin gespeichert wird, um verschiedene Browser zu zählen, und alle dreizehn Monate erneuert wird. Keine davon ist mit Ihrem Konto verknüpft."
       ]
     },
     {

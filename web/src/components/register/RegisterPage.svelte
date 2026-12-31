@@ -25,6 +25,7 @@
   import SiteHeader from '../site/SiteHeader.svelte';
   import RegisterFigure from './RegisterFigure.svelte';
   import GoogleMark from './GoogleMark.svelte';
+  import ConsumerLinks from '../legal/ConsumerLinks.svelte';
   import '../landing/landing.css';
 
   const EXAMPLE = 'portal-frame';
@@ -35,8 +36,7 @@
   let step = $state<Step>({ kind: 'idle' });
   let accept = $state(false);
   let allowResearch = $state(false);
-  // On unless refused, as at every other sign-up: without it the account's activity, and every conversion after the sign-up, goes unrecorded.
-  let shareUsage = $state(true);
+  let shareUsage = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let live = $state(false);
@@ -86,7 +86,7 @@
       } else {
         accept = false;
         allowResearch = false;
-        shareUsage = true;
+        shareUsage = false;
         tracking.signUpClick(placement);
         step = { kind: 'terms', token: outcome.token, email: outcome.email, placement };
         tracking.registrationStep('terms');
@@ -102,8 +102,7 @@
     if (busy || step.kind !== 'terms' || !accept) return;
     busy = true;
     error = null;
-    const askedUsage = !usageConsent.decided;
-    const usage = askedUsage ? shareUsage : usageConsent.granted;
+    const usage = shareUsage;
     try {
       const account = await authStore.completeGoogleSignup({
         signup_token: step.token,
@@ -115,7 +114,7 @@
         attribution: adAttribution(),
       });
       await tracking.completeRegistration(account.id);
-      if (askedUsage) usageConsent.set(usage ? 'granted' : 'denied');
+      if (usage) usageConsent.set('granted');
       step = { kind: 'idle' };
       toEditor();
     } catch (err) {
@@ -159,6 +158,9 @@
   </SiteHeader>
 
   <section class="sec sec--ink hero" data-section="hero" aria-labelledby="rg-title">
+    {#if __PUBLIC_FEATURES__.accounts && accountsOn}
+      <div class="wrap hero-consumer"><ConsumerLinks variant="top" /></div>
+    {/if}
     <div class="wrap hero-grid">
       <div class="hero-heading">
         <Eyebrow n={t('register.eyebrowFree')} label={t('register.eyebrowLabel')} />
@@ -254,12 +256,10 @@
           <a href={legalHref(PRIVACY_PATH, publicI18n.locale)} target="_blank" rel="noopener noreferrer">{t('legal.privacyLink')}</a>
         </span>
       </label>
-      {#if !usageConsent.decided}
-        <label class="rg-check">
-          <input type="checkbox" bind:checked={shareUsage} data-testid="register-share-usage" />
-          <span>{t('register.shareUsage')}</span>
-        </label>
-      {/if}
+      <label class="rg-check">
+        <input type="checkbox" bind:checked={shareUsage} data-testid="register-share-usage" />
+        <span>{t('register.shareUsage')}</span>
+      </label>
       <label class="rg-check">
         <input type="checkbox" bind:checked={allowResearch} data-testid="register-allow-research" />
         <span>{t('register.allowResearch')}</span>

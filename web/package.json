@@ -43,6 +43,7 @@
     "build:only": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "prerender": "npx tsx scripts/prerender.ts",
     "test:mutation": "stryker run",
+    "test:e2e:admin": "playwright test -c playwright.admin.config.ts",
     "test:mutation:ai": "stryker run stryker.ai.config.json"
   },
   "devDependencies": {

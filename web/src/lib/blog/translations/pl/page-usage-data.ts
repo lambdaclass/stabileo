@@ -1,10 +1,10 @@
 import type { StandingPage } from '../../pages';
 
 const body: StandingPage['i18n']['en'] = {
-  "title": "Jakie anonimowe dane o użytkowaniu wysyła Stabileo",
+  "title": "Jakie dane o użyciu wysyła Stabileo",
   "description": "Pełna lista anonimowych danych o użytkowaniu, które wysyła Stabileo, czego nigdy nie wysyła i jak to wyłączyć.",
   "eyebrow": "Prywatność",
-  "lead": "Z kontem Stabileo udostępnia anonimowe dane o użytkowaniu od chwili jego utworzenia; bez konta tylko wtedy, gdy się na to zdecydujesz. Możesz to zmienić w każdej chwili w Ustawieniach lub w swoim profilu. Dane te mówią nam, które narzędzia są używane, a które zawodzą, abyśmy mogli zdecydować, co ulepszyć w pierwszej kolejności. Oto pełna lista tego, co jest wysyłane.",
+  "lead": "Stabileo wysyła dane o użyciu tylko wtedy, gdy zdecydujesz się je udostępniać: dopóki nie odpowiesz, nic nie jest wysyłane. Możesz to zmienić w każdej chwili w Ustawieniach lub w profilu. Dzięki nim wiemy, z jakich narzędzi się korzysta i które zawodzą, i decydujemy, co ulepszyć najpierw. Oto pełna lista tego, co jest wysyłane.",
   "blocks": [
     {
       "k": "h",
@@ -19,7 +19,7 @@ const body: StandingPage['i18n']['en'] = {
         "Samouczki, które zaczynasz i kończysz, oraz karta, na której przerywasz niedokończony samouczek.",
         "Eksporty wraz z ich formatem.",
         "Tryb (Basic lub PRO), wersja aplikacji i język.",
-        "Losowy identyfikator tej wizyty. Jeśli odpowiesz na powiadomienie przyciskiem „Rozumiem”, także identyfikator tej przeglądarki, przechowywany w niej w celu liczenia różnych przeglądarek. Żaden z nich nie jest powiązany z twoim kontem."
+        "Losowy identyfikator tej wizyty i drugi tej przeglądarki, zapisany w niej, aby liczyć różne przeglądarki, i odnawiany co trzynaście miesięcy. Żaden nie jest powiązany z Twoim kontem."
       ]
     },
     {

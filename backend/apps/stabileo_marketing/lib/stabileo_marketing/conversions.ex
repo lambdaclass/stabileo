@@ -6,7 +6,7 @@ defmodule StabileoMarketing.Conversions do
   when its own settings are complete.
   """
 
-  alias StabileoMarketing.Configs
+  alias StabileoMarketing.{Configs, EventIdentity}
   alias StabileoMarketing.Workers.{MetaConversionSender, TikTokConversionSender, XConversionSender}
   alias StabileoRepo.Schemas.Account
 
@@ -36,17 +36,17 @@ defmodule StabileoMarketing.Conversions do
   def attribution(_sent), do: %{}
 
   def enqueue_sign_up(%Account{} = account, attribution, page, metadata),
-    do: enqueue(:sign_up, hash(account.id), account, attribution, page, metadata)
+    do: enqueue(:sign_up, account, attribution, page, metadata)
 
   def enqueue_first_save(%Account{} = account, attribution, page, metadata),
-    do: enqueue(:first_save, "first_save-#{hash(account.id)}", account, attribution, page, metadata)
+    do: enqueue(:first_save, account, attribution, page, metadata)
 
   @doc "`via` is what activated the account: `solve` or `tutorial`."
   def enqueue_activation(%Account{} = account, attribution, page, metadata, via),
-    do: enqueue(:activation, "activation-#{hash(account.id)}", account, attribution, page, metadata, %{via: via})
+    do: enqueue(:activation, account, attribution, page, metadata, %{via: via})
 
   def enqueue_return(%Account{} = account, attribution, page, metadata),
-    do: enqueue(:return, "return-#{hash(account.id)}", account, attribution, page, metadata)
+    do: enqueue(:return, account, attribution, page, metadata)
 
   def credentials do
     case {Configs.meta_pixel_id(), Configs.meta_capi_access_token()} do
@@ -72,12 +72,12 @@ defmodule StabileoMarketing.Conversions do
     end
   end
 
-  defp enqueue(kind, event_id, account, attribution, page, metadata, data \\ %{}) do
+  defp enqueue(kind, account, attribution, page, metadata, data \\ %{}) do
     if advertising_consent?(attribution) do
       conversion = %{
         kind: kind,
         data: data,
-        event_id: event_id,
+        event_id: EventIdentity.event_id(kind, hash(account.id)),
         at: DateTime.utc_now(),
         url: page_url(page),
         email: account.email |> String.trim() |> String.downcase() |> hash(),

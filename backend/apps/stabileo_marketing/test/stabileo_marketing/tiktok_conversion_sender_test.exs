@@ -3,7 +3,21 @@ defmodule StabileoMarketing.Workers.TikTokConversionSenderTest do
 
   alias StabileoMarketing.Workers.TikTokConversionSender
 
-  @event %{"event" => "CompleteRegistration", "event_id" => "acc-1", "event_time" => 1_765_324_800}
+  @account_id "5b1c7a2e-0000-4000-8000-000000000001"
+  @account_hash :crypto.hash(:sha256, @account_id) |> Base.encode16(case: :lower)
+
+  setup do
+    account = StabileoRepo.Factory.insert(:account, email: "sender@example.invalid")
+
+    StabileoRepo.Repo.update_all(
+      Ecto.Query.from(a in StabileoRepo.Schemas.Account, where: a.id == ^account.id),
+      set: [id: @account_id]
+    )
+
+    :ok
+  end
+
+  @event %{"event" => "CompleteRegistration", "event_id" => @account_hash, "event_time" => 1_765_324_800}
   @settings %{"tiktok_pixel_id" => "CTESTPIXEL0123456789", "tiktok_events_access_token" => "tt-token-0123456789"}
 
   test "posts the events for the pixel with the token in the header and the test code" do

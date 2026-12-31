@@ -5,7 +5,7 @@ import { STANDING_PAGES, findStandingPage } from '../pages';
 import { STANDING_PAGE_PATHS, isStandingPagePath } from '../pages/paths';
 import { findPost } from '..';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
-import { PRICING, OBSOLETE_PRICING } from '../../../../e2e/pricing-contract';
+import { PRICING, pricingAnswer, OBSOLETE_PRICING } from '../../../../e2e/pricing-contract';
 import { isValidationModelId } from '../../templates/validation';
 import { getFixture } from '../../templates/fixture-index';
 import { staadProAlternativePage } from '../pages/staad-pro-alternative';
@@ -91,13 +91,13 @@ describe('links that open the editor', () => {
 
 // Exercise the same independent pricing contract without requiring a browser.
 describe('comparison-page pricing policy', () => {
-  for (const path of ['/sap2000-alternative', '/cirsoc']) {
+  for (const path of ['/sap2000-alternative', '/cirsoc', '/staad-pro-alternative']) {
     for (const locale of PUBLIC_LOCALES) {
       it(`${path} in ${locale} states the policy and has no obsolete exemptions`, () => {
         const page = STANDING_PAGES.find((entry) => entry.path === path)!;
         const body = page.i18n[locale];
         expect(body).toBeDefined();
-        expect(body!.faq.map(({ a }) => a)).toContain(PRICING[locale].intro);
+        expect(body!.faq.map(({ a }) => a)).toContain(pricingAnswer(locale));
         expect(JSON.stringify(body)).not.toMatch(OBSOLETE_PRICING[locale]);
       });
     }

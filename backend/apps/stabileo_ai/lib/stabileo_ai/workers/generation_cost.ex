@@ -29,8 +29,7 @@ defmodule StabileoAi.Workers.GenerationCost do
       generation_id ->
         case Generations.fetch(generation_id) do
           {:ok, report} ->
-            {:ok, _request} = Requests.charge_generation(id, report)
-            :ok
+            charge(id, report)
 
           {:error, reason} when attempt >= max ->
             Logger.warning("AI request #{id}: no cost from OpenRouter for #{generation_id}")
@@ -40,6 +39,13 @@ defmodule StabileoAi.Workers.GenerationCost do
           {:error, reason} ->
             {:error, reason}
         end
+    end
+  end
+
+  defp charge(id, report) do
+    case Requests.charge_generation(id, report) do
+      {:ok, _request} -> :ok
+      {:error, :request_erased} -> {:cancel, :request_erased}
     end
   end
 end

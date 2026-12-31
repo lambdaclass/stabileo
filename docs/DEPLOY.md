@@ -108,6 +108,11 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `X_CONVERSIONS_ACCESS_TOKEN` | secret | optional; the Conversion API token (X Events Manager → Install pixel → Manual → Conversion API → Generate access token) |
 | `X_SIGN_UP_EVENT_ID` | variable | optional; the id of the event created in X Events Manager for a new account, `ol288` or `tw-oka17-ol288`. Unset, X is told of no sign-up |
 | `X_FIRST_SAVE_EVENT_ID` | variable | optional; the same for the first saved project |
+| `PRIVACY_REGISTER_ENDPOINT`, `PRIVACY_REGISTER_BUCKET` | variable | the private bucket of the erasure register of this environment, never shared with another: `https://<account>.r2.cloudflarestorage.com` and its name (`docs/privacy/restore.md`, "Setting it up") |
+| `PRIVACY_REGISTER_ACCESS_KEY_ID`, `PRIVACY_REGISTER_SECRET_ACCESS_KEY` | secret | a token that reads and writes objects in that bucket and nothing else |
+| `PRIVACY_REGISTER_KEY` | secret | signs the ledger: `openssl rand -base64 48`, with a second copy kept outside GitHub |
+| `PRIVACY_REGISTER_PREVIOUS_KEYS` | secret | optional; the keys it had before, separated by commas, for as long as an entry they signed exists |
+| `PRIVACY_REGISTER_REGION` | variable | optional; `auto`, which is what R2 uses |
 | `PORT`, `BIND_ADDRESS`, `POOL_SIZE`, `DATABASE_SSL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_DOMAINS`, `*_TTL` | variable | optional; `backend/config/runtime.exs` is the reference |
 
 Without the Google pair the admin site shows no sign-in button; add them and redeploy.
@@ -123,13 +128,17 @@ Without the Google pair the admin site shows no sign-in button; add them and red
    with `NIX_SIGNING_KEY`;
 3. uploads the tarball to `/srv/stabileo/incoming/` and runs `infra/ansible/deploy-app.yml`,
    which imports the closure, pins it against GC, writes `.env`, boots the new runtime config
-   once (`eval ":ok"`) while the old release still serves, installs the Caddyfile, stops the
-   backend, migrates, swaps `live/`, starts, and waits for `/api/v1/health`.
+   once (`eval ":ok"`) while the old release still serves, checks the unit and the erasure register
+   (it answers, is protected and agrees with the database) and stops there if it fails, installs
+   the Caddyfile, stops the backend, migrates, swaps `live/`, starts, and waits for `/api/v1/health`.
 
 ## First deploy, then the first admin
 
 1. Host up, both DNS names pointing at it, settings filled: Actions -> **Deploy** -> Run
    workflow, pick the environment.
+   The first one of an environment stops at the preflight of the erasure register. Run
+   `infra/ansible/privacy-register-setup.yml` once, as root, with `first_use=true` and the
+   `release_dir` the deploy left, and deploy again (`docs/privacy/restore.md`).
 2. Allow the admins on the host (Google sign-in is limited to the allowlist plus the Workspace
    domains in `ADMIN_DOMAINS`):
 
@@ -139,6 +148,11 @@ cd /srv/stabileo/live && set -a && . ./.env && set +a
 RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval 'StabileoAuth.Release.allow_admin_email("you@lambdaclass.com")'
 ```
 
+If `/api/v1/health` answers 503 with `privacy_gate: held`, the node is up but closed on purpose:
+the erasure register and the database do not agree, or the machine started again and the storage does
+not answer. `journalctl -u stabileo-backend | grep "privacy gate"` says why and
+`docs/privacy/restore.md` what to do. Do not roll back to get around it.
+
 ## Health check
 
 `production-health.yml` runs `scripts/production-health.mjs` against https://stabileo.com and
@@ -147,7 +161,8 @@ https://staging.stabileo.com after every successful deploy or rollback and every
 the engine's WASM is served as `application/wasm` and instantiates, and the deployed engine (the
 module the page loaded, called through its public `solve_2d`; production carries no test hooks)
 solves a cantilever to its closed-form tip deflection, rotation and support reactions. A failing
-site opens one issue, `Production health check failing: <site>` (labels `ci-failure`,
+site, or one whose erasure register has not answered for a quarter of an hour (`privacy_register: warn`),
+opens one issue, `Production health check failing: <site>` (labels `ci-failure`,
 `production`), refreshed while it stays red and closed when it passes again.
 
     node scripts/production-health.mjs https://stabileo.com          # locally (web/ installed)
@@ -224,6 +239,11 @@ On the host, as root. The dump carries no owners and no grants, so load it as th
 `stabileo`: loaded as `postgres`, every table would belong to `postgres` and the backend could read
 none of them. `unzip` cannot open AES-256; use `7z`. The database is `stabileo_staging` on staging.
 
+A dump holds the people who erased their accounts after it was made. Once a release with the erasure
+register has been in service, the backend starts held after a restore, answering 503, until those
+erasures are made again: `docs/privacy/restore.md`, "After restoring a database backup". Do that
+before the last three lines.
+
 ```bash
 set -o pipefail
 set -a && . /etc/stabileo/sql-dump.env && set +a
@@ -252,7 +272,8 @@ sudo -u postgres psql -d stabileo -c 'select count(*) from accounts'
 - **A lost host:** create it from `infra/cloud-init/<environment>.yaml`, run `sql-dump-setup.yml`,
   restore as above without the backend and health lines (the rename moves the empty database
   cloud-init made), and only then run **Deploy**: its migrations start from what the dump
-  already has. The settings file is in no
+  already has. It stops at the erasure register's preflight and leaves the release in
+  `/srv/stabileo/tmp-<sha>`: reconcile and reopen from there, then run it again. The settings file is in no
   backup; the R2 keys and the archive password are in 1Password, item
   `Stabileo Database Backups - Dumps`.
 
@@ -261,6 +282,10 @@ sudo -u postgres psql -d stabileo -c 'select count(*) from accounts'
 Actions -> **Rollback** (pick the environment) swaps `live/` for the newest entry in `releases/` and restarts
 the backend; one step back per run. Tick **rollback_db** and type `CONFIRM` only if the release
 being rolled back ran a bad migration.
+
+It refuses, before stopping the service, to go back to a release that does not know the erasure register once
+anything was recorded in it: recover by deploying a compatible version (`docs/privacy/restore.md`, "Rolling
+back").
 
 ## Production cut-over
 

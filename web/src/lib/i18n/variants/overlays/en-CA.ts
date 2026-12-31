@@ -314,6 +314,7 @@ const overlay: Record<string, string> = {
   "landing.secDesc": "A section travels along the beam of a frame. Beside it, the 20 × 50 cm rectangular section with its hatched normal stress diagram, blue in compression and red in tension. The section kern NC is fixed by the geometry. The neutral axis EN and centre of pressure CP shift as the bending moment changes along the beam.",
   "landing.showLegNote": "The same colours as in the editor, under Settings › Model › By role.",
   "landing.showPartyWallP": "A ground floor and six storeys on an 8.60 m lot, with columns on both party walls, a lift shaft, a stairwell with a door onto the hall and a U stair of two flights of nine risers and a landing per storey, all in concrete and meshed as shells. The wind acts on the front and back façades only.",
+  "legal.request.lede.cancellation": "Ask to cancel your Stabileo service. You do not need to sign in or create an account. We give you a code at once, and we may write to the address you give to confirm it is you. Cancelling does not delete your data: for that, use “Delete my account and my data” in your profile or write to contact@stabileo.com.",
   "library.variant.pro-bearing-masonry": "Three-storey load-bearing building",
   "library.variant.pro-clt-tower": "Eight-storey CLT tower",
   "loadPlan.blocked.seismicAmbiguousStory": "Static seismic loads cannot be generated because a brace joint or roof junction has no floor framing or diaphragm to establish its storey.",

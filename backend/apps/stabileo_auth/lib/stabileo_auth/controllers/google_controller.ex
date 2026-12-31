@@ -11,6 +11,7 @@ defmodule StabileoAuth.Controllers.GoogleController do
 
   @session_key :user_oauth_session_params
   @attempt_key :user_oauth_attempt
+  @purpose_key :user_oauth_purpose
   @register_fields ~w(locale accept_terms usage_analytics model_research source attribution)
 
   def request(conn, params) do
@@ -18,10 +19,14 @@ defmodule StabileoAuth.Controllers.GoogleController do
 
     with true <- UserOAuth.valid_attempt?(attempt) || :invalid_state,
          true <- GoogleOAuth.app_configured?(),
-         {:ok, %{url: url, session_params: session_params}} <- GoogleOAuth.authorize_url(:app) do
+         {:ok, %{url: url, session_params: session_params}} <-
+           GoogleOAuth.authorize_url(
+             if(params["purpose"] == "reauth", do: :app_reauth, else: :app)
+           ) do
       conn
       |> put_session(@session_key, session_params)
       |> put_session(@attempt_key, attempt)
+      |> put_session(@purpose_key, if(params["purpose"] == "reauth", do: "erasure"))
       |> redirect(external: url)
     else
       :invalid_state -> to_app(conn, nil, error: "invalid_state")
@@ -32,7 +37,13 @@ defmodule StabileoAuth.Controllers.GoogleController do
   def callback(conn, params) do
     session_params = get_session(conn, @session_key)
     attempt = get_session(conn, @attempt_key)
-    conn = conn |> delete_session(@session_key) |> delete_session(@attempt_key)
+    purpose = get_session(conn, @purpose_key)
+
+    conn =
+      conn
+      |> delete_session(@session_key)
+      |> delete_session(@attempt_key)
+      |> delete_session(@purpose_key)
 
     cond do
       Map.has_key?(params, "error") ->
@@ -42,14 +53,22 @@ defmodule StabileoAuth.Controllers.GoogleController do
         to_app(conn, attempt, error: "invalid_state")
 
       true ->
-        with {:ok, user} <- GoogleOAuth.callback(params, session_params, :app),
-             {:ok, code} <- UserOAuth.sign_in(user, attempt, metadata(conn)) do
-          to_app(conn, attempt, code: code)
-        else
+        case answer(params, session_params, attempt, purpose, conn) do
+          {:ok, code} -> to_app(conn, attempt, code: code)
           {:error, reason} -> to_app(conn, attempt, error: oauth_error(reason))
         end
     end
   end
+
+  defp answer(params, session_params, attempt, purpose, conn) do
+    kind = if purpose, do: :app_reauth, else: :app
+
+    with {:ok, user} <- GoogleOAuth.callback(params, session_params, kind),
+         do: complete(user, attempt, purpose, conn)
+  end
+
+  defp complete(user, attempt, nil, conn), do: UserOAuth.sign_in(user, attempt, metadata(conn))
+  defp complete(user, attempt, purpose, _conn), do: UserOAuth.reauth(user, attempt, purpose)
 
   def dev(conn, %{"state" => state, "redirect_uri" => redirect_uri}) do
     if DevGoogle.enabled?() and DevGoogle.configured_redirect?(redirect_uri) do
@@ -88,7 +107,7 @@ defmodule StabileoAuth.Controllers.GoogleController do
     |> json(%{error: "invalid_or_expired_code", message: "The sign-in expired. Try again."})
   end
 
-  @oauth_errors ~w(callback_failed email_not_verified email_in_use invalid_state account_disabled user_login_disabled)a
+  @oauth_errors ~w(callback_failed email_not_verified email_in_use invalid_state account_disabled user_login_disabled reauth_failed)a
 
   defp oauth_error(reason) when reason in @oauth_errors, do: Atom.to_string(reason)
   defp oauth_error(_reason), do: "callback_failed"

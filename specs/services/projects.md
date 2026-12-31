@@ -7,7 +7,7 @@ Cloud copies of the projects users already save to disk: the same `.ded` documen
 ## Features
 
 - Save the open project, update it, or save it as a new one
-- List, open, rename and delete the account's own projects; deleting keeps the row inactive and drops its content
+- List, open, rename and delete the account's own projects; deleting keeps the row inactive and drops its content, name (set to `deleted`), figures and app version
 - Every save names the `revision` it was read at; a save from an older revision is refused (409 `project_conflict`), so a stale tab never overwrites a newer save
 - A per-account limit of active projects, `cloud_projects_limit` in `system_settings` (1 to 100, 1 when unset), set from the admin site's Settings; lowering it deletes nothing. The app offers to replace a saved project with the open one at the limit; a compressed upload of at most 5 MB that inflates to at most 50 MB
 - Admin listing of every account's projects, metadata only, with whether the owner allows research use
@@ -36,7 +36,7 @@ Admin: `/api/v1/admin/projects`, behind `StabileoAuth.Plugs.Authenticate, app: "
 | Method | Path | Permission | Success | Errors |
 |--------|------|------------|---------|--------|
 | `GET` | `/` | admin | `200 {data, meta}`: metadata, `owner`, `research_consent`; never `content`. `research=true` keeps the projects whose owner's latest research decision is a yes | 401 |
-| `GET` | `/:id/content` | admin | `200 {data}` with `content`, only while the owner's latest research decision is a yes; recorded as `project.research_download` | 401, 403 `research_not_allowed`, 404 |
+| `GET` | `/:id/content` | admin | `200 {data}` with `id`, `app_mode`, `content_bytes`, `app_version` and `content`, never the name or owner; only while `research_downloads_enabled` is on and the owner's latest research decision is a yes; recorded as `project.research_download` with empty details | 401, 403 `research_downloads_suspended`, 403 `research_not_allowed`, 404 |
 
 - List params: `limit`/`offset`, `sort_by` (`updated_at` default desc, `inserted_at`, `name`, `content_bytes`), `search` (name; for admins also owner email), admin filters `account_id` and `app_mode`
 - Another account's project is a 404, never a 403, so ids do not leak

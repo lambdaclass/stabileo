@@ -144,7 +144,8 @@ defmodule StabileoMarketing.SignUpsTest do
              })
 
     account = Repo.get_by!(Account, email: "ads11@gmail.com")
-    assert Repo.get_by!(SignupSource, account_id: account.id).channel == "tiktok"
+    source = Repo.get_by(SignupSource, account_id: account.id)
+    assert source == nil or (source.channel == "direct" and source.ttclid == nil)
     assert all_enqueued(worker: TikTokConversionSender) == []
     assert all_enqueued(worker: XConversionSender) == []
   end
@@ -175,18 +176,45 @@ defmodule StabileoMarketing.SignUpsTest do
     assert all_enqueued(worker: MetaConversionSender) == []
   end
 
-  test "without advertising consent the source is kept and nothing goes to Meta" do
+  test "without advertising consent only the in-app trigger is kept and nothing goes to Meta" do
     configure(%{"meta_pixel_id" => "123456789", "meta_capi_access_token" => "EAAB-token-0123456789"})
 
     assert {:ok, _} =
              sign_up("ads5@gmail.com", %{
-               "source" => %{"utm_source" => "ig", "utm_medium" => "paid", "utm_campaign" => "c1"},
+               "source" => %{
+                 "utm_source" => "ig",
+                 "utm_medium" => "paid",
+                 "utm_campaign" => "c1",
+                 "fbclid" => "IwAR-click",
+                 "gclid" => "gclid-1",
+                 "referrer" => "instagram.com",
+                 "landing" => "/es/",
+                 "page" => "/es/register",
+                 "trigger" => "register.hero"
+               },
                "attribution" => %{"fbp" => "fb.1.1700000000.123"}
              })
 
     account = Repo.get_by!(Account, email: "ads5@gmail.com")
-    assert Repo.get_by!(SignupSource, account_id: account.id).utm_campaign == "c1"
+    source = Repo.get_by!(SignupSource, account_id: account.id)
+    assert source.trigger == "register.hero"
+    assert source.channel == "direct"
+
+    for field <- [:utm_source, :utm_medium, :utm_campaign, :fbclid, :gclid, :referrer, :landing_path],
+        do: assert(Map.fetch!(source, field) == nil, "#{field} kept without consent")
+
     assert all_enqueued(worker: MetaConversionSender) == []
+  end
+
+  test "with advertising consent the campaign is kept" do
+    assert {:ok, _} =
+             sign_up("ads7@example.invalid", %{
+               "source" => %{"utm_source" => "ig", "utm_medium" => "paid", "utm_campaign" => "c1"},
+               "attribution" => %{"consent" => true}
+             })
+
+    account = Repo.get_by!(Account, email: "ads7@example.invalid")
+    assert Repo.get_by!(SignupSource, account_id: account.id).utm_campaign == "c1"
   end
 
   test "a source that cannot be kept never costs the sign-up" do
@@ -225,7 +253,7 @@ defmodule StabileoMarketing.SignUpsTest do
   test "a pixel id that is not a number is treated as not configured" do
     configure(%{"meta_pixel_id" => "123/../../me", "meta_capi_access_token" => "EAAB-token-0123456789"})
     assert StabileoMarketing.Conversions.credentials() == {:error, :not_configured}
-    assert {:ok, _} = sign_up("ads7@gmail.com", %{"attribution" => %{"consent" => true}})
+    assert {:ok, _} = sign_up("ads7@example.invalid", %{"attribution" => %{"consent" => true}})
     assert all_enqueued(worker: MetaConversionSender) == []
   end
 end

@@ -3,6 +3,9 @@
   import { authStore } from '../../lib/store/auth.svelte';
   import { errorText } from '../../lib/api/error-text';
   import { legalHref, TERMS_PATH, PRIVACY_PATH, LEGAL_VERSION } from '../../lib/legal/legal';
+  import DeleteAccountDialog from '../account/DeleteAccountDialog.svelte';
+
+  let deleteOpen = $state(false);
 
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -33,6 +36,7 @@
         <a href={legalHref(PRIVACY_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('legal.privacyLink')}</a>
       </p>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
+      <p class="links"><button type="button" class="link" onclick={() => (deleteOpen = true)} data-testid="terms-update-delete">{t('account.delete.open')}</button></p>
       <div class="actions">
         <button class="btn" onclick={() => authStore.logout()}>{t('legal.signOut')}</button>
         <button class="btn primary" onclick={accept} disabled={busy} data-testid="terms-update-accept">{t('legal.accept')}</button>
@@ -40,8 +44,10 @@
     </div>
   </div>
 {/if}
+{#if __PUBLIC_FEATURES__.accounts}<DeleteAccountDialog bind:open={deleteOpen} />{/if}
 
 <style>
+  .link { padding: 0; background: none; border: none; color: var(--st-interactive, var(--st-accent)); font: inherit; cursor: pointer; text-decoration: underline; }
   .tu-overlay {
     position: fixed;
     inset: 0;

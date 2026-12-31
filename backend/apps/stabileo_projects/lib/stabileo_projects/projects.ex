@@ -5,7 +5,7 @@ defmodule StabileoProjects.Projects do
 
   alias StabileoAuth.Consents
   alias StabileoProjects.Content
-  alias StabileoRepo.{Features, Listing, Repo}
+  alias StabileoRepo.{AccountLock, Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Project}
 
   @max_compressed 5_000_000
@@ -63,6 +63,7 @@ defmodule StabileoProjects.Projects do
   end
 
   defp insert_locked(account_id, attrs) do
+    AccountLock.share!(account_id)
     lock_account(account_id)
 
     with :ok <- below_limit(account_id),
@@ -78,14 +79,25 @@ defmodule StabileoProjects.Projects do
 
   @doc "`revision` is the one the client last read; another save since then answers `:project_conflict`."
   def update(%Account{} = account, id, params) do
-    with :ok <- enabled(),
-         {:ok, project} <- fetch(account, id),
+    with :ok <- enabled() do
+      Repo.transaction(fn -> update_locked(account, id, params) end)
+    end
+  end
+
+  defp update_locked(account, id, params) do
+    AccountLock.share!(account.id)
+
+    with {:ok, project} <- fetch(account, id),
          {:ok, revision} <- revision(params["revision"]),
-         {:ok, attrs} <- attrs(params, :update) do
-      %{project | revision: revision}
-      |> Project.update_changeset(attrs)
-      |> Repo.update(stale_error_field: :revision)
-      |> conflict()
+         {:ok, attrs} <- attrs(params, :update),
+         {:ok, saved} <-
+           %{project | revision: revision}
+           |> Project.update_changeset(attrs)
+           |> Repo.update(stale_error_field: :revision)
+           |> conflict() do
+      saved
+    else
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 
@@ -102,27 +114,48 @@ defmodule StabileoProjects.Projects do
   defp conflict(result), do: result
 
   def delete(%Account{} = account, id, attempts \\ 2) do
-    with :ok <- enabled(),
-         {:ok, project} <- fetch(account, id) do
-      result = project |> Project.purge_changeset() |> Repo.update(stale_error_field: :revision)
+    with :ok <- enabled() do
+      result = Repo.transaction(fn -> delete_locked(account, id) end)
 
-      if attempts > 1 and conflict(result) == {:error, :project_conflict},
+      if attempts > 1 and result == {:error, :project_conflict},
         do: delete(account, id, attempts - 1),
-        else: conflict(result)
+        else: result
+    end
+  end
+
+  defp delete_locked(account, id) do
+    AccountLock.share!(account.id)
+
+    with {:ok, project} <- fetch(account, id),
+         {:ok, purged} <-
+           project
+           |> Project.purge_changeset()
+           |> Repo.update(stale_error_field: :revision)
+           |> conflict() do
+      purged
+    else
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 
   def decoded_content(%Project{content: gzip}), do: Content.encode(gzip)
 
-  @doc "A project's content for research: only while its owner's latest research decision is a yes."
+  @doc """
+  A project's content for research: only while research downloads are enabled and its owner's
+  latest research decision is a yes.
+  """
   def research_content(id) do
-    with {:ok, uuid} <- Ecto.UUID.cast(id),
+    with true <-
+           StabileoRepo.Features.research_downloads_enabled?() ||
+             {:error, :research_downloads_suspended},
+         {:ok, uuid} <- Ecto.UUID.cast(id),
          %Project{is_active: true} = project <- Repo.get(Project, uuid),
          true <-
            MapSet.member?(Consents.research_granted([project.account_id]), project.account_id) do
       {:ok, project}
     else
       false -> {:error, :research_not_allowed}
+      {:error, :research_downloads_suspended} -> {:error, :research_downloads_suspended}
       _ -> {:error, :not_found}
     end
   end

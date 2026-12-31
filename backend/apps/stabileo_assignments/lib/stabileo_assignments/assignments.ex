@@ -3,7 +3,7 @@ defmodule StabileoAssignments.Assignments do
 
   import Ecto.Query
 
-  alias StabileoRepo.{Features, Listing, Repo}
+  alias StabileoRepo.{AccountLock, Features, Listing, Repo}
   alias StabileoRepo.Schemas.{Account, Assignment, AssignmentAttempt}
 
   @max_assignments 100
@@ -76,6 +76,7 @@ defmodule StabileoAssignments.Assignments do
   end
 
   defp insert_locked(account_id, attrs) do
+    AccountLock.share!(account_id)
     Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", ["assignments:" <> account_id])
 
     with :ok <- below_limit(account_id),
@@ -98,6 +99,8 @@ defmodule StabileoAssignments.Assignments do
   defp default_opening(attrs, _now), do: attrs
 
   defp update_locked(account, id, attrs) do
+    AccountLock.share!(account.id)
+
     with {:ok, assignment} <- fetch(account, id, lock: true),
          :ok <- exercise_editable(assignment, attrs),
          changeset = Assignment.update_changeset(assignment, attrs),
@@ -116,6 +119,8 @@ defmodule StabileoAssignments.Assignments do
   end
 
   defp delete_locked(account, id) do
+    AccountLock.share!(account.id)
+
     case fetch(account, id, lock: true) do
       {:ok, assignment} ->
         attempts = from(t in AssignmentAttempt, where: t.assignment_id == ^assignment.id)

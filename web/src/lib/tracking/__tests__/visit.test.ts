@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { captureVisit, clearAdCookies, externalHost, noteArrival, readVisit, signupSource, visitFrom } from '../visit';
+import { captureVisit, clearAdCookies, externalHost, forgetArrival, noteArrival, readVisit, signupSource, visitFrom } from '../visit';
 import { adAttribution, pixelCookies } from '../attribution';
 import { adConsent } from '../ad-consent.svelte';
 
@@ -60,11 +60,20 @@ describe('the visit cookie', () => {
     expect(signupSource('gate.save', true, w.document, '/app/basic')).toMatchObject({ utm_source: 'fb', trigger: 'gate.save', page: '/app/basic' });
   });
 
-  it('without consent the source is this arrival, kept in memory, and the cookie is never read', () => {
-    const w = fakeWindow('?utm_source=ig&utm_campaign=c9', '', 'stb_visit=' + encodeURIComponent(JSON.stringify({ utm_source: 'old' })));
+  it('without consent the source is only what in the app asked for the account: no tags, click ids, referrer or page, and the cookie is never read', () => {
+    const w = fakeWindow('?utm_source=ig&utm_campaign=c9&gclid=G&fbclid=F&ttclid=T&twclid=X&gbraid=B&wbraid=W', 'https://l.instagram.com/', 'stb_visit=' + encodeURIComponent(JSON.stringify({ utm_source: 'old' })));
     noteArrival(w);
-    expect(signupSource('register.hero', false, w.document, '/es/register/')).toEqual({ utm_source: 'ig', utm_campaign: 'c9', landing: '/es/register/', first_seen: expect.any(String), trigger: 'register.hero', page: '/es/register/' });
+    expect(signupSource('register.hero', false, w.document, '/es/register/')).toEqual({ trigger: 'register.hero' });
     expect(w.document.cookie).toBe('stb_visit=' + encodeURIComponent(JSON.stringify({ utm_source: 'old' })));
+  });
+
+  it('a refusal forgets what the arrival address said, so a later consent on the same page cannot store it', () => {
+    const w = fakeWindow('?utm_source=ig&fbclid=F');
+    noteArrival(w);
+    forgetArrival();
+    const later = fakeWindow('');
+    expect(captureVisit(later)).toEqual({});
+    expect(later.document.cookie).toBe('');
   });
 
   it('declining clears the advertising cookies and keeps the rest', () => {

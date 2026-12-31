@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Apakah Stabileo benar-benar gratis?",
-      "a": "Program inti, untuk analisis struktur di peramban, bersumber terbuka dan gratis untuk semua orang. Beberapa modul khusus berbayar; universitas mendapatkan modul itu secara gratis. Stabileo AI dan komputasi awan berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
+      "a": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Modul desain sesuai standar gratis untuk universitas dan untuk siapa pun yang membantu kami mengujinya. Stabileo AI berbayar untuk semua orang, termasuk universitas, dengan langganan Stabileo+. Jika Anda memakai kunci sendiri dari penyedia AI, penyedia itulah yang menagih Anda dan Stabileo+ tidak diperlukan."
     },
     {
       "q": "Apakah berjalan di Mac atau Linux?",

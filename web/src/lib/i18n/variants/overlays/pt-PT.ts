@@ -1,4 +1,9 @@
 const overlay: Record<string, string> = {
+  "account.delete.done.body": "Excluímos sua conta e os dados dela do nosso banco de dados. Também verificamos os backups, os registos do servidor e outros sistemas que possam ter cópias. Guarde o código da solicitação caso queira consultá-la.",
+  "account.delete.downloadReceipt": "Transferir comprovante",
+  "account.delete.hint": "Exclui sua conta e os dados ligados a ela. Antes você pode transferir seus projetos.",
+  "account.delete.lede": "Excluímos seu perfil, seus projetos na nuvem, suas sessões, seus registos de consentimento, seus comentários e a atividade ligada à sua conta. Todos os usos opcionais param na hora.",
+  "account.delete.purchases": "Sua conta tem compras de saldo de IA. Revisamos o registo contábil delas antes de excluí-lo ou de separá-lo da sua identidade, e escrevemos para você com o resultado. O saldo que restar não poderá mais ser usado.",
   "account.err.cloud_projects_disabled": "Guardar projetos na nuvem não está disponível no momento.",
   "account.err.project_limit_reached": "Você atingiu o máximo de projetos na nuvem. Apague algum para guardar outro.",
   "account.gateLede": "Para guardar, abrir, importar, exportar ou compartilhar modelos, você precisa de uma conta gratuita. Seu trabalho continua aberto enquanto você entra e, depois, seguimos com o que você pediu.",
@@ -447,6 +452,7 @@ const overlay: Record<string, string> = {
   "landing.showPartyWallP": "Térreo e seis pavimentos num lote de 8,60 m, com pilares nas duas divisas, caixa de elevador, caixa de escada com porta para o hall e uma escada em U de dois lances de nove degraus e um patamar por pavimento, tudo de betão e discretizado como cascas. O vento atua só na fachada da frente e na dos fundos.",
   "landing.showPipe3P": "Betão pela CIRSOC 201 e aço pela CIRSOC 301, com dimensionamento",
   "landing.showPipe3Pre": "Betão e aço segundo",
+  "legal.request.download": "Transferir comprovante",
   "library.card.casa": "Casa de betão armado de dois pavimentos",
   "library.card.cascaras": "Cascas de betão armado",
   "library.card.compuesta": "Vigas mistas com laje sobre cofragem de aço",

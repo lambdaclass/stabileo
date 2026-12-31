@@ -142,6 +142,10 @@ defmodule StabileoProjects.ProjectsTest do
     assert saved.is_active == false
     assert saved.content == nil
     assert saved.content_bytes == 0
+    assert saved.name == Project.deleted_name()
+    assert saved.node_count == nil
+    assert saved.element_count == nil
+    assert saved.app_version == nil
     assert {:error, :not_found} = Projects.get(account, project.id)
   end
 
@@ -156,7 +160,7 @@ defmodule StabileoProjects.ProjectsTest do
     assert Keyword.has_key?(errors, :revision)
     saved = Repo.get!(Project, project.id)
     refute saved.is_active
-    assert saved.name == "Pórtico"
+    assert saved.name == Project.deleted_name()
     assert saved.content == nil
   end
 

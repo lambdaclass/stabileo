@@ -108,3 +108,60 @@ if config_env() == :prod do
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 end
+
+# In development only when a register is given, which makes the node start held as in production.
+if config_env() == :prod or
+     (config_env() == :dev and StabileoUtils.fetch_env("PRIVACY_REGISTER_ENDPOINT")) do
+  # The key that signs the register of erasures. Written lines cannot be signed again, so it is its
+  # own secret, and the previous ones, separated by commas, stay here to read what they signed.
+  register_key = fn
+    nil ->
+      nil
+
+    key when byte_size(key) >= 32 ->
+      key
+
+    _short ->
+      raise "PRIVACY_REGISTER_KEY and each of PRIVACY_REGISTER_PREVIOUS_KEYS need 32 bytes"
+  end
+
+  register_endpoint = StabileoUtils.fetch_env("PRIVACY_REGISTER_ENDPOINT")
+
+  if register_endpoint && not (register_endpoint =~ ~r{\A(https://|http://127\.0\.0\.1:)}) do
+    raise "PRIVACY_REGISTER_ENDPOINT must start with https://"
+  end
+
+  register = [
+    endpoint: register_endpoint,
+    bucket: StabileoUtils.fetch_env("PRIVACY_REGISTER_BUCKET"),
+    access_key_id: StabileoUtils.fetch_env("PRIVACY_REGISTER_ACCESS_KEY_ID"),
+    secret_access_key: StabileoUtils.fetch_env("PRIVACY_REGISTER_SECRET_ACCESS_KEY"),
+    key: register_key.(StabileoUtils.fetch_env("PRIVACY_REGISTER_KEY"))
+  ]
+
+  # Without all of it the node stays held, and the preflight of a deploy says so before stopping
+  # the release in service.
+  register_store =
+    if Enum.all?(register, fn {_name, value} -> value != nil end), do: StabileoPrivacy.Store.S3
+
+  config :stabileo_repo, hold_until_verified: true
+
+  config :stabileo_privacy,
+    register:
+      register ++
+        [
+          store: register_store,
+          region: StabileoUtils.fetch_env("PRIVACY_REGISTER_REGION", "auto"),
+          environment: StabileoUtils.fetch_env("DEPLOY_ENV", "prod"),
+          continuity:
+            StabileoUtils.fetch_env(
+              "PRIVACY_CONTINUITY_PATH",
+              "/run/stabileo-backend/privacy-continuity"
+            ),
+          previous_keys:
+            "PRIVACY_REGISTER_PREVIOUS_KEYS"
+            |> StabileoUtils.fetch_env("")
+            |> String.split(",", trim: true)
+            |> Enum.map(&register_key.(String.trim(&1)))
+        ]
+end

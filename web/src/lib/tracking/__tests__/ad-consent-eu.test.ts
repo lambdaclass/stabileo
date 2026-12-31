@@ -75,17 +75,30 @@ describe('advertising consent for the EU rules', () => {
     expect(JSON.parse(storage.getItem('stb_ad_consent')!)).toEqual({ v: 'granted', at: 1_000 });
   });
 
-  it('a browser sending Global Privacy Control is taken as declined: no banner, no tracker, and it can still accept', async () => {
+  it('a browser sending Global Privacy Control is taken as declined: no banner, no tracker, and no acceptance while it sends it', async () => {
     const win = stubBrowser();
     vi.stubGlobal('navigator', { webdriver: false, globalPrivacyControl: true });
     await startTracking(async () => ids);
     expect(adConsent.asking).toBe(false);
     expect(adConsent.state).toBe('denied');
     expect(win.fbq).toBeUndefined();
-    expect(storage.getItem('stb_ad_consent')).toBeNull();
 
     adConsent.decide('granted');
-    expect(win.fbq).toBeDefined();
+    expect(adConsent.state).toBe('denied');
+    expect(win.fbq).toBeUndefined();
+    expect(win.dataLayer).toBeUndefined();
+  });
+
+  it('Global Privacy Control overrides an acceptance stored before the browser sent it', async () => {
+    storage.setItem('stb_ad_consent', JSON.stringify({ v: 'granted', at: Date.now() }));
+    const win = stubBrowser();
+    vi.stubGlobal('navigator', { webdriver: false, globalPrivacyControl: true });
+    adConsent.reloadForTests();
+    await startTracking(async () => ids);
+    expect(adConsent.state).toBe('denied');
+    expect(adConsent.granted).toBe(false);
+    expect(win.fbq).toBeUndefined();
+    expect(win.dataLayer).toBeUndefined();
   });
 
   it('declining clears leftover advertising cookies even when this page never had a grant', async () => {
