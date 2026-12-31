@@ -2,14 +2,15 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { stripField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
-import { ASSUMED_FILL_WEIGHT, atBase, baseWeight, clearOf, factoredField, leanOf, plainMoment, reachesAlong, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookFits, meshArea, meshSpan } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
+import { LIFTS, liftedHolds, liftedRatios, liftedTop } from './footing-lifted';
 import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
 import { ratioOf } from './types';
-import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingLayers, GroupColumn, GroupExtra, GroupStrap, GroupStrip, GroupTie } from './footing-types';
+import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingLayers, GroupColumn, GroupExtra, GroupStrap, GroupStrip, GroupTie, LiftedTop } from './footing-types';
 import { stripStrapPull, stripStraps } from './footing-group-straps';
 
 const EDITION = '2025' as const;
@@ -231,7 +232,7 @@ export interface GroupAnalysis {
   cols: Placed[];
   bearing: (ServiceBearing & { allowable: number | null; edgeFactor: number; use: number; ok: boolean }) | null;
   strips: GroupStrip[];
-  bands: Array<{ column: string; width: number; mu: number; top: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiMnTop: number; phiVc: number }>;
+  bands: Array<{ column: string; width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number; lifted: LiftedTop }>;
   columns: GroupColumn[];
   ties: GroupTie[];
   straps: GroupStrap[];
@@ -312,17 +313,17 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const across = g.kind === 'strip' && g.axis ? other(g.axis) : null;
   const W = across === 'x' ? a.B : a.L;
   const reach = across ? reachesAlong(cols.map((p) => (across === 'x' ? p.y : p.x)), across === 'x' ? a.L : a.B) : [];
-  const bandMu = cols.map(() => 0), bandTop = cols.map(() => 0), bandVu = cols.map(() => 0), pu = cols.map(() => 0);
+  const bandWorst = cols.map(() => UNLOADED), pu = cols.map(() => 0);
   const cases: PunchingCase[][] = cols.map(() => []);
   const perCombo: GroupAnalysis['combos'] = [];
   const comboReads: Array<{ strips: Array<{ mBottom: number; mTop: number; vu: number }>; bands: BandReading[] }> = [];
   const tieForce = cols.map(() => ({ max: 0, byCombo: {} as Record<string, number> }));
   const weight = groupWeight(g, a), combined = groupCombos(g, a, cols, weight);
   for (const { name, N, at, pulls, standing: whole } of combined) {
-    if (!at || (!(N > 0) && !whole)) continue;
+    if (!at || (!(N > 0) && !leanOf(plan, at, lever, weight))) continue;
     const f = factoredField(plan, at, lever, weight), ownWeight = weightFactor(at) * weight.base / (a.B * a.L), lean = stands(whole) ? leanOf(plan, at, lever, weight) : null;
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name)!);
-    const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => ({ mu: 0, top: 0, vu: 0 })) };
+    const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => UNLOADED) };
     bands.forEach((b, i) => {
       const placed = b.cols.map((p) => { const j = cols.indexOf(p), q = acts[j]!; return { ...p, N: q.N + pulls[j]!, w: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) }; });
       const r = bandReading(a, b.dir, b.lo, b.hi, placed, dOf(b.dir), ownWeight, lean && lean[b.dir]);
@@ -336,8 +337,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
       if (across) {
         const t = across === 'x' ? p.x : p.y;
         own.bands[i] = bandAcross(q.N + pulls[i]!, transverseMoment(q, t, across, lever, pulls[i]!), W, t, (across === 'x' ? p.b : p.h) / 2, dOf(across), ownWeight * W * reach[i]!, lean && lean[across]);
-        bandMu[i] = Math.max(bandMu[i]!, own.bands[i]!.mu); bandTop[i] = Math.max(bandTop[i]!, own.bands[i]!.top);
-        bandVu[i] = Math.max(bandVu[i]!, own.bands[i]!.vu);
+        bandWorst[i] = worseOf(bandWorst[i]!, own.bands[i]!);
       }
       if (p.demand.column) cases[i]!.push({ f, a: q, combo: name });
       if (tied) {
@@ -358,7 +358,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const pr = punchingReading(cases[i]!, sites[i]!, a.punching?.[p.demand.key]);
     return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sectionChecked: pr.sectionChecked, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, legs: pr.legs } : {}) } : null;
   });
-  const { asOf, capOf, vcOf } = stripReading(c, a.h, code);
+  const strip = stripReading(c, a.h, code), { asOf, capOf, vcOf } = strip;
   const flat = { B: a.B, L: a.L, ex: 0, ey: 0 };
   const perM = (m: FootingAdopted['x'] | undefined, dir: Axis) => (m && m.dia > 0 ? meshArea(dir, flat, { dia: m.dia, spacing: m.spacing }, c.cover).area / (dir === 'x' ? a.L : a.B) : 0);
   const bottomPerM = { x: perM(a.x, 'x'), y: perM(a.y, 'y') }, topPerM = { x: perM(a.tops?.x, 'x'), y: perM(a.tops?.y, 'y') };
@@ -385,10 +385,9 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     return out;
   });
   const bandList = across ? cols.map((p, i) => {
-    const width = Math.min(g.axis === 'x' ? a.B : a.L, (g.axis === 'x' ? p.b : p.h) + dOf(across)), dens = bottomPerM[across];
-    const asReq = Math.max(asOf(bandMu[i]!, width, dOf(across)), prov.AsMin * width), asProvided = dens * width;
-    const phiMnTop = Math.max(plainMoment(c.fc, reach[i]!, a.h), capOf(topPerM[across] * reach[i]!, reach[i]!, topLayerZ(a, c.cover, across, a.tops?.[across]?.dia ?? 12)));
-    return { column: p.demand.name, width, mu: bandMu[i]!, top: bandTop[i]!, vu: bandVu[i]!, asReq, asProvided, phiMn: capOf(asProvided, width, dOf(across)), phiMnTop, phiVc: vcOf(asProvided, width, dOf(across)) };
+    const width = Math.min(g.axis === 'x' ? a.B : a.L, (g.axis === 'x' ? p.b : p.h) + dOf(across)), dens = bottomPerM[across], w = bandWorst[i]!, over = a.tops?.[across];
+    const asReq = Math.max(asOf(w.mu, width, dOf(across)), prov.AsMin * width), asProvided = dens * width;
+    return { column: p.demand.name, width, mu: w.mu, vu: w.vu, asReq, asProvided, phiMn: capOf(asProvided, width, dOf(across)), phiVc: vcOf(asProvided, width, dOf(across)), lifted: liftedTop(c, code.anchorage, strip, a.h, reach[i]!, topLayerZ(a, c.cover, across, over?.dia || 12), over, topPerM[across] * reach[i]!, w) };
   }) : [];
   perCombo.forEach((k, j) => {
     const own = comboReads[j]!;
@@ -401,6 +400,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     need.bottom[s.dir] = Math.max(need.bottom[s.dir], (s.asBottom / s.width) * full);
     need.top[s.dir] = Math.max(need.top[s.dir], (s.asTop / s.width) * full);
   }
+  bandList.forEach((b, i) => { if (Math.max(b.lifted.mu, b.lifted.vu) > LIFTS) need.top[across!] = Math.max(need.top[across!], (b.lifted.asReq / reach[i]!) * (across === 'x' ? a.L : a.B)); });
   for (const b of bandList) need.bottom[across!] = Math.max(need.bottom[across!], (b.asReq / b.width) * (across === 'x' ? a.L : a.B));
   const minOf = (dir: Axis) => prov.AsMin * (dir === 'x' ? a.L : a.B);
   const all = (dir: Axis) => extraIn(a, c.cover, dir, 'bottom', -Infinity, Infinity) + extraIn(a, c.cover, dir, 'top', -Infinity, Infinity);
@@ -454,17 +454,17 @@ function winklerOf(b: { dir: Axis; lo: number; hi: number; cols: Placed[] }, a: 
   return Object.values(out).every(Number.isFinite) ? { ...out, settled } : undefined;
 }
 
-type StripBandDemand = { strips: readonly { mBottom: number; mTop: number; vu: number }[]; bands: readonly BandReading[] };
-type StripBandCapacity = { strips: readonly { phiMnBottom: number; phiMnTop: number; phiVc: number }[]; bands: readonly { phiMn: number; phiMnTop: number; phiVc: number }[] };
+type StripBandDemand = { strips: readonly { mBottom: number; mTop: number; vu: number }[]; bands: readonly Omit<BandReading, 'room'>[] };
+type StripBandCapacity = { strips: readonly { phiMnBottom: number; phiMnTop: number; phiVc: number }[]; bands: readonly { phiMn: number; phiVc: number; lifted: LiftedTop }[] };
 
 export const stripBandRatios = (own: StripBandDemand, cap: StripBandCapacity): number[] => [
   ...cap.strips.flatMap((st, i) => { const o = own.strips[i]!; return [ratioOf(o.mBottom, st.phiMnBottom), ratioOf(o.mTop, st.phiMnTop), ratioOf(o.vu, st.phiVc)]; }),
-  ...cap.bands.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ratioOf(own.bands[i]!.top, b.phiMnTop), ratioOf(own.bands[i]!.vu, b.phiVc)]),
+  ...cap.bands.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ...liftedRatios(b.lifted, own.bands[i]!), ratioOf(own.bands[i]!.vu, b.phiVc)]),
 ];
 
 /** What the thickness has to hold: shear in every strip and band, punching at every column (unless `punching` is false), d ≥ 150 mm and the dowels' anchorage. */
 export const groupThicknessHolds = (r: GroupAnalysis, punching = true): boolean =>
-  r.strips.every((s) => s.vu <= s.phiVc + 1e-9) && r.bands.every((b) => b.vu <= b.phiVc + 1e-9 && b.top <= b.phiMnTop + 1e-9)
+  r.strips.every((s) => s.vu <= s.phiVc + 1e-9) && r.bands.every((b) => b.vu <= b.phiVc + 1e-9 && liftedHolds(b.lifted))
   && (!punching || r.columns.every((k) => !k.punching || k.punching.utilization <= 1 + 1e-9))
   && Math.min(r.layers.dx, r.layers.dy) >= MIN_D - 1e-9
   && r.columns.every((k) => !k.dowels || Math.max(k.dowels.ldc, k.dowels.ldh) <= k.dowels.available + 1e-9);

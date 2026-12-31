@@ -3,13 +3,15 @@
  * q = a + b·x + c·y where it is positive and nothing where it would be negative, in equilibrium with
  * the axial load and the two moments about the base's centroid. With the resultant in the kern the
  * plane is the familiar linear distribution; outside it part of the base lifts and the plane is
- * found by Newton iteration on the contact area (a 60 × 60 grid of cells), or in closed form where
- * only a small corner or a narrow strip along an edge is left in contact. When the resultant leaves
- * the base there is no equilibrium and the base overturns.
+ * found by Newton iteration on the contact area (a 60 × 60 grid of cells), or exactly
+ * (`contact-plane.ts`) where only a narrow strip or a corner is left in contact. When the resultant
+ * leaves the base there is no equilibrium and the base overturns.
  *
  * Local axes: x along B, y along L, origin at the centroid. Moments: My about y (it moves the
  * resultant along x, eB = My/N), Mx about x (along y, eL = Mx/N).
  */
+
+import { contactPlane } from './contact-plane';
 
 export interface PressureField {
   /** Pressure at a point, kPa (0 where the base has lifted). */
@@ -22,33 +24,14 @@ export interface PressureField {
   /** Resultant offsets, m. */
   eB: number; eL: number;
   overturns: boolean;
-  /** The soil's force between two lines across `dir`, kN, where it is known without a grid: a corner's contact can be narrower than any. */
+  /** The soil's force between two lines across `dir`, kN, where the contact is narrow and is read without a grid. */
   between?(dir: 'x' | 'y', lo: number, hi: number): number;
   /** The base's weight is taken off: below zero where the base lifts. */
   net?: true;
 }
 
-/** Contact on a corner triangle alone, its resultant a quarter of each leg in from the corner: what is left where the load stands out past a quarter of both sides. */
-function cornerField(B: number, L: number, N: number, eB: number, eL: number): PressureField {
-  const a = 4 * (B / 2 - Math.abs(eB)), b = 4 * (L / 2 - Math.abs(eL)), qMax = (6 * N) / (a * b);
-  const plane = { a: qMax * (1 - B / 2 / a - L / 2 / b), b: (Math.sign(eB) * qMax) / a, c: (Math.sign(eL) * qMax) / b };
-  const inward = (dir: 'x' | 'y', s: number) => { const [half, sign, leg] = dir === 'x' ? [B / 2, Math.sign(eB), a] : [L / 2, Math.sign(eL), b]; return Math.min(1, Math.max(0, (half - sign * s) / leg)); };
-  const between = (dir: 'x' | 'y', lo: number, hi: number) => N * Math.abs((1 - inward(dir, lo)) ** 3 - (1 - inward(dir, hi)) ** 3);
-  return { at: (x, y) => Math.max(0, plane.a + plane.b * x + plane.c * y), qMax, contact: (a * b) / 2 / (B * L), plane, eB, eL, overturns: false, between };
-}
-
-/** Past this share of the half side the strip in contact is too narrow for the iteration's grid. */
-const NARROW = 0.9;
-
-/** Contact on a strip along one edge, three times as wide as the resultant stands in from it: a load with a moment about one axis alone, close to that edge. */
-function edgeField(B: number, L: number, N: number, eB: number, eL: number): PressureField {
-  const along = Math.abs(eB) > 0 ? 'x' : 'y', [half, e, W] = along === 'x' ? [B / 2, eB, L] : [L / 2, eL, B];
-  const sign = Math.sign(e), wide = 3 * (half - Math.abs(e)), qMax = (2 * N) / (wide * W), slope = (sign * qMax) / wide;
-  const plane = { a: qMax * (1 - half / wide), b: along === 'x' ? slope : 0, c: along === 'y' ? slope : 0 };
-  const inward = (s: number) => Math.min(1, Math.max(0, (half - sign * s) / wide));
-  const between = (dir: 'x' | 'y', lo: number, hi: number) => (dir === along ? N * Math.abs((1 - inward(lo)) ** 2 - (1 - inward(hi)) ** 2) : (N * (hi - lo)) / W);
-  return { at: (x, y) => Math.max(0, plane.a + plane.b * x + plane.c * y), qMax, contact: wide / (2 * half), plane, eB, eL, overturns: false, between };
-}
+/** Past this share of a half side, or towards a corner, the contact is too narrow for the iteration's grid of cells. */
+const NARROW = 0.9, CORNER = 1.5;
 
 /** The moments a weight off the base's middle gives about it, in the field's axes. */
 export interface WeightMoments { my: number; mx: number }
@@ -102,8 +85,12 @@ export function pressureField(B: number, L: number, N: number, My: number, Mx: n
   if (Math.abs(eB) >= B / 2 - 1e-9 || Math.abs(eL) >= L / 2 - 1e-9 ) {
     return { at: () => 0, qMax: Infinity, contact: 0, plane: lin, eB, eL, overturns: true };
   }
-  if (Math.abs(eB) / (B / 2) + Math.abs(eL) / (L / 2) >= 1.5) return cornerField(B, L, N, eB, eL);
-  if (Math.min(Math.abs(eB) / B, Math.abs(eL) / L) < 1e-12 && Math.max(Math.abs(eB) / (B / 2), Math.abs(eL) / (L / 2)) > NARROW) return edgeField(B, L, N, Math.abs(eB) / B < 1e-12 ? 0 : eB, Math.abs(eL) / L < 1e-12 ? 0 : eL);
+  const uB = Math.abs(eB) / (B / 2), uL = Math.abs(eL) / (L / 2);
+  if (uB + uL >= CORNER || Math.max(uB, uL) > NARROW) {
+    const f = contactPlane(B, L, N, eB, eL);
+    if (!f) return { at: () => 0, qMax: Infinity, contact: 0, plane: lin, eB, eL, overturns: true };
+    return { ...f, at: (x, y) => Math.max(0, f.plane.a + f.plane.b * x + f.plane.c * y), eB, eL, overturns: false };
+  }
   // Newton on (a, b, c): the clamped plane's resultant must equal (N, My, Mx).
   const n = 60, dx = B / n, dy = L / n, dA = dx * dy;
   const xs = Array.from({ length: n }, (_, i) => -B / 2 + (i + 0.5) * dx), ys = Array.from({ length: n }, (_, j) => -L / 2 + (j + 0.5) * dy);

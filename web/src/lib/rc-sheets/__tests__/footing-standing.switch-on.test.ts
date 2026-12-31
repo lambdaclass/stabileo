@@ -3,11 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { netField, pressureField, SEATED, stripField } from '../../engine/foundation/pressure-field';
 import { rulesFor } from '../codes';
 import { bandReading, groupStanding } from '../footing-group';
-import { bandAcross, faceReading, plainMoment, reachesAlong } from '../footing-mechanics';
+import { footingDetail } from '../footing-detail';
+import { bandAcross, faceReading, reachesAlong } from '../footing-mechanics';
 import { makeFmt } from '../format';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingRow } from '../footing-types';
 
 const fmt = makeFmt('.');
+const R = rulesFor('cirsoc201-2025').bends;
 const rowOf = (code: Parameters<typeof rulesFor>[0]) => rulesFor(code).footingRow;
 const bars = { count: 8, dia: 16, tension: false };
 const ctx: FootingContext = { fc: 25, fy: 420, cover: 0.05, sizing: 'full', diameters: [12, 16, 20, 25], columnBars: bars, second: { columnBars: bars } };
@@ -83,8 +85,9 @@ describe('the side a base lifts from', () => {
   const E = '0.9D+E';
   /** 3 × 3 × 0.5 m with 1 m of fill, the column 1 m off its middle: 2.3 m of base hang from it by their weight. */
   const far = { ...column(1, 0, 0, [{ ...act(E, 60, 160) }], 300), founding: -1.5 };
-  const base: FootingAdopted = { ...square(3, 0.5), ex: -1 };
-  const top = (r: FootingRow) => r.verifications.filter((v) => v.label === 'rcSheets.v.footTopPlain');
+  const base: FootingAdopted = { ...square(3, 0.5), ex: -1, x: { dia: 12, spacing: 0.1 } };
+  const top = (r: FootingRow) => r.verifications.filter((v) => /footLifted[XY]$/.test(v.label));
+  const run = (d: FootingDemand, a?: FootingAdopted) => rowOf('cirsoc201-2025')(d, ctx, a, fmt);
 
   it('pulls its top and shears it upward: both are read, and out past the critical section', () => {
     const w = 0.9 * (25 * 0.5 + 18), held = 9 * w, N = 60 + held, contact = 3 * (1.5 - 220 / N), start = 1.5 - contact, q = (2 * N) / (3 * contact);
@@ -92,23 +95,65 @@ describe('the side a base lifts from', () => {
     expect(start).toBeLessThan(0.8);
     const r = rowOf('cirsoc201-2025')(far, ctx, base, fmt), hang = [...Array(400).keys()].map((k) => -1.5 + (k * 2.3) / 400);
     const M = (s: number) => { let m = 0; for (let k = 0; k < 4000; k++) { const x = -1.5 + ((k + 0.5) * (s + 1.5)) / 4000; m += ((x > start ? (q * (x - start)) / contact : 0) - w) * (s - x) * ((s + 1.5) / 4000); } return m * 3; };
-    expect(r.x!.liftedTop!.mu / -M(0.8)).toBeCloseTo(1, 2);
-    expect(r.x!.vu / (3 * Math.max(...hang.map((x) => -V(x))))).toBeCloseTo(1, 1);
-    expect(r.x!.vu).toBeGreaterThan(-3 * V(0.8 - r.layers.dx) * 1.1);
+    expect(r.x!.lifted!.mu / -M(0.8)).toBeCloseTo(1, 2);
+    expect(r.x!.lifted!.vu / (3 * Math.max(...hang.map((x) => -V(x))))).toBeCloseTo(1, 1);
+    expect(r.x!.lifted!.vu).toBeGreaterThan(-3 * V(0.8 - r.layers.dx) * 1.1);
+    expect(r.x!.vu).toBeLessThan(r.x!.lifted!.vu);
   });
 
-  it('the concrete alone takes it, 5 cm of it left out, or the footing fails; and one proposed holds', () => {
-    expect(plainMoment(25, 3, 0.5)).toBeCloseTo((0.6 * 0.42 * 5 * 3 * 0.45 ** 2 * 1000) / 6, 6);
-    const r = rowOf('cirsoc201-2025')(far, ctx, base, fmt);
-    expect(r.x!.liftedTop!.mu).toBeGreaterThan(r.x!.liftedTop!.phiMn);
-    expect(top(r)).toHaveLength(1);
-    expect(top(r)[0]).toMatchObject({ ok: false, clause: '§14.5.2.1 · X' });
+  it('with no top bars the footing fails: the concrete takes none of it', () => {
+    for (const d of [far, { ...far, combos: [far.combos[0]!, act(E, 60, 121)] }]) {
+      const r = run(d, base);
+      expect(line(r)!.ok).toBe(true);
+      expect(r.x!.lifted!).toMatchObject({ asProvided: 0, phiMn: 0, phiVc: 0 });
+      expect(top(r)).toHaveLength(1);
+      expect(top(r)[0]).toMatchObject({ label: 'rcSheets.v.footLiftedX', ok: false, capacity: '—' });
+      expect([r.status, r.utilization, rowIn(r, E).ok, rowIn(r, E).ratio]).toEqual(['fail', Infinity, false, Infinity]);
+    }
+  });
+
+  it('its bars take the moment and the shear, no fewer than the minimum, hooked at the edge', () => {
+    const at = (tops: FootingAdopted['tops'], h = 0.5) => run(far, { ...base, h, tops }), n = (s: number, dia: number) => Math.ceil((3 - 0.1 - dia / 1000) / s - 1e-9) + 1;
+    const r = at({ x: { dia: 16, spacing: 0.2 } }), k = r.x!.lifted!, As = n(0.2, 16) * Math.PI * 0.8 ** 2, d = 0.5 - 0.05 - 0.008;
+    expect(k.asProvided).toBeCloseTo(As, 1);
+    const a = (As * 1e-4 * 420) / (0.85 * 25 * 3);
+    expect(k.phiMn / (0.9 * As * 1e-4 * 420e3 * (d - a / 2))).toBeCloseTo(1, 2);
+    expect(k.asReq).toBeCloseTo(0.0018 * 300 * 50, 6);
+    expect([top(r)[0]!.ok, rowIn(r, E).ok]).toEqual([true, true]);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+    expect(r.verifications.find((v) => v.label === 'rcSheets.v.footShearX' && v.demand!.startsWith('↑'))).toMatchObject({ ok: true, demand: `↑ ${fmt(k.vu, 1)} kN` });
+    expect(r.verifications.find((v) => v.label === 'rcSheets.v.footTopAnchor')).toMatchObject({ ok: true });
+    const few = at({ x: { dia: 12, spacing: 0.25 } });
+    expect(few.x!.lifted!.phiMn).toBeGreaterThan(few.x!.lifted!.mu);
+    expect([top(few)[0]!.ok, few.status]).toEqual([false, 'fail']);
+    expect(at({ x: { dia: 25, spacing: 0.3 } }, 0.35).verifications.find((v) => v.label === 'rcSheets.v.footTopAnchor')).toMatchObject({ ok: false });
+    expect(at({ x: { dia: 12, spacing: 0.4 } }).verifications.find((v) => v.label === 'rcSheets.v.footSpacingTop')).toMatchObject({ ok: false });
+  });
+
+  it('is proposed with them, along the axis it lifts on, and they are drawn over the bottom mesh', () => {
+    for (const M of [600, 900, 2000]) for (const [k, dir] of [[act('E', 600, M), 'x'], [act('E', 600, 0, M), 'y']] as const) {
+      const r = run(column(1, 0, 0, [k])), m = r.adopted.tops![dir]!;
+      expect(Object.keys(r.adopted.tops!)).toEqual([dir]);
+      expect(top(r)).toHaveLength(1);
+      expect([top(r)[0]!.ok, r.status]).toEqual([true, 'ok']);
+      const det = footingDetail(r, R);
+      expect(det.tops).toHaveLength(1);
+      expect(det.tops[0]).toMatchObject({ dir, dia: m.dia, hooked: true });
+      expect(det.tops[0]!.z).toBeCloseTo(r.h - 0.05 - m.dia / 2000, 9);
+      expect(det.tops[0]!.positions.length * Math.PI * (m.dia / 20) ** 2).toBeCloseTo(r[dir]!.lifted!.asProvided, 1);
+    }
+    expect(run(column(1, 0, 0, [act(E, 600, 300)])).adopted.tops).toBeUndefined();
+  });
+
+  it('a pull its weight holds bends the whole top, moment or not', () => {
+    const d = { ...column(1, 0, 0, [act(E, -40)]), founding: -1.5 }, r = run(d, square(3, 0.5)), arm = 1.5 - 0.2;
+    expect(r.verifications.find((v) => v.label === 'rcSheets.v.footUplift')?.ok).toBe(true);
+    for (const k of [r.x!, r.y!]) expect(k.lifted!.mu / ((40 / 9) * 3 * arm ** 2 / 2)).toBeCloseTo(1, 2);
     expect(r.status).toBe('fail');
-    expect(r.utilization).toBeGreaterThanOrEqual(top(r)[0]!.ratio! - 1e-9);
-    expect(rowIn(r, E).ok).toBe(false);
-    const thick = rowOf('cirsoc201-2025')(far, ctx, { ...base, h: 0.6 }, fmt);
-    expect(top(thick)[0]).toMatchObject({ ok: true });
-    for (const M of [600, 900, 2000]) { const p = rowOf('cirsoc201-2025')(column(1, 0, 0, [act('E', 600, M)]), ctx, undefined, fmt); expect(top(p)[0]).toMatchObject({ ok: true }); expect(p.status).toBe('ok'); }
+    const p = run(d);
+    expect(Object.keys(p.adopted.tops!)).toEqual(['x', 'y']);
+    expect(top(p).map((v) => v.ok)).toEqual([true, true]);
+    expect(p.y!.lifted!.asProvided).toBeGreaterThanOrEqual(p.y!.lifted!.asReq - 1e-6);
   });
 
   it('says nothing where the load alone stays on the base', () => {
@@ -170,8 +215,16 @@ describe('footings under several columns', () => {
     const w = 0.9 * 25 * r.h, held = (w * r.B * r.L) / 2, e = 900 / (300 + held), contact = 3 * (r.L / 2 - e), out = r.L / 2 - 0.2;
     const mu = (300 + held) * (out - contact / 3) - (held / r.L) * out ** 2 / 2;
     expect(r.y!.mu / mu).toBeCloseTo(1, 1);
-    expect(r.verifications.filter((v) => v.label === 'rcSheets.v.footTopPlain')).toHaveLength(2);
+    const over = r.verifications.filter((v) => v.label === 'rcSheets.v.footLiftedY');
+    expect(over.map((v) => v.ok)).toEqual([true, true]);
+    expect(Object.keys(r.adopted.tops!)).toEqual(['y']);
     expect(r.status).toBe('ok');
+    const det = footingDetail(r, R);
+    expect(det.tops.map((l) => l.dir)).toEqual(r.adopted.top ? ['x', 'y'] : ['y']);
+    if (r.adopted.top) expect(det.tops[1]!.z).toBeLessThan(det.tops[0]!.z);
+    const bare = rowOf('cirsoc201-2025')(pair(900), ctx, { ...r.adopted, tops: undefined }, fmt);
+    expect(bare.verifications.filter((v) => v.label === 'rcSheets.v.footLiftedY').map((v) => v.ok)).toEqual([false, false]);
+    expect([bare.status, bare.utilization]).toEqual(['fail', Infinity]);
   });
 
   it('a drop off the middle weighs where it is: towards the edge the load leans to, it tips the base over it', () => {
@@ -201,6 +254,12 @@ describe('footings under several columns', () => {
     const p = rowOf('cirsoc201-2025')(group(kind, M), ctx, undefined, fmt);
     expect((n * M) / (n * 200 + 0.9 * 25 * p.h * p.B * p.L)).toBeLessThan(p.L / 2);
     expect(line(p)?.ok ?? true).toBe(true);
+    if (kind === 'strip') {
+      expect(p.adopted.tops?.y).toBeDefined();
+      expect(p.verifications.filter((v) => v.label === 'rcSheets.v.footLiftedY').map((v) => v.ok)).toEqual([true, true, true]);
+      const bare = rowOf('cirsoc201-2025')(group(kind, M), ctx, { ...p.adopted, tops: { x: p.adopted.tops?.x } }, fmt);
+      expect([bare.status, bare.utilization]).toEqual(['fail', Infinity]);
+    }
   });
 });
 

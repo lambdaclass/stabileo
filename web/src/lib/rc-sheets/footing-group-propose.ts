@@ -67,9 +67,8 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
     const min = (dir: Axis) => prov.AsMin * full(dir);
     const own = (dir: Axis) => r.strips.filter((s) => s.dir === dir);
     const typical = (dir: Axis, face: 'bottom' | 'top') => median(own(dir).map((s) => ((face === 'bottom' ? s.asBottom : s.asTop) / s.width) * full(dir)));
-    const across = g.kind === 'strip' && g.axis ? (g.axis === 'x' ? 'y' : 'x') : null;
     const bottom = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'bottom')) : Math.max(r.need.bottom[dir], min(dir)));
-    const top = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'top')) : dir === across ? 0 : r.need.top[dir]);
+    const top = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'top')) : r.need.top[dir]);
     const tops: { x?: FootingMesh; y?: FootingMesh } = {};
     for (const dir of ['x', 'y'] as const) if (top(dir) > 1e-6) tops[dir] = layer(dir, top(dir), r.sMax);
     const x = layer('x', bottom('x'), r.sMax, true), y = layer('y', bottom('y'), r.sMax, true);

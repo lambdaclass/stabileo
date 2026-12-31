@@ -20,10 +20,16 @@ Each strip of columns is read as a beam in equilibrium by itself. One whose own 
 
 ## The side that lifts
 
-Where the weight holds the base down, the side it lifts from hangs from the column. Its weight pulls the top face and shears it upward. A new line, "Flexure of the top face where the base lifts", compares that moment with what the concrete takes without bars, φ·0.42·√f'c·S with φ = 0.60 on 5 cm less than the thickness (§14.5.2.1, §14.5.1.7), or with the top bars across a strip that has them. The proposal thickens the base until it holds. The shear is read from the critical section out to the edge, since its largest value can be past it.
+Where the weight holds the base down, the side it lifts from hangs from the column. Its weight pulls the top face and shears it upward. That face now needs top bars, and the sheet proposes them: along the axis the base lifts on, no fewer than the minimum of a face in tension (§8.6.1.1), hooked at the edges. They are drawn in the plans, the 3D view and the bending schedule. A new line, "Top bars where the base lifts", checks them, with their shear, their hooks and their spacing. The shear is read from the critical section out to the edge, since its largest value can be past it.
 
-This moment is read only in combinations that need the weight. While the load alone keeps the resultant on the base, the weight still counts for nothing, as before.
+The concrete is not counted without bars. CIRSOC 201-2025 admits plain concrete in what stands on the ground all along (§14.1.3), and the side that lifts no longer does.
+
+**A footing you had adopted has no top bars, so it fails where a combination lifts it.** Take the proposal again, or type the bars after it.
+
+A pull that the weight holds, with moment or without it, bends the whole top, and asks for bars both ways.
+
+This side is read only in combinations that need the weight. While the load alone keeps the resultant on the base, the weight still counts for nothing, as before.
 
 ## The pressure on a corner
 
-With moments about both axes and only a small corner in contact, the pressure is now solved exactly, and so is a narrow strip along one edge. Before, a resultant past three quarters of the way to the corner counted as an overturn although it was still on the base. The moment and the shear are read from the exact pressure too: a contact narrower than the reading grid, with the resultant within 1 % of the edge, used to give none.
+Past nine tenths of the way to an edge, or towards a corner, the pressure is now integrated exactly over the part of the base in contact, and the moment and the shear are read from it. Before, a resultant past three quarters of the way to the corner counted as an overturn although it was still on the base. And a contact narrower than the reading grid, with the resultant within 1 % of the edge, gave little or no moment.

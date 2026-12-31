@@ -6,7 +6,8 @@ import { analyseGroup, placeMembers, stripBandRatios, type GroupAnalysis } from 
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
-import { soilChecks, standingChecks, strapPullChecks, topChecks, upliftChecks } from './footing-needs';
+import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
+import { liftedChecks } from './footing-lifted';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingGroup, FootingRow, GroupResult } from './footing-types';
 
@@ -47,7 +48,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
   const T = g.axis === 'x' ? 'Y' : 'X';
   for (const k of r.bands) {
     out.push(check(`rcSheets.v.footBand${T}`, k.mu <= k.phiMn + 1e-6 && k.asProvided >= k.asReq - 1e-6, { clause: `§13.3.4 · ${k.column}`, demand: `${knm(k.mu)} · ${cm2(k.asReq)}`, capacity: `${knm(k.phiMn)} · ${cm2(k.asProvided)}`, ratio: ratioOf(k.mu, k.phiMn) }));
-    out.push(...topChecks({ mu: k.top, phiMn: k.phiMnTop }, `${T} · ${k.column}`, fmt));
+    out.push(...liftedChecks(k.lifted, a.tops?.[T === 'X' ? 'x' : 'y'], T === 'X' ? 'x' : 'y', k.column, code, fmt));
     out.push(check(`rcSheets.v.footShear${T}`, k.vu <= k.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause} · ${k.column}`, demand: kn(k.vu), capacity: kn(k.phiVc), ratio: ratioOf(k.vu, k.phiVc) }));
   }
   for (const dir of ['x', 'y'] as const) {
@@ -153,7 +154,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
   const r = analyseGroup(g, c, a, code);
   const v = verifications(d, g, r, a, c, code, fmt, prop?.needs);
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const ratios = [...stripBandRatios(r, r), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
+  const ratios = [...stripBandRatios({ strips: r.strips, bands: r.bands.map((k) => ({ mu: k.mu, vu: k.vu, top: k.lifted.mu, up: k.lifted.vu })) }, r), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
   const worstPunch = r.columns.filter((k) => k.punching).sort((p, q) => q.punching!.utilization - p.punching!.utilization)[0];
   const firstDowel = r.columns.find((k) => k.dowels)?.dowels;
   const group: GroupResult = {
