@@ -27,6 +27,26 @@ defmodule StabileoAi.HttpOnceTest do
              run(ScriptedServer.start([endless]), timeout: 200)
   end
 
+  test "gives up at its deadline on a server that never pauses, faster than it is read" do
+    more = "10000\r\n#{String.duplicate("a", 65_536)}\r\n"
+    url = ScriptedServer.start([{:flood, ScriptedServer.stream_start("on"), more}])
+    started = System.monotonic_time(:millisecond)
+
+    slow = fn _event, _acc -> Process.sleep(5) end
+    waits = [connect_timeout: 2_000, idle_timeout: 2_000, timeout: 200]
+
+    assert {:error, :timeout, _acc} = HttpOnce.run("GET", url, [], nil, waits, nil, slow)
+    assert System.monotonic_time(:millisecond) - started < 2_000
+  end
+
+  test "asked to stop before it sends, it sends nothing" do
+    url = ScriptedServer.start([])
+    send(self(), :stop_now)
+
+    assert {:error, :stopped, []} = run(url, stop: :stop_now)
+    assert ScriptedServer.asked() == 0
+  end
+
   test "an answer that promised more than it sent is cut, not complete" do
     short = "HTTP/1.1 200 X\r\ncontent-length: 10\r\n\r\nhalf"
 
@@ -40,28 +60,60 @@ defmodule StabileoAi.HttpOnceTest do
     refute Map.has_key?(headers, "link")
   end
 
-  @tag capture_log: true
-  test "says nothing to a server whose certificate nobody it trusts has signed" do
-    chain = %{root: [], intermediates: [], peer: []}
+  describe "over TLS, before saying anything to the server" do
+    @describetag capture_log: true
 
-    %{server_config: server} =
-      :public_key.pkix_test_data(%{server_chain: chain, client_chain: chain})
+    defp certified(name) do
+      names = {:Extension, {2, 5, 29, 17}, false, [dNSName: to_charlist(name)]}
+      signed = [digest: :sha256, key: {:namedCurve, :secp256r1}]
+      chain = %{root: signed, intermediates: [], peer: [extensions: [names]] ++ signed}
 
-    {:ok, listener} = :ssl.listen(0, [active: false, ip: {127, 0, 0, 1}] ++ server)
-    {:ok, {_ip, port}} = :ssl.sockname(listener)
-    test = self()
+      %{server_config: server, client_config: client} =
+        :public_key.pkix_test_data(%{server_chain: chain, client_chain: chain})
 
-    start_supervised!(
-      {Task,
-       fn ->
-         {:ok, socket} = :ssl.transport_accept(listener)
-         send(test, {:handshake, :ssl.handshake(socket, 2_000)})
-       end}
-    )
+      {:ok, listener} = :ssl.listen(0, [active: false, ip: {127, 0, 0, 1}] ++ server)
+      {:ok, {_ip, port}} = :ssl.sockname(listener)
+      test = self()
 
-    assert {:error, {:connect, %Mint.TransportError{reason: {:tls_alert, _why}}}, []} =
-             run("https://localhost:#{port}/key")
+      start_supervised!(
+        {Task,
+         fn ->
+           {:ok, socket} = :ssl.transport_accept(listener)
+           shaken = :ssl.handshake(socket, 2_000)
+           send(test, {:handshake, elem(shaken, 0)})
 
-    assert_receive {:handshake, {:error, _reason}}, 2_000
+           with {:ok, socket} <- shaken,
+                {:ok, _request} <- :ssl.recv(socket, 0, 2_000),
+                do: :ssl.send(socket, ScriptedServer.answer(200, "{}"))
+         end}
+      )
+
+      %{url: "https://localhost:#{port}/key", authorities: client[:cacerts]}
+    end
+
+    test "it takes a certificate of that name, signed by an authority it trusts" do
+      %{url: url, authorities: authorities} = certified("localhost")
+
+      assert {:ok, [{:status, 200, _headers}, {:data, "{}"}]} = run(url, cacerts: authorities)
+    end
+
+    test "it refuses one that authority signed for another name" do
+      %{url: url, authorities: authorities} = certified("openrouter.example")
+
+      assert {:error, {:connect, %Mint.TransportError{reason: {:tls_alert, {_alert, why}}}}, []} =
+               run(url, cacerts: authorities)
+
+      assert to_string(why) =~ "hostname_check_failed"
+      assert_receive {:handshake, :error}, 2_000
+    end
+
+    test "it refuses one that nobody it trusts has signed" do
+      %{url: url} = certified("localhost")
+
+      assert {:error, {:connect, %Mint.TransportError{reason: {:tls_alert, {:unknown_ca, _}}}},
+              []} = run(url)
+
+      assert_receive {:handshake, :error}, 2_000
+    end
   end
 end

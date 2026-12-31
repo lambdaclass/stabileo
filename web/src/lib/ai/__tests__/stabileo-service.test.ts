@@ -187,6 +187,19 @@ describe('what the backend refuses', () => {
     expect(calls.map((c) => c.headers.get('authorization'))).toEqual([`Bearer ${TOKEN}`, `Bearer ${RENEWED}`]);
   });
 
+  it('NEGATIVE: a session renewed as someone else, who signed in on another tab, does not get the request nor its charge', async () => {
+    const account = vi.spyOn(authStore, 'account', 'get').mockReturnValue({ id: 'one' } as never);
+    let current = TOKEN;
+    setAuthHooks({ accessToken: () => current, refresh: async () => { current = RENEWED; account.mockReturnValue({ id: 'two' } as never); return 'ok'; } });
+    const calls = stubFetch(() => error(401, 'invalid_token'));
+
+    const err = await interpret().catch((e) => e);
+    account.mockRestore();
+
+    expect(calls.map((c) => c.headers.get('authorization'))).toEqual([`Bearer ${TOKEN}`]);
+    expect(err).toMatchObject({ status: 401, message: t('ai.service.err.session') });
+  });
+
   it('NEGATIVE: a session that cannot be renewed asks to sign in again, without the token', async () => {
     setAuthHooks({ accessToken: () => TOKEN, refresh: async () => 'rejected' });
     const calls = stubFetch(() => error(401, 'invalid_token'));

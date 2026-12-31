@@ -1,6 +1,6 @@
 import { prepareImage } from '../ai/attachments.svelte';
 import { readPlanImage } from '../ai/client';
-import { AiServiceError } from '../ai/providers/types';
+import { AiProviderError, AiServiceError } from '../ai/providers/types';
 import { flagText } from './flags';
 import { initialLevels } from './levels';
 import { cadHint, pageTextHint } from './read-tool';
@@ -32,6 +32,10 @@ const listLength = (v: unknown, k: string) => {
   const x = v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined;
   return Array.isArray(x) ? x.length : 0;
 };
+/** A failure the same drawing may not find next time: the service turned it away, or the answer was cut on its way. */
+const mayReadNextTime = (e: unknown): e is Error =>
+  e instanceof AiServiceError || (e instanceof AiProviderError && (e.retryable || e.kind === 'truncated'));
+
 export interface IngestResult { reading: PlanReading; tokens: number; aiCalls: number }
 
 const base64Of = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -76,7 +80,7 @@ export async function readPlanFiles(
     }
   }
   let tokens = 0, aiCalls = 0, done = 0;
-  let interrupted: AiServiceError | null = null;
+  let interrupted: Error | null = null;
   const sheets: PlanSheet[] = jobs.map((j) => j.sheet);
   const pending = jobs.flatMap((job, k) => (job.image && opts.useAi ? [k] : []));
   const states: SheetProgress[] = jobs.map((j, k) => ({ name: j.sheet.name, state: pending.includes(k) ? 'waiting' : j.sheet.flags.some((f) => f.text.startsWith('planRead.flag.unreadable')) ? 'failed' : 'done', ...(j.vision ? { vision: j.vision } : {}) }));
@@ -102,7 +106,7 @@ export async function readPlanFiles(
       states[k] = { ...states[k]!, state: 'done' };
     } catch (e) {
       if ((e as Error)?.name === 'AbortError' || opts.signal?.aborted) throw e;
-      if (e instanceof AiServiceError && e.status === 503) interrupted = e;
+      if (mayReadNextTime(e)) interrupted = e;
       const source = job.raster ? { ...job.sheet.source, readBy: 'drawing' as const } : job.sheet.source;
       sheets[k] = { ...job.sheet, source, flags: [...job.sheet.flags, { id: newId('f'), text: flagText('planRead.flag.readFailed', (e as Error)?.message ?? ''), itemIds: [], resolved: false }] };
       states[k] = { ...states[k]!, state: 'failed', error: (e as Error)?.message ?? '' };

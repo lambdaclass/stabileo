@@ -7,7 +7,7 @@ defmodule StabileoAi.Controllers.ProxyCutTest do
   import Ecto.Query
   import ExUnit.CaptureLog
 
-  alias StabileoAi.{Ledger, ScriptedServer, Upstream}
+  alias StabileoAi.{InFlight, Ledger, ProviderHttpStub, ScriptedServer, Upstream}
   alias StabileoAi.Workers.GenerationCost
   alias StabileoRepo.Features
   alias StabileoRepo.Schemas.{AiLedgerEntry, AiRequest}
@@ -44,6 +44,14 @@ defmodule StabileoAi.Controllers.ProxyCutTest do
     %{account: account, token: log_in(account)}
   end
 
+  defp requests(account) do
+    Repo.all(from(r in AiRequest, where: r.account_id == ^account.id, order_by: r.inserted_at))
+  end
+
+  defp charges(account) do
+    Repo.all(from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage"))
+  end
+
   defp provider(steps) do
     url = ScriptedServer.start(steps)
     openrouter = Application.get_env(:stabileo_ai, :openrouter)
@@ -69,20 +77,52 @@ defmodule StabileoAi.Controllers.ProxyCutTest do
     assert log =~ "cut upstream: :closed"
     assert ScriptedServer.asked() == 2
 
-    requests =
-      Repo.all(from(r in AiRequest, where: r.account_id == ^account.id, order_by: r.inserted_at))
-
+    requests = requests(account)
     assert requests |> Enum.map(& &1.status) |> Enum.sort() == ["completed", "failed"]
 
     cut = Enum.find(requests, &(&1.status == "failed"))
     assert_enqueued(worker: GenerationCost, args: %{"request_id" => cut.id})
 
-    assert [%{ai_request_id: charged}] =
-             Repo.all(
-               from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage")
-             )
-
+    assert [%{ai_request_id: charged}] = charges(account)
     assert charged != cut.id
     assert request(:post, @path, @chat, token).status == 200
+  end
+
+  test "cancelled while the server looks whether the quota recovered, it is not asked again", %{
+    account: account,
+    token: token
+  } do
+    refusal = ~s({"error":{"code":403,"metadata":{"limit_source":"openrouter_key_limit"}}})
+    provider([ScriptedServer.answer(403, refusal, "content-type: application/json\r\n")])
+
+    ProviderHttpStub.stub(fn _ ->
+      send(self(), InFlight.stop_message())
+      ProviderHttpStub.key()
+    end)
+
+    conn = request(:post, @path, @chat, token)
+
+    assert json_body(conn, 503)["error"] == "ai_interrupted"
+    assert get_resp_header(conn, "retry-after") == []
+    assert length(ProviderHttpStub.requests()) == 1
+    assert ScriptedServer.asked() == 1
+    assert [%{status: "cancelled", charged_micros: 0, cost_status: nil}] = requests(account)
+    assert charges(account) == []
+    refute_enqueued(worker: GenerationCost)
+    assert request(:post, @path, @chat, token).status == 200
+  end
+
+  test "a refusal that never ends is not kept in memory, and is an interruption like any other",
+       %{
+         account: account,
+         token: token
+       } do
+    more = "10000\r\n#{String.duplicate("a", 65_536)}\r\n"
+    start = "HTTP/1.1 502 X\r\ntransfer-encoding: chunked\r\n\r\n"
+    provider([{:flood, start, more}])
+
+    assert json_body(request(:post, @path, @chat, token), 503)["error"] == "ai_interrupted"
+    assert [%{status: "failed", charged_micros: 0}] = requests(account)
+    assert ScriptedServer.asked() == 1
   end
 end
