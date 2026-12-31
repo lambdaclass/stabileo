@@ -55,12 +55,13 @@ export interface SlabContext {
   criteria?: Criteria;
 }
 
-/** The first proposal that holds, from every bar listed down to the thinnest alone: a thinner layer leaves more depth. Where none does, the one from every bar. */
+/** The first proposal that holds, leaving out the thickest bar each time: a thinner layer leaves more depth. Where none does, the one from every bar. The bars keep their order, which is the engineer's preference. */
 export function proposalWithin(diameters: readonly number[], propose: (dias: number[]) => SlabAdopted, holds: (p: SlabAdopted) => boolean): SlabAdopted {
-  const dias = [...diameters].sort((a, b) => a - b), first = propose(dias);
+  const first = propose([...diameters]);
   if (holds(first)) return first;
-  for (let n = dias.length - 1; n > 0; n--) {
-    const p = propose(dias.slice(0, n));
+  const sizes = [...new Set(diameters)].sort((a, b) => b - a);
+  for (const max of sizes.slice(1)) {
+    const p = propose(diameters.filter((x) => x <= max));
     if (holds(p)) return p;
   }
   return first;

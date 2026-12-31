@@ -61,16 +61,23 @@ describe('a slab past the most tension steel its code allows does not verify', (
 
 describe('a slab proposal past the limit with thick bars tries thinner ones, which leave more depth', () => {
   it.each(CASES)('%s, fc %d, fy %d: a longer list of bars never fails where a shorter one holds', (code, fc, fy) => {
-    let thinner = 0;
-    for (const h of [0.12, 0.15]) for (let k = 0.7; k < 1.05; k += 0.02) {
+    let rescued = 0;
+    for (const h of [0.12, 0.15]) for (let k = 0.7; k < 1.05; k += 0.005) {
       const d = slab(k * LIMIT[code](fc, fy, h - 0.02 - 0.015), h, 'topY', 5, 5);
-      const ok = (diameters: number[]) => FACES.every((x) => rulesFor(code).slabRow(d, { ...ctx(fc, fy), diameters }, undefined, f).faces[x].ok);
-      if (ok([8, 10])) expect(ok([8, 10, 12, 16]), `${h} ${k}`).toBe(true);
-      const r = rulesFor(code).slabRow(d, ctx(fc, fy), undefined, f);
-      thinner += Number(r.faces.topY.ok && r.faces.topY.asReq > 0.7 * r.faces.topY.asStrength && r.adopted.topY.dia <= 10);
+      const at = (diameters: number[]) => rulesFor(code).slabRow(d, { ...ctx(fc, fy), diameters }, undefined, f);
+      const holds = (diameters: number[]) => FACES.every((x) => at(diameters).faces[x].ok);
+      const short = holds([8, 10]) || holds([8, 10, 12]), long = holds([8, 10, 12, 16]);
+      if (short) expect(long, `${h} ${k}`).toBe(true);
+      rescued += Number(short && !holds([16]));
     }
-    expect(thinner).toBeGreaterThan(0);
+    expect(rescued).toBeGreaterThan(0);
   });
+});
+
+it.each(CASES)('%s, fc %d, fy %d: a slab that holds is proposed with the first bar listed, whatever its size', (code, fc, fy) => {
+  const d = slab(0.15 * LIMIT[code](fc, fy, 0.165), 0.2, 'topY', 5, 5);
+  const first = (diameters: number[]) => rulesFor(code).slabRow(d, { ...ctx(fc, fy), diameters }, undefined, f).adopted.topY.dia;
+  expect([first([8, 10, 12, 16]), first([12, 10, 8]), first([10, 8, 12])]).toEqual([expect.any(Number), 12, 10]);
 });
 
 describe('IS 456 holds the moment of an over-reinforced section at its limit (Annex G-1.1)', () => {
