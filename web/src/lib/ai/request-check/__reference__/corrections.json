@@ -1,0 +1,37 @@
+{
+ "note": "Expectativas revisadas después de armar cada conjunto. Los archivos de referencia quedan como se escribieron; lo que cambia se anota acá, con la fecha y el motivo, y la medición lee el conjunto ya corregido.",
+ "corrections": [
+  {
+   "file": "reference-codex.json",
+   "id": "cx-en-09",
+   "on": "2026-12-29",
+   "kind": "ambiguous",
+   "expect": null,
+   "why": "«including self-weight» junto a una carga puede decir que la carga ya lo contiene; se esperaba carga más peso propio"
+  },
+  {
+   "file": "reference-earlier.json",
+   "id": "exp-51",
+   "on": "2026-12-29",
+   "kind": "ambiguous",
+   "expect": null,
+   "why": "«peso propio incluido» junto a una carga puede decir que la carga ya lo contiene"
+  },
+  {
+   "file": "reference-v1.json",
+   "id": "en-019",
+   "on": "2026-12-29",
+   "kind": "ambiguous",
+   "expect": null,
+   "why": "«including self-weight» junto a una carga puede decir que la carga ya lo contiene"
+  },
+  {
+   "file": "reference-v3.json",
+   "id": "v3-en-04",
+   "on": "2026-12-29",
+   "kind": "ambiguous",
+   "expect": null,
+   "why": "con una carga en el pedido, «including its own weight» no dice si se suma o ya está"
+  }
+ ]
+}
