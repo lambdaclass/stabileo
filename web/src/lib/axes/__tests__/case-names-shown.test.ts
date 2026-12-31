@@ -50,10 +50,16 @@ function sheets() {
   return { concrete: rows, steel: pieces, concreteFile: sheetsWorkbook(rows, activeTranslator as never), steelFile: steelSheetsWorkbook(pieces, new Map(), cutList([], cutSettings()), cutSettings() as never, t, (v) => v) };
 }
 
+/** Without the column a workbook keeps the model's names in, to read them back (`names-apart.test.ts`). */
+const withoutKept = (sheets: ReturnType<typeof currentWorkbookSheets>) => sheets.map((s) => {
+  const rows = [...s.rows], at = rows[0]?.indexOf('modelName') ?? -1;
+  return { ...s, rows: at < 0 ? rows : rows.map((r) => r.filter((_, i) => i !== at)) };
+});
+
 async function said(): Promise<Record<string, string>> {
   const out: Record<string, unknown> = {
     report: generateReportHtml(buildProReportData({ config: withPresentation(config), t: activeTranslator })!),
-    workbook: currentWorkbookSheets(2, { design: true }), csv: exportResultsCSV(), design: designSheets(activeTranslator as never, 'en'), forces: physicalForceRows(),
+    workbook: withoutKept(currentWorkbookSheets(2, { design: true })), csv: exportResultsCSV(), design: designSheets(activeTranslator as never, 'en'), forces: physicalForceRows(),
     statics: [...(staticsRows()?.cases ?? []), ...(staticsRows()?.combos ?? [])], memoria: memoriaInput(activeTranslator as never, 'en'),
     service: serviceSets().names, gaps: combinationGaps().map((g) => gapText(g)), review: await seniorReviewWithSheet(), diagnostics: checkModel(modelStore.model as never),
     deletion: modelStore.loadCases.map((c) => caseDeletionScope(c.id)), source: activeWorkbookSource()?.name, demands: stationDemandBasis().combinations.map((c) => c.name),

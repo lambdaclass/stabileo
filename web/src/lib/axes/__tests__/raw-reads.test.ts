@@ -47,6 +47,13 @@ describe('what is shown in the axes chosen', () => {
     expect(stale).toEqual([]);
   });
 
+  it('no screen or drawing writes an axis letter of its own beside a value', () => {
+    const fixed = /(?:>|[\s·>])[XYZ] \{/;
+    expect(fixed.test('<text class="lbl">X {meshText(m)} · Y {n}</text>')).toBe(true);
+    const found = SOURCES.flatMap(([file, src]) => (!file.endsWith('.svelte') || OUT.test(`/${file}`) ? [] : src.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '').split('\n').filter((l) => fixed.test(l)).map((l) => `${file}: ${l.trim().slice(0, 90)}`)));
+    expect(found).toEqual([]);
+  });
+
   it('sees a raw read', () => {
     expect(KINDS.coordinate!.some((re) => re.test('<td>{fmtCoord(n.z)}</td>'))).toBe(true);
     expect(KINDS.coordinate!.some((re) => re.test('{lengthSaid(c.spec.zTo)}'))).toBe(true);

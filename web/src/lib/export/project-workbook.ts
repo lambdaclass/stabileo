@@ -17,7 +17,7 @@ import { globalAxes } from '../features';
 import type { AxesChoice } from '../axes/frame';
 import { axesStatement } from '../axes/statement';
 import { workbookFrame } from './workbook-frame';
-import { caseNameIn } from '../axes/case-names';
+import { caseNamesIn } from '../axes/names-in';
 import { partInUnits } from './table-units';
 import { unitLabel, type UnitSystem } from '../utils/units';
 
@@ -71,7 +71,8 @@ function coverSheet(input: ProjectWorkbookInput, axes: AxesChoice | null | undef
   add('stations', input.results.stations === 'critical' ? tr('wb.cover.stationsCritical') : tr('wb.cover.stationsEqual').replace('{n}', String(input.results.stations)));
   add('cases', input.model.loadCases.length);
   add('combinations', combos);
-  for (const c of input.model.loadCases) rows.push([`${tr('wb.cover.case')} ${c.id}`, safeText(`${user ? caseNameIn(user, c, input.model.loadCases) : c.name} (${c.type})`)]);
+  const caseNames = user && caseNamesIn(user, input.model.loadCases);
+  for (const c of input.model.loadCases) rows.push([`${tr('wb.cover.case')} ${c.id}`, safeText(`${caseNames?.get(c.id) ?? c.name} (${c.type})`)]);
   const refs = (input.model.massSource?.weights ?? []).filter((w) => w.region.kind === 'zone' || w.region.kind === 'group').length;
   if (refs > 0) add('massRefs', tr('wb.cover.massRefsValue').replace('{n}', String(refs)));
   // Which build produced the results from which model and settings (`provenance/result-provenance.ts`).

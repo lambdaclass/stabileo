@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis } from '../../../lib/axes/plan-names';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { footingDetail } from '../../../lib/rc-sheets/footing-detail';
@@ -85,7 +86,7 @@
       {/each}
       <text x={PX(0)} y={PAD - 8} class="lbl">B = {cm(det.B)}</text>
       <text x={PAD - 8} y={PY(0)} class="lbl" transform="rotate(-90 {PAD - 8} {PY(0)})">L = {cm(det.L)}</text>
-      <text x={PX(0)} y={planH - 6} class="lbl small">X {xLayer ? meshText(row.adopted.x) : '—'}{topText('x')} · Y {yLayer ? meshText(row.adopted.y) : '—'}{topText('y')}</text>
+      <text x={PX(0)} y={planH - 6} class="lbl small">{planAxis('x')} {xLayer ? meshText(row.adopted.x) : '—'}{topText('x')} · {planAxis('y')} {yLayer ? meshText(row.adopted.y) : '—'}{topText('y')}</text>
     </svg>
     <svg width={secW} height={secH} viewBox="0 0 {secW} {secH}" role="img" aria-label={t('rcSheets.footFig.section')} data-testid="rc-footing-section">
       <rect x={SX(-det.B / 2)} y={SZ(det.h)} width={det.B * ks} height={det.h * ks} class="conc" />

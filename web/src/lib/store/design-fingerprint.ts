@@ -84,8 +84,8 @@ function unnamedFingerprintOf(m: typeof modelStore.model): string {
   const inputs = designInputs(m) as Record<'loadCases' | 'combinations', Array<Record<string, unknown>> | undefined>;
   return hashString(canonicalJson({
     ...inputs,
-    loadCases: inputs.loadCases?.map(({ name: _name, axisNamed: _axis, ...c }) => c),
-    combinations: inputs.combinations?.map(({ name: _name, nameTyped: _typed, ...c }) => c),
+    loadCases: inputs.loadCases?.map(({ name: _name, axisNamed: _axis, nameTyped: _typed, ...c }) => c),
+    combinations: inputs.combinations?.map(({ name: _name, axisNamed: _axis, nameTyped: _typed, ...c }) => c),
   }));
 }
 

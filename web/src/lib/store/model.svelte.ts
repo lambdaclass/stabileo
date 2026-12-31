@@ -859,6 +859,8 @@ export interface LoadCase {
   spectral?: import('../engine/spectral-case').SpectralCaseDef;
   /** Named by Stabileo with model axis letters ("Viento +X"): shown in the user's (`axes/case-names.ts`) until renamed. */
   axisNamed?: boolean;
+  /** Renamed by the user, whose words stay as typed whatever the axes. */
+  nameTyped?: boolean;
 }
 
 export interface LoadCombination {
@@ -872,6 +874,8 @@ export interface LoadCombination {
   method?: 'linear' | 'srss' | 'abs';
   /** The code, edition, rule and purpose of a generated combination: what design reads to know it is its own. */
   origin?: import('../codes/families/origin').CombinationOrigin;
+  /** Read from a workbook Stabileo wrote, with no `origin`: its name follows the axes as a generated one does. */
+  axisNamed?: boolean;
   /** Renamed by the user: a generated combination's name is otherwise shown in the user's axes (`axes/case-names.ts`). */
   nameTyped?: boolean;
 }
@@ -4677,7 +4681,7 @@ function createModelStore() {
     updateLoadCase(id: number, name: string): void {
       if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; }
+      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; if (namesDirection(name)) lc.nameTyped = true; else delete lc.nameTyped; }
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
@@ -4709,7 +4713,7 @@ function createModelStore() {
       if (!_undoBatching) _pushUndo?.();
       const combo = model.combinations.find(c => c.id === id);
       if (!combo) return;
-      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; if (combo.origin) combo.nameTyped = true; }
+      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; delete combo.axisNamed; if (combo.origin) combo.nameTyped = true; }
       if (data.factors !== undefined) {
         // Factors edited by hand make the combination the user's: "replace generated loads" takes
         // back only what a code wrote, and deleted the edit with it. It keeps its purpose, so a

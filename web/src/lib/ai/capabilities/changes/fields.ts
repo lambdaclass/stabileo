@@ -132,11 +132,11 @@ export const LOAD_CASE = {
   id: ID, name: f(text(), { required: true }), type: f(text('D dead, L live, Lr roof live, W wind, S snow, E earthquake, T temperature, or another letter', 12), { required: true }),
   group: f(text()), alternatives: f(text('one key for cases of which a combination takes one')), pattern: f(bool()), category: f(CATEGORY), includes: f(FACTORS),
   reference: f(bool('loads only taken in by other cases')), solve: f(bool()), notional: own('set by the direct analysis'), reduction: own('set by its own dialog'), spectral: own('set by its own dialog'),
-  autoLoadsRetired: GENERATED, snowBasis: GENERATED, generated: GENERATED, axisNamed: GENERATED,
+  autoLoadsRetired: GENERATED, snowBasis: GENERATED, generated: GENERATED, axisNamed: GENERATED, nameTyped: GENERATED,
 } satisfies Table<LoadCase>;
 
 export const COMBINATION = {
-  id: ID, name: f(text(), { required: true }), factors: f(FACTORS, { required: true }), method: f(oneOf('linear', 'srss', 'abs')), origin: GENERATED, nameTyped: GENERATED,
+  id: ID, name: f(text(), { required: true }), factors: f(FACTORS, { required: true }), method: f(oneOf('linear', 'srss', 'abs')), origin: GENERATED, axisNamed: GENERATED, nameTyped: GENERATED,
 } satisfies Table<LoadCombination>;
 
 export const GROUP = {

@@ -55,7 +55,7 @@ import { coordLabels, shownCoords } from '../axes/display';
 import { nodeShown3D, standingPlane } from '../axes/node-coords';
 import { axesStore } from '../axes/axes.svelte';
 import { axesStatement } from '../axes/statement';
-import { combinationNameShown, namedCombinations } from '../axes/case-names';
+import { combinationNames, namedCombinations } from '../axes/case-names';
 import { supportNameShown, supportTypeShown } from '../axes/user-names';
 
 interface ExcelExportOptions {
@@ -596,7 +596,7 @@ export function combinationPeakRows(): Array<[string, number, number, number, nu
   } else {
     rows = [...resultsStore.perCombo].map(([id, r]) => [id, peaks2D(r)]);
   }
-  const comboName = new Map(modelStore.model.combinations.map((c) => [c.id, combinationNameShown(c)]));
+  const comboName = combinationNames();
   for (const [id, p] of rows) {
     data.push([
       comboName.get(id) ?? String(id),

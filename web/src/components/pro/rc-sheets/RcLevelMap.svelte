@@ -173,8 +173,8 @@
           {#each map.footings as { row: r, box: b } (r.key)}<text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 11} class="lbl foot" class:on={isOn(r.key)}>{r.name}{v.k >= BARS_FROM * 0.6 ? ` · ${cm(r.B)}×${cm(r.L)}×${cm(r.h)}` : ''}</text>{/each}
         {/if}
         {#each steel as f, i (f.key)}{@const b = map.footings[i]!.box}{#if (b.x1 - b.x0) * v.k > 60}
-          <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 23} class="lbl foot barx" data-testid="rc-map-steel-text">X {f.text.x}</text>
-          <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 35} class="lbl foot bary">Y {f.text.y}</text>
+          <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 23} class="lbl foot barx" data-testid="rc-map-steel-text">{planAxis('x')} {f.text.x}</text>
+          <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 35} class="lbl foot bary">{planAxis('y')} {f.text.y}</text>
         {/if}{/each}
         {#each labels.members as l (l.key)}<text x={X(l.at[0])} y={Y(l.at[1])} class="lbl" class:on={isOn(l.key)} data-testid="rc-map-label" transform={l.rot ? `rotate(${-l.rot} ${X(l.at[0])} ${Y(l.at[1])})` : undefined}>{l.text}</text>{/each}
         {#each peaks as p (p.key)}<text x={X(p.at[0])} y={Y(p.at[1])} class="peak" data-testid="rc-map-peak" data-key={p.key} data-value={p.v}>{p.text}</text>{/each}

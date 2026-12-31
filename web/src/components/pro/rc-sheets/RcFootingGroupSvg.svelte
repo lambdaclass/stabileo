@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { heightName, heightValue } from '../../../lib/axes/plan-names';
+  import { heightName, heightValue, planAxis } from '../../../lib/axes/plan-names';
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { groupDetail } from '../../../lib/rc-sheets/footing-group-detail';
@@ -57,7 +57,7 @@
       {#if g.anchor[1]}<line x1={PAD - 14} y1={PY((g.anchor[1] * row.L) / 2)} x2={planW - PAD + 14} y2={PY((g.anchor[1] * row.L) / 2)} class="pline" data-testid="rc-footing-line" />{/if}
       <text x={PX(0)} y={PAD - 8} class="lbl">B = {cm(row.B)}</text>
       <text x={PAD - 8} y={PY(0)} class="lbl" transform="rotate(-90 {PAD - 8} {PY(0)})">L = {cm(row.L)}</text>
-      <text x={PX(0)} y={planH - 6} class="lbl small">X {meshText(row.adopted.x)}{row.adopted.tops?.x ? ` / ${meshText(row.adopted.tops.x)}` : ''} · Y {meshText(row.adopted.y)}{row.adopted.tops?.y ? ` / ${meshText(row.adopted.tops.y)}` : ''}</text>
+      <text x={PX(0)} y={planH - 6} class="lbl small">{planAxis('x')} {meshText(row.adopted.x)}{row.adopted.tops?.x ? ` / ${meshText(row.adopted.tops.x)}` : ''} · {planAxis('y')} {meshText(row.adopted.y)}{row.adopted.tops?.y ? ` / ${meshText(row.adopted.tops.y)}` : ''}</text>
     </svg>
     <figure class="projection">
       <figcaption>{t('rcSheets.footFig.projectionX')}</figcaption>
