@@ -93,4 +93,37 @@ def cases(row):
                             verdict('beam.verdict', 'ok', steel.clause('e090-2006', 'flexure'), 'e-090-2006'),
                             presence('export.verdict', 'same as the sheet', '-', 'statics'),
                         ]))
+    tube = sections.section('HF SHS 200x200x10')
+    columns = (('steel', 'PE', dict(columns='HF SHS 200x200x10'), 200000.0 * tube['Iy'] * 1e-9, 12.0, 300.0, 3.0, 60.0, dict(fy_MPa=355, fu_MPa=497)),
+               ('concrete', 'PE', dict(columns_mm=[400, 400]), 4700 * 28 ** 0.5 * 400 ** 4 / 12 * 1e-9, 40.0, 1800.0, 10.0, 200.0, dict(fck_MPa=28, fyk_MPa=420)))
+    height, pi = 4.0, 3.141592653589793
+    second = lambda quantity, value, note=None: row(quantity, 'demand', 'kN·m', value, 'analysis.second-order', 'statics', 'statics', **(dict(note=note) if note else {}))
+    for material, country, section_, stiffness, push, axial, line, end_moment, grade in columns:
+        stiff = 'gross stiffness: E = 200 000 MPa' if material == 'steel' else 'gross stiffness of the uncracked section with E = 4700 √f\'c'
+        for sense in ('upwards', 'downwards'):
+            drawn = 'drawn %s' % ('from the base to the top' if sense == 'upwards' else 'from the top to the base')
+            same = 'solved by P-Delta; the same column drawn the other way is the same structure and owes the same moments'
+            for tag, w in (('cantilever-second-order', 0.0), ('cantilever-second-order-line-load', line)):
+                base, mid = steel.cantilever_moments(push, axial, stiffness, height, w)
+                first = push * height + w * height ** 2 / 2, push * height / 2 + w * height ** 2 / 8
+                expect = [second('column.base-moment.reaction', base, 'H tan(kL)/k with k² = P/EI; %.1f kN·m at first order' % first[0] if not w else 'from M\'\' + k² M = w; %.1f kN·m at first order' % first[0]),
+                          second('column.base-moment.diagram', base), second('column.mid-moment.diagram', mid, '%.1f kN·m at first order' % first[1])]
+                if material == 'steel':
+                    expect.append(second('column.flexure.demand', base, 'the moment the steel sheet reads for the member'))
+                out.append(dict(area='journeys', code=country, tier='fast', seed=None, id='journeys/%s/%s-%s/%s' % (tag, material, sense, country), group='second-order',
+                                inputs=dict(country=country, material=material, cantilever=dict(height_m=height, drawn=sense, **section_), push_kN=push, axial_kN=axial, **(dict(line_load_kN_m=w) if w else {}), second_order=True, **grade),
+                                hypotheses=['a column fixed at its base and free at its top, one element, %s' % drawn,
+                                            'a push and a compression at the top, %.0f %% of the critical load of the cantilever%s; no self weight' % (100 * axial / (pi ** 2 * stiffness / (2 * height) ** 2), ', and a uniform load along the column in the sense of the push' if w else ''),
+                                            stiff, same],
+                                load={}, expect=expect))
+            mid = steel.strut_moment(end_moment, axial, stiffness, height)
+            expect = [second('column.end-moment.diagram', end_moment), second('column.mid-moment.diagram', mid, 'M / cos(kL/2); %.1f kN·m at first order, uniform along the member' % end_moment)]
+            if material == 'steel':
+                expect.append(second('column.flexure.demand', mid, 'the moment the steel sheet reads for the member'))
+            out.append(dict(area='journeys', code=country, tier='fast', seed=None, id='journeys/strut-second-order/%s-%s/%s' % (material, sense, country), group='second-order',
+                            inputs=dict(country=country, material=material, strut=dict(height_m=height, drawn=sense, **section_), end_moment_kNm=end_moment, axial_kN=axial, second_order=True, **grade),
+                            hypotheses=['a column pinned at both ends, one element, %s; its nodes do not move sideways' % drawn,
+                                        'equal moments at both ends, in single curvature, and a compression of %.0f %% of the Euler load; no self weight' % (100 * axial / (pi ** 2 * stiffness / height ** 2)),
+                                        stiff, 'the largest moment is at mid-height, away from the nodes: the moment of the deflected member'],
+                            load={}, expect=expect))
     return out

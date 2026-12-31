@@ -16,7 +16,7 @@ export function runSelection(c: BankCase): Observed | { error: string } {
     for (const role of input.unset ?? []) roles[role] = unsetBinding(role);
     for (const [role, id] of Object.entries(input.bind ?? {}) as Array<[RegulationRole, string]>) {
       try {
-        roles[role] = { ...bindRole(role, id), configComplete: true, state: 'applied', appliedAtRevision: 0 };
+        roles[role] = { ...bindRole(role, id), configComplete: true, state: 'applied', appliedAtRevision: 1 };
       } catch (err) {
         if (!input.validate) throw err;
         return { 'stack.validation': 'refused', 'stack.problems': (err as Error).message };

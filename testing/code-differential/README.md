@@ -151,11 +151,17 @@ of the same reading agree. It does not certify the standard.
   is more cautious than the declared case shows as `conservative`.
 - The concrete cases hand the sheet rows their forces directly, and the steel cases solve a
   one-member model through the store and the engine. The whole path (country, generated loads,
-  combinations, engine, demand, sheet, verdict, export) runs in the six cases of the `journeys`
+  combinations, engine, demand, sheet, verdict, export) runs in six cases of the `journeys`
   bank only. Where the product stops a journey, the stop is the observation, and the stretch
-  after it is a case of its own that says so.
+  after it is a case of its own that says so. The other journeys are single columns solved by
+  P-Delta, drawn from the base up and from the top down, against the differential equation of
+  the deflected column: at the nodes, between them, and as the steel sheet reads them.
 - A member is one element unless the case says otherwise. `steel/beam-column-second-order-split`
   is the same member in four.
+- A member between two profiles has no resistance of its own in the reference. Its verdict is
+  bounded: it fails what the uniform member of the deeper profile fails, and passes half of what
+  the shallower one resists. `steel/tapered-same-ends` is a taper between two copies of one
+  profile, which owes the resistance of the uniform member under the code of the sheet.
 - The checks without any comparison are listed per option in `validation/MATRIX.md`, under
   "Not covered".
 - A numeric comparison is not a reading of the standard. Most sources are quoted from memory or

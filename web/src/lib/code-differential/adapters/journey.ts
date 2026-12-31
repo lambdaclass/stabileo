@@ -13,6 +13,8 @@ import { steelSheetCode } from '../../store/steel-sheet-code';
 import { buildSheet } from '../../steel-sheets/sheet';
 import { piecesCsv } from '../../steel-sheets/export';
 import { buildSheetRows, setAdopted, sheetCode } from '../../store/rc-sheets.svelte';
+import { evaluateDiagramAt } from '../../engine/diagrams-3d';
+import type { ElementForces3D } from '../../engine/types-3d';
 import en from '../../i18n/locales/en';
 import { verdictOf, type BankCase, type Observed } from '../compare';
 import { OFFICES, SITE } from './loads';
@@ -22,6 +24,9 @@ interface JourneyInputs {
   country: string; material: 'steel' | 'concrete';
   frame?: { bay_m: number; height_m: number; columns_mm?: [number, number]; beams_mm?: [number, number]; columns?: string; beams?: string };
   beam?: { span_m: number; section_mm: [number, number] };
+  cantilever?: { height_m: number; drawn: 'upwards' | 'downwards'; columns?: string; columns_mm?: [number, number] };
+  strut?: { height_m: number; drawn: 'upwards' | 'downwards'; columns?: string; columns_mm?: [number, number] };
+  push_kN?: number; axial_kN?: number; end_moment_kNm?: number;
   fck_MPa?: number; fyk_MPa?: number; fy_MPa?: number; fu_MPa?: number;
   dead_kPa?: number; gravity?: 'panels' | 'width'; tributary_width_m?: number; second_order?: boolean; line_load_kN_m?: number;
   beam_bars?: { bottom: Bars; top: Bars; stirrup: { dia_mm: number; legs: number; spacing_mm: number } };
@@ -40,7 +45,7 @@ function reset() {
   uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false;
 }
 
-type Solved = { perCase: unknown; perCombo: Map<number, { reactions: Array<{ fx: number; fy: number; fz: number }>; elementForces: Array<Record<string, number>> }>; envelope: unknown };
+type Solved = { perCase: unknown; perCombo: Map<number, { reactions: Array<{ nodeId: number; fx: number; fy: number; fz: number; mx: number; my: number }>; elementForces: Array<Record<string, number>> }>; envelope: unknown };
 
 function solve(steel: boolean): Solved {
   if (!steel) { recognizePhysicalElements(); resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never); }
@@ -119,6 +124,46 @@ export function runJourney(c: BankCase): Observed | { error: string } {
       o['beam.end-shear'] = Math.abs(f.vzStart!);
       stage = 'sheet';
       concreteBeamRows(o, [beam], input.beam_bars!);
+      return o;
+    }
+
+    if (input.cantilever || input.strut) {
+      stage = 'model';
+      const k = (input.cantilever ?? input.strut)!;
+      const sec = steel ? steelSection(k.columns!) : modelStore.addSection(rect(k.columns_mm![0] / 1000, k.columns_mm![1] / 1000, 'column') as never);
+      const foot = modelStore.addNode(0, 0, 0), head = modelStore.addNode(0, 0, k.height_m);
+      const up = k.drawn === 'upwards';
+      const column = up ? modelStore.addElement(foot, head, 'frame') : modelStore.addElement(head, foot, 'frame');
+      modelStore.updateElementSection(column, sec); modelStore.updateElementMaterial(column, mat);
+      if (input.cantilever) {
+        modelStore.addSupport(foot, 'fixed3d' as never);
+        modelStore.addNodalLoad3D(head, input.push_kN!, 0, -input.axial_kN!, 0, 0, 0, 1);
+        if (input.line_load_kN_m) modelStore.addDistributedLoad3D(column, 0, 0, 0, 0, undefined, undefined, 1, { frame: 'global', qXI: input.line_load_kN_m, qXJ: input.line_load_kN_m });
+      } else {
+        modelStore.addSupport(foot, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: true } } as never);
+        modelStore.addSupport(head, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: false, rx: false, ry: false, rz: false } } as never);
+        modelStore.addNodalLoad3D(foot, 0, 0, 0, 0, input.end_moment_kNm!, 0, 1);
+        modelStore.addNodalLoad3D(head, 0, 0, -input.axial_kN!, 0, -input.end_moment_kNm!, 0, 1);
+      }
+      modelStore.addCombination('U', [{ caseId: 1, factor: 1 }]);
+      modelStore.setAnalysis({ perCombination: 'pdelta' } as never);
+      stage = 'solve';
+      const run = solve(steel);
+      const r = [...run.perCombo.values()][0]!;
+      const f = r.elementForces.find((x) => x.elementId === column) as unknown as ElementForces3D;
+      const at = (t: number) => Math.hypot(evaluateDiagramAt(f, 'momentY', t), evaluateDiagramAt(f, 'momentZ', t));
+      if (input.cantilever) {
+        const fixed = r.reactions.find((q) => q.nodeId === foot)!;
+        o['column.base-moment.reaction'] = Math.hypot(fixed.mx, fixed.my);
+        o['column.base-moment.diagram'] = at(up ? 0 : 1);
+      } else o['column.end-moment.diagram'] = Math.max(at(0), at(1));
+      o['column.mid-moment.diagram'] = at(0.5);
+      if (!steel) return o;
+      stage = 'sheet';
+      const m = checkerFor(steelSheetCode()).check([column]).get(column);
+      const bending = (m?.rows ?? []).filter((x) => /flexure|check\.steel\.F\.\d/i.test(String(x.titleKey ?? '')) && typeof x.demand === 'number').map((x) => Math.abs(x.demand as number));
+      o['column.flexure.demand'] = bending.length ? Math.max(...bending) : null;
+      o['column.verdict'] = m ? verdictOf('steelMember', m.verdict) : null;
       return o;
     }
 

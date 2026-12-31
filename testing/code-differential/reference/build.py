@@ -33,18 +33,19 @@ TOL = {
     'load.pressure': (0.005, 'closed formulas of the velocity pressure'),
     'load.resultant': (0.005, 'statics of the building'),
     'load.table': (0.002, 'a tabulated value times an area'),
+    'analysis.second-order': (0.010, 'one element with the consistent geometric stiffness against the differential equation of the column: under 1 % below a third of the critical load'),
 }
 VERDICT_BAND = 4.0
 
 CHECKS = {
     'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
-              'tension', 'interaction', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
+              'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
     'concrete': ['beam.flexure', 'beam.effective-depth', 'beam.shear', 'beam.torsion', 'column.axial-flexure', 'column.axial-cap', 'column.biaxial', 'column.slenderness',
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
     'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding'],
-    'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan'],
+    'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
@@ -54,9 +55,9 @@ QUANTITY_CHECK = {
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
-    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
+    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
     'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
-    'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan',
+    'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
 
 
@@ -223,6 +224,61 @@ def steel_cases(seed=None, count=0):
                                       expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
                                                   note='N/Nc + 8/9·M/Mc with the second-order moment of the member; Nc = %.1f kN, Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
                                               verdict('member.verdict', 'fail', steel.clause(code, 'interaction'), src)], required=['interaction']))
+        if code in steel.NTC_MX:
+            name, length, fy = 'HF SHS 200x200x10', 8.0, 355
+            s = sections.section(name)
+            m = steel.member(code, s, float(fy), length=length * 1000)
+            euler = math.pi ** 2 * 200000 * s['Iy'] / (length * 1000) ** 2 / 1e3
+            mm, squash, slender = m['flexure.strong'], steel.NTC_MX[code]['fr'] * fy * s['A'] / 1e3, length * 1000 / s['iy']
+            runs = [('beam-column-second-order', 'span-load', 450.0, 0.92, 1, 'fail'), ('beam-column-second-order-split', 'span-load', 450.0, 0.92, 4, 'fail'),
+                    ('beam-column-second-order', 'end-moments', 450.0, 0.92, 1, 'fail'), ('beam-column-second-order-split', 'end-moments', 450.0, 0.92, 4, 'fail'),
+                    ('beam-column', 'span-load', 200.0, 0.30, 1, 'ok')]
+            for tag, loading, axial, straight, elements, outcome in runs:
+                beta = steel.ntc_box_beam_column(axial, 1.0, 0.0, m['compression'], euler, mm, squash, slender)[3]
+                m1 = straight ** (1 / beta) * mm * (1 - axial / m['compression']) * (1 - axial / euler)
+                m2 = steel.amplified_moment(m1, axial, euler) if loading == 'span-load' else steel.amplified_end_moment(m1, axial, euler)
+                ratio, column, section, _ = steel.ntc_box_beam_column(axial, m2, 0.0 if loading == 'span-load' else m1, m['compression'], euler, mm, squash, slender)
+                cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/%s/HFSHS200x200x10-L8-fy355-%s/%s' % (tag, loading, code), group='interaction',
+                                  inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                              supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled', elements=elements),
+                                  hypotheses=['a hot-finished square tube of type 1: n = 2,0 in Table 6.3.1, no lateral-torsional buckling (7.7.2)',
+                                              'axial compression of %.0f %% of the Euler load, with %s' % (100 * axial / euler, 'a uniform transverse load' if loading == 'span-load' else 'equal end moments in single curvature'),
+                                              'M*uo is the moment of the deflected member, %.1f kN·m; read with the straight moment, %.1f kN·m, the whole column gives %.2f' % (m2, m1, straight),
+                                              'the member drawn as one element' if elements == 1 else 'the same member drawn as four elements in line, nothing framing in between'],
+                                  load=dict(N_kN=-axial, **(dict(qz_kN_m=round(m1 * 8 / length ** 2, 6)) if loading == 'span-load' else dict(M_end_kNm=round(m1, 6)))),
+                                  expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
+                                              note='(M*uo/Muc)^%.2f with Muc = Mm (1 − Pu/Rc)(1 − Pu/Pe): Mm = %.1f kN·m, Rc = %.1f kN, Pe = %.1f kN; the end sections give %.2f' % (beta, mm, m['compression'], euler, section)),
+                                          verdict('member.verdict', outcome, steel.clause(code, 'interaction'), src)], required=['interaction']))
+        small, large, span, fy = 'IPE 300', 'IPE 400', 6.0, 275
+        lo = steel.member(code, sections.section(small), float(fy), length=span * 1000, c1=1.127, cb=steel.CB_UNIFORM)
+        hi = steel.member(code, sections.section(large), float(fy), length=span * 1000, c1=1.127, cb=steel.CB_UNIFORM)
+        plastic = sections.section(large)['Wply'] * fy / 1e6
+        band = VERDICT_BAND * TOL['steel.ltb'][0]
+        loads_ = [('beyond-the-plastic-moment', 1.15 * plastic, 'fail', 'midspan moment 15 %% above Z·Fy of the deeper profile, %.1f kN·m, with no resistance factor' % plastic)]
+        if 'flexure.strong' in hi:
+            loads_.append(('above-the-deeper-profile', (1 + band) * hi['flexure.strong'], 'fail', 'midspan moment %.0f %% above what a uniform %s of the same span resists, %.1f kN·m' % (100 * band, large, hi['flexure.strong'])))
+            loads_.append(('half-the-shallower-profile', 0.5 * lo['flexure.strong'], 'ok', 'midspan moment at half of what a uniform %s of the same span resists, %.1f kN·m' % (small, lo['flexure.strong'])))
+        for label, moment, outcome, why in loads_:
+            for first, last in ((small, large), (large, small)):
+                cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/tapered/%s-to-%s-L%g-fy%d/%s/%s' % (first.replace(' ', ''), last.replace(' ', ''), span, fy, label, code), group='tapered',
+                                  inputs=dict(profile=first, profile_end=last, dimensions_mm=s_dims(first), dimensions_end_mm=s_dims(last), length_m=span, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                              supports='simply supported, fork ends', K=1.0, fabrication='rolled'),
+                                  hypotheses=['one member whose section goes from %s at its first end to %s at its last' % (first, last),
+                                              'uniform load in the plane of the web, applied at the shear centre: no moment at either end, the largest at midspan', why,
+                                              'no section of the member is larger than the deeper profile nor smaller than the shallower one: its resistance lies between those of the two uniform members'],
+                                  load=dict(qz_kN_m=round(moment * 8 / span ** 2, 6)),
+                                  expect=[verdict('member.verdict', outcome, steel.clause(code, 'flexure'), src)], required=['flexure.strong']))
+        s = sections.section('IPE 300')
+        m = steel.member(code, s, 275.0, length=4000.0)
+        if not m.get('_class4'):
+            cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/tapered-same-ends/IPE300-L4-fy275/%s' % code, group='tapered',
+                              inputs=dict(profile='IPE 300', profile_end='IPE 300', dimensions_mm=s_dims('IPE 300'), dimensions_end_mm=s_dims('IPE 300'), length_m=4.0, fy_MPa=275, fu_MPa=385, E_MPa=200000, nu=0.3,
+                                          supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
+                              hypotheses=['a member declared of variable section between two copies of the same profile: it is the uniform member, and owes the resistance this code gives it',
+                                          'K = 1 about both axes, no intermediate bracing', 'axial load only, at half the resistance'],
+                              load=dict(N_kN=-round(0.5 * m['compression'], 4)),
+                              expect=[row('compression.capacity', 'resistance', 'kN', m['compression'], 'steel.buckling', steel.clause(code, 'compression'), src, note='governing axis %s' % m['_governing_axis']),
+                                      verdict('member.verdict', 'ok', steel.clause(code, 'compression'), src)], required=['compression']))
         if code == 'cirsoc301-2018':
             s = sections.section('IPE 160')
             for label, length in (('below', 3.5), ('above', 4.0)):

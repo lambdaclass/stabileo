@@ -43,7 +43,7 @@ CLAUSE = {
     'is800-2007': dict(compression='7.1.2', flexure='8.2.2', weak='8.2.1.2', shear='8.4.1', tension='6.2', interaction='9.3.2'),
     'nbr8800-2024': dict(compression='5.3.2', flexure='5.4.2', weak='5.4.2', shear='5.4.3', tension='5.2.2', interaction='5.5.1.2'),
     'nbr8800-2008': dict(compression='5.3.2', flexure='5.4.2', weak='5.4.2', shear='5.4.3', tension='5.2.2', interaction='5.5.1.2'),
-    'ntc-acero-2023': dict(compression='6.3.1', flexure='7.3', weak='7.4', shear='8.2', tension='5.2', interaction='9.1'),
+    'ntc-acero-2023': dict(compression='6.3.1', flexure='7.3', weak='7.4', shear='8.2', tension='5.2', interaction='9.1.6.2', box='7.7.3.1'),
 }
 for _code in ('nch427-2016', 'bnbc2020-steel', 'nec15-steel', 'cythye-2018', 'sni1729-2020'):
     CLAUSE[_code] = CLAUSE['aisc360-22']
@@ -255,6 +255,8 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
         if fe_t:
             out['compression.t'] = f['fr'] * fy * s['A'] / (1 + (fy / fe_t) ** 1.4) ** (1 / 1.4) / 1e3
         n = n_axis
+        if s['kind'] == 'SHS' and (s['b'] - 3 * s['t']) / s['t'] <= 1.12 * math.sqrt(e / fy):
+            out['flexure.strong'] = out['flexure.strong.braced'] = f['fr'] * fy * s['Wply'] / 1e6
         out['_class4'] = s['kind'] == 'I' and (s['h'] - 2 * s['tf']) / s['tw'] > 1.49 * math.sqrt(e / fy)
         out['_n'] = n
         out['tension.yield'] = f['fr'] * fy * s['A'] / 1e3
@@ -282,3 +284,34 @@ def amplified_moment(m0, axial, euler):
 def amplified_end_moment(m_end, axial, euler):
     """Largest moment of a pin-ended strut bent in single curvature by equal end moments, under axial compression."""
     return m_end / math.cos(math.pi / 2 * math.sqrt(axial / euler))
+
+
+def ntc_box_beam_column(pu, m_star, m_end, rc, euler, mm, squash, slenderness):
+    """NTC-Acero 2023, 9.1.6, a box of type 1 or 2 bent about one axis. Returns the governing sum and its two parts.
+
+    The whole column, 9.1.6.2.a: (M*uo / Muc)^beta with Muc = Mm (1 - Pu/Rc)(1 - Pu/Pe) and, from
+    Table 9.1.6.2.1, beta = 1,3 + 1000 p / (L/r)^2, not below 1,4. The end sections, 9.1.6.1:
+    (Muo / Mpc)^alpha with Mpc = 1,18 FR Mp (1 - p), not above FR Mp, and alpha = 1,70 - p / ln p
+    (Table 9.1.6.1.4). p = Pu / (FR Py); mm is FR Mp and squash is FR Py.
+    """
+    p = pu / squash
+    beta = max(1.4, 1.3 + 1000 * p / slenderness ** 2)
+    column = (m_star / (mm * (1 - pu / rc) * (1 - pu / euler))) ** beta
+    alpha = 1.7 - p / math.log(p)
+    section = (m_end / min(mm, 1.18 * mm * (1 - p))) ** alpha
+    return max(column, section), column, section, beta
+
+
+def cantilever_moments(push, axial, stiffness, height, line=0.0):
+    """A cantilever column with a push and a compression at its free top and a uniform load along it:
+    the moment at the base and at mid-height, from M'' + k² M = w with M = 0 at the top and no
+    rotation at the base. kN, m, kN·m²."""
+    k = math.sqrt(axial / stiffness)
+    a = (push + line * height - line / k * math.sin(k * height)) / (k * math.cos(k * height))
+    at = lambda s: a * math.sin(k * s) + line / k ** 2 * (1 - math.cos(k * s))
+    return at(height), at(height / 2)
+
+
+def strut_moment(end_moment, axial, stiffness, length):
+    """A pin-ended strut bent in single curvature by equal end moments: the moment at mid-length."""
+    return end_moment / math.cos(math.sqrt(axial / stiffness) * length / 2)

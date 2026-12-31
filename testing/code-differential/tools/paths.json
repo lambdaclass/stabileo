@@ -176,6 +176,11 @@
    "codes": "*"
   },
   {
+   "glob": "web/src/lib/rc-sheets/code-in-force.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
    "glob": "web/src/lib/codes/cirsoc201/**",
    "area": "concrete",
    "codes": [
@@ -442,6 +447,26 @@
   {
    "glob": "web/src/lib/engine/steel/**",
    "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/verification-service.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/station-design-forces.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/direct-analysis.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/member-diagram.ts",
+   "area": "journeys",
    "codes": "*"
   },
   {

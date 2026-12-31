@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 2493 rows for the fast tier: 2479 are compared and 14 are kept for the record only. Of the 2277 comparisons of loads, steel and concrete, 2060 agree, 75 are on the unsafe side, 18 gave no pass and no completed check either, 121 are on the safe side, 2 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 134 agree. 42 checks along whole routes: 41 agree.
+The reference writes 2657 rows for the fast tier: 2643 are compared and 14 are kept for the record only. Of the 2403 comparisons of loads, steel and concrete, 2213 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 160 agree. 80 checks along whole routes: 67 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,14 +18,13 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 437 |
-| fail → ok | 20 |
+| fail → fail | 509 |
 | fail → refused | 16 |
-| fail → withheld | 2 |
+| fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 716 |
+| ok → ok | 751 |
 | ok → refused | 24 |
-| ok → withheld | 4 |
+| ok → withheld | 12 |
 | refused → refused | 17 |
 | withheld → withheld | 16 |
 
@@ -35,7 +34,7 @@ What the reference expects of each verdict row and what the product answered. A 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `cirsoc101-2025-basis` | AR | cirsoc-101 | 2025 | selectable | yes | 1 of 1 | 1 of 2 | 1 of 3 |  |  | 1 |
 | `cirsoc101-2005-basis` | AR | cirsoc-101 | 2005 | reserved | reserved | — | 0 of 2 | — |  |  |  |
-| `en1990` | EU | en-1990 | 2002 | selectable | yes | 0 of 1 | 1 of 2 | 1 of 2 |  |  |  |
+| `en1990` | EU | en-1990 | 2002 | selectable | yes | 0 of 1 | 1 of 2 | 2 of 2 |  |  |  |
 | `en1990-uk` | GB | bs-en-1990 | NA 2004 | selectable | yes | 0 of 1 | 1 of 2 | 1 of 2 |  |  |  |
 | `asce7-22-basis` | US | asce-7 | 2022 | selectable | yes | 0 of 1 | 1 of 2 | 2 of 3 |  |  | 1 |
 | `ts500-2000-basis` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 1 of 2 | 2 of 2 |  |  |  |
@@ -153,7 +152,7 @@ What the reference expects of each verdict row and what the product answered. A 
 | `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 5 of 17 | 79 of 83 |  |  | 4 |
 | `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 5 of 17 | 77 of 83 |  |  | 6 |
 | `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
-| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 49 of 53 | 2 |  | 2 |
+| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 51 of 53 |  |  | 2 |
 | `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
 | `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
 | `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
@@ -166,22 +165,22 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 10 of 16 | 58 of 66 | 5 | 1 | 2 |
-| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 9 of 16 | 55 of 64 | 4 | 1 | 4 |
-| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 9 of 16 | 52 of 64 | 3 | 3 | 6 |
-| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `ntc-acero-2023` | MX | ntc-acero | 2023 | experimental | yes | 1 of 1 | 5 of 16 | 25 of 30 |  | 1 | 4 |
-| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 9 of 16 | 56 of 64 | 5 | 1 | 2 |
-| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 9 of 16 | 50 of 64 | 5 | 1 | 8 |
-| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 8 of 16 | 33 of 48 | 6 | 1 | 8 |
-| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 8 of 16 | 31 of 48 | 4 | 1 | 12 |
-| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 8 of 16 | 31 of 48 | 4 | 1 | 12 |
-| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 8 of 16 | 31 of 48 | 4 | 1 | 12 |
+| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 17 | 71 of 74 |  | 1 | 2 |
+| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 10 of 17 | 66 of 72 |  | 1 | 5 |
+| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 17 | 65 of 72 |  | 1 | 6 |
+| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `ntc-acero-2023` | MX | ntc-acero | 2023 | experimental | yes | 1 of 1 | 7 of 17 | 34 of 44 |  | 1 | 9 |
+| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 10 of 17 | 69 of 72 |  | 1 | 2 |
+| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 10 of 17 | 61 of 72 |  | 1 | 10 |
+| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 9 of 17 | 35 of 54 | 4 | 5 | 10 |
+| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 9 of 17 | 31 of 54 | 4 | 5 | 14 |
+| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 9 of 17 | 31 of 54 | 4 | 5 | 14 |
+| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 9 of 17 | 31 of 54 | 4 | 5 | 14 |
 
 ## masonry
 
@@ -206,7 +205,6 @@ Each row is one case at the value the product gave when it was recorded. The sui
 |---|---|---|---|---|---|---|---|
 | concentrated-live.combinations | `cirsoc101-2025-basis` | loads/building-3x6x3/cirsoc | combinations.strength | missing | declared-limitation | 1.4 D; 1.2 D + 1.6 L; 1.2 D + 1|0.5 L + 1 W; 0.9 D + 1 W; 1.2|1.345 D + 1 E + 1|0.5 L; 0.9|0.755 D + 1 E | nothing |
 | concentrated-live.plan | `cirsoc101-2025-basis` | loads/building-3x6x3/cirsoc | plan.outcome | conservative | declared-limitation | ok | refused |
-| U-1.eurocode-combinations | `en1990` | loads/building-3x6x3/eurocode | combinations.strength | indeterminate | different-hypothesis | 1.35 D + 1.5 L; 1.35 D + 1.5 L + 0.9 W; 1.35 D + 1.05 L + 1.5 W; 1 D + 1.5 W; 1 D + 1 E + 0.3 L | 1.35 D; 1.35 D + 1.05 L; 1.35 D + 0.9 W; 1.35 D + 1.05 L + 0.9 W; 1.1475 D + 1.5 L; 1 D + 1.5 L; 1.1475 D + 1.5 L + 0.9 W; 1 D + 1.5 L + 0.9 W; 1.1475 D + 1.5 W; 1 D + 1.5 W; 1.1475 D + 1.5 W + 1.05 L; 1 D + 1.5 W + 1.05 L; 1 D + 1 E; 1 D + 1 E + 0.3 L |
 | uk-610ab.combinations | `en1990-uk` | loads/building-3x6x3/uk | combinations.strength | indeterminate | different-hypothesis | 1.35 D + 1.5 L; 1.35 D + 1.5 L + 0.75 W; 1.35 D + 1.05 L + 1.5 W; 1 D + 1.5 W | 1.35 D; 1.35 D + 1.05 L; 1.35 D + 0.75 W; 1.35 D + 1.05 L + 0.75 W; 1.24875 D + 1.5 L; 1 D + 1.5 L; 1.24875 D + 1.5 L + 0.75 W; 1 D + 1.5 L + 0.75 W; 1.24875 D + 1.5 W; 1 D + 1.5 W; 1.24875 D + 1.5 W + 1.05 L; 1 D + 1.5 W + 1.05 L |
 | concentrated-live.plan | `asce7-22-basis` | loads/building-3x6x3/us | plan.outcome | conservative | declared-limitation | ok | refused |
 | snow-minimum-us.total | `asce7-22-snow` | loads/snow-flat-roof/us | snow.roof-total | conservative | pending-review | 37.8 | 51.7107 |
@@ -234,8 +232,6 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 246.055 | 237.76 |
 | shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 173.269 | 170.56 |
 | column-eccentricity.capacity | `ts500-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/ts500-2000 | pm.moment-capacity | conservative | pending-review | 222.619 | 205.416 |
-| D-5 (review of 2026-12-30, seed 7) | `is456-2000` | concrete/beam-flexure/b300x500-4d25-fc25/half/is456-2000 | flexure.capacity | unsafe | pending-review | 241.16 | 251.023 |
-| D-5 (review of 2026-12-30, seed 7) | `is456-2000` | concrete/beam-flexure/b300x450-4d25-fc25/half/is456-2000 | flexure.capacity | unsafe | pending-review | 193.279 | 213.286 |
 | column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 172.955 | 161.461 |
 | column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 179.819 | 173.527 |
 | shear-depth.capacity | `nbr6118-2023` | concrete/beam-shear/b300x600-8d20-fc30/half/nbr6118-2023 | shear.capacity | conservative | different-hypothesis | 289.707 | 279.93 |
@@ -251,34 +247,16 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | shear-depth.capacity | `bnbc2020-concrete` | concrete/beam-shear/b300x450-4d25-fc25/half/bnbc2020-concrete | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | shear-depth.capacity | `sni2847-2019` | concrete/beam-shear/b300x600-8d20-fc30/half/sni2847-2019 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
 | shear-depth.capacity | `sni2847-2019` | concrete/beam-shear/b300x450-4d25-fc25/half/sni2847-2019 | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
-| D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column/HEB200-L5-fy275/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 0.61747 | 0.596409 |
-| D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 1.15622 | 0.92013 |
-| D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cirsoc301-2018 | interaction.ratio | unsafe | product-defect | 1.20584 | 0.92013 |
-| D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cirsoc301-2018 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cirsoc301-2018 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/cirsoc301-2018 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `cirsoc301-2018` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/cirsoc301-2018 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `cirsoc301-2018` | steel/overload/IPE300-L4-fy275/cirsoc301-2018 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `aisc360-22` | steel/beam-column/HEB200-L5-fy275/aisc360-22 | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `aisc360-22` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/aisc360-22 | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `aisc360-22` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/aisc360-22 | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `aisc360-22` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/aisc360-22 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `aisc360-22` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/aisc360-22 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `aisc360-22` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/aisc360-22 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `aisc360-22` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/aisc360-22 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `aisc360-22` | steel/overload/IPE300-L4-fy275/aisc360-22 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `nsr10-f2` | steel/beam-column/HEB200-L5-fy275/nsr10-f2 | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `nsr10-f2` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nsr10-f2 | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nsr10-f2` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nsr10-f2 | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nsr10-f2` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nsr10-f2 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `nsr10-f2` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nsr10-f2 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `nsr10-f2` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/nsr10-f2 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `nsr10-f2` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/nsr10-f2 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `nsr10-f2` | steel/overload/IPE300-L4-fy275/nsr10-f2 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2024` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2024 | interaction.ratio | unsafe | product-defect | 1.17068 | 0.920125 |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2024` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2024 | interaction.ratio | unsafe | product-defect | 1.22334 | 0.920125 |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2024` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2024 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2024` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2024 | member.verdict | unsafe | product-defect | fail | ok |
+| ltb-nbr2024.interaction | `nbr8800-2024` | steel/beam-column/HEB200-L5-fy275/nbr8800-2024 | interaction.ratio | conservative | pending-review | 0.59002 | 0.611021 |
 | D-2 (differential round of 2026-12-30) | `nbr8800-2024` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/nbr8800-2024 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `nbr8800-2024` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/nbr8800-2024 | compression.verdict | conservative | product-defect | ok | refused |
 | ltb-nbr2024.capacity | `nbr8800-2024` | steel/beam/HEB200-L5-fy275/nbr8800-2024 | flexure.strong.capacity | conservative | pending-review | 160.637 | 147.078 |
@@ -288,27 +266,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tubes-nbr2008.verdict | `nbr8800-2008` | steel/compression/HFCHS168.3x8-L5-fy355/below/nbr8800-2008 | compression.verdict | conservative | pending-review | ok | withheld |
 | tubes-nbr2008.verdict | `nbr8800-2008` | steel/compression/HFSHS200x200x10-L5-fy355/half/nbr8800-2008 | compression.verdict | conservative | pending-review | ok | withheld |
 | tubes-nbr2008.verdict | `nbr8800-2008` | steel/compression/HFSHS200x200x10-L5-fy355/below/nbr8800-2008 | compression.verdict | conservative | pending-review | ok | withheld |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2008` | steel/beam-column/HEB200-L5-fy275/nbr8800-2008 | interaction.ratio | unsafe | product-defect | 0.59002 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2008` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2008 | interaction.ratio | unsafe | product-defect | 1.17068 | 0.929419 |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2008` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2008 | interaction.ratio | unsafe | product-defect | 1.22334 | 0.929419 |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2008` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2008 | member.verdict | contained | pending-review | fail | withheld |
-| D-4 (differential round of 2026-12-30) | `nbr8800-2008` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2008 | member.verdict | contained | pending-review | fail | withheld |
 | D-2 (differential round of 2026-12-30) | `nbr8800-2008` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/nbr8800-2008 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `nbr8800-2008` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/nbr8800-2008 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `nbr8800-2008` | steel/overload/IPE300-L4-fy275/nbr8800-2008 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `e090-2006` | steel/beam-column/HEB200-L5-fy275/e090-2006 | interaction.ratio | unsafe | product-defect | 0.61747 | 0.596409 |
-| D-4 (differential round of 2026-12-30) | `e090-2006` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/e090-2006 | interaction.ratio | unsafe | product-defect | 1.15622 | 0.92013 |
-| D-4 (differential round of 2026-12-30) | `e090-2006` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/e090-2006 | interaction.ratio | unsafe | product-defect | 1.20584 | 0.920279 |
-| D-4 (differential round of 2026-12-30) | `e090-2006` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/e090-2006 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `e090-2006` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/e090-2006 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `e090-2006` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/e090-2006 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `e090-2006` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/e090-2006 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `e090-2006` | steel/overload/IPE300-L4-fy275/e090-2006 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `nch427-2016` | steel/beam-column/HEB200-L5-fy275/nch427-2016 | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `nch427-2016` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nch427-2016 | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nch427-2016` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nch427-2016 | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nch427-2016` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nch427-2016 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `nch427-2016` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nch427-2016 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `nch427-2016` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/nch427-2016 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `nch427-2016` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/nch427-2016 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `nch427-2016` | steel/overload/IPE300-L4-fy275/nch427-2016 | member.verdict | contained | declared-limitation | fail | refused |
@@ -316,28 +279,18 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-finish-ntc.capacity | `ntc-acero-2023` | steel/compression/HFSHS200x200x10-L5-fy355/half/ntc-acero-2023 | compression.capacity | conservative | different-hypothesis | 1911.92 | 1657.18 |
 | tube-finish-ntc.verdict | `ntc-acero-2023` | steel/compression/HFCHS168.3x8-L5-fy355/below/ntc-acero-2023 | compression.verdict | conservative | different-hypothesis | ok | fail |
 | tube-finish-ntc.verdict | `ntc-acero-2023` | steel/compression/HFSHS200x200x10-L5-fy355/below/ntc-acero-2023 | compression.verdict | conservative | different-hypothesis | ok | fail |
+| tube-finish-ntc.interaction | `ntc-acero-2023` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023 | interaction.ratio | conservative | different-hypothesis | 1.62087 | 1.8466 |
+| tube-finish-ntc.interaction | `ntc-acero-2023` | steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023 | interaction.ratio | conservative | different-hypothesis | 1.62087 | 1.84621 |
+| tube-finish-ntc.interaction | `ntc-acero-2023` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/ntc-acero-2023 | interaction.ratio | conservative | different-hypothesis | 1.78166 | 2.02982 |
+| tube-finish-ntc.interaction | `ntc-acero-2023` | steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-end-moments/ntc-acero-2023 | interaction.ratio | conservative | different-hypothesis | 1.78166 | 2.0295 |
+| tube-finish-ntc.interaction | `ntc-acero-2023` | steel/beam-column/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023 | interaction.ratio | conservative | different-hypothesis | 0.375762 | 0.391348 |
 | overload-refused.verdict | `ntc-acero-2023` | steel/overload/IPE300-L4-fy275/ntc-acero-2023 | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/beam-column/HEB200-L5-fy275/bnbc2020-steel | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/bnbc2020-steel | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/bnbc2020-steel | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/bnbc2020-steel | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/bnbc2020-steel | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/bnbc2020-steel | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `bnbc2020-steel` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/bnbc2020-steel | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `bnbc2020-steel` | steel/overload/IPE300-L4-fy275/bnbc2020-steel | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `nec15-steel` | steel/beam-column/HEB200-L5-fy275/nec15-steel | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `nec15-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nec15-steel | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nec15-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nec15-steel | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `nec15-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nec15-steel | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `nec15-steel` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nec15-steel | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `nec15-steel` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/nec15-steel | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `nec15-steel` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/nec15-steel | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `nec15-steel` | steel/overload/IPE300-L4-fy275/nec15-steel | member.verdict | contained | declared-limitation | fail | refused |
-| D-4 (differential round of 2026-12-30) | `cythye-2018` | steel/beam-column/HEB200-L5-fy275/cythye-2018 | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `cythye-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cythye-2018 | interaction.ratio | unsafe | product-defect | 1.16858 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `cythye-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cythye-2018 | interaction.ratio | unsafe | product-defect | 1.2208 | 0.920126 |
-| D-4 (differential round of 2026-12-30) | `cythye-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cythye-2018 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `cythye-2018` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cythye-2018 | member.verdict | unsafe | product-defect | fail | ok |
 | D-2 (differential round of 2026-12-30) | `cythye-2018` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/cythye-2018 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `cythye-2018` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/cythye-2018 | compression.verdict | conservative | product-defect | ok | refused |
 | overload-refused.verdict | `cythye-2018` | steel/overload/IPE300-L4-fy275/cythye-2018 | member.verdict | contained | declared-limitation | fail | refused |
@@ -345,12 +298,9 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-wall-sni.capacity | `sni1729-2020` | steel/compression/HFSHS200x200x10-L5-fy355/half/sni1729-2020 | compression.capacity | conservative | pending-review | 1746.4 | 1623.64 |
 | tube-wall-sni.verdict | `sni1729-2020` | steel/compression/HFCHS168.3x8-L5-fy355/below/sni1729-2020 | compression.verdict | conservative | pending-review | ok | fail |
 | tube-wall-sni.verdict | `sni1729-2020` | steel/compression/HFSHS200x200x10-L5-fy355/below/sni1729-2020 | compression.verdict | conservative | pending-review | ok | fail |
-| D-4 (differential round of 2026-12-30) | `sni1729-2020` | steel/beam-column/HEB200-L5-fy275/sni1729-2020 | interaction.ratio | unsafe | product-defect | 0.59598 | 0.574919 |
-| D-4 (differential round of 2026-12-30) | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020 | interaction.ratio | unsafe | product-defect | 1.16858 | 0.989382 |
-| D-4 (differential round of 2026-12-30) | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020 | interaction.ratio | unsafe | product-defect | 1.2208 | 0.989382 |
-| D-4 (differential round of 2026-12-30) | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020 | member.verdict | unsafe | product-defect | fail | ok |
-| D-4 (differential round of 2026-12-30) | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020 | member.verdict | unsafe | product-defect | fail | ok |
+| tube-wall-sni.interaction | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020 | interaction.ratio | conservative | pending-review | 1.16858 | 1.25677 |
 | tube-wall-sni.interaction | `sni1729-2020` | steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020 | interaction.ratio | conservative | pending-review | 1.16858 | 1.25665 |
+| tube-wall-sni.interaction | `sni1729-2020` | steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020 | interaction.ratio | conservative | pending-review | 1.2208 | 1.31294 |
 | tube-wall-sni.interaction | `sni1729-2020` | steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020 | interaction.ratio | conservative | pending-review | 1.2208 | 1.31285 |
 | D-2 (differential round of 2026-12-30) | `sni1729-2020` | steel/second-order-strut/IPE300-L2.5-fy355/at-900/sni1729-2020 | compression.verdict | conservative | product-defect | ok | refused |
 | D-2 (differential round of 2026-12-30) | `sni1729-2020` | steel/second-order-strut/IPE300-L2.5-fy355/at-960/sni1729-2020 | compression.verdict | conservative | product-defect | ok | refused |
@@ -359,8 +309,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-finish-ec3.capacity | `is800-2007` | steel/compression/HFSHS200x200x10-L5-fy355/half/is800-2007 | compression.capacity | conservative | different-hypothesis | 1824.72 | 1497.78 |
 | tube-finish-ec3.verdict | `is800-2007` | steel/compression/HFCHS168.3x8-L5-fy355/below/is800-2007 | compression.verdict | conservative | different-hypothesis | ok | fail |
 | tube-finish-ec3.verdict | `is800-2007` | steel/compression/HFSHS200x200x10-L5-fy355/below/is800-2007 | compression.verdict | conservative | different-hypothesis | ok | fail |
-| D-3 (differential round of 2026-12-30) | `is800-2007` | steel/beam-weak-axis/IPE300-L4-fy275/is800-2007 | flexure.weak.capacity | unsafe | product-defect | 24.1511 | 31.3058 |
-| D-3 (differential round of 2026-12-30) | `is800-2007` | steel/beam-weak-axis/HEB200-L4-fy275/is800-2007 | flexure.weak.capacity | unsafe | product-defect | 60.1011 | 76.4551 |
+| tapered-withheld-ec3.fail | `is800-2007` | steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/is800-2007 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `is800-2007` | steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/is800-2007 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `is800-2007` | steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/is800-2007 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `is800-2007` | steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/is800-2007 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.ok | `is800-2007` | steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/is800-2007 | member.verdict | conservative | declared-limitation | ok | withheld |
+| tapered-withheld-ec3.ok | `is800-2007` | steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/is800-2007 | member.verdict | conservative | declared-limitation | ok | withheld |
 | ltb-ec3.capacity | `is800-2007` | steel/beam/IPE300-L6-fy275/is800-2007 | flexure.strong.capacity | conservative | different-hypothesis | 70.9306 | 39.0652 |
 | ltb-ec3.capacity | `is800-2007` | steel/beam/HEB200-L5-fy275/is800-2007 | flexure.strong.capacity | conservative | different-hypothesis | 134.952 | 109.202 |
 | ltb-ec3.capacity | `is800-2007` | steel/beam/IPE300-L2-fy275/is800-2007 | flexure.strong.capacity | conservative | different-hypothesis | 141.857 | 114.251 |
@@ -374,6 +328,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-finish-ec3.capacity | `eurocode3` | steel/compression/HFSHS200x200x10-L5-fy355/half/en1993-1-1 | compression.capacity | conservative | different-hypothesis | 2007.19 | 1647.56 |
 | tube-finish-ec3.verdict | `eurocode3` | steel/compression/HFCHS168.3x8-L5-fy355/below/en1993-1-1 | compression.verdict | conservative | different-hypothesis | ok | fail |
 | tube-finish-ec3.verdict | `eurocode3` | steel/compression/HFSHS200x200x10-L5-fy355/below/en1993-1-1 | compression.verdict | conservative | different-hypothesis | ok | fail |
+| tapered-withheld-ec3.fail | `eurocode3` | steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/en1993-1-1 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `eurocode3` | steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/en1993-1-1 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `eurocode3` | steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/en1993-1-1 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `eurocode3` | steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/en1993-1-1 | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.ok | `eurocode3` | steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/en1993-1-1 | member.verdict | conservative | declared-limitation | ok | withheld |
+| tapered-withheld-ec3.ok | `eurocode3` | steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/en1993-1-1 | member.verdict | conservative | declared-limitation | ok | withheld |
 | ltb-ec3.capacity | `eurocode3` | steel/beam/IPE300-L6-fy275/en1993-1-1 | flexure.strong.capacity | conservative | different-hypothesis | 78.0237 | 42.9717 |
 | ltb-ec3.capacity | `eurocode3` | steel/beam/HEB200-L5-fy275/en1993-1-1 | flexure.strong.capacity | conservative | different-hypothesis | 148.447 | 120.123 |
 | ltb-ec3.capacity | `eurocode3` | steel/beam/IPE300-L2-fy275/en1993-1-1 | flexure.strong.capacity | conservative | different-hypothesis | 156.043 | 125.677 |
@@ -391,6 +351,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-finish-ec3.capacity | `ce2021-steel` | steel/compression/HFSHS200x200x10-L5-fy355/half/ce2021-steel | compression.capacity | conservative | different-hypothesis | 1911.61 | 1569.11 |
 | tube-finish-ec3.verdict | `ce2021-steel` | steel/compression/HFCHS168.3x8-L5-fy355/below/ce2021-steel | compression.verdict | conservative | different-hypothesis | ok | fail |
 | tube-finish-ec3.verdict | `ce2021-steel` | steel/compression/HFSHS200x200x10-L5-fy355/below/ce2021-steel | compression.verdict | conservative | different-hypothesis | ok | fail |
+| tapered-withheld-ec3.fail | `ce2021-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/ce2021-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ce2021-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/ce2021-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ce2021-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/ce2021-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ce2021-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/ce2021-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.ok | `ce2021-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/ce2021-steel | member.verdict | conservative | declared-limitation | ok | withheld |
+| tapered-withheld-ec3.ok | `ce2021-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/ce2021-steel | member.verdict | conservative | declared-limitation | ok | withheld |
 | ltb-ec3.capacity | `ce2021-steel` | steel/beam/IPE300-L6-fy275/ce2021-steel | flexure.strong.capacity | conservative | different-hypothesis | 74.3083 | 40.9254 |
 | ltb-ec3.capacity | `ce2021-steel` | steel/beam/HEB200-L5-fy275/ce2021-steel | flexure.strong.capacity | conservative | different-hypothesis | 141.378 | 114.403 |
 | ltb-ec3.capacity | `ce2021-steel` | steel/beam/IPE300-L2-fy275/ce2021-steel | flexure.strong.capacity | conservative | different-hypothesis | 148.612 | 119.692 |
@@ -408,6 +374,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | tube-finish-ec3.capacity | `ntc2018-steel` | steel/compression/HFSHS200x200x10-L5-fy355/half/ntc2018-steel | compression.capacity | conservative | different-hypothesis | 1911.61 | 1569.11 |
 | tube-finish-ec3.verdict | `ntc2018-steel` | steel/compression/HFCHS168.3x8-L5-fy355/below/ntc2018-steel | compression.verdict | conservative | different-hypothesis | ok | fail |
 | tube-finish-ec3.verdict | `ntc2018-steel` | steel/compression/HFSHS200x200x10-L5-fy355/below/ntc2018-steel | compression.verdict | conservative | different-hypothesis | ok | fail |
+| tapered-withheld-ec3.fail | `ntc2018-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/ntc2018-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ntc2018-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/ntc2018-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ntc2018-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/ntc2018-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.fail | `ntc2018-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/ntc2018-steel | member.verdict | contained | declared-limitation | fail | withheld |
+| tapered-withheld-ec3.ok | `ntc2018-steel` | steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/ntc2018-steel | member.verdict | conservative | declared-limitation | ok | withheld |
+| tapered-withheld-ec3.ok | `ntc2018-steel` | steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/ntc2018-steel | member.verdict | conservative | declared-limitation | ok | withheld |
 | ltb-ec3.capacity | `ntc2018-steel` | steel/beam/IPE300-L6-fy275/ntc2018-steel | flexure.strong.capacity | conservative | different-hypothesis | 74.3083 | 38.3008 |
 | ltb-ec3.capacity | `ntc2018-steel` | steel/beam/HEB200-L5-fy275/ntc2018-steel | flexure.strong.capacity | conservative | different-hypothesis | 141.378 | 102.654 |
 | ltb-ec3.capacity | `ntc2018-steel` | steel/beam/IPE300-L2-fy275/ntc2018-steel | flexure.strong.capacity | conservative | different-hypothesis | 148.612 | 107.748 |
@@ -500,7 +472,7 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `nbr8800-2008` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `e090-2006` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `nch427-2016` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `ntc-acero-2023` | compression.slender-elements, flexure.strong-axis, flexure.weak-axis, shear, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
+| `ntc-acero-2023` | compression.slender-elements, flexure.strong-axis, flexure.weak-axis, shear, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `bnbc2020-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `nec15-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `cythye-2018` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |

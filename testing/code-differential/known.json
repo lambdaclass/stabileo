@@ -126,41 +126,8 @@
 {"id": "concentrated-live.combinations", "quantity": "combinations.strength", "outcome": "missing", "classification": "declared-limitation", "note": "A blocked CIRSOC plan issues no combinations. The stretch after the refusal runs in loads/building-3x6x3-by-width/cirsoc, where they are compared.", "rows": [
   {"case": "loads/building-3x6x3/cirsoc", "observed": null}
  ]},
-{"id": "U-1.eurocode-combinations", "quantity": "combinations.strength", "outcome": "indeterminate", "classification": "different-hypothesis", "note": "The generic Eurocode family combines by expressions 6.10a and 6.10b (ξ = 0,85), which EN 1990 leaves to the National Annex. The reference is 6.10. With Q/G = 0,5 the governing gravity combination is 9,6 % lighter than 6.10. Read: in Spain the Código Estructural, Anejo 18, Apéndice A.1, verifies buildings with 6.10; in Italy NTC 2018 2.5.3 has one fundamental combination, with γG1 = 1,3 and γG2 = 1,5 (Tab. 2.6.I), so neither the pair nor the factors of this family are the Italian ones. Germany and France are quoted from memory as 6.10. All four load with this family: to be decided per country.", "rows": [
-  {"case": "loads/building-3x6x3/eurocode", "observed": "1.35 D; 1.35 D + 1.05 L; 1.35 D + 0.9 W; 1.35 D + 1.05 L + 0.9 W; 1.1475 D + 1.5 L; 1 D + 1.5 L; 1.1475 D + 1.5 L + 0.9 W; 1 D + 1.5 L + 0.9 W; 1.1475 D + 1.5 W; 1 D + 1.5 W; 1.1475 D + 1.5 W + 1.05 L; 1 D + 1.5 W + 1.05 L; 1 D + 1 E; 1 D + 1 E + 0.3 L"}
- ]},
 {"id": "3186.brazil-combinations", "quantity": "combinations.strength", "outcome": "unsafe", "classification": "product-defect", "record": "#3186, REGISTRO-APARTE 6", "note": "NBR 8681: with the permanent load favourable (γg = 1,0) the only wind combination also carries 0,98 L. The combination 1,0 D + 1,4 W, which governs uplift and overturning, is not generated. Known; its generator is with engineering.", "rows": [
   {"case": "loads/building-3x6x3/brazil", "observed": "1.4 D + 1.4 L + 0.84 W; 1.4 D + 1.4 W + 0.98 L; 1 D + 1.4 W + 0.98 L; 1.2 D + 1 E + 0.7 L; 1 D + 1 E + 0.7 L"}
- ]},
-{"id": "N-2.eurocode-generic", "quantity": "steel.sheet", "outcome": "unsafe", "classification": "product-defect", "record": "N-2 (audit of 2026-12-30), Spain and Italy", "note": "Same fallback: Spain and Italy load with the Eurocode family, so with the steel role unbound the sheet checks to EN 1993-1-1 with γM0 = γM1 = 1,00 in place of the 1,05 of the Código Estructural and of NTC 2018. 5 % more resistance than the national code, under the name EN 1993-1-1.", "rows": [
-  {"case": "selection/steel-role-absent/ES", "observed": "en1993-1-1"},
-  {"case": "selection/steel-role-absent/IT", "observed": "en1993-1-1"}
- ]},
-{"id": "S-1.concrete-role", "quantity": "concrete.sheet", "outcome": "unsafe", "classification": "pending-review", "record": "S-1 (differential round of 2026-12-30)", "note": "The reinforcement sheets take their code from the load family. A concrete role bound by hand to another code is read only for Spain and Italy: a project that loads with ASCE 7 and binds EN 1992-1-1 has its sheets designed to ACI 318-19, under that name. The steel sheets do follow the bound role. The sheets have a selector of their own, which overrides both.", "rows": [
-  {"case": "selection/manual-concrete/cirsoc-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/aci-aisc-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/eurocode-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/eurocode-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/bs-en1992-1-1-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/bs-en1992-1-1-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/ts500-2000-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/ts500-2000-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/is456-2000-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/is456-2000-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/nbr6118-2023-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/nbr6118-2023-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/nsr10-c-2010-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/nsr10-c-2010-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/ds60-2011-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/ds60-2011-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/e060-2009-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/e060-2009-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/ntc-concreto-2023-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/ntc-concreto-2023-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/bnbc2020-concrete-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/bnbc2020-concrete-on-AR", "observed": "cirsoc201-2025"},
-  {"case": "selection/manual-concrete/sni2847-2019-on-US", "observed": "aci318-19"},
-  {"case": "selection/manual-concrete/sni2847-2019-on-AR", "observed": "cirsoc201-2025"}
  ]},
 {"id": "N-3.flexure-demand", "quantity": "flexure.strong.demand", "outcome": "unsafe", "classification": "product-defect", "record": "N-3 (audit of 2026-12-30)", "note": "Same cause as the shear row: where another station governs, the flexure row of these four codes shows the moment at that station and not the largest one.", "seeded": {"case": "steel/beam/*", "codes": ["en1993-1-1", "ce2021-steel", "ntc2018-steel", "is800-2007"], "diff": [-1.0, -0.01], "why": "the row shows the moment of the governing station, anywhere between the largest and none"}, "rows": [
   {"case": "steel/beam/HEB300-L3.05-fy235/en1993-1-1", "observed": 0},
@@ -201,10 +168,6 @@
 {"id": "frame-thrust.capacity", "quantity": "beam.flexure.capacity", "outcome": "unsafe", "classification": "different-hypothesis", "note": "The sheet checks the span moment together with the axial compression the frame puts in the beam under the same combination, which raises φMn by 2,0 %. The reference takes the beam with no axial force. Whether a thrust that depends on the stiffness of the columns may be counted on is an engineering decision.", "rows": [
   {"case": "journeys/concrete-frame/PE", "observed": 124.77955263293303}
  ]},
-{"id": "D-3.weak-axis-capacity", "quantity": "flexure.weak.capacity", "outcome": "unsafe", "classification": "product-defect", "record": "D-3 (differential round of 2026-12-30)", "note": "IS 800:2007 8.2.1.2 limits the design bending strength of a simply supported member to 1,2·Ze·fy/γm0. The sheet gives Zp·fy/γm0. About the weak axis of an I section the shape factor is about 1,55: 27 to 30 % more resistance than the clause allows (IPE 300: 31,3 against 24,2 kN·m). About the strong axis the limit does not govern.", "rows": [
-  {"case": "steel/beam-weak-axis/IPE300-L4-fy275/is800-2007", "observed": 31.305844041830007},
-  {"case": "steel/beam-weak-axis/HEB200-L4-fy275/is800-2007", "observed": 76.455078128335}
- ]},
 {"id": "column-eccentricity.capacity", "quantity": "pm.moment-capacity", "outcome": "conservative", "classification": "pending-review", "note": "The first-order end moment these three routes accept at constant axial force is 3,5 to 7,7 % below the interaction curve of the reference, which adds no accidental eccentricity, minimum moment or imperfection for them. The biaxial cases of the same column agree. The clause each route applies was not read. Under a high axial load the gap reaches 28 % and the route fails a column the reference passes (column-eccentricity.verdict).", "seeded": {"case": "concrete/column-pm/*", "codes": ["is456-2000", "nbr6118-2023", "ts500-2000"], "diff": [-0.32, -0.03], "why": "the gap grows with the axial load, as a minimum eccentricity the reference does not apply would: from 3 % at 400 kN to 28 % at 2200 kN on a 400 mm column in six seeds of thirty. Bounded there so that a larger gap is looked at; the cause is not settled"}, "rows": [
   {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023", "observed": 235.6890550068495},
   {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/ts500-2000", "observed": 205.41585261124965},
@@ -217,67 +180,11 @@
   {"case": "concrete/column-biaxial/c400x400-8d20-fc30-N1500-a45/below/ntc2018-concrete", "observed": 183.73972953858745},
   {"case": "concrete/column-biaxial/c400x400-8d20-fc30-N1500-a30/below/ntc2018-concrete", "observed": 188.29444994159766}
  ]},
-{"id": "D-4.interaction", "quantity": "interaction.ratio", "outcome": "unsafe", "classification": "product-defect", "record": "D-4 (differential round of 2026-12-30)", "note": "Solved with P-Delta per combination, a member drawn as one element keeps its first-order moment: the moment of its own deflection under the axial load (P-δ) is not in the demand the sheet reads, and the sheet applies no B1. With the axial load at 33 % of the Euler load the true moment is 50 % larger under a span load (142,6 against 95,1 kN·m) and 60 % larger under equal end moments (152,5). The interaction of H1 is shown as 0,92 where it is 1,17 and 1,22. The same member drawn as four elements gives the reference values (steel/beam-column-second-order-split). The requirement was read in CIRSOC 301-2018 C.2.1 (3) and in AISC 360-16 C2.1(b), which ask for P-δ in every member in compression and bending; B1 of their Appendix 8 with Cm = 1,0 gives 1,165 for the span load, against 1,169 by the exact moment. AISC 360-22 and the other codes of the family are taken to keep the clause, from memory.", "rows": [
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/aisc360-22", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/aisc360-22", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nsr10-f2", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nsr10-f2", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nch427-2016", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nch427-2016", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/bnbc2020-steel", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/bnbc2020-steel", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nec15-steel", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nec15-steel", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cythye-2018", "observed": 0.920125696536734},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cythye-2018", "observed": 0.9201256912957338},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020", "observed": 0.9893824693943376},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020", "observed": 0.9893824637588537},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cirsoc301-2018", "observed": 0.920130180779725},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cirsoc301-2018", "observed": 0.9201301965027251},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/e090-2006", "observed": 0.920130180779725},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/e090-2006", "observed": 0.9202791651847153},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2024", "observed": 0.9201249304419059},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2024", "observed": 0.9201249252533158},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2008", "observed": 0.9294191216584905},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2008", "observed": 0.9294191164174904}
- ]},
-{"id": "D-4.verdict", "quantity": "member.verdict", "outcome": "unsafe", "classification": "product-defect", "record": "D-4 (differential round of 2026-12-30)", "note": "Same cause: verified at 0,92 where the interaction with the second-order moment of the member is 1,17.", "rows": [
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/aisc360-22", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/aisc360-22", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nsr10-f2", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nsr10-f2", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nch427-2016", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nch427-2016", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/bnbc2020-steel", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/bnbc2020-steel", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nec15-steel", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nec15-steel", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cythye-2018", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cythye-2018", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/cirsoc301-2018", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/cirsoc301-2018", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/e090-2006", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/e090-2006", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2024", "observed": "ok"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2024", "observed": "ok"}
- ]},
-{"id": "D-4.interaction-low-axial", "quantity": "interaction.ratio", "outcome": "unsafe", "classification": "product-defect", "record": "D-4 (differential round of 2026-12-30)", "note": "Same cause at 9 % of the Euler load: the moment is 10 % low and the interaction 3,5 % low. The member verifies either way.", "rows": [
-  {"case": "steel/beam-column/HEB200-L5-fy275/aisc360-22", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/nsr10-f2", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/nch427-2016", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/bnbc2020-steel", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/nec15-steel", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/cythye-2018", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/sni1729-2020", "observed": 0.574919234632596},
-  {"case": "steel/beam-column/HEB200-L5-fy275/cirsoc301-2018", "observed": 0.5964094919391378},
-  {"case": "steel/beam-column/HEB200-L5-fy275/e090-2006", "observed": 0.5964094919391378},
-  {"case": "steel/beam-column/HEB200-L5-fy275/nbr8800-2008", "observed": 0.574919234632596}
- ]},
-{"id": "tube-wall-sni.interaction", "quantity": "interaction.ratio", "outcome": "conservative", "classification": "pending-review", "note": "The same 7 % of the tubes in compression (design wall thickness), carried into the interaction.", "rows": [
+{"id": "tube-wall-sni.interaction", "quantity": "interaction.ratio", "outcome": "conservative", "classification": "pending-review", "note": "The same 7 % of the tubes in compression (design wall thickness), carried into the interaction, with the member drawn as one element and as four.", "rows": [
   {"case": "steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020", "observed": 1.25664852425769},
-  {"case": "steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020", "observed": 1.3128456109561544}
+  {"case": "steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020", "observed": 1.3128456109561544},
+  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/sni1729-2020", "observed": 1.2567716013172512},
+  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/sni1729-2020", "observed": 1.312940949582249}
  ]},
 {"id": "snow-minimum-us.total", "quantity": "snow.roof-total", "outcome": "conservative", "classification": "pending-review", "note": "The plan loads the flat roof with 1,436 kN/m² (30 psf) where pf = 0,7·Ce·Ct·pg gives 1,05 for pg = 1,5 kN/m². It reads as the minimum roof snow load of ASCE 7-22 7.3.3, which the reference does not have and which was not read.", "rows": [
   {"case": "loads/snow-flat-roof/us", "observed": 51.7106796987627}
@@ -303,14 +210,6 @@
   {"case": "steel/overload/IPE300-L4-fy275/nbr8800-2008", "observed": "refused"},
   {"case": "steel/overload/IPE300-L4-fy275/ntc-acero-2023", "observed": "refused"}
  ]},
-{"id": "D-4.withheld-nbr2008", "quantity": "member.verdict", "outcome": "contained", "classification": "pending-review", "record": "D-4 (differential round of 2026-12-30)", "note": "NBR 8800:2008 withholds the tube that the other ten codes pass at 0,92: no pass, and the interaction that fails is not what holds it.", "rows": [
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/nbr8800-2008", "observed": "withheld"},
-  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/nbr8800-2008", "observed": "withheld"}
- ]},
-{"id": "D-5.overreinforced-is456", "quantity": "flexure.capacity", "outcome": "unsafe", "classification": "pending-review", "record": "D-5 (review of 2026-12-30, seed 7)", "note": "A beam with its neutral axis beyond xu,max = 0,48·d. IS 456 Annex G-1.1 gives the limiting moment for xu = xu,max and says a section beyond it should be redesigned. The reference holds the neutral axis at xu,max and counts the compression bars. The sheet credits more, and the excess grows with the reinforcement: 300 × 500 mm with 4 Ø25 in M25 and Fe415, 251,0 against 241,2 kN·m (4,1 %); 300 × 450 mm with the same bars, 10,3 %. Which moment the sheet computes beyond the limit was not established. Found by seeded cases and kept in the fast tier.", "rows": [
-  {"case": "concrete/beam-flexure/b300x500-4d25-fc25/half/is456-2000", "observed": 251.02330347428622},
-  {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/is456-2000", "observed": 213.28600910982647}
- ]},
 {"id": "ductility-limit-ec2.verdict", "quantity": "flexure.verdict", "outcome": "conservative", "classification": "different-hypothesis", "note": "The sheets of the EN 1992 family fail a beam of 300 × 450 mm with 4 Ø25 in C25 at half and at four fifths of its moment of resistance, which they compute as the reference does. The neutral axis of that beam is beyond 0,45·d: the sheet applies a limit on its depth as a failure, and the reference compares the moment only. The clause the sheet follows was not read.", "rows": [
   {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/en1992-1-1", "observed": "fail"},
   {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/en1992-1-1", "observed": "fail"},
@@ -318,5 +217,57 @@
   {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/ce2021-concrete", "observed": "fail"},
   {"case": "concrete/beam-flexure/b300x450-4d25-fc25/half/ntc2018-concrete", "observed": "fail"},
   {"case": "concrete/beam-flexure/b300x450-4d25-fc25/below/ntc2018-concrete", "observed": "fail"}
+ ]},
+{"id": "tube-finish-ntc.interaction", "quantity": "interaction.ratio", "outcome": "conservative", "classification": "different-hypothesis", "note": "The column strength of the hot-finished tube, n = 1,4 where Table 6.3.1 gives 2,0, carried into Muc of 9.1.6.2: up to 14 % above the reference at 41 % of Rc.", "rows": [
+  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023", "observed": 1.8466019877151416},
+  {"case": "steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023", "observed": 1.8462060040016173},
+  {"case": "steel/beam-column-second-order/HFSHS200x200x10-L8-fy355-end-moments/ntc-acero-2023", "observed": 2.0298170862485634},
+  {"case": "steel/beam-column-second-order-split/HFSHS200x200x10-L8-fy355-end-moments/ntc-acero-2023", "observed": 2.0295019408690287},
+  {"case": "steel/beam-column/HFSHS200x200x10-L8-fy355-span-load/ntc-acero-2023", "observed": 0.3913480629111346}
+ ]},
+{"id": "ltb-nbr2024.interaction", "quantity": "interaction.ratio", "outcome": "conservative", "classification": "pending-review", "note": "The lateral-torsional strength of NBR 8800:2024, 8 % below the reference on this beam, carried into the interaction. It showed once the moment of the deflected member was read.", "rows": [
+  {"case": "steel/beam-column/HEB200-L5-fy275/nbr8800-2024", "observed": 0.6110214231940023}
+ ]},
+{"id": "tapered-withheld-ec3.fail", "quantity": "member.verdict", "outcome": "contained", "classification": "declared-limitation", "note": "The sheets of the EN 1993 family do not check a member between two profiles: they say so (steelSheet.reason.noCheck) and give no verdict.", "rows": [
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/beyond-the-plastic-moment/is800-2007", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/beyond-the-plastic-moment/is800-2007", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/above-the-deeper-profile/is800-2007", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/above-the-deeper-profile/is800-2007", "observed": "withheld"}
+ ]},
+{"id": "tapered-withheld-ec3.ok", "quantity": "member.verdict", "outcome": "conservative", "classification": "declared-limitation", "note": "The same: a member between two profiles that passes is not given a verdict either.", "rows": [
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/en1993-1-1", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/ce2021-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/ntc2018-steel", "observed": "withheld"},
+  {"case": "steel/tapered/IPE300-to-IPE400-L6-fy275/half-the-shallower-profile/is800-2007", "observed": "withheld"},
+  {"case": "steel/tapered/IPE400-to-IPE300-L6-fy275/half-the-shallower-profile/is800-2007", "observed": "withheld"}
+ ]},
+{"id": "second-order-between-nodes.diagram", "quantity": "column.mid-moment.diagram", "outcome": "unsafe", "classification": "declared-limitation", "record": "docs/results-changes/2026-12-second-order-along-members.md", "note": "A P-Delta analysis gives the moments at the nodes; between them the diagram carries N times the chord and not N times the deflection of the member itself. At mid-height a one-element cantilever at 22 % of its critical load reads 6,6 % below the deflected column, 6,8 % with a load along it, and a pin-ended strut under equal end moments reads its first-order moment, 6,6 % below. The steel sheets add that moment themselves, and these cases check it (column.flexure.demand). What stays short is the diagram drawn and whatever reads it at a station between nodes.", "rows": [
+  {"case": "journeys/cantilever-second-order/steel-upwards/PE", "observed": 29.47080342316589},
+  {"case": "journeys/cantilever-second-order/steel-downwards/PE", "observed": 29.470803423165897},
+  {"case": "journeys/cantilever-second-order/concrete-upwards/PE", "observed": 98.49583348111796},
+  {"case": "journeys/cantilever-second-order/concrete-downwards/PE", "observed": 98.49583348111796},
+  {"case": "journeys/cantilever-second-order-line-load/steel-upwards/PE", "observed": 37.51612462122169},
+  {"case": "journeys/strut-second-order/steel-upwards/PE", "observed": 60},
+  {"case": "journeys/cantilever-second-order-line-load/steel-downwards/PE", "observed": 37.51612462122169},
+  {"case": "journeys/strut-second-order/steel-downwards/PE", "observed": 60},
+  {"case": "journeys/cantilever-second-order-line-load/concrete-upwards/PE", "observed": 125.41046907138436},
+  {"case": "journeys/strut-second-order/concrete-upwards/PE", "observed": 199.99999999999997},
+  {"case": "journeys/cantilever-second-order-line-load/concrete-downwards/PE", "observed": 125.41046907138436},
+  {"case": "journeys/strut-second-order/concrete-downwards/PE", "observed": 199.99999999999997}
  ]}
 ]}

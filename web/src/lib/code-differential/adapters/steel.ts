@@ -5,7 +5,7 @@ import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
 import { verdictOf, type BankCase, type Observed } from '../compare';
 
-interface SteelInputs { profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
+interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
 
 const ROLE: Array<[RegExp, string]> = [
   [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
@@ -32,6 +32,9 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   if (!p) return { error: `the catalogue has no profile named ${input.profile}` };
   const mat = modelStore.addMaterial({ name: `S${input.fy_MPa}`, e: input.E_MPa, nu: input.nu, rho: 0, fy: input.fy_MPa, fu: input.fu_MPa } as never);
   const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p), ...(input.fabrication ? { fabrication: input.fabrication } : {}) } as never);
+  const last = input.profile_end ? profileByName(input.profile_end) : undefined;
+  if (input.profile_end && !last) return { error: `the catalogue has no profile named ${input.profile_end}` };
+  const secEnd = last ? modelStore.addSection({ name: last.name, profileFamily: last.family, ...profileToSectionFull(last), ...(input.fabrication ? { fabrication: input.fabrication } : {}) } as never) : undefined;
   const parts = input.elements ?? 1;
   const nodes = Array.from({ length: parts + 1 }, (_, i) => modelStore.addNode((input.length_m * i) / parts, 0, 0));
   const a = nodes[0]!, b = nodes[parts]!;
@@ -40,7 +43,7 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   const elements = nodes.slice(0, -1).map((n, i) => {
     const e = modelStore.addElement(n, nodes[i + 1]!, 'frame');
     modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
-    modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}) } as never);
+    modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}), ...(secEnd !== undefined ? { variableSection: { sectionJ: secEnd } } : {}) } as never);
     if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
     if (c.load.qy_kN_m) modelStore.addDistributedLoad3D(e, -c.load.qy_kN_m, -c.load.qy_kN_m, 0, 0, undefined, undefined, 1);
     return e;
