@@ -20,6 +20,7 @@ defmodule StabileoAi.Controllers.ProxyController do
   alias StabileoUtils.FallbackController
 
   @resend "x-stabileo-ai-resend"
+  @longest_refusal 256_000
 
   def chat(conn, _params) do
     InFlight.run(conn.assigns.current_account.id, fn -> run(conn) end)
@@ -34,18 +35,19 @@ defmodule StabileoAi.Controllers.ProxyController do
         request: started.request,
         status: nil,
         headers: %{},
-        refusal: [],
+        refusal: "",
         resent?: get_req_header(conn, @resend) != [],
         client_open?: true,
         generation: nil,
         usage: Usage.new(started.stream?)
       }
 
-      result = started |> ask(state) |> ask_again(started, state)
-      duration_ms = System.monotonic_time(:millisecond) - started_at
-      settle(result, started.request, duration_ms)
+      result = started |> ask(state) |> ask_again(started, state, since(started_at))
+      settle(result, started.request, since(started_at))
     end
   end
+
+  defp since(started_at), do: System.monotonic_time(:millisecond) - started_at
 
   defp ask(started, state) do
     Upstream.post(
@@ -60,17 +62,18 @@ defmodule StabileoAi.Controllers.ProxyController do
   defp ask_again(
          {:ok, %{status: status, resent?: false, client_open?: true} = refused} = result,
          started,
-         state
+         state,
+         waited_ms
        )
        when status != 200 do
     failure = failure(refused)
 
-    if ProviderFailure.before_generation?(failure) and Recovery.recovered?(failure),
+    if ProviderFailure.before_generation?(failure) and Recovery.recovered?(failure, waited_ms),
       do: ask(started, %{state | resent?: true}),
       else: result
   end
 
-  defp ask_again(result, _started, _state), do: result
+  defp ask_again(result, _started, _state, _waited_ms), do: result
 
   # Stopped before OpenRouter named the generation, its cost could never be asked: read on until it does.
   defp on_event(:stop, %{generation: nil} = state), do: %{state | client_open?: false}
@@ -92,7 +95,11 @@ defmodule StabileoAi.Controllers.ProxyController do
   defp on_event({:data, data}, %{status: 200} = state),
     do: state |> read(data) |> note_generation() |> forward(data)
 
-  defp on_event({:data, data}, state), do: %{state | refusal: [state.refusal, data]}
+  defp on_event({:data, data}, %{refusal: refusal} = state)
+       when byte_size(refusal) + byte_size(data) > @longest_refusal,
+       do: {:halt, %{state | refusal: ""}}
+
+  defp on_event({:data, data}, state), do: %{state | refusal: state.refusal <> data}
 
   defp content_type(headers), do: headers["content-type"] || "application/json"
 
@@ -138,6 +145,12 @@ defmodule StabileoAi.Controllers.ProxyController do
     refuse(state, failure)
   end
 
+  # Stopped before anything was sent.
+  defp settle({:error, :stopped, state}, request, duration_ms) do
+    close(request, "cancelled", :none, duration_ms)
+    FallbackController.call(state.conn, {:error, {:ai_interrupted, nil}})
+  end
+
   defp settle({:error, reason, %{status: status} = state}, request, duration_ms)
        when status != 200 do
     Logger.warning("AI request #{request.id} failed upstream: #{inspect(reason)}")
@@ -159,7 +172,7 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp failure(state),
-    do: ProviderFailure.classify(state.status, state.headers, IO.iodata_to_binary(state.refusal))
+    do: ProviderFailure.classify(state.status, state.headers, state.refusal)
 
   defp refuse(state, %ProviderFailure{category: "invalid_request"}) do
     state.conn

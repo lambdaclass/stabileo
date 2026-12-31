@@ -5,7 +5,8 @@ defmodule StabileoAi.Upstream do
   part of the body as it arrives. It
   answers the new accumulator, or `{:halt, acc}` to drop the call there: the
   provider is not read further and `{:ok, acc}` is answered. `:stop` comes when the calling process
-  was asked to stop (`StabileoAi.InFlight`).
+  was asked to stop (`StabileoAi.InFlight`); asked before the call was sent, it is not sent, and the
+  answer is `{:error, :stopped, acc}`.
 
   A call is made once: what a dropped one had already generated is paid for.
 

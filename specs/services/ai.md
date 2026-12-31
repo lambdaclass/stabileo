@@ -100,7 +100,7 @@ None beyond ownership. Admins act through the admin router.
 - `ai_balances`: state on one row. Every grant and charge runs in a transaction that locks the row `FOR UPDATE`, writes the ledger entry and updates the balance together. Test: concurrent charges and grants on real connections end at the exact sum
 - One request in flight per account: starting a request locks the balance row, refuses if a `started` request younger than the request timeout exists, then inserts the `ai_requests` row. Test: several starts at once, exactly one accepted
 - `ai_ledger_entries`: one `signup_grant` per account (partial unique index on `account_id` where `kind = 'signup_grant'`), one `usage` per request (unique on `ai_request_id`), and one entry per payment (unique on `source`, `external_id`), each with a duplicate-insert test
-- `ai_requests`: a `started` row whose process died stops counting as in flight after 15 minutes, and is closed as `failed`, uncharged, when the account next starts a request
+- `ai_requests`: a `started` row whose process died stops counting as in flight after 20 minutes, and is closed as `failed`, uncharged, when the account next starts a request. A live request always ends before that: the upstream is cut at 15 minutes even while it keeps sending, and the server repeats a request only when the refusal took a minute or less
 
 - `ai_payments`: one row per checkout (unique on `source`, `external_id`). Applying a notification locks the payment row, moves its status and writes the ledger entry in one transaction, so the same notification delivered twice, or two at once, adds the balance once. Test: the paid notification applied concurrently and repeatedly yields one `purchase` entry
 - Notifications can arrive out of order (a refund before the paid event): each is applied against the payment's current status, and one that cannot apply yet is answered 5xx so it is sent again
@@ -151,10 +151,13 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | Error inside a 200 answer, streamed or whole | Relayed; request `failed` |
 | OpenRouter refuses for Stabileo's own account: the key's limit, the organization's budget, the account's credit, the in-flight budget, the key itself | 503 `ai_interrupted` without OpenRouter's body; the category on the request and in the log; nothing charged, also after the costs of cut requests are asked; the account free to ask again |
 | The quota has room by the time it is read again | The same request goes to OpenRouter once more: one answer, one charge |
+| The account cancels before the request is sent, or while the quota is read again | Nothing is sent, or nothing more; request `cancelled`, nothing charged; 503 `ai_interrupted` without `Retry-After` |
+| OpenRouter's refusal is longer than 256 kB | It is not read further; its status alone says what it was |
+| OpenRouter's certificate is for another host, or signed by nobody the server trusts | Nothing is sent, the key included |
 | A limit that passes, with `Retry-After` of 30 s or less | 503 with `Retry-After`; the browser waits and sends the same request once more with `X-Stabileo-AI-Resend`; refused again, the answer carries no `Retry-After` |
-| Cancelled, or another account signed in, while the browser waits | Nothing more is sent |
+| Cancelled, or another account signed in, while the browser waits or renews the session | Nothing more is sent |
 | The connection to OpenRouter drops, before the answer or halfway through it | OpenRouter receives one request; what had arrived is kept and nothing is repeated |
-| The service stays interrupted | The person reads that the interruption is Stabileo's and nothing was taken from the balance; the request stays in the conversation with its button to send it again; drawings to be read stay attached |
+| The service stays interrupted | The person reads that the interruption is Stabileo's and nothing was taken from the balance; the request stays in the conversation with its button to send it again; drawings to be read stay attached, also when the answer was cut after it had started |
 | Moderation, or a 403 that names no limit | 400 without OpenRouter's body; not counted as want of funds |
 | Person cancels mid-answer, or the tab closes | OpenRouter no longer read; request `cancelled`, `cost_status` `pending`; charged once OpenRouter reports the generation's cost |
 | The upstream's timeout cuts an answer whose stream named its generation | Request `failed`, `pending`; the cost OpenRouter reports, plus the markup, charged once |

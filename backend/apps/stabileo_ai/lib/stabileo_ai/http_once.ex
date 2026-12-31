@@ -5,8 +5,9 @@ defmodule StabileoAi.HttpOnce do
   carries `Retry-After`: a generation would be paid twice, and an account's limit written twice.
 
   `fun` is folded over the answer as `StabileoAi.Upstream` describes. Options: `:connect_timeout`,
-  `:idle_timeout` and `:timeout`, in milliseconds, and `:stop`, the message on which `fun` gets
-  `:stop`.
+  `:idle_timeout` and `:timeout`, in milliseconds, `:cacerts`, the authorities it trusts instead of
+  the system's, and `:stop`, the message on which `fun` gets `:stop`. One that came before the
+  request was sent leaves it unsent: `{:error, :stopped, acc}`.
   """
 
   @type event ::
@@ -53,13 +54,29 @@ defmodule StabileoAi.HttpOnce do
       deadline: now() + Keyword.fetch!(opts, :timeout)
     }
 
-    case Mint.HTTP.request(conn, method, path, headers, body) do
-      {:ok, conn, _ref} -> read(%{call | conn: conn}, acc)
+    with false <- stopped?(call.stop),
+         {:ok, conn, _ref} <- Mint.HTTP.request(conn, method, path, headers, body) do
+      read(%{call | conn: conn}, acc)
+    else
+      true -> {:error, :stopped, acc}
       {:error, _conn, reason} -> {:error, cause(reason), acc}
     end
   end
 
-  defp read(%{socket: socket, stop: stop} = call, acc) do
+  defp stopped?(stop) do
+    receive do
+      ^stop -> true
+    after
+      0 -> false
+    end
+  end
+
+  # An `after` of zero still takes a message already waiting, and a server that never pauses always
+  # has one.
+  defp read(call, acc),
+    do: if(now() < call.deadline, do: read_next(call, acc), else: {:error, :timeout, acc})
+
+  defp read_next(%{socket: socket, stop: stop} = call, acc) do
     receive do
       ^stop -> :stop |> call.fun.(acc) |> next(call, [])
       {_kind, ^socket} = message -> receive_part(call, message, acc)
@@ -101,7 +118,7 @@ defmodule StabileoAi.HttpOnce do
   defp next({:halt, acc}, _call, _rest), do: {:ok, acc}
   defp next(acc, call, rest), do: fold(rest, call, acc)
 
-  defp wait(call), do: call.deadline |> Kernel.-(now()) |> min(call.idle_timeout) |> max(0)
+  defp wait(call), do: (call.deadline - now()) |> min(call.idle_timeout) |> max(0)
 
   defp cause(%Mint.TransportError{reason: reason}), do: reason
   defp cause(reason), do: reason
@@ -127,12 +144,15 @@ defmodule StabileoAi.HttpOnce do
       protocols: [:http1],
       transport_opts:
         [timeout: Keyword.fetch!(opts, :connect_timeout), send_timeout: opts[:idle_timeout]] ++
-          trust(scheme)
+          trust(scheme, opts)
     ]
   end
 
-  defp trust(:https), do: [verify: :verify_peer, cacerts: :public_key.cacerts_get()]
-  defp trust(:http), do: []
+  # Mint adds the check that the certificate is of this host.
+  defp trust(:https, opts),
+    do: [verify: :verify_peer, cacerts: opts[:cacerts] || :public_key.cacerts_get()]
+
+  defp trust(:http, _opts), do: []
 
   defp scheme("https"), do: :https
   defp scheme("http"), do: :http
