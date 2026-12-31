@@ -1189,6 +1189,7 @@ const en: Record<string, string> = {
   'landing.footPrivacy': 'Privacy',
   'landing.footEtabs': 'ETABS alternative',
   'landing.footStaad': 'STAAD.Pro alternative',
+  'landing.footCypecad': 'CYPECAD alternative',
   'landing.footCoverage': 'Languages and codes',
   'landing.footAdCookies': 'Advertising cookies',
   'landing.footRights': 'Free software under AGPL-3.0.',
