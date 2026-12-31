@@ -1,3 +1,4 @@
+import type { HeldRequestCheck } from './request-check/held';
 import type { ConversationMessage, ReviewModelResponse, SolverDiagnosticMsg } from './client';
 import type { AiIntent, AiMode } from './modes';
 import type { DraftFate, ToolCall } from './conversation';
@@ -77,8 +78,9 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
-  /** A status the app worked out by itself: the interpreted load against the solved one. */
-  check?: 'load';
+  /** A status the app worked out by itself: the interpreted load against the solved one, or the message against the model applied. */
+  check?: 'load' | 'request';
+  requestCheck?: HeldRequestCheck | null;
   /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
   read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
@@ -214,6 +216,7 @@ export class AiChatSession {
 
   leave(): void {
     if (!this.shown) return;
+    if (__PUBLIC_FEATURES__.aiRequestCheck) for (const m of this.messages) if (m.requestCheck) m.requestCheck = null;
     this.left = this.mark;
     this.shown = false;
     this.visit++;
