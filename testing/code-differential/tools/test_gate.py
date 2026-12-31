@@ -160,6 +160,20 @@ class Owed(unittest.TestCase):
         self.assertTrue(any(line.startswith('Not covered: modules (bridge)') for line in lines))
 
 
+class Bootstrap(unittest.TestCase):
+    def test_the_change_that_brings_the_gate_has_nothing_earlier_to_be_held_to(self):
+        s = Sandbox()
+        self.addCleanup(s.dir.cleanup)
+        tree = s.git('hash-object', '-t', 'tree', '-w', '/dev/null')
+        empty = s.git('commit-tree', tree, '-m', 'before the gate')
+        s.git('checkout', '-q', '-b', 'first', empty)
+        s.write({ROOT + '/' + k: v for k, v in START.items()})
+        s.commit('the gate arrives')
+        lines, failures = s.judge(base=empty)
+        self.assertEqual(failures, [])
+        self.assertIn('has no evidence gate yet', lines[0])
+
+
 class Exceptions(unittest.TestCase):
     def setUp(self):
         self.s = Sandbox()

@@ -127,7 +127,9 @@ def steel_cases(seed=None, count=0):
         rng = random.Random(seed)
         names = sorted(sections.I_DIMS)
         for _ in range(count):
-            base.append((rng.choice(names), round(rng.uniform(2.0, 8.0), 2), rng.choice([235, 275, 355, 420])))
+            name = rng.choice(names)
+            reach = math.floor(14.5 * min(sections.section(name)[k] for k in ('iy', 'iz'))) / 100
+            base.append((name, min(round(rng.uniform(2.0, 8.0), 2), reach), rng.choice([235, 275, 355, 420])))
             beams.append((rng.choice(names), round(rng.uniform(2.0, 9.0), 2), rng.choice([235, 275, 355])))
     for code in steel.ALL_CODES:
         src = steel.source(code)
@@ -301,7 +303,8 @@ def s_dims(name):
 
 def concrete_cases(seed=None, count=0):
     cases = []
-    beams = [(300, 600, [(4, 20)], [(2, 16)], 30), (300, 600, [(8, 20)], [(2, 16)], 30), (250, 500, [(3, 16)], [(2, 12)], 25), (400, 450, [(3, 16)], [(2, 16)], 35)]
+    beams = [(300, 600, [(4, 20)], [(2, 16)], 30), (300, 600, [(8, 20)], [(2, 16)], 30), (250, 500, [(3, 16)], [(2, 12)], 25), (400, 450, [(3, 16)], [(2, 16)], 35),
+             (300, 500, [(4, 25)], [(2, 12)], 25)]
     columns = [(400, 400, 20, 1, 20, 1, 20, 30, 1500.0), (400, 400, 20, 1, 20, 1, 20, 30, 300.0)]
     n_fast_beams, n_fast_cols = len(beams), len(columns)
     if seed is not None:

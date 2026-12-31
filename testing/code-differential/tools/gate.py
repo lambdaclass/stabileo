@@ -204,8 +204,7 @@ def analyse(repo, base, head, paths):
     exceptions += more
     exceptions += baseline_changes(repo.json_at(merge_base, 'baseline.json'), repo.json_at(head, 'baseline.json'))
     exceptions += source_changes(repo.json_at(merge_base, 'sources.json'), repo.json_at(head, 'sources.json'))
-    if repo.json_at(merge_base, 'tools/paths.json') is not None:
-        exceptions += ['the gate or its policy changed: %s/%s' % (ROOT_REL, f) for f in POLICY_FILES if '%s/%s' % (ROOT_REL, f) in changed]
+    exceptions += ['the gate or its policy changed: %s/%s' % (ROOT_REL, f) for f in POLICY_FILES if '%s/%s' % (ROOT_REL, f) in changed]
     uncovered = []
     for (area, codes), files in sorted(scopes.items(), key=str):
         inside = lambda c: c['area'] == area and (codes == '*' or c['code'] in codes)
@@ -252,9 +251,12 @@ def independent_approval(pr, head_sha, policy):
 
 
 def decide(repo, base, head, paths, policy, pr):
+    lines, failures = [], []
+    if repo.json_at(repo.git('merge-base', base, head).strip(), 'tools/paths.json') is None:
+        lines.append('%s has no evidence gate yet: there is no earlier state to hold this change to.' % base)
+        return lines, failures
     result = analyse(repo, base, head, paths)
     head_sha = repo.git('rev-parse', head).strip()
-    lines, failures = [], []
     lines.append('%d normative files, %d cases added or changed, %d recorded differences retired.' % (result['normative'], result['touched'], result['retired']))
     lines += ['Not covered: ' + u for u in result['uncovered']]
     if not result['exceptions']:
