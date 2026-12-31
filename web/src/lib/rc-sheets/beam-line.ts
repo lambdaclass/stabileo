@@ -1296,8 +1296,38 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const next: LineAdopted = JSON.parse(JSON.stringify(from)), last = next.supportTop.length - 1;
     next.bottom = best && !fits(next.bottom.dia) ? inBar(next.bottom, best) : next.bottom; next.top = shrink(next.top)!;
     next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
+    for (const k of new Set([0, next.spanBottom.length - 1])) next.spanBottom[k] = shrink(next.spanBottom[k])!;
     if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
     return next;
+  };
+  const combosShort = () => (code.spanRow ? spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + (spanRowOf(k, sa).combos?.rows.filter((x) => !x.ok).length ?? 0), 0) : 0);
+  /** Heavier runs where a combination that pulls the line leaves them short and one more bar at a support or in a span does not do. */
+  const raiseForCombos = () => {
+    if (!code.spanRow || !spanAdoptedOf(proposed, bars).some((sa, k) => {
+      const failing = new Set(spanRowOf(k, sa).combos?.rows.filter((x) => !x.ok).map((x) => x.combo));
+      return spans[k]!.row.demand.combos.some((x) => failing.has(x.combo) && [x.nStart, x.nSpan, x.nEnd, ...(x.stations ?? []).map((p) => p.n)].some((n) => n < -1e-6));
+    })) return;
+    const before = { proposed, bars, env, iterations };
+    carryCombos();
+    const light = !combosShort();
+    ({ proposed, bars, env, iterations } = before);
+    bars = layout(proposed); env = verify(proposed, bars);
+    if (light) return;
+    if (spanAdoptedOf(proposed, bars).some((sa, k) => spanRowOf(k, sa).flexure.some((f) => !f.ok))) return;
+    for (let guard = 0, short = combosShort(); short > 0 && guard < 6; guard++) {
+      const kept = { proposed, bars, env, iterations, allow180, floor };
+      const tried = (['top', 'bottom'] as const).flatMap((face) => {
+        floor = { ...kept.floor, [face]: Math.max(kept.floor[face], groupsArea([oneMore(kept.proposed[face])])) };
+        proposed = propose(floor); bars = layout(proposed); env = verify(proposed, bars);
+        designFrom();
+        const left = combosShort();
+        return left < short && worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && fitsFaces(proposed, bars) ? [{ proposed, floor, left, weight: lineWeight(bars) }] : [];
+      }).sort((x, y) => x.left - y.left || x.weight - y.weight)[0];
+      ({ proposed, bars, env, iterations, allow180, floor } = kept);
+      if (tried) { ({ proposed, floor } = tried); short = tried.left; iterations++; }
+      bars = layout(proposed); env = verify(proposed, bars);
+      if (!tried) return;
+    }
   };
   const designFrom = () => {
     allow180 = false;
@@ -1363,6 +1393,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       proposed = propose(floor); bars = layout(proposed); env = verify(proposed, bars);
       designFrom();
     }
+    raiseForCombos();
     for (let guard = 0; code.spanRow && guard < 6; guard++) {
       const sa = spanAdoptedOf(proposed, bars);
       const next: LineAdopted = JSON.parse(JSON.stringify(proposed));

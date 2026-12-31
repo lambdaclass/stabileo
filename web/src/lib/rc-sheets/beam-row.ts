@@ -38,7 +38,7 @@ function shearTorsion(vu: number, tu: number, compression = 0): ConcurrentSectio
   demand = ConcurrentDemand.fromStations({ elementId: 0, length: 1, stationTs: [0], comboResults: [{
     comboId: 0, comboName: '', stations: [{ t: 0, x: 0, n: -compression, my: 0, mz: 0, vy: vu, vz: 0, torsion: tu }],
   }] })[0]!.section('Mz');
-  if (shearTorsionMemo.size >= 4096) shearTorsionMemo.clear();
+  if (shearTorsionMemo.size >= 32768) shearTorsionMemo.clear();
   shearTorsionMemo.set(key, demand);
   return demand;
 }
@@ -235,7 +235,8 @@ function flexChecks(c: BeamContext, d: BeamDemand, cage: BeamAdopted): FlexureCh
     const r = answers[k];
     const phiMn = phiMnOf(r);
     const epsT = r?.epsilonT ?? 0, epsTMin = r?.epsilonTMin ?? 0;
-    const ductile = !(i.mu > 1e-6) || epsT >= epsTMin - 1e-9;
+    const pulledApart = i.nc < 0 && !Number.isFinite(epsT);
+    const ductile = !(i.mu > 1e-6) || pulledApart || epsT >= epsTMin - 1e-9;
     const depth = d.h - faceLayout(i.sign === 'pos' ? barsAt(a, i.section).bottom : barsAt(a, i.section).top, d.b, c.cover, sd).centroidFromFace;
     const active = i.mu > 1e-6 || Math.abs(i.nc) > 1e-6;
     return { ...i, phiMn, epsT, epsTMin, d: depth, ductile, ok: !active || (!!r?.flexureValid && phiMn >= i.mu - 1e-6 && ductile) };
