@@ -11,6 +11,7 @@
 
   function setNumber(key: 'r' | 't1', range: { min: number; max: number }, input: HTMLInputElement) {
     const raw = input.value.trim(), v = Number(raw.replace(',', '.'));
+    if (raw === '' ? s?.[key] === undefined : v === s?.[key]) return;
     if (raw === '') patchInpres103({ [key]: undefined });
     else if (Number.isFinite(v) && v >= range.min && v <= range.max) patchInpres103({ [key]: v });
     else input.value = s?.[key] === undefined ? '' : String(s[key]);

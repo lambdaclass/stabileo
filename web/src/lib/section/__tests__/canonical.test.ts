@@ -421,12 +421,12 @@ describeCanonical('every profile in the catalogue has exact geometry', () => {
         failures.push(`${p.name}: ${r.reason.kind}`);
         continue;
       }
-      // Tube tables are tighter than rolled-profile ones, but 2 % covers the
-      // smallest tubes whose tabulated area carries only two decimals.
+      const beyondPrinted = (value: number, table: number) =>
+        rel(value, table) - 0.5 * 10 ** -(String(table).split('.')[1] ?? '').length / table;
       const err = Math.max(
-        rel(r.properties.a * 1e4, p.a),
-        rel(r.properties.iy * 1e8, p.iy),
-        rel(r.properties.iz * 1e8, p.iz),
+        beyondPrinted(r.properties.a * 1e4, p.a),
+        beyondPrinted(r.properties.iy * 1e8, p.iy),
+        beyondPrinted(r.properties.iz * 1e8, p.iz),
       );
       if (err > 0.03 && !LOOSE.has(p.family)) failures.push(`${p.name}: ${(err * 100).toFixed(2)} %`);
     }

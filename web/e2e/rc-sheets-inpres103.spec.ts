@@ -20,10 +20,10 @@ if (BUILD_FEATURES.proRcSheets) {
 
     const r = data.getByTestId('dd-inpres103-r');
     await r.fill('6');
-    await r.dispatchEvent('change');
+    await r.press('Tab');
     await expect.poll(saved).toMatch(/"inpres103":\{[^}]*"r":6/);
     await r.fill('40');
-    await r.dispatchEvent('change');
+    await r.press('Tab');
     await expect(r).toHaveValue('6');
 
     await basis.selectOption('2005');
