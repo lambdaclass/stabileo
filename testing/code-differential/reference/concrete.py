@@ -91,16 +91,6 @@ def bar_area(dia):
     return math.pi * dia * dia / 4
 
 
-def beam_layers(h, cover, stirrup, bottom, top):
-    """Layers as (depth from the top face, area). bottom/top: lists of (count, dia), one row each."""
-    out = []
-    for count, dia in top:
-        out.append((cover + stirrup + dia / 2, count * bar_area(dia)))
-    for count, dia in bottom:
-        out.append((h - cover - stirrup - dia / 2, count * bar_area(dia)))
-    return out
-
-
 def column_layers(b, h, cover, tie, corner, nx, dx, ny, dy):
     """Rectangular column bent about the axis parallel to b: corners, nx bars on each b face, ny on each h face."""
     c = cover + tie + corner / 2
