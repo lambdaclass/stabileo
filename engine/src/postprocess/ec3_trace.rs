@@ -198,7 +198,7 @@ pub fn traced_checks(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3Checks {
 
     let flexure_y = {
         let mut st = Steps(Vec::new());
-        st.push("m.class", &[("cls", s(cls)), ("W", n(props.w_y * 1e9, 0)), ("Mc", n(mc_y / KN, 2))]);
+        st.push("m.class", &[("cls", s(cls)), ("W", n(mc_y * g0 / fy * 1e9, 0)), ("Mc", n(mc_y / KN, 2))]);
         if !props.w_y.is_finite() {
             refused(my_ed / KN, "6.2.5", "class4Modulus", &[], st)
         } else {
@@ -250,7 +250,7 @@ fn finish(
     let plastic = matches!(m.section_class, SectionClass::Class1 | SectionClass::Class2);
     let flexure_z = (mz_ed > 0.0).then(|| {
         let mut st = Steps(Vec::new());
-        st.push("mz", &[("W", n(props.w_z * 1e9, 0)), ("Mc", n(caps.mc_z_rd / KN, 2))]);
+        st.push("mz", &[("W", n(caps.mc_z_rd * g0 / fy * 1e9, 0)), ("Mc", n(caps.mc_z_rd / KN, 2))]);
         if !props.w_z.is_finite() {
             refused(mz_ed / KN, "6.2.5", "class4Modulus", &[], st)
         } else {
@@ -299,7 +299,7 @@ fn finish(
         let nn = n_ed.abs() / npl;
         if plastic {
             // The strong-axis plastic moment already reduced for shear (6.2.8), then for the axial force.
-            let (mply, mplz) = (my_v, props.w_z * fy / g0);
+            let (mply, mplz) = (my_v, caps.mc_z_rd);
             let (mny, mnz, alpha, beta) = match m.geometry.clone() {
                 Some(Ec3Geometry::I { h, b, tf, .. }) => {
                     let _ = h;

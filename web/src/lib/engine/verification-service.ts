@@ -738,8 +738,9 @@ export interface SteelSegmentDiagram {
   deflected?: (deflect: ElementDeflection) => SteelSegmentDiagram | undefined;
 }
 
-/** δ(t) of each combination of an element, by equilibrium on its deformed axis. */
-type ElementDeflection = (element: ElementStationResult) => ReadonlyMap<number, (t: number) => number>;
+/** δ(t) of each combination of an element, by equilibrium on its deformed axis: on the stiffness of the member under check, or on that of `other`, an element of its chain with its own. */
+type ElementDeflection = (element: ElementStationResult, other?: { sections: readonly BendingStiffnessSection[]; e: number; Lx?: number; Ly?: number }) => ReadonlyMap<number, (t: number) => number>;
+type BendingStiffnessSection = Parameters<typeof bendingStiffness>[0];
 
 /** The same length worked out twice, from the coordinates and by the engine, differs in its last digits. */
 const sameLength = (a: number, b: number) => a > 0 && Math.abs(a - b) <= 64 * Number.EPSILON * b;
@@ -748,13 +749,25 @@ function steelMomentWindow(Lb: number, extent: { length: number; center: number 
   return sameLength(Lb, extent.length) ? { tStart: 0, tEnd: 1 } : undefined;
 }
 
+/** What bends an element of a chain where it is not the section, the material or the supports of the member under check, `id`. */
+function stiffnessApart(at: number, id: number, model: Parameters<typeof steelSegmentDiagram>[3]): Parameters<ElementDeflection>[1] {
+  const a = model.elements.get(at), b = model.elements.get(id);
+  if (!a || !b || at === id) return undefined;
+  if (a.sectionId === b.sectionId && a.materialId === b.materialId && a.bracing?.Lx === b.bracing?.Lx && a.bracing?.Ly === b.bracing?.Ly && a.variableSection?.sectionJ === b.variableSection?.sectionJ) return undefined;
+  const sections = [a.sectionId, a.variableSection?.sectionJ].flatMap((s) => { const found = s === undefined ? undefined : model.sections?.get(s); return found ? [found as BendingStiffnessSection] : []; });
+  const e = (model.materials?.get(a.materialId ?? -1) as { e?: number } | undefined)?.e;
+  return sections.length && e ? { sections, e, ...a.bracing } : undefined;
+}
+
 export function steelSegmentDiagram(
   elementId: number,
   lengths: { Lb: number; chain?: readonly number[] } | undefined,
   stationDiagrams: ReadonlyMap<number, ElementStationResult> | undefined,
   model: {
-    elements: ReadonlyMap<number, { nodeI: number; nodeJ: number }>;
+    elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId?: number; materialId?: number; bracing?: { Lx?: number; Ly?: number }; variableSection?: { sectionJ: number } }>;
     nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
+    sections?: ReadonlyMap<number, unknown>;
+    materials?: ReadonlyMap<number, unknown>;
   },
   deflect?: ElementDeflection,
 ): SteelSegmentDiagram | undefined {
@@ -801,7 +814,7 @@ export function steelSegmentDiagram(
         });
       }
     }
-    const bent = env && deflect?.(env);
+    const bent = env && deflect?.(env, stiffnessApart(e.id, elementId, model));
     for (const c of env?.comboResults ?? []) {
       const list = byCombo.get(c.comboId) ?? [];
       const added = bent?.get(c.comboId);
@@ -1308,7 +1321,12 @@ export function withOwnDeflection(
 ): { demand: SteelMemberDemand; bent: MemberDeflection; deflect: ElementDeflection } {
   const length = demand.diagramLength ?? lengths.L, holds = { strong: lengths.Lx, weak: lengths.Ly };
   const ei = bendingStiffness(section, e, demand.stiffness, !!lengths.Ly && lengths.Ly < length * (1 - 1e-9));
-  const deflect: ElementDeflection = (x) => withMemberDeflection(ConcurrentDemand.fromStations(x), x.length, ei, { ...holds, cuts: cutsOf(x.comboResults[0]?.diagramForces) }).strong;
+  const deflect: ElementDeflection = (x, other) => {
+    const cuts = cutsOf(x.comboResults[0]?.diagramForces), along = ConcurrentDemand.fromStations(x);
+    if (!other) return withMemberDeflection(along, x.length, ei, { ...holds, cuts }).strong;
+    const own = other.sections.map((s) => bendingStiffness(s, other.e, demand.stiffness, !!other.Ly && other.Ly < x.length * (1 - 1e-9)));
+    return withMemberDeflection(along, x.length, { strong: Math.min(...own.map(k => k.strong)), weak: Math.min(...own.map(k => k.weak)) }, { strong: other.Lx, weak: other.Ly, cuts }).strong;
+  };
   const straight = demand.concurrent ?? [];
   const bent = withMemberDeflection(straight, length, ei, { ...holds, cuts: demand.cuts });
   if (bent.demands === straight) return { demand, bent, deflect };

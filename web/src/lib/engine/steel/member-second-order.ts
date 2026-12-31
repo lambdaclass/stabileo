@@ -6,7 +6,7 @@
  * the analysis found, equilibrium on the bent member gives M₂ = M₁ + δ, δ″ + k²·δ = −k²·M₁,
  * δ(0) = δ(L) = 0, k² = N/EI. The length is the one between two nodes of the analysis, so a member
  * divided in the model, or by the solver, adds nothing it already has; where the member declares
- * closer supports, δ is zero at them too.
+ * closer supports, δ is zero at them too (`divisionsOf`).
  */
 import type { ConcurrentDemand } from '../concurrent-demand';
 import { angleSection } from './angle-section';
@@ -15,21 +15,44 @@ import { angleSection } from './angle-section';
 export interface BendingStiffness { strong: number; weak: number }
 
 /** Where the member does not deflect between its ends: `cuts`, the nodes the solver put along it (t), and the length between supports against each axis, m. */
-export interface DeflectionHolds { cuts?: readonly number[]; strong?: number; weak?: number }
+export interface DeflectionHolds {
+  cuts?: readonly number[]; strong?: number; weak?: number;
+  /** The share of EI a combination's analysis took, where it is not the same for all. */
+  share?: (comboId: number) => number;
+}
 
 /** The nodes the solver put along an element it analysed in pieces, as t. */
 export const cutsOf = (ef: { length: number; pieces?: ReadonlyArray<{ x1: number }> } | undefined): number[] => ef?.pieces?.slice(0, -1).map((p) => p.x1 / ef.length) ?? [];
 
-/** The ends of each part of the member that deflects on its own. */
-function partsOf(length: number, cuts: readonly number[] = [], own?: number): number[] {
+/** The most parts a declared length divides a member into: closer supports than these are read as these, which is the side that adds more. */
+const MOST_PARTS = 40;
+const PLACES = 8;
+
+/**
+ * The ways the member may be held along it: the ends of each part that deflects on its own. A declared
+ * length says how far apart the supports are and not where they are. One that divides the member is read
+ * as equal parts; for any other a whole length is tried along the member, and at `peak`, where the
+ * moment is largest, and the worst of them governs.
+ */
+function divisionsOf(length: number, cuts: readonly number[] = [], own?: number, peak = 0.5): number[][] {
   const ends = [0, ...cuts.filter((t) => t > 1e-9 && t < 1 - 1e-9).sort((a, b) => a - b), 1];
-  if (!(own && own > 0)) return ends;
-  return ends.flatMap((t, i) => {
+  if (!(own && own > 0)) return [ends];
+  let everyPartDivides = true;
+  /** `first`: how far into a part its first support is, for whole lengths of `step` in a part of `part` that starts at `from`. */
+  const held = (first: (from: number, part: number, step: number) => number) => ends.flatMap((t, i) => {
     const next = ends[i + 1];
     if (next === undefined) return [t];
-    const n = Math.max(1, Math.ceil(((next - t) * length) / own - 1e-9));
-    return Array.from({ length: n }, (_, j) => t + ((next - t) * j) / n);
+    const part = (next - t) * length, step = Math.max(own, part / MOST_PARTS), whole = Math.floor(part / step + 1e-6);
+    if (whole < 1) return [t];
+    if (part / whole <= step * 1.01) return Array.from({ length: whole }, (_, k) => t + ((next - t) * k) / whole);
+    everyPartDivides = false;
+    const offset = ((first(t * length, part, step) % step) + step) % step, at = [t];
+    for (let x = offset; x < part - 1e-9 * length; x += step) if (x > 1e-9 * length) at.push(t + x / length);
+    return at;
   });
+  const centred = held((from, _part, step) => peak * length - step / 2 - from);
+  if (everyPartDivides) return [centred];
+  return [centred, held((_from, part) => part), ...Array.from({ length: PLACES }, (_, k) => held((_from, _part, step) => (step * k) / PLACES))];
 }
 
 const longest = (ends: readonly number[], length: number) => length * Math.max(...ends.slice(1).map((t, i) => t - ends[i]!));
@@ -94,12 +117,15 @@ export function addedMoment(stations: readonly MomentStation[], compression: num
 }
 
 function between(stations: readonly MomentStation[], length: number, t0: number, t1: number): MomentStation[] {
-  const at = (t: number): MomentStation => {
+  const at = (t: number, after: boolean): MomentStation => {
+    // A force applied at t leaves two stations there: a part starts on the one after it and ends on the one before.
+    const here = stations.filter((s) => Math.abs(s.t - t) < 1e-9);
+    if (here.length) return { ...here.at(after ? -1 : 0)!, t };
     const i = Math.max(1, stations.findIndex((s, n) => n > 0 && s.t >= t && s.t > stations[n - 1]!.t)), a = stations[i - 1]!, b = stations[i]!;
     const w = b.t - a.t, u = w > 0 ? (t - a.t) / w : 0;
     return { t, m: a.m + (b.m - a.m) * u + (((a.slope - b.slope) * w * length) / 2) * u * (1 - u), slope: a.slope + (b.slope - a.slope) * u };
   };
-  return [at(t0), ...stations.filter((s) => s.t > t0 && s.t < t1), at(t1)];
+  return [at(t0, true), ...stations.filter((s) => s.t > t0 + 1e-9 && s.t < t1 - 1e-9), at(t1, false)];
 }
 
 function heldPart(stations: readonly MomentStation[], k: number, length: number): (t: number) => number {
@@ -167,16 +193,19 @@ export function withMemberDeflection(demands: readonly ConcurrentDemand[], lengt
     const moments: { strong?: number[]; weak?: number[] } = {};
     for (const { axis, of } of AXES) {
       const stations = rows.map(of), first = Math.max(...stations.map((s) => Math.abs(s.m)));
-      const ends = partsOf(length, held.cuts, held[axis]), part = longest(ends, length);
-      const ratio = eulerRatio(compression, part, ei[axis]);
-      if (!(first > NO_MOMENT) || ratio < NO_COMPRESSION) continue;
-      const added = addedMoment(stations, compression, length, ei[axis], ends);
-      if (!added) {
+      if (!(first > NO_MOMENT)) continue;
+      const k = ei[axis] * (held.share?.(comboId) ?? 1);
+      const ways = divisionsOf(length, held.cuts, held[axis], stations.find((s) => Math.abs(s.m) === first)!.t);
+      const part = Math.max(...ways.map((ends) => longest(ends, length))), ratio = eulerRatio(compression, part, k);
+      if (ratio < NO_COMPRESSION) continue;
+      const read = ways.map((ends) => addedMoment(stations, compression, length, k, ends));
+      if (read.some((added) => !added)) {
         if (first > NO_ECCENTRICITY * compression * part && (!unbounded || ratio > unbounded.ratio)) unbounded = { comboName: rows[0]!.comboName, ratio };
         continue;
       }
-      const values = deflected(stations, length, added), second = Math.max(...values.map(Math.abs));
-      moments[axis] = values;
+      const placed = read.map((added) => { const values = deflected(stations, length, added!); return { added: added!, values, second: Math.max(...values.map(Math.abs)) }; });
+      const { added, second } = placed.reduce((w, p) => (p.second > w.second ? p : w));
+      moments[axis] = stations.map((_, n) => placed.reduce((w, p) => (Math.abs(p.values[n]!) > Math.abs(w) ? p.values[n]! : w), placed[0]!.values[n]!));
       if (axis === 'strong') strong.set(comboId, added);
       readings.push({ comboId, comboName: rows[0]!.comboName, axis, ratio, first, second });
     }

@@ -91,6 +91,9 @@ export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perC
 /** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
 const secondOrder = (amplified: boolean) => !amplified && secondOrderForces();
 
+/** A profile whose member reaches its Euler load between its nodes is not a choice, whatever its other checks read. */
+const trialOf = (m: SheetMember): Trial => ({ ratio: m.ratio ?? 0, verdict: m.reasonKeys.includes(UNBOUNDED_DEFLECTION) ? 'fail' : m.verdict });
+
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
  * their verdict, a held check with its ratio), so a trial and the sheet agree on the same profile.
@@ -105,7 +108,7 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     if (cf) {
       const read = coldFormedMember(m, cf, material, spec, amplified, section);
       if (!read.rows.length) return null;
-      worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+      worst = joinTrials(worst, trialOf(read));
       const d = deflectionTrial(deflections.get(m.elementId), section);
       if (d) worst = joinTrials(worst, d);
       continue;
@@ -115,7 +118,7 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     if (!v) return null;
     const checked = heldOnFirstOrder(v, amplified);
     const read = withSeismic(steelMember(checked, spec), spec, { verification: checked, section, material, amplified, screen });
-    worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+    worst = joinTrials(worst, trialOf(read));
     const d = deflectionTrial(deflections.get(m.elementId), section);
     if (d) worst = joinTrials(worst, d);
   }
@@ -282,7 +285,7 @@ export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFo
     const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
     const deflection = deflections.get(m.elementId), material = materialOf.get(m.elementId)!;
     return {
-      code, elementId: m.elementId, material, lengths: m.lengths as SizingMemberInput['lengths'], demand: coldFormedDemand(m, geometry, section!, material, code, amplifiedNow()).demand, secondOrder: secondOrderDemands, transient: transientFor(code),
+      code, elementId: m.elementId, material, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands, transient: transientFor(code),
       ...(declarations ? { declarations } : {}),
       ...(deflection ? { deflection } : {}),
     };
@@ -340,8 +343,8 @@ function* searchColdFormed(ids: readonly number[], family: ProfileFamily, criter
 
 /**
  * The alternatives of a sizing whose members are compressed and bent, each passing one read again
- * with its own stiffness: the engine sizes on the moments the section on hand adds with its
- * deflection, and a more flexible one adds more. Null when no member is.
+ * with its own stiffness: the engine sizes on the moments of the straight member, which leaves out
+ * no section that passes, and each one adds its own with its deflection.
  */
 export function* readOnOwnStiffness(result: ColdFormedSizingResult, ids: readonly number[], criteria: ColdFormedSizingCriteria, spec: string): Generator<void, ColdFormedSizingResult> {
   const { members, materialOf } = membersFor(ids, coldFormedBasis(spec));
@@ -351,7 +354,7 @@ export function* readOnOwnStiffness(result: ColdFormedSizingResult, ids: readonl
   for (const a of result.alternatives) {
     const profile = a.status === 'passes' ? profileOfAlternative(a) : undefined;
     const trial = profile && memberTrial(profile, compressed, materialOf, false, spec as ColdFormedSteel, amplifiedNow(), deflections);
-    alternatives.push(trial && (trial.ratio > target || trial.verdict === 'fail') ? { ...a, status: 'fails', ratio: trial.ratio } : a);
+    alternatives.push(!trial ? a : { ...a, ratio: trial.ratio, ...(trial.ratio > target || trial.verdict === 'fail' ? { status: 'fails' as const } : {}) });
     if (profile) yield;
   }
   const passing = alternatives.filter((a) => a.status === 'passes');

@@ -5,6 +5,9 @@ import { initSolver } from '../../engine/wasm-solver';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { checkerFor } from '../checkers';
 import type { SteelSheetCode } from '../codes';
+import { CE_STEEL_SHEET, EC3_SHEET, IS800_SHEET, NTC_STEEL_SHEET } from '../../engine/design/other-codes/steel-codes';
+import { memberContexts, runOtherCode } from '../../engine/design/other-codes/run';
+import type { OtherCode } from '../../engine/design/other-codes/types';
 
 const FY = 275, GM0 = 1.1;
 
@@ -17,7 +20,7 @@ function plates(h: number, b: number, tw: number, tf: number) {
   };
 }
 
-type Ends = 'supported' | 'cantilever' | 'clamped';
+type Ends = 'supported' | 'cantilever' | 'clamped' | 'heldAlong' | 'heldAcross' | 'heldInRotation';
 /** A short beam across one of its axes, braced throughout. */
 function beam(name: string, axis: 'strong' | 'weak' | 'both', ends: Ends): number {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear();
@@ -29,6 +32,8 @@ function beam(name: string, axis: 'strong' | 'weak' | 'both', ends: Ends): numbe
   modelStore.addSupport(a, (ends === 'supported' ? 'pinned3d' : 'fixed3d') as never);
   if (ends === 'supported') modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: true, ry: false, rz: false } } as never);
   if (ends === 'clamped') modelStore.addSupport(b, 'fixed3d' as never);
+  const only = { heldAlong: 'tx', heldAcross: 'ty', heldInRotation: 'rz' }[ends as string];
+  if (only) modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: false, tz: false, rx: false, ry: false, rz: false, [only]: true } } as never);
   const e = modelStore.addElement(a, b, 'frame');
   modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
   const c = modelStore.model.loadCases.find((x) => x.type === 'D')!.id;
@@ -58,6 +63,21 @@ describe('IS 800:2007 8.2.1.2: Md under 1.2·Ze·fy/γm0 in a supported beam and
       expect(r.capacity! / over(k * Ze), `${name}, ${ends}`).toBeCloseTo(1, 2);
       expect(cap(r).map((d) => d.key)).toEqual([`steelSheet.is800.${key}`]);
     }
+  });
+
+  it('a support that only holds the tip along the member leaves it a cantilever; one across it or in rotation does not', () => {
+    for (const [ends, key] of [['cantilever', 'capCantilever'], ['heldAlong', 'capCantilever'], ['heldAcross', 'capSupported'], ['heldInRotation', 'capSupported']] as const) {
+      const r = row('is800-2007', beam('IPE 300', 'weak', ends), 'flexureWeak');
+      expect(cap(r).map((d) => d.key), ends).toEqual([`steelSheet.is800.${key}`]);
+    }
+  });
+
+  it('one set of members read by several codes: the limit is said only by the one that has it', () => {
+    beam('IPE 300', 'both', 'supported');
+    const contexts = memberContexts(modelStore.model as never, resultsStore.perCombo3D as never, modelStore.model.combinations as never);
+    const said = (code: OtherCode) => runOtherCode(code, contexts).rows.flatMap((m) => (m.status === 'checked' ? m.reading.rows ?? [] : [])).flatMap((x) => x.derivationMessages ?? []).filter((d) => d.key.startsWith('steelSheet.is800.cap')).length;
+    expect(said(IS800_SHEET)).toBeGreaterThan(0);
+    for (const code of [CE_STEEL_SHEET, NTC_STEEL_SHEET, EC3_SHEET]) expect(said(code)).toBe(0);
   });
 
   it('a tube, whose two axes pass the limit alike', () => {

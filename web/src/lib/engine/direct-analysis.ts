@@ -63,10 +63,16 @@ export type SwayClass = 'small' | 'medium' | 'large';
 const NBR_NOTIONAL = 0.003;
 /** The share of the stiffness a medium or large sway class is solved with. */
 const NBR_STIFFNESS = 0.8;
+/** AISC 360 C2.3(a). */
+const AISC_STIFFNESS = 0.8;
 export const stiffnessOf = (r: Pick<DirectAnalysisResult, 'sway'> | null): number => (r?.sway && r.sway.class !== 'small' ? NBR_STIFFNESS : 1);
 
 /** 4.10.4: sensitivity to lateral displacement by the largest second- over first-order drift, on unreduced stiffness. */
 export const swayClassOf = (ratio: number): SwayClass => (ratio <= 1.1 ? 'small' : ratio <= 1.4 ? 'medium' : 'large');
+
+/** The share of an element's flexural stiffness behind a combination's forces: what the moment its own deflection adds is read on. */
+export const stiffnessShare = (r: DirectAnalysisResult) => (elementId: number, comboId: number): number =>
+  (r.settings.method === 'nbr8800' ? stiffnessOf(r) : AISC_STIFFNESS * (r.info.get(comboId)?.tauB.get(elementId) ?? 1));
 
 export interface DirectAnalysisSettings {
   /** Notional load ratio, C2.2b(1). */
@@ -198,7 +204,7 @@ export function notionalLoads(gravity: Map<number, number>, ratio: number, ux: n
 // ─── Stiffness ───────────────────────────────────────────────────
 
 /** `factor` on every material's E, and τb on the flexural stiffness of the members given. */
-export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>, factor = 0.8): SolverInput3D {
+export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>, factor = AISC_STIFFNESS): SolverInput3D {
   const out: SolverInput3D = {
     ...input,
     materials: new Map([...input.materials].map(([id, m]) => [id, { ...m, e: m.e * factor }])),
@@ -429,7 +435,7 @@ export async function runDirectAnalysis(
   }));
 
   if (settings.method !== 'nbr8800') {
-    await solveAll({ stiffness: 0.8, gravity: settings.notional, lateral: (b2) => (b2 > 1.7 ? settings.notional : 0), extra: settings.tauB === 'unity' ? 0.001 : 0, iterateTau: settings.tauB === 'iterate' });
+    await solveAll({ stiffness: AISC_STIFFNESS, gravity: settings.notional, lateral: (b2) => (b2 > 1.7 ? settings.notional : 0), extra: settings.tauB === 'unity' ? 0.001 : 0, iterateTau: settings.tauB === 'iterate' });
     return { perCombo, info, settings };
   }
   const nbr: Pass = { stiffness: 1, gravity: NBR_NOTIONAL, lateral: () => 0, extra: 0, iterateTau: false };

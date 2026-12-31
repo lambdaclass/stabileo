@@ -41,6 +41,7 @@ fn ipe300(class: SectionClass) -> Ec3MemberData {
         buckling_curve_z: BucklingCurve::B,
         buckling_curve_lt: BucklingCurve::B,
         gamma_m0: Some(1.0),
+        moment_limit: None,
         gamma_m1: Some(1.0),
         c1: None,
         av: None,
