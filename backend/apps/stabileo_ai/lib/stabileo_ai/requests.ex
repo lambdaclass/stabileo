@@ -14,8 +14,9 @@ defmodule StabileoAi.Requests do
   alias StabileoRepo.Schemas.{Account, AiRequest}
   alias StabileoUtils.RateLimit
 
-  # Longer than the upstream's whole-request timeout (`Upstream.Direct`), or a long answer still
-  # streaming is closed as failed and a second request runs beside it.
+  # Longer than a request can take, with the upstream's whole timeout (`Upstream.Direct`) and the one
+  # retry before it (`Recovery`), or a long answer still streaming is closed as failed and a second
+  # request runs beside it.
   @stale_after_s 20 * 60
   @stop_wait_ms 5_000
   @per_minute 20

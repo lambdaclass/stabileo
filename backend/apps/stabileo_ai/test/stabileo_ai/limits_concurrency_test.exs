@@ -113,7 +113,7 @@ defmodule StabileoAi.LimitsConcurrencyTest do
       OpenRouterSim.set(ctx.sim, used: 250)
       refusal = %ProviderFailure{category: "key_limit"}
 
-      assert together(6, fn _i -> StabileoAi.Recovery.recovered?(refusal) end) ==
+      assert together(6, fn _i -> StabileoAi.Recovery.recovered?(refusal, 300) end) ==
                List.duplicate(true, 6)
 
       assert OpenRouterSim.changes(ctx.sim) == [%{limit: 300}]

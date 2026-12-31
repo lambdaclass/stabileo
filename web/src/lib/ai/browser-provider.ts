@@ -119,6 +119,11 @@ class ServiceCall {
 
   constructor(private readonly provider: LlmProvider, private readonly req: LlmRequest) {}
 
+  /** Another tab may have signed someone else in: this request is not theirs to send, nor to pay. */
+  stillTheirs(): boolean {
+    return signedInAs() === this.account;
+  }
+
   /** Waits out the account's previous request, and once a limit of the service's that it says will pass. */
   async answer(token: string): Promise<LlmResponse> {
     const busy = [...SERVICE_BUSY_WAITS_MS];
@@ -130,7 +135,7 @@ class ServiceCall {
           this.resent = true;
           this.req.onProgress?.({ phase: 'waiting' });
           await pause(err.resendAfterMs + Math.random() * RESEND_SPREAD_MS, this.req.signal);
-          if (signedInAs() !== this.account) throw err;
+          if (!this.stillTheirs()) throw err;
           this.req.onProgress?.({ phase: 'thinking' });
           continue;
         }
@@ -150,7 +155,7 @@ async function completeOnService(provider: LlmProvider, creds: AiCredentials, re
       return await call.answer(token);
     } catch (err) {
       const expired = err instanceof AiProviderError && err.status === 401;
-      if (!expired || (await renewSession()) !== 'ok') throw err;
+      if (!expired || (await renewSession()) !== 'ok' || !call.stillTheirs()) throw err;
       token = accessToken() ?? token;
       return await call.answer(token);
     }

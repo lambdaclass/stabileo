@@ -20,8 +20,8 @@ defmodule StabileoAi.ScriptedServer do
 
   @doc """
   The server's address. A step is the bytes to answer, `:drop` to hang up without a word,
-  `{:cut, bytes}` to hang up after them, or `:silence` to answer nothing. Out of steps, it answers
-  `200 {}`.
+  `{:cut, bytes}` to hang up after them, `{:flood, bytes, more}` to go on sending `more` as fast as
+  it is read, or `:silence` to answer nothing. Out of steps, it answers `200 {}`.
   """
   def start(steps) do
     options = [:binary, active: false, reuseaddr: true, ip: @loopback]
@@ -75,8 +75,17 @@ defmodule StabileoAi.ScriptedServer do
     :gen_tcp.close(socket)
   end
 
+  defp act({:flood, bytes, more}, socket, _script, _test) do
+    :ok = :gen_tcp.send(socket, bytes)
+    flood(socket, more)
+  end
+
   defp act(bytes, socket, script, test) do
     :ok = :gen_tcp.send(socket, bytes)
     serve(socket, script, test)
+  end
+
+  defp flood(socket, more) do
+    with :ok <- :gen_tcp.send(socket, more), do: flood(socket, more)
   end
 end

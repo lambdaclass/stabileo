@@ -14,8 +14,13 @@ defmodule StabileoAi.Recovery do
   @checked ~w(key_limit org_budget)
   # OpenRouter answers 64 readings of a key per minute for the whole server.
   @checks_per_minute 20
+  # The retry gets the upstream's whole time again, and the two calls have to end before their row
+  # counts as left behind (`Requests`). A limit refuses at once.
+  @refused_within_ms 60_000
 
-  def recovered?(%ProviderFailure{category: category}) when category in @checked do
+  @doc "`waited_ms` is how long the refusal took to come."
+  def recovered?(%ProviderFailure{category: category}, waited_ms)
+      when category in @checked and waited_ms <= @refused_within_ms do
     with :ok <- RateLimit.hit("ai_provider_recovery", "key", @checks_per_minute, 60_000),
          {:ok, key} <- ProviderKey.fetch() do
       ProviderKey.room?(key) or (category == "key_limit" and raised?(key))
@@ -24,7 +29,7 @@ defmodule StabileoAi.Recovery do
     end
   end
 
-  def recovered?(%ProviderFailure{}), do: false
+  def recovered?(%ProviderFailure{}, _waited_ms), do: false
 
   defp raised?(key) do
     Raise.rescue_request(key)
