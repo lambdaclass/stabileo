@@ -93,7 +93,7 @@ export function memberContexts(
       elementId: id, element: e, section, material, kind,
       elementLength: raw.length, ...(cuts.has(id) ? { cuts: cuts.get(id)! } : {}),
       L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
-      ...(len ? { flanges: len.flanges } : {}),
+      ...(len ? { flanges: len.flanges } : {}), ...(len?.freeEnd ? { freeEnd: true } : {}),
       ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
       ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
@@ -258,7 +258,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     for (const res of results as Array<Record<string, unknown>>) {
       const q = pairs[Number(res.elementId) - 1];
       if (!q) continue;
-      let reading = code.read(res);
+      let reading = code.read(res, q.r.ctx);
       const extra = code.extraParts?.(q.r.ctx, q.d, q.base) ?? [];
       if (extra.length) {
         const parts = [...(reading.parts ?? []), ...extra];
