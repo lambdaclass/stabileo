@@ -8,6 +8,7 @@ import { tp } from '../i18n';
 import { uiStore } from './ui.svelte';
 import { modelStore } from './model.svelte';
 import { concreteCodeInForce } from '../rc-sheets/code-in-force';
+import { bindConcreteOfSheet } from './design-code-choice';
 import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
@@ -238,6 +239,16 @@ export function codeUnsettled(): { stated: SheetCode; used: SheetCode } | null {
 
 export function setSheetCode(code: SheetCode): void {
   save({ ...rcSheetsData(), code });
+}
+
+/** The code to design to, in the sheets and in the project's regulations, as one step to undo; whether the sheets had another. */
+export function chooseSheetCode(code: SheetCode): boolean {
+  if (code === sheetCode()) { bindConcreteOfSheet(code); return false; }
+  modelStore.batchViews(() => {
+    bindConcreteOfSheet(code);
+    setSheetCode(code);
+  });
+  return true;
 }
 
 /** One of the design options in the design data: the design it fed is retired and the sheets are out of date. */

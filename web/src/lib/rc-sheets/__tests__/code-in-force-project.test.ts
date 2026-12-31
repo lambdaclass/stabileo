@@ -3,10 +3,13 @@ import { regulationsForCountry } from '../../codes/country-defaults';
 import { REGULATIONS_SCHEMA_VERSION, bindRole } from '../../codes/roles';
 import { historyStore, modelStore, uiStore } from '../../store';
 import { deserializeProject, serializeProject } from '../../store/file';
-import { adoptAll, liveAdopted, rcSheetsData, setAdopted, setSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
+import { adoptAll, chooseSheetCode, liveAdopted, rcSheetsData, setAdopted, setRcOption, setSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
+import { changeSheetCode } from '../../store/rc-sheets-view.svelte';
 import { currentRcNotices } from '../../store/rc-sheets-notices';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { steelSheetCode } from '../../store/steel-sheet-code';
+import { steelSheets } from '../../store/steel-sheets.svelte';
+import { SHEET_CODES } from '../types';
 
 const bars = (n: number) => ({ kind: 'beam', n }) as never;
 const ADOPTED = { B1: bars(1), B2: bars(2) };
@@ -65,6 +68,35 @@ describe('the code of each material in a saved project', () => {
     expect(sheetCode()).toBe('nbr6118-2023');
     historyStore.undo();
     expect(sheetCode()).toBe('en1992-1-1');
+  });
+
+  it('a code picked in the sheets is written in the regulations too, and one undo takes both back', async () => {
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('EU') };
+    const concrete = () => regulationsStore.roles.concrete.adapterId;
+    await changeSheetCode('is456-2000');
+    expect([sheetCode(), concrete()]).toEqual(['is456-2000', SHEET_CODES['is456-2000'].option]);
+    historyStore.undo();
+    expect([sheetCode(), concrete()]).toEqual(['en1992-1-1', 'eurocode']);
+    historyStore.redo();
+    expect([sheetCode(), concrete()]).toEqual(['is456-2000', SHEET_CODES['is456-2000'].option]);
+    await steelSheets.setCode('is800-2007');
+    historyStore.undo();
+    expect([steelSheetCode(), regulationsStore.roles.steel.adapterId]).toEqual(['en1993-1-1', 'eurocode3']);
+  });
+
+  it('undoing an earlier edit of the project data leaves the codes its loads brought', () => {
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('EU') };
+    setRcOption('seismic', true);
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('BR') };
+    historyStore.undo();
+    expect(regulationsStore.roles).toEqual(regulationsForCountry('BR'));
+  });
+
+  it('picking another code tells its caller there is something to design again, and the one in force does not', () => {
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('EU') };
+    expect(chooseSheetCode('en1992-1-1')).toBe(false);
+    expect(chooseSheetCode('aci318-19')).toBe(true);
+    expect(chooseSheetCode('aci318-19')).toBe(false);
   });
 
   it.each([['none at all', undefined], ['no roles', {}]])('a project with regulations %s reads the codes it always had, and none is chosen for it', (_name, roles) => {

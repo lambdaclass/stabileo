@@ -7,13 +7,12 @@
  * again by itself but for a change of code (`changeSheetCode`). A bar layout adopted in the sheets is their own edit: the rows follow it at
  * once, each row from its cache.
  */
-import { bindConcreteOfSheet } from './design-code-choice';
 import { i18n } from '../i18n';
 import { criteriaKey } from '../rc-sheets/criteria';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { nextFrame } from './mesh-progress.svelte';
-import { buildSheetRows, forgetRedesigners, optionsView, rcSheetsData, setSheetCode, sheetCode, sheetRowsSteps, type SheetProgress, type SheetRows } from './rc-sheets.svelte';
+import { buildSheetRows, forgetRedesigners, optionsView, rcSheetsData, chooseSheetCode, sheetCode, sheetRowsSteps, type SheetProgress, type SheetRows } from './rc-sheets.svelte';
 import type { SheetCode } from '../rc-sheets/types';
 import { designData, withoutOffice } from './design-data';
 import { activeResultSet3D } from './active-results';
@@ -124,9 +123,7 @@ export async function designSheets(): Promise<void> {
 
 /** Design to another code: at once when there are results, the rows edited by hand kept; the code in force already changes nothing. */
 export async function changeSheetCode(code: SheetCode): Promise<void> {
-  bindConcreteOfSheet(code);
-  if (code === sheetCode()) return;
-  setSheetCode(code);
+  if (!chooseSheetCode(code)) return;
   if (resultsStore.results3D) await designSheets();
 }
 
