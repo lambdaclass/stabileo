@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addedMoment, bendingStiffness, eulerRatio, type MomentStation } from '../member-second-order';
+import { addedMoment, bendingStiffness, eulerRatio, withMemberDeflection, type DeflectionHolds, type MomentStation } from '../member-second-order';
+import { declaredTestDemands } from '../../__tests__/helpers/declared-demands';
 
 const EI = 9300, L = 8, EULER = (Math.PI ** 2 * EI) / L ** 2;
 const grid = (n: number, m: (x: number) => number, v: (x: number) => number): MomentStation[] =>
@@ -72,9 +73,74 @@ describe('the moment a compressed member adds with its own deflection', () => {
     expect(bendingStiffness({ shape: 'I', iy: 5696e-8, iz: 2003e-8 }, 200000, 0.8)).toEqual({ strong: 0.8 * 200e6 * 5696e-8, weak: 0.8 * 200e6 * 2003e-8 });
   });
 
+  it('starts each held part on the shear after a force applied at its support', () => {
+    const P = 60, half = L / 2, N = 1.2 * EULER, k = Math.sqrt(N / EI);
+    const load: MomentStation[] = [{ t: 0, m: 0, slope: P / 2 }, { t: 0.5, m: (P * L) / 4, slope: P / 2 }, { t: 0.5, m: (P * L) / 4, slope: -P / 2 }, { t: 1, m: 0, slope: -P / 2 }];
+    const at = addedMoment(load, N, L, EI, [0, 0.5, 1])!;
+    for (const x of [0.5, 1.7, 3.1]) {
+      const exact = ((P * L) / 4) * Math.sin(k * x) / Math.sin(k * half);
+      expect((P * x) / 2 + at(x / L)).toBeCloseTo(exact, 8);
+      expect((P * x) / 2 + at(1 - x / L)).toBeCloseTo(exact, 8);
+    }
+  });
+
   it('has no answer at the Euler load or past it', () => {
     expect(eulerRatio(EULER, L, EI)).toBeCloseTo(1, 12);
     expect(addedMoment(uniform(1), EULER * 1.0001, L, EI)).toBeNull();
     expect(addedMoment(uniform(1), EULER * 4, L, EI)).toBeNull();
+  });
+});
+
+describe('a member that declares how far apart its supports are, and not where', () => {
+  const LONG = 10, ei = { strong: EI, weak: EI }, share = 0.5;
+  const compression = (own: number) => (share * Math.PI ** 2 * EI) / own ** 2;
+  const tuples = (N: number, m: (x: number) => number, v: (x: number) => number) =>
+    declaredTestDemands(Array.from({ length: 41 }, (_, i) => { const x = (i / 40) * LONG; return { comboId: 1, comboName: 'U', forces: { t: i / 40, x, n: -N, vy: 0, vz: v(x), torsion: 0, my: m(x), mz: 0 } }; }));
+  const largest = (N: number, held: DeflectionHolds, m: (x: number) => number, v: (x: number) => number) =>
+    withMemberDeflection(tuples(N, m, v), LONG, ei, held).readings[0]!.second;
+  const loads = {
+    uniform: [(x: number) => 4 * x * (LONG - x), (x: number) => 4 * (LONG - 2 * x)],
+    constant: [() => 100, () => 0],
+    oneEnd: [(x: number) => 10 * x, () => 10],
+  } as const;
+
+  it.each(Object.keys(loads) as (keyof typeof loads)[])('is not read short of any place the supports can have, under a %s moment', (name) => {
+    const [m, v] = loads[name], own = 6, N = compression(own);
+    const stations = tuples(N, m, v).map((d) => ({ t: d.stationT, m: d.my, slope: d.vz })), read = largest(N, { strong: own }, m, v);
+    for (let first = LONG - own; first <= own; first += 0.25) {
+      const at = addedMoment(stations, N, LONG, EI, [0, first / LONG, 1])!;
+      const placed = Math.max(...stations.map((s) => Math.abs(s.m + at(s.t))));
+      expect(read, `a support at ${first} m`).toBeGreaterThanOrEqual(placed * 0.995);
+    }
+    const equal = addedMoment(stations, N, LONG, EI, [0, 0.5, 1])!;
+    expect(read).toBeGreaterThan(Math.max(...stations.map((s) => Math.abs(s.m + equal(s.t)))));
+  });
+
+  it('is the secant formula over the declared length under a constant moment', () => {
+    const [m, v] = loads.constant;
+    expect(largest(compression(6), { strong: 6 }, m, v)).toBeCloseTo(100 / Math.cos((Math.PI / 2) * Math.sqrt(share)), 0);
+  });
+
+  it('that divides the member is its equal parts', () => {
+    const [m, v] = loads.uniform, N = compression(5), stations = tuples(N, m, v).map((d) => ({ t: d.stationT, m: d.my, slope: d.vz }));
+    const halves = addedMoment(stations, N, LONG, EI, [0, 0.5, 1])!;
+    const bent = withMemberDeflection(tuples(N, m, v), LONG, ei, { strong: 5 }).demands;
+    for (const i of [7, 20, 31]) expect(bent[i]!.my).toBeCloseTo(stations[i]!.m + halves(i / 40), 6);
+  });
+
+  it('reaches the Euler load of the declared length, whatever is left over', () => {
+    const [m, v] = loads.uniform, past = (1.01 * compression(6)) / share;
+    expect(withMemberDeflection(tuples(past, m, v), LONG, ei, { strong: 6 }).unbounded?.ratio).toBeCloseTo(1.01, 6);
+  });
+
+  it('is answered at once for a length no member has', () => {
+    const [m, v] = loads.uniform;
+    for (const own of [6e-8, 1e-300, Number.MIN_VALUE]) expect(largest(100, { strong: own }, m, v) / 100).toBeCloseTo(1, 1);
+  });
+
+  it('reads each combination on the share of the stiffness its analysis took', () => {
+    const [m, v] = loads.constant, N = 0.3 * compression(LONG) / share, read = (k: number) => largest(N, { share: () => k }, m, v);
+    for (const k of [1, 0.8, 0.8 * 0.6]) expect(read(k)).toBeCloseTo(100 / Math.cos((Math.PI / 2) * Math.sqrt(0.3 / k)), 6);
+    expect(withMemberDeflection(tuples(N, m, v), LONG, ei, { share: () => 0 }).unbounded).toBeDefined();
   });
 });

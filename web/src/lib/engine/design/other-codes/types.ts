@@ -33,6 +33,8 @@ export interface MemberContext {
   /** The analysed element's own length, m, and the nodes the solver put along it, as t (`steel/member-second-order.ts`). */
   elementLength?: number;
   cuts?: readonly number[];
+  /** The share of the flexural stiffness a combination's analysis took: 0.8·τb under AISC 360 C2.3. Absent, all of it. */
+  stiffness?: (comboId: number) => number;
   /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
   flanges?: import('../../steel/flange-bracing').MemberFlanges;
   /**

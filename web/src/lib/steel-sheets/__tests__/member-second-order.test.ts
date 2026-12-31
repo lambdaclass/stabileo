@@ -7,6 +7,8 @@ import { historyStore, modelStore, resultsStore, uiStore } from '../../store/ind
 import { verificationStore } from '../../store/verification.svelte';
 import { initSolver } from '../../engine/wasm-solver';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
+import { coldFormedSizing } from '../../store/cold-formed-sizing.svelte';
+import { steelSheets } from '../../store/steel-sheets.svelte';
 import { checkerFor } from '../checkers';
 import { computeStationDemands } from '../../engine/verification-service';
 import { runMaterialChecks, materialCheckState } from '../../store/material-check.svelte';
@@ -151,6 +153,21 @@ describe('the same moment where the other checks read it', () => {
     expect(straight.steps).toEqual([]);
     const ids = solved({ ...COLD, elements: 4 }), split = checkerFor('cirsoc301-2018').check(ids);
     expect(strongest(ids.flatMap((id) => split.get(id)!.rows)) / strongest(whole.m.rows)).toBeCloseTo(1, 2);
+  });
+
+  it('a cold-formed member, sized: the choice does not depend on the profile it is drawn with', async () => {
+    const size = async (profile: string) => {
+      const ids = solved({ ...COLD, profile, axial: 9, m1: 1.2 });
+      modelStore.setSteelCheckData('coldFormed', new Map([[ids[0]!, { torsionRestrained: true }]]));
+      steelSheets.clear(); coldFormedSizing.clear(); coldFormedSizing.setCriteria({ deflection: false, rankBy: 'weight', target: undefined });
+      const r = (await coldFormedSizing.run('p', ids))!, drawn = checkerFor('cirsoc301-2018').check(ids).get(ids[0]!)!;
+      return { drawn, chosen: r.chosen, passing: r.alternatives.filter((a) => a.status === 'passes').map((a) => [a.name, a.ratio!.toFixed(3)]) };
+    };
+    const slender = await size('Pentaka C 60x40x15x2'), stocky = await size('Pentaka C 180x100x30x3.2');
+    expect(slender.drawn.verdict).toBe('fail');
+    expect(stocky.chosen).toBeDefined();
+    expect(slender.chosen).toBe(stocky.chosen);
+    expect(slender.passing).toEqual(stocky.passing);
   });
 
   it('a composite column', () => {
