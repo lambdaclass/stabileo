@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 2657 rows for the fast tier: 2643 are compared and 14 are kept for the record only. Of the 2403 comparisons of loads, steel and concrete, 2213 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 160 agree. 80 checks along whole routes: 67 agree.
+The reference writes 2687 rows for the fast tier: 2673 are compared and 14 are kept for the record only. Of the 2433 comparisons of loads, steel and concrete, 2243 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 160 agree. 80 checks along whole routes: 67 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 509 |
+| fail → fail | 530 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 751 |
+| ok → ok | 757 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -151,9 +151,9 @@ What the reference expects of each verdict row and what the product answered. A 
 | `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 5 of 17 | 81 of 83 |  |  | 2 |
 | `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 5 of 17 | 79 of 83 |  |  | 4 |
 | `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 5 of 17 | 77 of 83 |  |  | 6 |
-| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
-| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 51 of 53 |  |  | 2 |
-| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 80 of 83 |  |  | 3 |
+| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 90 of 93 |  |  | 3 |
+| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 61 of 63 |  |  | 2 |
+| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 90 of 93 |  |  | 3 |
 | `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
 | `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |
 | `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 6 of 17 | 83 of 85 |  |  | 2 |

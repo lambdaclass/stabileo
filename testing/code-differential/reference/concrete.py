@@ -229,6 +229,25 @@ def slab_moment(code, h, cover, dia, spacing, fck, fyk):
     return beam_moment(code, 1000.0, h, [(d, area)], fck, fyk), d, area
 
 
+STEEL_LIMIT = {'is456': '38.1 (f)', 'nbr': '14.6.4.3', 'ts500': '7.3'}
+
+
+def tension_steel_past_limit(code, b, d, area, fck, fyk):
+    """Whether a singly reinforced section holds more tension steel than the standard admits. None where no such limit was read."""
+    law = LAW[code]['law']
+    if law == 'is456':
+        xu = 0.87 * fyk * area / (0.36 * fck * b)
+        return 0.0035 * (d - xu) / xu < fyk / (1.15 * ES) + 0.002
+    if law == 'nbr':
+        x = area * (fyk / 1.15) / (0.85 * fck / 1.4 * 0.8 * b)
+        return x / d > (0.45 if fck <= 50 else 0.35)
+    if law == 'ts500':
+        blk = block(code, fck, fyk)
+        balanced = blk['fc'] * blk['beta'] / blk['fyd'] * blk['ecu'] * ES / (blk['ecu'] * ES + blk['fyd'])
+        return area / (b * d) > 0.85 * balanced
+    return None
+
+
 def bottom_rows(b, cover, stirrup, count, dia, clear=25.0):
     """Bars packed from the bottom: as many per row as fit with the clear spacing, rows `clear` apart."""
     gap = max(clear, dia)

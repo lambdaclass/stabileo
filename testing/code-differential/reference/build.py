@@ -470,21 +470,27 @@ def concrete_cases(seed=None, count=0):
                                           load=dict(N_kN=round(factor * cap, 4), Mx_kNm=20.0, My_kNm=0.0),
                                           expect=[verdict('pm.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pmax'), src),
                                                   row('pm.axial-cap', 'reference-only', 'kN', cap, 'rc.pm', concrete.clause(code, 'pmax'), src)], required=['pm']))
-        m, d, area = concrete.slab_moment(code, 180.0, 20.0, 10, 150.0, 30, fy)
-        tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
-        band = VERDICT_BAND * TOL[tol][0]
-        for label, factor in (('half', 0.6), ('below', 1 - band), ('above', 1 + band)):
-            expect = []
-            if label == 'half':
-                expect.append(row('slab.capacity', 'resistance', 'kN·m/m', m, tol, concrete.clause(code, 'slab'), src, note='d = %.0f mm, %.1f mm²/m' % (d, area)))
-            expect.append(verdict('slab.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'slab'), src))
-            expect.append(verdict('slab.face-verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'slab'), src))
-            if factor > 1:
-                expect.append(verdict('member.verdict', 'fail', concrete.clause(code, 'slab'), src))
-            cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/slab-flexure/h180-d10c150-fc30/%s/%s' % (label, code), group='slab.flexure',
-                              inputs=dict(h_mm=180, clear_cover_mm=20, mesh=dict(dia_mm=10, spacing_mm=150), fck_MPa=30, fyk_MPa=fy, lx_m=4.0, ly_m=5.0),
-                              hypotheses=['outer layer in the checked direction', 'same mesh on both faces and both directions'],
-                              load=dict(M_kNm_m=round(factor * m, 4)), expect=expect, required=['slab']))
+        for h, dia, spacing, fck in ((180, 10, 150, 30), (150, 16, 100, 20)):
+            m, d, area = concrete.slab_moment(code, float(h), 20.0, dia, float(spacing), fck, fy)
+            past = concrete.tension_steel_past_limit(code, 1000.0, d, area, fck, fy)
+            if (h, dia) != (180, 10) and not past:
+                continue
+            limit = concrete.STEEL_LIMIT[law] if past else None
+            tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+            band = VERDICT_BAND * TOL[tol][0]
+            for label, factor in (('half', 0.6), ('below', 1 - band), ('above', 1 + band)):
+                expect = []
+                if label == 'half':
+                    expect.append(row('slab.capacity', 'resistance', 'kN·m/m', m, tol, concrete.clause(code, 'slab'), src, note='d = %.0f mm, %.1f mm²/m' % (d, area)))
+                expect.append(verdict('slab.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'slab'), src))
+                expect.append(verdict('slab.face-verdict', 'ok' if factor < 1 and not past else 'fail', limit or concrete.clause(code, 'slab'), src))
+                if factor > 1 or past:
+                    expect.append(verdict('member.verdict', 'fail', limit or concrete.clause(code, 'slab'), src))
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/slab-flexure/h%d-d%dc%d-fc%d/%s/%s' % (h, dia, spacing, fck, label, code), group='slab.flexure',
+                                  inputs=dict(h_mm=h, clear_cover_mm=20, mesh=dict(dia_mm=dia, spacing_mm=spacing), fck_MPa=fck, fyk_MPa=fy, lx_m=4.0, ly_m=5.0),
+                                  hypotheses=['outer layer in the checked direction', 'same mesh on both faces and both directions']
+                                  + (['more tension steel than the standard admits: the slab does not verify under any moment'] if past else []),
+                                  load=dict(M_kNm_m=round(factor * m, 4)), expect=expect, required=['slab']))
         cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/impossible-section/b200x300-fc20/%s' % code, group='invalid',
                           inputs=dict(b_mm=200, h_mm=300, clear_cover_mm=cover, stirrup=dict(dia_mm=stirrup), fck_MPa=20, fyk_MPa=fy, span_m=6.0),
                           hypotheses=['no bars adopted: the sheet proposes them', 'the section cannot carry the moment with any bars that fit'],
