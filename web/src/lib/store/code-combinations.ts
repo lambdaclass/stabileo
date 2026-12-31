@@ -17,7 +17,7 @@ export function useCodeCombinations(): number {
   const asked = [...(gone.size || !kept.length ? every : askedBeside(every, running, casesLeftOut())), ...readAgain(code, running.filter((c) => !gone.has(c.id)))];
   const active = new Set(running.map((c) => c.id)), has = new Map<string, number>();
   for (const c of kept) if (active.has(c.id) || !has.has(factorsKey(c.factors))) has.set(factorsKey(c.factors), c.id);
-  const list = asked.filter((c) => !has.has(factorsKey(c.factors)));
+  const list = [...new Map(asked.map((c) => [factorsKey(c.factors), c])).values()].filter((c) => !has.has(factorsKey(c.factors)));
   const off = asked.flatMap((c) => { const id = has.get(factorsKey(c.factors)); return id !== undefined && !active.has(id) ? [id] : []; });
   if (!list.length && !off.length) return 0;
   modelStore.batch(() => {

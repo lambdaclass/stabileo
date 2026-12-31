@@ -5,6 +5,7 @@ import { runGlobalSolve } from '../../../engine/live-calc';
 import { initSolver } from '../../../engine/wasm-solver';
 import { t } from '../../../i18n';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../../store';
+import { stateBasis } from '../../../store/basis-input';
 import { designData } from '../../../store/design-data';
 import { fireChecks } from '../../../store/fire';
 import { regulationsStore } from '../../../store/regulations.svelte';
@@ -95,6 +96,21 @@ describe('a reading is of the model as it is now, and says what it stands on', (
     historyStore.undo();
     expect(steelSheets.sheet === null || steelSheets.outOfDate || steelSheets.codeChanged || steelSheets.sheet.code === steelSheets.code).toBe(true);
     expect((await steelOf()).code).toBe(steelSheets.code);
+  });
+
+  it('the codes of a country bring its annex to the Eurocodes, from another country\'s and from another family', async () => {
+    const annex = () => (regulationsStore.roles.basis.settings as { codeInput?: { annex?: string } } | undefined)?.codeInput?.annex;
+    await portal();
+    regulationsStore.requestStack(FAMILY_STACKS.eurocode); regulationsStore.applyPending('loadRegulation');
+    stateBasis({ annex: 'CZ' });
+    expect(await run('use_codes', { country: 'ES' })).toMatchObject({ ok: true });
+    expect(annex()).toBe('ES');
+    regulationsStore.requestStack(FAMILY_STACKS.cirsoc); regulationsStore.applyPending('loadRegulation');
+    expect(await run('use_codes', { country: 'IT' })).toMatchObject({ ok: true });
+    regulationsStore.applyPending('loadRegulation');
+    expect([regulationsStore.roles.basis.adapterId, annex()]).toEqual(['en1990', 'IT']);
+    expect(await run('use_codes', { family: 'eurocode' })).toMatchObject({ ok: true });
+    expect(annex()).toBe('IT');
   });
 
   it('members held back are not verified, with why and what the reading stands on', async () => {
