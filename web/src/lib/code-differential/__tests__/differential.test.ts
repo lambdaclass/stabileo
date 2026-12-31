@@ -14,7 +14,7 @@ import { compare, type Bank, type BankCase, type ResultRow } from '../compare';
 import { buildInventory } from '../inventory';
 import { ROOT, readJson, writeOut } from '../io';
 import { baselineJson, baselineOf, buildMatrix, casesOf, matrixCsv, matrixJson, matrixMarkdown, newCodeGaps, normative, regressions, type Baseline, type Registry, type Source } from '../matrix';
-import { settle } from './support';
+import { selected, settle } from './support';
 
 const rows: ResultRow[] = [];
 const known = loadKnown();
@@ -25,20 +25,20 @@ describe('steel sheets against the independent reference', () => {
   beforeAll(async () => { await initSolver(); }, 60_000);
   afterAll(() => { uiStore.analysisMode = '3d'; });
 
-  it.each(byCode(loadBank('steel')))('%s', (code, cases) => {
+  it.each(selected(byCode(loadBank('steel'))))('%s', (code, cases) => {
     const observed = runSteel(code, cases);
     settle(cases, record(cases.flatMap((c) => compare(c, observed.get(c.id) ?? { error: 'the adapter returned nothing for this case' }))), known);
   }, 300_000);
 });
 
 describe('reinforced concrete sheets against the independent reference', () => {
-  it.each(byCode(loadBank('concrete')))('%s', (code, cases) => {
+  it.each(selected(byCode(loadBank('concrete'))))('%s', (code, cases) => {
     settle(cases, record(cases.flatMap((c) => compare(c, runConcrete(code, c)))), known);
   }, 300_000);
 });
 
 describe('generated loads and combinations against the independent reference', () => {
-  it.each(byCode(loadBank('loads')))('%s', (family, cases) => {
+  it.each(selected(byCode(loadBank('loads'))))('%s', (family, cases) => {
     settle(cases, record(cases.flatMap((c) => compare(c, runLoads(c)))), known);
   }, 300_000);
 });
@@ -47,7 +47,7 @@ describe('the code a project designs to', () => {
   const cases = loadBank('selection');
   const groups = [...new Set(cases.map((c) => c.group))].map((g) => [g, cases.filter((c) => c.group === g)] as [string, BankCase[]]);
 
-  it.each(groups)('%s', (_group, list) => {
+  it.each(selected(groups))('%s', (_group, list) => {
     settle(list, record(list.flatMap((c) => compare(c, runSelection(c)))), known);
   });
 });
@@ -56,7 +56,7 @@ describe('whole routes, from the project to the sheet', () => {
   beforeAll(async () => { await initSolver(); }, 60_000);
   afterAll(() => { uiStore.analysisMode = '3d'; });
 
-  it.each(loadBank('journeys').map((c) => [c.id, c] as [string, BankCase]))('%s', (_id, c) => {
+  it.each(selected(loadBank('journeys').map((c) => [c.id, c] as [string, BankCase])))('%s', (_id, c) => {
     settle([c], record(compare(c, runJourney(c))), known);
   }, 300_000);
 });
