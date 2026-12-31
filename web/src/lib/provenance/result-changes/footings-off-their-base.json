@@ -1,0 +1,53 @@
+{
+  "id": "footings-off-their-base",
+  "date": "2026-12-30",
+  "prs": [
+    3220
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "sheetFootingsUnderLateralLoads"
+    ]
+  },
+  "title": {
+    "en": "Footings whose resultant leaves their base",
+    "es": "Bases cuya resultante cae fuera",
+    "pt": "Sapatas cuja resultante cai fora da base",
+    "de": "Fundamente, deren Resultierende die Sohle verlässt",
+    "fr": "Semelles dont la résultante sort de la base",
+    "hu": "Alapok, amelyek eredője elhagyja a talpfelületet",
+    "tr": "Bileşkesi tabanın dışına çıkan temeller",
+    "it": "Plinti la cui risultante esce dalla base",
+    "nl": "Voeten waarvan de resultante buiten de basis valt",
+    "zh": "合力落在底面之外的基础",
+    "ru": "Фундаменты, равнодействующая которых выходит за подошву",
+    "id": "Fondasi yang resultannya keluar dari dasarnya",
+    "ja": "合力が底面から外れる基礎",
+    "vi": "Móng có hợp lực nằm ngoài đáy",
+    "ko": "합력이 저면을 벗어나는 기초",
+    "pl": "Fundamenty, których wypadkowa wychodzi poza podstawę"
+  },
+  "explanation": {
+    "en": "In the reinforcement sheets, a factored combination whose resultant falls outside a footing gave it no moment and no shear, and passed. It happens with wind or earthquake moments at the base of the columns, in footings, strips and mats under CIRSOC 201 and ACI 318-19. It now fails, and the size proposed grows until every combination stands. Solve again and look at the foundations: some can need to be larger, or bars on top where the base lifts.",
+    "es": "En las planillas de armado, una combinación mayorada con la resultante fuera de la base no le daba momento ni corte, y verificaba. Pasa con momentos de viento o sismo al pie de las columnas, en bases, vigas de fundación y plateas con CIRSOC 201 y ACI 318-19. Ahora no verifica, y el tamaño propuesto crece hasta que todas las combinaciones se sostienen. Volvé a calcular y revisá las fundaciones: algunas pueden tener que ser más grandes, o llevar armadura superior donde la base se levanta.",
+    "pt": "Nas planilhas de armadura, uma combinação majorada com a resultante fora da sapata não lhe dava momento nem cortante, e era aprovada. Acontece com momentos de vento ou sismo na base dos pilares, em sapatas, vigas de fundação e radiers com CIRSOC 201 e ACI 318-19. Agora ela não é aprovada, e o tamanho proposto cresce até que todas as combinações se sustentem. Calcule novamente e revise as fundações: algumas podem precisar ser maiores, ou ter armadura superior onde a sapata se levanta.",
+    "de": "In den Bewehrungsblättern gab eine Bemessungskombination, deren Resultierende außerhalb des Fundaments liegt, weder Moment noch Querkraft, und galt als erfüllt. Das tritt bei Wind- oder Erdbebenmomenten am Stützenfuß auf, bei Fundamenten, Streifen und Platten nach CIRSOC 201 und ACI 318-19. Jetzt ist sie nicht erfüllt, und die vorgeschlagene Größe wächst, bis jede Kombination standsicher ist. Berechnen Sie erneut und prüfen Sie die Gründung: Manche Fundamente müssen größer werden oder brauchen obere Bewehrung, wo sie abheben.",
+    "fr": "Dans les feuilles de ferraillage, une combinaison pondérée dont la résultante tombe hors de la semelle ne lui donnait ni moment ni effort tranchant, et passait. Cela arrive avec des moments de vent ou de séisme au pied des poteaux, pour les semelles, longrines et radiers selon CIRSOC 201 et ACI 318-19. Elle échoue désormais, et la taille proposée augmente jusqu'à ce que toutes les combinaisons tiennent. Relancez le calcul et revoyez les fondations : certaines devront être plus grandes, ou recevoir des armatures supérieures là où la semelle se soulève.",
+    "hu": "A vasalási lapokon az a mértékadó kombináció, amelynek eredője az alapon kívülre esik, nem adott nyomatékot és nyíróerőt, és megfelelt. Szél- vagy földrengési nyomatékkal terhelt oszlopok alatt fordul elő, alaptesteknél, sávalapoknál és lemezalapoknál, CIRSOC 201 és ACI 318-19 szerint. Most nem felel meg, és a javasolt méret addig nő, amíg minden kombináció megáll. Számítson újra, és nézze át az alapozást: egyes alapoknak nagyobbnak kell lenniük, vagy felső vasalás kell oda, ahol felemelkednek.",
+    "tr": "Donatı sayfalarında, bileşkesi temelin dışına düşen yük katsayılı bir kombinasyon temele moment ve kesme vermiyor, yeterli sayılıyordu. Kolon altında rüzgâr veya deprem momenti olduğunda, CIRSOC 201 ve ACI 318-19 ile tekil, şerit ve radye temellerde görülür. Artık yetersiz sayılıyor ve önerilen boyut her kombinasyon ayakta kalana kadar büyüyor. Yeniden çözün ve temelleri gözden geçirin: bazılarının büyümesi veya kalktığı yerde üst donatı alması gerekebilir.",
+    "it": "Nei fogli d'armatura, una combinazione fattorizzata con la risultante fuori dal plinto non gli dava né momento né taglio, e risultava verificata. Succede con momenti di vento o sisma al piede dei pilastri, in plinti, travi di fondazione e platee secondo CIRSOC 201 e ACI 318-19. Ora non è verificata, e la dimensione proposta cresce finché tutte le combinazioni stanno in equilibrio. Ricalcola e controlla le fondazioni: alcune possono dover essere più grandi, o avere barre superiori dove la base si solleva.",
+    "nl": "In de wapeningsbladen gaf een rekencombinatie waarvan de resultante buiten de voet valt geen moment en geen dwarskracht, en ze voldeed. Dat gebeurt bij wind- of aardbevingsmomenten aan de voet van kolommen, bij voeten, stroken en funderingsplaten volgens CIRSOC 201 en ACI 318-19. Nu voldoet ze niet, en de voorgestelde maat groeit tot elke combinatie in evenwicht is. Bereken opnieuw en bekijk de fundering: sommige voeten moeten groter worden, of bovenstaven krijgen waar ze oplichten.",
+    "zh": "在配筋计算表中，若某个设计组合的合力落在基础之外，该组合不产生弯矩和剪力，并被判为通过。这种情况出现在柱底有风或地震弯矩时，涉及按 CIRSOC 201 和 ACI 318-19 设计的独立基础、条形基础和筏板。现在该组合判为不通过，建议尺寸会增大，直到所有组合都能平衡。请重新计算并检查基础：部分基础可能需要加大，或在抬起一侧配置顶部钢筋。",
+    "ru": "В листах армирования расчётное сочетание с равнодействующей вне фундамента не давало ему ни момента, ни поперечной силы и считалось выполненным. Так бывает при моментах от ветра или сейсмики под колоннами, для столбчатых, ленточных и плитных фундаментов по CIRSOC 201 и ACI 318-19. Теперь оно не проходит, а предлагаемый размер растёт, пока не устоят все сочетания. Выполните расчёт заново и проверьте фундаменты: некоторые придётся увеличить или добавить верхнюю арматуру там, где они отрываются.",
+    "id": "Di lembar tulangan, kombinasi terfaktor yang resultannya jatuh di luar fondasi tidak memberi momen maupun geser, dan dinyatakan memenuhi. Ini terjadi bila ada momen angin atau gempa di kaki kolom, pada fondasi telapak, lajur, dan rakit menurut CIRSOC 201 dan ACI 318-19. Kini kombinasi itu tidak memenuhi, dan ukuran yang diusulkan membesar sampai semua kombinasi stabil. Hitung ulang dan periksa fondasinya: sebagian mungkin harus lebih besar, atau memerlukan tulangan atas di bagian yang terangkat.",
+    "ja": "配筋シートでは、荷重係数を掛けた組合せの合力が基礎の外に出ると、曲げモーメントもせん断力も生じないものとして合格になっていました。柱脚に風や地震のモーメントがある場合に、CIRSOC 201 と ACI 318-19 の独立基礎、布基礎、べた基礎で起こります。現在は不合格になり、提案寸法はすべての組合せが釣り合うまで大きくなります。再計算して基礎を確認してください。大きくするか、浮き上がる側に上端筋を入れる必要のある基礎があります。",
+    "vi": "Trong các bảng cốt thép, tổ hợp tính toán có hợp lực rơi ra ngoài móng không gây mô men và lực cắt cho móng, và được coi là đạt. Việc này xảy ra khi chân cột có mô men do gió hoặc động đất, với móng đơn, móng băng và móng bè theo CIRSOC 201 và ACI 318-19. Nay tổ hợp đó không đạt, và kích thước đề xuất tăng cho đến khi mọi tổ hợp đều cân bằng. Hãy tính lại và xem lại móng: một số móng có thể phải lớn hơn, hoặc cần cốt thép trên ở phía bị nhấc lên.",
+    "ko": "배근 시트에서 계수하중 조합의 합력이 기초 밖에 놓이면 그 조합은 휨모멘트와 전단력을 주지 않고 만족으로 처리되었습니다. 기둥 하부에 풍하중이나 지진 모멘트가 있을 때 CIRSOC 201과 ACI 318-19의 독립기초, 줄기초, 온통기초에서 발생합니다. 이제 그 조합은 불만족이 되고, 제안 크기는 모든 조합이 평형을 이룰 때까지 커집니다. 다시 해석하고 기초를 확인하세요. 일부는 더 커야 하거나, 들리는 쪽에 상부 철근이 필요할 수 있습니다.",
+    "pl": "W arkuszach zbrojenia kombinacja obliczeniowa z wypadkową poza fundamentem nie dawała mu momentu ani siły poprzecznej i była uznawana za spełnioną. Zdarza się to przy momentach od wiatru lub trzęsienia ziemi u podstawy słupów, w stopach, ławach i płytach fundamentowych według CIRSOC 201 i ACI 318-19. Teraz nie jest spełniona, a proponowany wymiar rośnie, aż każda kombinacja będzie w równowadze. Oblicz ponownie i sprawdź fundamenty: niektóre mogą wymagać powiększenia albo zbrojenia górnego tam, gdzie się unoszą."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-footings-off-their-base.md",
+    "heading": "Footings whose resultant leaves their base"
+  }
+}

@@ -20,10 +20,10 @@ interface SlabInputs { h_mm: number; clear_cover_mm: number; mesh: { dia_mm: num
 
 function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
-  const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, L = i.span_m;
-  const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: 0, nNeg: 0 });
-  const combos = [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: vu, nV: 0, t: 0 }];
-  const demand = { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: 0, vu: { value: vu }, nAtV: 0, tu: { value: 0 }, combos } as BeamDemand;
+  const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
+  const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: nu, nNeg: nu });
+  const combos = [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
+  const demand = { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
   const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   const adopted: BeamAdopted | undefined = i.bottom && i.top ? {
     bottom: i.bottom.map((b) => ({ count: b.count, dia: b.dia_mm })), top: i.top.map((b) => ({ count: b.count, dia: b.dia_mm })),

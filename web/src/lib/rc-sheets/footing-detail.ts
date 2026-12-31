@@ -23,7 +23,7 @@ export interface FootingDetail {
   /** A combined footing's second column. */
   second: Rect | null;
   layers: FootingLayerBars[];
-  /** The top bars, hooked down at both ends: a combined footing's along its columns' line, a pile cap's along each axis a load off its piles bends it upward on, the outer layer first. */
+  /** The top bars, hooked down at both ends: a combined footing's along its columns' line, a pile cap's along each axis a load off its piles bends it upward on, a base's along each axis it lifts on, the outer layer first. */
   tops: FootingLayerBars[];
   /** The footing's sides at a property line: along X at x = `at`, or along Y at y = `at`, m. */
   lines: Array<{ axis: 'x' | 'y'; at: number }>;
@@ -77,8 +77,8 @@ export function footingDetail(r: Pick<FootingRow, 'adopted' | 'cover' | 'layers'
   const laid = (m: FootingMesh | undefined): m is FootingMesh => !!m && m.dia > 0 && m.spacing > 0;
   const tops: FootingLayerBars[] = [];
   const axis = r.combined?.axis;
-  if (axis && laid(a.top)) tops.push(topLayer(axis, a.top, 0));
-  else if (a.piles && a.tops) for (const dir of ['x', 'y'] as const) { const m = a.tops[dir]; if (laid(m)) tops.push(topLayer(dir, m, tops.reduce((t, l) => t + l.dia / 1000, 0))); }
+  const over = axis ? [[axis, a.top], [axis === 'x' ? 'y' : 'x', a.tops?.[axis === 'x' ? 'y' : 'x']]] as const : [['x', a.tops?.x], ['y', a.tops?.y]] as const;
+  for (const [dir, m] of over) if (laid(m)) tops.push(topLayer(dir, m, tops.reduce((t, l) => t + l.dia / 1000, 0)));
   const anchor = r.demand.edge?.anchor ?? [0, 0];
   const lines: FootingDetail['lines'] = [];
   if (anchor[0]) lines.push({ axis: 'x', at: (anchor[0] * a.B) / 2 });

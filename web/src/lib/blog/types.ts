@@ -158,7 +158,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   }
   const text = parts.join(' ');
   const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-  const words = text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter(Boolean).length;
+  const words = text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   return (VIETNAMESE.test(text) ? Math.round(words / VI_SYLLABLES_PER_WORD) : words) + Math.round(han / HAN_PER_WORD);
 }
 

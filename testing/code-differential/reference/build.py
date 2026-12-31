@@ -37,6 +37,9 @@ TOL = {
 }
 VERDICT_BAND = 4.0
 
+PULLED_CODES = ('aci318-19', 'cirsoc201-2025')
+PULLED_BEAMS = ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3, 16), 25, 120.0))
+
 CHECKS = {
     'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
               'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
@@ -423,6 +426,24 @@ def concrete_cases(seed=None, count=0):
                                   inputs=inputs, hypotheses=['simply supported: no hogging moment anywhere, the bottom bars are in tension at the support', 'vertical links as adopted'],
                                   load=dict(M_pos_kNm=round(0.3 * m, 4), M_neg_kNm=0.0, V_kN=round(0.6 * v_span, 4)),
                                   expect=[row('shear.capacity', 'resistance', 'kN', v_span, 'rc.shear', concrete.clause(code, 'shear'), src, note='d of the bottom bars, %.1f mm' % d)], required=['shear']))
+        for b, h, (bn, bd), (tn, td), fck, pull in PULLED_BEAMS if code in PULLED_CODES else ():
+            rows = concrete.bottom_rows(b, cover, stirrup, bn, bd)
+            layers = [(cover + stirrup + td / 2, tn * concrete.bar_area(td))]
+            layers += [(h - cover - stirrup - bd / 2 - k * (bd + max(25.0, bd)), in_row * concrete.bar_area(bd)) for k, in_row in enumerate(rows)]
+            m = concrete.pulled_moment(code, b, h, layers, fck, fy, pull)
+            tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+            band = VERDICT_BAND * TOL[tol][0]
+            tag = 'b%dx%d-%dd%d-%dd%d-fc%d-T%g' % (b, h, bn, bd, tn, td, fck, pull)
+            for label, factor in (('half', 0.6), ('below', 1 - band), ('above', 1 + band)):
+                expect = []
+                if label == 'half':
+                    expect.append(row('flexure.capacity', 'resistance', 'kN·m', m, tol, concrete.clause(code, 'pm'), src, note='design moment about mid-depth at a constant design tension of %g kN, all the bars in it' % pull))
+                expect.append(verdict('flexure.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pm'), src))
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-pulled/%s/%s/%s' % (tag, label, code), group='beam.pulled',
+                                  inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=bn, dia_mm=bd)], top=[dict(count=tn, dia_mm=td)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=150),
+                                              clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                                  hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
+                                  load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
