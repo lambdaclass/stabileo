@@ -255,6 +255,7 @@ const steelFr: Translations = {
   'generator.webPattern.pratt': 'Pratt (diagonales descendant vers le milieu, tendues)',
   'generator.webPattern.howe': 'Howe (diagonales montant vers le milieu, comprimées)',
   'generator.webPattern.warren': 'Warren (diagonales alternées, sans montants)',
+  'generator.webPattern.warrenPosts': 'Warren avec montants (diagonales alternées et un montant à chaque nœud)',
   'generator.webPattern.x': 'Croix de Saint-André (deux diagonales par panneau)',
   'generator.webPattern.k': 'K (diagonales se rejoignant à mi-hauteur du montant)',
   'generator.ui.all': 'Générateurs',

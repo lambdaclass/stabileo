@@ -260,6 +260,8 @@ const overlay: Record<string, string> = {
   "code.derived.manualEdits": "ediciones al refuerzo producido",
   "codes.cirsoc201.transverseSpacing.editionUnsupported": "No se puede verificar la separación del refuerzo transversal en un proyecto CIRSOC 201-{edition}. La aplicación implementa únicamente la Tabla 9.7.6.2.2 de la edición 2025, y el texto {edition} no se distribuye con la aplicación, por lo que no puede aplicarse su propia regla. La tabla 2025 NO se sustituye: sería conservadora, pero el resultado citaría una regla que nunca se aplicó. Diseñe este elemento con la edición 2025, o suministre el texto {edition}.",
   "compare.deflection": "Deflexión",
+  "compare.deflectionUnread": "no se pudo leer la deflexión contra el límite pedido",
+  "compare.overDeflection": "la deflexión pasa el límite pedido, L/{limit}",
   "config.axialColorsSwapped": "Axial con colores: tracción en azul y compresión en rojo",
   "config.designLimits.torsion": "La torsión de compatibilidad sólo se toma con la rigidez torsional fisurada del análisis, y las vigas de cimentación no se diseñan como barras propias.",
   "conn.boltCheck": "Pernos (CIRSOC 301 J3)",

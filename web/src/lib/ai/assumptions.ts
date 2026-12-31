@@ -249,7 +249,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   } else {
     out.push({ key: 'structure', label: t('ai.as.structure'), value: t(`generator.structure.${g.generator}`), source: 'assistant' });
   }
-  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => ((g.concrete && role === 'column') || g.varying?.[role as TaperedRole] ? [] : [name])))];
+  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => ((g.concrete && role === 'column') || g.varying?.[role as TaperedRole] ? [] : [name])).concat(g.bottomChord ?? []))];
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
   out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== projectAids().steelGrade ? 'assistant' : 'app' });
   out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });
@@ -262,11 +262,14 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'checks', label: t('ai.as.footbridgeChecks'), value: tp('ai.as.footbridgeChecksValue', { n: FOOTBRIDGE_DEFLECTION_N, hz: FOOTBRIDGE_MIN_FREQUENCY_HZ }), source: 'app' },
     );
   } else if (g.deadLoad !== null && g.liveLoad !== null) {
+    const suction = pro ? g.suctionKnM2 : undefined;
     out.push(
       { key: 'dead', label: t('ai.as.roofDead'), value: said(g.deadLoad, 'kN/m²'), source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, ...editedIn('kN/m²') }] },
       { key: 'live', label: t('ai.as.roofLive'), value: said(g.liveLoad, 'kN/m²'), source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, ...editedIn('kN/m²') }] },
       { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
-      ...(g.generator === 'shed' && pro ? siteAssumptions((g.params as ShedParams).purlins === false ? null : g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
+      ...(g.generator === 'shed' && pro ? siteAssumptions((g.params as ShedParams).purlins === false ? null : g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: suction ? `${fmt(suction)} kN/m²` : t('ai.as.windValue'), source: suction && loadMentioned(text, suction) ? 'message' as const : suction ? 'assistant' as const : 'app' as const }]),
+      ...(g.bottomBracing ? [{ key: 'bottomChord', label: t('ai.as.bottomChord'), value: t(`ai.as.bottomChordHeld.${g.bottomBracing}`), source: 'assistant' as const }] : []),
+      ...(g.secondOrder ? [{ key: 'analysis', label: t('ai.as.analysis'), value: t('knowledge.secondOrder'), source: 'app' as const }] : []),
     );
   } else {
     out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });
