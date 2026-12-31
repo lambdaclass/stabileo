@@ -116,7 +116,7 @@ export const FEATURE_IDS = [
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'scaledMemberInertia',
-  'bentOffAxisSection', 'variableSectionMembers',
+  'bentOffAxisSection', 'variableSectionMembers', 'taperedSteelStatesLengths',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
@@ -872,6 +872,17 @@ const NO_STEEL_LIMIT_IN_SLABS = new Set<string>(['is456-2000', 'nbr6118-2023', '
 /** The load families that did not name a steel code. */
 const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 
+/** A steel member says something of its own about its buckling lengths, its load height or its slenderness limits. */
+const statesSteelLengths = (e: { kStrong?: number; kWeak?: number; bracing?: unknown; steelLoadHeight?: unknown; steelSlenderness?: unknown }): boolean =>
+  (e.kStrong ?? 1) !== 1 || (e.kWeak ?? 1) !== 1 || !!e.bracing || e.steelLoadHeight === 'topFlange' || !!e.steelSlenderness;
+
+/** Some shell of the model stands in no wall: what the sheets read as a slab. */
+function shellsBesideWalls(s: FeatureSnapshot): boolean {
+  const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
+  const quads = new Set(members.flatMap((m) => m?.quads ?? [])), plates = new Set(members.flatMap((m) => m?.plates ?? []));
+  return values(s.quads).some((q) => !quads.has(q.id!)) || values(s.plates).some((p) => !plates.has(p.id!));
+}
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -938,7 +949,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
-  if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: string; rule?: string } } | null)?.origin; return by?.code === 'en1990' && !!by.rule?.startsWith('6.10b'); })) f.add('euroReducedPermanent');
+  if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: unknown; rule?: unknown } } | null)?.origin; return by?.code === 'en1990' && typeof by.rule === 'string' && by.rule.startsWith('6.10b'); })) f.add('euroReducedPermanent');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
   if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
   if (roles.seismic?.adapterId === 'tbdy2018') f.add('turkishSeismicCode');
@@ -1011,6 +1022,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.rollAngle === 0 && e.localYx !== undefined && ((e.sectionId !== undefined && offAxis.has(e.sectionId)) || e.bracing?.top?.length || e.bracing?.bottom?.length || offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j))) f.add('membersReversedInPro');
     if (e.type === 'frame' && !e.behaviour && e.variableSection && e.variableSection.sectionJ !== e.sectionId) f.add('variableSectionMembers');
     const fam = familyOf(e.materialId);
+    if (fam === 'steel' && e.type === 'frame' && !e.behaviour && e.variableSection && statesSteelLengths(e)) f.add('taperedSteelStatesLengths');
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {
       steel++;
@@ -1138,7 +1150,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
-  if (f.has('shells') && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
+  if (shellsBesideWalls(s) && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();
   const quadThickness = new Map(s.quads);
