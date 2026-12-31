@@ -5,7 +5,7 @@
        test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects test.infra.sql-dump check.web.translations check.web.route-size \
        test test.engine test.engine.benchmark-protocol test.backend test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
-       wasm web.setup web.run web.build admin.run admin.build \
+       wasm web.setup web.run web.build admin.run admin.build test.web.admin \
        ai-backend.run ai-backend.build \
        db.setup db.reset db.migrate db.rollback db.gen.migration db.psql \
        migrations.check migrations.check.file migrations.check.all \
@@ -64,6 +64,7 @@ help:
 	@echo "  make web.run        - Build the WASM engine and start the web app (port 4000 + INST*10)"
 	@echo "  make admin.run      - Start the admin site (port 4001 + INST*10), no WASM build"
 	@echo "  make admin.build    - Build the admin site into web/dist-admin"
+	@echo "  make test.web.admin - The admin site in a browser, with a simulated API"
 	@echo "  make console        - IEx console on the backend"
 	@echo "  make routes         - Show backend routes"
 	@echo "  make ai-backend.run - Start the legacy Rust AI backend (port 3001)"
@@ -787,6 +788,10 @@ admin.run:
 
 admin.build:
 	$(NIX_RUN) bash -c "cd web && npm run build:admin"
+
+## The admin site in Chromium, desktop and phone, with a simulated API. E2E_PREBUILT=1 serves dist-admin as it is
+test.web.admin:
+	$(NIX_RUN) bash -c "cd web && E2E_PREBUILT=$(E2E_PREBUILT) npx playwright test --config playwright.admin.config.ts"
 
 ai-backend.run:
 	$(NIX_RUN) bash -c "cd ai-backend && cargo run"

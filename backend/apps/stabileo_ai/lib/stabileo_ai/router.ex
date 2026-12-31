@@ -18,6 +18,12 @@ defmodule StabileoAi.Router do
     plug(StabileoRepo.Plugs.RequestMetadata)
   end
 
+  scope "/provider", StabileoAi.Controllers do
+    pipe_through(:notification)
+
+    get("/metrics", MetricsController, :show)
+  end
+
   scope "/payments", StabileoAi.Controllers do
     pipe_through(:notification)
 

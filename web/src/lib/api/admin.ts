@@ -254,6 +254,113 @@ export interface AdminAiModel {
   models: string[];
 }
 
+export type AiProviderEnvironment = 'production' | 'staging' | 'development' | 'test';
+export type AiProviderAlertKind = 'usage' | 'reserve' | 'projection' | 'balance' | 'recharge' | 'refused' | 'provider' | 'credential' | 'stale' | 'spike' | 'expiry' | 'peer';
+export type AiProviderSeverity = 'warning' | 'critical';
+
+export interface AiProviderLimit {
+  scope: string;
+  limit_micros: number;
+  remaining_micros: number;
+  used_percent: number;
+  reset: 'daily' | 'weekly' | 'monthly' | null;
+  resets_at: string | null;
+}
+
+export interface AiProviderRecorded {
+  micros: number;
+  pending: number;
+  missing: number;
+}
+
+/** What one environment has spent at OpenRouter and may still spend, in micro-dollars. */
+export interface AiProviderCard {
+  environment: AiProviderEnvironment;
+  state: 'waiting' | 'ok' | 'retrying' | 'stale';
+  failure: string | null;
+  taken_at: string | null;
+  attempted_at: string | null;
+  rotated_at: string | null;
+  expires_at: string | null;
+  spent: { day: number; week: number; month: number; total: number } | null;
+  byok: { in_limit: boolean; month: number } | null;
+  limit: AiProviderLimit | null;
+  key_limit: { limit_micros: number; remaining_micros: number; reset: AiProviderLimit['reset'] } | null;
+  outlook: {
+    reserve_micros: number;
+    reserve_basis: 'measured' | 'minimum';
+    rate_micros: number | null;
+    hours_left: number | null;
+    runs_out_at: string | null;
+    before_reset: boolean | null;
+  };
+  inference: { last_success_at: string | null; active: number; finished_day: number; failures_day: Record<string, number> };
+  recorded: { day: AiProviderRecorded; month: AiProviderRecorded };
+  days: { date: string; micros: number }[];
+  alerts: { kind: AiProviderAlertKind; level: number; severity: AiProviderSeverity; opened_at: string }[];
+}
+
+export interface AiProviderAlert {
+  id: string;
+  kind: AiProviderAlertKind;
+  level: number;
+  severity: AiProviderSeverity;
+  details: Record<string, unknown>;
+  opened_at: string;
+  resolved_at: string | null;
+  acknowledged_at: string | null;
+  delivery: 'pending' | 'sent' | 'failed' | 'off' | 'quiet';
+  notified_at: string | null;
+  escalated_at: string | null;
+}
+
+export interface AiProviderOperator {
+  recharge: 'unknown' | 'on' | 'off';
+  recharge_threshold_micros: number | null;
+  balance: 'unknown' | 'enough' | 'low' | 'empty';
+  payment_alerts: boolean;
+  responsible: boolean;
+  deputy: boolean;
+  confirmed_at: string | null;
+}
+
+export interface AiProviderSettings {
+  sample_minutes: number;
+  intervention_hours: number;
+  reserve_micros: number;
+  reserve_margin_percent: number;
+  spike_factor: number;
+  spike_micros: number;
+  escalate_minutes: number;
+  levels: [number, number, number];
+  language: 'es' | 'en';
+  operator: AiProviderOperator;
+}
+
+export type AiProviderSettingsUpdate = Partial<Omit<AiProviderSettings, 'operator'>> & { operator?: Partial<Omit<AiProviderOperator, 'confirmed_at'>> };
+
+export interface AiProviderStatus {
+  environment: AiProviderEnvironment;
+  now: string;
+  available: boolean;
+  own: AiProviderCard | null;
+  peer: { environment: AiProviderEnvironment; state: 'not_connected' | 'ok' | 'stale'; taken_at: string | null; failure?: string | null; card: AiProviderCard | null } | null;
+  account: {
+    state: 'measured' | 'declared' | 'unavailable';
+    balance_micros: number | null;
+    taken_at: string | null;
+    failure: string | null;
+    reserve_micros: number | null;
+    hours_left: number | null;
+  };
+  first_at_risk: 'limit' | 'balance' | null;
+  channel: { configured: boolean; escalation: boolean; heartbeat: boolean; undelivered: boolean; tested_at: string | null; delivered_at: string | null };
+  settings: AiProviderSettings;
+  alerts: AiProviderAlert[];
+  history: AiProviderAlert[];
+  coverage: { key: string; met: boolean }[];
+}
+
 export type AutoresearchProviderId = 'openrouter_api_key' | 'vast_api_key' | 'hf_token' | 'openai_compat_api_key';
 export type AutoresearchSecretSource = 'db' | 'env' | 'none';
 export type AutoresearchRunStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -745,6 +852,26 @@ export const adminApi = {
 
   async setAiModel(model: string): Promise<AdminAiModel> {
     return (await request<{ data: AdminAiModel }>('PUT', `${ADMIN_BASE}/ai/model`, { body: { model }, auth: true })).data;
+  },
+
+  async aiProvider(): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('GET', `${ADMIN_BASE}/ai/provider`, { auth: true })).data;
+  },
+
+  async refreshAiProvider(): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('POST', `${ADMIN_BASE}/ai/provider/refresh`, { auth: true })).data;
+  },
+
+  async saveAiProviderSettings(settings: AiProviderSettingsUpdate): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('PUT', `${ADMIN_BASE}/ai/provider/settings`, { body: settings, auth: true })).data;
+  },
+
+  async acknowledgeAiProviderAlert(id: string): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('POST', `${ADMIN_BASE}/ai/provider/alerts/${encodeURIComponent(id)}/acknowledge`, { auth: true })).data;
+  },
+
+  async testAiProviderChannel(): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('POST', `${ADMIN_BASE}/ai/provider/channel/test`, { auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

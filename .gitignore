@@ -56,6 +56,7 @@ web/public/research-wasm/
 web/e2e/__probe*.spec.ts
 
 web/e2e/.artifacts/
+web/e2e-admin/.artifacts/
 web/e2e/.report/
 web/e2e/.results/
 web/test-results/

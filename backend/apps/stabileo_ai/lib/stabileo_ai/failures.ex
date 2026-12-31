@@ -5,7 +5,7 @@ defmodule StabileoAi.Failures do
 
   require Logger
 
-  alias StabileoAi.ProviderFailure
+  alias StabileoAi.{Monitor, ProviderFailure}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.AiRequest
 
@@ -14,6 +14,7 @@ defmodule StabileoAi.Failures do
   def note(%AiRequest{id: id}, %ProviderFailure{category: category} = failure) do
     log(id, failure)
     Repo.update_all(from(r in AiRequest, where: r.id == ^id), set: [failure: category])
+    if ProviderFailure.ours?(failure), do: Monitor.refused()
     :ok
   end
 

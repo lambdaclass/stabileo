@@ -96,6 +96,14 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `APP_URL` | variable | optional; the product's URL, `https://PHX_HOST` when unset. Google returns users to `APP_URL/api/v1/auth/google/callback` |
 | `META_PIXEL_ID` | variable | optional; the Meta pixel. Unset, the browser loads no Meta tracker and the Conversions API sends nothing |
 | `OPENROUTER_API_KEY` | secret | optional; the OpenRouter key Stabileo AI runs on (`specs/services/ai.md`). Unset, Stabileo AI is not offered |
+| `OPENROUTER_BILLING_KEY` | secret | optional; an OpenRouter management key with **Billing: Read only** and nothing else, to read the account's balance (`specs/services/ai-provider.md`). Unset, the admin shows the balance as not available and somebody has to confirm it by hand |
+| `AI_ALERT_NTFY_TOPIC`, `AI_ALERT_NTFY_ESCALATION_TOPIC` | secret | optional; the ntfy topics the quota alerts go to, and the one critical alerts nobody marked as seen go to. Unset, alerts are only on the admin's OpenRouter page. The topic's name is what keeps it private: a long random one |
+| `AI_ALERT_NTFY_SERVER` | variable | optional; `https://ntfy.sh` when unset |
+| `AI_ALERT_NTFY_TOKEN` | secret | optional; the access token of a reserved ntfy topic |
+| `AI_MONITOR_HEARTBEAT_URL` | secret | optional; an address outside Stabileo pinged after each good sampling (healthchecks.io or similar), which warns by itself when the pings stop |
+| `AI_METRICS_TOKEN` | secret | staging only; what production presents to read staging's totals. A random value of at least 32 characters, used for nothing else |
+| `AI_PEER_METRICS_URL` | variable | production only; `https://admin.staging.stabileo.com/api/v1/ai/provider/metrics` |
+| `AI_PEER_METRICS_TOKEN` | secret | production only; staging's `AI_METRICS_TOKEN` |
 | `AI_PAYMENT_SOURCE` | variable | optional; `stripe` to let users buy Stabileo AI balance. Unset, there is no buying |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | secret | with `AI_PAYMENT_SOURCE=stripe`: the account's secret key (test-mode keys on staging) and the signing secret of a webhook endpoint at `https://<host>/api/v1/ai/payments/stripe/webhook` listening to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created` and `charge.dispute.created` |
 | `META_CAPI_ACCESS_TOKEN` | secret | optional; the Conversions API token (Events Manager → the pixel → Settings) |

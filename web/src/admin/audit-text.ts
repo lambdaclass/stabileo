@@ -48,6 +48,8 @@ export function auditSentence(entry: AuditEntry): string {
       });
     case 'ai.model':
       return tp('admin.audit.s.aiModel', { model: text(d.model) });
+    case 'ai.monitor':
+      return t('admin.audit.s.aiMonitor');
     case 'ai.grant':
       return tp('admin.audit.s.aiGrant', { amount: formatTokens(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':

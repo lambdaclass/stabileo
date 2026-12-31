@@ -21,5 +21,5 @@ defmodule StabileoAi.ProviderHttp do
 
   def request(method, url, headers, body \\ nil), do: impl().request(method, url, headers, body)
 
-  defp impl, do: Application.get_env(:stabileo_ai, __MODULE__, StabileoAi.ProviderHttp.Httpc)
+  defp impl, do: Application.get_env(:stabileo_ai, __MODULE__, StabileoAi.ProviderHttp.Direct)
 end

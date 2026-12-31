@@ -524,6 +524,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.r',
   'bridge.rebar.xlsx',
   'admin.nav.autoresearch',
+  'admin.nav.provider',
   'admin.aiPage.title',
   "ai.as.storeysValue",
   'planRead.beta',

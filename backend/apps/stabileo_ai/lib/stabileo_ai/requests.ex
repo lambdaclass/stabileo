@@ -23,6 +23,8 @@ defmodule StabileoAi.Requests do
   @per_day 500
   @provider "openrouter"
 
+  def stale_after_s, do: @stale_after_s
+
   @doc """
   Accepts a request while the service is on, the balance is above zero and the
   account has no other request in flight. Answers the request row and the body

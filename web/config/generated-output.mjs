@@ -4,6 +4,7 @@ export const GENERATED_OUTPUT = [
   '**/.dist-*/**',
   '**/.perf/**',
   '**/e2e/.artifacts/**',
+  '**/e2e-admin/.artifacts/**',
   '**/e2e/.report/**',
   '**/e2e/.results/**',
   '**/test-results/**',
