@@ -567,19 +567,20 @@ export function runSteelVerification(
     if (!steelCheckerFor(section as never).implemented) continue;
     // Design follows the member's behaviour (`design/behaviour-demands.ts`).
     const behaviour = (elem as { behaviour?: string }).behaviour;
+    const len = lengths?.get(ef.elementId);
+    const memberLengths = () => steelMemberLengths(withTypicalAngle(elem as never, model as never, len?.L ?? L), len ?? { L, Lb: L }, withTypicalEnds(ef.elementId, memberEndsFor(ef.elementId, model as never, len?.chain), model as never));
     if (!isDesignedMember(elem as never, model.sections as never)) {
       // A member of variable section: checked station by station (`checkVariableSteelMember`).
       const vm = isDesigned((elem as { behaviour?: string }).behaviour as never) && isVariableMember(model.sections as never, elem as never)
-        ? checkVariableSteelMember(ef.elementId, elem as never, model.sections as never, material as SteelMaterialData, stationDiagrams?.get(ef.elementId), lengths?.get(ef.elementId) ?? { L, Lb: L }, stiffness)
+        ? checkVariableSteelMember(ef.elementId, elem as never, model.sections as never, material as SteelMaterialData, stationDiagrams?.get(ef.elementId), memberLengths(), stiffness, spec)
         : null;
       if (vm) verifs.push(heldOnFirstOrder(vm, amplified));
       continue;
     }
     const demand = { ...maskAxialDemand(steelDemandOf(ef, stationDemands?.get(ef.elementId), stationDiagrams?.get(ef.elementId)), behaviour), stiffness };
-    const len = lengths?.get(ef.elementId);
     const segment = steelSegmentDiagram(ef.elementId, len, stationDiagrams, model);
     const v = checkSteelMember(ef.elementId, demand, section as SteelSectionData, material as SteelMaterialData,
-      steelMemberLengths(withTypicalAngle(elem as never, model as never, len?.L ?? L), len ?? { L, Lb: L }, withTypicalEnds(ef.elementId, memberEndsFor(ef.elementId, model as never, len?.chain), model as never)), segment, spec ? { spec } : {});
+      memberLengths(), segment, spec ? { spec } : {});
     if (v) verifs.push(heldOnFirstOrder(v, amplified));
   }
 
@@ -907,8 +908,9 @@ export function checkVariableSteelMember(
   sections: ReadonlyMap<number, import('../store/model.svelte').Section>,
   material: SteelMaterialData,
   stations: ElementStationResult | undefined,
-  lengths: { L: number; Lb: number; Kx?: number; Ky?: number; freeEnd?: boolean },
+  lengths: Parameters<typeof checkSteelMember>[4],
   reduction = 1,
+  spec?: SteelSpec,
 ): SteelVerification | null {
   const source = stations ?? { elementId, length: lengths.L, stationTs: [], comboResults: [] };
   const whole = ConcurrentDemand.completeStations(source).map(row => ({
@@ -937,7 +939,7 @@ export function checkVariableSteelMember(
       concurrent,
     };
     const sec = steelSectionAt(sections, elem as never, t);
-    const v = sec && checkCompleteSteelMember(complete, [elementId, demand, sec as unknown as SteelSectionData, material, lengths]);
+    const v = sec && checkCompleteSteelMember(complete, [elementId, demand, sec as unknown as SteelSectionData, material, lengths, undefined, spec ? { spec } : {}]);
     if (!v) { unread.push(t); continue; }
     read.push(v);
     if (!worst || worseSteel(worst, v) === v) {
