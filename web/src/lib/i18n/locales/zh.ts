@@ -19109,6 +19109,8 @@ const zh: Translations = {
   "rcSheets.v.footNoCompression": "所有组合的承载力（这些组合对地基无净压力：未对其验算地基压力、弯曲、剪切和冲切）",
   "rcSheets.v.footUplift": "基础自重抵抗上拔",
   "rcSheets.v.footStands": "合力落在基础底面内",
+  "rcSheets.v.footLiftedX": "基础抬起一侧的顶部钢筋（X）",
+  "rcSheets.v.footLiftedY": "基础抬起一侧的顶部钢筋（Y）",
   "rcSheets.v.footBearingStrength": "柱与基础之间的局部承压",
   "rcSheets.v.footDowelArea": "柱插筋",
   "rcSheets.v.footDowelAnchor": "插筋在基础中的锚固",

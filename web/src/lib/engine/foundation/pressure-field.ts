@@ -3,13 +3,15 @@
  * q = a + b·x + c·y where it is positive and nothing where it would be negative, in equilibrium with
  * the axial load and the two moments about the base's centroid. With the resultant in the kern the
  * plane is the familiar linear distribution; outside it part of the base lifts and the plane is
- * found by Newton iteration on the contact area (a 60 × 60 grid of cells), or in closed form where
- * only a small corner is left in contact. When the resultant leaves
- * the base there is no equilibrium and the base overturns.
+ * found by Newton iteration on the contact area (a 60 × 60 grid of cells), or exactly
+ * (`contact-plane.ts`) where only a narrow strip or a corner is left in contact. When the resultant
+ * leaves the base there is no equilibrium and the base overturns.
  *
  * Local axes: x along B, y along L, origin at the centroid. Moments: My about y (it moves the
  * resultant along x, eB = My/N), Mx about x (along y, eL = Mx/N).
  */
+
+import { contactPlane } from './contact-plane';
 
 export interface PressureField {
   /** Pressure at a point, kPa (0 where the base has lifted). */
@@ -22,33 +24,54 @@ export interface PressureField {
   /** Resultant offsets, m. */
   eB: number; eL: number;
   overturns: boolean;
+  /** The soil's force between two lines across `dir`, kN, where the contact is narrow and is read without a grid. */
+  between?(dir: 'x' | 'y', lo: number, hi: number): number;
+  /** The base's weight is taken off: below zero where the base lifts. */
+  net?: true;
 }
 
-/** Contact on a corner triangle alone, its resultant a quarter of each leg in from the corner: what is left where the load stands out past a quarter of both sides. */
-function cornerField(B: number, L: number, N: number, eB: number, eL: number): PressureField {
-  const a = 4 * (B / 2 - Math.abs(eB)), b = 4 * (L / 2 - Math.abs(eL)), qMax = (6 * N) / (a * b);
-  const plane = { a: qMax * (1 - B / 2 / a - L / 2 / b), b: (Math.sign(eB) * qMax) / a, c: (Math.sign(eL) * qMax) / b };
-  return { at: (x, y) => Math.max(0, plane.a + plane.b * x + plane.c * y), qMax, contact: (a * b) / 2 / (B * L), plane, eB, eL, overturns: false };
-}
+/** Past this share of a half side, or towards a corner, the contact is too narrow for the iteration's grid of cells. */
+const NARROW = 0.9, CORNER = 1.5;
+
+/** The moments a weight off the base's middle gives about it, in the field's axes. */
+export interface WeightMoments { my: number; mx: number }
+const AT_MIDDLE: WeightMoments = { my: 0, mx: 0 };
 
 /**
  * The pressure, net of the base's own weight, that a factored load leaves under it. The load alone gives it
- * while its resultant stays on the base; past the edge the base is held down by `held` kN of weight at its
- * middle, and the pressure is that of both less the weight. Overturns where not even the weight holds it.
+ * while its resultant stays on the base; past the edge the base is held down by `held` kN of weight, its
+ * moments `off` about the middle, and the pressure is that of both less the straight-line pressure of the
+ * weight, so it answers the load alone. Overturns where not even the weight holds it.
  */
-export function netField(B: number, L: number, N: number, My: number, Mx: number, held: number): PressureField {
+export function netField(B: number, L: number, N: number, My: number, Mx: number, held: number, off: WeightMoments = AT_MIDDLE): PressureField {
   const own = pressureField(B, L, N, My, Mx);
   if (N > 0 && !own.overturns) return own;
-  const both = pressureField(B, L, N + held, My, Mx), w = held / (B * L);
+  const both = pressureField(B, L, N + held, My + off.my, Mx + off.mx);
   if (!(N + held > 0) || both.overturns) return { ...both, at: () => 0, qMax: Infinity, overturns: true };
-  return { ...both, at: (x, y) => both.at(x, y) - w, qMax: both.qMax - w };
+  const w = (x: number, y: number) => held / (B * L) + (12 * off.my * x) / (L * B ** 3) + (12 * off.mx * y) / (B * L ** 3);
+  const at = (x: number, y: number) => both.at(x, y) - w(x, y);
+  return {
+    ...both, at, net: true, qMax: Math.max(...[-1, 1].flatMap((u) => [-1, 1].map((v) => at((u * B) / 2, (v * L) / 2)))),
+    ...(both.between ? { between: (dir: 'x' | 'y', lo: number, hi: number) => { const m = (lo + hi) / 2; return both.between!(dir, lo, hi) - (hi - lo) * (dir === 'x' ? L * w(m, 0) : B * w(0, m)); } } : {}),
+  };
 }
 
-/** The straight-line pressure of a strip `W` wide and 1 m long whose neighbours hold down the side it lifts from: the strip's share of a base that stands as a whole. */
-export function heldStrip(W: number, N: number, M: number): Pick<PressureField, 'at' | 'qMax'> {
-  const q = (t: number) => N / W + (12 * M * t) / W ** 3;
-  return { at: q, qMax: Math.max(q(-W / 2), q(W / 2)) };
+/** Below this share of its half side a resultant keeps the whole base in contact, and the pressure is one straight line whatever holds it. */
+export const SEATED = 1 / 3;
+
+/**
+ * A strip of a rigid base, `W` along the pressure and `width` across it. On its own while its load stays on it,
+ * then with its weight; where the base leans less than the strip would, the strip leans with it, held down by
+ * the strips beside it. `lean` is where the base's own resultant falls, of its half side; null where it overturns.
+ */
+export function stripField(W: number, width: number, N: number, M: number, weight: number, lean: number | null): PressureField {
+  const own = netField(W, width, N, M, 0, weight);
+  if ((N > 0 && !own.net && !own.overturns) || lean === null) return own;
+  const leaning = Math.abs(M) / (Math.min(LEAN_MOST, Math.max(SEATED, lean)) * (W / 2));
+  return netField(W, width, N, M, 0, Math.max(weight, leaning - N, 1e-6 * Math.abs(N) - N));
 }
+/** Just inside the edge, where a base that stands by less than the reading's own tolerance is read. */
+const LEAN_MOST = 1 - 1e-6;
 
 export function pressureField(B: number, L: number, N: number, My: number, Mx: number): PressureField {
   const eB = N > 0 ? My / N : 0, eL = N > 0 ? Mx / N : 0;
@@ -62,7 +85,12 @@ export function pressureField(B: number, L: number, N: number, My: number, Mx: n
   if (Math.abs(eB) >= B / 2 - 1e-9 || Math.abs(eL) >= L / 2 - 1e-9 ) {
     return { at: () => 0, qMax: Infinity, contact: 0, plane: lin, eB, eL, overturns: true };
   }
-  if (Math.abs(eB) / (B / 2) + Math.abs(eL) / (L / 2) >= 1.5) return cornerField(B, L, N, eB, eL);
+  const uB = Math.abs(eB) / (B / 2), uL = Math.abs(eL) / (L / 2);
+  if (uB + uL >= CORNER || Math.max(uB, uL) > NARROW) {
+    const f = contactPlane(B, L, N, eB, eL);
+    if (!f) return { at: () => 0, qMax: Infinity, contact: 0, plane: lin, eB, eL, overturns: true };
+    return { ...f, at: (x, y) => Math.max(0, f.plane.a + f.plane.b * x + f.plane.c * y), eB, eL, overturns: false };
+  }
   // Newton on (a, b, c): the clamped plane's resultant must equal (N, My, Mx).
   const n = 60, dx = B / n, dy = L / n, dA = dx * dy;
   const xs = Array.from({ length: n }, (_, i) => -B / 2 + (i + 0.5) * dx), ys = Array.from({ length: n }, (_, j) => -L / 2 + (j + 0.5) * dy);

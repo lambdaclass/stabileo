@@ -19380,6 +19380,8 @@ const de: Translations = {
   "rcSheets.v.footNoCompression": "Tragfähigkeit in allen Kombinationen (diese drücken netto nicht auf den Boden: Sohldruck, Biegung, Querkraft und Durchstanzen wurden dafür nicht nachgewiesen)",
   "rcSheets.v.footUplift": "Das Gewicht des Fundaments hält dem Abheben stand",
   "rcSheets.v.footStands": "Die Resultierende liegt innerhalb des Fundaments",
+  "rcSheets.v.footLiftedX": "Obere Bewehrung (X), wo das Fundament abhebt",
+  "rcSheets.v.footLiftedY": "Obere Bewehrung (Y), wo das Fundament abhebt",
   "rcSheets.v.footBearingStrength": "Teilflächenpressung zwischen Stütze und Fundament",
   "rcSheets.v.footDowelArea": "Anschlussbewehrung der Stütze",
   "rcSheets.v.footDowelAnchor": "Verankerung der Anschlussstäbe im Fundament",

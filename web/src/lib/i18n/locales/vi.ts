@@ -19636,6 +19636,8 @@ const vi: Translations = {
   'rcSheets.v.footNoCompression': "Cường độ của mọi tổ hợp (các tổ hợp sau không gây nén thực lên đất: sức chịu tải, uốn, cắt và đâm thủng không được kiểm tra với chúng)",
   'rcSheets.v.footUplift': "Trọng lượng móng giữ được lực nhổ",
   'rcSheets.v.footStands': "Hợp lực nằm trong đáy móng",
+  'rcSheets.v.footLiftedX': "Cốt thép trên (X) ở phía móng bị nhấc lên",
+  'rcSheets.v.footLiftedY': "Cốt thép trên (Y) ở phía móng bị nhấc lên",
   'rcSheets.v.footBearingStrength': "Ép mặt giữa cột và móng",
   'rcSheets.v.footDowelArea': "Thép chờ cột",
   'rcSheets.v.footDowelAnchor': "Neo thép chờ trong móng",
