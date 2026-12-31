@@ -117,7 +117,7 @@ defmodule StabileoBilling.RefundRequestsTest do
       Repo.all(
         from(x in AdminAction,
           where: like(x.action, "billing.refund%"),
-          order_by: x.inserted_at,
+          order_by: [x.inserted_at, x.action],
           select: x.action
         )
       )
