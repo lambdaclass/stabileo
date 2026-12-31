@@ -4,6 +4,7 @@ import { fromApi } from './active-definition.svelte';
 import { definitionCopy, definitionRule } from './definition-copy';
 import { fmtOverview } from './overview-copy';
 import { autoresearchCopy, fillCopy } from './autoresearch-copy';
+import { usd } from './provider-text';
 import { formatTokens } from '../lib/ai/balance-format';
 
 const SETTING_LABEL: Record<string, string> = {
@@ -50,6 +51,11 @@ export function auditSentence(entry: AuditEntry): string {
       return tp('admin.audit.s.aiModel', { model: text(d.model) });
     case 'ai.monitor':
       return t('admin.audit.s.aiMonitor');
+    case 'ai.limit': return tp('admin.audit.s.aiLimit', { from: usd(d.from), to: usd(d.to) });
+    case 'ai.limit_settled':
+      return tp(d.status === 'confirmed' ? 'admin.audit.s.aiLimitMade' : 'admin.audit.s.aiLimitNotMade', { to: usd(d.to) });
+    case 'ai.limit_raise':
+      return d.enabled ? tp('admin.audit.s.aiLimitRaise', { cap: usd(d.period_cap_micros) }) : t('admin.audit.s.aiLimitRaiseOff');
     case 'ai.grant':
       return tp('admin.audit.s.aiGrant', { amount: formatTokens(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':

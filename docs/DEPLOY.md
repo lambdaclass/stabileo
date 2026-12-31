@@ -104,6 +104,11 @@ database `stabileo` and `DEPLOY_ENV=prod`.
 | `AI_METRICS_TOKEN` | secret | staging only; what production presents to read staging's totals. A random value of at least 32 characters, used for nothing else |
 | `AI_PEER_METRICS_URL` | variable | production only; `https://admin.staging.stabileo.com/api/v1/ai/provider/metrics` |
 | `AI_PEER_METRICS_TOKEN` | secret | production only; staging's `AI_METRICS_TOKEN` |
+| `OPENROUTER_LIMITS_KEY`, `OPENROUTER_KEY_HASH` | secret | optional; an OpenRouter management key that may only read and write API keys, in a workspace that holds nothing but this environment's key, and that key's hash (`specs/services/ai-provider.md`). With them the admin can change the key's limit; without them the page says it is read only |
+| `AI_LIMITS_GATEWAY_URL` (variable), `AI_LIMITS_GATEWAY_TOKEN` (secret) | | optional, in place of the pair above; a go-between of ours that can only read and set this one key's limit, for when no OpenRouter key is narrow enough. HTTPS |
+| `AI_LIMIT_ADMINS` | secret | the emails, separated by commas, of the admins who may change the limit. Unset, nobody may |
+| `AI_LIMIT_MAX_USD` | variable | the largest limit anybody may set from the admin, in dollars. Unset, none can be set |
+| `AI_LIMIT_AUTO_RAISE` | variable | production only; `on` lets one of those admins authorise raising the limit automatically. Unset, it cannot be turned on |
 | `AI_PAYMENT_SOURCE` | variable | optional; `stripe` to let users buy Stabileo AI balance. Unset, there is no buying |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | secret | with `AI_PAYMENT_SOURCE=stripe`: the account's secret key (test-mode keys on staging) and the signing secret of a webhook endpoint at `https://<host>/api/v1/ai/payments/stripe/webhook` listening to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.created` and `charge.dispute.created` |
 | `META_CAPI_ACCESS_TOKEN` | secret | optional; the Conversions API token (Events Manager → the pixel → Settings) |

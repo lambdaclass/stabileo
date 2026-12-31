@@ -10,6 +10,7 @@ defmodule StabileoAi.Monitor.Readings do
   @series_days 14
   @kept_days 120
 
+  @doc "Keeps a reading. A second one within the same second, after the limit was changed, takes its place."
   def store(environment, %ProviderKey{} = key, account, fingerprint, now) do
     %AiProviderReading{}
     |> AiProviderReading.changeset(
@@ -35,7 +36,10 @@ defmodule StabileoAi.Monitor.Readings do
         effective(key.effective)
       )
     )
-    |> Repo.insert(on_conflict: :nothing, conflict_target: [:environment, :taken_at])
+    |> Repo.insert(
+      on_conflict: {:replace_all_except, [:id, :environment, :taken_at, :inserted_at]},
+      conflict_target: [:environment, :taken_at]
+    )
   end
 
   defp effective(nil), do: %{}

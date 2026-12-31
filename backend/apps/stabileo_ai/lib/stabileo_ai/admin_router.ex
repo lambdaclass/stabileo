@@ -25,6 +25,9 @@ defmodule StabileoAi.AdminRouter do
     put("/provider/settings", ProviderController, :settings)
     post("/provider/channel/test", ProviderController, :test)
     post("/provider/alerts/:id/acknowledge", ProviderController, :acknowledge)
+    post("/provider/limit", LimitController, :change)
+    put("/provider/limit/raise", LimitController, :authorize_raise)
+    delete("/provider/limit/raise", LimitController, :stop_raise)
     get("/accounts/:id", AccountController, :show)
     post("/accounts/:id/grants", AccountController, :grant)
   end

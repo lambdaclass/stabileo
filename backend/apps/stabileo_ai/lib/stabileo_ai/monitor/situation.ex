@@ -26,6 +26,7 @@ defmodule StabileoAi.Monitor.Situation do
     :balance_low_since,
     :traffic,
     :peer,
+    :raise,
     recent: []
   ]
 

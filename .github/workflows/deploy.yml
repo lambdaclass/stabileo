@@ -421,6 +421,13 @@ jobs:
           AI_METRICS_TOKEN: ${{ secrets.AI_METRICS_TOKEN }}
           AI_PEER_METRICS_URL: ${{ vars.AI_PEER_METRICS_URL }}
           AI_PEER_METRICS_TOKEN: ${{ secrets.AI_PEER_METRICS_TOKEN }}
+          OPENROUTER_LIMITS_KEY: ${{ secrets.OPENROUTER_LIMITS_KEY }}
+          OPENROUTER_KEY_HASH: ${{ secrets.OPENROUTER_KEY_HASH }}
+          AI_LIMITS_GATEWAY_URL: ${{ vars.AI_LIMITS_GATEWAY_URL }}
+          AI_LIMITS_GATEWAY_TOKEN: ${{ secrets.AI_LIMITS_GATEWAY_TOKEN }}
+          AI_LIMIT_ADMINS: ${{ secrets.AI_LIMIT_ADMINS }}
+          AI_LIMIT_MAX_USD: ${{ vars.AI_LIMIT_MAX_USD }}
+          AI_LIMIT_AUTO_RAISE: ${{ vars.AI_LIMIT_AUTO_RAISE }}
           AI_PAYMENT_SOURCE: ${{ vars.AI_PAYMENT_SOURCE }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}

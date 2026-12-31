@@ -12,8 +12,16 @@ defmodule StabileoAuth.Sessions do
 
   def create_session(%Account{} = account, metadata \\ %{}, ttl \\ Tokens.refresh_token_ttl()) do
     %Session{}
-    |> Session.changeset(session_attrs(account.id, metadata, ttl))
+    |> Session.changeset(session_attrs(account.id, metadata, ttl, now()))
     |> Repo.insert()
+  end
+
+  @doc "Whether the person of this session proved who they are in the last `seconds`."
+  def authenticated_within?(id, seconds, now \\ now()) do
+    case get_session(id) do
+      %Session{authenticated_at: %DateTime{} = at} -> DateTime.diff(now, at) <= seconds
+      _ -> false
+    end
   end
 
   def get_session(id) do
@@ -60,7 +68,9 @@ defmodule StabileoAuth.Sessions do
           }
 
           %Session{}
-          |> Session.changeset(session_attrs(session.account_id, metadata, ttl))
+          |> Session.changeset(
+            session_attrs(session.account_id, metadata, ttl, session.authenticated_at)
+          )
           |> Repo.insert!()
       end
     end)
@@ -111,15 +121,15 @@ defmodule StabileoAuth.Sessions do
     |> Map.new()
   end
 
-  defp session_attrs(account_id, metadata, ttl) do
+  defp session_attrs(account_id, metadata, ttl, authenticated_at) do
     %{
       account_id: account_id,
+      authenticated_at: authenticated_at,
       ip_address: metadata[:ip_address],
       user_agent: metadata[:user_agent] && String.slice(metadata[:user_agent], 0, 255),
-      expires_at:
-        DateTime.utc_now()
-        |> DateTime.truncate(:second)
-        |> DateTime.add(ttl, :second)
+      expires_at: DateTime.add(now(), ttl, :second)
     }
   end
+
+  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 end

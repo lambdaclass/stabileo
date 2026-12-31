@@ -74,7 +74,7 @@ describe('the texts', () => {
   });
 
   it('say every kind of alert with its figures and leave no gap', () => {
-    const details = { used_percent: 86.46, limit_micros: 250 * M, remaining_micros: 34 * M, reserve_micros: 40 * M, hours_left: 60, balance_micros: 5 * M, requests: 3, category: 'account_credits', last_hour_micros: 9 * M, usual_hour_micros: M, expires_at: NOW };
+    const details = { used_percent: 86.46, limit_micros: 250 * M, remaining_micros: 34 * M, reserve_micros: 40 * M, hours_left: 60, balance_micros: 5 * M, requests: 3, category: 'account_credits', last_hour_micros: 9 * M, usual_hour_micros: M, expires_at: NOW, reason: 'period_cap' };
     for (const kind of AiProviderAlertKinds) for (const level of [0, 1, 2, 85, 100]) {
       const said = alertText(EN, alert({ kind, level, details }));
       expect(said, `${kind} ${level}`).not.toMatch(/[{}—]|undefined|NaN/);
@@ -139,7 +139,7 @@ describe('the page', () => {
     expect(body.match(/admin-provider-balance/g)).toHaveLength(1);
     expect(text(body, 'admin-provider-balance')).toBe('$612.40');
     expect(body).toContain('Nothing at risk right now.');
-    expect(body).toContain('Coverage: 11 of 11');
+    expect(body).toContain('Coverage: 12 of 12');
   });
 
   it('puts the risk first: what happens, whether anyone was told, and what is missing', async () => {
@@ -151,7 +151,7 @@ describe('the page', () => {
     expect(body).toContain('Account balance not available');
     expect(body).not.toContain('admin-provider-balance');
     expect(body).toContain('Staging is not connected to this site.');
-    expect(body).toContain('Coverage: 3 of 11');
+    expect(body).toContain('Coverage: 3 of 12');
     expect(body).toMatch(/data-testid="admin-provider-cover-heartbeat" data-met="false"/);
     expect(body).toMatch(/disabled[^>]*data-testid="admin-provider-test"/);
   });

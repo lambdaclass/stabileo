@@ -2,6 +2,9 @@ defmodule StabileoRepo.Schemas.Session do
   @moduledoc """
   One login. A refresh token names its session, and is accepted only while the
   session is neither revoked nor expired.
+
+  `authenticated_at` is when the person last proved who they are. Refreshing opens a new session
+  that keeps it, so it ages while they stay signed in.
   """
 
   use StabileoRepo.Schema
@@ -16,6 +19,7 @@ defmodule StabileoRepo.Schemas.Session do
     field(:user_agent, :string)
     field(:expires_at, :utc_datetime)
     field(:revoked_at, :utc_datetime)
+    field(:authenticated_at, :utc_datetime)
 
     belongs_to(:account, Account)
 
@@ -23,7 +27,7 @@ defmodule StabileoRepo.Schemas.Session do
   end
 
   @required_fields [:account_id, :expires_at]
-  @optional_fields [:ip_address, :user_agent]
+  @optional_fields [:ip_address, :user_agent, :authenticated_at]
 
   def changeset(session, attrs) do
     session

@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { atRisk, status } from '../src/admin/__tests__/provider-fixtures';
+import { access, atRisk, authorizedRaise, card, limitChange, status } from '../src/admin/__tests__/provider-fixtures';
 import { adminWorld, overflow } from './admin-world';
+
+const M = 1_000_000;
 
 test('shows what each environment has left, with nothing cut at this size', async ({ page }) => {
   const world = await adminWorld(page, status());
@@ -69,6 +71,106 @@ test('reads a day of the chart with the pointer and with the keyboard', async ({
   await chart.focus();
   await page.keyboard.press('End');
   await expect(readout).toContainText('30 dic 2026');
+});
+
+test('changes the limit in two steps and shows what OpenRouter confirmed', async ({ page }) => {
+  const world = await adminWorld(page, status(), {
+    'POST /limit': () => {
+      const own = card({ limit: { ...card().limit!, limit_micros: 300 * M, remaining_micros: 207.5 * M, used_percent: 30.8 }, key_limit: { limit_micros: 300 * M, remaining_micros: 207.5 * M, reset: 'monthly' } });
+      world.status = { ...world.status, own, limits: { ...world.status.limits, changes: [limitChange({ previous_micros: 250 * M, requested_micros: 300 * M })] } };
+      return { body: { data: world.status, change: { status: 'confirmed' } } };
+    },
+  });
+  await page.goto('/openrouter');
+  await page.getByTestId('admin-limit-edit').click();
+  await expect(page.getByTestId('admin-limit-current')).toHaveText('$250.00');
+  const amount = page.getByTestId('admin-limit-amount');
+  await expect(amount).toBeFocused();
+  await amount.fill('100');
+  await expect(page.getByTestId('admin-limit-says')).toContainText('puede cortar el servicio');
+  await page.getByTestId('admin-limit-next').click();
+  await expect(page.getByTestId('admin-limit-review')).toHaveCount(0);
+  await amount.fill('300');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('admin-limit-review')).toContainText('$250.00 → $300.00');
+  await expect(page.getByTestId('admin-limit-editor')).toContainText('Producción');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  expect(world.calls).toEqual([]);
+  await page.getByTestId('admin-limit-confirm').click();
+  await expect(page.getByTestId('admin-toasts')).toContainText('OpenRouter confirmó el límite nuevo: $300.00.');
+  await expect(page.getByTestId('admin-provider-production').getByTestId('admin-provider-left')).toHaveText('$207.50');
+  await expect(page.getByTestId('admin-limit-editor')).toHaveCount(0);
+  expect(world.calls).toEqual([{ route: 'POST /limit', body: { environment: 'production', currency: 'usd', expected_limit_micros: 250 * M, limit_micros: 300 * M } }]);
+});
+
+test('says that somebody else changed the limit, and shows the one there is now', async ({ page }) => {
+  const world = await adminWorld(page, status(), {
+    'POST /limit': () => {
+      world.status = { ...world.status, own: card({ key_limit: { limit_micros: 400 * M, remaining_micros: 307.5 * M, reset: 'monthly' } }) };
+      return { status: 409, body: { error: 'ai_limit_changed', message: 'x' } };
+    },
+  });
+  await page.goto('/openrouter');
+  await page.getByTestId('admin-limit-edit').click();
+  await page.getByTestId('admin-limit-amount').fill('300');
+  await page.getByTestId('admin-limit-next').click();
+  await page.getByTestId('admin-limit-confirm').click();
+  await expect(page.getByTestId('admin-limit-says')).toContainText('Alguien cambió el límite mientras tanto. No se mandó nada.');
+  await expect(page.getByTestId('admin-limit-current')).toHaveText('$400.00');
+});
+
+test('asks for a new sign-in before the limit, and comes back to this page', async ({ page }) => {
+  const world = await adminWorld(page, status({ limits: { ...status().limits, access: access({ recent: false }) } }));
+  await page.goto('/openrouter');
+  await page.getByTestId('admin-limit-edit').click();
+  await expect(page.getByTestId('admin-limit-editor')).toContainText('en los últimos 15 minutos');
+  await expect(page.getByTestId('admin-limit-amount')).toHaveCount(0);
+  await page.getByTestId('admin-limit-editor').getByTestId('admin-limit-sign-in').click();
+  await expect(page.getByTestId('admin-login')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/openrouter');
+  expect(world.calls).toEqual([]);
+});
+
+test('without a credential the limit is only read', async ({ page }) => {
+  await adminWorld(page, atRisk());
+  await page.goto('/openrouter');
+  await expect(page.getByTestId('admin-limit-read-only')).toBeVisible();
+  await expect(page.getByTestId('admin-limit-edit')).toHaveCount(0);
+});
+
+test('authorises the automatic raise after saying how far it may go, and turns it off', async ({ page }) => {
+  const world = await adminWorld(page, status(), {
+    'PUT /limit/raise': () => {
+      world.status = { ...world.status, limits: { ...world.status.limits, raise: authorizedRaise() } };
+      return { body: { data: world.status } };
+    },
+    'DELETE /limit/raise': () => {
+      world.status = status();
+      return { body: { data: world.status } };
+    },
+  });
+  await page.goto('/openrouter');
+  const fold = page.getByTestId('admin-provider-raise');
+  await expect(fold.getByTestId('admin-raise-form')).toBeHidden();
+  await fold.locator('summary').click({ position: { x: 12, y: 12 } });
+  await page.getByTestId('admin-raise-trigger').fill('40');
+  await page.getByTestId('admin-raise-step').fill('50');
+  await page.getByTestId('admin-raise-cap').fill('30');
+  await page.getByTestId('admin-raise-expires').fill('2027-01-20');
+  await page.getByTestId('admin-raise-next').click();
+  await expect(fold).toContainText('un tope que alcance para una ampliación');
+  await page.getByTestId('admin-raise-cap').fill('100');
+  await page.getByTestId('admin-raise-next').click();
+  await expect(page.getByTestId('admin-raise-review')).toContainText('En este período llegaría como máximo a $350.00.');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByTestId('admin-raise-authorize').click();
+  await expect(page.getByTestId('admin-raise-state')).toContainText('Van $0.00 de $100.00 en este período.');
+  await page.getByTestId('admin-raise-stop').click();
+  await expect(page.getByTestId('admin-raise-state')).toHaveCount(0);
+  expect(world.calls).toEqual([
+    { route: 'PUT /limit/raise', body: { environment: 'production', trigger_micros: 40 * M, step_micros: 50 * M, period_cap_micros: 100 * M, expires_at: expect.stringMatching(/^2027-01-2[01]T/) } },
+    { route: 'DELETE /limit/raise', body: null },
+  ]);
 });
 
 test('a monitor that does not answer says so and leaves the rest of the admin working', async ({ page }) => {

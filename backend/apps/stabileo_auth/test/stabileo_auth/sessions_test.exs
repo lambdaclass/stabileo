@@ -22,6 +22,21 @@ defmodule StabileoAuth.SessionsTest do
     assert_in_delta DateTime.diff(saved.expires_at, DateTime.utc_now()),
                     Tokens.refresh_token_ttl(),
                     5
+
+    assert_in_delta DateTime.diff(saved.authenticated_at, DateTime.utc_now()), 0, 5
+  end
+
+  test "authenticated_within? is about proving who they are, not about being signed in" do
+    now = ~U[2026-12-30 12:00:00Z]
+    recent = Factory.insert(:session, authenticated_at: ~U[2026-12-30 11:45:00Z])
+    old = Factory.insert(:session, authenticated_at: ~U[2026-12-30 11:44:59Z])
+    unknown = Factory.insert(:session, authenticated_at: nil)
+
+    assert Sessions.authenticated_within?(recent.id, 900, now)
+    refute Sessions.authenticated_within?(old.id, 900, now)
+    refute Sessions.authenticated_within?(unknown.id, 900, now)
+    refute Sessions.authenticated_within?(Ecto.UUID.generate(), 900, now)
+    refute Sessions.authenticated_within?("nope", 900, now)
   end
 
   describe "verify_refresh_token/1" do
@@ -66,6 +81,16 @@ defmodule StabileoAuth.SessionsTest do
       assert new.account_id == old.account_id
       assert %DateTime{} = Repo.get!(Session, old.id).revoked_at
       assert Repo.get!(Session, new.id).revoked_at == nil
+    end
+
+    test "keeps when the person signed in: refreshing is not signing in again" do
+      signed_in = ~U[2026-12-30 09:00:00Z]
+
+      for at <- [signed_in, nil] do
+        old = Factory.insert(:session, authenticated_at: at)
+        assert {:ok, new} = Sessions.rotate_session(old)
+        assert Repo.get!(Session, new.id).authenticated_at == at
+      end
     end
 
     test "a second rotation of the same session fails without minting another" do

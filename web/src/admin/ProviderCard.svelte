@@ -8,13 +8,14 @@
   import { providerCopy } from './provider-copy';
   import { dailySpend, day, meterTone, outlookText, percent, reserveMark, usd } from './provider-text';
 
-  let { card, shownState, now, settings, actions }: {
+  let { card, shownState, now, settings, actions, editor }: {
     card: AiProviderCard;
     /** Overrides the card's own state when it came from another environment that stopped answering. */
     shownState?: AiProviderCard['state'];
     now: string;
     settings: { levels: number[]; intervention_hours: number; reserve_margin_percent: number };
     actions?: Snippet;
+    editor?: Snippet;
   } = $props();
 
   const copy = $derived(providerCopy(i18n.locale));
@@ -74,6 +75,7 @@
   {:else if card.spent}
     <div class="pc-left"><span class="pc-hero">{copy.noLimit}</span><InfoTip text={copy.noLimitHelp} />{#if actions}<span class="pc-actions">{@render actions()}</span>{/if}</div>
   {/if}
+  {@render editor?.()}
 
   {#if card.spent}
     <dl class="pc-spent">

@@ -5,7 +5,18 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
   import Ecto.Query
   import ExUnit.CaptureLog
 
-  alias StabileoAi.{InFlight, Ledger, ProviderHttpStub, Requests, UpstreamStub}
+  alias StabileoAi.{
+    InFlight,
+    Ledger,
+    Monitor,
+    OpenRouterSim,
+    ProviderHttpStub,
+    ProviderWorld,
+    Requests,
+    UpstreamStub
+  }
+
+  alias StabileoAi.Limits.Raise
   alias StabileoRepo.Features
   alias StabileoRepo.Schemas.{AiLedgerEntry, AiRequest}
 
@@ -309,6 +320,59 @@ defmodule StabileoAi.Controllers.ProxyControllerTest do
       assert row.failure == nil
       assert [entry] = usage_entries(account)
       assert entry.amount_micros == -21_000
+    end
+
+    test "with an authorised raise, the user gets one answer and one charge, and never sees the cut",
+         %{account: account, token: token} do
+      ProviderWorld.put_config([])
+      OpenRouterSim.put_config()
+      sim = start_supervised!({OpenRouterSim, limit: 250, used: 200})
+
+      ProviderHttpStub.stub(fn request ->
+        ProviderWorld.answer_with(sim, request, %{
+          credits: ProviderWorld.credits(1_000, 400),
+          channel: {:ok, 200, %{}, %{}},
+          heartbeat: {:ok, 200, %{}, %{}}
+        })
+      end)
+
+      on_exit(fn ->
+        ProviderWorld.reset_config()
+        OpenRouterSim.reset_config()
+      end)
+
+      ProviderWorld.in_environment("production", fn ->
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+        ProviderWorld.history("production", now, 48, 0.5, 1_200)
+        :ok = Monitor.tick(now)
+        admin = Factory.insert(:admin)
+        {:ok, session} = StabileoAuth.Sessions.create_session(admin)
+
+        {:ok, _policy} =
+          Raise.authorize(admin, session.id, %{
+            "environment" => "production",
+            "trigger_micros" => 30_000_000,
+            "step_micros" => 50_000_000,
+            "period_cap_micros" => 100_000_000,
+            "expires_at" => now |> DateTime.add(10, :day) |> DateTime.to_iso8601()
+          })
+
+        OpenRouterSim.set(sim, used: 250)
+
+        UpstreamStub.stub_each([
+          refused(403, %{"limit_source" => "openrouter_key_limit"}),
+          {:ok, 200, "application/json", [@answer]}
+        ])
+
+        conn = request(:post, @path, @chat, token)
+
+        assert conn.status == 200
+        assert conn.resp_body == @answer
+        assert OpenRouterSim.changes(sim) == [%{limit: 300}]
+        assert length(UpstreamStub.requests()) == 2
+        assert %{status: "completed", charged_micros: 21_000} = request_row(account)
+        assert [%{amount_micros: -21_000}] = usage_entries(account)
+      end)
     end
 
     test "refused twice, it is not asked a third time", %{account: account, token: token} do

@@ -16,13 +16,19 @@ defmodule StabileoRepo.Schemas.SessionTest do
 
     assert {:ok, session} =
              %Session{}
-             |> Session.changeset(Map.put(valid_attrs(account), :ip_address, "10.0.0.1"))
+             |> Session.changeset(
+               Map.merge(valid_attrs(account), %{
+                 ip_address: "10.0.0.1",
+                 authenticated_at: ~U[2026-12-30 12:00:00Z]
+               })
+             )
              |> Repo.insert()
 
     saved = Repo.get!(Session, session.id)
     assert saved.account_id == account.id
     assert saved.ip_address == "10.0.0.1"
     assert saved.revoked_at == nil
+    assert saved.authenticated_at == ~U[2026-12-30 12:00:00Z]
   end
 
   for field <- [:account_id, :expires_at] do

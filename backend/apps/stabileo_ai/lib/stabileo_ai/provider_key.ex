@@ -55,16 +55,16 @@ defmodule StabileoAi.ProviderKey do
           {:ok, t()} | {:error, :not_configured | :invalid_answer | ProviderFailure.t()}
   def fetch do
     case StabileoAi.api_key() do
-      nil ->
-        {:error, :not_configured}
-
-      key ->
-        :get
-        |> ProviderHttp.request(StabileoAi.base_url() <> "/key", [
-          {"authorization", "Bearer " <> key}
-        ])
-        |> answered()
+      nil -> {:error, :not_configured}
+      key -> fetch(StabileoAi.base_url() <> "/key", key)
     end
+  end
+
+  @doc "Reads a key from `url`, an address of this server's own configuration, with `credential`."
+  def fetch(url, credential) do
+    :get
+    |> ProviderHttp.request(url, [{"authorization", "Bearer " <> credential}])
+    |> answered()
   end
 
   @doc "Whether the key may still spend, as far as its caps say."
@@ -162,6 +162,22 @@ defmodule StabileoAi.ProviderKey do
   end
 
   defp at(_value), do: nil
+
+  @doc "What counts against the limit in its current period."
+  def used(%__MODULE__{limit: limit, remaining: remaining}) when is_integer(limit),
+    do: limit - remaining
+
+  def used(%__MODULE__{} = key) do
+    {spent, byok} =
+      case key.reset do
+        "daily" -> {key.spent_day, key.byok_day}
+        "weekly" -> {key.spent_week, key.byok_week}
+        "monthly" -> {key.spent_month, key.byok_month}
+        nil -> {key.spent_total, key.byok_total}
+      end
+
+    if key.byok_in_limit?, do: spent + byok, else: spent
+  end
 
   @doc "Dollars as OpenRouter writes them, in millionths."
   def micros(value) when is_number(value), do: round(value * 1_000_000)

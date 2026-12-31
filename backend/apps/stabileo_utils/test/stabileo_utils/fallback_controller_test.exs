@@ -33,6 +33,24 @@ defmodule StabileoUtils.FallbackControllerTest do
     assert {409, %{"error" => "project_limit_reached"}} = call({:error, :project_limit_reached})
   end
 
+  test "each way a change of OpenRouter's limit can fail has its status, code and a message" do
+    expected = %{
+      403 => ~w(ai_limit_not_allowed reauthenticate)a,
+      409 => ~w(ai_limits_not_configured ai_limit_busy ai_limit_changed ai_limit_wrong_key)a,
+      422 => ~w(ai_limit_too_low)a,
+      502 => ~w(ai_limit_unread ai_limit_not_made)a
+    }
+
+    for {status, codes} <- expected, code <- codes do
+      assert {^status, %{"error" => error, "message" => message}} = call({:error, code})
+      assert error == to_string(code)
+      assert message != ""
+    end
+
+    assert {409, %{"error" => "ai_raise_blocked", "details" => %{"reason" => ["no_period"]}}} =
+             call({:error, {:ai_raise_blocked, :no_period}})
+  end
+
   test "invalid_credentials is a 401 that does not say which half was wrong" do
     assert {401, %{"error" => "invalid_credentials", "message" => "Invalid email or password"}} =
              call({:error, :invalid_credentials})

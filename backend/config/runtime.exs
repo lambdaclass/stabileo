@@ -107,6 +107,15 @@ if config_env() == :prod do
       peer_token: StabileoUtils.fetch_env("AI_PEER_METRICS_TOKEN"),
       admin_url: StabileoUtils.fetch_env("ADMIN_FRONTEND_URL")
     ],
+    limits: [
+      credential: StabileoUtils.fetch_env("OPENROUTER_LIMITS_KEY"),
+      key_hash: StabileoUtils.fetch_env("OPENROUTER_KEY_HASH"),
+      gateway_url: StabileoUtils.fetch_env("AI_LIMITS_GATEWAY_URL"),
+      gateway_token: StabileoUtils.fetch_env("AI_LIMITS_GATEWAY_TOKEN"),
+      admins: StabileoUtils.fetch_env("AI_LIMIT_ADMINS"),
+      max_usd: StabileoUtils.fetch_env("AI_LIMIT_MAX_USD"),
+      auto_raise: StabileoUtils.fetch_env("AI_LIMIT_AUTO_RAISE")
+    ],
     payments: [
       source: StabileoUtils.fetch_env("AI_PAYMENT_SOURCE"),
       stripe_secret_key: StabileoUtils.fetch_env("STRIPE_SECRET_KEY"),

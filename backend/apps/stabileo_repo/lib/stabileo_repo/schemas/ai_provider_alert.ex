@@ -11,7 +11,7 @@ defmodule StabileoRepo.Schemas.AiProviderAlert do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(usage reserve projection balance recharge refused provider credential stale spike expiry peer)
+  @kinds ~w(usage reserve projection balance recharge refused provider credential stale spike expiry peer raise)
   @severities ~w(warning critical)
   @statuses ~w(open resolved)
   @deliveries ~w(pending sent failed off quiet)
