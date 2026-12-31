@@ -1,11 +1,11 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import { barArea } from './bars';
-import { bearingHolds, ceilTo, edgeFactorOf, r3 } from './footing-mechanics';
+import { bearingHolds, ceilTo, edgeFactorOf, r3, shortSide, stands } from './footing-mechanics';
 import { needsOf } from './footing-needs';
 import { designPunchingFix } from './footing-punching';
 import { proposeLayer } from './footing-mesh';
 import { minThickness, preferredDiameters, type FootingRowCode } from './footing-design';
-import { analyseGroup, extraPositions, groupBearing, groupRoom, groupThicknessHolds, heldAcross, placeMembers, strappedAcross, type GroupAnalysis } from './footing-group';
+import { analyseGroup, extraPositions, groupBearing, groupRoom, groupStanding, groupThicknessHolds, heldAcross, placeMembers, strappedAcross, type GroupAnalysis } from './footing-group';
 import type { FootingAdopted, FootingContext, FootingDowels, FootingGroup, FootingMesh, GroupExtra, PunchingFix } from './footing-types';
 
 /** The most a group's plan grows for its bars' anchorage, m: a hook needs well under it. */
@@ -67,9 +67,8 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
     const min = (dir: Axis) => prov.AsMin * full(dir);
     const own = (dir: Axis) => r.strips.filter((s) => s.dir === dir);
     const typical = (dir: Axis, face: 'bottom' | 'top') => median(own(dir).map((s) => ((face === 'bottom' ? s.asBottom : s.asTop) / s.width) * full(dir)));
-    const across = g.kind === 'strip' && g.axis ? (g.axis === 'x' ? 'y' : 'x') : null;
     const bottom = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'bottom')) : Math.max(r.need.bottom[dir], min(dir)));
-    const top = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'top')) : dir === across ? 0 : r.need.top[dir]);
+    const top = (dir: Axis) => (g.kind === 'mat' ? Math.max(min(dir) / 2, typical(dir, 'top')) : r.need.top[dir]);
     const tops: { x?: FootingMesh; y?: FootingMesh } = {};
     for (const dir of ['x', 'y'] as const) if (top(dir) > 1e-6) tops[dir] = layer(dir, top(dir), r.sMax);
     const x = layer('x', bottom('x'), r.sMax, true), y = layer('y', bottom('y'), r.sMax, true);
@@ -168,6 +167,8 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
       if (grow(growAxes)) { if (ext.x.hi - ext.x.lo > MAX_PLAN || ext.y.hi - ext.y.lo > MAX_PLAN) break; continue; }
       blocked = true;
     }
+    const standing = code.bearingOnly ? null : groupStanding(g, size);
+    if (!stands(standing) && grow([shortSide(standing!)])) { if (ext.x.hi - ext.x.lo > MAX_PLAN || ext.y.hi - ext.y.lo > MAX_PLAN) break; continue; }
     if (code.bearingOnly) return { adopted: { ...size, ...noBars }, reached: !blocked, ...(blocked ? needsOf(s, k) : {}) };
     const a = { ...size, ...proposeGroupBars(g, c, size, code) };
     const r = analyseGroup(g, c, a, code);
@@ -179,7 +180,11 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
       else {
         const done: FootingAdopted = { ...a, ...(Object.keys(fixes).length ? { punching: fixes } : {}) };
         const sb = groupBearing(g, done)!;
-        if (bearingHolds(sb, allowable, k)) return { adopted: done, reached: r.anchorage.ok };
+        if (bearingHolds(sb, allowable, k)) {
+          const fixed = done.punching ? groupStanding(g, done) : standing;
+          if (!stands(fixed) && stands(standing) && grow([shortSide(fixed!)])) continue;
+          return { adopted: done, reached: r.anchorage.ok && stands(fixed) };
+        }
         if (!blocked && grow(growAxes)) continue;
         return { adopted: done, reached: false, ...needsOf(sb, k) };
       }

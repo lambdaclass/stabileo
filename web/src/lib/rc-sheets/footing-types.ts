@@ -248,7 +248,7 @@ export interface FootingAdopted {
   with?: string;
   /** The strap beams' sections, m, by axis, where the model has none. */
   straps?: Partial<Record<'x' | 'y', { b: number; h: number }>>;
-  /** A strip's or mat's top bars along X and along Y. */
+  /** The top bars along X and along Y: a strip's, a mat's or a pile cap's, those of a base's side that lifts, and across a combined footing. */
   tops?: { x?: FootingMesh; y?: FootingMesh };
   /** A strip's or mat's bars added over a band, along `dir` on one face, from `lo` to `hi` across, m from the centroid. */
   extra?: GroupExtra[];
@@ -299,12 +299,20 @@ export interface FootingRowDowels { count: number; dia: number; ldc: number; ava
 /** Which mesh lies lowest, the d of each, and where the short direction's band is. */
 export interface FootingLayers { lower: 'x' | 'y'; dx: number; dy: number; d: number }
 
+/** The side a base lifts from, held down by its weight: the moment that pulls its top, the shear upward, and what its top bars take. Steel in cm², `ld` their hook's development against the room for it, m. */
+export interface LiftedTop {
+  mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number;
+  anchorage: { ld: number; available: number; /** The hook stays over the bottom cover. */ fits: boolean; ok: boolean };
+}
+
 export interface FootingDirection {
   dir: 'x' | 'y';
   /** Moment and shear at the critical sections, factored, kN·m and kN; the width they act over, m. */
   mu: number; vu: number; width: number; d: number;
   asReq: number; asMin: number; asProvided: number;
   phiMn: number; phiVc: number;
+  /** Absent where nothing lifts. */
+  lifted?: LiftedTop;
   /** Fraction of the steel in the central band, when the layer is the short direction of a rectangle. */
   band?: { share: number; width: number; asReq: number; asProvided: number };
   anchorage: { ld: number; available: number; hooked: boolean; ok: boolean };

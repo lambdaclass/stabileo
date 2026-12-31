@@ -1,4 +1,4 @@
-import { pressureField, type PressureField } from '../engine/foundation/pressure-field';
+import { netField, pressureField, stripField, type PressureField, type WeightMoments } from '../engine/foundation/pressure-field';
 import { criticalGeometry, eccentricShear, type Side } from '../engine/detailing/punching-moment';
 import { ALPHA_S, PHI_SHEAR, sqrtFcCapped, type ColumnPosition } from '../engine/detailing/punching-shear';
 import type { FootingAction, FootingSoil } from './footing-types';
@@ -56,6 +56,16 @@ export function fieldOf(p: FootingPlan, a: FootingAction, lever: number, extra =
   return pressureField(p.B, p.L, r.N, r.my, r.mx);
 }
 
+/** What holds a base down: its weight and its fill's, kN, and the moments about the middle of what stands off it. */
+export interface BaseWeight extends WeightMoments { N: number }
+export const centredWeight = (N: number): BaseWeight => ({ N, my: 0, mx: 0 });
+
+/** The pressure a factored combination leaves under the base, held down past its edge by the weight it counts (`netField`). */
+export function factoredField(p: FootingPlan, a: FootingAction, lever: number, weight: BaseWeight): PressureField {
+  const r = atBase(a, p, lever), k = weightFactor(a);
+  return netField(p.B, p.L, r.N, r.my, r.mx, k * weight.N, { my: k * weight.my, mx: k * weight.mx });
+}
+
 const GRID = 48;
 
 export interface Strips { lo: number; du: number; centres: number[]; force: number[] }
@@ -66,7 +76,7 @@ export function strips(f: PressureField, p: Pick<FootingPlan, 'B' | 'L'>, dir: '
   const du = S / GRID, dw = W / GRID;
   const centres = Array.from({ length: GRID }, (_, i) => -S / 2 + (i + 0.5) * du);
   const ws = Array.from({ length: GRID }, (_, j) => -W / 2 + (j + 0.5) * dw);
-  const force = centres.map((u) => ws.reduce((s, w) => s + (dir === 'x' ? f.at(u, w) : f.at(w, u)) * du * dw, 0));
+  const force = centres.map((u) => f.between?.(dir, u - du / 2, u + du / 2) ?? ws.reduce((s, w) => s + (dir === 'x' ? f.at(u, w) : f.at(w, u)) * du * dw, 0));
   return { lo: -S / 2, du, centres, force };
 }
 
@@ -84,22 +94,33 @@ export function beyond(st: Strips, s: number, side: 1 | -1): { V: number; M: num
   return { V, M };
 }
 
-export interface FaceReading { mu: number; vu: number; atFace: 1 | -1 | 0; cantilevers: [number, number] }
+/** The moment and the shear of the side the soil presses, and `top` and `up` those of the side that lifts, which pull its top and shear it upward; `room` is the shorter length of a top bar either way of its section, m. */
+export interface BandReading { mu: number; vu: number; top: number; up: number; room: number }
+export const UNLOADED: BandReading = { mu: 0, vu: 0, top: 0, up: 0, room: Infinity };
+/** The worse of two readings, each with the room of its own section. */
+export const worseOf = (p: BandReading, q: BandReading): BandReading =>
+  ({ mu: Math.max(p.mu, q.mu), vu: Math.max(p.vu, q.vu), top: Math.max(p.top, q.top), up: Math.max(p.up, q.up), room: q.top > p.top ? q.room : p.room });
 
-/** §13.2.6.6 and §13.2.7: the moment at each column face and the one-way shear at d beyond it, the larger of the two sides. */
+export interface FaceReading extends BandReading { atFace: 1 | -1 | 0; cantilevers: [number, number] }
+
+/** §13.2.6.6 and §13.2.7: the moment at each column face and the one-way shear at d beyond it, the larger of the two sides; and past them out to the edge where the weight takes part, since the pressure then changes sign. */
 export function faceReading(f: PressureField, p: FootingPlan, dir: 'x' | 'y', d: number): FaceReading {
   const st = strips(f, p, dir);
   const S = dir === 'x' ? p.B : p.L, c = dir === 'x' ? p.xc : p.yc, half = (dir === 'x' ? p.b : p.h) / 2;
   const faces: Array<[1 | -1, number]> = [[1, c + half], [-1, c - half]];
-  let mu = 0, vu = 0, atFace: 1 | -1 | 0 = 0;
+  let atFace: 1 | -1 | 0 = 0;
+  const out = { ...UNLOADED };
   for (const [side, s] of faces) {
     if (side * s >= S / 2 - 1e-6) continue;
-    const m = beyond(st, s, side).M;
-    if (m > mu) { mu = m; atFace = side; }
-    const sv = s + side * d;
-    if (side * sv < S / 2 - 1e-6) vu = Math.max(vu, beyond(st, sv, side).V);
+    const past = (from: number) => (side * from >= S / 2 - 1e-6 ? [] : [from, ...(f.net ? st.centres.map((u) => u - (side * st.du) / 2).filter((u) => side * u > side * from) : [])]);
+    for (const cut of past(s)) {
+      const m = beyond(st, cut, side).M;
+      if (m > out.mu) { out.mu = m; atFace = side; }
+      if (-m > out.top) { out.top = -m; out.room = Math.min(S / 2 - side * cut, S / 2 + side * cut); }
+    }
+    for (const cut of past(s + side * d)) { const V = beyond(st, cut, side).V; out.vu = Math.max(out.vu, V); out.up = Math.max(out.up, -V); }
   }
-  return { mu, vu, atFace, cantilevers: [Math.max(0, S / 2 - (c + half)), Math.max(0, c - half + S / 2)] };
+  return { ...out, atFace, cantilevers: [Math.max(0, S / 2 - (c + half)), Math.max(0, c - half + S / 2)] };
 }
 
 export type Rect = { x0: number; x1: number; y0: number; y1: number };
@@ -200,6 +221,34 @@ export function upliftOf(combos: readonly { combo: string; N: number; dead?: { l
 
 export const upliftHolds = (u: UpliftReading): boolean => Number.isFinite(u.N) && -u.N <= u.factor * u.weight + 1e-9;
 
+/** Where a factored combination's resultant falls with the base's weight holding it down, m from its middle, against the half sides; `ratio` over 1 leaves the base. */
+export interface StandingReading { combo: string; ex: number; ey: number; halfX: number; halfY: number; weight: number; factor: number; ratio: number }
+
+/** The share of its weight a combination counts to hold the base down. */
+export const weightFactor = (k: Pick<FootingAction, 'dead'>): number => k.dead?.least ?? UPLIFT_WEIGHT_FACTOR;
+
+/** Where a combination's resultant falls with the weight it counts, of the half side each way; null where it presses nothing. */
+export function leanOf(p: FootingPlan, a: FootingAction, lever: number, weight: BaseWeight): { x: number; y: number } | null {
+  const r = atBase(a, p, lever), k = weightFactor(a), N = r.N + k * weight.N;
+  return N > 0 ? { x: Math.abs((r.my + k * weight.my) / N) / (p.B / 2), y: Math.abs((r.mx + k * weight.mx) / N) / (p.L / 2) } : null;
+}
+
+/** One combination's resultant on the base: null while its own load keeps it there, or where the weight does not even hold its pull (`upliftOf`). */
+export function standingOf(p: FootingPlan, a: FootingAction, lever: number, weight: BaseWeight): StandingReading | null {
+  const own = leanOf(p, a, lever, centredWeight(0)), held = leanOf(p, a, lever, weight);
+  if (!held || (own && Math.max(own.x, own.y) < 1 - 1e-9)) return null;
+  const halfX = p.B / 2, halfY = p.L / 2, ratio = Math.max(held.x, held.y);
+  return ratio > 1e-9 ? { combo: a.combo, ex: held.x * halfX, ey: held.y * halfY, halfX, halfY, weight: weight.N, factor: weightFactor(a), ratio } : null;
+}
+
+export const worstStanding = (all: ReadonlyArray<StandingReading | null>): StandingReading | null =>
+  all.reduce<StandingReading | null>((w, k) => (k && (!w || k.ratio > w.ratio) ? k : w), null);
+
+export const stands = (s: StandingReading | null): boolean => !s || s.ratio < 1 - 1e-9;
+
+/** The side a base that does not stand has to grow. */
+export const shortSide = (s: StandingReading): 'x' | 'y' => (s.ex / s.halfX >= s.ey / s.halfY ? 'x' : 'y');
+
 export const baseWeight = (B: number, L: number, h: number, lever: number, fillWeight: number): number =>
   (CONCRETE_WEIGHT * h + fillWeight * Math.max(0, lever - h)) * B * L;
 
@@ -226,28 +275,48 @@ export function sections(samples: readonly number[], breaks: readonly number[], 
  * A column's band across a footing W wide: its soil carries the column's N and Mt (about the footing's
  * centre line, moving the resultant toward +t), linear and lost where it would pull. The moment at each
  * face of the column (centred at `at`, `half` wide each side) and the shear at `d` past it, the larger side.
+ * A band whose resultant leaves it is held by its `weight` and by the rest of a base that stands, which it
+ * leans with (`stripField`); `top` is then the moment that pulls its top on the side it lifts from.
  */
-export function bandAcross(N: number, Mt: number, W: number, at: number, half: number, d: number): { mu: number; vu: number } {
-  if (!(N > 0) || !(W > 0)) return { mu: 0, vu: 0 };
-  const f = pressureField(W, 1, N, Mt, 0);
+export function bandAcross(N: number, Mt: number, W: number, at: number, half: number, d: number, weight: number, lean: number | null): BandReading {
+  if (!(W > 0) || !(Math.abs(N) + Math.abs(Mt) > 1e-9)) return UNLOADED;
+  const f = stripField(W, 1, N, Mt, weight, lean);
+  if (f.overturns) return UNLOADED;
   const past = (s: number, side: 1 | -1, arm: boolean) => {
     const end = side * W / 2, n = 400, h = (end - s) / n;
+    const outside = f.between && ((t: number) => f.between!('x', Math.min(t, end), Math.max(t, end)));
+    if (outside && !arm) return outside(s);
     let sum = 0;
     for (let k = 0; k <= n; k++) {
       const t = s + k * h, w = k === 0 || k === n ? 1 : k % 2 ? 4 : 2;
-      sum += w * f.at(t, 0) * (arm ? Math.abs(t - s) : 1);
+      sum += w * (outside ? outside(t) : f.at(t, 0) * (arm ? Math.abs(t - s) : 1));
     }
-    return Math.abs(sum * h / 3);
+    return side * sum * h / 3;
   };
-  let mu = 0, vu = 0;
+  const out = { ...UNLOADED };
   for (const side of [-1, 1] as const) {
-    const face = at + side * half;
-    if (Math.abs(face) < W / 2) mu = Math.max(mu, past(face, side, true));
-    const cut = face + side * d;
-    if (Math.abs(cut) < W / 2) vu = Math.max(vu, past(cut, side, false));
+    const cuts = (from: number) => (side * from >= W / 2 ? [] : [from, ...(f.net ? Array.from({ length: CUTS }, (_, i) => from + ((i + 1) * (side * W / 2 - from)) / (CUTS + 1)) : [])]);
+    for (const s of cuts(at + side * half)) { const m = past(s, side, true); out.mu = Math.max(out.mu, m); if (-m > out.top) { out.top = -m; out.room = Math.min(W / 2 - side * s, W / 2 + side * s); } }
+    for (const s of cuts(at + side * (half + d))) { const V = past(s, side, false); out.vu = Math.max(out.vu, V); out.up = Math.max(out.up, -V); }
   }
-  return { mu, vu };
+  return out;
 }
+
+/** Sections read between a face and the edge where the pressure changes sign. */
+const CUTS = 24;
+
+/** The length each column takes of a base `S` long, from halfway to its neighbours or to the edge, m. */
+export function reachesAlong(at: readonly number[], S: number): number[] {
+  const order = at.map((_, i) => i).sort((p, q) => at[p]! - at[q]!), out = at.map(() => 0);
+  order.forEach((i, k) => {
+    const lo = k ? (at[order[k - 1]!]! + at[i]!) / 2 : -S / 2, hi = k < order.length - 1 ? (at[i]! + at[order[k + 1]!]!) / 2 : S / 2;
+    out[i] = Math.max(0, hi - lo);
+  });
+  return out;
+}
+
+/** Whether a section stands `d` or more clear of every column, where the shear is read past the critical ones when the pressure changes sign. */
+export const clearOf = (spans: ReadonlyArray<readonly [number, number]>, d: number) => (s: number): boolean => spans.every(([a, b]) => s <= a - d || s >= b + d);
 
 /** A column's moment across a footing about its centre line, as `bandAcross` takes it: its load (plus `extra` at the column) at `t` and its own moment and base shear across. */
 export const transverseMoment = (a: Pick<FootingAction, 'N' | 'Mx' | 'My' | 'Vx' | 'Vy'>, t: number, cross: 'x' | 'y', lever: number, extra = 0): number =>

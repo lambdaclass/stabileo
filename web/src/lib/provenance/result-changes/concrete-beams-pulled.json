@@ -1,0 +1,59 @@
+{
+  "id": "concrete-beams-pulled",
+  "date": "2026-12-31",
+  "prs": [
+    3230
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembersUnderAciOrCirsoc"
+    ]
+  },
+  "quantities": [
+    "member.ratio",
+    "rc.utilization",
+    "rc.capacity",
+    "rc.ratio"
+  ],
+  "title": {
+    "en": "Concrete beams pulled along their axis",
+    "es": "Vigas de hormigón traccionadas a lo largo de su eje",
+    "pt": "Vigas de concreto tracionadas ao longo do eixo",
+    "de": "Stahlbetonbalken mit Zug entlang ihrer Achse",
+    "fr": "Poutres en béton tendues le long de leur axe",
+    "hu": "Tengelyük mentén húzott vasbeton gerendák",
+    "tr": "Ekseni boyunca çekilen betonarme kirişler",
+    "it": "Travi in calcestruzzo tese lungo il loro asse",
+    "nl": "Betonbalken met trek langs hun as",
+    "zh": "沿轴线受拉的混凝土梁",
+    "ru": "Железобетонные балки, растянутые вдоль оси",
+    "id": "Balok beton yang tertarik sepanjang sumbunya",
+    "ja": "軸方向に引張を受けるコンクリート梁",
+    "vi": "Dầm bê tông chịu kéo dọc trục",
+    "ko": "축방향 인장을 받는 콘크리트 보",
+    "pl": "Belki betonowe rozciągane wzdłuż osi"
+  },
+  "explanation": {
+    "en": "Under CIRSOC 201 and ACI 318-19, a concrete beam with an axial tension was given more bending strength than it has, because the tension was not divided by φ. The excess is 1.7 % when the tension is 30 % of what the tension bars carry, and 7.5 % at 80 %. Beams without tension do not change. Calculate and design the project again, and look first at the beams that work as ties.",
+    "es": "Con CIRSOC 201 y ACI 318-19, una viga de hormigón con tracción axil recibía más resistencia a flexión de la que tiene, porque la tracción no se dividía por φ. El exceso es de 1,7 % cuando la tracción es el 30 % de lo que resisten las barras traccionadas, y de 7,5 % al 80 %. Las vigas sin tracción no cambian. Volvé a calcular y a diseñar el proyecto, y mirá primero las vigas que trabajan como tensores.",
+    "pt": "Com CIRSOC 201 e ACI 318-19, uma viga de concreto com tração axial recebia mais resistência à flexão do que tem, porque a tração não era dividida por φ. O excesso é de 1,7 % quando a tração é 30 % do que as barras tracionadas resistem, e de 7,5 % a 80 %. As vigas sem tração não mudam. Calcule e dimensione o projeto novamente, e veja primeiro as vigas que trabalham como tirantes.",
+    "de": "Nach CIRSOC 201 und ACI 318-19 erhielt ein Stahlbetonbalken mit axialem Zug eine zu hohe Biegetragfähigkeit, weil die Zugkraft nicht durch φ geteilt wurde. Der Fehler beträgt 1,7 %, wenn der Zug 30 % dessen erreicht, was die Zugstäbe tragen, und 7,5 % bei 80 %. Balken ohne Zug ändern sich nicht. Berechnen und bemessen Sie das Projekt erneut und prüfen Sie zuerst die Balken, die als Zugband wirken.",
+    "fr": "Selon CIRSOC 201 et ACI 318-19, une poutre en béton avec traction axiale recevait plus de résistance en flexion qu'elle n'en a, car la traction n'était pas divisée par φ. L'excès est de 1,7 % quand la traction vaut 30 % de ce que portent les barres tendues, et de 7,5 % à 80 %. Les poutres sans traction ne changent pas. Recalculez le projet et regardez d'abord les poutres qui servent de tirants.",
+    "hu": "A CIRSOC 201 és az ACI 318-19 szerint a tengelyirányban húzott vasbeton gerenda a valósnál nagyobb hajlítási teherbírást kapott, mert a húzóerőt nem osztottuk φ-vel. Az eltérés 1,7 %, ha a húzás a húzott betétek teherbírásának 30 %-a, és 7,5 % 80 %-nál. A húzás nélküli gerendák nem változnak. Számítsa és méretezze újra a projektet, és először a vonórúdként dolgozó gerendákat nézze meg.",
+    "tr": "CIRSOC 201 ve ACI 318-19 ile, eksenel çekme taşıyan betonarme kirişe sahip olduğundan fazla eğilme dayanımı veriliyordu, çünkü çekme φ’ye bölünmüyordu. Çekme, çekme donatısının taşıdığının %30’u iken fazlalık %1,7, %80’inde %7,5’tir. Çekme taşımayan kirişler değişmez. Projeyi yeniden hesaplayıp tasarlayın ve önce gergi olarak çalışan kirişlere bakın.",
+    "it": "Secondo CIRSOC 201 e ACI 318-19, una trave in calcestruzzo con trazione assiale riceveva più resistenza a flessione di quella che ha, perché la trazione non era divisa per φ. L'eccesso è dell'1,7 % quando la trazione è il 30 % di quanto portano le barre tese, e del 7,5 % all'80 %. Le travi senza trazione non cambiano. Ricalcola e riprogetta il progetto, e guarda prima le travi che lavorano come tiranti.",
+    "nl": "Volgens CIRSOC 201 en ACI 318-19 kreeg een betonbalk met axiale trek meer buigsterkte dan hij heeft, omdat de trekkracht niet door φ werd gedeeld. Het verschil is 1,7 % als de trek 30 % is van wat de trekstaven dragen, en 7,5 % bij 80 %. Balken zonder trek veranderen niet. Bereken en ontwerp het project opnieuw en kijk eerst naar de balken die als trekband werken.",
+    "zh": "按 CIRSOC 201 和 ACI 318-19 计算时，承受轴向拉力的混凝土梁未将拉力除以 φ，抗弯承载力偏大。拉力为受拉钢筋所能承担的 30 % 时偏大 1.7 %，为 80 % 时偏大 7.5 %。没有拉力的梁不变。请重新计算并设计该项目，先查看起拉杆作用的梁。",
+    "ru": "По CIRSOC 201 и ACI 318-19 железобетонная балка с осевым растяжением получала завышенную прочность на изгиб, потому что растяжение не делилось на φ. Завышение составляет 1,7 %, когда растяжение равно 30 % несущей способности растянутых стержней, и 7,5 % при 80 %. Балки без растяжения не меняются. Рассчитайте проект и подберите армирование заново, начав с балок, работающих как затяжки.",
+    "id": "Menurut CIRSOC 201 dan ACI 318-19, balok beton dengan tarik aksial diberi kekuatan lentur lebih besar dari yang dimilikinya, karena gaya tarik tidak dibagi φ. Kelebihannya 1,7 % bila tarikan 30 % dari yang dipikul tulangan tarik, dan 7,5 % pada 80 %. Balok tanpa tarikan tidak berubah. Hitung dan desain ulang proyeknya, dan lihat dulu balok yang bekerja sebagai batang tarik.",
+    "ja": "CIRSOC 201 と ACI 318-19 では、軸引張を受けるコンクリート梁の引張力を φ で除していなかったため、曲げ耐力が実際より大きく出ていました。引張力が引張鉄筋の負担できる力の 30 % のとき 1.7 %、80 % のとき 7.5 % の過大です。引張のない梁は変わりません。プロジェクトを再計算・再設計し、まずタイとして働く梁を確認してください。",
+    "vi": "Theo CIRSOC 201 và ACI 318-19, dầm bê tông có lực kéo dọc trục được gán khả năng chịu uốn lớn hơn thực tế vì lực kéo không được chia cho φ. Phần thừa là 1,7 % khi lực kéo bằng 30 % khả năng của thép chịu kéo và 7,5 % khi bằng 80 %. Dầm không chịu kéo không thay đổi. Hãy tính và thiết kế lại dự án, xem trước các dầm làm việc như thanh giằng.",
+    "ko": "CIRSOC 201과 ACI 318-19에서 축인장을 받는 콘크리트 보의 인장력을 φ로 나누지 않아 휨강도가 실제보다 크게 계산되었습니다. 인장력이 인장철근이 부담하는 힘의 30%일 때 1.7%, 80%일 때 7.5% 과대입니다. 인장이 없는 보는 바뀌지 않습니다. 프로젝트를 다시 계산하고 설계하되, 타이로 작용하는 보를 먼저 확인하세요.",
+    "pl": "Według CIRSOC 201 i ACI 318-19 belka betonowa z osiowym rozciąganiem otrzymywała większą nośność na zginanie, niż ma, ponieważ siły rozciągającej nie dzielono przez φ. Nadwyżka wynosi 1,7 %, gdy rozciąganie to 30 % nośności prętów rozciąganych, i 7,5 % przy 80 %. Belki bez rozciągania się nie zmieniają. Oblicz i zaprojektuj projekt ponownie, zaczynając od belek pracujących jako ściągi."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-concrete-beams-pulled.md",
+    "heading": "Concrete beams pulled along their axis"
+  }
+}

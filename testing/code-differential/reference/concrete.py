@@ -175,6 +175,11 @@ def beam_moment(code, b, h, layers, fck, fyk):
     return moment_at(curve(code, b, h, layers, fck, fyk), 0.0)
 
 
+def pulled_moment(code, b, h, layers, fck, fyk, pull_kn):
+    """Design sagging moment about mid-depth with the member pulled by a design force, kN·m."""
+    return moment_at(curve(code, b, h, layers, fck, fyk, npts=24000), -pull_kn)
+
+
 def shear(code, bw, d, fck, fyk, legs, dia, spacing):
     """Design one-way shear resistance with vertical links, kN. Returns (value, ceiling)."""
     p = LAW[code]
