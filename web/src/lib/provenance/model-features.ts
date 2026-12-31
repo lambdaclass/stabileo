@@ -872,6 +872,13 @@ const NO_STEEL_LIMIT_IN_SLABS = new Set<string>(['is456-2000', 'nbr6118-2023', '
 /** The load families that did not name a steel code. */
 const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 
+/** Some shell of the model stands in no wall: what the sheets read as a slab. */
+function shellsBesideWalls(s: FeatureSnapshot): boolean {
+  const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
+  const quads = new Set(members.flatMap((m) => m?.quads ?? [])), plates = new Set(members.flatMap((m) => m?.plates ?? []));
+  return values(s.quads).some((q) => !quads.has(q.id)) || values(s.plates).some((p) => !plates.has(p.id));
+}
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -1138,7 +1145,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
-  if (f.has('shells') && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
+  if (shellsBesideWalls(s) && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();
   const quadThickness = new Map(s.quads);
