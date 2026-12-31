@@ -107,7 +107,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -219,7 +219,7 @@ interface FeatureSnapshotFields {
     placement?: unknown;
     seismic?: unknown;
     designOptions?: { seismic?: boolean };
-    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string; steel?: string };
     steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
@@ -1119,6 +1119,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (inactivePlacementRules(s.designData)) f.add('inactivePlacementRules');
   if (ignoresAdoptedReinforcement(s.designData)) f.add('ignoredAdoptedReinforcement');
   const sheetRows = Object.keys(s.designData?.rcSheets?.adopted ?? {});
+  if ((sheetConcrete === undefined || /^(cirsoc|aci318-19)/.test(sheetConcrete))
+    && (values(s.footings).length || s.designData?.rcSheets?.foundationSystem || sheetRows.some(key => key.startsWith('footing:')))
+    && (Array.isArray(s.loadCases) ? s.loadCases : []).some(c => ['W', 'Wa', 'E'].includes(c?.type ?? '') || c?.spectral)) f.add('sheetFootingsUnderLateralLoads');
   if (assemblies.some(a => a?.kind === 'beamLine') || sheetRows.some(key => key.startsWith('beam:') || key.startsWith('line:'))) f.add('savedBeamDetailing');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.some(mark => mark && typeof mark === 'object' && 'diameterMm' in mark && typeof mark.diameterMm === 'number' && mark.diameterMm > 32))) f.add('largeBvbsMark');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.length > 0) || sheetRows.length > 0) f.add('savedBarSchedule');

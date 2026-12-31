@@ -19512,6 +19512,7 @@ const pl: Translations = {
   'rcSheets.v.footMinD': "Minimalna wysokość użyteczna prętów dolnych",
   'rcSheets.v.footNoCompression': "Nośność dla każdej kombinacji (te nie wywołują ściskania netto gruntu: nośność podłoża, zginanie, ścinanie i przebicie nie zostały dla nich sprawdzone)",
   'rcSheets.v.footUplift': "Ciężar podstawy przeciwdziała wyrywaniu",
+  'rcSheets.v.footStands': "Wypadkowa mieści się w podstawie",
   'rcSheets.v.footBearingStrength': "Docisk między słupem a stopą",
   'rcSheets.v.footDowelArea': "Pręty startowe słupa",
   'rcSheets.v.footDowelAnchor': "Zakotwienie prętów startowych w stopie",

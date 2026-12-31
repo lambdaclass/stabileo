@@ -18996,6 +18996,7 @@ const nl: Translations = {
   "rcSheets.v.footMinD": "Minimale effectieve hoogte van de onderstaven",
   "rcSheets.v.footNoCompression": "Sterkte bij elke combinatie (deze geven geen netto druk op de grond: draagvermogen, buiging, dwarskracht en ponsen zijn er niet op gecontroleerd)",
   "rcSheets.v.footUplift": "Het gewicht van de voet houdt de opwaartse kracht tegen",
+  "rcSheets.v.footStands": "De resultante valt binnen de voet",
   "rcSheets.v.footBearingStrength": "Oplegdruk tussen kolom en fundering",
   "rcSheets.v.footDowelArea": "Kolomdeuvels",
   "rcSheets.v.footDowelAnchor": "Verankering van de deuvels in de fundering",

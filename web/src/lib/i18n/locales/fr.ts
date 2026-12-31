@@ -19187,6 +19187,7 @@ const fr: Translations = {
   "rcSheets.v.footMinD": "Hauteur utile minimale des armatures inférieures",
   "rcSheets.v.footNoCompression": "Résistance pour toutes les combinaisons (celles-ci ne compriment pas le sol en net : pression, flexion, effort tranchant et poinçonnement n'ont pas été vérifiés pour elles)",
   "rcSheets.v.footUplift": "Le poids de la semelle reprend le soulèvement",
+  "rcSheets.v.footStands": "La résultante tombe dans la semelle",
   "rcSheets.v.footBearingStrength": "Compression locale entre poteau et semelle",
   "rcSheets.v.footDowelArea": "Armatures en attente du poteau",
   "rcSheets.v.footDowelAnchor": "Ancrage des attentes dans la semelle",

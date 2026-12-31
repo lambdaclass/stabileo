@@ -18698,6 +18698,7 @@ const it: Translations = {
   "rcSheets.v.footMinD": "Altezza utile minima delle barre inferiori",
   "rcSheets.v.footNoCompression": "Resistenza di ogni combinazione (queste non producono compressione netta sul terreno: pressione sul terreno, flessione, taglio e punzonamento non sono stati verificati per esse)",
   "rcSheets.v.footUplift": "Il peso della base trattiene il sollevamento",
+  "rcSheets.v.footStands": "La risultante cade dentro la base",
   "rcSheets.v.footBearingStrength": "Contatto tra pilastro e plinto",
   "rcSheets.v.footDowelArea": "Spine del pilastro",
   "rcSheets.v.footDowelAnchor": "Ancoraggio delle spine nel plinto",
