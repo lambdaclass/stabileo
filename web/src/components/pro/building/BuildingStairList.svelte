@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, lengthSaid } from '../../../lib/store/display-units.svelte';
   /**
    * The stairs and ramps placed, each a fold. Folded: its name, how it is modeled, its levels and
    * risers. Opened: its name, its section as it stands, and its values to edit again (`StairDraft`).
@@ -44,7 +45,7 @@
 <ElementList title={t('building.elements.stairs')} count={rows.length + slopes.length} testid="building-stairs-placed">
   {#each rows as r (r.id)}
     <ElementItem id={r.id} name={r.name} kind="stair"
-      meta={`${t(r.circulation.asLoads ? 'building.stairs.asLoads' : 'building.stairs.asPlates')} · ${r.circulation.zFrom.toFixed(2)} → ${r.circulation.zTo.toFixed(2)}${r.layout.risers ? ` · ${r.layout.risers} ${t('building.elements.risers')}` : ''}`}
+      meta={`${t(r.circulation.asLoads ? 'building.stairs.asLoads' : 'building.stairs.asPlates')} · ${fmtAt(r.circulation.zFrom, 'length', 2)} → ${lengthSaid(r.circulation.zTo)}${r.layout.risers ? ` · ${r.layout.risers} ${t('building.elements.risers')}` : ''}`}
       selected={fold.isPicked(r.id)} open={fold.open === r.id} ontoggle={(o) => fold.toggle(r.id, o)} onselect={() => selectPhysical([r.id])} ondelete={() => deleteCirculation(r.id)}>
       {#if onSlab.has(r.id)}
         <div class="ei-row"><p class="pk-warn sl-warn" data-testid="stair-on-slab-{r.name}">{tp('building.review.stairOnSlab', { name: r.name, slab: onSlab.get(r.id) ?? '' })}</p>

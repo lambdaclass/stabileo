@@ -14,6 +14,7 @@
   import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
+  import { smallDisplacement, tableDecimals } from '../../lib/utils/unit-format';
   import {
     TWO_D_DISPLACEMENT_LABELS,
     TWO_D_REACTION_LABELS,
@@ -25,16 +26,16 @@
 
   /*
    * Display units. The table used to print mm, kN and kN·m whatever the unit
-   * setting — honestly labelled, but not converted. Displacements are mm in SI
-   * and in in Imperial; rotations stay mrad.
+   * setting — honestly labelled, but not converted. Displacements are mm in SI;
+   * rotations stay mrad.
    */
-  const imperial = $derived(uiStore.unitSystem !== 'SI');
-  const uDisp = $derived(imperial ? unitLabel('displacement', uiStore.unitSystem) : 'mm');
+  const small = $derived(smallDisplacement(uiStore.unitSystem));
+  const uDisp = $derived(small.unit);
   const uF = $derived(unitLabel('force', uiStore.unitSystem));
   const uM = $derived(unitLabel('moment', uiStore.unitSystem));
-  const dsp = (m: number) => (imperial ? toDisplay(m, 'displacement', uiStore.unitSystem) : m * 1000).toFixed(4);
-  const frc = (kN: number, digits = 4) => toDisplay(kN, 'force', uiStore.unitSystem).toFixed(digits);
-  const mom = (kNm: number, digits = 4) => toDisplay(kNm, 'moment', uiStore.unitSystem).toFixed(digits);
+  const dsp = (m: number) => (m * small.factor).toFixed(Math.max(4, 3 + small.extra));
+  const frc = (kN: number, digits = 4) => toDisplay(kN, 'force', uiStore.unitSystem).toFixed(tableDecimals(digits, 'force', uiStore.unitSystem));
+  const mom = (kNm: number, digits = 4) => toDisplay(kNm, 'moment', uiStore.unitSystem).toFixed(tableDecimals(digits, 'moment', uiStore.unitSystem));
 
 
   /** The first member, quad or plate a diagnostic names, labelled by its kind. */

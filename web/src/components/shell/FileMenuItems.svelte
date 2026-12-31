@@ -63,11 +63,9 @@
 <button role="menuitem" class="fm-item" onclick={() => run(onProject)} data-testid="fm-project">
   <Icon name="bars" size={15} /><span>{t('ribbon.project')}…</span>
 </button>
-{#if pro}
-  <button role="menuitem" class="fm-item" onclick={() => run(() => projectSettings.show('data'))} data-testid="tb-project-settings">
-    <Icon name="settings" size={15} /><span>{t('appShell.projectSettings')}…</span>
-  </button>
-{/if}
+<button role="menuitem" class="fm-item" onclick={() => run(() => projectSettings.show('data'))} data-testid="tb-project-settings">
+  <Icon name="settings" size={15} /><span>{t('appShell.projectSettings')}…</span>
+</button>
 
 <style>
   .fm-item {

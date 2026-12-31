@@ -1462,6 +1462,7 @@ const overlay: Record<string, string> = {
   "proRibbon.need.design": "diseñar los refuerzos",
   "proRibbon.stressDesc": "Pinta esfuerzos en todo lo que carga. Barras y placas se prenden y apagan por separado en el panel.",
   "project.adoptedReinforcementIgnored": "Esta versión ignora el refuerzo adoptado guardado en el proyecto y usa el refuerzo de diseño.",
+  "projectUnits.baseTip": "Las cargas, los momentos, los esfuerzos y el resto salen de estas dos. Abajo podés cambiar cualquiera por separado. Sólo cambia lo que ves y escribís: el modelo y los resultados quedan igual.",
   "prop.internalForces": "Fuerzas internas",
   "prop.internalForces3d": "Fuerzas internas 3D",
   "prop.stresses": "Esfuerzos",

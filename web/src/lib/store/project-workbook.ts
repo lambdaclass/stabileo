@@ -31,6 +31,7 @@ import type { WorkbookModel } from '../export/workbook-model';
 import { combinationKind, type WorkbookSource } from '../export/workbook-results';
 import { isStreamed, materialize, partSize, partsFitInXlsx, safeText, type WorkbookPart, type WorkbookSheet } from '../export/workbook-cells';
 import { csvCell } from '../engine/result-query';
+import { saidPlainly } from './display-units.svelte';
 import { specificationRows } from '../pro/specification-list';
 import { APP_VERSION, BUILD_COMMIT } from '../build-info';
 import { designSheets, physicalForceRows } from './design-exchange';
@@ -128,6 +129,7 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
     solved,
     projectName: modelStore.model.name,
     projectInfo: modelStore.projectInfo,
+    units: uiStore.unitSystem,
     meta: { exported, commit: `${APP_VERSION} (${BUILD_COMMIT})`, provenance: provenanceTextLines(record ?? currentResultProvenance(), provenanceLabels()) },
     results: {
       sources: workbookSources(opts.sources),
@@ -218,7 +220,7 @@ export async function streamWorkbookZip(parts: readonly WorkbookPart[], stillCur
 
 function specificationsSheet(): WorkbookSheet {
   const rows: WorkbookSheet['rows'] = [['entity', 'specification', 'value', 'count', 'ids']];
-  for (const r of specificationRows(modelStore.model, t)) rows.push([r.kind, safeText(r.what), safeText(r.value), r.ids.length, r.ids.join(' ')]);
+  for (const r of specificationRows(modelStore.model, t, saidPlainly)) rows.push([r.kind, safeText(r.what), safeText(r.value), r.ids.length, r.ids.join(' ')]);
   return { name: 'Specifications', rows };
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   /**
    * The wind's dynamics (CIRSOC 102-2025 §1.9): where each direction's fundamental frequency comes
@@ -114,9 +115,9 @@
               <summary>{t('autoLoad.windDyn.steps')}</summary>
               <table class="wd-steps">
                 <tbody>
-                  <tr><td>z̄</td><td>{r3(g.steps.zBar)} m</td></tr>
+                  <tr><td>z̄</td><td>{lengthSaid(g.steps.zBar, 3)}</td></tr>
                   <tr><td>I<sub>z̄</sub> (1.9-7)</td><td>{r3(g.steps.iz)}</td></tr>
-                  <tr><td>L<sub>z̄</sub> (1.9-9)</td><td>{r3(g.steps.lz)} m</td></tr>
+                  <tr><td>L<sub>z̄</sub> (1.9-9)</td><td>{lengthSaid(g.steps.lz, 3)}</td></tr>
                   <tr><td>Q (1.9-8)</td><td>{r3(g.steps.q)}</td></tr>
                   <tr><td>G (1.9-6)</td><td>{r3(g.steps.gCalculated)}</td></tr>
                   {#if g.steps.resonant}

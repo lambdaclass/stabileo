@@ -7,7 +7,6 @@ import { fmtQ, unitQ } from '../../store/display-units.svelte';
 import { t } from '../../i18n';
 
 it('known wrong result: #2491 identifies original prestress in the project force unit', () => {
-  const units = uiStore.unitSystem;
   try {
     modelStore.clear();
     uiStore.unitSystem = 'MKS';
@@ -18,5 +17,5 @@ it('known wrong result: #2491 identifies original prestress in the project force
     const chip = render(WhatIfLoads).body.match(/<div class="wif-item-title[^>]*>(.*?)<\/div>/s)?.[1];
     expect(chip).toContain('P=' + fmtQ(500, 'force') + ' ' + unitQ('force'));
     expect(chip).toContain(t('whatif.resp.original'));
-  } finally { whatIf.abandon(); modelStore.clear(); uiStore.unitSystem = units; }
+  } finally { whatIf.abandon(); modelStore.clear(); uiStore.unitSystem = 'SI'; }
 });

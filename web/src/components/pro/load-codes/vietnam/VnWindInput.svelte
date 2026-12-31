@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -36,8 +37,8 @@
   {#if refusal}<p class="pk-warn" data-testid="vn-wind-missing">{tp(refusal.key, refusal.params as Record<string, string | number>)}</p>
   {:else if site}
     <table class="vn-bands" data-testid="vn-wind-bands">
-      <thead><tr><th>z<sub>e</sub> [m]</th><th>k(z<sub>e</sub>)</th><th>W<sub>3s,10</sub> k [kN/m²]</th></tr></thead>
-      <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{kz(z, site.terrain).toFixed(2)}</td><td>{(site.w310 * kz(z, site.terrain)).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>z<sub>e</sub> [{unitQ('length')}]</th><th>k(z<sub>e</sub>)</th><th>W<sub>3s,10</sub> k [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{kz(z, site.terrain).toFixed(2)}</td><td>{fmtAt(site.w310 * kz(z, site.terrain), 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
   {/if}
 </div>

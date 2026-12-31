@@ -25,7 +25,7 @@
   import { envelopeFacts } from '../../lib/engine/study-facts';
   import { t, tp } from '../../lib/i18n';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { toQ, unitQ, fmtAt } from '../../lib/store/display-units.svelte';
   import { downloadText } from '../../lib/store/file';
   import { errorText } from '../../lib/utils/error-text';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
@@ -224,6 +224,7 @@
   });
   const LABEL: Record<EnvelopeComponent, string> = { n: 'N', vy: 'Vy', vz: 'Vz', my: 'My', mz: 'Mz', torsion: 'T' };
   const f1 = (v: number) => v.toFixed(1);
+  const shownQ = $derived<'force' | 'moment'>(['n', 'vy', 'vz'].includes(sortBy) ? 'force' : 'moment');
 
   function pick(id: number) {
     uiStore.selectMode = 'elements';
@@ -232,10 +233,9 @@
 
   function csv() {
     if (!result || !resultProvenance || knownIssueResultDisposition(result).refused) return;
-    // SI, each column with its unit.
-    const UNIT: Record<EnvelopeComponent, string> = { n: 'kN', vy: 'kN', vz: 'kN', my: 'kN·m', mz: 'kN·m', torsion: 'kN·m' };
-    const head = [t('pro.elemLabel'), ...ENVELOPE_COMPONENTS.flatMap((c) => [`${forceSymbol(LABEL[c])} max (${UNIT[c]})`, `${forceSymbol(LABEL[c])} min (${UNIT[c]})`])];
-    void downloadResultText(toCsv([t('knownIssue.exportHeading')], knownIssueResultDisposition(result).messages.map(message => [message])) + '\n' + toCsv(head, rows.map((r) => [r.id, ...ENVELOPE_COMPONENTS.flatMap((c) => [r.env[c].max.value, r.env[c].min.value])])),
+    const qOf = (c: EnvelopeComponent) => (c === 'my' || c === 'mz' || c === 'torsion' ? 'moment' as const : 'force' as const);
+    const head = [t('pro.elemLabel'), ...ENVELOPE_COMPONENTS.flatMap((c) => [`${forceSymbol(LABEL[c])} max (${unitQ(qOf(c))})`, `${forceSymbol(LABEL[c])} min (${unitQ(qOf(c))})`])];
+    void downloadResultText(toCsv([t('knownIssue.exportHeading')], knownIssueResultDisposition(result).messages.map(message => [message])) + '\n' + toCsv(head, rows.map((r) => [r.id, ...ENVELOPE_COMPONENTS.flatMap((c) => [toQ(r.env[c].max.value, qOf(c)), toQ(r.env[c].min.value, qOf(c))])])),
       'moving-load-envelope.csv', 'text/csv;charset=utf-8', resultProvenance, result);
   }
 </script>
@@ -327,16 +327,16 @@
     </div>
     <div class="ml-wrap">
       <table class="ml-table" data-testid="moving-table">
-        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{forceSymbol(LABEL[sortBy])} max</th><th>x (m)</th><th>{forceSymbol(LABEL[sortBy])} min</th><th>x (m)</th></tr></thead>
+        <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('moving.note')} /></th><th>{forceSymbol(LABEL[sortBy])} max ({unitQ(shownQ)})</th><th>x ({unitQ('length')})</th><th>{forceSymbol(LABEL[sortBy])} min ({unitQ(shownQ)})</th><th>x ({unitQ('length')})</th></tr></thead>
         <tbody>
           {#each rows.slice(0, 500) as r (r.id)}
             {@const e = r.env[sortBy]}
             <tr onclick={() => pick(r.id)} style="cursor:pointer" class:ml-on={r.onPath}>
               <td class="col-id">{r.id}</td>
-              <td class="col-num" title={tp('moving.at', { pos: f1(e.max.position) })}>{f1(e.max.value)}</td>
-              <td class="col-num">{e.max.x.toFixed(2)}</td>
-              <td class="col-num" title={tp('moving.at', { pos: f1(e.min.position) })}>{f1(e.min.value)}</td>
-              <td class="col-num">{e.min.x.toFixed(2)}</td>
+              <td class="col-num" title={tp('moving.at', { pos: f1(e.max.position) })}>{fmtAt(e.max.value, shownQ, 1)}</td>
+              <td class="col-num">{fmtAt(e.max.x, 'length', 2)}</td>
+              <td class="col-num" title={tp('moving.at', { pos: f1(e.min.position) })}>{fmtAt(e.min.value, shownQ, 1)}</td>
+              <td class="col-num">{fmtAt(e.min.x, 'length', 2)}</td>
             </tr>
           {/each}
         </tbody>

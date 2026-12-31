@@ -30,6 +30,7 @@ import { exportMessages } from '../export/containment';
 import { ContainmentExportError, isContainmentRefusal } from '../engine/containment-error';
 import { viewportCanvas } from '../utils/viewport-canvas';
 import { uiStore } from '../store/ui.svelte';
+import { projectSetup } from '../store/project-setup.svelte';
 import { accountGate } from '../store/account-gate.svelte';
 import { viewState } from '../store/view-state.svelte';
 import { buildProReportData } from '../engine/pro-report-inputs';
@@ -150,8 +151,14 @@ async function exportReportWithEngine(input: ReportExportInputs, token: ReturnTy
   await downloadReport(input.format, { title: data.projectName || input.t('proReport.title'), html: generateReportHtml(data), stem: `report-${(data.projectName || 'model').replace(/[^\w.-]+/g, '-')}`, ...(data.resultProvenance ? { provenance: reportProvenanceLines(data.resultProvenance.record) } : {}) });
 }
 
+/** The project's units and fixed decimals; nothing for plain SI, whose tables say so themselves. */
+function reportUnits(): Pick<ReportConfig, 'units' | 'decimals'> {
+  const decimals = projectSetup.decimals;
+  return { ...(uiStore.unitSystem === 'SI' ? {} : { units: uiStore.unitSystem }), ...(Object.keys(decimals).length ? { decimals: { ...decimals } } : {}) };
+}
+
 export function withPresentation(config: ReportConfig): ReportConfig {
-  const shown = { ...config, uprightPlane: config.uprightPlane ?? standingPlane() };
+  const shown = { ...config, uprightPlane: config.uprightPlane ?? standingPlane(), ...reportUnits() };
   return axesStore.frame.identity ? shown : { ...shown, axes: { ...axesStore.choice } };
 }
 

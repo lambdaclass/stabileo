@@ -6,6 +6,7 @@ import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
 import { baseVariant, detectVariant, findVariant } from './variants/registry';
 import { browserLanguages } from './browser-languages';
+import { inProjectUnits } from './text-units';
 
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
 // so a bundled dictionary registered without its steel half shows raw keys instead.
@@ -241,10 +242,11 @@ export function dictFor(locale: string): Record<string, string> {
  * literal placeholder so an omission is visible rather than silently blank.
  */
 export function tp(key: string, params?: Record<string, string | number>): string {
-	const raw = t(key);
-	if (!params) return raw;
+	const own = t(key);
+	if (!params) return own;
+	const { raw, params: values } = inProjectUnits(key, own, params);
 	return raw.replace(/\{(\w+)\}/g, (m, name) => {
-		const v = params[name];
+		const v = values[name];
 		return v === undefined || v === null ? m : String(v);
 	});
 }

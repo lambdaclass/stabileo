@@ -21,12 +21,15 @@ export function storeyAt(levels: readonly Level[], z: number): Storey {
 /** Where a storey's beams and slabs go: its ceiling, or the level itself on the top one. */
 export const ceilingZ = (levels: readonly Level[], z: number): number => storeyAt(levels, z).ceiling?.z ?? z;
 
-const elevation = (z: number) => `${z < 0 ? '−' : '+'}${Math.abs(z).toFixed(2)}`;
+/** How a level's height is written: the number, and its unit. */
+export interface HeightText { n: (z: number) => string; unit: string }
+const METRES: HeightText = { n: (z) => z.toFixed(2), unit: 'm' };
+const elevation = (z: number, say: HeightText) => `${z < 0 ? '−' : '+'}${say.n(Math.abs(z))}`;
 
 /** «PB (+0.00 → +3.00 m)», or «Techo (+6.00 m)» on the top level. */
-export function storeyLabel(levels: readonly Level[], l: Level): string {
+export function storeyLabel(levels: readonly Level[], l: Level, say: HeightText = METRES): string {
   const c = storeyAt(levels, l.z).ceiling;
-  return c ? `${l.name} (${elevation(l.z)} → ${elevation(c.z)} m)` : `${l.name} (${elevation(l.z)} m)`;
+  return c ? `${l.name} (${elevation(l.z, say)} → ${elevation(c.z, say)} ${say.unit})` : `${l.name} (${elevation(l.z, say)} ${say.unit})`;
 }
 
 export function withElevation(levels: readonly Level[], id: string, z: number): Level[] {

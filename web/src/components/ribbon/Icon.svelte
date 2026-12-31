@@ -400,6 +400,9 @@
   {:else if name === 'book'}
     <path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z" />
     <path d="M5 18a2 2 0 0 1 2-2h11M9 8.5h5M9 11.5h5" />
+  {:else if name === 'units'}
+    <path d="M3 15.5 15.5 3 21 8.5 8.5 21z" />
+    <path d="M7 11.5l2 2M10 8.5l3 3M13 5.5l2 2" />
   {:else if name === 'template'}
     <path d="M4 4h12v4H4zM4 11h7v9H4zM14 11h6v4h-6zM14 18h6" />
   {:else if name === 'message'}

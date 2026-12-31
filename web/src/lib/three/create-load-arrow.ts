@@ -1,7 +1,7 @@
 // Create Three.js arrow helpers for structural loads
 import * as THREE from 'three';
 import { canvasUnitSystem } from '../canvas/canvas-units';
-import { fixedQuantity } from '../utils/unit-format';
+import { fixedQuantity, loadQuantity } from '../utils/unit-format';
 import { COLORS, createTextSprite } from './selection-helpers';
 import {
   GLOBAL_X, GLOBAL_Y, GLOBAL_Z,
@@ -117,7 +117,7 @@ export function createNodalLoadArrow(
     group.add(arrow);
 
     // Label at the far end of the arrow (away from node)
-    const label = createTextSprite(fixedQuantity(shownComponent(f.k, f.val, false).val, 'force', 1, canvasUnitSystem()), labelHex, 28);
+    const label = createTextSprite(loadQuantity(shownComponent(f.k, f.val, false).val, 'force', 1, canvasUnitSystem()), labelHex, 28);
     label.position.copy(farEnd).sub(dir.clone().multiplyScalar(0.15));
     group.add(label);
   }
@@ -188,7 +188,7 @@ export function createNodalLoadArrow(
       group.add(coneMesh);
     }
 
-    const label = createTextSprite(fixedQuantity(shownComponent(m.k, m.val, true).val, 'moment', 1, canvasUnitSystem()), '#ffaa44', 24);
+    const label = createTextSprite(loadQuantity(shownComponent(m.k, m.val, true).val, 'moment', 1, canvasUnitSystem()), '#ffaa44', 24);
     label.position.copy(origin).add(m.axis.clone().multiplyScalar(0.35));
     group.add(label);
   }
@@ -265,12 +265,12 @@ export function createDistributedLoadGroup(
 
   // Value labels at ends (at arrow tails, away from element)
   if (Math.abs(qI) > 1e-10) {
-    const labelI = createTextSprite(fixedQuantity(qI, 'distributedLoad', 1, canvasUnitSystem()), labelColor, 24);
+    const labelI = createTextSprite(loadQuantity(qI, 'distributedLoad', 1, canvasUnitSystem()), labelColor, 24);
     labelI.position.copy(pI).sub(loadDir.clone().multiplyScalar(arrowLength(qI, maxQ) * 0.6 + 0.2));
     group.add(labelI);
   }
   if (Math.abs(qJ) > 1e-10 && Math.abs(qJ - qI) > 0.01) {
-    const labelJ = createTextSprite(fixedQuantity(qJ, 'distributedLoad', 1, canvasUnitSystem()), labelColor, 24);
+    const labelJ = createTextSprite(loadQuantity(qJ, 'distributedLoad', 1, canvasUnitSystem()), labelColor, 24);
     labelJ.position.copy(pJ).sub(loadDir.clone().multiplyScalar(arrowLength(qJ, maxQ) * 0.6 + 0.2));
     group.add(labelJ);
   }
@@ -373,7 +373,7 @@ export function createSurfaceLoadGroup(
   // Label at center
   const center = lerpQuad(0.5, 0.5);
   const labelHex = '#' + new THREE.Color(arrowColor).getHexString();
-  const label = createTextSprite(fixedQuantity(q, 'areaLoad', 1, canvasUnitSystem()), labelHex, 26);
+  const label = createTextSprite(loadQuantity(q, 'areaLoad', 1, canvasUnitSystem()), labelHex, 26);
   label.position.copy(center).sub(loadDir.clone().multiplyScalar(offset + 0.2));
   group.add(label);
 

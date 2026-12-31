@@ -5,6 +5,9 @@
    */
   import { modelStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
+  import NewProjectsCard from '../shell/NewProjectsCard.svelte';
+  import { newProjects } from '../../lib/store/new-projects.svelte';
+  import { peopleOf } from '../../lib/model/project-setup';
   import { cleanProjectInfo, type ProjectInfo, type ProjectRevision, type Signatory } from '../../lib/model/project-info';
 
   const info = $derived<ProjectInfo>(modelStore.projectInfo ?? {});
@@ -22,6 +25,9 @@
   }
   function setRevision(i: number, patch: Partial<ProjectRevision>) { write({ revisions: revisions.map((r, k) => (k === i ? { ...r, ...patch } : r)) }); }
   const ROLES = ['designer', 'checker', 'approver'] as const;
+  const people = $derived(peopleOf(info));
+  const startPeople = $derived(newProjects.start.people ?? {});
+  const named = (p: typeof people) => ROLES.filter((r) => p[r]).map((r) => `${t(`projectInfo.role.${r}`)}: ${p[r]}`).join(' · ');
 </script>
 
 <div class="pi" data-testid="project-info">
@@ -52,6 +58,9 @@
   {/each}
   <button class="pi-btn pi-add" onclick={addRevision} data-testid="pi-add-revision">+ {t('projectInfo.addRevision')}</button>
   <p class="pi-hint">{revisions.length ? tp('projectInfo.current', { code: revisions[revisions.length - 1]!.code, date: revisions[revisions.length - 1]!.date }) : t('projectInfo.hint')}</p>
+  <NewProjectsCard testid="pi-new" now={named(startPeople) || t('projectUnits.noPeople')} same={named(startPeople) === named(people)}
+    action={t('projectUnits.usePeople')} onuse={() => newProjects.set({ people })}
+    onclear={named(startPeople) ? () => newProjects.set({ people: undefined }) : undefined} />
 </div>
 
 <style>

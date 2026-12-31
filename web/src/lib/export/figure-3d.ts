@@ -47,7 +47,7 @@ import { isStressKind, memberMapKind, memberMapText } from '../viewport/member-m
 import { sampleMemberMap } from '../viewport3d/member-map-samples';
 import { addMemberTags } from '../canvas/member-tags';
 import { freeBodyActions3D } from '../viewport3d/free-body-3d';
-import { fixedQuantity, displacementText } from '../utils/unit-format';
+import { fixedQuantity, displacementText, loadQuantity } from '../utils/unit-format';
 import type { ExportFrame, Figure2DRenderer, FigureView, FrameView } from './view-figure';
 import type { AnalysisResults3D, ElementForces3D, FullEnvelope3D } from '../engine/types-3d';
 
@@ -203,7 +203,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         sections: modelStore.sections, project2D: flat(), leftHand, basis: uiStore.despieceBasis,
         resultant: uiStore.despieceCombineVectors, showReactions: content === 'reactions' || content === 'despiece',
         // The loads of the result drawn, which the figure may have chosen, not of the one on screen.
-        loads: content === 'model' ? modelFigureLoads(opts.loadCases) : displayedLoads3D(r3d), loadText: (v, q) => fmtF(v, q), negligible: 0.02,
+        loads: content === 'model' ? modelFigureLoads(opts.loadCases) : displayedLoads3D(r3d), loadText: (v, q) => loadQuantity(v, q, 1, uiStore.unitSystem), negligible: 0.02,
       });
       // An envelope's or a magnitude's free body is no state of equilibrium: pieces and a note.
       const fbNote = content === 'despiece' ? despieceNote3D(r3d) : null;

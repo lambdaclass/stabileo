@@ -1,0 +1,53 @@
+{
+  "id": "masonry-wall-in-tension",
+  "date": "2026-12-31",
+  "prs": [
+    3201
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "masonryWallsByTmsOrEc6"
+    ]
+  },
+  "title": {
+    "en": "Masonry walls in tension by TMS 402 and EN 1996-1-1",
+    "es": "Muros de mampostería traccionados según TMS 402 y EN 1996-1-1",
+    "pt": "Paredes de alvenaria tracionadas segundo TMS 402 e EN 1996-1-1",
+    "de": "Mauerwerkswände unter Zug nach TMS 402 und EN 1996-1-1",
+    "fr": "Murs en maçonnerie tendus selon TMS 402 et EN 1996-1-1",
+    "hu": "Húzott falazott falak a TMS 402 és az EN 1996-1-1 szerint",
+    "tr": "TMS 402 ve EN 1996-1-1’e göre çekme altındaki yığma duvarlar",
+    "it": "Muri in muratura in trazione secondo TMS 402 ed EN 1996-1-1",
+    "nl": "Metselwerkwanden onder trek volgens TMS 402 en EN 1996-1-1",
+    "zh": "按 TMS 402 和 EN 1996-1-1 验算的受拉砌体墙",
+    "id": "Dinding pasangan bata yang tertarik menurut TMS 402 dan EN 1996-1-1",
+    "ja": "TMS 402 と EN 1996-1-1 による引張を受ける組積壁",
+    "ko": "TMS 402와 EN 1996-1-1에 따른 인장을 받는 조적벽",
+    "pl": "Rozciągane ściany murowe według TMS 402 i EN 1996-1-1",
+    "ru": "Растянутые каменные стены по TMS 402 и EN 1996-1-1",
+    "vi": "Tường xây chịu kéo theo TMS 402 và EN 1996-1-1"
+  },
+  "explanation": {
+    "en": "A wall that a combination pulls up was not checked for that tension, and the bending across the wall did not count it. A wall pulled past the strength of its vertical steel could read as passing. It now has a row of its own, and the tension counts against the bending across the wall. Check your masonry walls again.",
+    "es": "Un muro que una combinación levanta no se verificaba a esa tracción, y la flexión fuera del plano no la descontaba. Un muro traccionado por encima de la resistencia de su armadura vertical podía figurar como verificado. Ahora tiene una fila propia, y la tracción resta en la flexión fuera del plano. Volvé a verificar tus muros de mampostería.",
+    "pt": "Uma parede que uma combinação levanta não era verificada a essa tração, e a flexão fora do plano não a descontava. Uma parede tracionada acima da resistência de sua armadura vertical podia aparecer como aprovada. Agora ela tem uma linha própria, e a tração reduz a flexão resistente fora do plano. Verifique novamente suas paredes de alvenaria.",
+    "de": "Eine Wand, die durch eine Kombination abgehoben wird, wurde nicht auf diesen Zug nachgewiesen, und die Plattenbiegung berücksichtigte ihn nicht. Eine über die Tragfähigkeit ihrer Vertikalbewehrung hinaus gezogene Wand konnte als nachgewiesen erscheinen. Der Zug hat jetzt eine eigene Zeile und mindert die Tragfähigkeit bei Plattenbiegung. Prüfen Sie Ihre Mauerwerkswände erneut.",
+    "fr": "Un mur qu’une combinaison soulève n’était pas vérifié pour cette traction, et la flexion hors plan n’en tenait pas compte. Un mur tendu au-delà de la résistance de ses armatures verticales pouvait apparaître comme vérifié. La traction a maintenant sa propre ligne et réduit la résistance en flexion hors plan. Vérifiez de nouveau vos murs en maçonnerie.",
+    "hu": "A program nem ellenőrizte húzásra azt a falat, amelyet egy teherkombináció felemel, és a falsíkra merőleges hajlításnál sem vette figyelembe a húzást. A függőleges vasalás teherbírásánál jobban húzott fal megfelelőnek látszhatott. A húzás most külön sort kapott, és csökkenti a falsíkra merőleges hajlítási teherbírást. Ellenőrizze újra a falazott falakat.",
+    "tr": "Bir yük birleşiminin yukarı kaldırdığı duvar bu çekmeye göre tahkik edilmiyor, düzlem dışı eğilmede de çekme dikkate alınmıyordu. Düşey donatısının dayanımından fazla çekilen bir duvar uygun görünebiliyordu. Artık çekmenin kendi satırı var ve düzlem dışı eğilme dayanımını azaltıyor. Yığma duvarlarınızı yeniden kontrol edin.",
+    "it": "Un muro sollevato da una combinazione non veniva verificato a quella trazione, e la flessione fuori piano non ne teneva conto. Un muro teso oltre la resistenza della sua armatura verticale poteva risultare verificato. Ora la trazione ha una riga propria e riduce la resistenza a flessione fuori piano. Verificare di nuovo i muri in muratura.",
+    "nl": "Een wand die door een combinatie wordt opgetild, werd niet op die trek getoetst, en de buiging uit het vlak hield er geen rekening mee. Een wand die zwaarder getrokken werd dan zijn verticale wapening aankan, kon als voldoende verschijnen. De trek heeft nu een eigen regel en verlaagt de buigweerstand uit het vlak. Toets uw metselwerkwanden opnieuw.",
+    "zh": "对于被某一荷载组合向上拉起的墙，原先没有验算该拉力，平面外受弯也没有计入。拉力超过竖向钢筋承载力的墙可能显示为通过。现在拉力有单独一行验算，并会降低平面外受弯承载力。请重新验算砌体墙。",
+    "id": "Dinding yang terangkat oleh suatu kombinasi tidak diperiksa terhadap tarik tersebut, dan lentur di luar bidang tidak memperhitungkannya. Dinding yang tertarik melebihi kekuatan tulangan vertikalnya dapat tampak memenuhi. Kini tarik memiliki baris sendiri dan mengurangi kekuatan lentur di luar bidang. Periksa kembali dinding pasangan bata Anda.",
+    "ja": "荷重組合せによって引き上げられる壁について、その引張の検定がなく、面外曲げでも考慮されていませんでした。縦筋の耐力を超えて引っ張られる壁が合格と表示されることがありました。現在は引張に専用の行があり、面外曲げの耐力にも反映されます。組積壁を再検定してください。",
+    "ko": "하중조합이 들어 올리는 벽을 그 인장에 대해 검토하지 않았고, 면외 휨에서도 인장을 고려하지 않았습니다. 수직 철근의 강도를 넘게 당겨지는 벽이 통과로 표시될 수 있었습니다. 이제 인장은 별도의 행으로 검토하며 면외 휨 강도를 낮춥니다. 조적벽을 다시 검토하세요.",
+    "pl": "Ściana unoszona przez kombinację nie była sprawdzana na to rozciąganie, a zginanie z płaszczyzny go nie uwzględniało. Ściana rozciągana ponad nośność swojego zbrojenia pionowego mogła figurować jako spełniająca warunki. Rozciąganie ma teraz własny wiersz i zmniejsza nośność na zginanie z płaszczyzny. Sprawdź ponownie ściany murowe.",
+    "ru": "Стена, которую сочетание нагрузок отрывает вверх, не проверялась на это растяжение, и изгиб из плоскости его не учитывал. Стена, растянутая сверх несущей способности вертикальной арматуры, могла считаться прошедшей проверку. Теперь у растяжения своя строка, и оно снижает несущую способность при изгибе из плоскости. Проверьте каменные стены заново.",
+    "vi": "Tường bị một tổ hợp kéo lên không được kiểm tra với lực kéo đó, và uốn ngoài mặt phẳng cũng không tính đến. Tường bị kéo vượt quá khả năng của thép đứng có thể hiện là đạt. Nay lực kéo có một dòng riêng và làm giảm khả năng chịu uốn ngoài mặt phẳng. Hãy kiểm tra lại các tường xây."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-masonry-wall-in-tension.md",
+    "heading": "Masonry walls in tension by TMS 402 and EN 1996-1-1"
+  }
+}

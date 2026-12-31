@@ -26,6 +26,8 @@
  * read it back.
  */
 
+import { onlyStarts } from '../model/project-setup';
+import { projectStart } from './project-start';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { saveAutosave } from './file';
@@ -82,7 +84,8 @@ export function resetAutosaveService(): void {
  */
 function statesProjectData(): boolean {
   const m = modelStore.model as unknown as Record<string, unknown>;
-  return ['grid', 'analysis', 'projectInfo', 'deflectionLimits', 'dynamics', 'notes', 'underlays', 'designData'].some((k) => m[k] !== undefined && m[k] !== null);
+  return !onlyStarts(modelStore.model.projectInfo, projectStart())
+    || ['grid', 'analysis', 'deflectionLimits', 'dynamics', 'notes', 'underlays', 'designData'].some((k) => m[k] !== undefined && m[k] !== null);
 }
 
 export function requestAutosave(reason: AutosaveReason): Promise<AutosaveWriteResult | null> {

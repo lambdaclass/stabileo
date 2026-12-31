@@ -43,6 +43,8 @@
 import { forceSymbol } from '../i18n/force-symbols';
 import { resultComponents } from '../axes/result-components';
 import { axesStore } from '../axes/axes.svelte';
+import { rowsInUnits } from '../export/table-units';
+import type { UnitSystem } from '../utils/units';
 import type { AnalysisResults3D } from './types-3d';
 import {
   criticalForceStations, extractForcesAtStation, type StationForces,
@@ -300,7 +302,7 @@ function sheetName(base: string, taken: Set<string>): string {
  * nothing", which are different answers.
  */
 export function buildForcesReport(
-  cfg: RcForcesReportConfig, src: ForcesReportSource, t: Translate,
+  cfg: RcForcesReportConfig, src: ForcesReportSource, t: Translate, us: UnitSystem = 'SI',
 ): ForcesReportDocument {
   const blocks = forcesBlocks(cfg, src);
   const ids = scopeElementIds(cfg);
@@ -317,7 +319,7 @@ export function buildForcesReport(
       section,
       name: sheetName(t(SECTION_LABEL[section]), taken),
       note: t(SECTION_NOTE[section]),
-      aoa,
+      aoa: rowsInUnits(aoa, us, { displacement: section === 'displacements' }) as Cell[][],
     };
   });
 

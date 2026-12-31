@@ -19,6 +19,7 @@ import { asCodedRefusal, CodedRefusal, refusalDiagnostic } from '../engine/conta
 import { knownIssueRefusal } from '../engine/known-issues';
 import { i18n, registerFeatureDictionaries, tAt } from './store.svelte';
 import type { Locale } from './offered';
+import { inProjectUnits } from './text-units';
 import { axesStore } from '../axes/axes.svelte';
 import { userLetterIn } from '../axes/frame';
 import { axisTokensIn } from '../axes/case-names';
@@ -58,10 +59,11 @@ export function teAll(messages: readonly EngineMessage[]): string[] {
  * while reading an English UI. They pass the locale in rather than reading the store.
  */
 export function teAt(m: EngineMessage, locale: string): string {
-  const raw = AXES_IN_TEXT.has(m.key) ? axisTokensIn(axesStore.frame, tAt(m.key, locale)) : tAt(m.key, locale);
-  if (!m.params) return raw;
+  const own = AXES_IN_TEXT.has(m.key) ? axisTokensIn(axesStore.frame, tAt(m.key, locale)) : tAt(m.key, locale);
+  if (!m.params) return own;
+  const { raw, params } = inProjectUnits(m.key, own, m.params);
   return raw.replace(/\{(\w+)\}/g, (whole, name: string) => {
-    const v = m.params![name];
+    const v = params[name];
     if (v === undefined || v === null) return whole;
     // Nested messages resolve inside-out, so a sentence can quote a regulation label.
     if (isMessage(v)) return teAt(v, locale);

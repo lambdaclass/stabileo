@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * Picking a steel grade in PRO, with everything the choice actually depends on on screen.
    *
@@ -153,8 +154,9 @@
   function fmt(value: number | null, unit: string): string {
     if (value === null) return '—';
     if (unit === '-') return value.toFixed(2);
+    if (unit === 'MPa' && unitQ('stress') !== 'MPa') return `${fmtQ(value, 'stress')} ${unitQ('stress')}`;
     if (unit === 'MPa' && value >= 10000) return `${(value / 1000).toFixed(0)} GPa`;
-    if (unit === 'kN/m3') return `${value.toFixed(1)} kN/m³`;
+    if (unit === 'kN/m3') return `${fmtAt(value, 'density', 1)} ${unitQ('density')}`;
     return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} MPa`;
   }
 </script>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtCoord, fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { isInternalZone } from '../../lib/model/use-zones';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
@@ -19,7 +20,6 @@
   import { sortedLevels } from '../../lib/model/grid';
   import { expandDefinition, zoneChanged, type FloorLoadDef, type FloorTarget, type DefinitionModel } from '../../lib/model/loads/floor-definitions';
   import { addFloorLoadDef, removeFloorLoadDef, expandDefinitions } from '../../lib/store/defined-loads';
-  import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import { physicalGroups } from '../../lib/store/physical';
   import { acceptsFloorPlate, selectedFloorLoad } from '../../lib/store/selected-floor-load';
 
@@ -37,7 +37,7 @@
       const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
       if (a && b && Math.abs((a.z ?? 0) - (b.z ?? 0)) < 1e-3 && Math.hypot(a.x - b.x, a.y - b.y) > 1e-3) zs.add(Math.round((a.z ?? 0) * 1000) / 1000);
     }
-    return [...zs].sort((a, b) => a - b).map((z) => ({ name: `z = ${z} m`, z }));
+    return [...zs].sort((a, b) => a - b).map((z) => ({ name: `z = ${fmtCoord(z)} ${unitQ('length')}`, z }));
   });
 
   let targetKey = $state('');
@@ -130,7 +130,7 @@
   const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? '—';
   function targetText(d: FloorLoadDef): string {
     const tg = d.target;
-    if (tg.by === 'level') return `z = ${tg.z} m`;
+    if (tg.by === 'level') return `z = ${fmtCoord(tg.z)} ${unitQ('length')}`;
     if (tg.by === 'group') return modelStore.model.groups.get(tg.groupId)?.name ?? '—';
     if (tg.by === 'zone') return `${t('loadZone.zone')} · ${modelStore.model.groups.get(tg.zoneId)?.name ?? '—'}`;
     if (tg.by === 'range') return t('floorLoad.range');
@@ -231,7 +231,7 @@
   {#if defs.length}
     <div class="fl-title">{t('floorLoad.defined')}<InfoTip text={t('floorLoad.definedHint')} /></div>
     <table class="fl-table" data-testid="fl-defs">
-      <thead><tr><th>{t('floorLoad.name')}</th><th>{t('floorLoad.case')}</th><th>q ({unitQ('areaLoad')})</th><th>{t('floorLoad.target')}</th><th>{t('floorLoad.distribution')}</th><th>kN</th><th></th></tr></thead>
+      <thead><tr><th>{t('floorLoad.name')}</th><th>{t('floorLoad.case')}</th><th>q ({unitQ('areaLoad')})</th><th>{t('floorLoad.target')}</th><th>{t('floorLoad.distribution')}</th><th>{unitQ('force')}</th><th></th></tr></thead>
       <tbody>
         {#each defs as g (g.id)}
           {@const d = g.data as unknown as FloorLoadDef}
@@ -239,7 +239,7 @@
           <tr data-testid="fl-def-row">
             <td>{g.name}</td><td>{caseName(d.caseId)}</td><td class="fl-n">{fmtQ(d.q, 'areaLoad')}</td><td>{targetText(d)}</td>
             <td>{t(d.distribution === 'slab' ? 'floorLoad.slab' : d.distribution === 'oneWay' ? 'floorLoad.oneWay' : 'floorLoad.twoWay')}</td>
-            <td class="fl-n">{e && Number.isFinite(e.totalKN) ? e.totalKN.toFixed(1) : '—'}{#if e?.problem} <span class="fl-warn-inline" title={t(`floorLoad.problem.${e.problem}`)}>!</span>{:else if d.target.by === 'zone' && zoneChanged(modelStore.model as unknown as DefinitionModel, d.target.zoneId)} <span class="fl-warn-inline" title={t('loadZone.changed')}>!</span>{/if}</td>
+            <td class="fl-n">{e && Number.isFinite(e.totalKN) ? fmtAt(e.totalKN, 'force', 1) : '—'}{#if e?.problem} <span class="fl-warn-inline" title={t(`floorLoad.problem.${e.problem}`)}>!</span>{:else if d.target.by === 'zone' && zoneChanged(modelStore.model as unknown as DefinitionModel, d.target.zoneId)} <span class="fl-warn-inline" title={t('loadZone.changed')}>!</span>{/if}</td>
             <td><button class="pro-delete-btn" onclick={() => removeFloorLoadDef(g.id)} aria-label={t('loadTables.delete')} data-testid="fl-def-delete">×</button></td>
           </tr>
         {/each}

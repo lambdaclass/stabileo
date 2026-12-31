@@ -884,7 +884,7 @@ const overlay: Record<string, string> = {
   "underlay.otherUnit": "Continua em {kept}, mas pelo tamanho o novo ficheiro parece estar em {other}: confira a unidade.",
   "underlay.replace": "Substituir ficheiro",
   "underlay.replaceEmpty": "O novo ficheiro não tem linhas dentro da área deste modelo: nada foi substituído.",
-  "underlay.summary": "Ficheiro {file} em {unit}; {region}; o ponto {ref} do desenho com deslocamento ({dx}; {dy}) m e giro {rot}°.",
+  "underlay.summary": "Ficheiro {file} em {unit}; {region}; o ponto {ref} do desenho com deslocamento ({dx}; {dy}) {shown} e giro {rot}°.",
   "verdict.project.title": "Estado do projeto (membros de betão)",
   "vib.hF": "Altura das nervuras da cofragem (m)",
   "vib.light": "Betão leve",

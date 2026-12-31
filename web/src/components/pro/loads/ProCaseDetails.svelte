@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import OccupancySelect from '../OccupancySelect.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
@@ -218,7 +219,7 @@
     <div class="cd-row">
       <label>{t('caseDetails.reductionOccupancy')}
         <OccupancySelect id="cd-red-occupancy" value={occupancyKey} rows={occupancies}
-          formatPressure={value => `${value} kN/m²`} choose={key => { occupancyKey = key; }} />
+          formatPressure={(value) => `${fmtBare(value, 'areaLoad', 3)} ${unitQ('areaLoad')}`} choose={key => { occupancyKey = key; }} />
       </label>
       <select bind:value={kind} data-testid="cd-red-kind">
         {#each KINDS as k (k)}<option value={k}>{t(`autoLoad.elementKind.${k}`)}</option>{/each}

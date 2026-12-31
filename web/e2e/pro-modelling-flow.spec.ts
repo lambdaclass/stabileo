@@ -42,6 +42,9 @@ test.describe('PRO — the modelling flow, coordinates first', () => {
     await page.getByTestId('cam-menu').click();
     await page.locator('.cam-menu .cam-item').first().click();
     await page.waitForTimeout(500);
+    await page.mouse.move(370, 300);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(300);
 
     /* The drawing bar changes height with the tool (a member's has more to say than a
        support's), and the viewport follows it a frame later: read the node where it has
@@ -56,6 +59,7 @@ test.describe('PRO — the modelling flow, coordinates first', () => {
         p = q;
       }
       expect(p, `node ${id} is on screen`).toBeTruthy();
+      expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches('.viewport3d-wrapper > canvas'), p!), `nothing is drawn over node ${id}`).toBe(true);
       await page.mouse.click(p!.x, p!.y);
     };
     /*
