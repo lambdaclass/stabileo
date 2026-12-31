@@ -502,7 +502,7 @@ describe('edited projects with older provenance', () => {
       const steelReports = store.assessment.changes.filter(c => c.id === 'cirsoc301-report-operands');
       expect(steelReports.map(c => c.id)).toEqual(['cirsoc301-report-operands']);
       store.assessment.changes = store.assessment.changes.filter(c => !steelReports.includes(c));
-      const steelSheetNotices = ['steel-held-interaction-and-shapes', 'steel-net-section-rupture', 'steel-slenderness-limits'];
+      const steelSheetNotices = ['steel-held-interaction-and-shapes', 'steel-net-section-rupture', 'steel-own-deflection', 'steel-slenderness-limits'];
       expect(store.assessment.changes.filter(c => steelSheetNotices.includes(c.id)).map(c => c.id).sort()).toEqual(steelSheetNotices);
       store.assessment.changes = store.assessment.changes.filter(c => !steelSheetNotices.includes(c.id));
       expect(store.assessment.changes.filter(c => c.id === 'rayleigh-anchor-unresolved-refused')).toHaveLength(1);

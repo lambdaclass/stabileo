@@ -72,8 +72,9 @@ describe('a steel member between two catalogue profiles', () => {
     const v = checkVariableSteelMember(1, { sectionId: i, variableSection: { sectionJ: j } }, modelStore.sections as never, material, pressed, { L: 6, Lb: 6 })!;
     expect(v.slenderness!.ratio).toBeGreaterThan(v.interaction!.ratio);
     expect(v.flexureZ.Mu).toBeGreaterThan(39);
-    expect(v.governingCombos!.flexure!.t).toBeGreaterThan(0);
-    expect(v.governingCombos!.compression!.t).toBe(0);
+    const at = (k: 'flexure' | 'compression') => (v.governingCombos![k] as { t?: number }).t;
+    expect(at('flexure')).toBeGreaterThan(0);
+    expect(at('compression')).toBe(0);
   });
 
   it('a station with no profile to read holds the member', () => {
