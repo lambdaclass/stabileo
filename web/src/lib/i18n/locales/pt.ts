@@ -19067,6 +19067,7 @@ const pt: Translations = {
   "rcSheets.v.footNoCompression": "Resistência em todas as combinações (estas não comprimem o solo em termos líquidos: pressão, flexão, cisalhamento e punção não foram verificados para elas)",
   "rcSheets.v.footUplift": "O peso da sapata resiste ao arrancamento",
   "rcSheets.v.footStands": "A resultante cai dentro da sapata",
+  "rcSheets.v.footTopPlain": "Flexão da face superior onde a sapata se levanta",
   "rcSheets.v.footBearingStrength": "Esmagamento entre pilar e sapata",
   "rcSheets.v.footDowelArea": "Armadura de espera do pilar",
   "rcSheets.v.footDowelAnchor": "Ancoragem das esperas na sapata",

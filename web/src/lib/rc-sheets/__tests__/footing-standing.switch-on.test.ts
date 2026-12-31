@@ -1,9 +1,9 @@
 /** Factored combinations whose resultant leaves the base, against hand statics: where the resultant falls, what the soil answers with, and the plan proposed. */
 import { describe, it, expect } from 'vitest';
-import { heldStrip, netField, pressureField } from '../../engine/foundation/pressure-field';
+import { netField, pressureField, SEATED, stripField } from '../../engine/foundation/pressure-field';
 import { rulesFor } from '../codes';
-import { bandReading } from '../footing-group';
-import { bandAcross } from '../footing-mechanics';
+import { bandReading, groupStanding } from '../footing-group';
+import { bandAcross, faceReading, plainMoment, reachesAlong } from '../footing-mechanics';
 import { makeFmt } from '../format';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingRow } from '../footing-types';
 
@@ -79,6 +79,43 @@ describe('an isolated footing whose own load leaves it', () => {
   });
 });
 
+describe('the side a base lifts from', () => {
+  const E = '0.9D+E';
+  /** 3 × 3 × 0.5 m with 1 m of fill, the column 1 m off its middle: 2.3 m of base hang from it by their weight. */
+  const far = { ...column(1, 0, 0, [{ ...act(E, 60, 160) }], 300), founding: -1.5 };
+  const base: FootingAdopted = { ...square(3, 0.5), ex: -1 };
+  const top = (r: FootingRow) => r.verifications.filter((v) => v.label === 'rcSheets.v.footTopPlain');
+
+  it('pulls its top and shears it upward: both are read, and out past the critical section', () => {
+    const w = 0.9 * (25 * 0.5 + 18), held = 9 * w, N = 60 + held, contact = 3 * (1.5 - 220 / N), start = 1.5 - contact, q = (2 * N) / (3 * contact);
+    const V = (x: number) => (q * Math.max(0, x - start) ** 2) / (2 * contact) - w * (x + 1.5);
+    expect(start).toBeLessThan(0.8);
+    const r = rowOf('cirsoc201-2025')(far, ctx, base, fmt), hang = [...Array(400).keys()].map((k) => -1.5 + (k * 2.3) / 400);
+    const M = (s: number) => { let m = 0; for (let k = 0; k < 4000; k++) { const x = -1.5 + ((k + 0.5) * (s + 1.5)) / 4000; m += ((x > start ? (q * (x - start)) / contact : 0) - w) * (s - x) * ((s + 1.5) / 4000); } return m * 3; };
+    expect(r.x!.liftedTop!.mu / -M(0.8)).toBeCloseTo(1, 2);
+    expect(r.x!.vu / (3 * Math.max(...hang.map((x) => -V(x))))).toBeCloseTo(1, 1);
+    expect(r.x!.vu).toBeGreaterThan(-3 * V(0.8 - r.layers.dx) * 1.1);
+  });
+
+  it('the concrete alone takes it, 5 cm of it left out, or the footing fails; and one proposed holds', () => {
+    expect(plainMoment(25, 3, 0.5)).toBeCloseTo((0.6 * 0.42 * 5 * 3 * 0.45 ** 2 * 1000) / 6, 6);
+    const r = rowOf('cirsoc201-2025')(far, ctx, base, fmt);
+    expect(r.x!.liftedTop!.mu).toBeGreaterThan(r.x!.liftedTop!.phiMn);
+    expect(top(r)).toHaveLength(1);
+    expect(top(r)[0]).toMatchObject({ ok: false, clause: '§14.5.2.1 · X' });
+    expect(r.status).toBe('fail');
+    expect(r.utilization).toBeGreaterThanOrEqual(top(r)[0]!.ratio! - 1e-9);
+    expect(rowIn(r, E).ok).toBe(false);
+    const thick = rowOf('cirsoc201-2025')(far, ctx, { ...base, h: 0.6 }, fmt);
+    expect(top(thick)[0]).toMatchObject({ ok: true });
+    for (const M of [600, 900, 2000]) { const p = rowOf('cirsoc201-2025')(column(1, 0, 0, [act('E', 600, M)]), ctx, undefined, fmt); expect(top(p)[0]).toMatchObject({ ok: true }); expect(p.status).toBe('ok'); }
+  });
+
+  it('says nothing where the load alone stays on the base', () => {
+    expect(top(rowOf('cirsoc201-2025')(column(1, 0, 0, [act(E, 600, 300)]), ctx, square(2, 0.5), fmt))).toEqual([]);
+  });
+});
+
 describe('the footing proposed', () => {
   it.each([600, 900, 2000])('stands under N = 600 with M = %i, both ways, and a plan 20 cm shorter does not', (M) => {
     for (const k of [act('E', 600, M), act('E', 600, -M), act('E', 600, 0, M)]) {
@@ -127,6 +164,29 @@ describe('footings under several columns', () => {
     const g: FootingGroup = { kind, members, ...(kind === 'strip' ? { axis: 'x' as const } : {}), reason: 'overlap' };
     return { ...members[0]!, group: g };
   };
+
+  it('a pair that leans together asks each band for what its own share of the base leaves it', () => {
+    const r = rowOf('cirsoc201-2025')(pair(900), ctx, undefined, fmt);
+    const w = 0.9 * 25 * r.h, held = (w * r.B * r.L) / 2, e = 900 / (300 + held), contact = 3 * (r.L / 2 - e), out = r.L / 2 - 0.2;
+    const mu = (300 + held) * (out - contact / 3) - (held / r.L) * out ** 2 / 2;
+    expect(r.y!.mu / mu).toBeCloseTo(1, 1);
+    expect(r.verifications.filter((v) => v.label === 'rcSheets.v.footTopPlain')).toHaveLength(2);
+    expect(r.status).toBe('ok');
+  });
+
+  it('a drop off the middle weighs where it is: towards the edge the load leans to, it tips the base over it', () => {
+    const at: Array<[number, number]> = [[-2, 0], [2, 0]];
+    const M = 1175, members = at.map(([x, y], i) => column(i + 1, x, y, [act('E', 40, i ? 0 : M)]));
+    const g: FootingGroup = { kind: 'strip', axis: 'x', members, reason: 'overlap' };
+    const base = { B: 6, L: 4, h: 0.4, ex: 2, ey: 0 }, bare = groupStanding(g, base)!, W = 25 * 6 * 4 * 0.4;
+    expect(bare.ratio).toBeCloseTo(M / (80 + 0.9 * W) / 3, 6);
+    const drop = (n: number) => groupStanding(g, { ...base, punching: { [`footing:n${n}`]: { drop: { w: 0.8, hd: 0.5 } } } } as never)!;
+    expect(drop(2).weight - W).toBeGreaterThan(20);
+    const Wd = drop(2).weight - W;
+    expect(drop(2).ratio).toBeCloseTo((M + 0.9 * Wd * 2) / (80 + 0.9 * (W + Wd)) / 3, 6);
+    expect(drop(1).ratio).toBeCloseTo((M - 0.9 * Wd * 2) / (80 + 0.9 * (W + Wd)) / 3, 6);
+    expect(drop(2).ratio).toBeGreaterThan(M / (80 + 0.9 * (W + Wd)) / 3);
+  });
 
   it.each(['strip', 'mat'] as const)('a %s fails where its columns together leave it, and is proposed standing', (kind) => {
     const M = kind === 'strip' ? 500 : 2500, n = kind === 'strip' ? 3 : 4;
@@ -178,19 +238,79 @@ describe('the pressure that holds a base and its bands', () => {
     expect(pressureField(2, 2, 600, 600, 100).overturns).toBe(true);
   });
 
+  it('a narrow strip along one edge answers the whole load, and meets the plane found by iteration', () => {
+    const p = { B: 2, L: 3, xc: 0, yc: 0, b: 0.4, h: 0.4 };
+    for (const u of [0.91, 0.95, 0.985, 0.995, 0.999, -0.97]) {
+      const x = pressureField(2, 3, 600, 600 * u, 0), y = pressureField(2, 3, 600, 0, 900 * u);
+      for (const [f, dir, arm] of [[x, 'x', Math.abs(u) - 0.2], [y, 'y', 1.5 * Math.abs(u) - 0.2]] as const) {
+        const r = faceReading(f, p, dir, 0.4);
+        expect(r.mu / (600 * arm), `${dir} ${u}`).toBeGreaterThan(0.97);
+        expect(r.mu / (600 * arm), `${dir} ${u}`).toBeLessThan(1.001);
+        expect(r.vu / 600, `${dir} ${u}`).toBeCloseTo(1, 6);
+      }
+      expect(faceReading(x, p, 'y', 0.4).vu / 600).toBeCloseTo((1.5 - 0.2 - 0.4) / 3, 6);
+    }
+    expect(pressureField(2, 3, 600, 600 * 0.9001, 0).qMax / pressureField(2, 3, 600, 600 * 0.8999, 0).qMax).toBeCloseTo(1, 2);
+  });
+
+  it('a corner in contact narrower than any grid still answers the whole load', () => {
+    const p = { B: 2, L: 2, xc: 0, yc: 0, b: 0.4, h: 0.4 };
+    for (const [ux, uy] of [[0.6, 0.995], [0.985, 0.985], [0.99, 0.99], [0.999, 0.999]] as const) for (const [dir, u] of [['x', ux], ['y', uy]] as const) {
+      const r = faceReading(pressureField(2, 2, 600, 600 * ux, 600 * uy), p, dir, 0.4);
+      expect(r.mu / (600 * (u - 0.2)), `${dir} ${ux} ${uy}`).toBeGreaterThan(0.97);
+      expect(r.vu / 600, `${dir} ${ux} ${uy}`).toBeGreaterThan(u > 0.9 ? 0.999 : 0.45);
+    }
+  });
+
+  it('counts a weight where it stands, and still answers the load alone', () => {
+    const f = netField(6, 4, 100, 700, 0, 230, { my: 90, mx: 0 }), r = sum(f, 6, 4);
+    expect(r.N).toBeCloseTo(100, 0);
+    expect(r.M / 700).toBeCloseTo(1, 2);
+    expect(netField(6, 4, 100, 850, 0, 207, { my: 0, mx: 0 }).overturns).toBe(false);
+    expect(netField(6, 4, 100, 850, 0, 207, { my: 90, mx: 0 }).overturns).toBe(true);
+  });
+
+  it('a band leans with the base: in a line while that stays seated, on its pressed edge where they lift together', () => {
+    const at = (lean: number) => bandAcross(300, 900, 5.5, 0, 0.2, 0.4, 30, lean);
+    expect(at(0).mu).toBeCloseTo(at(SEATED).mu, 6);
+    const e = 0.97 * 2.75, held = 900 / e - 300, contact = 3 * (2.75 - e), arm = 2.75 - 0.2 - contact / 3;
+    expect(at(0.97).mu / ((300 + held) * arm - (held / 5.5) * 2.55 ** 2 / 2)).toBeCloseTo(1, 2);
+    expect(at(0.97).mu / at(SEATED).mu).toBeGreaterThan(1.25);
+    expect(at(0.97).top).toBeCloseTo((held / 5.5) * 2.55 ** 2 / 2, 0);
+    for (let k = 1; k < 12; k++) expect(at(SEATED + (k * (0.97 - SEATED)) / 12).mu).toBeGreaterThanOrEqual(at(SEATED + ((k - 1) * (0.97 - SEATED)) / 12).mu - 1e-6);
+  });
+
+  it('a band pressed on a sliver of its edge still answers its whole load', () => {
+    const cols = [{ x: 0, y: 0, b: 0.4, h: 0.4, N: 600, w: 0 }] as never;
+    for (const u of [0.95, 0.99, 0.999, 0.9999]) for (const side of [1, -1]) {
+      const r = bandAcross(600, side * 600 * u, 2, 0, 0.2, 0.4, 0, null);
+      expect(r.mu / (600 * (u - 0.2)), `${side * u}`).toBeCloseTo(1, 2);
+      expect(r.vu / 600, `${side * u}`).toBeCloseTo(1, 6);
+      expect(bandReading({ B: 2, L: 1 }, 'x', -0.5, 0.5, [{ ...(cols as never as object[])[0], w: side * 600 * u }] as never, 0.4).vu / 600, `${side * u}`).toBeCloseTo(1, 2);
+    }
+    const leaning = [0.99, 0.999, 0.9999].map((lean) => bandAcross(300, 900, 5.5, 0, 0.2, 0.4, 30, lean).mu);
+    expect(leaning[2]! / leaning[0]!).toBeCloseTo(1, 1);
+  });
+
+  it('gives each column its length of the base', () => {
+    expect(reachesAlong([-1, 3], 10)).toEqual([6, 4]);
+    expect(reachesAlong([4, 0, -4], 10)).toEqual([3, 4, 3]);
+    expect(reachesAlong([1, 1], 4).reduce((a, b) => a + b)).toBeCloseTo(4, 9);
+  });
+
   it('a band past its own weight is held by its neighbours only where the base stands', () => {
-    const r = sum(heldStrip(4, 100, 500), 4, 1);
+    const r = sum(stripField(4, 1, 100, 500, 0, SEATED), 4, 1);
     expect(r.N).toBeCloseTo(100, 6);
     expect(r.M).toBeCloseTo(500, 1);
     const cols = [{ demand: {} as never, x: 0, y: 0, b: 0.4, h: 0.4, anchor: [0, 0] as [number, number], N: 100, w: 500 }];
-    const held = bandReading({ B: 4, L: 8 }, 'x', -1, 1, cols, 0.5, 0, true);
+    const held = bandReading({ B: 4, L: 8 }, 'x', -1, 1, cols, 0.5, 0, SEATED);
     const q = (x: number) => 25 + (12 * 500 * x) / 64;
     let mu = 0;
     for (let k = 0; k < 4000; k++) { const x = 0.2 + ((k + 0.5) * 1.8) / 4000; mu += q(x) * (x - 0.2) * (1.8 / 4000); }
     expect(held.mBottom).toBeGreaterThan(mu * 0.99);
     expect(held.mTop).toBeGreaterThan(0);
     expect(bandReading({ B: 4, L: 8 }, 'x', -1, 1, cols, 0.5).qMax).toBe(Infinity);
-    expect(bandAcross(100, 500, 4, 0, 0.2, 0.5, true).mu).toBeCloseTo(mu, 1);
-    expect(bandAcross(100, 500, 4, 0, 0.2, 0.5, false).mu).toBe(0);
+    expect(bandAcross(100, 500, 4, 0, 0.2, 0.5, 0, SEATED).mu).toBeCloseTo(mu, 1);
+    expect(bandAcross(100, 500, 4, 0, 0.2, 0.5, 0, null).mu).toBe(0);
   });
 });

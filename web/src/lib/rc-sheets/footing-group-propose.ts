@@ -181,7 +181,11 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
       else {
         const done: FootingAdopted = { ...a, ...(Object.keys(fixes).length ? { punching: fixes } : {}) };
         const sb = groupBearing(g, done)!;
-        if (bearingHolds(sb, allowable, k)) return { adopted: done, reached: r.anchorage.ok && stands(standing) };
+        if (bearingHolds(sb, allowable, k)) {
+          const fixed = done.punching ? groupStanding(g, done) : standing;
+          if (!stands(fixed) && stands(standing) && grow([shortSide(fixed!)])) continue;
+          return { adopted: done, reached: r.anchorage.ok && stands(fixed) };
+        }
         if (!blocked && grow(growAxes)) continue;
         return { adopted: done, reached: false, ...needsOf(sb, k) };
       }

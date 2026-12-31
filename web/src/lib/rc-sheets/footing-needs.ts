@@ -1,6 +1,6 @@
 import type { Fmt } from './format';
 import { CRITERION, withCriterion } from './criteria';
-import { check, type CheckLine } from './types';
+import { check, ratioOf, type CheckLine } from './types';
 import { MIN_CONTACT, stands, touches, upliftHolds, type bearingReading, type ServiceBearing, type StandingReading, type UpliftReading } from './footing-mechanics';
 import type { FootingDemand, StrapResult } from './footing-types';
 
@@ -37,6 +37,11 @@ export const standingChecks = (s: StandingReading | null, fmt: Fmt): CheckLine[]
   clause: '§13.2.6.1', demand: `e = ${fmt(s.ex, 2)} · ${fmt(s.ey, 2)} m · ${s.combo}`,
   capacity: `B/2 · L/2 = ${fmt(s.halfX, 2)} · ${fmt(s.halfY, 2)} m (${fmt(s.factor, 1)} G = ${fmt(s.factor * s.weight, 0)} kN)`,
   ratio: s.ratio,
+})] : []);
+
+/** The top's tension on the side a base lifts from, taken by the concrete where it has no bars (§14.5.2.1). */
+export const topChecks = (k: { mu: number; phiMn: number } | undefined, where: string, fmt: Fmt): CheckLine[] => (k && k.mu > 1e-6 ? [check('rcSheets.v.footTopPlain', k.mu <= k.phiMn + 1e-6, {
+  clause: `§14.5.2.1 · ${where}`, demand: `${fmt(k.mu, 1)} kN·m`, capacity: `${fmt(k.phiMn, 1)} kN·m`, ratio: ratioOf(k.mu, k.phiMn),
 })] : []);
 
 /** The share of the strap's pull the partner's permanent load has to outweigh (GA §12). */

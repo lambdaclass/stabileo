@@ -19261,6 +19261,7 @@ const fr: Translations = {
   "rcSheets.v.footNoCompression": "Résistance pour toutes les combinaisons (celles-ci ne compriment pas le sol en net : pression, flexion, effort tranchant et poinçonnement n'ont pas été vérifiés pour elles)",
   "rcSheets.v.footUplift": "Le poids de la semelle reprend le soulèvement",
   "rcSheets.v.footStands": "La résultante tombe dans la semelle",
+  "rcSheets.v.footTopPlain": "Flexion en face supérieure là où la semelle se soulève",
   "rcSheets.v.footBearingStrength": "Compression locale entre poteau et semelle",
   "rcSheets.v.footDowelArea": "Armatures en attente du poteau",
   "rcSheets.v.footDowelAnchor": "Ancrage des attentes dans la semelle",

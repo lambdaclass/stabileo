@@ -3,7 +3,7 @@ import { sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { presizeFooting } from '../model/foundation/presize';
 import { barArea } from './bars';
 import {
-  ASSUMED_FILL_WEIGHT, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, heldWeight, r3, footingPunching, serviceBearing, shortSide, standingOf, stands, worstStanding,
+  ASSUMED_FILL_WEIGHT, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, centredWeight, plainMoment, type BandReading, r3, footingPunching, serviceBearing, shortSide, standingOf, stands, worstStanding,
   baseWeight, upliftOf, type FootingPlan, type FootingPunching, type ServiceBearing, type StandingReading, type UpliftReading,
 } from './footing-mechanics';
 import { bandShare, isBanded, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
@@ -149,7 +149,7 @@ export interface FootingAnalysis {
 
 const fillWeight = (d: FootingDemand) => d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT;
 
-function direction(dir: 'x' | 'y', c: FootingContext, a: FootingAdopted, code: FootingRowCode, depth: number, mu: number, vu: number, cantilevers: number[], lineEnd: -1 | 0 | 1, carried: boolean): FootingDirection {
+function direction(dir: 'x' | 'y', c: FootingContext, a: FootingAdopted, code: FootingRowCode, depth: number, mu: number, top: number, vu: number, cantilevers: number[], lineEnd: -1 | 0 | 1, carried: boolean): FootingDirection {
   const W = dir === 'x' ? a.L : a.B, m = dir === 'x' ? a.x : a.y;
   const prov = slabProvisions(EDITION, c.fy, a.h);
   const strip = stripReading(c, a.h, code);
@@ -165,6 +165,7 @@ function direction(dir: 'x' | 'y', c: FootingContext, a: FootingAdopted, code: F
   const share = bandShare(a.B, a.L);
   return {
     dir, mu, vu, width: W, d: depth, asReq, asMin, asProvided: p.area, phiMn, phiVc,
+    ...(top > 1e-9 ? { liftedTop: { mu: top, phiMn: plainMoment(c.fc, W, a.h) } } : {}),
     ...(banded ? { band: { share, width: Math.min(a.B, a.L), asReq: share * asReq, asProvided: p.band } } : {}),
     anchorage: Number.isFinite(anchorage.available) ? anchorage : { ...anchorage, available: 0, ok: true },
     ...(lineEnd ? { lineEnd } : {}), ...(carried ? { carried: true } : {}),
@@ -181,41 +182,41 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
     const s = serviceBearing(bal.soilPlan, bal.soil(d.service, lever), a.h, lever, fillWeight(d), d.soil);
     bearing = bearingReading(s, d.soil);
   }
-  let mx = 0, vx = 0, my = 0, vy = 0, pu = 0;
+  let mx = 0, tx = 0, vx = 0, my = 0, ty = 0, vy = 0, pu = 0;
   let cx: number[] = [0, 0], cy: number[] = [0, 0];
   let punching: FootingAnalysis['punching'] = null;
   const balanced = bal.axes.map(() => ({ force: 0, moment: 0, relief: Infinity, combo: null as string | null, service: 0, byCombo: {} as Record<string, number> }));
   if (d.service) bal.forces(d.service, lever).force.forEach((f, i) => { balanced[i]!.service = f; });
   const carriedX = bal.carried.includes('x'), carriedY = bal.carried.includes('y');
-  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; fx: { mu: number; vu: number }; fy: { mu: number; vu: number }; pu: number }> = [];
-  const weight = baseWeight(a.B, a.L, a.h, lever, fillWeight(d)), standings: Array<StandingReading | null> = [];
+  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; fx: BandReading; fy: BandReading; pu: number }> = [];
+  const weight = centredWeight(baseWeight(a.B, a.L, a.h, lever, fillWeight(d))), standings: Array<StandingReading | null> = [];
   for (const k of d.combos) {
-    const seen = bal.soil(k, lever), held = heldWeight(k, weight), own = standingOf(bal.soilPlan, seen, lever, weight);
+    const seen = bal.soil(k, lever), own = standingOf(bal.soilPlan, seen, lever, weight);
     if (!(k.N > 0) && !own) continue;
     standings.push(own);
-    const f = factoredField(bal.soilPlan, seen, lever, held);
+    const f = factoredField(bal.soilPlan, seen, lever, weight);
     const t = bal.forces(k, lever);
     t.moment.forEach((m, i) => { const b = balanced[i]!; b.byCombo[k.combo] = t.force[i]!; if (Math.abs(m) > b.moment) { b.moment = Math.abs(m); b.force = Math.abs(t.force[i]!); b.combo = k.combo; } b.relief = Math.min(b.relief, t.relief[i]!); });
     const rx = faceReading(f, bal.facePlan, 'x', layers.dx), ry = faceReading(f, bal.facePlan, 'y', layers.dy);
-    const fx = carriedX ? { mu: 0, vu: 0 } : rx, fy = carriedY ? { mu: 0, vu: 0 } : ry;
+    const fx = carriedX ? { mu: 0, top: 0, vu: 0 } : rx, fy = carriedY ? { mu: 0, top: 0, vu: 0 } : ry;
     cx = rx.cantilevers; cy = ry.cantilevers;
-    mx = Math.max(mx, fx.mu); vx = Math.max(vx, fx.vu); my = Math.max(my, fy.mu); vy = Math.max(vy, fy.vu); pu = Math.max(pu, k.N);
+    mx = Math.max(mx, fx.mu); vx = Math.max(vx, fx.vu); my = Math.max(my, fy.mu); vy = Math.max(vy, fy.vu); tx = Math.max(tx, fx.top); ty = Math.max(ty, fy.top); pu = Math.max(pu, k.N);
     const p = d.column ? footingPunching(f, plan, layers.d, bal.punch(k), stub, c.fc) : null;
     if (p && (!punching || p.utilization > punching.utilization)) punching = { ...p, combo: k.combo };
     perCombo.push({ combo: k.combo, N: k.N, mx: k.Mx, my: k.My, qMax: f.qMax, fx, fy, pu: Math.max(p?.utilization ?? 0, own?.ratio ?? 0) });
   }
   for (const b of balanced) if (!Number.isFinite(b.relief)) b.relief = 0;
   const anchor = d.edge?.anchor ?? [0, 0];
-  const x = direction('x', c, a, code, layers.dx, mx, vx, cx, anchor[0] as -1 | 0 | 1, carriedX);
-  const y = direction('y', c, a, code, layers.dy, my, vy, cy, anchor[1] as -1 | 0 | 1, carriedY);
+  const x = direction('x', c, a, code, layers.dx, mx, tx, vx, cx, anchor[0] as -1 | 0 | 1, carriedX);
+  const y = direction('y', c, a, code, layers.dy, my, ty, vy, cy, anchor[1] as -1 | 0 | 1, carriedY);
   const ratio = (u: number, cap: number) => (cap > 1e-9 ? u / cap : u > 1e-9 ? Infinity : 0);
   const combos = perCombo.map((k) => ({
     combo: k.combo, N: k.N, mx: k.mx, my: k.my, qMax: k.qMax,
-    ratio: Math.max(ratio(k.fx.mu, x.phiMn), ratio(k.fy.mu, y.phiMn), ratio(k.fx.vu, x.phiVc), ratio(k.fy.vu, y.phiVc), k.pu),
+    ratio: Math.max(ratio(k.fx.mu, x.phiMn), ratio(k.fy.mu, y.phiMn), ratio(k.fx.top, x.liftedTop?.phiMn ?? 0), ratio(k.fy.top, y.liftedTop?.phiMn ?? 0), ratio(k.fx.vu, x.phiVc), ratio(k.fy.vu, y.phiVc), k.pu),
   }));
   const bs = bearingStrength(plan, c.columnFc ?? c.fc, c.fc);
   const dowels = d.column ? columnDowels({ column: d.column, ...(plan.area ? { area: plan.area } : {}), b: plan.b, h: plan.h }, a.dowels, c.columnBars, c.columnFc ?? c.fc, pu, Math.min(bs.column, bs.footing), c, code, a, lever, c.cover) : null;
-  const uplift = upliftOf(d.combos, weight);
+  const uplift = upliftOf(d.combos, weight.N);
   return { plan, lever, layers, balance: bal, balanced, bearing, x, y, punching, uplift, standing: worstStanding(standings), bearingStrength: { ...bs, pu }, dowels, sMax: footingSpacing(c, a.h).s, combos };
 }
 
@@ -237,9 +238,12 @@ export function columnDowels(
   return { ...dw, area: dowelArea(bars, dw), required, ldc, ldh, available: a.h - cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(bars, dw.dia, lever - a.h) };
 }
 
-/** What the thickness has to hold: one-way shear both ways, punching, the dowels' anchorage and d ≥ 150 mm (§13.3.1.2). */
+/** The top, without bars, on the side the base lifts from. */
+export const topHolds = (k: Pick<FootingDirection, 'liftedTop'>): boolean => !k.liftedTop || k.liftedTop.mu <= k.liftedTop.phiMn + 1e-9;
+
+/** What the thickness has to hold: one-way shear both ways, the top's tension where the base lifts, punching, the dowels' anchorage and d ≥ 150 mm (§13.3.1.2). */
 export const thicknessHolds = (r: FootingAnalysis): boolean =>
-  r.x.vu <= r.x.phiVc + 1e-9 && r.y.vu <= r.y.phiVc + 1e-9
+  r.x.vu <= r.x.phiVc + 1e-9 && r.y.vu <= r.y.phiVc + 1e-9 && topHolds(r.x) && topHolds(r.y)
   && (!r.punching || r.punching.utilization <= 1 + 1e-9)
   && Math.min(r.layers.dx, r.layers.dy) >= MIN_D - 1e-9
   && (!r.dowels || Math.max(r.dowels.ldc, r.dowels.ldh) <= r.dowels.available + 1e-9);
@@ -280,7 +284,7 @@ export function bearingOf(d: FootingDemand, size: Pick<FootingAdopted, 'B' | 'L'
 /** The factored combination that comes nearest to leaving a base of this size, its load read as its balance has it (`standingOf`). */
 export function standingAt(d: FootingDemand, size: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'ex' | 'ey' | 'straps'>): StandingReading | null {
   const lever = leverOf(d, size.h), plan = planOf(d, size);
-  const bal = balanceOf(d, size, plan, lever), weight = baseWeight(size.B, size.L, size.h, lever, fillWeight(d));
+  const bal = balanceOf(d, size, plan, lever), weight = centredWeight(baseWeight(size.B, size.L, size.h, lever, fillWeight(d)));
   return worstStanding(d.combos.map((k) => standingOf(bal.soilPlan, bal.soil(k, lever), lever, weight)));
 }
 

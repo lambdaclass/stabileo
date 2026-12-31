@@ -19517,6 +19517,7 @@ const id: Translations = {
   'rcSheets.v.footNoCompression': "Kekuatan setiap kombinasi (kombinasi berikut tidak memberikan tekan netto pada tanah: daya dukung, lentur, geser, dan geser pons tidak diperiksa terhadapnya)",
   'rcSheets.v.footUplift': "Berat dasar menahan gaya angkat",
   'rcSheets.v.footStands': "Resultan jatuh di dalam dasar fondasi",
+  'rcSheets.v.footTopPlain': "Lentur sisi atas di bagian fondasi yang terangkat",
   'rcSheets.v.footBearingStrength': "Tumpuan antara kolom dan fondasi telapak",
   'rcSheets.v.footDowelArea': "Dowel kolom",
   'rcSheets.v.footDowelAnchor': "Penyaluran dowel di fondasi telapak",

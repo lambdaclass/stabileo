@@ -305,6 +305,8 @@ export interface FootingDirection {
   mu: number; vu: number; width: number; d: number;
   asReq: number; asMin: number; asProvided: number;
   phiMn: number; phiVc: number;
+  /** The moment that pulls the top on the side the base lifts from, held down by its weight, and what the top takes; absent where nothing lifts. */
+  liftedTop?: { mu: number; phiMn: number };
   /** Fraction of the steel in the central band, when the layer is the short direction of a rectangle. */
   band?: { share: number; width: number; asReq: number; asProvided: number };
   anchorage: { ld: number; available: number; hooked: boolean; ok: boolean };

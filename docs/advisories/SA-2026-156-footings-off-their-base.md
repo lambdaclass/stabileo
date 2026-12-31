@@ -18,6 +18,8 @@ In PRO, the foundations of the reinforcement sheets under CIRSOC 201-2025 and AC
 
 A column with a large moment and a small load, as one that takes wind or earthquake, can place the resultant of a factored combination outside its footing. Then no soil pressure balances the loads. The sheets read that case as a pressure of zero: the footing got no bending moment and no shear from that combination, and the combination passed.
 
+The same happened with the resultant still on the footing but within about 1 % of an edge, with moments about both axes: the corner left in contact was too small for the sheets to see.
+
 The sheets do say that wind and earthquake are left out of the soil pressure in service, so nothing else on the sheet reported it.
 
 A 40 × 40 cm column with 600 kN in service, an allowable pressure of 200 kPa, and 450 kN with an earthquake moment in 0.9D + E:
@@ -37,7 +39,7 @@ It has columns with moment at their base from wind or earthquake, and foundation
 
 ## Fixed in
 
-PR [#3220](https://github.com/lambdaclass/stabileo/pull/3220) and the next release after 0.6.4. The sheet now says where the resultant falls, counting the weight of the footing and of the fill over it, and fails where it leaves the base. The proposal grows the plan until every combination stands.
+PR [#3220](https://github.com/lambdaclass/stabileo/pull/3220) and the next release after 0.6.4. The sheet now says where the resultant falls, counting the weight of the footing and of the fill over it, and fails where it leaves the base. The proposal grows the plan until every combination stands. Where the weight holds the footing down, the sheet also checks the top face on the side that lifts.
 
 ## Workaround
 

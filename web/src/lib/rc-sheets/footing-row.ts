@@ -1,7 +1,7 @@
 import type { Fmt } from './format';
 import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestalSectionOf, proposeFooting, rowDowels, spacingClause, type FootingAnalysis, type FootingRowCode, type PlanCap } from './footing-design';
 import { ceilTo } from './footing-mechanics';
-import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
+import { soilChecks, standingChecks, strapPullChecks, topChecks, upliftChecks } from './footing-needs';
 import { meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
@@ -110,6 +110,7 @@ function verifications(d: FootingDemand, r: FootingAnalysis, a: FootingAdopted, 
     const X = k.dir.toUpperCase();
     if (k.carried) out.push(check('rcSheets.v.footCarried', true, { demand: X }));
     out.push(check(`rcSheets.v.footFlexure${X}`, k.mu <= k.phiMn + 1e-6, { clause: '§13.2.7.1', demand: knm(k.mu), capacity: knm(k.phiMn), ratio: ratioOf(k.mu, k.phiMn) }));
+    out.push(...topChecks(k.liftedTop, X, fmt));
     out.push(check(`rcSheets.v.footMin${X}`, k.asProvided >= k.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(k.asMin), capacity: cm2(k.asProvided) }));
     const m = k.dir === 'x' ? a.x : a.y;
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= r.sMax + 1e-9 && (m.outer ?? 0) <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(Math.max(m.spacing, m.outer ?? 0)), capacity: `≤ ${cm(r.sMax)}` }));
@@ -233,7 +234,7 @@ function designOf(code: FootingRowCode): FootingRowFn {
     const edge = edgeResult(d, r, a, c, (axis) => strapDefault(d, a, axis));
     const needs = adopted ? undefined : prop?.needs;
     const v = [...verifications(d, r, a, code, fmt, needs), ...(edge ? edgeChecks(edge, critOf(c), fmt) : [])];
-    const ratios = [r.x.mu / Math.max(r.x.phiMn, 1e-9), r.y.mu / Math.max(r.y.phiMn, 1e-9), ratioOf(r.x.vu, r.x.phiVc), ratioOf(r.y.vu, r.y.phiVc), r.punching?.utilization ?? 0, r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
+    const ratios = [r.x.mu / Math.max(r.x.phiMn, 1e-9), r.y.mu / Math.max(r.y.phiMn, 1e-9), ratioOf(r.x.vu, r.x.phiVc), ratioOf(r.y.vu, r.y.phiVc), ...[r.x.liftedTop, r.y.liftedTop].map((k) => (k ? ratioOf(k.mu, k.phiMn) : 0)), r.punching?.utilization ?? 0, r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
     const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
     const proposed = prop?.adopted ?? a;
     return {

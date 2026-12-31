@@ -1,7 +1,7 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { PressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, factoredField, heldWeight, shortSide, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, plainMoment, reachesAlong, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { hookFits, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -86,7 +86,8 @@ export function lineReading(f: PressureField, a: Pick<FootingAdopted, 'B' | 'L'>
     }
     return { M, V };
   };
-  const xs = sections(Array.from({ length: 97 }, (_, i) => -S / 2 + (i * S) / 96), cols.flatMap((c) => [...span(c), axis === 'x' ? c.x : c.y]), (s) => at(s).V);
+  const samples = Array.from({ length: 97 }, (_, i) => -S / 2 + (i * S) / 96);
+  const xs = sections(samples, cols.flatMap((c) => [...span(c), axis === 'x' ? c.x : c.y]), (s) => at(s).V);
   let mBottom = 0, mTop = 0, atTop = 0;
   for (const s of xs) {
     const { M } = at(s);
@@ -94,7 +95,7 @@ export function lineReading(f: PressureField, a: Pick<FootingAdopted, 'B' | 'L'>
     if (-M > mTop) { mTop = -M; atTop = s; }
   }
   let vu = 0;
-  for (const c of cols) for (const s of [span(c)[0] - d, span(c)[1] + d]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
+  for (const s of [...cols.flatMap((c) => [span(c)[0] - d, span(c)[1] + d]), ...(f.net ? samples.filter(clearOf(cols.map(span), d)) : [])]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
   return { mBottom, mTop, atTop, vu, closure: at(S / 2).M };
 }
 
@@ -105,7 +106,7 @@ export interface CombinedAnalysis {
   /** Bottom bars along the line and across it (as bands under the columns), as directions. */
   along: FootingDirection; across: FootingDirection;
   top: { mu: number; asReq: number; asProvided: number; phiMn: number; anchorage: { ld: number; available: number; hooked: boolean; ok: boolean } };
-  bands: Array<{ width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number }>;
+  bands: Array<{ width: number; mu: number; top: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiMnTop: number; phiVc: number }>;
   punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean }>;
   bearingStrength: Array<{ column: number; footing: number; root: number; pu: number }>;
   dowels: Array<ColumnDowelReading | null>;
@@ -131,14 +132,14 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const prov = slabProvisions(EDITION, c.fy, a.h);
   const meshAlong = axis === 'x' ? a.x : a.y, meshAcross = axis === 'x' ? a.y : a.x;
   let line = { mBottom: 0, mTop: 0, atTop: 0, vu: 0, closure: 0 };
-  const bandMu = [0, 0], bandVu = [0, 0];
+  const reach = reachesAlong(cols.map((p) => (axis === 'x' ? p.x : p.y)), S), bandMu = [0, 0], bandTop = [0, 0], bandVu = [0, 0];
   const punching: CombinedAnalysis['punching'] = [];
-  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; parts: number[]; bands: Array<{ mu: number; vu: number }> }> = [];
+  const perCombo: Array<{ combo: string; N: number; mx: number; my: number; qMax: number; parts: number[]; bands: BandReading[] }> = [];
   const pu = [0, 0];
   const across = (p: PlacedColumn) => cantileverAcross(p, cross, W);
   const bandWidth = (p: PlacedColumn) => Math.min(S, (axis === 'x' ? p.b : p.h) + dAcross);
   const nets: Array<{ combo: string; N: number; dead?: { least: number } }> = [];
-  const weight = baseWeight(a.B, a.L, a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT), standings: Array<StandingReading | null> = [];
+  const weight = centredWeight(baseWeight(a.B, a.L, a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT)), standings: Array<StandingReading | null> = [];
   for (const name of d.combos.map((x) => x.combo)) {
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name));
     const net = acts.every(Boolean) ? acts.reduce((t, x) => t + x!.N, 0) : NaN;
@@ -150,16 +151,17 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     const own = standingOf(plan, at, 0, weight);
     if (!(net > 0) && !own) continue;
     standings.push(own);
-    const f = factoredField(plan, at, 0, heldWeight(at, weight));
+    const f = factoredField(plan, at, 0, weight), lean = stands(own) ? leanOf(plan, at, 0, weight) : null;
     const placed = cols.map((p, i) => ({ ...p, N: acts[i]!.N, w: axis === 'x' ? acts[i]!.My + lever * acts[i]!.Vx : -(acts[i]!.Mx - lever * acts[i]!.Vy) }));
     const lr = lineReading(f, a, axis, placed, dAlong);
     if (lr.mBottom > line.mBottom) line = { ...line, mBottom: lr.mBottom };
     if (lr.mTop > line.mTop) line = { ...line, mTop: lr.mTop, atTop: lr.atTop };
     line.vu = Math.max(line.vu, lr.vu); line.closure = Math.max(line.closure, Math.abs(lr.closure));
-    const parts: number[] = [], bandsHere: Array<{ mu: number; vu: number }> = [];
+    const parts: number[] = [], bandsHere: BandReading[] = [];
     cols.forEach((p, i) => {
-      const band = bandAcross(acts[i]!.N, transverseMoment(acts[i]!, cross === 'x' ? p.x : p.y, cross, lever), W, cross === 'x' ? p.x : p.y, (cross === 'x' ? p.b : p.h) / 2, dAcross, stands(own));
+      const band = bandAcross(acts[i]!.N, transverseMoment(acts[i]!, cross === 'x' ? p.x : p.y, cross, lever), W, cross === 'x' ? p.x : p.y, (cross === 'x' ? p.b : p.h) / 2, dAcross, weightFactor(at) * weight.N * reach[i]! / S, lean && lean[cross]);
       bandMu[i] = Math.max(bandMu[i]!, band.mu);
+      bandTop[i] = Math.max(bandTop[i]!, band.top);
       bandVu[i] = Math.max(bandVu[i]!, band.vu);
       bandsHere.push(band);
       pu[i] = Math.max(pu[i]!, acts[i]!.N);
@@ -188,7 +190,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const bands = cols.map((p, i) => {
     const width = bandWidth(p), density = pAcross.area / S;
     const asReq = Math.max(asOf(bandMu[i]!, width, dAcross), prov.AsMin * width), asProvided = density * width;
-    return { width, mu: bandMu[i]!, vu: bandVu[i]!, asReq, asProvided, phiMn: capOf(asProvided, width, dAcross), phiVc: vcOf(asProvided, width, dAcross) };
+    return { width, mu: bandMu[i]!, top: bandTop[i]!, vu: bandVu[i]!, asReq, asProvided, phiMn: capOf(asProvided, width, dAcross), phiMnTop: plainMoment(c.fc, reach[i]!, a.h), phiVc: vcOf(asProvided, width, dAcross) };
   });
   const worst = bands.reduce((w, b) => (b.mu / Math.max(b.phiMn, 1e-9) > w.mu / Math.max(w.phiMn, 1e-9) ? b : w), bands[0]!);
   const acrossDir: FootingDirection = {
@@ -213,17 +215,17 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
     : null);
   const combos = perCombo.map((k) => ({
     combo: k.combo, N: k.N, mx: k.mx, my: k.my, qMax: k.qMax,
-    ratio: Math.max(ratioOf(k.parts[0]!, along.phiMn), ratioOf(k.parts[1]!, top.phiMn), ratioOf(k.parts[2]!, along.phiVc), ...k.parts.slice(3), ...k.bands.flatMap((b, i) => [ratioOf(b.mu, bands[i]!.phiMn), ratioOf(b.vu, bands[i]!.phiVc)])),
+    ratio: Math.max(ratioOf(k.parts[0]!, along.phiMn), ratioOf(k.parts[1]!, top.phiMn), ratioOf(k.parts[2]!, along.phiVc), ...k.parts.slice(3), ...k.bands.flatMap((b, i) => [ratioOf(b.mu, bands[i]!.phiMn), ratioOf(b.top, bands[i]!.phiMnTop), ratioOf(b.vu, bands[i]!.phiVc)])),
   }));
   return {
     axis, plan, lever, layers, cols, bearing, along, across: acrossDir, top, bands, punching: punching.filter(Boolean), bearingStrength: bearingStrengths, dowels,
     sMax: footingSpacing(c, a.h).s, combos, closure: line.closure,
-    uplift: upliftOf(nets, weight), standing: worstStanding(standings),
+    uplift: upliftOf(nets, weight.N), standing: worstStanding(standings),
   };
 }
 
 const holdsThickness = (r: CombinedAnalysis): boolean =>
-  r.along.vu <= r.along.phiVc + 1e-9 && r.bands.every((b) => b.vu <= b.phiVc + 1e-9)
+  r.along.vu <= r.along.phiVc + 1e-9 && r.bands.every((b) => b.vu <= b.phiVc + 1e-9 && b.top <= b.phiMnTop + 1e-9)
   && r.punching.every((p) => p.utilization <= 1 + 1e-9)
   && Math.min(r.layers.dx, r.layers.dy) >= MIN_D - 1e-9
   && r.dowels.every((dw) => !dw || Math.max(dw.ldc, dw.ldh) <= dw.available + 1e-9);

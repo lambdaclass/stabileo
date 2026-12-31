@@ -19414,6 +19414,7 @@ const es: Record<string, string> = {
   "rcSheets.v.footNoCompression": "Resistencia en todas las combinaciones (estas no comprimen el suelo en neto: no se verificaron con ellas la presión, la flexión, el corte ni el punzonado)",
   "rcSheets.v.footUplift": "El peso de la base resiste el arrancamiento",
   "rcSheets.v.footStands": "La resultante cae dentro de la base",
+  "rcSheets.v.footTopPlain": "Flexión de la cara superior donde la base se levanta",
   "rcSheets.v.footBearingStrength": "Aplastamiento entre columna y base",
   "rcSheets.v.footDowelArea": "Armadura de espera de la columna",
   "rcSheets.v.footDowelAnchor": "Anclaje de las esperas en la base",
