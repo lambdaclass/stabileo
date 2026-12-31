@@ -916,6 +916,48 @@ jobs:
       - name: Check for modified migration files
         run: ./.github/scripts/check-migrations-immutable.sh "origin/${{ github.base_ref }}"
 
+  code-evidence:
+    name: Code Evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [changes]
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: A change to design code logic brings its evidence, and an exception its independent approval
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          script=testing/code-differential/tools/evidence-ci.sh
+          from=$BASE
+          if [ "$EVENT" = merge_group ]; then
+            for step in $(git rev-list --first-parent --reverse "$BASE..HEAD"); do
+              git cat-file -e "$from:$script" 2>/dev/null && break
+              from=$step
+            done
+          fi
+          if ! git cat-file -e "$from:$script" 2>/dev/null; then
+            echo "$BASE has no evidence gate yet; the pull request's own copy is not trusted to judge it."
+            exit 0
+          fi
+          git show "$from:$script" > "$RUNNER_TEMP/evidence-ci.sh"
+          if [ "$EVENT" = merge_group ]; then
+            bash "$RUNNER_TEMP/evidence-ci.sh" queue "$from" HEAD
+          else
+            bash "$RUNNER_TEMP/evidence-ci.sh" pr "$BASE" HEAD "$PR"
+          fi
+
   revert-check:
     name: Revert Check
     runs-on: ubuntu-24.04
@@ -964,47 +1006,6 @@ jobs:
             LABELS=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '[.labels[].name] | join(",")') python3 -B -I "$RUNNER_TEMP/revert-check.py" "$step^1" "$step^2" --event '' || status=1
           done
           exit "$status"
-  code-evidence:
-    name: Code Evidence
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    needs: [changes]
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: A change to design code logic brings its evidence, and an exception its independent approval
-        env:
-          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
-          EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          script=testing/code-differential/tools/evidence-ci.sh
-          from=$BASE
-          if [ "$EVENT" = merge_group ]; then
-            for step in $(git rev-list --first-parent --reverse "$BASE..HEAD"); do
-              git cat-file -e "$from:$script" 2>/dev/null && break
-              from=$step
-            done
-          fi
-          if ! git cat-file -e "$from:$script" 2>/dev/null; then
-            echo "$BASE has no evidence gate yet; the pull request's own copy is not trusted to judge it."
-            exit 0
-          fi
-          git show "$from:$script" > "$RUNNER_TEMP/evidence-ci.sh"
-          if [ "$EVENT" = merge_group ]; then
-            bash "$RUNNER_TEMP/evidence-ci.sh" queue "$from" HEAD
-          else
-            bash "$RUNNER_TEMP/evidence-ci.sh" pr "$BASE" HEAD "$PR"
-          fi
 
   check-migrations:
     name: Check Migration Safety
