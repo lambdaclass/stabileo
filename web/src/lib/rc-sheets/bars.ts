@@ -109,10 +109,21 @@ export function barRows<T extends { row: number }>(bars: readonly T[]): T[][] {
   return rows;
 }
 
-interface FaceLayout { centroidFromFace: number; fits: boolean; clear: number[] }
+interface FaceLayout { readonly centroidFromFace: number; readonly fits: boolean; readonly clear: readonly number[] }
 
-export const faceLayout = (groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): FaceLayout =>
-  layoutOf(faceBars(groups, b, cover, stirrupDia), b, cover, stirrupDia);
+const layouts = new Map<string, FaceLayout>();
+
+export function faceLayout(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): FaceLayout {
+  let key = `${b}|${cover}|${stirrupDia}`;
+  for (const g of groups) if (g.count > 0) key += `|${Math.ceil(g.count - 1e-9)}x${g.dia}`;
+  let laid = layouts.get(key);
+  if (!laid) {
+    laid = layoutOf(faceBars(groups, b, cover, stirrupDia), b, cover, stirrupDia);
+    if (layouts.size >= 16384) layouts.clear();
+    layouts.set(key, laid);
+  }
+  return laid;
+}
 
 /** Whether a face lays out in at most two rows, and the bars of each row; more bars than two rows of the thinnest hold are not laid out. */
 export function rowsInTwo(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): { fits: boolean; rows: number[] } {
