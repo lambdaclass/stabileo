@@ -38,7 +38,7 @@ describe('reinforced concrete sheets against the independent reference', () => {
 });
 
 describe('generated loads and combinations against the independent reference', () => {
-  it.each(selected(byCode(loadBank('loads'))))('%s', (family, cases) => {
+  it.each(selected(byCode(loadBank('loads'))))('%s', (_family, cases) => {
     settle(cases, record(cases.flatMap((c) => compare(c, runLoads(c)))), known);
   }, 300_000);
 });
