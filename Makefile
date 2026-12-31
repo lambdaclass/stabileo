@@ -2,7 +2,7 @@
        lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.web.ai eval.web.ai mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
-       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
+       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects test.infra.sql-dump check.web.translations check.web.route-size \
        test test.engine test.engine.benchmark-protocol test.backend test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
        wasm web.setup web.run web.build admin.run admin.build \
@@ -715,8 +715,9 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_engine_wall_clock_gate.py
 	python3 -B -I scripts/tests/test_timing_budgets_gate.py
 	python3 -B -I scripts/tests/test_verify_changes.py
-	$(NIX_RUN) bash -c 'shellcheck -S warning .github/scripts/*.sh'
-	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/lean.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml
+	$(NIX_RUN) node --test scripts/tests/mcp-registry.test.mjs
+	$(NIX_RUN) bash -c 'shellcheck -S warning .github/scripts/*.sh infra/mcp-registry/publisher.sh'
+	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/lean.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml .github/workflows/mcp-registry.yml
 
 # DIST=web/dist checks a real build instead of the fixture site.
 test.infra.caddy:
@@ -724,6 +725,9 @@ test.infra.caddy:
 
 test.infra.caddy.redirects:
 	nix shell --inputs-from . nixpkgs#caddy nixpkgs#curl nixpkgs#python3 --command bash infra/caddy/test-language-redirects.sh
+
+test.infra.sql-dump:
+	nix shell --inputs-from . nixpkgs#postgresql_18 nixpkgs#rclone nixpkgs#_7zz nixpkgs#shellcheck --command bash -c 'shellcheck -S warning infra/backup/*.sh && bash infra/backup/test-sql-dump.sh'
 
 lint.backend:
 	$(NIX_RUN) bash -c "cd backend && mix format --check-formatted"

@@ -145,6 +145,12 @@ if (BUILD_FEATURES.proRcSheets) test.describe('@smoke The concrete sheets with n
     expect(drawn.some((s) => s.endsWith('Sin confirmar'))).toBe(true);
     expect(drawn.filter((s) => /· (Verifica|Holgada)$/.test(s))).toEqual([]);
     await expect(ws.getByTestId('rc-level-map').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-level-map').locator('[data-testid="rc-map-item"][data-family="column"]').first().focus();
+    await expect(ws.getByTestId('rc-map-card')).toContainText(/Sin confirmar|No verifica/);
+    await ws.getByTestId('rc-pane-view').selectOption('frame');
+    await expect(ws.getByTestId('rc-frame-item').first()).toBeAttached();
+    await expect(ws.getByTestId('rc-frame-elevation').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-pane-view').selectOption('plan');
     const divider = (await ws.getByTestId('rc-pane-divider').boundingBox())!;
     await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
     await page.mouse.down();

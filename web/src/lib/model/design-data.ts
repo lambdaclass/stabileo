@@ -107,7 +107,7 @@ export interface ProjectDesignData {
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
   /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
-  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria>; seismic?: import('./steel-seismic').SteelSeismicSystem; vibration?: Record<string, import('./floor-vibration').FloorVibrationSettings>; fatigue?: import('./fatigue').FatigueSettings } & import('../engine/steel/typical-ends').SteelTypicals;
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria>; seismic?: import('./steel-seismic').SteelSeismicSystem; vibration?: Record<string, import('./floor-vibration').FloorVibrationSettings>; fatigue?: import('./fatigue').FatigueSettings; /** Its members were checked with the stability analysis of NBR 8800 (4.10), whose result is not saved. */ stability?: true } & import('../engine/steel/typical-ends').SteelTypicals;
   /** The basis code and the wind factor the person confirmed their hand-typed wind for (`store/combination-gaps.svelte.ts`). */
   windByHand?: string;
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
@@ -401,6 +401,7 @@ function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
     ...(vibration ? { vibration } : {}), ...(fatigue ? { fatigue } : {}),
     ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}),
     ...(connections ? { connections } : {}), ...(angles ? { angles } : {}), ...(seismic ? { seismic } : {}),
+    ...((r as { stability?: unknown }).stability === true ? { stability: true as const } : {}),
   };
   return Object.keys(out).length ? { steelSheets: out } : {};
 }

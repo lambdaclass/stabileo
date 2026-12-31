@@ -52,6 +52,8 @@ export interface MemberContext {
    * force's peak (a column's smaller compression with nearly its largest moment) is only here.
    */
   tuples?: StationTuple[];
+  /** The forces are of a linear analysis the engine flags as amplified past 10 % by compression: within a member alone, or with an end that may sway (`sway.ts`). */
+  firstOrder?: import('./sway').FirstOrder;
   readonly expectedCombinationIds?: readonly number[];
   readonly stationTs?: readonly number[];
   /** The clear cover of the member's kind (m), from the project's design data; else the default. */
@@ -91,6 +93,8 @@ export interface CheckReading {
 export interface OtherCode {
   id: OtherCodeId;
   family: OtherCodeFamily;
+  /** Its member checks carry the amplification within a member held at both ends, on first-order moments. */
+  amplifiesMember?: true;
   /** i18n keys. */
   labelKey: string;
   /** What the code covers here, said once when the code is chosen. */

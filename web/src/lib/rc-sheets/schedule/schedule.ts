@@ -9,6 +9,7 @@
  * one row group ("C3 = C7").
  */
 import { developedLength, fromCoil, shapeKey, shapeWeight, type BarShape } from '../shape';
+import type { MidStorey } from '../storeys';
 import { rulesFor } from '../codes';
 import { SHEET_FAMILIES, type MarkScope, type SheetFamily } from '../types';
 import { scheduleElements, type PieceKind, type PieceOptions, type PieceRows, type ScheduleElement } from './pieces';
@@ -68,6 +69,7 @@ export interface BendingSchedule {
   clause: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
+  mid?: MidStorey;
   /** Keys of hand-set elements whose bars are listed but do not verify. */
   unverified?: string[];
 }

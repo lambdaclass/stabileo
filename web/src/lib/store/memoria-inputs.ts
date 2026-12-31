@@ -439,7 +439,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     if (held.length) el.heldBy = held;
   }
   const unproven = combinationsHold(tr);
-  if (unproven) for (const el of elements) if (el.rows.length) el.heldBy = [...(el.heldBy ?? []), tr('verdict.hold.combinations')];
+  if (unproven) for (const el of elements) if (el.rows.length) el.heldBy = [...new Set([...(el.heldBy ?? []), tr('verdict.hold.combinations')])];
 
   // ── Hypotheses
   const stiffBy = new Map<string, { label: string; a: number; iy: number; iz: number; j: number; count: number }>();

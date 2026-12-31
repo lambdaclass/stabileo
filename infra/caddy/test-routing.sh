@@ -49,6 +49,8 @@ else
 	nf_en=NOT-FOUND-EN
 	nf_es=NOT-FOUND-ES
 fi
+registry_proof='v=MCPv1; k=ed25519; p=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+page .well-known/mcp-registry-auth "$registry_proof"
 printf 'ADMIN-SHELL\n' > "$admin/admin.html"
 printf 'console.log(2)\n' > "$admin/assets/admin-abc123.js"
 
@@ -113,6 +115,10 @@ a "$post" 200 "$root_marker"
 a "${post%/}" 200 "$root_marker"
 a "/$asset" 200 "immutable"
 a /robots.txt 200
+a /.well-known/mcp-registry-auth 200 "$registry_proof"
+a /.well-known/mcp-registry-auth 200 'Content-Type: text/plain; charset=utf-8'
+a /.well-known/mcp-registry-auth 200 'Cache-Control: no-cache'
+lacks /.well-known/mcp-registry-auth 'Location:'
 a /en/research/nonexistent-paper/ 404 'content="noindex"'
 a /en/research/nonexistent-paper/ 404 'X-Robots-Tag: noindex'
 lacks /en/research/nonexistent-paper/ 'X-Robots-Tag: index, follow'
@@ -131,6 +137,9 @@ a /api/health 502
 
 expect admin.test "$admin_port" /users/42 200 ADMIN-SHELL
 expect admin.test "$admin_port" /assets/admin-abc123.js 200 immutable
+
+rm "$app/.well-known/mcp-registry-auth"
+a /.well-known/mcp-registry-auth 404
 
 if [ -z "$dist" ]; then
 	sed -i 's/NOT-FOUND-EN/NOT-FOUND-ROOT/' "$app/404.html"

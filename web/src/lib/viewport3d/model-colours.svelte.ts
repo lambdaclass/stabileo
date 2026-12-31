@@ -11,6 +11,7 @@ import { categoryHex } from '../viewport/element-colour';
 import { theme } from '../store/theme.svelte';
 import { ROLE_COLOURS } from './role-palette';
 import { t, tp } from '../i18n';
+import type { MasonryFinish } from '../three/masonry-finish';
 
 export type ColourScheme = 'role' | 'distinct' | 'realistic';
 export const COLOUR_SCHEMES: readonly ColourScheme[] = ['role', 'distinct', 'realistic'];
@@ -50,15 +51,19 @@ export const ROLE_ON_DARK: Partial<Record<ColourKey, string>> = {
 type Custom = Record<ColourScheme, Partial<Record<ColourKey, string>>>;
 const STORE_KEY = 'stabileo-model-colours';
 
-function load(): { scheme: ColourScheme; custom: Custom } {
-  const empty = { scheme: 'role' as ColourScheme, custom: { role: {}, distinct: {}, realistic: {} } };
+export type MasonryLook = MasonryFinish | 'plain';
+export const MASONRY_LOOKS: readonly MasonryLook[] = ['brick', 'block', 'plain'];
+
+function load(): { scheme: ColourScheme; custom: Custom; masonry: MasonryLook } {
+  const empty = { scheme: 'role' as ColourScheme, custom: { role: {}, distinct: {}, realistic: {} }, masonry: 'brick' as MasonryLook };
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as { scheme?: string; custom?: Partial<Custom> } | null;
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as { scheme?: string; custom?: Partial<Custom>; masonry?: string } | null;
     if (!raw) return empty;
     const pick = (c: unknown) => Object.fromEntries(Object.entries((c ?? {}) as Record<string, unknown>)
       .filter(([k, v]) => (COLOUR_KEYS as readonly string[]).includes(k) && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)));
     return {
       scheme: (COLOUR_SCHEMES as readonly string[]).includes(raw.scheme ?? '') ? raw.scheme as ColourScheme : 'role',
+      masonry: (MASONRY_LOOKS as readonly string[]).includes(raw.masonry ?? '') ? raw.masonry as MasonryLook : 'brick',
       custom: { role: pick(raw.custom?.role), distinct: pick(raw.custom?.distinct), realistic: pick(raw.custom?.realistic) },
     };
   } catch { return empty; }
@@ -67,9 +72,10 @@ function load(): { scheme: ColourScheme; custom: Custom } {
 const initial = load();
 let scheme = $state<ColourScheme>(initial.scheme);
 let custom = $state<Custom>(initial.custom);
+let masonry = $state<MasonryLook>(initial.masonry);
 
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ scheme, custom })); } catch { return; }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ scheme, custom, masonry })); } catch { return; }
 }
 
 const schemeColour = (key: ColourKey): string => (scheme === 'role' && theme.current !== 'light' ? ROLE_ON_DARK[key] : undefined) ?? SCHEMES[scheme][key];
@@ -77,8 +83,11 @@ const schemeColour = (key: ColourKey): string => (scheme === 'role' && theme.cur
 export const modelColours = {
   get scheme() { return scheme; },
   set scheme(v: ColourScheme) { scheme = v; save(); },
+  /** The bond masonry walls are drawn with in 3D. */
+  get masonry() { return masonry; },
+  set masonry(v: MasonryLook) { masonry = v; save(); },
   /** Read by the scene so a change repaints it. */
-  get version() { return `${scheme}|${JSON.stringify(custom[scheme])}`; },
+  get version() { return `${scheme}|${masonry}|${JSON.stringify(custom[scheme])}`; },
   css(key: ColourKey): string { return custom[scheme][key] ?? schemeColour(key); },
   hex(key: ColourKey): number { return parseInt(this.css(key).slice(1), 16); },
   changed(key: ColourKey): boolean { return custom[scheme][key] !== undefined; },
@@ -214,6 +223,13 @@ export function shellFaceColour(key: string, materialId: number | undefined, nod
   const p = of ?? physicalIndex(modelStore.model.groups as never).shell.get(key);
   if (mode === 'byGroup' && p) return categoryHex(p.group);
   return modelColours.hex(shellColourKey(p?.kind, p?.typology, lying(nodes)));
+}
+
+/** The bond a shell is drawn with in PRO: a masonry wall's, unless its colour says its material or its group. */
+export function shellMasonry(key: string, of?: { kind: string; typology?: string }): MasonryFinish | undefined {
+  if (masonry === 'plain' || !byElement()) return undefined;
+  const p = of ?? physicalIndex(modelStore.model.groups as never).shell.get(key);
+  return p && shellColourKey(p.kind, p.typology, false) === 'wall.masonry' ? masonry : undefined;
 }
 
 /** An element named by its kind and typology, in the order the language puts them: «Losa de viguetas», «joist slab». */

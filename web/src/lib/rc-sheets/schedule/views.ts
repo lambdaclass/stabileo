@@ -135,7 +135,7 @@ export function scheduleView(s: BendingSchedule, view: ScheduleView): ScheduleVi
     groups = SHEET_FAMILIES.filter((f) => m.has(f)).map((f) => group(f, m.get(f)!, { family: f as SheetFamily }));
   } else if (view === 'level' && s.levels) {
     const order = s.levels;
-    const m = merged(s, (e) => storeyOf(e.family, e.level, order));
+    const m = merged(s, (e) => storeyOf(e.family, e.level, order, s.mid));
     groups = storeysUp(m.keys(), order).map((l) => group(`level:${l}`, m.get(l)!, { title: l, storey: l }));
   } else if (view === 'level') {
     const m = merged(s, (e) => e.level ?? '');

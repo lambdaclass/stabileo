@@ -26,6 +26,8 @@ import { RIB_GROUP_KIND, ribSystem } from '../model/building/slab-ribs';
 import { spanAngleOf } from '../model/building/slab-span';
 import { slabOpeningBars } from '../rc-sheets/slab-openings';
 import { slabOutlines } from '../model/building/slab-outlines';
+import { memberElevations, storeyElevations, storeyNamer } from './storey-levels';
+import { midStoreys, type MidStorey } from '../rc-sheets/storeys';
 import { BRIDGE_GROUP_KIND } from '../bridge/apply';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
@@ -42,7 +44,6 @@ import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-desi
 import type { SeismicDesignSettings } from '../model/seismic-design';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
-import { memberElevations, storeyElevations, storeyNamer } from './storey-levels';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
@@ -117,6 +118,8 @@ export interface SheetRows {
   foundation?: FoundationSystem | null;
   /** The levels the rows are named by, from the lowest up: what `storeys.ts` reads a member's storey against. */
   levels?: string[];
+  /** The storey each of those between two floors stands in. */
+  mid?: MidStorey;
   /** The regulation the rows are computed with. */
   code: string;
   /** Where the forces came from: the design combinations, or the result on screen when none is solved. */
@@ -369,12 +372,20 @@ function storeyBelowNamer(): (z: number) => string {
   return (z) => { const below = zs.filter((v) => v <= z + 0.05); return named(below.length ? below[below.length - 1]! : z); };
 }
 
+const zOf = (n: string) => (n.startsWith('+') ? Number(n.slice(1)) : NaN);
+
+function midOf(levels: readonly string[]): MidStorey {
+  const grid = sortedLevels(modelStore.grid);
+  const floors = grid.length ? grid.map(({ name, z }) => ({ name, z })) : memberElevations().map((z, i) => ({ name: defaultLevelName(i), z }));
+  const known = new Set(floors.map((f) => f.name));
+  return midStoreys(levels.filter((l) => !known.has(l)).map((name) => ({ name, z: zOf(name) })), floors);
+}
+
 /** The levels' names from the lowest up, those the rows name besides the grid's or the members' by their elevation. */
 function levelsUp(named: Iterable<string | undefined>): string[] {
   const grid = sortedLevels(modelStore.grid).map((l) => l.name);
   const known = grid.length ? grid : memberElevations().map((_, i) => defaultLevelName(i));
   const extra = [...new Set([...named].filter((x): x is string => !!x && !known.includes(x)))];
-  const zOf = (n: string) => (n.startsWith('+') ? Number(n.slice(1)) : NaN);
   extra.sort((a, b) => (Number.isFinite(zOf(a)) && Number.isFinite(zOf(b)) ? zOf(a) - zOf(b) : a.localeCompare(b, undefined, { numeric: true })));
   return [...known, ...extra];
 }
@@ -1087,7 +1098,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
       tu: Math.max(0, ...loaded.map(c => c.tu!)), axialMin: Math.min(...loaded.map(c => c.axialRange?.min ?? -Infinity)) };
   }));
   const apart = rules.piers ? [] : allPiers;
-  return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
+  const levels = levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level));
+  return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels, mid: midOf(levels), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
 }
 
 export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['covered'], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {

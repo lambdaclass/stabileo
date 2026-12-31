@@ -10,20 +10,18 @@
   import { rcSheetsNav } from '../../../lib/store/rc-sheets-nav.svelte';
   import { designSheets, followSheetEdits, sheetSize, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
-  import RcCoversNotice from './RcCoversNotice.svelte';
   import { SHEET_TABS, type SheetTab } from '../../../lib/rc-sheets/types';
-  import RcLeftOut from './RcLeftOut.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import RcSheetsWorkspace from './RcSheetsWorkspace.svelte';
-  import RcTestingNotice from './RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentRcNotices } from '../../../lib/store/rc-sheets-notices';
   import RcRebar3d from './RcRebar3d.svelte';
   import RcCodePicker from './RcCodePicker.svelte';
   import { SHEET_CODES, verifies } from '../../../lib/rc-sheets/types';
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
   import { tabRows } from '../../../lib/store/rc-sheets-failing';
-  import { unmeshableWalls } from '../../../lib/rc-sheets/wall-mesh-notice';
-  import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
   import Icon from '../../ribbon/Icon.svelte';
   import { familyCountText } from '../../../lib/rc-sheets/family-count';
@@ -50,7 +48,8 @@
   function toBridgeRebar() { bridgeUi.step = 'rebar'; uiStore.proActiveTab = 'bridge'; }
   let solving = $state(false);
   const wallsToMesh = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return wallsToMeshForSheets().length; });
-  const wallsNoMesh = $derived(rows ? unmeshableWalls(rows.wall, unifiedPlates()) : 0);
+  const notices = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return currentRcNotices(rows); });
+  const about = $derived([tp('rcSheets.desc', { code: SHEET_CODES[code].name }), rows?.basis === 'combinations' ? `${tpn('rcSheets.basis.combinations', rows.combos)}.` : ''].filter(Boolean).join(' '));
   async function meshWalls() {
     if (!meshWallsForSheets()) return;
     solving = true;
@@ -61,16 +60,15 @@
 </script>
 
 <div class="rcp" data-testid="rc-sheets-panel">
-  <RcTestingNotice />
+  <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /><InfoTip text={about} testid="rc-code-desc" /><span class="rcp-gap"></span><SheetNoticesChip {notices} /></div>
   <CodeCombinationsNotice />
-  <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /><InfoTip text={tp('rcSheets.desc', { code: SHEET_CODES[code].name })} testid="rc-code-desc" /></div>
+  <SheetNotices {notices} />
   {#if bridge}
     <div class="rcp-bridge" data-testid="rc-bridge-notice">
       <p class="rcp-basis">{tp('rcSheets.bridgeElsewhere', { code: designCodeName(bridge.code) })}</p>
       <button type="button" class="rcs-btn" onclick={toBridgeRebar} data-testid="rc-to-bridge-rebar">{t('rcSheets.toBridgeRebar')}</button>
     </div>
   {/if}
-  <RcCoversNotice />
   <RcExportLog compact />
 
   {#if !solved}
@@ -91,17 +89,11 @@
     {#if wallsToMesh > 0}
       <p class="rcp-basis warn">{tpn('rcSheets.wallsToMesh', wallsToMesh)}</p>
       <button type="button" class="rcs-btn" onclick={meshWalls} disabled={solving} data-testid="rc-mesh-walls">{t('rcSheets.meshWalls')}</button>
-    {:else if wallsNoMesh > 0}
-      <p class="rcp-basis warn" data-testid="rc-walls-no-mesh">{tpn('rcSheets.wallsNoMesh', wallsNoMesh)}</p>
     {/if}
     {#if stale}
       <p class="rcp-basis warn" data-testid="rc-stale">{t('rcSheets.stale')}</p>
       <button type="button" class="rcs-btn primary" onclick={designSheets} data-testid="rc-redesign">{t('rcSheets.redesign')}</button>
     {/if}
-    <p class="rcp-basis" class:warn={rows.basis !== 'combinations'}>
-      {rows.basis === 'combinations' ? tpn('rcSheets.basis.combinations', rows.combos) : t(`rcSheets.basis.${rows.basis}`)}
-    </p>
-    <RcLeftOut left={rows.left ?? []} />
     <ul class="rcp-fams">
       {#each SHEET_TABS as k (k)}
         {@const s = stat(tabRows(rows, k, footingPreview.system))}
@@ -134,7 +126,7 @@
   .rcp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; }
   .rcp-note { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-3); }
   .rcp-code { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
-  .rcp-code strong { color: var(--st-text); }
+  .rcp-gap { flex: 1; }
   .rcp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
   .rcp-basis.warn { color: var(--st-warn); }
   .rcp-bridge { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }

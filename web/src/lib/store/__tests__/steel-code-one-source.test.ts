@@ -8,7 +8,7 @@ import { historyStore, modelStore, resultsStore, uiStore, verificationStore } fr
 import { directAnalysis } from '../direct-analysis.svelte';
 import { regulationsStore } from '../regulations.svelte';
 import { runSteelCheck } from '../steel-check';
-import { jointCode, jointCombinations, withoutEquilibrium, usesNbrStability } from '../steel-demand-basis';
+import { jointCode, jointCombinations, stabilityHold, withoutEquilibrium, usesNbrStability } from '../steel-demand-basis';
 import { steelSheets } from '../steel-sheets.svelte';
 import { jointDesignStore } from '../joint-design.svelte';
 import { jointState, typologyContext } from '../joint-typology';
@@ -89,17 +89,21 @@ describe('a structure the stability analysis of NBR 8800 finds without equilibri
     expect(items.find((i) => i.key === 'steel-ok')).toBeUndefined();
   });
 
-  it('stays held after an edit until the analysis is run again, and verifies once it is stable', async () => {
+  it('stays held after an edit until the analysis is run again, which the check does, and verifies once it is stable', async () => {
     const e = await cantilever('BR', 250, 1);
     await checked();
     const heavier = PROFILE_FAMILIES.HEA.find((p) => p.name === 'HEA 300')!;
     const section = modelStore.addSection({ name: heavier.name, profileFamily: heavier.family, ...profileToSectionFull(heavier) } as never);
     modelStore.updateElementSection(e, section);
     expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    expect(stabilityHold()).toEqual({ key: 'nbr88.stab.again' });
+    expect(checkerFor('nbr8800-2024').prepare([e])).toBeNull();
     await steelSheets.verify();
-    expect(steelSheets.sheet!.groups[0]!.verdict).toBe('incomplete');
-    expect(await checked()).toMatchObject({ verdict: 'ok' });
+    expect(directAnalysis.fresh).toBe(true);
     expect(withoutEquilibrium()).toBe(0);
+    const { verdict, ratio } = steelSheets.sheet!.groups[0]!;
+    expect(verdict).toBe('ok');
+    expect(await checked()).toMatchObject({ verdict, ratio });
   });
 
   it('takes back the verdicts read before the analysis was run', async () => {
