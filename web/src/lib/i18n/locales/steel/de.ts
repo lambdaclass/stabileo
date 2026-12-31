@@ -255,6 +255,7 @@ const steelDe: Translations = {
   'generator.webPattern.pratt': 'Pratt (Diagonalen fallen zur Feldmitte, auf Zug)',
   'generator.webPattern.howe': 'Howe (Diagonalen steigen zur Feldmitte, auf Druck)',
   'generator.webPattern.warren': 'Warren (wechselnde Diagonalen, ohne Pfosten)',
+  'generator.webPattern.warrenPosts': 'Warren mit Pfosten (wechselnde Diagonalen und ein Pfosten an jedem Knoten)',
   'generator.webPattern.x': 'X (zwei Diagonalen je Feld)',
   'generator.webPattern.k': 'K (Diagonalen treffen sich auf halber Pfostenhöhe)',
   'generator.ui.all': 'Generatoren',

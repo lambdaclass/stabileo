@@ -13,6 +13,7 @@ import { draftBuilding, type BuildingPlaced } from '../../pro/ai-building/draft'
 import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
 import { knowledgeFor } from '../knowledge/alternatives';
+import { optionToUse } from '../knowledge/option-facts';
 import { response2D } from '../../whatif/response';
 import { benchModelFromStore, type BenchModel } from './model';
 import { BENCH_METRIC, type PhysicsMeasured } from './physics';
@@ -94,7 +95,11 @@ function place(o: ToolOutcome, left: Left): boolean {
   }
   if (o.kind === 'bridge') { placeBridge(o.spec); return true; }
   if (o.kind === 'system') { applySystemSpec(o.spec); return true; }
-  if (o.kind === 'brief') { placeGenerated(knowledgeFor(o.brief).alternatives[0]!.spec, '2026-01-01T00:00:00Z'); return true; }
+  if (o.kind === 'brief') {
+    const { alternatives } = knowledgeFor(o.brief);
+    placeGenerated(alternatives[optionToUse(alternatives, o.brief.objective).index]!.spec, '2026-01-01T00:00:00Z');
+    return true;
+  }
   return false;
 }
 

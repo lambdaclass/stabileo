@@ -274,6 +274,7 @@ const steelPt: Record<string, string> = {
   'generator.webPattern.pratt': 'Pratt (diagonais que descem para o centro, tracionadas)',
   'generator.webPattern.howe': 'Howe (diagonais que sobem para o centro, comprimidas)',
   'generator.webPattern.warren': 'Warren (diagonais alternadas, sem montantes)',
+  'generator.webPattern.warrenPosts': 'Warren com montantes (diagonais alternadas e um montante em cada nó)',
   'generator.webPattern.x': 'X (duas diagonais por painel)',
   'generator.webPattern.k': 'K (diagonais que se encontram a meia altura do montante)',
   'generator.ui.all': 'Geradores',

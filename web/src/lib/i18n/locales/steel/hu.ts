@@ -228,6 +228,7 @@ const steelHu: Translations = {
   "generator.webPattern.pratt": "Pratt (az átlós rudak a fesztávközép felé lejtenek, húzottak)",
   "generator.webPattern.howe": "Howe (az átlós rudak a fesztávközép felé emelkednek, nyomottak)",
   "generator.webPattern.warren": "Warren (váltakozó átlós rudak, függőleges rudak nélkül)",
+  "generator.webPattern.warrenPosts": "Warren függőleges rudakkal (váltakozó átlós rudak és minden csomópontban egy függőleges rúd)",
   "generator.webPattern.x": "X (két átlós rúd mezőnként)",
   "generator.webPattern.k": "K (a függőleges rúd félmagasságában találkozó átlós rudak)",
   "generator.ui.all": "Generátorok",

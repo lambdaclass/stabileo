@@ -226,6 +226,7 @@ const steelPl: Translations = {
   "generator.webPattern.pratt": "Pratt (krzyżulce opadają ku środkowi rozpiętości, rozciągane)",
   "generator.webPattern.howe": "Howe (krzyżulce wznoszą się ku środkowi rozpiętości, ściskane)",
   "generator.webPattern.warren": "Warren (krzyżulce naprzemienne, bez słupków)",
+  "generator.webPattern.warrenPosts": "Warren ze słupkami (krzyżulce naprzemienne i słupek w każdym węźle)",
   "generator.webPattern.x": "X (dwa krzyżulce w przedziale)",
   "generator.webPattern.k": "K (krzyżulce zbiegające się w połowie wysokości słupka)",
   "generator.ui.all": "Generatory",
