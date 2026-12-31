@@ -243,12 +243,13 @@ export function setSheetCode(code: SheetCode): void {
 
 /** The code to design to, in the sheets and in the project's regulations, as one step to undo; whether the sheets had another. */
 export function chooseSheetCode(code: SheetCode): boolean {
-  if (code === sheetCode()) { bindConcreteOfSheet(code); return false; }
+  const other = code !== sheetCode();
+  if (!other && regulationsStore.roles.concrete.adapterId === SHEET_CODES[code].option) return false;
   modelStore.batchViews(() => {
     bindConcreteOfSheet(code);
     setSheetCode(code);
   });
-  return true;
+  return other;
 }
 
 /** One of the design options in the design data: the design it fed is retired and the sheets are out of date. */

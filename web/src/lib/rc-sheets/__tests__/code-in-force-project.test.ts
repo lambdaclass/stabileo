@@ -6,6 +6,7 @@ import { deserializeProject, serializeProject } from '../../store/file';
 import { adoptAll, chooseSheetCode, liveAdopted, rcSheetsData, setAdopted, setRcOption, setSheetCode, sheetCode } from '../../store/rc-sheets.svelte';
 import { changeSheetCode } from '../../store/rc-sheets-view.svelte';
 import { currentRcNotices } from '../../store/rc-sheets-notices';
+import { sheetsStateFingerprint } from '../../store/rc-sheets-state';
 import { regulationsStore } from '../../store/regulations.svelte';
 import { steelSheetCode } from '../../store/steel-sheet-code';
 import { steelSheets } from '../../store/steel-sheets.svelte';
@@ -90,6 +91,36 @@ describe('the code of each material in a saved project', () => {
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('BR') };
     historyStore.undo();
     expect(regulationsStore.roles).toEqual(regulationsForCountry('BR'));
+  });
+
+  it('what was issued under another code is out of date, whichever choice moved it', () => {
+    const roles = regulationsForCountry('EU');
+    const set = (over: object) => { modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...roles, ...over } }; };
+    const chosen = (role: 'concrete' | 'steel', id: string) => ({ ...bindRole(role, id), state: 'applied' as const, appliedAtRevision: 1 });
+    const unset = { ...roles.concrete, adapterId: null, state: 'unset' as const };
+    set({ concrete: unset, steel: chosen('steel', 'ce2021-steel') });
+    const spain = [sheetCode(), sheetsStateFingerprint()];
+    set({ concrete: unset, steel: chosen('steel', 'ntc2018-steel') });
+    expect([sheetCode(), spain[0]]).toEqual(['ntc2018-concrete', 'ce2021-concrete']);
+    expect(sheetsStateFingerprint()).not.toBe(spain[1]);
+    set({});
+    const loads = sheetsStateFingerprint();
+    set({ steel: chosen('steel', 'aisc360-22') });
+    expect(sheetsStateFingerprint(), 'a steel code that names no concrete one changes nothing here').toBe(loads);
+  });
+
+  it('keeping the code in use from the notice is one step to undo', () => {
+    eurocodeLoadsBrazilianConcrete();
+    const roles = regulationsStore.roles;
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...roles, concrete: { ...roles.concrete, appliedAtRevision: 0 } } };
+    const before = JSON.stringify(regulationsStore.roles), steps = historyStore.undoCount;
+    const notice = () => currentRcNotices(null).find((n) => n.id === 'codeUnsettled');
+    notice()!.action!.run();
+    expect(notice()).toBeUndefined();
+    expect([sheetCode(), regulationsStore.roles.concrete.adapterId, historyStore.undoCount]).toEqual(['en1992-1-1', 'eurocode', steps + 1]);
+    historyStore.undo();
+    expect(JSON.stringify(regulationsStore.roles)).toBe(before);
+    expect(notice()).toBeDefined();
   });
 
   it('picking another code tells its caller there is something to design again, and the one in force does not', () => {
