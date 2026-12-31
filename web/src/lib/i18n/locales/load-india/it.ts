@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), stati limite",
   "steelSheet.country.IN": "India",
   "steelSheet.is800.basis": "{clause}: la IS 800:2007 segue qui la EN 1993-1-1; lo svolgimento è scritto con le sue espressioni e numerazione ({ec3}), con γm0 = 1,10 e γm1 = 1,25 della IS 800 (tabella 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md non supera 1,2·Ze·fy/γm0 in un’asta appoggiata, perché in esercizio non restino deformazioni; con Ze = {Ze} mm³, W è {W} mm³ invece di Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md non supera 1,5·Ze·fy/γm0 in una mensola, perché in esercizio non restino deformazioni; con Ze = {Ze} mm³, W è {W} mm³ invece di Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "Il verificatore della EN 1993-1-1 con i coefficienti parziali della IS 800 (γm0 = 1,10, γm1 = 1,25, tabella 5) e l'αLT di 8.2.2: trazione (6), compressione con le curve della tabella 10 (7.1.2), flessione e svergolamento (8.2), taglio (8.4), sollecitazioni composte (9.2, 9.3). Si mantengono le classi di sezione e il limite di instabilità a taglio dell'anima della EN 1993-1-1, più severi della tabella 2 e di 8.4.2.",
 };
 

@@ -75,8 +75,8 @@ export function tmsShear(i: { fm: number; fy: number; anv: number; dv: number; v
 
 /** Bending across a wall with its bars in the middle, kN·m per metre, with the moment its deflection adds (9.3.4.4). */
 function across(w: TmsWall, share: number, pu: number, mu: number): { demand: number; capacity: number } {
-  const as = barArea(w.vertical.dia) / w.vertical.s, d = w.t / 2, p = Math.max(0, pu) / w.L, f = 0.8 * w.fm * 1000;
-  const phi = TMS_PHI.tension, a = ((as * w.fy) / 1000 + p / phi) / f, capacity = phi * ((as * w.fy) / 1000 + p / phi) * (d - a / 2);
+  const as = barArea(w.vertical.dia) / w.vertical.s, d = w.t / 2, axial = pu / w.L, p = Math.max(0, axial), f = 0.8 * w.fm * 1000;
+  const phi = TMS_PHI.tension, force = Math.max(0, (as * w.fy) / 1000 + axial / phi), a = force / f, capacity = phi * force * (d - a / 2);
   const em = TMS_MODULUS[w.unit] * w.fm, n = ES / em, steel = as / 1e6 + (p * w.t) / (w.fy * 1000 * 2 * d), c = a / 0.8;
   const cracked = n * steel * (d - c) ** 2 + c ** 3 / 3, whole = w.t ** 3 / 12, cracking = (p / (share * w.t)) * (w.t ** 2 / 6);
   const inertia = mu < cracking ? 0.75 * share * whole : Math.min(cracked, 0.75 * whole), critical = (Math.PI ** 2 * em * 1000 * inertia) / w.h ** 2;
@@ -100,6 +100,9 @@ export function tms402Wall(w: TmsWall): TmsResult {
   });
   const bend = worst(strength);
   if (bend) rows.push(row('flexure', 'In-plane flexure with axial load', '9.1.4, 9.3.3.1.1', 'Mu ≤ φ·Mn; 0,80·f\'m; a = 0,80·c', bend.demand, bend.capacity, 'kN·m', [inp('Pu', bend.l.n, 'kN'), inp('φ', bend.phi), inp('Mn', bend.mn, 'kN·m')]));
+
+  const pull = Math.max(0, ...w.loads.map((l) => -l.n));
+  if (pull > 1e-9) rows.push(row('tension', 'Tension', '9.1.4, 9.3.3.1.1', 'Tu ≤ φ·As·fy', pull, (TMS_PHI.tension * bars.reduce((a, b) => a + b.area, 0) * w.fy) / 1000, 'kN', [inp('φ', TMS_PHI.tension)]));
 
   const cuts = strength.map(({ l, mn }) => {
     const s = tmsShear({ fm: w.fm, fy: w.fy, anv: an, dv, v: l.v, m: l.m, n: l.n, av, s: w.horizontal.s, grout: w.grout });
@@ -138,7 +141,7 @@ export function tms402Wall(w: TmsWall): TmsResult {
       : row('maxSteel', 'Most vertical steel', '9.3.5.6', `εs ≥ ${alpha}·εy at the farthest bar under D + 0,75·L`, alpha * yieldStrain, s ? Math.max(0, s.tension) : 0, '—'));
   }
   const out = worst(w.loads.map((l) => ({ l, ...across(w, share, l.n, Math.abs(l.across)) })));
-  if (out && Math.abs(out.l.across) > 1e-9) rows.push(row('outOfPlane', 'Bending across the wall', '9.3.4.4', 'Mu/(1 − Pu/Pe) ≤ φ·(Pu/φ + As·fy)·(d − a/2)', out.demand, out.capacity, 'kN·m/m', [inp('Pu', Math.max(0, out.l.n) / w.L, 'kN/m')]));
+  if (out && Math.abs(out.l.across) > 1e-9) rows.push(row('outOfPlane', 'Bending across the wall', '9.3.4.4', 'Mu/(1 − Pu/Pe) ≤ φ·(Pu/φ + As·fy)·(d − a/2)', out.demand, out.capacity, 'kN·m/m', [inp('Pu', out.l.n / w.L, 'kN/m')]));
   const stress = pu / (w.L * w.t) / 1000, slender = w.h / w.t > 30;
   rows.push(row('axialStress', 'Axial stress of a slender wall', '9.3.4.4.2', slender ? 'Pu/Ag ≤ 0,05·f\'m, h/t > 30' : 'Pu/Ag ≤ 0,20·f\'m', stress, (slender ? 0.05 : 0.2) * w.fm, 'MPa'));
   return { rows, shear: cut?.capacity ?? 0, flexure: bend?.capacity ?? 0, axial: pu };

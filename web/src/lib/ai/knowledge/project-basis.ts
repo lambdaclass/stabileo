@@ -50,7 +50,7 @@ export function steelBasis(reg: ProjectRegulations = regulationsStore.roles, she
   const uls = usable ? roofFactors(reg) : null;
   if (!uls) return null;
   const fy = gradeById(gradeId)?.fy;
-  const steel = fy ? { steelFyMPa: fy } : {};
+  const steel = fy ? { steelFyMPa: fy, steelGradeId: gradeId } : {};
   if (reg.basis.adapterId === CIRSOC_LOADS && sheet === 'cirsoc301-2018') return { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', ...steel };
   return {
     steelCode: sheet === 'cirsoc301-2018' ? 'cirsoc-301-2018' : EN_1993.has(sheet) ? 'en-1993-1-1' : 'aisc-360-10',

@@ -6,7 +6,8 @@
  * ── What is done, clause by clause ─────────────────────────────────
  *
  *   C2.1   second-order: the engine's P-Delta, per combination, on that combination's own factored
- *          loads. P-δ is carried by each element's geometric stiffness; members are not subdivided,
+ *          loads. Each element's geometric stiffness carries P-δ into the forces at its ends; the moment
+ *          it adds between them is the member check's (`steel/member-second-order.ts`). Members are not subdivided,
  *          which the result states.
  *   C2.2b  notional loads Ni = 0.002·α·Yi, α = 1 (LRFD), applied at the nodes where the gravity load
  *          acts and in proportion to it, so each level receives 0.002 of its own gravity load.
@@ -60,9 +61,18 @@ export type TauBMode = 'iterate' | 'unity';
 export type StabilityMethod = 'aisc' | 'nbr8800';
 export type SwayClass = 'small' | 'medium' | 'large';
 const NBR_NOTIONAL = 0.003;
+/** The share of the stiffness a medium or large sway class is solved with. */
+const NBR_STIFFNESS = 0.8;
+/** AISC 360 C2.3(a). */
+const AISC_STIFFNESS = 0.8;
+export const stiffnessOf = (r: Pick<DirectAnalysisResult, 'sway'> | null): number => (r?.sway && r.sway.class !== 'small' ? NBR_STIFFNESS : 1);
 
 /** 4.10.4: sensitivity to lateral displacement by the largest second- over first-order drift, on unreduced stiffness. */
 export const swayClassOf = (ratio: number): SwayClass => (ratio <= 1.1 ? 'small' : ratio <= 1.4 ? 'medium' : 'large');
+
+/** The share of an element's flexural stiffness behind a combination's forces: what the moment its own deflection adds is read on. */
+export const stiffnessShare = (r: DirectAnalysisResult) => (elementId: number, comboId: number): number =>
+  (r.settings.method === 'nbr8800' ? stiffnessOf(r) : AISC_STIFFNESS * (r.info.get(comboId)?.tauB.get(elementId) ?? 1));
 
 export interface DirectAnalysisSettings {
   /** Notional load ratio, C2.2b(1). */
@@ -194,7 +204,7 @@ export function notionalLoads(gravity: Map<number, number>, ratio: number, ux: n
 // ─── Stiffness ───────────────────────────────────────────────────
 
 /** `factor` on every material's E, and τb on the flexural stiffness of the members given. */
-export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>, factor = 0.8): SolverInput3D {
+export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>, factor = AISC_STIFFNESS): SolverInput3D {
   const out: SolverInput3D = {
     ...input,
     materials: new Map([...input.materials].map(([id, m]) => [id, { ...m, e: m.e * factor }])),
@@ -425,7 +435,7 @@ export async function runDirectAnalysis(
   }));
 
   if (settings.method !== 'nbr8800') {
-    await solveAll({ stiffness: 0.8, gravity: settings.notional, lateral: (b2) => (b2 > 1.7 ? settings.notional : 0), extra: settings.tauB === 'unity' ? 0.001 : 0, iterateTau: settings.tauB === 'iterate' });
+    await solveAll({ stiffness: AISC_STIFFNESS, gravity: settings.notional, lateral: (b2) => (b2 > 1.7 ? settings.notional : 0), extra: settings.tauB === 'unity' ? 0.001 : 0, iterateTau: settings.tauB === 'iterate' });
     return { perCombo, info, settings };
   }
   const nbr: Pass = { stiffness: 1, gravity: NBR_NOTIONAL, lateral: () => 0, extra: 0, iterateTau: false };
@@ -435,7 +445,7 @@ export async function runDirectAnalysis(
   if (sway.class !== 'small') {
     perCombo.clear();
     info.clear();
-    await solveAll({ ...nbr, stiffness: 0.8, lateral: () => (sway.class === 'large' ? NBR_NOTIONAL : 0) });
+    await solveAll({ ...nbr, stiffness: NBR_STIFFNESS, lateral: () => (sway.class === 'large' ? NBR_NOTIONAL : 0) });
   }
   return { perCombo, info, settings, sway };
 }

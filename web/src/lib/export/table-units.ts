@@ -75,8 +75,9 @@ export function rowsInUnits(rows: WorkbookRow[], us: UnitSystem, of: ColumnOf = 
   if (us === 'SI') return rows;
   let at = new Map<number, ColumnUnit>();
   return rows.map((r) => {
-    const c = columnsOf(r, us, of);
-    if (c.at.size) { at = c.at; return c.header; }
+    // A row with a figure is data, whatever its name ends in: a material can be called «H-30 (MPa)».
+    const c = r.some((v) => typeof v === 'number') ? null : columnsOf(r, us, of);
+    if (c?.at.size) { at = c.at; return c.header; }
     const u = r.length === 3 && typeof r[2] === 'string' ? columnUnit(r[2], '', us) : null;
     if (u) {
       const v = Number(r[1]), decimals = String(r[1]).split('.')[1]?.length ?? 0;

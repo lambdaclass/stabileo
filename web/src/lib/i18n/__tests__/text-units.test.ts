@@ -98,3 +98,18 @@ describe('a sentence with a number and its unit', () => {
     expect(fill(spans.raw, spans.params).replace(/,/g, '.')).toBe('Viga continua 10.00 + 20.00 ft');
   });
 });
+
+describe('the senior review', () => {
+  it('a figure above a thousand is read whole in every language', () => {
+    projectSetup.setUnits({ system: 'MKS' });
+    for (const code of LOCALES) {
+      const v0 = (1500).toLocaleString(code, { maximumFractionDigits: 1, useGrouping: false }), half = (1500.5).toLocaleString(code, { maximumFractionDigits: 1, useGrouping: false });
+      for (const [said, kn] of [[v0, 1500], [half, 1500.5]] as const) {
+        const out = inProjectUnits('senior.lateralSeismicShear', 'V0 = {v0} kN', { v0: said }, statedIn), text = fill(out.raw, out.params);
+        const shown = /V0 = ([\d.,]+) tf/.exec(text)?.[1];
+        expect(shown, `${code} ${said}: ${text}`).toBeTruthy();
+        expect(Number(shown!.replace(',', '.')), `${code} ${said}`).toBeCloseTo(kn / 9.80665, 0);
+      }
+    }
+  });
+});

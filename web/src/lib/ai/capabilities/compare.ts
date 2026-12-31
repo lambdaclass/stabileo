@@ -14,6 +14,8 @@ export interface CompareOption {
 
 export interface CompareSpec {
   options: CompareOption[];
+  /** The divisor of the span the roof's deflection is limited to, when the request states one. */
+  deflectionLimit?: number;
 }
 
 const fail = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };

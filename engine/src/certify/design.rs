@@ -1647,6 +1647,7 @@ mod tests {
             buckling_curve_z: BucklingCurve::B,
             buckling_curve_lt: BucklingCurve::B,
             gamma_m0: None,
+            moment_limit: None,
             gamma_m1: Some(1.0),
             c1: Some(1.13),
             av: Some(2.568e-3),

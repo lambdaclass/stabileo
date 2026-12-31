@@ -6,7 +6,7 @@
  */
 import { resultsStore } from './results.svelte';
 import { steelSheets } from './steel-sheets.svelte';
-import { coldFormedSizingRequest } from '../steel-sheets/checkers';
+import { coldFormedSizingRequest, readOnOwnStiffness } from '../steel-sheets/checkers';
 import { COLD_FORMED_SIZING_FAMILIES, runSizingOffThread, type ColdFormedSizingCriteria, type ColdFormedSizingResult } from '../engine/codes/argentina/cirsoc303-sizing';
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 
@@ -43,8 +43,19 @@ function createColdFormedSizing() {
       const run = ++runs;
       running = key;
       try {
-        const result = await runSizingOffThread(req);
+        const sized = await runSizingOffThread(req);
         if (run !== runs) return null;
+        const reading = readOnOwnStiffness(sized, ids, basis.criteria, steelSheets.code);
+        let step = reading.next(), since = performance.now();
+        while (!step.done) {
+          if (performance.now() - since > 12) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (run !== runs) return null;
+            since = performance.now();
+          }
+          step = reading.next();
+        }
+        const result = step.value;
         last = { ...basis, result };
         return result;
       } catch (e) {

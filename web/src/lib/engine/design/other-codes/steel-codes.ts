@@ -21,6 +21,7 @@ import { ec3Class, ec3Curves, ec3CurveLt, type Ec3Curve } from './ec3-classify';
 import { ec3MomentFactors } from './ec3-moment-factors';
 import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
 import { bentUnbraced, generalMethod, utilization, type GeneralMethod } from './ec3-general-method';
+import { msg, type EngineMessage } from '../../../codes/message';
 import { num as decimals } from '../../../steel-sheets/format';
 import { N, PA, gov, upScaled, type CheckKind, type CheckReading, type MemberContext, type OtherCode, type StationBound3D } from './types';
 import type { CheckRow } from '../../../design-contract';
@@ -473,6 +474,23 @@ export const EC3_SHEET: OtherCode = {
   },
 };
 
+type Limits = Partial<Record<'flexureStrong' | 'flexureWeak', EngineMessage>>;
+
+/** The ceiling a code puts on a compact section's strength in bending, as a modulus of each axis it reaches, and what to say of it. */
+function elasticCeiling(data: Record<string, unknown>, limit: { of: number; key: string }): { momentLimit?: { y?: number; z?: number }; notes: Limits } {
+  if (data.sectionClass !== 'Class1' && data.sectionClass !== 'Class2') return { notes: {} };
+  const momentLimit: { y?: number; z?: number } = {}, notes: Limits = {}, mm3 = (w: number) => (w * 1e9).toFixed(0);
+  for (const [axis, wpl, wel, kind] of [['y', 'wplY', 'welY', 'flexureStrong'], ['z', 'wplZ', 'welZ', 'flexureWeak']] as const) {
+    const Zp = data[wpl] as number, Ze = data[wel] as number, W = limit.of * Ze;
+    if (!(Zp > W)) continue;
+    momentLimit[axis] = W;
+    notes[kind] = msg(limit.key, { Ze: mm3(Ze), W: mm3(W), Zp: mm3(Zp) });
+  }
+  return { momentLimit, notes };
+}
+
+const elasticLimits = new WeakMap<MemberContext, Limits>();
+
 /** A national code for the steel sheets: `EC3_SHEET`'s members and forces with the values and clauses of `reader`. */
 const readBy = (reader: Ec3Reader): OtherCode => ({
   ...EC3_SHEET,
@@ -481,14 +499,17 @@ const readBy = (reader: Ec3Reader): OtherCode => ({
     const base = EC3_SHEET.member(ctx);
     if ('skip' in base) return base;
     const rolled = !!(ctx.section as { profileFamily?: string }).profileFamily, { m0, m1, m2 } = reader.gamma;
-    return { ...base, data: { ...base.data, gammaM0: m0, gammaM1: m1, gammaM2: m2, bucklingCurveLt: reader.curveLt(base.data.bucklingCurveLt as Ec3Curve, rolled) } };
+    const ceiling = reader.elasticLimit && elasticCeiling(base.data, reader.elasticLimit[ctx.cantilever ? 'cantilever' : 'supported']);
+    if (ceiling) elasticLimits.set(ctx, ceiling.notes);
+    return { ...base, data: { ...base.data, ...(ceiling?.momentLimit ? { momentLimit: ceiling.momentLimit } : {}), gammaM0: m0, gammaM1: m1, gammaM2: m2, bucklingCurveLt: reader.curveLt(base.data.bucklingCurveLt as Ec3Curve, rolled) } };
   },
   extraParts(ctx, d, data) {
     return (EC3_SHEET.extraParts?.(ctx, d, data) ?? []).map((p) => ({ ...p, clause: reader.clause(p.clause), ratio: p.ratio * reader.gamma.m1 }));
   },
-  read(r): CheckReading {
-    const base = EC3_SHEET.read(r);
-    return { ...base, clause: reader.clause(base.clause), ...(base.rows && { rows: readRows(base.rows, reader) }) };
+  read(r, ctx): CheckReading {
+    const base = EC3_SHEET.read(r), notes = reader.elasticLimit && ctx && elasticLimits.get(ctx);
+    const noted = (row: CheckRow) => { const note = notes?.[String(row.titleKey).split('.').at(-1) as keyof Limits]; return note ? { ...row, derivationMessages: [...(row.derivationMessages ?? []), note] } : row; };
+    return { ...base, clause: reader.clause(base.clause), ...(base.rows && { rows: readRows(base.rows, reader).map(noted) }) };
   },
 });
 

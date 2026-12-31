@@ -77,7 +77,7 @@ const CHANGES: Readonly<Partial<Record<Entity | `use_app ${string}`, string>>> =
   'use_app solve': 'solve solveAsync solveAnalysis solveLoadSets2D solveCombinations solve3D solve3DAsync solveCasesOnly3D solveCombinations3D solveCombinations3DParallel', 'use_app influenceLines': 'computeInfluenceLine',
 };
 /** Plumbing: reads, and what the app does to itself around a change (undo, loading a file, its own caches). */
-const PLUMBING = new Set(('announceNewProject restoreReinforcementOnly restoreFoundationOnly restoreDesignOnly restoreViewsOnly bumpModelVersion followMember withoutUndo amendLastStep batch batchFoundation bulkMutate bulkShells loadsByTarget snapshot '
+const PLUMBING = new Set(('announceNewProject restoreReinforcementOnly restoreFoundationOnly restoreDesignOnly restoreViewsOnly bumpModelVersion followMember withoutUndo amendLastStep batch batchFoundation batchViews bulkMutate bulkShells loadsByTarget snapshot '
   + 'untilSettled settlePending restore markProvenanceReviewed ensureSpaceCoordinates spaceBeforeWeld remapNodeReferences referencedNodeIds groupsOf footingsOnNode footingMatPreferences clear replaceModelData hasJoint3D getElementsAtNode getReleasesAtNode '
   + 'getHingesAtNode hasSlidingJoints buildSolverInput getLoadCaseColor getLoadCaseName casesOnSpectrum buildSolverInput3D buildMeshedSolverInput3D singleSolveInput3D fixtureApi refreshCanonicalSections getNode getElementLength getElementAngleAtNode').split(' '));
 

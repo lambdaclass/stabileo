@@ -41,6 +41,7 @@ function input(family: 'eurocode' | 'uk', over: Partial<LoadPlanInput> = {}): Lo
     regulations: stack(family), model: frame(), dead: [{ labelKey: 'a', q: 2 }],
     occupancyKey: family === 'uk' ? 'uk-B1' : 'ec-B', tributaryWidth: 3,
     reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true, ...over,
+    codeInputs: { ...(family === 'eurocode' ? { en1990: { annex: 'PL' } } : {}), ...over.codeInputs },
   };
 }
 

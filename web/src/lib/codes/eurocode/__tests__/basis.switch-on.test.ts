@@ -9,6 +9,8 @@ import { psiSet, serviceCombinations, strengthCombinations } from '../basis';
 const ci = (over: Partial<CombinationInputs['present']> = {}): CombinationInputs => ({
   present: { L: true, Lr: false, S: true, R: false, W: true, E: false, F: false, H: false, ...over },
 });
+/** Poland's annex combines by 6.10a and 6.10b with every recommended value; which country takes what is in `annexes.test.ts`. */
+const RECOMMENDED = 'PL';
 const f = (c: LoadCombinationSpec, s: string) => c.terms.find((t) => t.symbol === s)?.factor ?? 0;
 const find = (list: LoadCombinationSpec[], want: Record<string, number>) => list.find((c) =>
   c.terms.length === Object.keys(want).length && Object.entries(want).every(([s, v]) => Math.abs(f(c, s) - v) < 1e-9));
@@ -24,13 +26,13 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
   });
 
   it('6.10a takes every variable action at 1,5·ψ0 under 1,35 G', () => {
-    const { combinations } = strengthCombinations('eurocode', ci(), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci(), { categories: new Set(['A']) }, RECOMMENDED);
     expect(find(combinations, { D: 1.35, L: 1.05, S: 0.75, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.35 })).toBeDefined();
   });
 
   it('6.10b: ξ·1,35 = 1,1475 G with each leading action at 1,5, and γG,inf = 1,0', () => {
-    const { combinations } = strengthCombinations('eurocode', ci({ E: true, Lr: true }), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci({ E: true, Lr: true }), { categories: new Set(['A']) }, RECOMMENDED);
     expect(find(combinations, { D: 1.1475, L: 1.5, S: 0.75, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.1475, W: 1.5, L: 1.05, S: 0.75 })).toBeDefined();
     expect(find(combinations, { D: 1.1475, S: 1.5, L: 1.05, W: 0.9 })).toBeDefined();
@@ -40,14 +42,14 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
   });
 
   it('a roof imposed load (H) is never with snow or wind, and ψ0 = 0 leaves it out as companion', () => {
-    const { combinations } = strengthCombinations('eurocode', ci({ Lr: true }));
+    const { combinations } = strengthCombinations('eurocode', ci({ Lr: true }), undefined, RECOMMENDED);
     expect(combinations.some(c => c.id.startsWith('6.10b-Lr-') && f(c, 'Lr') === 1.5)).toBe(true);
     for (const c of combinations) if (f(c, 'Lr')) expect(f(c, 'S') + f(c, 'W')).toBe(0);
     expect(combinations.filter((c) => f(c, 'Lr')).every((c) => f(c, 'Lr') === 1.5)).toBe(true);
   });
 
   it('6.12b: G + AEd + ψ2·Q, ψ2 = 0,3 for category A, snow ψ2 = 0 below 1000 m', () => {
-    const { combinations } = strengthCombinations('eurocode', ci({ E: true }), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci({ E: true }), { categories: new Set(['A']) }, RECOMMENDED);
     const seismic = combinations.filter((c) => f(c, 'E'));
     expect(seismic.map((c) => c.label).sort()).toEqual(['1.0 D + 1.0 E', '1.0 D + 1.0 E + 0.3 L']);
   });
@@ -95,7 +97,7 @@ describe('UK National Annex', () => {
 
 describe('EN 1990 Table A1.2(B) note 3: permanent actions from independent sources', () => {
   it('stabilising self-weight with destabilising earth pressure: 1,0 G + 1,35 H, and the other way round', () => {
-    const { combinations } = strengthCombinations('eurocode', ci({ H: true, S: false, W: true }), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci({ H: true, S: false, W: true }), { categories: new Set(['A']) }, RECOMMENDED);
     expect(find(combinations, { D: 1.0, H: 1.35, L: 1.05, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.35, H: 1.0, L: 1.05, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.0, H: 1.1475, W: 1.5, L: 1.05 })).toBeDefined();
@@ -103,7 +105,7 @@ describe('EN 1990 Table A1.2(B) note 3: permanent actions from independent sourc
     expect(find(combinations, { D: 1.0, H: 1.0, W: 1.5, L: 1.05 })).toBeDefined();
   });
   it('with G alone nothing changes: 6.10a at γG,sup, 6.10b at ξ·γG,sup and γG,inf', () => {
-    const { combinations } = strengthCombinations('eurocode', ci({ S: false, W: false }), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci({ S: false, W: false }), { categories: new Set(['A']) }, RECOMMENDED);
     expect(combinations.map((c) => c.label)).toEqual(['1.35 D', '1.35 D + 1.05 L', '1.147 D + 1.5 L', '1.0 D + 1.5 L']);
   });
 });

@@ -8,6 +8,7 @@ import { activePerCombo3D, solvedInSecondOrder, stationDemandBasis } from './act
 import { steelSheetCode } from './steel-sheet-code';
 import { designData, storedDesignData } from './design-data';
 import { modelStore } from './model.svelte';
+import { stiffnessOf } from '../engine/direct-analysis';
 import type { JointCodeId } from '../connection/provisions';
 import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
@@ -62,10 +63,10 @@ export function stabilityHold(): EngineMessage | null {
 export const heldRows = (rows: readonly CheckRow[], why: EngineMessage): CheckRow[] =>
   rows.map((r) => (r.status !== 'ok' && r.status !== 'nearLimit' ? r : { ...r, ratio: null, demand: undefined, status: 'notVerified', derivation: undefined, derivationMessages: [why] }));
 
-export function steelDemandBasis(): ReturnType<typeof stationDemandBasis> {
+export function steelDemandBasis(): ReturnType<typeof stationDemandBasis> & { stiffness?: number } {
   const basis = stationDemandBasis();
   const forces = basis.withheld ? null : stabilityForces();
-  return forces ? { ...basis, perCombo: forces } : basis;
+  return forces ? { ...basis, perCombo: forces, stiffness: stiffnessOf(directAnalysis.result) } : basis;
 }
 
 /** Whether the forces the steel design reads carry second-order effects. */

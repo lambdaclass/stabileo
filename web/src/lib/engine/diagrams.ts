@@ -2,7 +2,7 @@
 // Given end forces and distributed load, compute intermediate values
 
 import { computeDeformedShape as wasmComputeDeformedShape } from './wasm-solver';
-import { checkedCurveValue, curveExtrema, diagramCurvePoints, diagramLineValue, distributedActionTerms, fullSpanFallback, indexDiagramExtrema, memberDiagram, unavailableDiagramExtrema, type DiagramStation } from './member-diagram';
+import { chordMoment, checkedCurveValue, curveExtrema, diagramCurvePoints, diagramLineValue, distributedActionTerms, fullSpanFallback, indexDiagramExtrema, memberDiagram, unavailableDiagramExtrema, type DiagramStation } from './member-diagram';
 
 export interface DiagramPoint extends DiagramStation {
   /** World coordinates */
@@ -43,10 +43,9 @@ export function planarCurve(kind: PlanarKind, ef: PlanarForces) {
     return memberDiagram(length, ef.nStart, ef.nEnd + pointTotal + distributedTotal - ef.nStart, loads, axial, 'force', -1);
   }
   const loads = fullSpanFallback(length, ef.distributedLoads, ef.qI, ef.qJ);
-  return kind === 'moment'
-    ? memberDiagram(length, ef.mStart, 0, loads,
-      points.map(p => ({ a: p.a, jump: p.my ?? 0, slope: -p.p })), 'moment', -1, -ef.vStart)
-    : memberDiagram(length, ef.vStart, 0, loads, points.map(p => ({ a: p.a, jump: p.p })));
+  if (kind === 'shear') return memberDiagram(length, ef.vStart, 0, loads, points.map(p => ({ a: p.a, jump: p.p })));
+  const jumps = points.map(p => ({ a: p.a, jump: p.my ?? 0, slope: -p.p }));
+  return memberDiagram(length, ef.mStart, chordMoment(length, { start: ef.mStart, end: ef.mEnd, rate: -ef.vStart, axial: [ef.nStart, ef.nEnd] }, loads, jumps, -1), loads, jumps, 'moment', -1, -ef.vStart);
 }
 
 function buildDiagram(
@@ -141,8 +140,9 @@ export function computeDiagramValueAt(kind: PlanarKind, t: number, ef: PlanarFor
       return diagramLineValue(ef.nStart, ef.nEnd - ef.nStart, 0, t * length, t);
     }
   } else if (!ef.distributedLoads?.length && !ef.pointLoads?.length && !ef.qI && !ef.qJ) {
-    const moment = kind === 'moment';
-    return diagramLineValue(moment ? ef.mStart : ef.vStart, 0, moment ? -ef.vStart : 0, t * length, t);
+    if (kind === 'shear') return diagramLineValue(ef.vStart, 0, 0, t * length, t);
+    const change = chordMoment(length, { start: ef.mStart, end: ef.mEnd, rate: -ef.vStart, axial: [ef.nStart, ef.nEnd] }, [], [], -1);
+    return diagramLineValue(ef.mStart, change, -ef.vStart, t * length, t);
   }
   const curve = planarCurve(kind, ef);
   const station = { t, right };

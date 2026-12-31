@@ -133,6 +133,7 @@ test.describe('@smoke the masonry sheets', () => {
     await page.keyboard.press('ControlOrMeta+k');
     await page.keyboard.type('Settings');
     await page.keyboard.press('Enter');
+    await expect(page.getByTestId('containment-notice'), 'the notice over the view closes by itself').toHaveCount(0, { timeout: 20_000 });
     const look = page.getByTestId('cfg-model-masonry'), canvas = page.locator('.viewport3d-wrapper canvas:not(.axis-gizmo):not(.tl-frame):not(.fb-overlay)').first();
     const shot = async (v: string) => { await look.selectOption(v); await page.waitForTimeout(400); return (await canvas.screenshot()).toString('base64'); };
     const plain = await shot('plain'), brick = await shot('brick'), block = await shot('block'), again = await shot('plain');

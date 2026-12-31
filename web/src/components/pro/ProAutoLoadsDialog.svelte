@@ -325,13 +325,17 @@
   let snowRegion = $state<ActionRegion>({ kind: 'all' });
   let windProfileOn = $state(false);
   const profileText = (rows: Array<[number, number]>) => rows.map(([z, q]) => `${+toQ(z, 'length').toPrecision(6)}; ${+toQ(q, 'areaLoad').toPrecision(6)}`).join('\n');
-  let windProfileText = $state(profileText([[0, 0.8], [10, 1], [20, 1.15]]));
+  /** SI: the profile the text last read as. */
+  let windRows = $state<Array<[number, number]>>([[0, 0.8], [10, 1], [20, 1.15]]);
+  let windProfileText = $state(profileText(untrack(() => windRows)));
+  let windReads = $state(true);
+  $effect(() => { void uiStore.unitSystem; untrack(() => { windProfileText = profileText(windRows); windReads = true; }); });
   const windRegionNodes = $derived(regionNodes(modelStore.model as never, windRegion));
   const snowRoofMembers = $derived(regionMembers(modelStore.model as never, snowRegion));
   /** Rows of "z; p" read into a profile, or null when they do not read. */
-  const windProfile = $derived.by((): Array<[number, number]> | null => {
+  function readProfile(text: string): Array<[number, number]> | null {
     const rows: Array<[number, number]> = [];
-    for (const line of windProfileText.split(/\r?\n/)) {
+    for (const line of text.split(/\r?\n/)) {
       const l = line.trim();
       if (!l) continue;
       const cells = l.split(/\s*[;\t]\s*|\s+/);
@@ -340,7 +344,14 @@
       rows.push([fromQ(z, 'length'), fromQ(p, 'areaLoad')]);
     }
     return rows.length >= 2 ? rows.sort((a, b) => a[0] - b[0]) : null;
-  });
+  }
+  function typeProfile(text: string) {
+    windProfileText = text;
+    const rows = readProfile(text);
+    windReads = rows !== null;
+    if (rows) windRows = rows;
+  }
+  const windProfile = $derived(windReads ? windRows : null);
   /** The previewed plan's gust effect factor per axis, for the dynamics block's reading. */
   /**
    * The last preview's gust effect factor per axis. Kept apart from the plan, which "Back" clears:
@@ -1014,7 +1025,7 @@
                     <ProActionRegion bind:region={windRegion} testid="al-wind-region" />
                     <label class="al-check"><input type="checkbox" bind:checked={windProfileOn} data-testid="al-wind-profile-on" /> {t('windProfile.use')}<InfoTip text={t('windProfile.hint')} /></label>
                     {#if windProfileOn}
-                      <textarea class="al-profile" rows="5" bind:value={windProfileText} placeholder="z ({unitQ('length')}); p ({unitQ('areaLoad')})" data-testid="al-wind-profile-text"></textarea>
+                      <textarea class="al-profile" rows="5" value={windProfileText} oninput={(e) => typeProfile(e.currentTarget.value)} placeholder="z ({unitQ('length')}); p ({unitQ('areaLoad')})" data-testid="al-wind-profile-text"></textarea>
                       {#if windProfile}<ProfileChart points={windProfile} />{:else}<p class="al-hint">{tp('windProfile.bad', { len: unitQ('length'), q: unitQ('areaLoad') })}</p>{/if}
                       <!-- A structure other than a building takes the code's coefficients: the profile is not used. -->
                       {#if windStructure.kind !== 'building'}<p class="al-warn" data-testid="al-wind-profile-other">{t('loadPlan.note.windProfileOther')}</p>{/if}

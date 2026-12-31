@@ -63,7 +63,7 @@ const dutchPosts = import.meta.glob<{ default: { blocks?: { k: string; rows?: st
 
 it.each(Object.keys(dutchPosts))('%s writes numeric table cells with a Dutch decimal comma', (path) => {
   const cells = (dutchPosts[path].default.blocks ?? []).flatMap(b => b.k === 'table' ? (b.rows ?? []).flat() : []);
-  expect(cells.filter(cell => /^[−-]?\d+\.\d+(?![\d,])(\s?\S{0,4})?$/.test(cell))).toEqual([]);
+  expect(cells.filter(cell => /^[−-]?(?!\d{1,3}(\.\d{3})+,\d+(\s|$))\d+\.\d+(\s?\S{0,4})?$/.test(cell))).toEqual([]);
 });
 
 it('the Dutch 0.4.0 notes keep heavy cables as a limitation to verify independently', () => {

@@ -1,0 +1,57 @@
+{
+  "id": "is800-bending-limit",
+  "date": "2026-12-30",
+  "prs": [
+    3216
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelIs800"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "IS 800: limit on the bending strength",
+    "es": "IS 800: tope de la resistencia a flexión",
+    "pt": "IS 800: limite da resistência à flexão",
+    "de": "IS 800: Grenze der Biegetragfähigkeit",
+    "fr": "IS 800 : limite de la résistance en flexion",
+    "hu": "IS 800: a hajlítási ellenállás korlátja",
+    "tr": "IS 800: eğilme dayanımının sınırı",
+    "it": "IS 800: limite della resistenza a flessione",
+    "nl": "IS 800: grens van de buigweerstand",
+    "zh": "IS 800：受弯承载力的上限",
+    "id": "IS 800: batas kuat lentur",
+    "ja": "IS 800：曲げ耐力の上限",
+    "ko": "IS 800: 휨강도의 상한",
+    "pl": "IS 800: ograniczenie nośności na zginanie",
+    "ru": "IS 800: предел прочности при изгибе",
+    "vi": "IS 800: giới hạn khả năng chịu uốn"
+  },
+  "explanation": {
+    "en": "IS 800:2007, 8.2.1.2, limits the bending strength to 1.2·Ze·fy/γm0 in supported members and to 1.5·Ze·fy/γm0 in cantilevers. The sheet did not apply that limit and took the full plastic strength: about the weak axis an IPE 300 read 30 % more and an HEB 200 27 % more. It also reaches tubes and bending in two directions. Check members bent about their weak axis again, such as purlins.",
+    "es": "IS 800:2007, 8.2.1.2, limita la resistencia a flexión a 1,2·Ze·fy/γm0 en barras apoyadas y a 1,5·Ze·fy/γm0 en voladizos. La planilla no aplicaba ese límite y tomaba la resistencia plástica completa: por el eje débil, un IPE 300 daba un 30 % más y un HEB 200 un 27 % más. También alcanza a tubos y a la flexión en dos direcciones. Verificá de nuevo las barras con flexión por el eje débil, como las correas.",
+    "pt": "A IS 800:2007, 8.2.1.2, limita a resistência à flexão a 1,2·Ze·fy/γm0 em barras apoiadas e a 1,5·Ze·fy/γm0 em balanços. A planilha não aplicava esse limite e tomava a resistência plástica completa: pelo eixo fraco, um IPE 300 dava 30 % a mais e um HEB 200, 27 % a mais. Também alcança tubos e a flexão em duas direções. Verifique novamente as barras com flexão pelo eixo fraco, como as terças.",
+    "de": "IS 800:2007, 8.2.1.2, begrenzt die Biegetragfähigkeit auf 1,2·Ze·fy/γm0 bei gelagerten Stäben und auf 1,5·Ze·fy/γm0 bei Kragarmen. Das Blatt wendete diese Grenze nicht an und nahm die volle plastische Tragfähigkeit: Um die schwache Achse ergab ein IPE 300 30 % mehr und ein HEB 200 27 % mehr. Betroffen sind auch Rohre und die zweiachsige Biegung. Weisen Sie um die schwache Achse gebogene Stäbe wie Pfetten erneut nach.",
+    "fr": "L’IS 800:2007, 8.2.1.2, limite la résistance en flexion à 1,2·Ze·fy/γm0 dans les barres appuyées et à 1,5·Ze·fy/γm0 dans les consoles. La feuille n’appliquait pas cette limite et prenait la résistance plastique complète : selon l’axe faible, un IPE 300 donnait 30 % de plus et un HEB 200 27 % de plus. Les tubes et la flexion dans deux directions sont aussi concernés. Vérifiez de nouveau les barres fléchies selon l’axe faible, comme les pannes.",
+    "hu": "Az IS 800:2007 8.2.1.2 pontja a hajlítási ellenállást megtámasztott rudaknál 1,2·Ze·fy/γm0, konzoloknál 1,5·Ze·fy/γm0 értékre korlátozza. A lap ezt a korlátot nem alkalmazta, és a teljes képlékeny ellenállást vette: gyenge tengely körül egy IPE 300 30 %-kal, egy HEB 200 27 %-kal többet adott. A csöveket és a kétirányú hajlítást is érinti. Ellenőrizze újra a gyenge tengely körül hajlított rudakat, például a szelemeneket.",
+    "tr": "IS 800:2007, 8.2.1.2, eğilme dayanımını mesnetli elemanlarda 1,2·Ze·fy/γm0, konsollarda 1,5·Ze·fy/γm0 ile sınırlar. Föy bu sınırı uygulamıyor ve tam plastik dayanımı alıyordu: zayıf eksende bir IPE 300 %30, bir HEB 200 %27 fazla veriyordu. Kutu ve boru profilleri ile iki yönlü eğilmeyi de kapsar. Aşıklar gibi zayıf ekseninde eğilen elemanları yeniden denetleyin.",
+    "it": "La IS 800:2007, 8.2.1.2, limita la resistenza a flessione a 1,2·Ze·fy/γm0 nelle aste appoggiate e a 1,5·Ze·fy/γm0 nelle mensole. La scheda non applicava questo limite e prendeva la resistenza plastica completa: secondo l’asse debole un IPE 300 dava il 30 % in più e un HEB 200 il 27 % in più. Riguarda anche i tubi e la flessione in due direzioni. Verifica di nuovo le aste inflesse secondo l’asse debole, come gli arcarecci.",
+    "nl": "IS 800:2007, 8.2.1.2, begrenst de buigweerstand tot 1,2·Ze·fy/γm0 bij ondersteunde staven en tot 1,5·Ze·fy/γm0 bij uitkragingen. Het blad paste die grens niet toe en nam de volledige plastische weerstand: om de zwakke as gaf een IPE 300 30 % meer en een HEB 200 27 % meer. Het geldt ook voor buizen en voor buiging in twee richtingen. Toets staven die om hun zwakke as buigen, zoals gordingen, opnieuw.",
+    "zh": "IS 800:2007 第 8.2.1.2 条规定，有支承构件的受弯承载力不超过 1.2·Ze·fy/γm0，悬臂构件不超过 1.5·Ze·fy/γm0。验算表此前未采用该上限，而取全塑性承载力：绕弱轴时 IPE 300 偏高 30 %，HEB 200 偏高 27 %。管材和双向受弯同样受影响。请重新验算绕弱轴受弯的构件，例如檩条。",
+    "id": "IS 800:2007, 8.2.1.2, membatasi kuat lentur sebesar 1,2·Ze·fy/γm0 pada batang bertumpuan dan 1,5·Ze·fy/γm0 pada kantilever. Lembar ini tidak menerapkan batas tersebut dan memakai kuat plastis penuh: terhadap sumbu lemah, IPE 300 memberi 30 % lebih dan HEB 200 27 % lebih. Tabung dan lentur dua arah juga terpengaruh. Periksa kembali batang yang melentur terhadap sumbu lemah, seperti gording.",
+    "ja": "IS 800:2007 の 8.2.1.2 は、曲げ耐力を支持された部材で 1.2·Ze·fy/γm0、片持ち部材で 1.5·Ze·fy/γm0 に制限しています。シートはこの上限を適用せず、全塑性耐力を用いていました。弱軸まわりでは IPE 300 で 30 %、HEB 200 で 27 % 大きい値でした。鋼管と二方向の曲げにも影響します。母屋など弱軸まわりに曲げを受ける部材をもう一度検定してください。",
+    "ko": "IS 800:2007의 8.2.1.2는 휨강도를 지지된 부재에서 1.2·Ze·fy/γm0, 캔틸레버에서 1.5·Ze·fy/γm0로 제한합니다. 시트는 이 상한을 적용하지 않고 전소성 강도를 사용했습니다. 약축에 대해 IPE 300은 30 %, HEB 200은 27 % 더 크게 나왔습니다. 강관과 2방향 휨에도 해당합니다. 중도리처럼 약축으로 휨을 받는 부재를 다시 검토하십시오.",
+    "pl": "IS 800:2007, 8.2.1.2, ogranicza nośność na zginanie do 1,2·Ze·fy/γm0 w prętach podpartych i do 1,5·Ze·fy/γm0 we wspornikach. Arkusz nie stosował tego ograniczenia i przyjmował pełną nośność plastyczną: względem słabej osi IPE 300 dawał o 30 % więcej, a HEB 200 o 27 % więcej. Dotyczy to także rur i zginania w dwóch kierunkach. Sprawdź ponownie pręty zginane względem słabej osi, na przykład płatwie.",
+    "ru": "IS 800:2007, 8.2.1.2, ограничивает прочность при изгибе значением 1,2·Ze·fy/γm0 в опёртых стержнях и 1,5·Ze·fy/γm0 в консолях. Лист не применял это ограничение и брал полную пластическую прочность: относительно слабой оси IPE 300 давал на 30 % больше, а HEB 200 на 27 % больше. Это касается также труб и изгиба в двух направлениях. Проверьте ещё раз стержни, изгибаемые относительно слабой оси, например прогоны.",
+    "vi": "IS 800:2007, 8.2.1.2, giới hạn khả năng chịu uốn ở 1,2·Ze·fy/γm0 với thanh có gối đỡ và 1,5·Ze·fy/γm0 với công xôn. Bảng tính trước đây không áp dụng giới hạn này và lấy toàn bộ khả năng dẻo: quanh trục yếu, IPE 300 cho cao hơn 30 % và HEB 200 cao hơn 27 %. Điều này cũng ảnh hưởng tới ống và uốn hai phương. Hãy kiểm tra lại các thanh uốn quanh trục yếu, chẳng hạn xà gồ."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-is800-bending-limit.md",
+    "heading": "IS 800: limit on the bending strength"
+  }
+}

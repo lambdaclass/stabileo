@@ -66,6 +66,12 @@ export function jurisdictionOfOption(adapterId: string): Jurisdiction | undefine
   return byOption.get(adapterId);
 }
 
+/** The country of a design code that has no load codes of its own here (Spain, Italy): its loads cannot name it. */
+export function designOnlyHome(adapterId: string | null | undefined): Jurisdiction | undefined {
+  const home = jurisdictionOfOption(adapterId ?? '');
+  return home && !home.loadFamily ? home : undefined;
+}
+
 export function jurisdictionOfLoadFamily(family: LoadFamilyChoice | null | undefined): Jurisdiction | undefined {
   return family ? JURISDICTIONS.find((j) => j.loadFamily === family) : undefined;
 }

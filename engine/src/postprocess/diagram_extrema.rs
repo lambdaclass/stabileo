@@ -125,6 +125,9 @@ pub(crate) enum Response {
     Moment(f64),
 }
 
+/// Same value as `CLOSED` in `web/src/lib/engine/member-diagram.ts`: the two must agree on which curves move.
+const CLOSED: f64 = 1e-6;
+
 pub(crate) struct Curve<D, P> {
     pub length: f64,
     pub start: f64,
@@ -151,6 +154,35 @@ where
     D: Iterator<Item = DistributedLoadInfo> + Clone,
     P: Iterator<Item = PointAction> + Clone,
 {
+    /// The moment curve that reaches `end`, the moment the analysis gives at x = L. On the straight
+    /// member the two differ by N times the relative displacement of the ends, linear in x, which
+    /// only a second-order analysis has; below `CLOSED` it is round-off and the curve stays as it
+    /// is, and so it does without an axial force, `axial` at both ends.
+    pub fn reaching(mut self, end: f64, axial: [f64; 2]) -> Self {
+        if axial == [0.0, 0.0] {
+            return self;
+        }
+        let mut value = self.start + self.slope * self.length;
+        let mut scale = self.start.abs() + (self.slope * self.length).abs() + end.abs();
+        if let Response::Moment(sign) = self.response {
+            for d in self.distributed.clone() {
+                let term = sign * distributed_load_terms_at_distance(d.q_i, d.q_j, d.b - d.a, self.length - d.a).1;
+                value += term;
+                scale += term.abs();
+            }
+        }
+        for p in self.points.clone() {
+            let term = p.slope * (self.length - p.a) + p.jump;
+            value += term;
+            scale += term.abs();
+        }
+        let chord = end - value;
+        if chord.is_finite() && chord.abs() > CLOSED * scale {
+            self.change = chord;
+        }
+        self
+    }
+
     pub fn checked_value(&self, cut: Cut) -> Result<f64, &'static str> {
         let (x, offset, t) = match cut.location {
             Location::Grid => {

@@ -83,7 +83,7 @@ function vertical(rows: CheckRow[], w: Ec6Wall): void {
     const g = ec6Partial(w.gammaM, !!l.seismic), fd = (w.fk / g.m) * small, n = Math.max(0, l.n), init = w.h / 450, m = Math.abs(l.across) * w.L;
     const hold = (e: number) => ec6Reduction(e, w.t, w.h) * fd * 1000 * area;
     const eccentric = { demand: n, capacity: n > 1e-9 ? hold(m / n + init) : 0, e: n > 1e-9 ? m / n + init : 0 };
-    const bend = { demand: m / w.L, capacity: ((w.fxk1 / g.m + Math.min(n / area / 1000, 0.2 * fd)) * 1000 * w.t ** 2) / 6 }, centred = { demand: n, capacity: hold(init), e: init };
+    const bend = { demand: m / w.L, capacity: (Math.max(0, w.fxk1 / g.m + Math.min(l.n / area / 1000, 0.2 * fd)) * 1000 * w.t ** 2) / 6 }, centred = { demand: n, capacity: hold(init), e: init };
     const a = eccentric.capacity > 0 ? n / eccentric.capacity : n > 0 ? Infinity : 0, b = Math.max(n / Math.max(centred.capacity, 1e-9), bend.demand / Math.max(bend.capacity, 1e-9));
     return a <= b && n > 0 ? { ...eccentric, bend: null } : { ...centred, bend };
   });
@@ -102,6 +102,9 @@ function flexure(rows: CheckRow[], w: Ec6Wall, bars: readonly WallBar[]): void {
   }));
   const at = worst(list);
   if (at) rows.push(row('flexure', 'In-plane flexure with axial load', w.kind === 'confined' ? '6.9.2(1)' : '6.6.2', `MEd ≤ MRd; λ·x = 0,8·x; MRd ≤ ${most === 0.4 ? '0,4' : '0,3'}·fd·t·d²`, at.demand, at.capacity, 'kN·m', [inp('NEd', at.l.n, 'kN'), inp('fk', w.fk, 'MPa')]));
+  const steel = bars.reduce((a, b) => a + b.area, 0);
+  const pull = worst(w.loads.filter((l) => l.n < -1e-9).map((l) => ({ demand: -l.n, capacity: (steel * w.fyk) / ec6Partial(w.gammaM, !!l.seismic).s / 1000 })));
+  if (pull) rows.push(row('tension', 'Tension', w.kind === 'confined' ? '6.9.2(1)' : '6.6.2', 'NEd ≤ As·fyd', pull.demand, pull.capacity, 'kN'));
 }
 
 function shear(rows: CheckRow[], w: Ec6Wall): number {
