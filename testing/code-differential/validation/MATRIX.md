@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 2493 rows for the fast tier: 2479 are compared and 14 are kept for the record only. Of the 2277 comparisons of loads, steel and concrete, 2060 agree, 75 are on the unsafe side, 18 gave no pass and no completed check either, 121 are on the safe side, 2 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 131 agree. 42 checks along whole routes: 41 agree.
+The reference writes 2493 rows for the fast tier: 2479 are compared and 14 are kept for the record only. Of the 2277 comparisons of loads, steel and concrete, 2060 agree, 75 are on the unsafe side, 18 gave no pass and no completed check either, 121 are on the safe side, 2 carry no safety direction and 1 had nothing to read. 160 checks of the code a project designs to: 134 agree. 42 checks along whole routes: 41 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 

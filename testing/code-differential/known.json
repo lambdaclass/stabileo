@@ -132,11 +132,6 @@
 {"id": "3186.brazil-combinations", "quantity": "combinations.strength", "outcome": "unsafe", "classification": "product-defect", "record": "#3186, REGISTRO-APARTE 6", "note": "NBR 8681: with the permanent load favourable (γg = 1,0) the only wind combination also carries 0,98 L. The combination 1,0 D + 1,4 W, which governs uplift and overturning, is not generated. Known; its generator is with engineering.", "rows": [
   {"case": "loads/building-3x6x3/brazil", "observed": "1.4 D + 1.4 L + 0.84 W; 1.4 D + 1.4 W + 0.98 L; 1 D + 1.4 W + 0.98 L; 1.2 D + 1 E + 0.7 L; 1 D + 1 E + 0.7 L"}
  ]},
-{"id": "N-2.other-country", "quantity": "steel.sheet", "outcome": "unsafe", "classification": "product-defect", "record": "N-2 (audit of 2026-12-30)", "note": "With the steel role unbound the sheet falls back on the load family, and the table has no entry for Pakistan, Bolivia or Vietnam: the sheet checks to CIRSOC 301-2018 and shows that name. A new project binds the role and does not come this way.", "rows": [
-  {"case": "selection/steel-role-absent/PK", "observed": "cirsoc301-2018"},
-  {"case": "selection/steel-role-absent/BO", "observed": "cirsoc301-2018"},
-  {"case": "selection/steel-role-absent/VN", "observed": "cirsoc301-2018"}
- ]},
 {"id": "N-2.eurocode-generic", "quantity": "steel.sheet", "outcome": "unsafe", "classification": "product-defect", "record": "N-2 (audit of 2026-12-30), Spain and Italy", "note": "Same fallback: Spain and Italy load with the Eurocode family, so with the steel role unbound the sheet checks to EN 1993-1-1 with γM0 = γM1 = 1,00 in place of the 1,05 of the Código Estructural and of NTC 2018. 5 % more resistance than the national code, under the name EN 1993-1-1.", "rows": [
   {"case": "selection/steel-role-absent/ES", "observed": "en1993-1-1"},
   {"case": "selection/steel-role-absent/IT", "observed": "en1993-1-1"}
