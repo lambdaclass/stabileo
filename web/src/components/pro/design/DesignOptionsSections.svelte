@@ -117,7 +117,7 @@
     {#if code === 'cirsoc201-2025'}<Inpres103Options />{/if}
     <div class="do-sub" data-testid="dd-seismic-rules">
       <span class="do-inline">{t(`designData.seismic.rules${chapter}`)}</span>
-      <ul class="do-rules">{#each SEISMIC_RULES as k (k)}<li>{t(`designData.seismic.rule${chapter}.${k}`)}</li>{/each}</ul>
+      <ul class="do-rules">{#each chapter === '103' ? [...SEISMIC_RULES, 'foundations'] : SEISMIC_RULES as k (k)}<li>{t(`designData.seismic.rule${chapter}.${k}`)}</li>{/each}</ul>
     </div>
     <div class="do-sub" data-testid="rc-seismic-data">
       <SeismicEditor />

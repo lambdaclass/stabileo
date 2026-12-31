@@ -4,7 +4,7 @@ import type { LeftOut } from '../coverage';
 import { inSentence, t, tp, tpn } from '../../i18n';
 
 const input = (over: Partial<RcNoticeInput> = {}): RcNoticeInput => ({
-  words: { t, tp, tpn, inSentence: (l) => inSentence(l, 'en'), locale: 'en' }, covers: [], applyCovers: () => {}, seismic: null, chapter21: false, setSeismic: () => {}, left: [], ...over,
+  words: { t, tp, tpn, inSentence: (l) => inSentence(l, 'en'), locale: 'en' }, covers: [], applyCovers: () => {}, seismic: null, seismicTexts: '', setSeismic: () => {}, left: [], ...over,
 });
 const flight = (n: number, level: string) => ({ reason: 'layout', kind: 'slab', name: `Flight ${n} · ${level}`, level, members: 2 }) as unknown as LeftOut;
 const twist = (name: string, tu: number) => ({ reason: 'torsion', name, level: 'L1', members: 1, tu, limit: 2 }) as unknown as LeftOut;
@@ -38,6 +38,13 @@ describe('what the concrete sheets say beside their rows', () => {
     expect(n.lines![0]!.data).toEqual({ 'data-kind': 'beam', 'data-origin': 'stored', 'data-target': '30' });
     n.action!.run();
     expect(apply).toHaveBeenCalledOnce();
+  });
+
+  it('names the seismic rules each code designs with', () => {
+    for (const seismicTexts of ['', '21', '103'] as const) for (const seismic of ['recommend', 'withoutLoads'] as const) {
+      expect(by(input({ seismic, seismicTexts }), 'seismic')!.text).toBe(t(`rcSheets.seismicAdvice.${seismic}${seismicTexts}`));
+    }
+    expect(by(input({ seismic: 'recommend', seismicTexts: '103' }), 'seismic')!.text).toContain('INPRES-CIRSOC 103');
   });
 
   it('rows read from one result, and walls with no mesh, say so', () => {

@@ -124,7 +124,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     if (fam === 'aci' && h.dia < minimum) throw new WallTieUnavailable(minimum);
     boundary = { length: zone, rho, special: seis.special, ties: { dia: h.dia, spacing: h.spacing, clause: h.clause, legs: h.legsAcross } };
     if (by103) notes.push({
-      key: seis.special ? 'rcSheets.inpres.fig.confined' : 'rcSheets.inpres.fig.held', clause: h.clause,
+      key: seis.special ? 'rcSheets.wallFig.n.special21' : 'rcSheets.wallFig.n.edgeTies21', clause: h.clause,
       params: { l: Math.round(zone * 100), c: Math.round(seis.c * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross },
     });
     else if (fam === 'aci08' && !(seis.special && seis.byStress)) notes.push(seis.special
@@ -152,7 +152,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
       : { key: 'rcSheets.wallFig.n.boundary', clause: fam === 'aci' ? '§11.7.4.1' : fam === 'ec2' ? eu('9.6.4(1)') : cite('', '14.3.6'), params: { n: ext.length, dia: a.boundary!.diameter, rho: (rho * 100).toFixed(2) } });
   }
 
-  if (by103) { if (!seis!.special) notes.push({ key: 'rcSheets.inpres.fig.unconfined', clause: by103.confinement, params: { c: Math.round(seis!.c * 100) } }); }
+  if (by103) { if (!seis!.special) notes.push({ key: 'rcSheets.wallFig.n.noBoundary21', clause: by103.confinement, params: { c: Math.round(seis!.c * 100) } }); }
   else if (fam === 'aci' && !seis) notes.push({ key: 'rcSheets.wallFig.n.ordinary', clause: '§11.7, §18.10' });
   else if (seis && !seis.hoops && fam === 'aci08' && !seis.byStress) notes.push({ key: 'rcSheets.wallFig.n.noBoundary21', clause: '21.9.7.4', params: { c: Math.round(seis.c * 100) } });
   else if (seis && !seis.hoops) notes.push({ key: 'rcSheets.wallFig.n.noBoundary', clause: fam === 'aci08' ? '21.9.7.5' : '§18.10.6.3', params: { sigma: seis.sigma.toFixed(1) } });
