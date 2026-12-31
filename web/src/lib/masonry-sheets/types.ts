@@ -11,6 +11,8 @@ export const MASONRY_SHEET_CODES: Record<MasonrySheetCode, { name: string; count
   tms402: { name: 'TMS 402-22', country: 'US', kinds: ['reinforced'] },
   ec6: { name: 'EN 1996-1-1 + EN 1998-1', country: 'EU', kinds: ['confined', 'reinforced'] },
 };
+/** The masonry code that goes with the project's seismic one, until the sheets state theirs. */
+export const masonryCodeBeside = (seismic: string): MasonrySheetCode => (seismic === 'e030-seismic' ? 'e070' : seismic.startsWith('asce7') ? 'tms402' : seismic.startsWith('en1998') ? 'ec6' : 'inpres-cirsoc-103-iii');
 export const kindUnder = (code: MasonrySheetCode, kind: MasonryKind): MasonryKind => (MASONRY_SHEET_CODES[code].kinds.includes(kind) ? kind : MASONRY_SHEET_CODES[code].kinds[0]!);
 
 /** What the person adopts for one wall; anything absent is proposed. */

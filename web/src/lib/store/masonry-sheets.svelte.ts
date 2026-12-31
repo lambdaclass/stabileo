@@ -8,7 +8,7 @@ import { isMasonry, masonryWalls, wallForces } from './masonry-walls';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { storeysOf, type BaseForces, type WallReading } from '../masonry-sheets/walls';
 import { masonrySheet, type MasonrySheet, type WallLoads } from '../masonry-sheets/design';
-import { readMasonrySheet, type MasonryAdopted, type MasonrySheetCode, type MasonrySheetData } from '../masonry-sheets/types';
+import { masonryCodeBeside, readMasonrySheet, type MasonryAdopted, type MasonrySheetCode, type MasonrySheetData } from '../masonry-sheets/types';
 import { E070_UNITS, type E070Unit } from '../engine/design/masonry/e070';
 
 const PE_UNITS = Object.keys(E070_UNITS) as E070Unit[];
@@ -27,8 +27,7 @@ export function adoptMasonry(key: string, part: keyof MasonryAdopted, value: Mas
   if (Object.keys(now).length) walls[key] = now; else delete walls[key];
   patchMasonrySheet({ walls });
 }
-const codeBeside = (seismic: string): MasonrySheetCode => (seismic === 'e030-seismic' ? 'e070' : seismic.startsWith('asce7') ? 'tms402' : seismic.startsWith('en1998') ? 'ec6' : 'inpres-cirsoc-103-iii');
-export const masonryCode = (): MasonrySheetCode => masonrySettings().code ?? codeBeside(modelStore.model.regulations?.roles?.seismic?.adapterId ?? '');
+export const masonryCode = (): MasonrySheetCode => masonrySettings().code ?? masonryCodeBeside(modelStore.model.regulations?.roles?.seismic?.adapterId ?? '');
 
 export const hasMasonryWalls = (): boolean => physicalGroups().some(isMasonry);
 

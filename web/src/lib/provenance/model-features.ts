@@ -76,6 +76,7 @@ import { GRAVITY_SELF_WEIGHT, type AnalysisSettings, type SelfWeightLoad } from 
 import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } from '../engine/self-weight';
 import { isMaterialDensity } from '../section/weight';
 import { DEFAULT_PLATE_MESH } from '../model/physical/plate';
+import { masonryCodeBeside } from '../masonry-sheets/types';
 import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isSupportType } from '../model/support-types';
 
 export const ANALYSIS_KINDS = [
@@ -104,7 +105,7 @@ export const FEATURE_IDS = [
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
   'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
-  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
+  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
@@ -216,7 +217,7 @@ interface FeatureSnapshotFields {
     stirrupDiaMm?: number; wallBarDiaMm?: number;
     exposure?: Record<string, unknown>;
     columnEndZones?: boolean;
-    specialElements?: { masonry?: Record<string, unknown> };
+    specialElements?: { masonry?: Record<string, unknown>; masonrySheet?: { code?: string } };
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
@@ -876,6 +877,8 @@ const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 const statesSteelLengths = (e: { kStrong?: number; kWeak?: number; bracing?: unknown; steelLoadHeight?: unknown; steelSlenderness?: unknown }): boolean =>
   (e.kStrong ?? 1) !== 1 || (e.kWeak ?? 1) !== 1 || !!e.bracing || e.steelLoadHeight === 'topFlange' || !!e.steelSlenderness;
 
+const MASONRY_READS_TENSION: ReadonlySet<string> = new Set(['tms402', 'ec6']);
+
 /** Some shell of the model stands in no wall: what the sheets read as a slab. */
 function shellsBesideWalls(s: FeatureSnapshot): boolean {
   const members = values(s.groups).filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'wall').map((g) => g.members);
@@ -1058,6 +1061,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (['beam', 'column', 'slab', 'wall'].some(kind => s.designData?.exposure?.[kind] === 'ground')) f.add('groundFacingMemberCover');
   if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
   if (Object.keys(s.designData?.specialElements?.masonry ?? {}).length) f.add('masonryWallDesign');
+  if (MASONRY_READS_TENSION.has(s.designData?.specialElements?.masonrySheet?.code ?? masonryCodeBeside(s.regulations?.roles?.seismic?.adapterId ?? ''))
+    && values(s.groups).some((g) => (g.data as { kind?: string; typology?: string } | undefined)?.kind === 'wall' && (g.data as { typology?: string }).typology === 'masonry')) f.add('masonryWallsByTmsOrEc6');
   if (concrete || s.designData?.stairs?.length || values(s.footings).length ||
       [...values(s.quads), ...values(s.plates)].some(shell => shell.materialId !== undefined && familyOf(shell.materialId) === 'concrete')) f.add('concreteBarSchedule');
   if (f.has('concreteBarSchedule') && concreteCodeDeclared(s)) f.add('concreteCodeAsDeclared');
