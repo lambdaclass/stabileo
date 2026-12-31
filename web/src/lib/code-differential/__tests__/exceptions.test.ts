@@ -50,6 +50,12 @@ describe('a difference on record covers one case at one value', () => {
     expect(t.moved.map((m) => [m.known.outcome, m.row.outcome])).toEqual([['unsafe', 'conservative']]);
   });
 
+  it('nor keeping its value while the reference moves under it: the same 0,92 against another expected value is another difference', () => {
+    const lower = strut(ONE.id, 'fast', [{ ...ratio, value: 0.8 }, fails]);
+    const t = run([[lower, DEFECT]], KNOWN);
+    expect(t.moved.map((m) => [m.known.id, m.known.outcome, m.row.outcome, m.row.observed])).toEqual([['D-4.interaction', 'unsafe', 'conservative', RECORDED]]);
+  });
+
   it('takes floating-point noise for the same value, and nothing larger', () => {
     expect(run([[ONE, { ...DEFECT, 'interaction.ratio': RECORDED * (1 + PIN_REL / 10) }]], KNOWN).moved).toEqual([]);
     expect(run([[ONE, { ...DEFECT, 'interaction.ratio': RECORDED * (1 + PIN_REL * 10) }]], KNOWN).moved).toHaveLength(1);

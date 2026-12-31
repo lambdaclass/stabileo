@@ -171,6 +171,11 @@
    "codes": "*"
   },
   {
+   "glob": "web/src/lib/steel-sheets/code-in-force.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
    "glob": "web/src/lib/codes/cirsoc201/**",
    "area": "concrete",
    "codes": [
@@ -456,6 +461,66 @@
   },
   {
    "glob": "web/src/lib/steel-sheets/verdict.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/missing.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/members.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/bracing.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/columns.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/built-up.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/sheet.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/deflection.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/seismic.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/seismic-frame.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/store/steel-demand-basis.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/store/steel-check.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/second-order/**",
    "area": "steel",
    "codes": "*"
   },

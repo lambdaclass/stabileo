@@ -166,3 +166,6 @@ of the same reading agree. It does not certify the standard.
   record and the matrix counts them apart.
 - `Code Evidence` can tell that a case was added or changed for the code a pull request touches.
   It cannot tell that the case exercises the line that changed: that is what the review is for.
+- `tools/paths.json` is a list. A file of code logic that is not on it is not seen by the gate:
+  add the file to the list in the change that creates it. Seeded cases stay under the limits of
+  slenderness and of reinforcement; what lies beyond a limit is compared by the fixed cases only.
