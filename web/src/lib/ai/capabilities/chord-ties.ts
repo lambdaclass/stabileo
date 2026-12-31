@@ -166,9 +166,40 @@ export function ownColumnSections(json: Json, t: Topology, clearHeight: number):
  * A truss's bottom chord as a section of its own, apart from the top chord: one carries the roof's
  * compression held at every purlin, the other the uplift's held only at the tie lines, and a shared
  * section is sized for the worse of both. A chord member is a bottom one where another chord of
- * its truss runs above it.
+ * its truss runs above it. It takes `profile` when given, else the top chord's.
  */
-export function ownBottomChordSections(json: Json, t: Topology, clearHeight: number): Json {
+export function ownBottomChordSections(json: Json, t: Topology, clearHeight: number, profile?: string): Json {
+  const bottom = bottomChords(json, t, clearHeight);
+  if (!bottom.size) return json;
+  let nextId = Math.max(0, ...json.sections.map((s) => s.id)) + 1;
+  const own = new Map<number, number>();
+  const added: Json['sections'] = [];
+  const elements = json.elements.map((e) => {
+    if (!bottom.has(e.id)) return e;
+    let id = own.get(e.sectionId);
+    if (id === undefined) {
+      id = nextId++;
+      own.set(e.sectionId, id);
+      added.push(profile ? catalogueSection(id, profile) : { ...json.sections.find((s) => s.id === e.sectionId)!, id });
+    }
+    return { ...e, sectionId: id };
+  });
+  return { ...json, sections: [...json.sections, ...added], elements };
+}
+
+/** A lone truss's bottom chord held out of plane at every second node, or at its bearings only, as its buckling length there. */
+export function heldBottomChord(json: Json, t: Topology, held?: 'every2' | 'supports'): Json {
+  if (!held) return json;
+  const bottom = bottomChords(json, t, 0), at = new Map(json.nodes.map((n) => [n.id, n]));
+  const xs = json.nodes.map((n) => n.x), span = Math.max(...xs) - Math.min(...xs);
+  return { ...json, elements: json.elements.map((e) => {
+    if (!bottom.has(e.id)) return e;
+    const a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!, panel = Math.hypot(b.x - a.x, b.z - a.z);
+    return { ...e, bracing: { ...(e as { bracing?: object }).bracing, Ly: held === 'supports' ? span : Math.min(span, 2 * panel) } };
+  }) };
+}
+
+function bottomChords(json: Json, t: Topology, clearHeight: number): Set<number> {
   const at = new Map(json.nodes.map((n) => [n.id, n]));
   const chords = json.elements.flatMap((e, k) => {
     if (t.members[k]?.role !== 'chord') return [];
@@ -185,19 +216,5 @@ export function ownBottomChordSections(json: Json, t: Topology, clearHeight: num
     const x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
     if (chords.some((o) => o !== c && Math.abs(o.a.y - c.a.y) < 1e-4 && (zAt(o, x) ?? -Infinity) > z + 0.05)) bottom.add(c.e.id);
   }
-  if (!bottom.size) return json;
-  let nextId = Math.max(0, ...json.sections.map((s) => s.id)) + 1;
-  const own = new Map<number, number>();
-  const added: Json['sections'] = [];
-  const elements = json.elements.map((e) => {
-    if (!bottom.has(e.id)) return e;
-    let id = own.get(e.sectionId);
-    if (id === undefined) {
-      id = nextId++;
-      own.set(e.sectionId, id);
-      added.push({ ...json.sections.find((s) => s.id === e.sectionId)!, id });
-    }
-    return { ...e, sectionId: id };
-  });
-  return { ...json, sections: [...json.sections, ...added], elements };
+  return bottom;
 }

@@ -433,6 +433,25 @@ test.describe('blog', () => {
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
+  test('@smoke the CYPECAD page shows its figures and links a building that opens in PRO', async ({ page }) => {
+    await boot(page, '/en/cypecad-alternative/', 'en');
+    const figures = page.locator('.post-figure img');
+    await expect(figures).toHaveCount(15);
+    await expect(async () => {
+      await figures.first().scrollIntoViewIfNeeded({ timeout: 2_000 });
+      expect(await figures.first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }).toPass({ timeout: 15_000 });
+    const heads = page.locator('.post-table:not(.post-table-text) thead th');
+    await expect(heads).toHaveText(['Load', 'Calculation', 'Total']);
+    await expect(heads.nth(1)).toHaveCSS('text-align', 'left');
+    await expect(heads.nth(2)).toHaveCSS('text-align', 'right');
+    await expect(page.locator('.post-link a[href^="/app/pro?example="]')).toHaveAttribute('href', '/app/pro?example=pro-rc-four-storey');
+
+    await page.goto('/app/pro?example=pro-rc-four-storey&e2e=1');
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Four-story RC building/, { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(116);
+  });
+
   test('@smoke the coverage page counts each area from what is published', async ({ page }) => {
     await boot(page, '/en/coverage/', 'en');
     await expect(page.locator('.coverage-card')).toHaveCount(COVERAGE_AREAS.length);
