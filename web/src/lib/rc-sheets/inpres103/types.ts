@@ -22,12 +22,15 @@ export interface ColumnFrame103 {
   combos: string[];
 }
 
-export interface CapacityPoint { pu: number; mu: number; rm: number }
+/** The way the earthquake pushes along an axis: with it or against it. */
+export type Sense = 0 | 1;
+export interface CapacityPoint { pu: number; mu: number; rm: number; sense: Sense }
 export interface EndActions103 {
   /** Mu against each extreme of the axial force, with φ = 1; null where the section is let hinge. */
   points: CapacityPoint[] | null;
-  /** Mu before Rm takes anything off, kN·m. */
+  /** Mu before Rm takes anything off, kN·m, and by the way the earthquake pushes. */
   whole: number;
+  by: [number, number];
   omega: number;
   /** φob, or φoc under the first point of inflection. */
   phi: number;
@@ -39,8 +42,8 @@ export interface AxisActions103 {
   /** Where the storey does not inflect, the lesser of its end moments over the larger. */
   far: number;
   top: EndActions103; bottom: EndActions103;
-  /** Vu of a storey that hinges nowhere, the least of any, and what its elastic response asks over its own φ, kN. */
-  vu: number; vLeast: number; vElastic?: number;
+  /** Vu of a storey that hinges nowhere each way the earthquake pushes, with the least axial force it brings; the least of any, and what its elastic response asks over its own φ, kN. */
+  shears: Array<{ v: number; pu: number }>; vLeast: number; vElastic?: number;
   /** What a hinge's moments under the combinations are raised by. */
   raise: number;
 }

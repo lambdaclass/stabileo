@@ -118,6 +118,9 @@ export const axialMost = (fc: number, fy: number, ag: number, ast: number, phi: 
 export const columnOverstrength = (nu: number): number => OVERSTRENGTH_103 + 2 * Math.max(0, nu - 0.1) ** 2;
 
 /** Vu of a column with a hinge at both ends or at its foot, kN. */
+/** Whether the first storey's shear takes a hinge at its head too: (2.3-21) in 2005, 7.3.3.1.4 in 2021. */
+export const headHinges = (s: Pick<Settings103, 'edition' | 'ductility'>): boolean => s.edition === '2005' || s.ductility === 'limited';
+
 export const hingedShear = (a: number, b: number, ln: number): number => (Math.abs(a) + Math.abs(b)) / ln;
 
 export const elasticMoment = (me: number, mg: number, r: number | undefined): number => (r === undefined ? Infinity : (Math.max(r, ELASTIC_R) / ELASTIC_R) * Math.abs(me) + Math.abs(mg));

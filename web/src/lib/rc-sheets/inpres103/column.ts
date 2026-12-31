@@ -1,6 +1,6 @@
 import { PHI_103, bucklingLeg, clauses103, concreteRange, leastShearSteel, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
 import { beamShearSpacing } from '../../codes/inpres103/beam';
-import { COLUMN_BARS_103, CORE_RATIO_MOST, ash103, axialMost, barsApart, columnHingeLength, columnHoops103, columnOverstrength, columnRho, columnShearMost, columnShearSpacing, columnSlenderness, columnVc, hingedShear, hoopRule, rhoSpiral, storeyReduction, STOREY_MECHANISM, type HoopRule103 } from '../../codes/inpres103/column';
+import { COLUMN_BARS_103, CORE_RATIO_MOST, ash103, axialMost, barsApart, columnHingeLength, columnHoops103, columnOverstrength, columnRho, columnShearMost, columnShearSpacing, columnSlenderness, columnVc, headHinges, hingedShear, hoopRule, rhoSpiral, storeyReduction, STOREY_MECHANISM, type HoopRule103 } from '../../codes/inpres103/column';
 import { momentAtAxial } from '../../engine/design/seismic/capacity';
 import { interactionCurve, type SectionPoint } from '../../engine/codes/argentina/cirsoc201-section';
 import { barArea, roundDown } from '../bars';
@@ -9,7 +9,7 @@ import { columnArea, columnBars, confinedOptions, confinedTies, type ColumnConte
 import type { Fmt } from '../format';
 import { discArea, ringBars, ringChord, spiralRatio } from '../round/geometry';
 import { discOutline, turned } from '../round/aci-seismic';
-import { columnAxialRange, outerRow } from '../seismic';
+import { columnAxialRange } from '../seismic';
 import { check, ratioOf, tieDiametersOf, tieFloorOf, type CheckLine, type ColumnAdopted, type Step } from '../types';
 import { jointWidth } from '../../codes/inpres103/joint';
 import { verticalSteel } from './joint';
@@ -87,12 +87,20 @@ export function columnBars103(list: readonly number[], cap: ColumnActions103 | u
   return kept.length ? kept : own.length ? [Math.min(...own)] : [...list];
 }
 
+/** How far from the middle the bars of the half in tension have their centroid, m. */
+export function tensionCentroid(bars: ReadonlyArray<{ at: number; area: number }>): number {
+  const half = bars.filter((p) => p.at > 1e-6), area = half.reduce((t, p) => t + p.area, 0);
+  return area > 0 ? half.reduce((t, p) => t + p.at * p.area, 0) / area : 0;
+}
+
 /** Moc of a section at its axial forces, kN·m: the largest its hinge can reach. */
 function mocOf(mn: (pu: number) => number, axial: readonly number[], gross: number): number {
   return Math.max(...axial.map((p) => columnOverstrength(p / gross) * mn(p)));
 }
 
-interface Forces { ve: number; vc: { end: number; middle: number }; most: number; depth: number; bw: number; moc?: number; capped: boolean }
+/** The shear at each axial force it comes with, and what the concrete carries under that force, kN. */
+interface ShearAt { ve: number; end: number; middle: number }
+interface Forces { ve: number; at: ShearAt[]; most: number; depth: number; bw: number; moc?: number; capped: boolean }
 
 export function footOverstrength103(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): { x: number; y: number } {
   const mn = strength103(d, c, a).all, gross = c.mat.fc * area(d) * 1000, axial = axialOf(d, c.capacity);
@@ -126,18 +134,19 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
   const own = working(d, c, a), core = { x: own.core.b, y: own.core.h }, coreRatio = own.ratio, confined = { fc, fy, fyt, rhoT, nuPhi, coreRatio };
 
   const forces = (k: Axis): Forces => {
-    const o = cap[k], h = k === 'x' ? d.h : d.b, bw = a.ring ? d.b : k === 'x' ? d.b : d.h;
-    const depth = a.ring ? 0.8 * d.b : h / 2 + outerRow(bars, k === 'x' ? 'y' : 'x');
-    const at = (p: { x: number; y: number }) => h / 2 - (k === 'x' ? p.y : p.x), first = Math.min(...bars.map(at));
+    const o = cap[k], h = k === 'x' ? d.h : d.b, off = (p: { x: number; y: number }) => (k === 'x' ? p.y : p.x);
+    const depth = a.ring ? core.x : h / 2 + tensionCentroid(bars.map((p) => ({ at: off(p), area: p.area }))), bw = a.ring ? discArea(d.b - 2 * c.cover) / depth : k === 'x' ? d.b : d.h;
+    const at = (p: { x: number; y: number }) => h / 2 - off(p), first = Math.min(...bars.map(at));
     const rhoEf = bars.filter((p) => at(p) <= first + depth / 3 + 1e-9).reduce((t, p) => t + p.area, 0) / Ag;
-    const vc = (hinge: boolean) => columnVc(s, { fc, nu: nuLeast, rhoEf, aggregate: c.aggregate ?? 10 }, hinge) * bw * depth * 1000;
+    const vc = (nu: number, hinge: boolean) => columnVc(s, { fc, nu, rhoEf, aggregate: c.aggregate ?? 10 }, hinge) * bw * depth * 1000;
+    const under = (ve: number, nu: number): ShearAt => ({ ve, end: vc(nu, true), middle: vc(nu, false) });
     const usualV = Math.max(0, ...d.cases.map((q) => Math.abs((k === 'x' ? q.vx : q.vy) ?? 0)));
-    const base = { vc: { end: vc(true), middle: vc(false) }, most: columnShearMost(fc, bw, depth), depth, bw };
-    if (!o) return { ...base, ve: usualV, capped: false };
-    const moc = hinges ? mocOf(mn.all[k], axial, gross) : undefined;
-    const own = moc === undefined ? o.vu : hingedShear(cap.hinge.top ? moc : o.top.whole, cap.hinge.bottom ? moc : o.bottom.whole, d.lu);
-    const least = Math.max(own, o.vLeast), ve = Math.min(least, o.vElastic ?? Infinity);
-    return { ...base, ve, capped: ve < least - 1e-9, ...(moc === undefined ? {} : { moc }) };
+    const base = { most: columnShearMost(fc, bw, depth), depth, bw };
+    if (!o) return { ...base, ve: usualV, at: [under(usualV, nuLeast)], capped: false };
+    const head = cap.hinge.top || (cap.storey === 1 && headHinges(s)), elastic = o.vElastic ?? Infinity;
+    const own = hinges ? axial.map((p) => { const moc = mocOf(mn.all[k], [p], gross); return { nu: p / gross, moc, v: hingedShear(head ? moc : o.top.whole, cap.hinge.bottom ? moc : o.bottom.whole, d.lu) }; }) : [{ nu: nuLeast, moc: 0, v: o.vLeast }, ...o.shears.map((x) => ({ nu: x.pu / gross, moc: 0, v: x.v }))];
+    const each = own.map((x) => under(Math.min(Math.max(x.v, o.vLeast), elastic), x.nu)), ve = Math.max(...each.map((x) => x.ve));
+    return { ...base, ve, at: each, capped: Math.max(o.vLeast, ...own.map((x) => x.v)) > elastic + 1e-9, ...(hinges ? { moc: Math.max(...own.map((x) => x.moc)) } : {}) };
   };
   const f = { x: forces('x'), y: forces('y') };
 
@@ -148,9 +157,10 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     const asked = a.ring ? { x: 0, y: 0 } : { x: ash103(confined, rule, core.x, spacing), y: ash103(confined, rule, core.y, spacing) }, has = { x: l.x * legArea, y: l.y * legArea };
     const volume = a.ring ? { need: rhoSpiral(confined, rule, core.x, ast, thinnest), own: spiralRatio(d.b, { ...a, tieSpacing: spacing }, c.cover) } : null;
     const shear = AXES.map((k) => {
-      const vs = stirrupShear(l[k] * legArea * (a.ring ? Math.PI / 4 : 1), fyt, f[k].depth, spacing), vn = Math.min(f[k].most, (end ? f[k].vc.end : f[k].vc.middle) + vs);
+      const vs = stirrupShear(l[k] * legArea * (a.ring ? Math.PI / 4 : 1), fyt, f[k].depth, spacing);
+      const { ve, vn, ratio } = f[k].at.map((x) => { const own = Math.min(f[k].most, x[end ? 'end' : 'middle'] + vs); return { ve: x.ve, vn: own, ratio: ratioOf(x.ve, own) }; }).reduce((w, x) => (x.ratio > w.ratio ? x : w));
       const far = columnShearSpacing(nuLeast, k === 'x' ? d.h : d.b, beamShearSpacing(fc, f[k].bw, f[k].depth, vs)), least = leastShearSteel(fc, fyt, f[k].bw, spacing);
-      return { vn, ratio: ratioOf(f[k].ve, vn), far: far.value, least, av: l[k] * legArea };
+      return { ve, vn, ratio, far: far.value, least, av: l[k] * legArea };
     });
     return {
       asked, has, ate, volume, shear,
@@ -191,7 +201,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
       ? check('rcSheets.round.v.confinement', end.ashOk, { clause: cl.ash, demand: `ρs ≥ ${fmt(end.volume.need * 100, 2)} %`, capacity: `${fmt(end.volume.own * 100, 2)} %`, ratio: ratioOf(end.volume.need, end.volume.own) })
       : check('rcSheets.v.seisColAsh', end.ashOk, { clause: cl.ash, demand: pair((k) => end.asked[k], 'cm²'), capacity: pair((k) => end.has[k], 'cm²'), ratio: Math.max(...AXES.map((k) => ratioOf(end.asked[k], end.has[k]))) }),
     ...(a.ring ? [] : [check('rcSheets.inpres.v.buckling', end.ateOk, { clause: cl.buckling, demand: `Ate ≥ ${fmt(end.ate)} cm²`, capacity: `${fmt(legArea)} cm²`, ratio: ratioOf(end.ate, legArea) })]),
-    check('rcSheets.v.seisColVe', worstV <= 1 + 1e-6, { clause: `${cl.shear}, ${cl.vc}`, demand: pair((k) => f[k].ve, 'kN'), capacity: `Vn = ${fmt(end.shear[0]!.vn)} · ${fmt(end.shear[1]!.vn)} kN`, ratio: worstV }),
+    check('rcSheets.v.seisColVe', worstV <= 1 + 1e-6, { clause: `${cl.shear}, ${cl.vc}`, demand: `Vu = ${fmt(end.shear[0]!.ve)} · ${fmt(end.shear[1]!.ve)} kN`, capacity: `Vn = ${fmt(end.shear[0]!.vn)} · ${fmt(end.shear[1]!.vn)} kN`, ratio: worstV }),
     check('rcSheets.inpres.v.leastHoops', end.farOk && a.tieSpacing <= overLap + 1e-9, { clause: `${cl.spacing}, ${cl.lap}`, demand: cm(a.tieSpacing, 1), capacity: `≤ ${cm(Math.min(overLap, ...end.shear.map((x) => x.far)), 1)}`, ratio: Math.max(least, ratioOf(a.tieSpacing, overLap)) }),
     check('rcSheets.inpres.v.middle', middleOk, { clause: cl.ashOut, demand: cm(middle, 1), capacity: `≤ ${cm(Math.min(normal.value, overLap), 1)}` }),
     check('rcSheets.e060.v.concrete', fc >= limits.min - 1e-9 && fc <= limits.max + 1e-9 && fy <= 420 + 1e-9, { clause: '1.2', demand: `f'c = ${fmt(fc, 0)} · fy = ${fmt(fy, 0)} MPa`, capacity: `${limits.min} … ${limits.max} · ≤ 420 MPa` }),
@@ -207,11 +217,11 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     { label: 'rcSheets.inpres.s.axialForce', formula: `Pu = PG ± Rv·ΣVoEb, Rv = ${fmt(cap.poe.rv, 2)} (${cl.axial})`, value: `${fmt(cap.pu.min)} … ${fmt(cap.pu.max)} kN` },
     { label: 'rcSheets.inpres.s.reducedMoment', formula: `Mu = Rm·(φob·ω·ME − 0.30·hb·Vu) (${cl.moment}, ${cl.rm})`, value: AXES.map((k) => `${k}: ${each(cap[k], (o) => ENDS.slice().reverse().map((e) => (o[e].points ? fmt(Math.max(0, ...o[e].points!.map((p) => p.mu))) : '—')).join(' · '))}`).join(' | ') + ' kN·m' },
     ...(hinges ? [{ label: 'rcSheets.inpres.s.columnOverstrength', formula: "Moc = [1.40 + 2·(Pu/f'c·Ag − 0.10)²]·Mn", value: pair((k) => f[k].moc ?? 0, 'kN·m') }] : []),
-    { label: 'rcSheets.e060.s.capacityShear', formula: `${hinges ? (cap.hinge.top ? 'Vu = (Moc + Moc)/Ln' : 'Vu = (Moc + Mu)/Ln') : 'Vu = k·φob·VE'} ≥ 1.70·VE (${cl.shear}, ${cl.shearLeast})`, value: `${pair((k) => f[k].ve, 'kN')}${f.x.capped || f.y.capped ? ` (≤ ${s.edition === '2021' ? 'R' : 'μ'}/1.5)` : ''}` },
+    { label: 'rcSheets.e060.s.capacityShear', formula: `${hinges ? (cap.hinge.top || (cap.storey === 1 && headHinges(s)) ? 'Vu = (Moc + Moc)/Ln' : 'Vu = (Moc + Mu)/Ln') : 'Vu = k·φob·VE'} ≥ 1.70·VE (${cl.shear}, ${cl.shearLeast})`, value: `${pair((k) => f[k].ve, 'kN')}${f.x.capped || f.y.capped ? ` (≤ ${s.edition === '2021' ? 'R' : 'μ'}/1.5)` : ''}` },
     { label: 'rcSheets.s.seisColConf', formula: `lp = max(${lp.sides}·h; ${fmt(lp.share, 2)}·Hc) (${cl.length}); s ≤ min(${so.text})`, value: `${cm(lp.value)} · ${cm(so.value, 1)}` },
     { label: 'rcSheets.e060.s.outside', formula: `s ≤ min(${normal.text}) (${cl.ashOut})`, value: cm(middle, 1), ...(middleOk ? {} : { ok: false }) },
   ];
-  const needs = (k: Axis) => Math.max((end.volume ? (end.volume.need * core.x * 1e4) / 2 : end.asked[k] / a.tieSpacing), (Math.max(0, f[k].ve - f[k].vc.end) * 10) / (fyt * f[k].depth));
+  const needs = (k: Axis) => Math.max((end.volume ? (end.volume.need * core.x * 1e4) / 2 : end.asked[k] / a.tieSpacing), (Math.max(0, ...f[k].at.map((x) => x.ve - x.end)) * 10) / (fyt * f[k].depth));
   return {
     checks, steps, ok: checks.every((x) => x.ok), needs: { x: needs('x'), y: needs('y') },
     confinement: { lo: Math.min(lp.value, d.lu / 2), so: so.value, middle, clauses: { end: cl.ash, middle: cl.ashOut, lap: cl.lap, joint: clauses103(s).joint.hoops } },

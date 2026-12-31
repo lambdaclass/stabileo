@@ -3,7 +3,7 @@ import { LEAST_SHEAR, OMEGA_ENDS, REDUCTION_MOST, axialReduction, capacityMoment
 import type { BeamDemand } from '../beam-row';
 import type { ColumnDemand } from '../column-row';
 import { hingeEnds } from './beam';
-import type { AxisActions103, CapacityPoint, ColumnActions103, EndActions103, EndMoments } from './types';
+import type { AxisActions103, CapacityPoint, ColumnActions103, EndActions103, EndMoments, Sense } from './types';
 
 type Plan = [number, number];
 type Axis = 'x' | 'y';
@@ -31,6 +31,10 @@ const LEAST_STEEL = 0.008;
 
 const dot = (a: Plan, b: Plan) => a[0] * b[0] + a[1] * b[1];
 const unit = (a: readonly [number, number]): Plan => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+
+const SENSES: readonly Sense[] = [0, 1];
+/** An axis taken one way whichever way its column was drawn, so that a push means the same to every column. */
+const facing = (a: Plan): Plan => (a[0] < -0.01 || (a[0] <= 0.01 && a[1] < 0) ? [-a[0], -a[1]] : a);
 
 interface Pull { cos: number; near: { neg: number; pos: number }; v: { sag: number; hog: number }; me: number[]; depth: number; web: number }
 
@@ -87,7 +91,7 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
   const s = f.settings, stacks = stacksOf(f.columns), cases = Math.max(0, ...f.columns.map((d) => d.inpres?.push.length ?? 0)), ways = waysOf(stacks, cases);
   const unsigned = Array.from({ length: cases }, (_, c) => f.spans.every((x) => (['start', 'end'] as const).every((k) => (x.demand.inpres?.quake[k][c] ?? 0) >= -1e-9)));
   const read: Stack[] = stacks.filter((l) => l.every((d) => d.inpres && d.plan)).map((storeys) => {
-    const axes = { x: unit(storeys[0]!.plan!.ez), y: unit(storeys[0]!.plan!.ey) };
+    const axes = { x: facing(unit(storeys[0]!.plan!.ez)), y: facing(unit(storeys[0]!.plan!.ey)) };
     const levels = storeys.reduce<number[]>((l, d) => [...l, (l[l.length - 1] ?? 0) + d.length], []);
     return { storeys, levels, axes, joints: { x: storeys.map((d) => jointOf(f.spans, d.nodes!.top, axes.x, unsigned)), y: storeys.map((d) => jointOf(f.spans, d.nodes!.top, axes.y, unsigned)) } };
   });
@@ -95,15 +99,15 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
   const loudest = Array.from({ length: cases }, (_, c) => Math.max(0, ...read.flatMap((k) => AXES.flatMap((a) => k.joints[a].map((j) => j.me[c]!)))));
 
   const actions = new Map<string, ColumnActions103>(), byFoot = new Set<string>();
-  const pending: Array<{ plane: string; end: 'top' | 'bottom'; points: EndActions103 }> = [];
+  const pending: Array<{ plane: string; points: EndActions103 }> = [];
   for (const k of read) {
     const count = k.storeys.length, foot = k.storeys[0]!, joins = (a: Axis) => k.joints[a].some((j) => j.pulls.length > 0);
     const strongest = (a: Axis) => Math.max(0, ...k.storeys.flatMap((d) => [...d.inpres![a].top, ...d.inpres![a].bottom].map(Math.abs)));
     const frame: Frame103 = AXES.every((a) => joins(a) || strongest(a) > 0.1 * strongest(a === 'x' ? 'y' : 'x')) ? 'space' : 'plane';
-    /** φob of each joint under each case that acts along the axis. */
-    const phiOb = (a: Axis, storey: number, c: number): number | null => {
+    /** φob of each joint under each case that acts along the axis, by the way it pushes. */
+    const phiOb = (a: Axis, storey: number, c: number, way: Sense): number | null => {
       const j = k.joints[a][storey];
-      return j && j.pulls.length && j.me[c]! > SPEAKS * loudest[c]! ? Math.max(...j.mo) / j.me[c]! : null;
+      return j && j.pulls.length && j.me[c]! > SPEAKS * loudest[c]! ? j.mo[way] / j.me[c]! : null;
     };
     const phiOc = (a: Axis, c: number): number => {
       const me = Math.abs(foot.inpres![a].bottom[c]!), moc = f.feet?.get(foot.key)?.[a];
@@ -116,56 +120,60 @@ export function columnActions103(f: FrameModel103): { actions: Map<string, Colum
         if (!live.length) return null;
         const first = (c: number) => { if (unsigned[c]) return 0; const n = k.storeys.findIndex((x) => inflects(x.inpres![a].top[c]!, x.inpres![a].bottom[c]!)); return n < 0 ? count : n; };
         /** The factor that brings a case's moments at a level to the hinges' overstrength, and whether it is the foot's. */
-        const factorAt = (level: number, c: number): { phi: number; foot: boolean } => {
-          const own = level > 0 && level > first(c) ? phiOb(a, level - 1, c) : null;
+        const factorAt = (level: number, c: number, way: Sense): { phi: number; foot: boolean } => {
+          const own = level > 0 && level > first(c) ? phiOb(a, level - 1, c, way) : null;
           return own === null ? { phi: phiOc(a, c), foot: true } : { phi: own, foot: false };
         };
-        const level = { bottom: i, top: i + 1 }, spoken = { bottom: live.map((c) => factorAt(i, c)), top: live.map((c) => factorAt(i + 1, c)) };
-        const byItsFoot = [...(hinge.bottom ? [] : spoken.bottom), ...(hinge.top ? [] : spoken.top)].some((x) => x.foot);
+        const level = { bottom: i, top: i + 1 }, at = (l: number) => live.map((c) => SENSES.map((w) => factorAt(l, c, w))), spoken = { bottom: at(i), top: at(i + 1) };
+        const byItsFoot = [...(hinge.bottom ? [] : spoken.bottom), ...(hinge.top ? [] : spoken.top)].flat().some((x) => x.foot);
         if (byItsFoot) byFoot.add(foot.key);
         const shareV = shearFactor(s.ductility, frame);
-        const vOf = (n: number) => { const c = live[n]!, phi = Math.max(hinge.bottom ? 0 : spoken.bottom[n]!.phi, hinge.top ? 0 : spoken.top[n]!.phi); return shareV * phi * q.v[c]! + (s.ductility === 'limited' ? q.gravity.v : 0); };
-        const vu = Math.max(...live.map((_, n) => vOf(n)));
+        const vOf = (n: number, w: Sense) => { const phi = Math.max(hinge.bottom ? 0 : spoken.bottom[n]![w]!.phi, hinge.top ? 0 : spoken.top[n]![w]!.phi); return shareV * phi * q.v[live[n]!]! + (s.ductility === 'limited' ? q.gravity.v : 0); };
         const far = Math.max(0, ...live.map((c) => { const p = q.top[c]!, r = q.bottom[c]!; return unsigned[c] || inflects(p, r) ? 0 : Math.min(Math.abs(p), Math.abs(r)) / Math.max(Math.abs(p), Math.abs(r)); }));
         const endOf = (end: 'top' | 'bottom'): EndActions103 => {
           const lvl = level[end], until = Math.max(...live.map((c) => (first(c) > 0 && first(c) < count ? k.levels[first(c)]! : 0)));
           const omega = omegaOf(s, frame, k.levels, i + 1, end === 'top' ? 'head' : 'foot', until || undefined), factor = momentFactor(s.ductility, frame, omega);
           const hb = Math.min(k.joints[a][lvl - 1]?.depth ?? 0, end === 'top' ? d.joints?.top ?? Infinity : d.joints?.bottom ?? Infinity);
-          const each = live.map((c, n) => {
-            const own = spoken[end][n]!.phi, me = Math.abs(q[end][c]!), most = s.ductility === 'limited' ? elasticMoment(me, q.gravity[end], s.r) : Infinity;
+          const each = live.flatMap((c, n) => SENSES.map((w) => {
+            const own = spoken[end][n]![w]!.phi, me = Math.abs(q[end][c]!), most = s.ductility === 'limited' ? elasticMoment(me, q.gravity[end], s.r) : Infinity;
             const phi = me > 0 ? Math.min(own, most / me) : own, v = shareV * phi * q.v[c]!;
-            return { phi, mu: capacityMoment({ phiOb: phi, factor, me, hb, vu: v }) };
-          });
-          const worst = each.reduce((w, x) => (x.mu > w.mu ? x : w));
-          return { points: hinge[end] ? null : [], whole: hinge[end] ? 0 : worst.mu, omega, phi: worst.phi };
+            return { w, phi, mu: capacityMoment({ phiOb: phi, factor, me, hb, vu: v }) };
+          }));
+          const worst = each.reduce((w, x) => (x.mu > w.mu ? x : w)), by = SENSES.map((w) => (hinge[end] ? 0 : Math.max(...each.filter((x) => x.w === w).map((x) => x.mu)))) as [number, number];
+          return { points: hinge[end] ? null : [], whole: Math.max(...by), by, omega, phi: worst.phi };
         };
         const er = elasticR(s);
         return {
-          frame, cantilever: byItsFoot, far, top: endOf('top'), bottom: endOf('bottom'), vu, vLeast: LEAST_SHEAR * Math.max(...live.map((c) => q.v[c]!)),
+          frame, cantilever: byItsFoot, far, top: endOf('top'), bottom: endOf('bottom'), shears: SENSES.map((w) => ({ v: Math.max(...live.map((_, n) => vOf(n, w))), pu: 0 })), vLeast: LEAST_SHEAR * Math.max(...live.map((c) => q.v[c]!)),
           ...(er === undefined ? {} : { vElastic: (er * Math.max(...live.map((c) => q.v[c]!)) + q.gravity.v) / PHI_103.shear }), raise: hingeRaise(s, frame),
         };
       };
       const x = axisOf('x'), y = axisOf('y');
-      const swing = (a: Axis) => {
+      /** What the beams' hinges over a storey press on it each way the earthquake pushes, kN. */
+      const swing = (a: Axis): [number, number] => {
         let ahead = 0;
         let back = 0;
         for (const j of k.joints[a].slice(i)) for (const p of j.pulls) { ahead += p.cos > 0 ? -p.v.sag : p.v.hog; back += p.cos > 0 ? p.v.hog : -p.v.sag; }
-        return { compression: Math.max(ahead, back, 0), tension: Math.max(-ahead, -back, 0) };
+        return [ahead, back];
       };
-      const both = AXES.map(swing), omega = Math.max(...[x, y].flatMap((o) => (o ? [o.top.omega, o.bottom.omega] : [])), OMEGA_ENDS[frame].least);
+      const press = { x: swing('x'), y: swing('y') }, omega = Math.max(...[x, y].flatMap((o) => (o ? [o.top.omega, o.bottom.omega] : [])), OMEGA_ENDS[frame].least);
       const rv = axialReduction(s.ductility, omega, count - i - 1);
-      const poe = { compression: rv * both.reduce((t, o) => t + o.compression, 0), tension: rv * both.reduce((t, o) => t + o.tension, 0), rv };
-      const pu = { min: d.inpres!.gravity.min - poe.tension, max: d.inpres!.gravity.max + poe.compression };
+      const most = (a: Axis) => Math.max(0, ...press[a]), least = (a: Axis) => Math.min(0, ...press[a]), g = d.inpres!.gravity;
+      const poe = { compression: rv * (most('x') + most('y')), tension: -rv * (least('x') + least('y')), rv };
+      const pu = { min: g.min - poe.tension, max: g.max + poe.compression };
+      /** The axial forces that come with a push along an axis, whatever the other brings. */
+      const withPush = (a: Axis, w: Sense): [number, number] => { const o = a === 'x' ? 'y' : 'x'; return [g.min + rv * (press[a][w] + least(o)), g.max + rv * (press[a][w] + most(o))]; };
+      for (const [a, o] of [['x', x], ['y', y]] as const) o?.shears.forEach((v, w) => { v.pu = withPush(a, w as Sense)[0]; });
       const limit = f.fc(d) * d.b * d.h * 1000 * (d.round ? Math.PI / 4 : 1);
       for (const [a, o] of [['x', x], ['y', y]] as const) for (const end of ['top', 'bottom'] as const) {
         const e = o?.[end];
         if (!e?.points) continue;
-        for (const p of [pu.min, pu.max]) {
+        for (const w of SENSES) for (const p of withPush(a, w)) {
           const rm = s.ductility === 'limited' ? 1 : momentReduction(e.omega, p / limit, { rhoT: LEAST_STEEL, fc: f.fc(d), fy: f.fy });
-          e.points.push({ pu: p, mu: e.whole, rm });
+          e.points.push({ pu: p, mu: e.by[w], rm, sense: w });
         }
         const n: Plan = [-k.axes[a][1], k.axes[a][0]], off = d.plan!.x * n[0] + d.plan!.y * n[1], turn = Math.round((Math.atan2(n[1], n[0]) * 180) / Math.PI + 360) % 180;
-        pending.push({ plane: `${turn}|${Math.round(Math.abs(off) * 5)}|${Math.round((d.plan!.z + (end === 'top' ? d.length : 0)) * 10)}|${end}`, end, points: e });
+        pending.push({ plane: `${turn}|${Math.round(off * 5)}|${Math.round((d.plan!.z + (end === 'top' ? d.length : 0)) * 10)}|${end}`, points: e });
       }
       actions.set(d.key, {
         x, y, pu, poe, hinge, whole: { top: i === 0, bottom: s.edition === '2021' && count > 1 && i === count - 1 }, storey: i + 1,
@@ -184,13 +192,15 @@ const shallowest = (k: Stack, storey: number): number | undefined => { const l =
 
 const narrowest = (k: Stack, storey: number, a: Axis): { [_ in Axis]?: number } => { const l = [storey, storey - 1].flatMap((i) => { const w = k.joints[a][i]?.web; return w === undefined ? [] : [w]; }); return l.length ? { [a]: Math.min(...l) } : {}; };
 
-/** Of the moments of the columns in a plane at a storey, no more than a tenth is taken off: past it every reduction is shared down. */
+/** Of the moments of the columns in a plane at a storey under one push, no more than a tenth is taken off: past it every reduction is shared down. */
 function shareReductions(list: ReadonlyArray<{ plane: string; points: EndActions103 }>): void {
   const planes = new Map<string, EndActions103[]>();
   for (const x of list) { const l = planes.get(x.plane); if (l) l.push(x.points); else planes.set(x.plane, [x.points]); }
   for (const ends of planes.values()) {
-    const all = ends.reduce((t, e) => t + e.whole, 0), off = ends.reduce((t, e) => t + e.whole * (1 - Math.min(1, ...e.points!.map((p) => p.rm))), 0);
-    const kept = off > REDUCTION_MOST * all ? (REDUCTION_MOST * all) / off : 1;
-    for (const e of ends) e.points = e.points!.map((p): CapacityPoint => { const rm = 1 - kept * (1 - p.rm); return { pu: p.pu, mu: rm * e.whole, rm }; });
+    const kept = SENSES.map((w) => {
+      const all = ends.reduce((t, e) => t + e.by[w], 0), off = ends.reduce((t, e) => t + e.by[w] * (1 - Math.min(1, ...e.points!.filter((p) => p.sense === w).map((p) => p.rm))), 0);
+      return off > REDUCTION_MOST * all ? (REDUCTION_MOST * all) / off : 1;
+    });
+    for (const e of ends) e.points = e.points!.map((p): CapacityPoint => { const rm = 1 - kept[p.sense]! * (1 - p.rm); return { ...p, mu: rm * e.by[p.sense], rm }; });
   }
 }
