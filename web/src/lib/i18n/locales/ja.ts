@@ -16573,6 +16573,7 @@ const ja: Translations = {
   'landing.growthPointTip': "{date}：累計 {total}（+{added}）",
   'landing.growthPointTipFlat': "{date}：累計 {total}",
   'landing.footStaad': "STAAD.Pro の代替",
+  'landing.footCypecad': "CYPECAD の代替",
   'landing.footCoverage': "言語と規準",
   'landing.showPipeAria': "Stabileo での構造物の流れ",
   'landing.showPipe1H': "モデル化",

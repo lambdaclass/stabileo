@@ -16573,6 +16573,7 @@ const id: Translations = {
   'landing.growthPointTip': "{date}: total {total} (+{added})",
   'landing.growthPointTipFlat': "{date}: total {total}",
   'landing.footStaad': "Alternatif STAAD.Pro",
+  'landing.footCypecad': "Alternatif CYPECAD",
   'landing.footCoverage': "Bahasa dan standar",
   'landing.showPipeAria': "Perjalanan sebuah struktur di Stabileo",
   'landing.showPipe1H': "Memodelkan",

@@ -16472,6 +16472,7 @@ const vi: Translations = {
   'landing.growthPointTip': "{date}: tổng cộng {total} (+{added})",
   'landing.growthPointTipFlat': "{date}: tổng cộng {total}",
   'landing.footStaad': "Giải pháp thay thế STAAD.Pro",
+  'landing.footCypecad': "Giải pháp thay thế CYPECAD",
   'landing.footCoverage': "Ngôn ngữ và tiêu chuẩn",
   'landing.showPipeAria': "Hành trình của một kết cấu trong Stabileo",
   'landing.showPipe1H': "Mô hình",

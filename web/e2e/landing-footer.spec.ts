@@ -7,7 +7,7 @@ const PRO_CALC_LINK = BUILD_FEATURES.tools ? (['More tools', '/en/tools/'] as co
 
 const GROUPS = [
   { head: 'Product', links: [['Open the editor', null], EXAMPLES_LINK, TOOLS_LINK, ['Integrations', '/en/integrations/'], ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
-  { head: 'Verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/']] },
+  { head: 'Verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/'], ['CYPECAD alternative', '/en/cypecad-alternative/']] },
   { head: 'Project', links: [['Blog', '/en/blog/'], ['Changelog', '/en/changelog/'], ...(BUILD_FEATURES.accounts ? [['Terms', '/en/terms/'], ['Privacy', '/en/privacy/']] as const : []), ['Documentation', /^https:\/\//], ['GitHub', 'https://github.com/lambdaclass/stabileo']] },
 ] as const;
 

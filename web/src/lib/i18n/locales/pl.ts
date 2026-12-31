@@ -16472,6 +16472,7 @@ const pl: Translations = {
   'landing.growthPointTip': "{date}: łącznie {total} (+{added})",
   'landing.growthPointTipFlat': "{date}: łącznie {total}",
   'landing.footStaad': "Alternatywa dla STAAD.Pro",
+  'landing.footCypecad': "Alternatywa dla CYPECAD",
   'landing.footCoverage': "Języki i normy",
   'landing.showPipeAria': "Jak konstrukcja przechodzi przez Stabileo",
   'landing.showPipe1H': "Modelowanie",

@@ -549,6 +549,7 @@ const de: Translations = {
   'landing.footSap2000': 'Alternative zu SAP2000',
   'landing.footEtabs': 'Alternative zu ETABS',
   'landing.footStaad': 'Alternative zu STAAD.Pro',
+  'landing.footCypecad': 'Alternative zu CYPECAD',
   'landing.footCoverage': 'Sprachen und Normen',
   'landing.footRights': 'Freie Software unter AGPL-3.0.',
   'landing.footLaunch': 'Editor öffnen',
