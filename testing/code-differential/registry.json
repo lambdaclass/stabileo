@@ -97,6 +97,7 @@
 {"option": "ntc-concreto-2023", "status": "differential", "bank": {"area": "concrete", "code": "ntc-concreto-2023"}},
 {"option": "bnbc2020-concrete", "status": "differential", "bank": {"area": "concrete", "code": "bnbc2020-concrete"}},
 {"option": "sni2847-2019", "status": "differential", "bank": {"area": "concrete", "code": "sni2847-2019"}},
+{"option": "tcvn5574-2018", "status": "differential", "bank": {"area": "concrete", "code": "tcvn5574-2018"}},
 {"option": "cirsoc301-2018", "status": "differential", "bank": {"area": "steel", "code": "cirsoc301-2018"}},
 {"option": "aisc360-22", "status": "differential", "bank": {"area": "steel", "code": "aisc360-22"}},
 {"option": "nsr10-f2", "status": "differential", "bank": {"area": "steel", "code": "nsr10-f2"}},

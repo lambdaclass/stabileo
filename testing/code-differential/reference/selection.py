@@ -20,7 +20,7 @@ COUNTRIES = {
     'PK': dict(loads='pakistan', concrete='aci318-19', steel='aisc360-22', inherited=dict(concrete='ACI 318-19 stands in for BCP 2021', steel='AISC 360-22 stands in for BCP 2021')),
     'CL': dict(loads='chile', concrete='ds60-2011', steel='nch427-2016'),
     'BO': dict(loads='bolivia', concrete='aci318-19', steel='aisc360-22', inherited=dict(concrete='ACI 318-19 stands in for NB 1225001', steel='AISC 360-22 stands in for the Bolivian steel standard')),
-    'VN': dict(loads='vietnam', concrete='en1992-1-1', steel='en1993-1-1', inherited=dict(concrete='EN 1992-1-1 stands in for TCVN 5574:2018', steel='EN 1993-1-1 stands in for TCVN 5575')),
+    'VN': dict(loads='vietnam', concrete='tcvn5574-2018', steel='en1993-1-1', inherited=dict(steel='EN 1993-1-1 stands in for TCVN 5575')),
     'ID': dict(loads='indonesia', concrete='sni2847-2019', steel='sni1729-2020'),
     'MX': dict(loads='mexico', concrete='ntc-concreto-2023', steel='ntc-acero-2023'),
     'EC': dict(loads='ecuador', concrete='aci318-19', steel='nec15-steel', inherited=dict(concrete='ACI 318-19 stands in for NEC-SE-HM')),
@@ -40,6 +40,7 @@ CONCRETE_OPTIONS = {
     'cirsoc': 'cirsoc201-2025', 'aci-aisc': 'aci318-19', 'eurocode': 'en1992-1-1', 'bs-en1992-1-1': 'bs-en1992-1-1', 'ts500-2000': 'ts500-2000', 'is456-2000': 'is456-2000',
     'nbr6118-2023': 'nbr6118-2023', 'nsr10-c-2010': 'nsr10-c-2010', 'ds60-2011': 'ds60-2011', 'e060-2009': 'e060-2009', 'ntc-concreto-2023': 'ntc-concreto-2023',
     'bnbc2020-concrete': 'bnbc2020-concrete', 'sni2847-2019': 'sni2847-2019', 'ce2021-concrete': 'ce2021-concrete', 'ntc2018-concrete': 'ntc2018-concrete',
+    'tcvn5574-2018': 'tcvn5574-2018',
 }
 
 

@@ -4,6 +4,7 @@ import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
 import { verdictOf, type BankCase, type Observed } from '../compare';
+import { runComposite } from './composite';
 
 interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
 
@@ -19,7 +20,7 @@ const ROLE: Array<[RegExp, string]> = [
 export function runSteel(code: string, cases: BankCase[]): Map<string, Observed | { error: string }> {
   const out = new Map<string, Observed | { error: string }>();
   for (const c of cases) {
-    try { out.set(c.id, runOne(code, c)); } catch (err) { out.set(c.id, { error: (err as Error).message }); }
+    try { out.set(c.id, c.group === 'composite' ? runComposite(c) : runOne(code, c)); } catch (err) { out.set(c.id, { error: (err as Error).message }); }
   }
   return out;
 }

@@ -4,6 +4,7 @@ import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
+import { runInpres103 } from './inpres103';
 import { verdictOf, type BankCase, type Observed } from '../compare';
 
 const fmt = makeFmt('.');
@@ -81,6 +82,7 @@ function slab(code: SheetCode, c: BankCase): Observed {
 
 export function runConcrete(code: string, c: BankCase): Observed | { error: string } {
   try {
+    if (c.group === 'seismic.provisions') return runInpres103(c);
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     return beam(code as SheetCode, c);

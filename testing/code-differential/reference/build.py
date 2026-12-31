@@ -15,6 +15,7 @@ import concrete
 import journeys
 import loads
 import sections
+import seismic103
 import selection
 import steel
 
@@ -25,10 +26,12 @@ SCHEMA = 1
 TOL = {
     'steel.section': (0.010, 'section properties from nominal dimensions against a rolled-shape table'),
     'steel.buckling': (0.010, 'same, through the slenderness'),
+    'steel.plastic': (0.002, 'plates given by their sizes, with no tabulated property: closed formulas'),
     'steel.ltb': (0.025, 'torsion and warping constants are approximations in every table'),
     'rc.flexure': (0.015, 'bar centroid and block depth to full precision; no rounding of d'),
     'rc.shear': (0.015, 'same effective depth, closed formulas'),
     'rc.pm': (0.030, 'interaction curve sampled at 6000 neutral-axis depths and interpolated'),
+    'rc.seismic': (0.001, 'closed formulas of the seismic provisions, no section solved'),
     'rc.is456': (0.035, 'steel of IS 456 Figure 23 taken as bilinear at 0,87 fy: up to 3 % near the limiting depth'),
     'load.pressure': (0.005, 'closed formulas of the velocity pressure'),
     'load.resultant': (0.005, 'statics of the building'),
@@ -37,12 +40,9 @@ TOL = {
 }
 VERDICT_BAND = 4.0
 
-PULLED_CODES = ('aci318-19', 'cirsoc201-2025')
-PULLED_BEAMS = ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3, 16), 25, 120.0))
-
 CHECKS = {
     'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
-              'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
+              'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'composite-beams', 'seismic-provisions', 'cold-formed'],
     'concrete': ['beam.flexure', 'beam.effective-depth', 'beam.shear', 'beam.torsion', 'column.axial-flexure', 'column.axial-cap', 'column.biaxial', 'column.slenderness',
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
@@ -51,6 +51,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
+    'composite.sagging.capacity': 'composite-beams', 'composite.hogging.capacity': 'composite-beams', 'composite.interaction': 'composite-beams',
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
@@ -59,7 +60,7 @@ QUANTITY_CHECK = {
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
-    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
+    'seismic.provisions': 'seismic-provisions', 'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
 
@@ -349,7 +350,32 @@ def steel_cases(seed=None, count=0):
                           hypotheses=['axial compression above the squash load of the section'],
                           load=dict(N_kN=-round(1.2 * s['A'] * 275 / 1e3, 4)),
                           expect=[verdict('member.verdict', 'fail', steel.clause(code, 'compression'), steel.source(code))], required=['compression']))
+    cases.extend(nbr8800_composite_cases())
     return cases
+
+
+def nbr8800_composite_cases():
+    out, code, src = [], 'nbr8800-2024', 'nbr-8800-2024'
+    for tag, plates, fy, slab, sagging, hogging in (
+        ('W400', (400.0, 180.0, 14.0, 9.0), 345, dict(fck_MPa=30, width_mm=2000.0, thickness_mm=100.0), ((60, 'full'), (16, 'partial')), ((1200.0, 65.0), (3000.0, 65.0))),
+        ('W600', (600.0, 220.0, 19.0, 11.0), 345, dict(fck_MPa=25, width_mm=1200.0, thickness_mm=90.0), ((60, 'full'), (14, 'partial')), ((1600.0, 60.0),)),
+    ):
+        h, b, tf, tw = plates
+        shape = dict(h_mm=h, b_mm=b, tf_mm=tf, tw_mm=tw, fy_MPa=fy)
+        for studs, label in sagging:
+            m, eta = steel.nbr8800_composite_beam(h, b, tf, tw, fy, slab['fck_MPa'], slab['width_mm'], slab['thickness_mm'], studs, 19.0, 415.0)
+            out.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/composite-sagging/%s-%s/%s' % (tag, label, code), group='composite',
+                            inputs=dict(shape=shape, slab=slab, studs=dict(count=studs, dia_mm=19.0, fu_MPa=415.0)),
+                            hypotheses=['welded shape of three plates, compact web', 'solid slab, the studs between the section and the point of no moment', 'plastic stresses in the shape and in the slab'], load={},
+                            expect=[row('composite.sagging.capacity', 'resistance', 'kN·m', m, 'steel.plastic', 'L.2.3.1.1', src),
+                                    row('composite.interaction', 'resistance', '-', eta, 'steel.plastic', 'L.2.3.1.1, L.4.2.1', src)], required=['composite']))
+        for bars, height in hogging:
+            m = steel.nbr8800_hogging_beam(h, b, tf, tw, fy, bars, height)
+            out.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/composite-hogging/%s-As%g/%s' % (tag, bars, code), group='composite',
+                            inputs=dict(shape=shape, slab=slab, bars=dict(area_mm2=bars, height_mm=height, dia_mm=16.0)),
+                            hypotheses=['welded shape of three plates, compact web', 'the slab cracked, CA-50 bars at one height over the shape, all of them anchored and developed by the studs'], load={},
+                            expect=[row('composite.hogging.capacity', 'resistance', 'kN·m', m, 'steel.plastic', 'L.2.4.1', src)], required=['composite']))
+    return out
 
 
 def s_dims(name):
@@ -426,7 +452,7 @@ def concrete_cases(seed=None, count=0):
                                   inputs=inputs, hypotheses=['simply supported: no hogging moment anywhere, the bottom bars are in tension at the support', 'vertical links as adopted'],
                                   load=dict(M_pos_kNm=round(0.3 * m, 4), M_neg_kNm=0.0, V_kN=round(0.6 * v_span, 4)),
                                   expect=[row('shear.capacity', 'resistance', 'kN', v_span, 'rc.shear', concrete.clause(code, 'shear'), src, note='d of the bottom bars, %.1f mm' % d)], required=['shear']))
-        for b, h, (bn, bd), (tn, td), fck, pull in PULLED_BEAMS if code in PULLED_CODES else ():
+        for b, h, (bn, bd), (tn, td), fck, pull in ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3, 16), 25, 120.0)):
             rows = concrete.bottom_rows(b, cover, stirrup, bn, bd)
             layers = [(cover + stirrup + td / 2, tn * concrete.bar_area(td))]
             layers += [(h - cover - stirrup - bd / 2 - k * (bd + max(25.0, bd)), in_row * concrete.bar_area(bd)) for k, in_row in enumerate(rows)]
@@ -444,7 +470,7 @@ def concrete_cases(seed=None, count=0):
                                               clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
                                   hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
-        if law != 'ntcmx':
+        if law not in ('ntcmx', 'tcvn'):
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
                 layers = concrete.column_layers(b, h, cover, tie, corner, nx, dx, ny, dy)
@@ -517,6 +543,7 @@ def concrete_cases(seed=None, count=0):
                           hypotheses=['no bars adopted: the sheet proposes them', 'the section cannot carry the moment with any bars that fit'],
                           load=dict(M_pos_kNm=400.0, M_neg_kNm=400.0, V_kN=500.0),
                           expect=[verdict('member.verdict', 'fail', concrete.clause(code, 'flexure'), src)], required=['flexure', 'shear']))
+    cases.extend(seismic103.cases(row))
     return cases
 
 

@@ -146,6 +146,13 @@
    ]
   },
   {
+   "glob": "web/src/lib/codes/inpres103/**",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025"
+   ]
+  },
+  {
    "glob": "web/src/lib/codes/country-defaults.ts",
    "area": "selection",
    "codes": "*"
