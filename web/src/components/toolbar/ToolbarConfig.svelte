@@ -32,6 +32,8 @@
   import { toQ, unitQ, unitsInUse } from '../../lib/store/display-units.svelte';
   import { announceDesignOn, DESIGN_LIMITS } from '../../lib/store/design-presence';
   import { designStageOffered } from '../../lib/features';
+  import { diagramSides } from '../../lib/store/diagram-sides.svelte';
+  import DiagramSideChips from '../results/DiagramSideChips.svelte';
 
   const gridSizeLabel = () => `${t('config.gridSpacing')} (${unitQ('length')})`;
   /** A floor extent in whole units: they are round numbers of metres, 20 to 10 000. */
@@ -237,7 +239,8 @@
     {@render check(t('config.tip.showConstraintForces'), t('config.showConstraintForces'), resultsStore.showConstraintForces, (v) => { resultsStore.showConstraintForces = v; })}
     {@render check(t('config.tip.hideLoadsWithDiagram'), t('config.hideLoadsWithDiagram'), uiStore.hideLoadsWithDiagram, (v) => { uiStore.hideLoadsWithDiagram = v; })}
     {@render check(t('config.tip.axialColorsSwapped'), t('config.axialColorsSwapped'), axialColors.swapped, (v) => { axialColors.swapped = v; }, 'cfg-axial-swapped')}
-    {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), resultsStore.drawPositiveTowardLocalAxes, (v) => { resultsStore.drawPositiveTowardLocalAxes = v; })}
+    {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), diagramSides.towardLocal, (v) => { diagramSides.towardLocal = v; })}
+    <DiagramSideChips />
     {@render check(t('config.tip.showPrimarySelector'), t('config.showPrimarySelector'), uiStore.showPrimarySelector, (v) => { uiStore.showPrimarySelector = v; })}
     <div class="cfg-dependent">
       {@render check(t('config.tip.showSecondarySelector'), t('config.showSecondarySelector'), uiStore.showSecondarySelector,

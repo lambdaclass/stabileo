@@ -7,6 +7,7 @@
   import ResultChecks from '../ResultChecks.svelte';
   import ResultSelfChecks from '../ResultSelfChecks.svelte';
   import ResultsViewPicker from './ResultsViewPicker.svelte';
+  import InvertDiagramCheck from '../results/InvertDiagramCheck.svelte';
   import { t } from '../../lib/i18n';
   import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../../lib/geometry/coordinate-system';
   import { runSolve } from '../../lib/actions/solve';
@@ -191,6 +192,7 @@
           <button class="scale-step-btn" onclick={() => resultsStore.diagramScale = Math.min(5, +(resultsStore.diagramScale + 0.1).toFixed(1))} title={t('results.increaseScale')}>▶</button>
           <span style="font-size: 0.7rem; color: #888">{resultsStore.diagramScale.toFixed(1)}x</span>
         </div>
+        <InvertDiagramCheck />
       {/if}
       {#if resultsStore.diagramType === 'deformed'}
         <div class="deformed-checks">

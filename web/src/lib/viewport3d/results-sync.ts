@@ -13,6 +13,7 @@ import { batchSources } from '../three/shell-batch';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
+import { diagramSides } from '../store/diagram-sides.svelte';
 import { t, tp } from '../i18n';
 import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
@@ -433,8 +434,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         resultsStore.showDiagramValues,
         leftHand,
         modelStore.sections,
-        resultsStore.drawPositiveTowardLocalAxes,
+        diagramSides.towardLocal,
         uiStore.unitSystem,
+        diagramSides.isInverted(kind),
       );
       ctx.resultsParent.add(ctx.diagramGroup);
     }
@@ -449,8 +451,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
       resultsStore.showDiagramValues,
       leftHand,
       modelStore.sections,
-      resultsStore.drawPositiveTowardLocalAxes,
+      diagramSides.towardLocal,
       uiStore.unitSystem,
+      diagramSides.isInverted(kind),
     );
     ctx.resultsParent.add(ctx.diagramGroup);
     publishDiagramState(ctx.diagramGroup.children.length);
@@ -467,7 +470,9 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
         false, // don't show values on overlay to avoid clutter
         leftHand,
         modelStore.sections,
-        resultsStore.drawPositiveTowardLocalAxes,
+        diagramSides.towardLocal,
+        uiStore.unitSystem,
+        diagramSides.isInverted(kind),
       );
       tintOverlayDiagram(ctx.overlayDiagramGroup);
       ctx.resultsParent.add(ctx.overlayDiagramGroup);
