@@ -11,4 +11,4 @@ The reinforcement sheets took their code from the project's load codes. A concre
 
 The order for both materials is: the code picked on the sheet, the one the project designs to, the one bound to its regulations, the country the other material names when it has no load codes of its own, and the code of the loads.
 
-A concrete role that nobody chose, the default of an earlier project, does not replace the code its sheets were using. A project with only Eurocode loads and no code for either material is still checked by the Eurocodes, and the sheet says so.
+A concrete role that nobody chose, the default of an earlier project, does not replace the code its sheets were using. The sheets say that the two differ and offer to keep the one in use. A project with only Eurocode loads and no code for either material is still checked by the Eurocodes, and the sheet says so.
