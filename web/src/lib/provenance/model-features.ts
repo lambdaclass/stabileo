@@ -107,7 +107,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'seismicWallsCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -1148,6 +1148,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
+  if (f.has('seismicSheetDesign') && f.has('shells') && (sheetConcrete === undefined || sheetConcrete.startsWith('cirsoc'))) f.add('seismicWallsCirsoc');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();
   const quadThickness = new Map(s.quads);

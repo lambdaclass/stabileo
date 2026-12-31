@@ -110,8 +110,8 @@ describe('a beam\'s bars anchored in an end column', () => {
   });
 
   it('under chapter 18 a hook in the joint takes ldh = fy·db/(5.4·√f\'c) (§18.8.5.1), not §25.4.3\'s', () => {
-    expect(CIRSOC_LINE.jointHooked!(ctx, 16)).toBeCloseTo((420 * 16) / (5.4 * 5) / 1000, 9);
-    expect(CIRSOC_LINE.jointHooked!({ ...ctx, mat: { fc: 64, fy: 420 } }, 10)).toBeCloseTo(0.15, 9);
+    expect(CIRSOC_LINE.jointHooked!(ctx, 16, 0.5)).toBeCloseTo((420 * 16) / (5.4 * 5) / 1000, 9);
+    expect(CIRSOC_LINE.jointHooked!({ ...ctx, mat: { fc: 64, fy: 420 } }, 10, 0.5)).toBeCloseTo(0.15, 9);
     const l = frameSpan('cirsoc201-2025', { seismic: true });
     const v = anchor(l);
     expect(v.ok).toBe(true);

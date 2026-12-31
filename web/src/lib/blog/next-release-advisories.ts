@@ -50,6 +50,7 @@ const nextReleaseAdvisories = [
   'SA-2026-154-side-bars-of-beams.md',
   'SA-2026-155-hooked-bars-of-aci-318-19.md',
   'SA-2026-156-footings-off-their-base.md',
+  'SA-2026-157-diagonals-of-coupling-beams.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

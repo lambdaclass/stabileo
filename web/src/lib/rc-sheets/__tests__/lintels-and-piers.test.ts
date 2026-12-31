@@ -10,7 +10,8 @@ import RcWallOpenings from '../../../components/pro/rc-sheets/RcWallOpenings.sve
 import { makeFmt } from '../format';
 import { sideBarsPlaced } from '../side-bars';
 import type { BeamContext, BeamDemand, BeamRow } from '../beam-row';
-import type { WallRow } from '../wall-row';
+import type { LintelDemand, WallRow } from '../wall-row';
+import { lintelBeamDemand } from '../lintel-demand';
 import { rulesFor } from '../codes';
 
 const row = (vu: number) => ({ demand: { length: 1, h: 0.9, b: 0.25, vu: { value: vu } } }) as unknown as BeamRow;
@@ -29,6 +30,12 @@ describe('a coupling beam that needs diagonal bars', () => {
     });
   }
 
+  it.each([['aci318-19', 1.25], ['cirsoc201-2025', 1.5]] as const)('under %s, its bars enter each wall %f times their development length', (code, times) => {
+    const g = couplingLines(row(900), { code, ...opts }).diagonal!;
+    const ld = ((g.dia / 1000) * opts.fy) / ((g.dia >= 22 ? 1.7 : 2.1) * Math.sqrt(opts.fc));
+    expect((g.length - Math.hypot(1, 0.8)) / 2).toBeCloseTo(times * ld, 9);
+  });
+
   it('lists its two groups in the bending schedule', () => {
     const g = couplingLines(row(900), { code: 'aci318-19', ...opts }).diagonal!;
     const lintel = { demand: { length: 1, b: 0.25, h: 0.9 }, adopted: { bottom: [], top: [], stirrups: { dia: 10, spacing: 0.1, legs: 2 } }, diagonal: g };
@@ -38,6 +45,20 @@ describe('a coupling beam that needs diagonal bars', () => {
 
   it('with a small shear, takes none and is the beam its row designs', () => {
     expect(couplingLines(row(50), { code: 'aci318-19', ...opts })).toEqual({ lines: [] });
+  });
+});
+
+describe('a lintel whose axial force differs from one end to the other', () => {
+  const lintel = (vEnd: number) => ({ key: 'wall:1:l0', name: 'L0', span: 1.5, depth: 0.8, thickness: 0.2, memberKeys: [], combos: [{ combo: 'U', mStart: 20, mEnd: -20, nStart: 15, nEnd: -10, vStart: 40, vEnd }] }) as unknown as LintelDemand;
+  const row = (vEnd: number) => rulesFor('cirsoc201-2025').beamRow(lintelBeamDemand(lintel(vEnd)), { mat: { fc: 30, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' } as unknown as BeamContext, { bottom: [{ count: 2, dia: 20 }], top: [{ count: 2, dia: 20 }], stirrups: { dia: 8, spacing: 0.2, legs: 2 } } as never, makeFmt('.'));
+  it('is read at each of its sections with its own forces, and verifies where its steel holds them', () => {
+    const r = row(40);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+    expect(r.combos.rows).toHaveLength(1);
+    expect(r.combos.rows[0]).toMatchObject({ ok: true });
+  });
+  it('fails for the shear of the end that has the most', () => {
+    expect(row(900).combos.rows[0]!.ok).toBe(false);
   });
 });
 

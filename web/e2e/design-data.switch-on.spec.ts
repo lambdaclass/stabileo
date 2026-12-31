@@ -81,6 +81,7 @@ if (BUILD_FEATURES.proPlatesUnified && BUILD_FEATURES.proRcSheets) {
       await page.getByTestId('rc-design').click();
       await expect(page.getByTestId('rc-open-vertical')).toBeEnabled({ timeout: 120_000 }); // slow-ok: the sheets design every member and combination before the families open
       await setDesignOption(page, 'seismic');
+      await data.getByTestId('dd-inpres103-basis').selectOption('aci');
       await expect(page.getByTestId('rc-stale')).toBeVisible();
       await page.getByTestId('rc-redesign').click();
       await expect(page.getByTestId('rc-stale')).toHaveCount(0, { timeout: 120_000 }); // slow-ok: chapter 18 designs every column against the joints' beams again

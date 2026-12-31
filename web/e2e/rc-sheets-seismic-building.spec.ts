@@ -155,6 +155,7 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(says(page, 'covers')).toHaveCount(0);
     }
     await setDesignOption(page, 'seismic');
+    await page.getByTestId('dd-inpres103-basis').selectOption('aci');
     const redesign = page.getByTestId('rc-redesign');
     if (await redesign.count()) await redesign.click();
     await expect(page.getByTestId('rc-redesign')).toHaveCount(0, { timeout: 30_000 });

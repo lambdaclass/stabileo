@@ -83,17 +83,22 @@ Conversion is `pdftotext -layout -enc UTF-8`, split per page, with:
 | CIRSOC 201 | 2025 | *Edición Julio 2025*, expte. IF-2025-136960277-APN-DNGPO#MOP | In force — same resolution |
 | CIRSOC 301 | 2018 | *Edición Julio 2018* | Steel; out of scope for this RC work |
 | INPRES-CIRSOC 103 Parte I | 2018 | *Edición Julio 2018* | In force |
-| INPRES-CIRSOC 103 Parte II | **2005** | *Edición Julio 2005* | See correction below |
+| INPRES-CIRSOC 103 Parte II | **2005** | *Edición Julio 2005* | Superseded nationally by the 2021 edition, see below |
 | INPRES-CIRSOC 103 Parte III | 2018 | *Edición Julio 2018* | Masonry; out of scope |
 | INPRES-CIRSOC 103 Parte IV | 2005 | *Edición Julio 2005* | Steel; out of scope |
 | INPRES-CIRSOC 103 Parte V | 2018 | *Edición Julio 2018* | Welding; out of scope |
 | CIRSOC 104 | 2005 | *Edición Julio 2005* | No instrument held; the app makes no claim about its status |
 
-### Correction to an earlier claim
+### Which edition of Part II is in force
 
-A previous architecture audit stated that **INPRES-CIRSOC 103 Parte II (2021)** was in
-force. The document supplied here is titled **Edición Julio 2005**. This repository
-therefore implements Parte II **2005**, the edition actually supplied, and every seismic
-detailing rule is stamped `INPRES-CIRSOC 103-II (2005)`. If a 2021 edition exists and is
-adopted, it must be supplied and re-converted before any clause is renumbered — no 2021
-clause number is used anywhere in this codebase.
+An earlier audit of this repository stated that **INPRES-CIRSOC 103 Parte II (2021)** was in force; a later note
+withdrew it, because the document supplied here is titled **Edición Julio 2005**. The audit was right.
+[Resolución MOP 112/2023](https://www.argentina.gob.ar/inti/aprobacion-de-reglamentos-cirsoc-e-inpres-cirsoc-julio-2023),
+as corrected by [Resolución MOP 170/2023](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-170-2023-387235/texto)
+(Boletín Oficial, 25 July 2023), puts "INPRES-CIRSOC 103 – Parte II – 2021" in force as its Anexo XVII, and
+[INTI](https://www.inti.gob.ar/areas/servicios-industriales/construcciones-e-infraestructura/cirsoc/reglamentos)
+publishes the text free of charge. CIRSOC 201-2025 §18.1 cites an edition of 2026 that is not published.
+
+The converted text under `markdown/` is still that of 2005, and rules stamped `INPRES-CIRSOC 103-II (2005)` cite it.
+The concrete sheets follow either edition (`web/src/lib/codes/inpres103/`), each with its own clause numbers, and
+take that of 2021 by default. Several provinces still name the one of 2005.

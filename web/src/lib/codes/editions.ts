@@ -21,13 +21,14 @@ export interface CodeEdition {
   supersededBy?: string;
   newer?: string;
   amendments: readonly Amendment[];
-  inForce: { instrument: string; effectiveFrom: string; published: string } | null;
+  inForce: { instrument: string; effectiveFrom?: string; published: string } | null;
 }
 
 const ARGENTINE_STATUS: Record<string, Pick<CodeEdition, 'status' | 'supersededBy'>> = {
   'cirsoc-101 2005': { status: 'superseded', supersededBy: '2025' },
   'cirsoc-102 2005': { status: 'superseded', supersededBy: '2025' },
   'cirsoc-201 2005': { status: 'superseded', supersededBy: '2025' },
+  'inpres-cirsoc-103-ii 2005': { status: 'superseded', supersededBy: '2021' },
 };
 
 const foreign = (code: string, name: string, edition: string, amendments: Amendment[] = [], status: Pick<CodeEdition, 'status' | 'supersededBy' | 'newer'> = { status: 'current' }): CodeEdition =>

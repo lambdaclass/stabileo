@@ -12,7 +12,7 @@ import { memberMinimumRoute, requiredAreas, shortStretches, withMinimumBeside, t
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
 import { CUT_103 } from '../codes/inpres103/beam';
-import { hookNeed103 } from './inpres103/anchor';
+import { hookNeed103 } from '../codes/inpres103/anchorage';
 import { LINE_103, SECTION_103, given103 } from './inpres103/beam';
 import { bottomThrough103, topReach103, type SpanEnd } from './inpres103/cuts';
 import { extentOf, holds, outerOf } from './support-end';

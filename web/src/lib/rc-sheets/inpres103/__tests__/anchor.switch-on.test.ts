@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BeamDemand } from '../../beam-row';
-import { anchors103, hookNeed103 } from '../anchor';
+import { hookNeed103 } from '../../../codes/inpres103/anchorage';
+import { anchors103 } from '../anchor';
 
 const mat = { fc: 30, fy: 420 }, covered = { side: 0.06, behind: 0.05 };
 

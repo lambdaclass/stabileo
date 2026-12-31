@@ -77,9 +77,9 @@ are the same list, and a test keeps them so.
    took (BNBC 2020: ASCE 7-05 for loads, EN 1998 for the spectrum). A code that only resembles another (TS 500 and
    EN 1992-1-1) takes nothing from it.
 3. **A document the code names must exist and match its edition.** CIRSOC 201-2025 §18.1 sends seismic concrete
-   to INPRES-CIRSOC 103 Part II 2026, which is not published. The 2005 edition in force and the 2021 edition INTI
-   publishes as approved were both written for CIRSOC 201-2005, so neither fills a 2025 design; ACI 318-19
-   chapter 18, the mother, does.
+   to INPRES-CIRSOC 103 Part II 2026, which is not published. The edition in force is that of 2021 (Res. MOP 112/2023
+   and 170/2023), written for CIRSOC 201-2005 as that of 2005 was. The project chooses among the two and ACI 318-19
+   chapter 18, the mother; the sheets start from the one in force and name the edition in every clause.
 4. **Every filled value says so.** The row names the code and clause it came from and stays unverified until the
    engineer of record accepts it.
 5. **When the mother's edition is not implemented**, the nearest implemented edition may be used only with the
