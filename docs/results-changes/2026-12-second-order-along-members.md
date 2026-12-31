@@ -20,7 +20,7 @@ SHS 200 × 200 × 10, fy = 355 MPa, 8 m, pinned at both ends, N = 450 kN (33 % o
 
 The new values are the same with one, two, four and eight elements.
 
-The check now solves the deflection of each member under each combination, from its moments, its compression and its stiffness: M₂ = M₁ + N·y, with y = 0 at its ends and wherever the model holds it. The result enters bending and the interaction, and the row states N/Ne and both moments. The stiffness is the one the analysis used, reduced where the direct analysis method reduces it. The codes read by the EN 1993-1-1 checker keep their own factors, which carry the same effect.
+The check now solves the deflection of each member under each combination, from its moments, its compression and its stiffness: M₂ = M₁ + N·y, with y = 0 at its ends and wherever the model holds it. A declared bracing length says how far apart the supports are and not where. If it divides the member, the parts are equal; if it does not, the whole length is tried along the member and the worst position governs. The result enters bending and the interaction, and the row states N/Ne and both moments. The stiffness is the one the analysis used, reduced where the direct analysis method reduces it: 0.8·τb in AISC 360, 0.8 in NBR 8800 for medium and large sway. The codes read by the EN 1993-1-1 checker keep their own factors, which carry the same effect.
 
 Where the compression reaches the member's Euler load between its supports the moment has no bound, and the interaction is left unchecked, with that reason.
 

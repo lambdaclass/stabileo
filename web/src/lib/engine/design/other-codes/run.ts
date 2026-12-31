@@ -49,6 +49,8 @@ export function memberContexts(
    */
   opts: {
     unitK?: boolean;
+    /** The share of an element's flexural stiffness each combination was solved with (`direct-analysis.ts`, `stiffnessShare`). */
+    stiffness?: (elementId: number, comboId: number) => number;
     /** Collects the members left out before any code sees them, with why (i18n key). */
     omitted?: Array<{ elementId: number; reasonKey: string }>;
     /**
@@ -91,7 +93,7 @@ export function memberContexts(
     const run = runs.get(id);
     return {
       elementId: id, element: e, section, material, kind,
-      elementLength: raw.length, ...(cuts.has(id) ? { cuts: cuts.get(id)! } : {}),
+      elementLength: raw.length, ...(cuts.has(id) ? { cuts: cuts.get(id)! } : {}), ...(opts.stiffness ? { stiffness: (comboId: number) => opts.stiffness!(id, comboId) } : {}),
       L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
       ...(len ? { flanges: len.flanges } : {}), ...(len?.cantilever ? { cantilever: true } : {}),
       ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
@@ -171,7 +173,7 @@ const gapsOf = (code: OtherCode, ctx: MemberContext, own: readonly string[] = []
 function onOwnDeflection(code: OtherCode, ctx: MemberContext, list: readonly ConcurrentDemand[]): MemberDeflection | null {
   if (code.family === 'concrete' || code.amplifiesMember || !list.some((d) => d.n < 0)) return null;
   const length = ctx.elementLength ?? ctx.L;
-  return withMemberDeflection(list, length, bendingStiffness(ctx.section, ctx.material.e, 1, !!ctx.Ly && ctx.Ly < length * (1 - 1e-9)), { cuts: ctx.cuts, strong: ctx.Lx, weak: ctx.Ly });
+  return withMemberDeflection(list, length, bendingStiffness(ctx.section, ctx.material.e, 1, !!ctx.Ly && ctx.Ly < length * (1 - 1e-9)), { cuts: ctx.cuts, strong: ctx.Lx, weak: ctx.Ly, share: ctx.stiffness });
 }
 
 export function runOtherCode(code: OtherCode, contexts: MemberContext[], opts: RunOptions = {}): OtherCodeRun {
