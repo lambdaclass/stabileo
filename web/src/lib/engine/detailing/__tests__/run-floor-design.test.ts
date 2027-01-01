@@ -230,7 +230,7 @@ describe('runFloorDesign — what it refuses to invent', () => {
       const result = runFloorDesign(input({ nodes, shells, stresses }));
       const wall = result.walls[0]!;
       expect(wall.axialFlexure.pu).toBeCloseTo(600, 9);
-      expect(wall.axialFlexure.mu).toBeCloseTo(0, 9);
+      expect(wall.axialFlexure.mu, 'the shear, read halfway up the shell on the base, times that height').toBeCloseTo(60 * (cells.length === 1 ? 1.5 : 1), 9);
       expect(wall.shear.vu).toBeCloseTo(60, 9);
       expect(result.unsupported.map(x => x.message.key)).toContain('detailing.floorRun.wallMomentFromMembraneOnly');
     }
@@ -253,9 +253,10 @@ describe('runFloorDesign — what it refuses to invent', () => {
     // P = Σ −σ·t·w = (1000 + 500 + 0 − 500)·0,2·1 = 200 kN; about the centre (x = 2) the pieces
     // sit at −1,5, −0,5, 0,5, 1,5, with forces 200, 100, 0 and −100 kN:
     // |M| = |200·(−1,5) + 100·(−0,5) + 0 + (−100)·1,5| = 500 kN·m.
-    // V = Σ τ·t·w = 4·100·0,2 = 80 kN.
+    // V = Σ τ·t·w = 4·100·0,2 = 80 kN, read 1,5 m above the base: 120 kN·m less at the base.
+    // Inside each piece the stress goes on growing: 500/(4² − 1) = 33,3 kN·m more.
     expect(w.axialFlexure.pu).toBeCloseTo(200, 6);
-    expect(w.axialFlexure.mu).toBeCloseTo(500, 6);
+    expect(w.axialFlexure.mu).toBeCloseTo(500 + 500 / 15 - 120, 6);
     expect(w.shear.vu).toBeCloseTo(80, 6);
     expect(r.unsupported.map((u) => u.message.key)).not.toContain('detailing.floorRun.wallMomentFromMembraneOnly');
   });

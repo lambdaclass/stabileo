@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import type { SectionStressResult } from '../../lib/engine/section-stress';
   import type { SectionStressResult3D } from '../../lib/engine/section-stress-3d';
   import { i18n, t, tp } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fmtS } from './fmt';
+  import { fineUnit, fmtFine, unitQ } from '../../lib/store/display-units.svelte';
 
   interface Props {
     showTensional: boolean;
@@ -45,24 +47,24 @@
       <div class="ssp-stress-row">
         <span>&sigma;<sub>x</sub> =</span>
         <span class="ssp-stress-val" class:tension={analysis3D.sigmaAtFiber > 0} class:compression={analysis3D.sigmaAtFiber < 0}>
-          {fmt(analysis3D.sigmaAtFiber)} MPa
+          {fmtS(analysis3D.sigmaAtFiber)} {unitQ('stress')}
         </span>
         <span class="ssp-help" title={t('stress.sigmaBiaxHelp')}>?</span>
       </div>
       <div class="ssp-stress-row">
-        <span>&tau;<sub>Vy</sub> =</span>
-        <span class="ssp-stress-val">{fmt(analysis3D.tauVyAtFiber)} MPa</span>
+        <span>&tau;<sub>{forceSymbol('Vy')}</sub> =</span>
+        <span class="ssp-stress-val">{fmtS(analysis3D.tauVyAtFiber)} {unitQ('stress')}</span>
         <span class="ssp-stress-hint">(Jourawski, {t('stress.planeXY')})</span>
       </div>
       <div class="ssp-stress-row">
-        <span>&tau;<sub>Vz</sub> =</span>
-        <span class="ssp-stress-val">{fmt(analysis3D.tauVzAtFiber)} MPa</span>
+        <span>&tau;<sub>{forceSymbol('Vz')}</sub> =</span>
+        <span class="ssp-stress-val">{fmtS(analysis3D.tauVzAtFiber)} {unitQ('stress')}</span>
         <span class="ssp-stress-hint">(Jourawski, {t('stress.planeXZ')})</span>
       </div>
       {#if Math.abs(analysis3D.tauTorsion) > 0.001}
         <div class="ssp-stress-row">
           <span>&tau;<sub>T</sub> =</span>
-          <span class="ssp-stress-val">{fmt(analysis3D.tauTorsion)} MPa</span>
+          <span class="ssp-stress-val">{fmtS(analysis3D.tauTorsion)} {unitQ('stress')}</span>
           <span class="ssp-stress-hint">({tp('stress.torsionTheory', { theory: analysis3D.resolved.shape === 'RHS' || analysis3D.resolved.shape === 'CHS' ? 'Bredt' : 'St-Venant' })})</span>
         </div>
       {/if}
@@ -70,13 +72,13 @@
         {@const { failure, mohr, tauTotal } = analysis3D}
         <div class="ssp-stress-row">
           <span>&tau;<sub>total</sub> =</span>
-          <span class="ssp-stress-val">{fmt(tauTotal)} MPa</span>
+          <span class="ssp-stress-val">{fmtS(tauTotal)} {unitQ('stress')}</span>
           <span class="ssp-help" title={t('stress.tauTotalHelp')}>?</span>
         </div>
         <div class="ssp-divider"></div>
         <div class="ssp-stress-row">
           <span>&sigma;<sub>vm</sub> =</span>
-          <span class="ssp-stress-val">{fmt(failure.vonMises)} MPa</span>
+          <span class="ssp-stress-val">{fmtS(failure.vonMises)} {unitQ('stress')}</span>
           {#if failure.ratioVM !== null}
             <span class="ssp-ratio" class:ok={failure.ok} class:fail={!failure.ok}>
               ({(failure.ratioVM * 100).toFixed(1)}% f<sub>y</sub>)
@@ -86,7 +88,7 @@
         </div>
         <div class="ssp-stress-row">
           <span>Tresca:</span>
-          <span class="ssp-stress-val">&tau;<sub>max</sub> = {fmt(mohr.tauMax)} MPa</span>
+          <span class="ssp-stress-val">&tau;<sub>max</sub> = {fmtS(mohr.tauMax)} {unitQ('stress')}</span>
           {#if failure.ratioTresca !== null}
             <span class="ssp-ratio" class:ok={failure.ratioTresca <= 1} class:fail={failure.ratioTresca > 1}>
               ({(failure.ratioTresca * 100).toFixed(1)}% f<sub>y</sub>)
@@ -96,7 +98,7 @@
         </div>
         <div class="ssp-stress-row">
           <span>Rankine:</span>
-          <span class="ssp-stress-val">&sigma;<sub>max</sub> = {fmt(failure.rankine)} MPa</span>
+          <span class="ssp-stress-val">&sigma;<sub>max</sub> = {fmtS(failure.rankine)} {unitQ('stress')}</span>
           {#if failure.ratioRankine !== null}
             <span class="ssp-ratio" class:ok={failure.ratioRankine <= 1} class:fail={failure.ratioRankine > 1}>
               ({(failure.ratioRankine * 100).toFixed(1)}% f<sub>y</sub>)
@@ -115,7 +117,7 @@
           </div>
           <div class="ssp-fy-legend">
             <span>0</span>
-            <span>f<sub>y</sub> = {failure.fy} MPa</span>
+            <span>f<sub>y</sub> = {fmtS(failure.fy)} {unitQ('stress')}</span>
           </div>
         {/if}
       {/if}
@@ -125,9 +127,9 @@
         <div class="ssp-stress-row">
           <span>{t('stress.neutralAxis')}</span>
           {#if analysis3D.neutralAxis.slope === Infinity}
-            <span class="ssp-stress-val">vertical (z = {fmt(analysis3D.neutralAxis.intercept * 1000)} mm)</span>
+            <span class="ssp-stress-val">vertical (z = {fmtFine(analysis3D.neutralAxis.intercept, 1)} {fineUnit()})</span>
           {:else if Math.abs(analysis3D.neutralAxis.slope) < 0.001}
-            <span class="ssp-stress-val">horizontal (y = {fmt(analysis3D.neutralAxis.intercept * 1000)} mm)</span>
+            <span class="ssp-stress-val">horizontal (y = {fmtFine(analysis3D.neutralAxis.intercept, 1)} {fineUnit()})</span>
           {:else}
             <span class="ssp-stress-val">&theta; = {(analysis3D.neutralAxis.angle * 180 / Math.PI).toFixed(1)}&deg;</span>
           {/if}
@@ -139,20 +141,20 @@
       <div class="ssp-stress-row">
         <span>&sigma; =</span>
         <span class="ssp-stress-val" class:tension={analysis2D.sigmaAtY > 0} class:compression={analysis2D.sigmaAtY < 0}>
-          {fmt(analysis2D.sigmaAtY)} MPa
+          {fmtS(analysis2D.sigmaAtY)} {unitQ('stress')}
         </span>
         <span class="ssp-help" title={t('stress.sigma2dHelp')}>?</span>
       </div>
       <div class="ssp-stress-row">
         <span>&tau;<sub>xy</sub> =</span>
-        <span class="ssp-stress-val">{fmt(analysis2D.tauAtY)} MPa</span>
+        <span class="ssp-stress-val">{fmtS(analysis2D.tauAtY)} {unitQ('stress')}</span>
         <span class="ssp-help" title={isMassive ? t('stress.tauMassiveHelp') : t('stress.tauThinHelp')}>?</span>
       </div>
       {#if Math.max(...analysis2D.distribution.map(p => Math.abs(p.tau))) > 0.01}
         {@const maxAbsTau = Math.max(...analysis2D.distribution.map(p => Math.abs(p.tau)))}
         <div class="ssp-stress-row ssp-tau-note">
           <span>&tau;<sub>max</sub> =</span>
-          <span class="ssp-stress-val">{fmt(maxAbsTau)} MPa</span>
+          <span class="ssp-stress-val">{fmtS(maxAbsTau)} {unitQ('stress')}</span>
           <span class="ssp-stress-hint">({t('stress.neutralAxisLabel')})</span>
         </div>
       {/if}
@@ -165,7 +167,7 @@
       <div class="ssp-divider"></div>
       <div class="ssp-stress-row">
         <span>&sigma;<sub>vm</sub> =</span>
-        <span class="ssp-stress-val">{fmt(analysis2D.failure.vonMises)} MPa</span>
+        <span class="ssp-stress-val">{fmtS(analysis2D.failure.vonMises)} {unitQ('stress')}</span>
         {#if analysis2D.failure.ratioVM !== null}
           <span class="ssp-ratio" class:ok={analysis2D.failure.ok} class:fail={!analysis2D.failure.ok}>
             ({(analysis2D.failure.ratioVM * 100).toFixed(1)}% f<sub>y</sub>)
@@ -175,7 +177,7 @@
       </div>
       <div class="ssp-stress-row">
         <span>Tresca:</span>
-        <span class="ssp-stress-val">&tau;<sub>max</sub> = {fmt(analysis2D.mohr.tauMax)} MPa</span>
+        <span class="ssp-stress-val">&tau;<sub>max</sub> = {fmtS(analysis2D.mohr.tauMax)} {unitQ('stress')}</span>
         {#if analysis2D.failure.ratioTresca !== null}
           <span class="ssp-ratio" class:ok={analysis2D.failure.ratioTresca <= 1} class:fail={analysis2D.failure.ratioTresca > 1}>
             ({(analysis2D.failure.ratioTresca * 100).toFixed(1)}% f<sub>y</sub>)
@@ -185,7 +187,7 @@
       </div>
       <div class="ssp-stress-row">
         <span>Rankine:</span>
-        <span class="ssp-stress-val">&sigma;<sub>max</sub> = {fmt(analysis2D.failure.rankine)} MPa</span>
+        <span class="ssp-stress-val">&sigma;<sub>max</sub> = {fmtS(analysis2D.failure.rankine)} {unitQ('stress')}</span>
         {#if analysis2D.failure.ratioRankine !== null}
           <span class="ssp-ratio" class:ok={analysis2D.failure.ratioRankine <= 1} class:fail={analysis2D.failure.ratioRankine > 1}>
             ({(analysis2D.failure.ratioRankine * 100).toFixed(1)}% f<sub>y</sub>)
@@ -204,7 +206,7 @@
         </div>
         <div class="ssp-fy-legend">
           <span>0</span>
-          <span>f<sub>y</sub> = {analysis2D.failure.fy} MPa</span>
+          <span>f<sub>y</sub> = {fmtS(analysis2D.failure.fy)} {unitQ('stress')}</span>
         </div>
       {/if}
       <!-- Neutral axis in 2D -->
@@ -212,7 +214,7 @@
         <div class="ssp-divider"></div>
         <div class="ssp-stress-row">
           <span>{t('stress.neutralAxis')}</span>
-          <span class="ssp-stress-val">y = {fmt(analysis2D.neutralAxisY * 1000, 1)} mm</span>
+          <span class="ssp-stress-val">y = {fmtFine(analysis2D.neutralAxisY, 1)} {fineUnit()}</span>
           <span class="ssp-help" title={t('stress.neutralAxis2dHelp')}>?</span>
         </div>
       {/if}

@@ -183,7 +183,7 @@ test.describe('@slow the 7-storey project survives the file', () => {
     // with the project: they decide what the analysis weighs and where.
     expect(census.keys).toEqual([
       'analysisMode', 'appMode', 'axisConvention3D', 'includeSelfWeight', 'name', 'selfWeightCaseId',
-      'snapshot', 'timestamp', 'version', 'viewportPresentation3D',
+      'setup', 'snapshot', 'timestamp', 'version', 'viewportPresentation3D',
     ]);
     expect(census.elements).toBe(preparedProject.elements);
     expect(census.reinforced, 'the design is in the file').toBe(preparedProject.reinforced);
@@ -240,6 +240,7 @@ test.describe('@slow the 7-storey project survives the file', () => {
       .toEqual(before.elementIds);
     expect(after.reinforced, 'with its reinforcement').toBe(preparedProject.reinforced);
     expect(after.assemblies, 'and its detailing').toBe(preparedProject.assemblies);
+    expect(await fresh.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup), 'and its units').toEqual(file.setup);
     // Opening is not solving, and it is not designing.
     expect(after.solveCount, 'opening a project must not solve it').toBe(0);
     expect(after.runCounts, 'opening a project must not run a design').toBeNull();

@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "偶然扭转：质量偏移楼层最大尺寸的 ±{e} %（§6.3.6）。",
   "loads.nec.seismic.note.modalIgnored": "不采用所请求的模态分析：本方案采用 NEC-SE-DS 的静力方法（§6.3）。",
   "loads.nec.seismic.note.notCovered": "不生成竖向分量（§3.4）、扭转不规则系数 Ax（§6.3.7）、P-Δ 效应（§6.3.8）和层间位移验算（§6.3.9）：请另行验算。",
+  "regulations.name.necAc": "NEC-SE-AC（{edition}）",
+  "steelSheet.country.EC": "厄瓜多尔",
+  "steelSheet.necAc.basis": "{clause}：NEC-SE-AC 采用 ANSI/AISC 360-10；计算过程按 AISC 360（{aisc}）的公式和条文编号书写，此处即 NEC-SE-AC 的公式和编号。",
+  "steelSheet.necAc.held": "{clause} 未评估：AISC 360-22（{aisc}）对此项验算的写法与 NEC-SE-AC 采用的 AISC 360-10 不同，且未实现 2010 版。",
+  "steelSheet.necAc.scope": "在 NEC-SE-AC 的 AISC 360-10 规定相同之处，采用 AISC 360-22 的构件验算（D、E3、F2、F3、F6 至 F8、G、H）。未评估：含受压细长板件的构件（E7）、受压角钢和组合构件（E5、E6）、受弯细长腹板（F4、F5）、T 形钢、角钢和实心截面（F9 至 F13），以及 h/tw 大于 1.10·√(5·E/Fy) 的腹板。NEC-SE-AC 第 5 至 9 节的抗震要求也未评估。",
 };
 
 export default messages;

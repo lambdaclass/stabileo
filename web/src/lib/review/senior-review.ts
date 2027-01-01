@@ -7,6 +7,8 @@
  */
 import { hasExperimentalCrane } from '../engine/analysis-cost';
 import { loadCasesOutOfCombinations } from '../engine/loads/uncombined-cases';
+import { combinationItems, provenOnly } from './combinations-review';
+import { combinationGaps } from '../store/combination-gaps.svelte';
 import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
 import { steelSheetCode } from '../store/steel-sheets.svelte';
 import { stationDemandBasis } from '../store/active-results';
@@ -61,7 +63,7 @@ export interface SeniorReview {
 }
 
 const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
-const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
+const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, useGrouping: false });
 /** A group this far under its capacity is heavier than it needs to be. */
 export const UNDERUSED = 0.35;
 
@@ -212,7 +214,8 @@ function generatedSpec(): Given | undefined {
 }
 
 function uncombinedCases(out: SeniorItem[]): void {
-  const left = loadCasesOutOfCombinations(modelStore.model as never);
+  const said = new Set(combinationGaps().flatMap((g) => (g.kind === 'uncombined' ? g.cases : [])));
+  const left = loadCasesOutOfCombinations(modelStore.model as never).filter((c) => !said.has(c.name));
   if (left.length) out.push({ key: 'uncombined', status: 'warn', title: tp('ai.edit.uncombined', { list: left.map((c) => c.name).join(', ') }), why: t('senior.uncombinedWhy') });
 }
 
@@ -297,6 +300,7 @@ export async function seniorReview(opts: { startingProfiles?: boolean } = {}): P
   footbridge(out);
   craneEstimate(out);
   uncombinedCases(out);
+  out.push(...combinationItems());
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
@@ -316,10 +320,14 @@ export const callsForChange = (i: SeniorItem): boolean => i.status === 'fail' ||
 export const isSteelItem = (i: SeniorItem): boolean => i.key.startsWith('steel-');
 /** An item the concrete sheets put in the review. */
 export const isConcreteItem = (i: SeniorItem): boolean => i.key.startsWith('concrete-');
+/** An item of the other design sheets: timber, composite, floors, particular elements, fire, joints, floor vibration. */
+export const isOtherSheetItem = (i: SeniorItem): boolean => i.key.startsWith('sheet-');
+/** An item read by a design sheet: a module in testing, whose pass is not yet a verification. */
+export const isSheetItem = (i: SeniorItem): boolean => isSteelItem(i) || isConcreteItem(i) || isOtherSheetItem(i);
 
 /** The review with the items `of` picks replaced by `items`, the gravest first. */
 export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items: readonly SeniorItem[]): SeniorReview {
-  return { ...r, items: [...r.items.filter((i) => !of(i)), ...items].sort((a, b) => ORDER[a.status] - ORDER[b.status]) };
+  return { ...r, items: [...r.items.filter((i) => !of(i)), ...items.map(provenOnly)].sort((a, b) => ORDER[a.status] - ORDER[b.status]) };
 }
 
 /**
@@ -328,10 +336,10 @@ export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items
  * out, and how many of the steel members it checked, so a partial check never reads as the model's.
  */
 /** What a steel sheet covers, member by member: passing, failing, and each reason a member is not read. The one count every reading uses. */
-export interface SteelCoverage { ok: number; fail: number; secondOrder: number; data: number; scope: number; stays: number; excluded: number; other: number; total: number; pending: number }
+export interface SteelCoverage { ok: number; fail: number; stability: number; secondOrder: number; data: number; scope: number; stays: number; excluded: number; other: number; total: number; pending: number }
 
 export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): SteelCoverage {
-  const out: SteelCoverage = { ok: 0, fail: 0, secondOrder: 0, data: 0, scope: 0, stays: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
+  const out: SteelCoverage = { ok: 0, fail: 0, stability: 0, secondOrder: 0, data: 0, scope: 0, stays: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
   for (const g of sheet.groups) {
     for (const m of g.members) {
       if (m.verdict === 'ok' && m.ratio !== null) out.ok++;
@@ -339,7 +347,7 @@ export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elemen
       else out[pendingKind(m)]++;
     }
   }
-  out.pending = out.secondOrder + out.data + out.scope + out.stays + out.excluded + out.other;
+  out.pending = out.stability + out.secondOrder + out.data + out.scope + out.stays + out.excluded + out.other;
   out.total = out.ok + out.fail + out.pending;
   return out;
 }
@@ -347,14 +355,14 @@ export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elemen
 export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
   const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
   const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], light: string[] = [], lightIds: number[] = [];
-  const pending = { secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] }, stays: { names: [] as string[], ids: [] as number[] } };
+  const pending = { stability: { names: [] as string[], ids: [] as number[] }, secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] }, stays: { names: [] as string[], ids: [] as number[] } };
   let worst: SeniorReview['utilization'] = null, checkedGroups = 0;
   for (const g of sheet.groups) {
     const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
     if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') {
       // The group's reason, by the most demanding of its members': data to declare or a member out of scope outranks second order.
       const kinds = new Set(g.members.filter((m) => m.verdict === 'skipped' || m.verdict === 'incomplete' || m.ratio === null).map((m) => pendingKind(m)));
-      const kind = kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : kinds.has('stays') ? 'stays' : 'secondOrder';
+      const kind = kinds.has('stability') ? 'stability' : kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : kinds.has('stays') ? 'stays' : 'secondOrder';
       pending[kind].names.push(name); pending[kind].ids.push(...g.elementIds);
       continue;
     }
@@ -369,8 +377,9 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
   const total = checked + sheet.counts.incomplete + sheet.counts.skipped + leftOut.length;
   const coverage = tp('senior.steelCoverage', { checked, total });
   if (startingProfiles && unsized.length) out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', unsized.length, { ratio: fmt(worst?.ratio ?? 0) }), detail: unsized.join(' · '), why: tp('senior.steelUnsizedWhy', { code }), elementIds: over });
-  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: coverage });
+  if (checkedGroups && !unsized.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst?.ratio ?? 0), code }), detail: `${coverage} · ${t('rcSheets.testingNotice')}` });
   else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
+  if (pending.stability.names.length) out.push({ key: 'steel-stability', status: 'pending', title: t(sheet.groups.some((g) => g.members.some((m) => m.reasons.some((r) => r.key === 'nbr88.stab.again'))) ? 'nbr88.stab.again' : 'nbr88.stab.unstable'), detail: pending.stability.names.join(' · '), elementIds: pending.stability.ids });
   if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
   if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });
   if (pending.stays.names.length) out.push({ key: 'steel-stays', status: 'pending', title: t('senior.steelStays'), detail: pending.stays.names.join(' · '), why: t('senior.steelStaysWhy'), elementIds: pending.stays.ids });

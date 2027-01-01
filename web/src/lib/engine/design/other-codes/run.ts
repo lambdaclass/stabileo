@@ -10,7 +10,8 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { staysAssumed, STAYS_REASON, steelLengths, steelRuns } from '../../steel/flange-bracing';
+import { firstOrderOf } from './sway';
+import { staysAssumed, STAYS_REASON, steelLengthsOnLocalZ, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
@@ -19,7 +20,13 @@ import { classifyElement } from '../../codes/argentina/cirsoc201';
 import { gov, type CheckReading, type MemberContext, type OtherCode, type OtherCodeRow, type OtherCodeRun, type StationTuple, type MemberCertificate, type StationBound3D, type DemandBound } from './types';
 import type { CertifiedMemberCheck } from '../../certificate-types';
 import { isDesignedMember, maskDemands } from '../behaviour-demands';
+import { axesOf } from '../design-spans';
+import { standingOf, standStations } from '../standing-beams';
+import { extractGoverningDemands } from '../../station-design-forces';
+import { materialFamilyOf } from '../../steel/material-family';
+import { catalogueGradeFamily } from '../../steel/grade-family';
 import { isEngineUnavailable, engineFailureText } from '../../engine-unavailable';
+import { UNBOUNDED_DEFLECTION, bendingStiffness, cutsOf, withMemberDeflection, type MemberDeflection } from '../../steel/member-second-order';
 
 export interface RunModel {
   nodes: Map<number, Node>;
@@ -42,6 +49,8 @@ export function memberContexts(
    */
   opts: {
     unitK?: boolean;
+    /** The share of an element's flexural stiffness each combination was solved with (`direct-analysis.ts`, `stiffnessShare`). */
+    stiffness?: (elementId: number, comboId: number) => number;
     /** Collects the members left out before any code sees them, with why (i18n key). */
     omitted?: Array<{ elementId: number; reasonKey: string }>;
     /**
@@ -53,9 +62,12 @@ export function memberContexts(
 ): MemberContext[] {
   const want = ids ? new Set(ids) : null;
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
-  const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
-  const lengths = steelLengths(model as never);
+  const { demands, stations } = computeStationDemands(perCombo, combinations, scoped as never);
+  const lengths = steelLengthsOnLocalZ(model as never);
   const runs = steelRuns(model as never);
+  const firstOrder = firstOrderOf(perCombo.values(), model, (id) => lengths.get(id)?.chain);
+  const first = perCombo.values().next().value as AnalysisResults3D | undefined;
+  const cuts = new Map((first?.elementForces ?? []).flatMap((ef) => (ef.pieces?.length ? [[ef.elementId, cutsOf(ef)] as const] : [])));
   const out: MemberContext[] = [];
   const built = new Map<number, MemberContext | null>();
   const make = (id: number, raw: (Parameters<typeof maskDemands>[0] & { expectedCombinationIds?: readonly number[]; stationTs?: readonly number[] }) | undefined, report: boolean): MemberContext | null => {
@@ -67,20 +79,23 @@ export function memberContexts(
       : !raw ? 'otherCodes.skip.noDemand' : null;
     if (reasonKey) { if (report) opts.omitted?.push({ elementId: id, reasonKey }); return null; }
     if (!section || !material || !raw) return null;
-    // Design follows the member's behaviour, as the CIRSOC check does.
-    const d = maskDemands(raw, behaviour);
-    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
-    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
-    const len = lengths.get(id);
     const a = model.nodes.get(e.nodeI), b = model.nodes.get(e.nodeJ);
     const kind = a && b
       ? classifyElement(a.x, a.y, a.z ?? 0, b.x, b.y, b.z ?? 0, section.b, section.h)
       : 'beam';
+    // Design follows the member's behaviour, as the CIRSOC check does.
+    const own = kind === 'beam' && ['concrete', 'unknown'].includes(materialFamilyOf(material as never, catalogueGradeFamily).family) ? stations.get(id) : undefined;
+    const standing = own && standStations(own, standingOf(axesOf(model, id), false));
+    const d = maskDemands(standing === own ? raw : extractGoverningDemands(standing!), behaviour);
+    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
+    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
+    const len = lengths.get(id);
     const run = runs.get(id);
     return {
       elementId: id, element: e, section, material, kind,
+      elementLength: raw.length, ...(cuts.has(id) ? { cuts: cuts.get(id)! } : {}), ...(opts.stiffness ? { stiffness: (comboId: number) => opts.stiffness!(id, comboId) } : {}),
       L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
-      ...(len ? { flanges: len.flanges } : {}),
+      ...(len ? { flanges: len.flanges } : {}), ...(len?.cantilever ? { cantilever: true } : {}),
       ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
       ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
@@ -88,6 +103,7 @@ export function memberContexts(
         ...(e.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
       }),
       demands: d.demands,
+      ...(firstOrder ? { firstOrder } : {}),
       tuples,
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
       tensionEnds: withTypicalEnds(id, memberEndsFor(id, model as never, len?.chain), model as never),
@@ -146,18 +162,32 @@ const CHUNK = 48;
  * with that demand's force row. One call per phase (the governing demands, then each chunk of
  * tuples) carries every member's pairs.
  */
+/** The gap no change of section closes: the forces are first-order. */
+export const FIRST_ORDER_GAP = 'otherCodes.refuse.firstOrderMoments';
+
+/** Nothing in steel passes on first-order moments the engine flags, but for the ones the code amplifies itself; concrete adds its own second-order moments. */
+const gapsOf = (code: OtherCode, ctx: MemberContext, own: readonly string[] = []): string[] =>
+  (ctx.firstOrder && code.family !== 'concrete' && !(ctx.firstOrder === 'member' && code.amplifiesMember) ? [...own, FIRST_ORDER_GAP] : [...own]);
+
+/** `list` with the moments the member's own deflection adds, for a steel code that reads its moments as second-order ones; null for the rest. */
+function onOwnDeflection(code: OtherCode, ctx: MemberContext, list: readonly ConcurrentDemand[]): MemberDeflection | null {
+  if (code.family === 'concrete' || code.amplifiesMember || !list.some((d) => d.n < 0)) return null;
+  const length = ctx.elementLength ?? ctx.L;
+  return withMemberDeflection(list, length, bendingStiffness(ctx.section, ctx.material.e, 1, !!ctx.Ly && ctx.Ly < length * (1 - 1e-9)), { cuts: ctx.cuts, strong: ctx.Lx, weak: ctx.Ly, share: ctx.stiffness });
+}
+
 export function runOtherCode(code: OtherCode, contexts: MemberContext[], opts: RunOptions = {}): OtherCodeRun {
   return runCompleteOtherCode(code, completeMemberCases(completeMemberDemands(contexts, opts.memberIds)), opts);
 }
 
 /** What the member's check leaves to confirm whatever its demands: the code's own, and stays nobody has designed. */
-const flagsOf = (ctx: MemberContext, m: { unevaluated?: string[] }): string[] => [...(m.unevaluated ?? []), ...(staysAssumed(ctx.flanges) ? [STAYS_REASON] : [])];
+const flagsOf = (code: OtherCode, ctx: MemberContext, m: { unevaluated?: string[] }): string[] => [...gapsOf(code, ctx, m.unevaluated), ...(staysAssumed(ctx.flanges) ? [STAYS_REASON] : [])];
 
 function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts, opts: RunOptions): OtherCodeRun {
   const contexts = [...new Set(complete.values.map(r => r.member))];
   const byMember = complete.partition(r => r.member);
   const rows = new Map<number, OtherCodeRow>();
-  const ready: Array<{ ctx: MemberContext; data: Record<string, unknown>; flags: string[]; list: ConcurrentDemand[] }> = [];
+  const ready: Array<{ ctx: MemberContext; data: Record<string, unknown>; flags: string[]; list: readonly ConcurrentDemand[] }> = [];
   for (const ctx of contexts) {
     const m = code.member(ctx);
     if ('skip' in m) { rows.set(ctx.elementId, { elementId: ctx.elementId, status: 'skipped', reasonKey: m.skip }); continue; }
@@ -167,7 +197,8 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     const governing = converted.filter(r => r.governing).map(r => r.demand);
     const seen = new Set(governing.map(d => `${d.comboId}|${d.stationT}`));
     const rest = converted.filter(r => !r.governing).map(r => r.demand).filter(d => { const k = `${d.comboId}|${d.stationT}`; if (seen.has(k)) return false; seen.add(k); return true; });
-    ready.push({ ctx, data: m.data, flags: flagsOf(ctx, m), list: [...governing, ...rest] });
+    const straight = [...governing, ...rest], bent = onOwnDeflection(code, ctx, straight);
+    ready.push({ ctx, data: m.data, flags: [...flagsOf(code, ctx, m), ...(bent?.unbounded ? [UNBOUNDED_DEFLECTION] : [])], list: bent?.demands ?? straight });
   }
   /*
    * The member's reading is its worst ratio, and it carries every check the engine left out at
@@ -232,7 +263,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     for (const res of results as Array<Record<string, unknown>>) {
       const q = pairs[Number(res.elementId) - 1];
       if (!q) continue;
-      let reading = code.read(res);
+      let reading = code.read(res, q.r.ctx);
       const extra = code.extraParts?.(q.r.ctx, q.d, q.base) ?? [];
       if (extra.length) {
         const parts = [...(reading.parts ?? []), ...extra];
@@ -259,6 +290,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
  * a part the certified checker does not enclose: a check this adapter computes itself
  * (`extraParts`, EC3 6.3.1.4) or one it flags as not evaluated (`at(…).unevaluated`). The
  * enclosure would then be of a part of the check, and «certified OK» would read as the whole.
+ * And so is a member its own deflection adds moment to: the station bounds are of the moment without it.
  * Codes without a certified checker give an empty map.
  */
 export async function certifyOtherCode(
@@ -289,8 +321,10 @@ async function certifyCompleteOtherCode(
   for (const ctx of contexts) {
     const m = code.member(ctx);
     if ('skip' in m || ctx.demands.length === 0) continue;
-    if (flagsOf(ctx, m).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
-    ready.push({ ctx, data: m.data, all: ConcurrentDemand.fromCompleteTuples(byMember.get(ctx)!.forMembers([ctx.elementId])).values.map(r => r.demand) });
+    if (flagsOf(code, ctx, m).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
+    const all = ConcurrentDemand.fromCompleteTuples(byMember.get(ctx)!.forMembers([ctx.elementId])).values.map(r => r.demand), bent = onOwnDeflection(code, ctx, all);
+    if (bent && (bent.demands !== all || bent.unbounded)) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
+    ready.push({ ctx, data: m.data, all });
   }
   const rounds = ready.reduce((n, r) => Math.max(n, r.all.length), 0);
   for (let k = 0; k < rounds; k++) {

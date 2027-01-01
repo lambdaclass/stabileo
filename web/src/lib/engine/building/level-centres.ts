@@ -9,11 +9,11 @@
  * about, and each wall along its own length with E·t / ((h/L)³ + 3·h/L), a panel fixed at both
  * ends with its shear deformation. A storey approximation under a rigid diaphragm, said as such.
  */
-import { computeLocalAxes3D } from '../local-axes-3d';
+import { computeLocalAxes3D, memberRoll, statedLocalY } from '../local-axes-3d';
 
 type Node = { id: number; x: number; y: number; z?: number };
-type Elem = { id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; rollAngle?: number };
-type Sec = { a: number; iy?: number; iz: number; b?: number; h?: number };
+type Elem = { id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number };
+type Sec = { a: number; rotation?: number; iy?: number; iz: number; b?: number; h?: number };
 type Mat = { e: number; rho: number };
 type Quad = { nodes: number[]; materialId: number; thickness: number };
 type Load = { type: string; data: Record<string, unknown> };
@@ -113,7 +113,7 @@ export function levelCentres(m: CentresInput): LevelCentres[] {
         const [lo, hi] = (a.z ?? 0) <= (b.z ?? 0) ? [a, b] : [b, a];
         if (Math.abs((lo.z ?? 0) - below) > TOL || Math.abs((hi.z ?? 0) - lv.z) > TOL || Math.hypot(hi.x - lo.x, hi.y - lo.y) > TOL) continue;
         const h = (hi.z ?? 0) - (lo.z ?? 0);
-        const ax = computeLocalAxes3D({ id: lo.id, x: lo.x, y: lo.y, z: lo.z ?? 0 }, { id: hi.id, x: hi.x, y: hi.y, z: hi.z ?? 0 }, undefined, e.rollAngle);
+        const ax = computeLocalAxes3D({ id: lo.id, x: lo.x, y: lo.y, z: lo.z ?? 0 }, { id: hi.id, x: hi.x, y: hi.y, z: hi.z ?? 0 }, statedLocalY(e), memberRoll(e, m.sections));
         const Iy = s.iy ?? s.iz, Iz = s.iz;
         // A drift along X bends the column about global Y, and one along Y about global X.
         const aboutY = Iy * ax.ey[1] ** 2 + Iz * ax.ez[1] ** 2;

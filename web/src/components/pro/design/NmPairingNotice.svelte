@@ -20,7 +20,7 @@
 {/if}
 
 <style>
-  .nm-pairing { font-size: 0.75rem; line-height: 1.35; padding: 4px 6px; margin-bottom: 6px; border-left: 3px solid var(--st-warn); overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+  .nm-pairing { font-size: 0.75rem; line-height: 1.35; padding: 4px 6px; margin-bottom: 6px; background: var(--st-warn-bg); overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; border-radius: var(--st-radius); }
   .nm-pairing p { margin: 0 0 2px; }
   .nm-pairing ul { margin: 0; padding-left: 16px; }
   .combo { font-family: var(--st-mono, monospace); }

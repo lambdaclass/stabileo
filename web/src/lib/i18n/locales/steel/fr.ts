@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Fr from './c303-fr';
+import s100Fr from './s100-fr';
+import is801Fr from './is801-fr';
+import ic103ivFr from './ic103iv-fr';
+import c302Fr from './c302-fr';
+import nbr88Fr from './nbr88-fr';
 import type { Translations } from '../../types';
 
 const steelFr: Translations = {
@@ -327,7 +332,7 @@ const steelFr: Translations = {
 
   // ─── PRO grade picker (M1) ───
   'steel.grades.title': 'Nuances de matériau',
-  'steel.grades.subtitle': 'Choisir une nuance configure le modèle. Ce n\'est pas une vérification : aucune norme de dimensionnement acier n\'est implémentée dans cette version.',
+  'steel.grades.subtitle': "Le choix d'une nuance définit le matériau du modèle. Les barres sont vérifiées dans les feuilles d'acier, selon la norme qui y est choisie.",
   'steel.grades.search': 'Rechercher une nuance, une norme…',
   'steel.grades.close': 'Fermer',
   'steel.grades.families': 'Familles',
@@ -832,7 +837,7 @@ const steelFr: Translations = {
   'material.modal.category': 'Catégorie',
   'material.modal.region': 'Origine',
   'material.modal.noResults': 'Aucun matériau ne correspond à ces filtres.',
-  'material.modal.noAuthority': 'Choisir une nuance configure le modèle. Cela n\'active aucune vérification : cette application n\'a aucune autorité de dimensionnement acier.',
+  'material.modal.noAuthority': "Le choix d'une nuance définit le matériau du modèle. Les barres sont vérifiées dans les feuilles d'acier, selon la norme qui y est choisie.",
   'material.modal.divisions': 'Comment définir le matériau',
   'material.modal.catalogue': 'Choisir dans le catalogue',
   'material.modal.custom': 'Matériau personnalisé',
@@ -1499,6 +1504,9 @@ const steelFr: Translations = {
   'c301.refuse.endsMissing': 'l\'assemblage d\'extrémité manque en {ends} (trous et coefficient U de D.3)',
   'c301.refuse.endRefused': 'extrémité {end} : {reason}',
   'c301.refuse.firstOrderMoments': 'les moments sont du premier ordre et l’analyse avertit qu’ils peuvent être amplifiés de plus de 10 % : H.1 les prend comme du second ordre (C.1) ; lancez une analyse P-Delta ou du second ordre',
+  'c301.refuse.memberDeflection': 'la compression atteint la charge critique d’Euler de la barre entre ses appuis : le moment ajouté par sa propre flèche n’a pas de borne, l’interaction reste donc non vérifiée',
+  'c301.refuse.unreadStation': 'la section en t = {t} ne peut pas être lue comme un profilé en acier : la barre n’est pas vérifiée sur cette partie',
+  'c301.memberDeflection': 'Flèche propre de la barre (P-δ) : N/Ne = {ratio}, le moment passe de {first} à {second} kN·m',
   'c301.refuse.connectionRefused': 'assemblage d\'extrémité : {reason}',
   'c301.refuse.aeOutOfRange': 'Ae = {Ae} mm² hors de (0, Ag]',
   'c301.refuse.anOutOfRange': 'An = {An} mm² hors de (0, Ag]',
@@ -1689,6 +1697,7 @@ const steelFr: Translations = {
   'steelSheet.check.flexureWeak': 'Flexion, axe faible',
   'steelSheet.check.flexure': 'Flexion',
   'steelSheet.check.shear': 'Effort tranchant',
+  'steelSheet.check.slenderness': 'Élancement',
   'steelSheet.check.interaction': 'Effort normal et flexion',
   'steelSheet.exportXlsx': 'Feuille entière en Excel',
   'steelSheet.fileName': 'feuille-acier',
@@ -1740,6 +1749,12 @@ const steelFr: Translations = {
   'steelSheet.aisc.lv': 'Le voilement par cisaillement d’un tube rond prend Lv égal à la longueur de la barre s’il n’est pas donné, la lecture la plus basse.',
   'steelSheet.cmd': 'Feuilles acier',
   'steelSheet.cmdDesc': 'Vérification de chaque pièce en acier par famille, avec la liste de débit et la commande de barres',
+  "otherSheet.cmd": 'Autres feuilles',
+  "otherSheet.inGroup": 'Autres',
+  "otherSheet.cmdDesc": "Bois, aluminium, dalles spéciales et précontraintes, consoles, maçonnerie, feu et étages souples, chacun avec ses vérifications",
+  "otherSheet.fileName": "feuilles-speciales",
+  "mat.note.timberNbr": "NBR 7190-1, avec les propriétés caractéristiques de la classe et kmod. Calcul expérimental.",
+  "mat.note.compositeNbr": "NBR 8800, annexes L et M. Calcul expérimental.",
   'steelSheet.open': 'Ouvrir les feuilles',
   'steelSheet.close': 'Fermer',
   'steelSheet.tab.cut': 'Liste de débit',
@@ -1865,14 +1880,36 @@ const steelFr: Translations = {
   'steelSheet.unify.sets': 'Voir les groupes',
   'steelSheet.bracing.other': 'Autre espacement et longueurs de flambement',
   'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
-  'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : CIRSOC 301 et AISC 360 demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
+  'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : les normes d’acier demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
   'steelSheet.missing.count': '{n} non déclarées',
   'steelSheet.missing.badge': 'Données manquantes',
   'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',
   'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
   'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
   ...c303Fr,
+  ...s100Fr,
+  ...is801Fr,
+  ...ic103ivFr,
+  ...c302Fr,
+  ...nbr88Fr,
   "generator.cat.shells": "Coques courbes et réservoirs",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acier',
+  'steelSheet.country.TR': 'Turquie',
+  'steelSheet.cythye.basis': '{clause} : ÇYTHYE suit ici l’AISC 360-16 ; le calcul est écrit avec les expressions et la numérotation de l’AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Règlement de 2016 dans son texte de février 2018, par facteurs de charge et de résistance (YDKT). Ses sections 7 à 11 suivent l’AISC 360-16, le vérificateur de l’AISC 360-22 s’applique donc. Lc/i est limité à 200 en compression et L/i à 300 en traction. Deux vérifications sont plus sévères que le règlement : les barres rectangulaires s’arrêtent à 1,5·My, là où il admet 1,6·My, et les tubes rectangulaires reçoivent aussi le déversement de l’AISC F7.4, qu’il ne demande pas. Non évalués : le calcul par facteurs de sécurité (GKT) et les systèmes en acier du TBDY 2018. Les tubes soudés sont pris avec 0,93 de leur épaisseur (5.4.2), sauf ceux finis à chaud EN 10210 et ceux de l’AISC, dont les tables donnent déjà l’épaisseur de calcul.',
+  'steelSheet.cythye.slenderness': '  Élancement {klr}, au plus {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acier',
+  'steelSheet.country.ID': 'Indonésie',
+  'steelSheet.sni1729.basis': '{clause} : la SNI 1729 est ici l’AISC 360-16, avec la même numérotation.',
+  'steelSheet.sni1729.scope': 'Adopte l’AISC 360-16 sans modification ; le vérificateur de l’AISC 360-22 s’applique donc avec les articles de la SNI 1729. Une vérification est plus sévère que la norme : les barres rectangulaires s’arrêtent à 1,5·My, alors que la norme admet 1,6·My. Les tubes sont pris avec 0,93 de leur paroi (B4.2), sauf ceux de l’AISC, dont les tables donnent déjà l’épaisseur de calcul. Non évalués : le calcul en résistance admissible (DKI) et les dispositions sismiques de la SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acier',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acier',
+  'steelSheet.country.ES': 'Espagne',
+  'steelSheet.country.IT': 'Italie',
+  'steelSheet.ce.basis': '{clause} : l’Anejo 22 est ici l’EN 1993-1-1, avec la même numérotation.',
+  'steelSheet.ce.scope': 'Barres selon l’Anejo 22 du Código Estructural, c’est-à-dire l’EN 1993-1-1 avec la même numérotation et les coefficients partiels de l’Espagne : γM0 = γM1 = 1,05 et γM2 = 1,25. Les combinaisons viennent des normes de charges du projet. Non évalués : le feu (Anejo 23), les assemblages (Anejo 26), la fatigue (Anejo 27) et les dispositions sismiques.',
+  'steelSheet.ntc2018.basis': '{clause} : lu dans l’EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Barres selon le 4.2 des NTC 2018, avec γM0 = γM1 = 1,05 et γM2 = 1,25. Le déversement suit le cas général (β = 1, λLT,0 = 0,2) et les courbes du Tab. 4.2.IX(b). La flexion composée suit l’EN 1993-1-1, 6.3.3, comme le permet 4.2.4.1.3.3. Les combinaisons viennent des normes de charges du projet. Non évalués : les assemblages (4.2.8), la fatigue et les dispositions sismiques du chapitre 7.',
 };
 
 export default withA360(steelFr, 'fr');

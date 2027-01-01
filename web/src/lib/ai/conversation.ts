@@ -1,5 +1,5 @@
 import type { ConversationMessage } from './client';
-import { MAX_MESSAGES, MAX_TEXT_BYTES, byteLength } from './capabilities/limits';
+import { MAX_MESSAGES, MAX_TEXT_BYTES, byteLength, promptLine } from './capabilities/limits';
 import type { AnyBuildingSpec, Assumption, EditableField } from './assumptions';
 import { siteInput, type Site } from './site';
 
@@ -64,12 +64,18 @@ export function withHandEdits(call: ToolCall, spec: AnyBuildingSpec, edited: rea
   return { ...call, input };
 }
 
-/** What the AI keeps of a draft it made: its words, and for a building the parameters it can start a correction from. */
-export function draftTurn(message: string, call: ToolCall | null, edited: readonly string[] = []): string {
+/** How much of the app's own count of a change is kept with the turn that made it. */
+const CHANGE_CHARS = 300;
+
+/** What the AI keeps of a draft it made: its words, for an edit what the app counted that it changed, and for a building the parameters it can start a correction from. */
+export function draftTurn(message: string, call: ToolCall | null, edited: readonly string[] = [], changed = ''): string {
   const text = message.trim();
   if (!call) return text;
   if (call.name === 'ask_before_building') return `${text}\n\n[You asked before building: ${JSON.stringify(call.input)}]`;
-  if (!isBuildingCall(call)) return `${text}\n\n[You drafted this with the ${call.name} tool.]`;
+  if (!isBuildingCall(call)) {
+    const what = promptLine(changed, CHANGE_CHARS);
+    return `${text}\n\n[You drafted this with the ${call.name} tool.${what ? ` What it changed, as the app counted it: ${what}.` : ''}]`;
+  }
   const hand = edited.length
     ? ` The person then set ${[...new Set((edited as EditableField[]).map((f) => paramOf(f)?.[0]).filter(Boolean))].join(', ')} by hand; these parameters already hold their values, keep them.`
     : '';
@@ -129,6 +135,15 @@ export function historyToSend(history: readonly ConversationMessage[], maxCount 
   return history.slice(start);
 }
 
+/** What is sent of a conversation and how many of its first messages no longer fit: the model is told on the first one that goes. */
+export function sentHistory(history: readonly ConversationMessage[], maxCount = MAX_MESSAGES, maxBytes = HISTORY_BYTES): { messages: ConversationMessage[]; cut: number } {
+  const messages = historyToSend(history, maxCount, maxBytes);
+  const cut = history.length - messages.length;
+  if (cut === 0 || messages.length === 0) return { messages, cut };
+  const [first, ...rest] = messages;
+  return { messages: [{ ...first!, content: `[The first ${cut} messages of this conversation no longer fit and are not here. If the person refers to something said in them, say that you no longer have it and ask.]\n\n${first!.content}` }, ...rest], cut };
+}
+
 /** A note on what became of a draft, added to the AI's own turn so the next request knows. */
 export function withNote(content: string, note: string): string {
   return `${content}\n[${note}]`;
@@ -167,4 +182,10 @@ export function carryHandEdits(list: Assumption[], before: readonly Assumption[]
 /** Whether the message only asks to empty the model, so "borrar la losa del medio" is a request and not a reset. */
 export function isClearCommand(text: string): boolean {
   return /^\s*(?:please\s+|por favor\s+)?(?:clean|clear|reset|limpiar|limpiá|limpia|limpar|borrar|borrá|borra|vaciar|vaciá|vacía|apagar)(?:\s+(?:todo|el modelo|la estructura|the model|everything|all|tudo|o modelo))?\s*[.!]*\s*$/i.test(text);
+}
+
+/** Sent with a request again when its draft reached past what the person had selected. */
+export function onlySelectionPrompt(text: string, asked: { elements: readonly number[]; nodes: readonly number[] }): string {
+  const what = [asked.elements.length ? `members ${asked.elements.join(', ')}` : '', asked.nodes.length ? `nodes ${asked.nodes.join(', ')}` : ''].filter(Boolean).join(' and ');
+  return `${text}\n\nThe person asked this of what they had selected on the canvas: ${what}. Change only those, with the supports and loads that stand on them, and leave every other member, support and load exactly as it is: do not change a section or a material that other members share, give the selected ones their own. If it cannot be done without changing something else, change nothing and say what and why in one sentence.`;
 }

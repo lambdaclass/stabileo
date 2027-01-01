@@ -21,6 +21,7 @@
 
 import { modelStore } from './model.svelte';
 import { msg, type EngineMessage } from '../codes/message';
+import { designFollowingLoads } from '../codes/country-defaults';
 import type { DesignCodeId } from '../engine/design/code-adapter';
 import { withAllRoles,
   REGULATIONS_SCHEMA_VERSION, bindRole, defaultRegulations, findOption, isLoadAffecting,
@@ -49,14 +50,6 @@ export type ChangeRequest =
 function createRegulationsStore() {
   /** Set when a load-affecting change is staged, so the UI can show the banner. */
   let reviewRequested = $state<RegulationRole | null>(null);
-  /**
-   * Bindings displaced by a staged change, so Cancel can put them back.
-   *
-   * Without this, cancelling cleared the role instead of restoring what was applied
-   * before — the user lost a binding by changing their mind, which is worse than the
-   * change they cancelled.
-   */
-  let displaced = $state<Partial<Record<RegulationRole, RoleBinding>>>({});
 
   /*
    * Read on every use, not held as `$derived`: this store is called from plain code too (an office
@@ -70,8 +63,12 @@ function createRegulationsStore() {
   const currentRoles = (): ProjectRegulations => withAllRoles(stored().roles);
   const currentRevisions = (): RevisionVector => modelStore.model.revisions ?? emptyRevisions();
 
-  function writeRoles(next: ProjectRegulations, settingsByCode = stored().settingsByCode): void {
-    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: next, ...(settingsByCode && Object.keys(settingsByCode).length ? { settingsByCode } : {}) };
+  function writeRoles(next: ProjectRegulations, { settingsByCode = stored().settingsByCode, displaced = stored().displaced }: Pick<StoredRegulations, 'settingsByCode' | 'displaced'> = {}): void {
+    modelStore.model.regulations = {
+      version: REGULATIONS_SCHEMA_VERSION, roles: next,
+      ...(settingsByCode && Object.keys(settingsByCode).length ? { settingsByCode } : {}),
+      ...(displaced && Object.keys(displaced).length ? { displaced } : {}),
+    };
   }
   function writeRevisions(next: RevisionVector): void {
     modelStore.model.revisions = next;
@@ -92,11 +89,18 @@ function createRegulationsStore() {
     const loadRole = pending.find(isLoadAffecting);
     if (loadRole && kind !== 'loadRegulation') return requestReview(loadRole);
     const rev = currentRevisions();
+    if (kind === 'loadRegulation') {
+      const chosen = modelStore.designData;
+      for (const [role, id] of Object.entries(designFollowingLoads({ ...next, ...stored().displaced } as ProjectRegulations, next)) as Array<[RegulationRole, string]>) {
+        if ((role === 'steel' && chosen?.steelSheets?.code) || (role === 'concrete' && chosen?.rcSheets?.code)) continue;
+        next[role] = { ...bindRole(role, id, { jurisdiction: next[role].jurisdiction, adoption: next[role].adoption }), state: 'pending' };
+        pending.push(role);
+      }
+    }
     for (const role of pending) {
       next[role] = { ...next[role], state: 'applied', appliedAtRevision: rev.regulationConfig + 1 };
     }
-    writeRoles(next);
-    displaced = {};
+    writeRoles(next, { displaced: {} });
     const { revisions, consequence } = applyChange(rev, kind);
     writeRevisions(revisions);
     reviewRequested = null;
@@ -106,7 +110,7 @@ function createRegulationsStore() {
   function stageBindings(bindings: Partial<Record<RegulationRole, string | null>>, single?: RegulationRole): ChangeRequest {
     const archive = { ...(stored().settingsByCode ?? {}) };
     const next = { ...currentRoles() };
-    const staged = { ...displaced };
+    const staged = { ...stored().displaced };
     for (const [role, adapterId] of Object.entries(bindings) as Array<[RegulationRole, string | null]>) {
       const previous = next[role];
       if (!single && previous.adapterId === adapterId) continue;
@@ -125,8 +129,7 @@ function createRegulationsStore() {
     }
     const blocking = validateStack(next).problems.filter(p => p.severity === 'error' && (!single || p.roles.includes(single)));
     if (blocking.length) return { kind: 'refused', problems: blocking };
-    displaced = staged;
-    writeRoles(next, archive);
+    writeRoles(next, { settingsByCode: archive, displaced: staged });
     if (!single || isLoadAffecting(single)) return requestReview(single ?? 'basis');
     const result = applyPending('designRegulation');
     return result.kind === 'needsLoadReview' ? result : { kind: 'applied', consequence: result };
@@ -139,7 +142,7 @@ function createRegulationsStore() {
     get stamps() { return regulationStamps(currentRoles()); },
     get pending() { return pendingRoles(currentRoles()); },
     get pendingNeedsLoadRegeneration() { return pendingRequiresLoadRegeneration(currentRoles()); },
-    get reviewRequested() { return reviewRequested; },
+    get reviewRequested() { return pendingRoles(currentRoles()).length > 0 ? reviewRequested : null; },
 
     binding(role: RegulationRole): RoleBinding { return currentRoles()[role]; },
 
@@ -254,13 +257,12 @@ function createRegulationsStore() {
     cancelPending(): void {
       const next = { ...currentRoles() };
       for (const role of pendingRoles(currentRoles())) {
-        const prev = displaced[role];
+        const prev = stored().displaced?.[role];
         next[role] = prev !== undefined
           ? { ...prev }
           : { ...next[role], state: 'unset', adapterId: null, nameKey: '', edition: '' };
       }
-      writeRoles(next);
-      displaced = {};
+      writeRoles(next, { displaced: {} });
       reviewRequested = null;
     },
 

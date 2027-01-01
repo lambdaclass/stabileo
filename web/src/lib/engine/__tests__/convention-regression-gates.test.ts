@@ -245,7 +245,7 @@ describe('SEAM 4: File persistence and share link contracts', () => {
     expect(block![0]).toContain('analysisMode');
     expect(block![0]).toContain('axisConvention3D');
     expect(fileTs, 'and serialization still goes through it')
-      .toMatch(/function serializeProject[\s\S]{0,200}buildProjectFile\(\)/);
+      .toMatch(/function serializeProject[\s\S]{0,200}buildProjectFile\(/);
   });
 
   it('loadProject reads analysisMode and axisConvention3D', () => {

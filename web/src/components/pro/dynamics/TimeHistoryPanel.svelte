@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { fmtAt, fmtSmall, smallUnit, toSmall, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { userComponent, axisName } from '../../../lib/axes/display';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from '../../../lib/engine/known-issues';
-  import { plainNumber } from '../../../lib/utils/units';
   /**
    * Time history: the ground motion, the run, and the response walked step by step.
    *
@@ -192,7 +192,6 @@
 
   const peakDisp = $derived(result?.peakDisplacements?.length
     ? Math.max(...result.peakDisplacements.map((d) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))) : null);
-  const fmt = (v: number, d = 2) => (Number.isFinite(v) ? plainNumber(v, d) : '—');
 </script>
 
 <div class="adv-panel" data-testid="time-history">
@@ -231,8 +230,8 @@
   {#each containment.messages as message}<div role="alert">{message}</div>{/each}
   {#if result && !containment.refused}
     <div class="adv-inline" data-testid="th-summary">
-      {#if peakDisp != null}δmax = {fmt(peakDisp * 1000)} mm{/if}
-      {#if result.peakReactions?.length} — {t('pro.thBaseShearAtPeak')} = {fmt(peakBaseShear(result.peakReactions))} kN{/if}
+      {#if peakDisp != null}δmax = {fmtSmall(peakDisp)} {smallUnit()}{/if}
+      {#if result.peakReactions?.length} — {t('pro.thBaseShearAtPeak')} = {fmtAt(peakBaseShear(result.peakReactions), 'force', 2)} {unitQ('force')}{/if}
       — {result.nSteps} {t('pro.steps')} ({result.method})
     </div>
     {#if !stale}<TimeHistoryCertificate {result} />{/if}
@@ -274,7 +273,7 @@
             times={result.timeSteps}
             values={history[component].map((v) => userComponent(KX[component], v, 'vector'))}
             cursor={timeHistoryView.step}
-            unitLabel="mm" scale={1000}
+            unitLabel={smallUnit()} scale={toSmall(1)}
             label={tp('pro.th.chartLabel', { node: nodeId ?? '—', component: `u${axisName(KX[component]).toLowerCase()}` })}
             onscrub={(i) => { timeHistoryView.setStep(i); if (!timeHistoryView.shown) show(true); }}
           />
@@ -299,7 +298,7 @@
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); cursor: pointer;
   }
   .adv-check { font-size: 0.7rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .adv-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .adv-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .adv-inline { font-size: 0.68rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
   .adv-error { font-size: 0.64rem; color: var(--st-danger); }
   .adv-warn { font-size: 0.62rem; color: var(--st-warn); }

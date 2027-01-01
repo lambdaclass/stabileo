@@ -9,7 +9,7 @@ import { findProfile } from '../../engine/generators/profile-resolve';
 import type { TrussParams } from '../../engine/generators/truss-topology';
 import { parseShed, parseTruss, topologyOf, type GeneratedSpec } from '../../ai/capabilities/parametric';
 import { placeGenerated } from '../../ai/generated-place';
-import { hasRoof, roofDeflectionN } from '../roof-deflection';
+import { hasRoof, roofDeflectionN, wholeDivisor } from '../roof-deflection';
 import { overDeflection, passes } from '../compare-run';
 
 beforeEach(() => { uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false; modelStore.clear(); historyStore.clear(); resultsStore.clear(); });
@@ -74,6 +74,26 @@ describe('the deflection an option is read by', () => {
     expect(roofDeflectionN(high)! / a).toBeGreaterThan(0.85);
     expect(roofDeflectionN(high)! / a).toBeLessThan(1.15);
   }, 240_000);
+
+  it('takes the snow arrangements that exclude each other one at a time, at the worst of them', async () => {
+    const { spec } = parseShed({ span_m: 20, bay_m: 6, frames: 2, clear_height_m: 5, dead_load: 0.35, live_load: 1, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 3 }, site: { place: 'Neuquén, Neuquén', wind_speed_m_s: 55, exposure: 'C', altitude_m: 270, ground_snow_kn_m2: 1.5, seismic_zone: 2, soil: 'SD' }, interpretation: 'x' });
+    placeGenerated(spec, 'x');
+    const snow = modelStore.loadCases.filter((c) => c.type === 'S' && c.alternatives && c.snowBasis !== 'flatRoof').map((c) => c.id);
+    expect(snow.length).toBeGreaterThan(1);
+    expect(modelStore.loadCases.some((c) => c.snowBasis === 'flatRoof')).toBe(true);
+    await runGlobalSolve();
+    const solved = new Map(resultsStore.perCase3D);
+    const spy = vi.spyOn(resultsStore, 'perCase3D', 'get');
+    const withOnly = (keep: readonly number[]) => {
+      spy.mockReturnValue(new Map([...solved].map(([id, r]) => [id, snow.includes(id) && !keep.includes(id) ? { ...r, displacements: r.displacements.map((d) => ({ ...d, uz: 0 })) } : r])));
+      return roofDeflectionN(spec)!;
+    };
+    try {
+      const alone = snow.map((id) => withOnly([id]));
+      expect(withOnly(snow)).toBe(Math.min(...alone));
+      expect(Math.min(...alone)).toBeLessThan(withOnly([]));
+    } finally { spy.mockRestore(); }
+  }, 240_000);
 });
 
 describe('an option and the deflection asked for', () => {
@@ -84,5 +104,10 @@ describe('an option and the deflection asked for', () => {
     expect(overDeflection({ deflection: { n: 299, limit: 300 } })).toBe(true);
     expect(passes({ ...row, deflection: null, deflectionUnread: true })).toBe(false);
     expect(passes({ ...row, deflection: { n: 100, limit: 0 } })).toBe(true);
+  });
+
+  it('just past the limit is not rounded up to it, and exactly at it is not rounded below', () => {
+    expect([299.6, 299.999, 300, 300 - 1e-10, 300.4].map(wholeDivisor)).toEqual([299, 299, 300, 300, 300]);
+    expect(overDeflection({ deflection: { n: wholeDivisor(299.6), limit: 300 } })).toBe(true);
   });
 });

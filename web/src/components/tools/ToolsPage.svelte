@@ -26,8 +26,7 @@
     const locale = publicI18n.locale;
     if (tool) {
       const route = `/tools/${tool.id}`, url = publicUrl(route, locale);
-      const subtitle = t(`tools.${tool.id}.subtitle`);
-      const description = (tool.kind === 'calculator' || tool.kind === 'batch') ? `${subtitle} ${t('tools.free')}` : subtitle;
+      const description = t(`tools.${tool.id}.subtitle`);
       const heading = has(`tools.${tool.id}.case`) ? `${title}: ${t(`tools.${tool.id}.case`)}` : title;
       applyPageMeta({ title: `${heading} — Stabileo`, description, locale, path: route,
         graph: [

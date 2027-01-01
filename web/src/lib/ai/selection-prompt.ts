@@ -7,7 +7,7 @@ export const MAX_SELECTED = 12;
 /** What the steel sheet says of a member, read only from a sheet current on the model and results on screen. */
 export type SelectedSteel =
   | { state: 'checked'; code: SteelSheetCode; verdict: 'ok' | 'fail'; ratio: number; governs: string }
-  | { state: 'pending'; code: SteelSheetCode; reason: PendingKind }
+  | { state: 'pending'; code: SteelSheetCode; reason: Exclude<PendingKind, 'stability'> }
   | { state: 'leftOut'; reason: string }
   | { state: 'unchecked'; outOfDate: boolean };
 

@@ -1,3 +1,4 @@
+import { forceSymbol } from '../i18n/force-symbols';
 import { quantityTransform } from '../axes/quantity-transform';
 const pseudoToUser = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'pseudovector', values });
 const toUser = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'vector', values });
@@ -49,7 +50,9 @@ import type { Element, Load, Node, Plate, Quad, Section, Support, Material } fro
 import { computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind } from '../engine/diagrams-3d';
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
 import { computeDeformedShape3D, type ElementEI } from '../three/deformed-shape-3d';
+import { movedMemberEnds } from '../engine/member-offsets';
 import { eiOf } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { distributedGlobalEnds, memberFrame3D } from '../engine/member-loads';
 import { projectNodeToScene } from '../geometry/coordinate-system';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
@@ -84,6 +87,8 @@ export interface DxfWriteOptions {
   leftHand?: boolean;
   /** Draw positive values toward the local axes (the results setting). */
   towardLocalAxes?: boolean;
+  /** The diagrams drawn on the other side of their members. */
+  inverted?: readonly Diagram3DKind[];
   /** The user's global axes; the default frame when left out. */
   axes?: AxesChoice;
   /** Load case names as the user reads them, by case id (the stored name otherwise). */
@@ -120,7 +125,7 @@ export interface DxfModel {
   /** A plane model drawn in XZ (`shouldProjectModelToXZ`). */
   flat: boolean;
   /** Whether the solve took shear deformation (`shearDeformation: 'none'` turns it off). */
-  analysis?: { shearDeformation?: 'none' };
+  analysis?: { shearDeformation?: 'none'; beamTorsion?: number };
 }
 
 type P3 = { x: number; y: number; z: number };
@@ -395,7 +400,7 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
       if (!(gmax > 1e-9)) continue;
       const L = use(kind === 'axial' ? tr(LAYER[kind]!) : `${tr(LAYER[kind]!)}_${SYM[kind]}`, COLOUR[kind as keyof typeof COLOUR] as number);
       const k = ((opts.diagramSize ?? 0.08) * size) / gmax;
-      notes.push(`${SYM[kind]}: 1 ${kind.startsWith('moment') ? 'kN·m' : 'kN'} = ${fmt(k * f)} ${opts.units}`);
+      notes.push(`${forceSymbol(SYM[kind]!)}: 1 ${kind.startsWith('moment') ? 'kN·m' : 'kN'} = ${fmt(k * f)} ${opts.units}`);
       const isMoment = kind === 'momentY' || kind === 'momentZ';
       for (const e of model.elements.values()) {
         const forces = ef.get(e.id); const pI = scene(e.nodeI), pJ = scene(e.nodeJ);
@@ -405,7 +410,7 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
         const roll = (e.rollAngle ?? 0) + (model.sections.get(e.sectionId)?.rotation ?? 0);
         let axes;
         try { axes = computeLocalAxes3D({ id: 0, ...pI }, { id: 0, ...pJ }, localY, roll || undefined, opts.leftHand); } catch { continue; }
-        const { perpVec, sign } = computeDiagramDisplayDirection(axes, getDiagramLocalDirection(kind), opts.towardLocalAxes);
+        const { perpVec, sign } = computeDiagramDisplayDirection(axes, getDiagramLocalDirection(kind), opts.towardLocalAxes, opts.inverted?.includes(kind));
         const base = (t: number): P3 => ({ x: pI.x + (pJ.x - pI.x) * t, y: pI.y + (pJ.y - pI.y) * t, z: pI.z + (pJ.z - pI.z) * t });
         const tip = (t: number, v: number): P3 => { const b = base(t); const o = sign * v * k; return { x: b.x + perpVec.x * o, y: b.y + perpVec.y * o, z: b.z + perpVec.z * o }; };
         // An envelope's end forces come from different combinations: its own curves, not integrated.
@@ -437,10 +442,11 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
     for (const e of model.elements.values()) {
       const pI = scene(e.nodeI), pJ = scene(e.nodeJ), dI = disp.get(e.nodeI), dJ = disp.get(e.nodeJ), forces = ef.get(e.id);
       if (!pI || !pJ || !dI || !dJ || !forces) continue;
-      const ei: ElementEI | undefined = eiOf(model.materials.get(e.materialId), model.sections.get(e.sectionId), model.analysis);
+      const ei: ElementEI | undefined = eiOf(model.materials.get(e.materialId), model.sections.get(e.sectionId), model.analysis, solveStiffnessFactors(model, e.id));
       const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
       const roll = (e.rollAngle ?? 0) + (model.sections.get(e.sectionId)?.rotation ?? 0);
-      const curve = computeDeformedShape3D(pI, pJ, dI, dJ, forces, scale, ei, localY, roll || undefined);
+      const ends = model.flat ? { pI, pJ, dI, dJ } : movedMemberEnds(e, pI, pJ, dI, dJ, model.sections.get(e.sectionId)?.rotation);
+      const curve = computeDeformedShape3D(ends.pI, ends.pJ, ends.dI, ends.dJ, forces, scale, ei, localY, roll || undefined);
       polyline(L, curve.map((v) => ({ x: v.x, y: v.y, z: v.z })));
     }
     for (const s of shellList) {

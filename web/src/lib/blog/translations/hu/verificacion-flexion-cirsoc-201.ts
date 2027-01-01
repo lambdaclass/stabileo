@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Lent a modell: egy 5 m-es kéttámaszú gerenda, 20×40, H-25, 12 kN/m állandó és 8 kN/m hasznos teherrel, valamint az önsúlyával. A PRO méretezési munkafolyamatában nyílik meg, a CIRSOC 201 a hatályos szabvány."
+      "t": "Lent a modell: egy 5 m-es kéttámaszú gerenda, 20×40, H-25, 12 kN/m állandó és 8 kN/m hasznos teherrel, valamint az önsúlyával. A PRO betonlapjain nyílik meg, a CIRSOC 201 a hatályos szabvány."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "A gerenda a Stabileóban, a PRO méretezési munkafolyamatában. Ha a méretezés ki van kapcsolva, nyomja meg az értesítésben a „Méretezés bekapcsolása erre a látogatásra” gombot. Három gomb, ebben a sorrendben: „Igénybevételek számítása”, „Szükséges acél számítása” és „Méretfelvétel…”. Csak a harmadik választja ki a vasakat, és amíg nincs vasalás, nincs mit ellenőrizni: a táblázat „nincs vasalás” értéket mutat. Az 5 m-es fesztáv két elemként van modellezve. Az alapértelmezett 30 mm-es betonfedéssel a méretfelvétel két sorban 5 Ø16-ot választ, és mindkét elem megfelel, D/C = 0,94 értékkel. A mezőbeli legnagyobb vasmennyiség (Max steel (span)) a mértékadó: a keresztmetszetnek húzás által vezéreltnek kell maradnia, εt ≥ 5,1‰ mellett. Változtassa meg a terhet, és futtassa újra. A szabvány szerinti méretezés a PRO-ban még fejlesztés alatt áll; a betonmodul az a rész, amely implementált és tesztelt."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "A gerenda a Stabileo PRO-ban, a „Betonlapok” nézetben. Nyomja meg a „Számítás” gombot, térjen vissza a „Lapok” csoport „Beton” nézetéhez, és nyomja meg a „Vasalás méretezése” gombot. A „Gerendák” alatt ekkor a kiválasztott betétek, az igénybevétel és az ellenállás aránya, valamint a mértékadó ellenőrzés látható. Módosítsa a terhet, és futtassa újra. A betonlapok tesztelés alatt állnak: ellenőrizze az eredményeket függetlenül."
     },
     {
       "k": "h",

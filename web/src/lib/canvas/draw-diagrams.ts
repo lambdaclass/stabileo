@@ -84,6 +84,7 @@ export function drawDiagrams(
   colorOverride?: { fill: string; stroke: string; text: string },
   globalMaxOverride?: number,
   towardLocalAxes: boolean = false,
+  inverted: boolean = false,
 ): number | null {
   const colors = colorOverride ?? DIAGRAM_COLORS[kind];
 
@@ -110,7 +111,7 @@ export function drawDiagrams(
     diagram.elementId = ef.elementId;
 
     if (diagram.points.length < 2) continue;
-    drawSingleDiagram(dc, diagram, scale, colors, ef.length, nodeI, nodeJ, kind, showAllValues, globalMax, towardLocalAxes);
+    drawSingleDiagram(dc, diagram, scale, colors, ef.length, nodeI, nodeJ, kind, showAllValues, globalMax, diagramSideFactor(kind, towardLocalAxes, inverted));
     paintedPeak = Math.max(paintedPeak ?? 0, Math.abs(diagram.maxAbsValue));
   }
   return paintedPeak;
@@ -128,11 +129,10 @@ export function drawDiagrams(
  * moment as-is, flip shear & axial so positive plots DOWN (right for columns).
  * towardLocalAxes = true: unify toward the local positive axis — flip moment,
  * keep shear & axial (so all plot toward local +z, UP for a horizontal member).
+ * inverted = true: the other side of the member from the one those two give.
  */
-function diagramSideFactor(kind: DiagramKind, towardLocalAxes: boolean): 1 | -1 {
-  const isMoment = kind === 'moment';
-  if (towardLocalAxes) return isMoment ? -1 : 1;
-  return isMoment ? 1 : -1;
+function diagramSideFactor(kind: DiagramKind, towardLocalAxes: boolean, inverted: boolean): 1 | -1 {
+  return ((kind === 'moment') === towardLocalAxes) === inverted ? 1 : -1;
 }
 
 function drawSingleDiagram(
@@ -146,12 +146,11 @@ function drawSingleDiagram(
   kind: DiagramKind,
   showAllValues: boolean = false,
   globalMax: number = 1,
-  towardLocalAxes: boolean = false,
+  sideFactor: 1 | -1 = 1,
 ) {
   const { ctx } = dc;
   const pts = diagram.points;
   if (pts.length < 2) return;
-  const sideFactor = diagramSideFactor(kind, towardLocalAxes);
 
   // Element direction and perpendicular (terna derecha)
   // Perpendicular = 90° CCW from element direction = LEFT of i→j
@@ -432,6 +431,7 @@ export function drawEnvelopeDiagrams(
   towardLocalAxes: boolean = false,
   sources: Iterable<EnvelopeSource> = [],
   moving = false,
+  inverted = false,
 ): boolean {
   envelopeData = recoverDrawing(envelopeData, [...sources], moving);
   let painted = false;
@@ -441,7 +441,7 @@ export function drawEnvelopeDiagrams(
   const scale = DIAGRAM_PX / envelopeData.globalMax;
   const kind = envelopeData.kind;
   const colors = ENVELOPE_COLORS[kind];
-  const sideFactor = diagramSideFactor(kind, towardLocalAxes);
+  const sideFactor = diagramSideFactor(kind, towardLocalAxes, inverted);
   const envLabels = dc.labels ?? createLabelCollector();
 
   for (const elemEnv of envelopeData.elements) {

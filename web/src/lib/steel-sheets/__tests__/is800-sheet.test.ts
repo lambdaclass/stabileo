@@ -50,7 +50,7 @@ describe('the steel sheets under IS 800:2007', () => {
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('a compact I beam: the EN 1993-1-1 resistances over γm0 = 1.10, under IS 800 clauses', () => {
+  it('a compact I beam: the EN 1993-1-1 resistances over γm0 = 1.10, under IS 800 clauses, bending limited by 8.2.1.2', () => {
     const e = beam('IPE 200');
     const eu = member('en1993-1-1', e), is = member('is800-2007', e);
     const strength = (rows: typeof is.rows) => rows.filter((r) => r.titleKey !== 'steelSheet.check.deflection');
@@ -59,7 +59,7 @@ describe('the steel sheets under IS 800:2007', () => {
     const shear = (rows: typeof is.rows) => rows.find((r) => r.titleKey === 'steelSheet.check.shear')!.ratio!;
     expect(shear(is.rows)).toBeCloseTo(IS800_GAMMA.m0 * shear(eu.rows), 6);
     const weak = (rows: typeof is.rows) => rows.find((r) => r.titleKey === 'steelSheet.check.flexureWeak')!.ratio!;
-    expect(weak(is.rows)).toBeCloseTo(IS800_GAMMA.m0 * weak(eu.rows), 6);
+    expect(weak(is.rows)).toBeGreaterThan(IS800_GAMMA.m0 * weak(eu.rows) * 1.2);
     const strong = (rows: typeof is.rows) => rows.find((r) => r.titleKey === 'steelSheet.check.flexureStrong')!.ratio!;
     expect(strong(is.rows)).toBeGreaterThanOrEqual(strong(eu.rows) - 1e-9);
   });

@@ -155,26 +155,32 @@ describe('knowledge for a brief', () => {
 });
 
 describe('the options built and sized by the app, with no LLM', () => {
-  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet leaves no member pending, and turns down only the bottom chord, whose bending as a continuous member the study left out', async () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet verifies every member at the atlas profiles, in second order, and the two halves of each chord alike', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const pratt = knowledgeFor(truss, S275).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
-    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 8, panels: 6, profiles: { topChord: 'CF SHS 60x60x3', web: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
-    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 60x60x3', diagonal: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 7, panels: 4, profiles: { topChord: 'CF SHS 70x70x3', web: 'CF SHS 40x40x2', post: 'CF SHS 50x50x2.5' } });
+    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 70x70x3', diagonal: 'CF SHS 40x40x2', post: 'CF SHS 50x50x2.5' } });
     placeGenerated(pratt.spec, 'x');
     expect([...modelStore.elements.values()].every((e) => (e as { tensionConnection?: { i?: { weld?: string } } }).tensionConnection?.i?.weld === 'perimeter')).toBe(true);
     await runGlobalSolve();
     const sheet = buildSheet(steelSheetCode());
+    expect(modelStore.analysis?.perCombination).toBe('pdelta');
     expect(sheet.counts.incomplete).toBe(0);
-    const bad = sheet.groups.flatMap((g) => g.members).filter((m) => m.verdict !== 'ok');
-    expect(bad.length).toBeGreaterThan(0);
-    expect(bad.length + sheet.counts.ok).toBe(modelStore.elements.size);
-    for (const m of bad) {
-      const e = modelStore.elements.get(m.elementId)!;
-      expect(modelStore.sections.get(e.sectionId)!.name).toBe('CF SHS 40x40x2.5');
-      for (const n of [e.nodeI, e.nodeJ]) expect(modelStore.nodes.get(n)!.z ?? 0).toBeCloseTo(0, 6);
-      expect(m.rows.filter((r) => r.status === 'fail').map((r) => r.clause)).toEqual(['H1-1a']);
-      expect(m.rows.find((r) => r.clause === 'D.2')!.ratio).toBeLessThan(0.95);
+    expect(sheet.counts).toMatchObject({ fail: 0, ok: modelStore.elements.size });
+    const level = (id: number) => modelStore.nodes.get(id)!, chords = { bottom: [] as Array<{ x: number; ratio: number }>, top: [] as Array<{ x: number; ratio: number }> };
+    for (const m of sheet.groups.flatMap((g) => g.members)) {
+      const e = modelStore.elements.get(m.elementId)!, [a, b] = [level(e.nodeI), level(e.nodeJ)];
+      if (Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-6) continue;
+      chords[Math.abs(a.z ?? 0) < 1e-6 ? 'bottom' : 'top'].push({ x: (a.x + b.x) / 2, ratio: m.ratio! });
+    }
+    for (const [chord, inner, outer] of [['bottom', 0.926, 0.651], ['top', 0.961, 0.721]] as const) {
+      const ratios = chords[chord].sort((a, b) => a.x - b.x).map((p) => p.ratio);
+      expect(ratios).toHaveLength(4);
+      expect(ratios[3]).toBeCloseTo(ratios[0]!, 6);
+      expect(ratios[2]).toBeCloseTo(ratios[1]!, 6);
+      expect(ratios[1]).toBeCloseTo(inner, 2);
+      expect(ratios[0]).toBeCloseTo(outer, 2);
     }
   }, 240_000);
 

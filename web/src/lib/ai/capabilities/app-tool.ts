@@ -33,10 +33,14 @@ export function appToolDefinition(commands: readonly AppCommandDoc[], interpreta
   };
 }
 
+/** PRO where the Design stage is not offered: its sheets are listed and its detailing is not. */
+const withoutDesignStage = (commands: readonly AppCommandDoc[]): boolean => commands.some((c) => c.id === 'steelSheets') && !commands.some((c) => c.id === 'detailing');
+const NOT_HERE = '\nThis site has no Design stage: no detailing workspace, drawing sheets, listings, design notes, budget, collaboration or published versions. Asked for one of those, say it is not offered here; the sheets give the bars and their 3D view, the schedules, the steel order and the cut list.';
+
 export const appToolPrompt = (commands: readonly AppCommandDoc[]): string => `
 
 ## The app's commands (use_app)
-You can do anything the person can do in the app. Asked to calculate, analyse, check, size, show, open or undo something, call use_app: a button to press or a panel to open is yours, never left to them. A command told only by its place (Model › Draw › Nodes) opens that panel, or does what that button does.
+You can do anything the person can do in the app. Asked to calculate, analyse, check, size, show, open or undo something, call use_app: a button to press or a panel to open is yours, never left to them. A command told only by its place (Model › Draw › Nodes) opens that panel, or does what that button does.${withoutDesignStage(commands) ? NOT_HERE : ''}
 ${commands.map((c) => `- ${docOf(c)}`).join('\n')}`;
 
 function fromText(v: unknown): unknown {

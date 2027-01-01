@@ -230,8 +230,8 @@ function frameInput(): FrameMember[] {
   return out;
 }
 
-export function runSeismicChecks(): SeismicReport {
-  const r = seismicFrameChecks({ nodes: modelStore.model.nodes as never, members: frameInput(), settings: seismicSettings() });
+export function runSeismicChecks(settings: SeismicDesignSettings = seismicSettings()): SeismicReport {
+  const r = seismicFrameChecks({ nodes: modelStore.model.nodes as never, members: frameInput(), settings });
   report = r;
   reportAt = { analysis: verificationStore.analysisRevision, demand: verificationStore.demandRevision };
   return r;
@@ -245,8 +245,8 @@ const BAR_STEPS = [8, 10, 12];
  * spacing confinement and shear need. Strong column and joints are not fixed here: they ask for
  * more column steel or a bigger section, which is the designer's call.
  */
-export function applySeismicDetailing(): { beams: number; columns: number } {
-  const rep = seismicState.report ?? runSeismicChecks();
+export function applySeismicDetailing(settings: SeismicDesignSettings = seismicSettings()): { beams: number; columns: number } {
+  const rep = seismicState.report ?? runSeismicChecks(settings);
   const writes = new Map<number, ProvidedReinforcement>();
   const ctxs = verificationStore.contexts;
   for (const m of rep.members) {
@@ -294,7 +294,7 @@ export function applySeismicDetailing(): { beams: number; columns: number } {
   }
   // A span's arrangement is held by every piece of it.
   if (writes.size) modelStore.reinforcementTransaction((api) => { for (const [id, r] of writes) for (const p of ctxs.get(id)?.span?.elements ?? [id]) api.setReinforcement(p, r); });
-  runSeismicChecks();
+  runSeismicChecks(settings);
   const beams = [...writes.keys()].filter((id) => ctxs.get(id)?.elementType === 'beam').length;
   return { beams, columns: writes.size - beams };
 }

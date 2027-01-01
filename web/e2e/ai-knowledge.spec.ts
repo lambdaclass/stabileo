@@ -130,7 +130,9 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(best).toHaveCount(1);
     await expect(page.locator('[data-testid^="ai-compare-pending-"]')).toHaveCount(0);
     const cells = (k: number) => page.getByTestId(`ai-compare-row-${k}`).locator('td').allTextContents();
-    const lightest = Math.min(...await Promise.all([0, 1, 2].map(async (k) => Number((await cells(k))[2]))));
+    const weights = await Promise.all([0, 1, 2].map(async (k) => Number((await cells(k))[2])));
+    expect(weights.every((w) => w > 0), `weights read: ${weights.join(', ')}`).toBe(true);
+    const lightest = Math.min(...weights);
     expect(Number((await best.locator('td').allTextContents())[2])).toBe(lightest);
     await page.getByTestId('ai-compare-rank').selectOption('joints');
     const joints = await Promise.all([0, 1, 2].map(async (k) => Number(await page.getByTestId(`ai-compare-count-${k}`).textContent())));
@@ -149,14 +151,15 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(sent).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
   });
 
-  test('a solid-web portal is compared as it stands and with stays, says what the stays save and that they are not in the model, never recommends them, and the one taken keeps them as an assumption when it is opened again', async ({ pro: page }) => {
+  test('a solid-web portal is compared as it stands and with stays, says that they are not in the model and claims no saving while the second order is to confirm, never recommends them, and the one taken keeps them as an assumption when it is opened again', async ({ pro: page }) => {
     const shed = { kind: 'shed', span_m: 16, length_m: 12, clear_height_m: 6, spacing_m: 6, live_load: 0.5, dead_load: 0.25, objective: 'weight', interpretation: 'A 16 m shed.' };
     const bodies = await openWithAnswers(page, [() => toolUseStream('knowledge_brief', shed)]);
     await page.getByTestId('ai-knowledge-compare').click({ timeout: 20_000 });
     await page.getByTestId('ai-knowledge-confirm-yes').click();
     await expect(page.getByTestId('ai-compare-take-0')).toBeEnabled({ timeout: 240_000 });
     await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: 'The stays are not in the model' })).toHaveCount(1);
-    await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: /With stays the portal goes from [\d.]+ to [\d.]+ kg\/m²/ })).toHaveCount(1);
+    await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: 'With stays the portal goes from' })).toHaveCount(0);
+    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(0);
     await expect(page.locator('[data-testid^="ai-compare-row-"]').filter({ hasText: 'Solid-web portal' })).toHaveCount(2);
     const portal = page.locator('[data-testid^="ai-compare-row-"]').filter({ hasText: 'Solid-web portal with stays' });
     await expect(portal).toHaveCount(1);

@@ -11,7 +11,7 @@ const variants = (locale: Locale, regions: string[]): LanguageVariant[] =>
   regions.map((region) => ({ id: `${locale}-${region}`, locale, region }));
 
 export const LANGUAGE_VARIANTS: Partial<Record<Locale, readonly LanguageVariant[]>> = {
-  es: variants('es', ['AR', 'UY', 'CL', 'PE', 'CO', 'MX', 'ES']),
+  es: variants('es', ['AR', 'UY', 'CL', 'BO', 'PE', 'EC', 'CO', 'MX', 'ES']),
   en: variants('en', ['US', 'GB', 'CA', 'IN', 'AU']),
   pt: variants('pt', ['BR', 'PT']),
 };
@@ -30,13 +30,16 @@ export function findVariant(id: string | null | undefined): LanguageVariant | un
   return variantsFor(locale).find((v) => v.id === id);
 }
 
+/** Regions without a variant of their own that write as another one does: Nigeria designs to the BS codes. */
+const WRITES_AS: Readonly<Record<string, string>> = { UK: 'GB', NG: 'GB' };
+
 /** The variant a browser asks for in `locale`, from the first of its languages that names a region we offer. */
 export function detectVariant(locale: string, languages: readonly string[]): LanguageVariant | undefined {
   for (const tag of languages) {
     const [lang, ...rest] = tag.split(/[-_]/);
     if (lang?.toLowerCase() !== locale) continue;
     const region = rest.find((part) => /^[a-z]{2}$/i.test(part))?.toUpperCase();
-    const match = region ? variantsFor(locale).find((v) => v.region === region || (region === 'UK' && v.region === 'GB')) : undefined;
+    const match = region ? variantsFor(locale).find((v) => v.region === region || v.region === WRITES_AS[region]) : undefined;
     if (match) return match;
   }
   return baseVariant(locale);

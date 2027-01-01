@@ -1,0 +1,1640 @@
+{
+ "version": 1,
+ "about": "New variants by wording class and their minimal pairs, written on 2026-12-28 after the second independent set was measured and before the rules were widened for it. None of its sentences is one of that set. A sentence here that must not pass differs from one that may by the word that changes what is asked.",
+ "fields": "As reference-v1.json. pair: the wording class the sentence belongs to.",
+ "cases": [
+  {
+   "id": "v3-es-01",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "sentido",
+   "text": "Voladizo de 2 m con 3 kN en el extremo libre, dirigida hacia arriba",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-02",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "sentido",
+   "text": "Viga biapoyada de 5 m con 7 kN/m actuando hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 7,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-01",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "sentido",
+   "text": "A 4 m cantilever with a 2 kN force at the tip pointing upwards",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-01",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "sentido",
+   "text": "Viga biapoiada de 6 m com 9 kN/m atuando para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 9,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-03",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "flecha",
+   "text": "Voladizo de 3 m, 5 kN ↑ en la punta",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-02",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "flecha",
+   "text": "Simply supported beam 7 m, 4 kN/m ↓",
+   "expect": {
+    "s": "beam",
+    "L": 7,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n01",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "flecha",
+   "text": "Viga biapoyada de 5 m con 7 kN/m →",
+   "expect": null,
+   "why": "flecha horizontal"
+  },
+  {
+   "id": "v3-es-n02",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "flecha",
+   "text": "Viga biapoyada de 5 m con 7 kN/m ↓↑",
+   "expect": null,
+   "why": "dos flechas"
+  },
+  {
+   "id": "v3-en-n01",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "sentido",
+   "text": "A 4 m cantilever with a 2 kN force at the tip pointing sideways",
+   "expect": null,
+   "why": "horizontal load"
+  },
+  {
+   "id": "v3-pt-n01",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "sentido",
+   "text": "Viga biapoiada de 6 m com 9 kN/m atuando na horizontal",
+   "expect": null,
+   "why": "carga horizontal"
+  },
+  {
+   "id": "v3-es-n03",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "sentido",
+   "text": "Voladizo de 2 m con 3 kN en el extremo libre, dirigida hacia la derecha",
+   "expect": null,
+   "why": "carga horizontal"
+  },
+  {
+   "id": "v3-es-n04",
+   "lang": "es",
+   "kind": "ambiguous",
+   "pair": "sentido",
+   "text": "Viga biapoyada de 5 m con 7 kN/m apuntando",
+   "expect": null,
+   "why": "sentido sin terminar"
+  },
+  {
+   "id": "v3-es-04",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "Despreciando el peso propio, armá una viga biapoyada de 5 m con 3 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-05",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "Viga biapoyada de 6 m sin su peso propio con 12 kN hacia abajo en el centro",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "point",
+      "v": 12,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-03",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "Neglect the self-weight. A 3 m cantilever with 2 kN down at the tip.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-04",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "A 5 m simply supported beam including its own weight with 4 kN/m downward",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-02",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "Desconsidere o peso próprio e crie uma viga biapoiada de 4 m com 6 kN/m para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-03",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "peso propio",
+   "text": "Balanço de 2 m com o peso próprio e 3 kN para baixo na ponta",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n05",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Viga biapoyada de 6 m con peso propio de 2 kN/m",
+   "expect": null,
+   "why": "el peso dado como carga"
+  },
+  {
+   "id": "v3-es-n06",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Viga biapoyada de 6 m con peso propio: 2 kN/m hacia abajo",
+   "expect": null,
+   "why": "el peso dado como carga"
+  },
+  {
+   "id": "v3-es-n07",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Viga biapoyada de 6 m con peso propio 2 kN/m hacia abajo",
+   "expect": null,
+   "why": "el peso dado como carga"
+  },
+  {
+   "id": "v3-en-n02",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "A 5 m simply supported beam with self-weight of 4 kN/m downward",
+   "expect": null,
+   "why": "the weight given as a load"
+  },
+  {
+   "id": "v3-pt-n02",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Viga biapoiada de 4 m com peso próprio igual a 6 kN/m",
+   "expect": null,
+   "why": "o peso dado como carga"
+  },
+  {
+   "id": "v3-es-n08",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "No desprecies el peso propio, viga biapoyada de 5 m con 3 kN/m hacia abajo",
+   "expect": null,
+   "why": "negación"
+  },
+  {
+   "id": "v3-en-n03",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Don't ignore self weight and draw a 3 m simply supported beam with 2 kN/m down",
+   "expect": null,
+   "why": "negation"
+  },
+  {
+   "id": "v3-en-n04",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Ignore the load and draw a 3 m cantilever with 2 kN/m down",
+   "expect": null,
+   "why": "something else ignored"
+  },
+  {
+   "id": "v3-es-n09",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "peso propio",
+   "text": "Viga biapoyada de 6 m sin peso propio y con peso propio, 3 kN/m hacia abajo",
+   "expect": null,
+   "why": "con y sin"
+  },
+  {
+   "id": "v3-pt-n03",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "peso propio",
+   "text": "Despreze o peso próprio e a carga e modele uma viga biapoiada de 3 m com 2 kN/m para baixo",
+   "expect": null,
+   "why": "outra coisa desprezada"
+  },
+  {
+   "id": "v3-es-06",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "símbolos",
+   "text": "Viga simplemente apoyada, L = 7,5 m, q = 3 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 7.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-05",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "símbolos",
+   "text": "Cantilever L=1800 mm, P = 4 kN downward at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-04",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "símbolos",
+   "text": "Viga biapoiada, L = 9 m, P = 12 kN para baixo no meio do vão",
+   "expect": {
+    "s": "beam",
+    "L": 9,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 12,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-07",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "símbolos",
+   "text": "Viga biapoyada. Luz: 6 m. Carga: 10 kN/m hacia abajo.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n10",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "símbolos",
+   "text": "Viga simplemente apoyada, L = 7,5 kN/m",
+   "expect": null,
+   "why": "L con una carga"
+  },
+  {
+   "id": "v3-es-n11",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "símbolos",
+   "text": "Viga L de 6 m con 10 kN/m hacia abajo",
+   "expect": null,
+   "why": "un perfil L"
+  },
+  {
+   "id": "v3-en-n05",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "símbolos",
+   "text": "Cantilever L=1800 mm, M = 4 kNm at the tip",
+   "expect": null,
+   "why": "a moment"
+  },
+  {
+   "id": "v3-pt-n04",
+   "lang": "pt",
+   "kind": "contradictory",
+   "pair": "símbolos",
+   "text": "Viga biapoiada, L = 9 m, L = 7 m, q = 2 kN/m para baixo",
+   "expect": null,
+   "why": "dois vãos"
+  },
+  {
+   "id": "v3-en-n06",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "símbolos",
+   "text": "Simply supported beam, q = 5 m, L = 3 kN/m",
+   "expect": null,
+   "why": "symbols and units crossed"
+  },
+  {
+   "id": "v3-es-n12",
+   "lang": "es",
+   "kind": "ambiguous",
+   "pair": "símbolos",
+   "text": "Viga biapoyada, L = 6.000 mm, q = 5 kN/m hacia abajo",
+   "expect": null,
+   "why": "separador de miles"
+  },
+  {
+   "id": "v3-en-06",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "A 6 m simply supported beam with a central point load of 15 kN downward",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 15,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-07",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "3 m cantilever, 2 kN downward tip load",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-08",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "Viga biapoyada de 8 m con una carga centrada de 5 kN hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-09",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "Viga simplemente apoyada de 4 m con 6 kN hacia abajo a la mitad",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-05",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "Viga biapoiada de 6 m com uma carga central de 4 kN para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-08",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "lugar",
+   "text": "Simply supported beam of 10 m with 20 kN down halfway along the span",
+   "expect": {
+    "s": "beam",
+    "L": 10,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 20,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-n07",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "3 m cantilever, 2 kN downward midspan load",
+   "expect": null,
+   "why": "a load within a cantilever"
+  },
+  {
+   "id": "v3-en-n08",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "A 6 m simply supported beam with a tip load of 15 kN downward",
+   "expect": null,
+   "why": "a beam has no tip"
+  },
+  {
+   "id": "v3-en-n09",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "A 6 m simply supported beam with an off-centre point load of 15 kN downward",
+   "expect": null,
+   "why": "a load at a distance"
+  },
+  {
+   "id": "v3-es-n13",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "Viga biapoyada de 8 m con una carga descentrada de 5 kN hacia abajo",
+   "expect": null,
+   "why": "carga a una distancia"
+  },
+  {
+   "id": "v3-es-n14",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "Viga simplemente apoyada de 4 m con 6 kN hacia abajo a un tercio",
+   "expect": null,
+   "why": "carga a una distancia"
+  },
+  {
+   "id": "v3-en-n10",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "Simply supported beam of 10 m with 20 kN down halfway to the support",
+   "expect": null,
+   "why": "a load at a distance"
+  },
+  {
+   "id": "v3-es-n15",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "Viga biapoyada de 8 m con una carga centrada de 5 kN/m hacia abajo",
+   "expect": null,
+   "why": "carga parcial"
+  },
+  {
+   "id": "v3-en-n11",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "lugar",
+   "text": "Simply supported beam of 10 m with 20 kN down a quarter of the way along",
+   "expect": null,
+   "why": "a load at a distance"
+  },
+  {
+   "id": "v3-pt-06",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "en voladizo",
+   "text": "Viga de 3 m em balanço com 5 kN/m para baixo",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-10",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "en voladizo",
+   "text": "Viga de 2 m en voladizo con 4 kN hacia abajo en la punta",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-09",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "en voladizo",
+   "text": "A 2.5 m beam, cantilevered, with 3 kN/m downward",
+   "expect": {
+    "s": "cantilever",
+    "L": 2.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n16",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "en voladizo",
+   "text": "Viga biapoyada de 6 m en voladizo con 4 kN/m hacia abajo",
+   "expect": null,
+   "why": "biapoyada y en voladizo"
+  },
+  {
+   "id": "v3-es-n17",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "en voladizo",
+   "text": "Viga de 6 m con 2 m en voladizo y 4 kN/m hacia abajo",
+   "expect": null,
+   "why": "viga con voladizo"
+  },
+  {
+   "id": "v3-pt-n05",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "en voladizo",
+   "text": "Viga de 5 m com um balanço de 1 m e 3 kN/m para baixo",
+   "expect": null,
+   "why": "viga com balanço"
+  },
+  {
+   "id": "v3-es-n18",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "en voladizo",
+   "text": "Viga de 2 m en voladizo con 4 kN hacia abajo en el centro",
+   "expect": null,
+   "why": "carga dentro de un voladizo"
+  },
+  {
+   "id": "v3-es-n19",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "en voladizo",
+   "text": "Viga de 2 m en doble voladizo con 4 kN/m hacia abajo",
+   "expect": null,
+   "why": "dos voladizos"
+  },
+  {
+   "id": "v3-es-11",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "sentido al frente",
+   "text": "Voladizo de 4 m. Hacia arriba actúan 2 kN/m y 6 kN en la punta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 6,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-07",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "sentido al frente",
+   "text": "Balanço de 2 m. Para baixo atuam 3 kN/m e 1 kN na ponta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-12",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "sentido al frente",
+   "text": "Voladizo de 4 m. Hacia arriba van 2 kN/m.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n20",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "sentido al frente",
+   "text": "Voladizo de 4 m. Hacia arriba y hacia abajo actúan 2 kN/m y 6 kN en la punta.",
+   "expect": null,
+   "why": "dos sentidos"
+  },
+  {
+   "id": "v3-es-n21",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "sentido al frente",
+   "text": "Voladizo de 4 m. Hacia un lado actúan 2 kN/m y 6 kN en la punta.",
+   "expect": null,
+   "why": "carga horizontal"
+  },
+  {
+   "id": "v3-pt-n06",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "sentido al frente",
+   "text": "Balanço de 2 m. Para baixo não atuam 3 kN/m e 1 kN na ponta.",
+   "expect": null,
+   "why": "negação"
+  },
+  {
+   "id": "v3-es-13",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "nombre de la carga",
+   "text": "Viga biapoyada de 5 m con una repartida de 4 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-14",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "nombre de la carga",
+   "text": "Voladizo de 3 m con una concentrada de 7 kN hacia abajo en su extremo libre",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 7,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-15",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "nombre de la carga",
+   "text": "Viga biapoyada de 6 m con 8 kN/m distribuidos hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-08",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "nombre de la carga",
+   "text": "Balanço de 2 m com uma pontual de 3 kN para baixo na ponta",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n22",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "nombre de la carga",
+   "text": "Viga biapoyada de 5 m con una puntual de 4 kN/m hacia abajo",
+   "expect": null,
+   "why": "puntual con valor repartido"
+  },
+  {
+   "id": "v3-es-n23",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "nombre de la carga",
+   "text": "Voladizo de 3 m con una repartida de 7 kN hacia abajo en su extremo libre",
+   "expect": null,
+   "why": "repartida con valor puntual"
+  },
+  {
+   "id": "v3-es-n24",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "nombre de la carga",
+   "text": "Viga biapoyada de 6 m con 8 kN/m triangulares hacia abajo",
+   "expect": null,
+   "why": "carga triangular"
+  },
+  {
+   "id": "v3-es-n25",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "nombre de la carga",
+   "text": "Viga biapoyada de 6 m con dos puntuales de 8 kN hacia abajo",
+   "expect": null,
+   "why": "dos cargas sin lugar"
+  },
+  {
+   "id": "v3-en-10",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "apoyos",
+   "text": "Beam on a pin and roller, 8 m span, 5 kN/m downward",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-16",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "apoyos",
+   "text": "Viga de 7 m con dos apoyos simples y 3 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 7,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-09",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "apoyos",
+   "text": "Viga de 6 m com dois apoios simples e 4 kN/m para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-n12",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "apoyos",
+   "text": "Beam on a pin and two rollers, 8 m span, 5 kN/m downward",
+   "expect": null,
+   "why": "other supports"
+  },
+  {
+   "id": "v3-es-n26",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "apoyos",
+   "text": "Viga de 7 m con dos apoyos fijos y 3 kN/m hacia abajo",
+   "expect": null,
+   "why": "otros apoyos"
+  },
+  {
+   "id": "v3-es-n27",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "apoyos",
+   "text": "Viga de 7 m con cuatro apoyos simples y 3 kN/m hacia abajo",
+   "expect": null,
+   "why": "otros apoyos"
+  },
+  {
+   "id": "v3-en-n13",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "apoyos",
+   "text": "Beam on two pins, 8 m span, 5 kN/m downward",
+   "expect": null,
+   "why": "other supports"
+  },
+  {
+   "id": "v3-es-n28",
+   "lang": "es",
+   "kind": "ambiguous",
+   "pair": "apoyos",
+   "text": "Viga con apoyos simples separados 9 m y 2 kN/m hacia abajo",
+   "expect": null,
+   "why": "no dice cuántos apoyos"
+  },
+  {
+   "id": "v3-es-17",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "¿Me armás un voladizo de 2 m con 3 kN hacia abajo en la punta?",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-18",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "Como ejemplo quiero una viga biapoyada de 5 m con 6 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-11",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "Could I have a 4 m simply supported beam with 3 kN/m downward?",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-12",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "As an example, draw me a 2 m cantilever with 1 kN down at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-10",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "Para este exemplo preciso de uma viga biapoiada de 6 m com 5 kN/m para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-13",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "A 5 m simply supported beam supporting 3 kN/m downward",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-14",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "pedido",
+   "text": "Cantilever extending 1.5 m with 2 kN down at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n29",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "¿Me explicás un voladizo de 2 m con 3 kN hacia abajo en la punta?",
+   "expect": null,
+   "why": "explicación"
+  },
+  {
+   "id": "v3-es-n30",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "Como ejemplo no quiero una viga biapoyada de 5 m con 6 kN/m hacia abajo",
+   "expect": null,
+   "why": "negación"
+  },
+  {
+   "id": "v3-en-n14",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "Could I have a 4 m simply supported beam with 3 kN/m downward checked?",
+   "expect": null,
+   "why": "a check"
+  },
+  {
+   "id": "v3-en-n15",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "As an example of a bad model, draw me a 2 m cantilever with 1 kN down at the tip",
+   "expect": null,
+   "why": "something else said"
+  },
+  {
+   "id": "v3-en-n16",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "Can I get away with a 4 m simply supported beam with 3 kN/m downward?",
+   "expect": null,
+   "why": "a question"
+  },
+  {
+   "id": "v3-pt-n07",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "Para este exemplo não preciso de uma viga biapoiada de 6 m com 5 kN/m para baixo",
+   "expect": null,
+   "why": "negação"
+  },
+  {
+   "id": "v3-en-n17",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "A 5 m simply supported beam not supporting 3 kN/m downward",
+   "expect": null,
+   "why": "negation"
+  },
+  {
+   "id": "v3-en-n18",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "pedido",
+   "text": "Is a 5 m simply supported beam supporting 3 kN/m downward enough?",
+   "expect": null,
+   "why": "a question"
+  },
+  {
+   "id": "v3-es-19",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "unidades",
+   "text": "Viga biapoyada de 450 cm con 2500 N hacia abajo en el centro",
+   "expect": {
+    "s": "beam",
+    "L": 4.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2.5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-15",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "unidades",
+   "text": "Cantilever of 900 mm with 600 N downward at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 0.9,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 0.6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-pt-11",
+   "lang": "pt",
+   "kind": "valid",
+   "pair": "unidades",
+   "text": "Viga biapoiada de 7500 mm com 1500 N/m para baixo",
+   "expect": {
+    "s": "beam",
+    "L": 7.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1.5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n31",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Viga biapoyada de 450 cm con 2500 N·m hacia abajo en el centro",
+   "expect": null,
+   "why": "momento"
+  },
+  {
+   "id": "v3-en-n19",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Cantilever of 900 mm with 600 N/mm downward",
+   "expect": null,
+   "why": "a unit not read"
+  },
+  {
+   "id": "v3-pt-n08",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Viga biapoiada de 7500 mm com 1500 N/m² para baixo",
+   "expect": null,
+   "why": "carga de superfície"
+  },
+  {
+   "id": "v3-es-n32",
+   "lang": "es",
+   "kind": "contradictory",
+   "pair": "unidades",
+   "text": "Viga biapoyada de 450 cm de 20 cm con 5 kN hacia abajo en el centro",
+   "expect": null,
+   "why": "dos longitudes"
+  },
+  {
+   "id": "v3-es-n33",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Viga biapoyada de 4,5 m con 2 t hacia abajo en el centro",
+   "expect": null,
+   "why": "una unidad que no se lee"
+  },
+  {
+   "id": "v3-en-n20",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Simply supported beam of 15 ft with 2 kN/m downward",
+   "expect": null,
+   "why": "a unit not read"
+  },
+  {
+   "id": "v3-es-n34",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "pair": "unidades",
+   "text": "Viga biapoyada de 6 m con 10 kN/cm hacia abajo",
+   "expect": null,
+   "why": "una unidad que no se lee"
+  },
+  {
+   "id": "v3-es-20",
+   "lang": "es",
+   "kind": "valid",
+   "pair": "empujar",
+   "text": "Voladizo de 3 m, en la punta empujá hacia abajo con 4 kN",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-en-16",
+   "lang": "en",
+   "kind": "valid",
+   "pair": "empujar",
+   "text": "A 2 m cantilever. Pull up with 5 kN at the tip.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "v3-es-n35",
+   "lang": "es",
+   "kind": "ambiguous",
+   "pair": "empujar",
+   "text": "Voladizo de 3 m, en la punta empujá con 4 kN",
+   "expect": null,
+   "why": "empujar sin sentido"
+  },
+  {
+   "id": "v3-en-n21",
+   "lang": "en",
+   "kind": "ambiguous",
+   "pair": "empujar",
+   "text": "A 2 m cantilever. Pull with 5 kN at the tip.",
+   "expect": null,
+   "why": "pull with no sense"
+  },
+  {
+   "id": "v3-en-n22",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "pair": "empujar",
+   "text": "A 2 m cantilever. Pull sideways with 5 kN at the tip.",
+   "expect": null,
+   "why": "horizontal load"
+  }
+ ]
+}

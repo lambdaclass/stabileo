@@ -18,6 +18,11 @@ describe('?proTab opens PRO on one of its views', () => {
     expect(available.includes('rcSheets')).toBe(!!__PUBLIC_FEATURES__.proRcSheets);
   });
 
+  it.each(['steelSheets', 'otherSheets'])('opens %s', (tab) => {
+    openProTabFromQuery(q(`proTab=${tab}`));
+    expect(uiStore.proActiveTab).toBe(tab);
+  });
+
   it('ignores a view it does not know', () => {
     openProTabFromQuery(q('proTab=nowhere'));
     expect(uiStore.proActiveTab).toBe('nodes');

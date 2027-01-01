@@ -16,6 +16,7 @@ import type { MassSource, PointMass } from '../engine/dynamics/mass-source';
 import { safeText, type WorkbookSheet } from './workbook-cells';
 import { AXIS_NAMES, planeSigns, supportTypeIn, type AxesChoice, type AxesFrame } from '../axes/frame';
 import { axisToUser, boxToUser, flagsToUser, isPlaneWorkbook, modelToUser, workbookFrame } from './workbook-frame';
+import { requiredLoadFields } from '../excel-import/load-data';
 import { AXES_SHEET, LOAD_DATA_COLUMNS, PLANE_SPRING_ROTATION, SUPPORT_RESTRAINT_COLUMNS, headerFor, planeSpringColumns } from '../excel-import/schema';
 import { caseNameIn, combinationNameIn } from '../axes/case-names';
 
@@ -195,7 +196,7 @@ function loadsSheet(m: WorkbookModel): WorkbookSheet {
     const member = typeof d.elementId === 'number' ? d.elementId : '';
     const shell = typeof d.quadId === 'number' ? d.quadId : typeof d.plateId === 'number' ? d.plateId : '';
     const id = typeof d.id === 'number' ? d.id : i + 1;
-    for (const [field, value] of Object.entries(d)) {
+    for (const [field, value] of Object.entries({ ...Object.fromEntries(requiredLoadFields(l.type).map((k) => [k, 0])), ...d })) {
       if (['id', 'caseId', 'nodeId', 'elementId', 'quadId', 'plateId'].includes(field) || value === undefined || value === null) continue;
       const cell = typeof value === 'number' ? value : typeof value === 'boolean' ? b(value) : safeText(typeof value === 'string' ? value : JSON.stringify(value));
       rows.push([id, typeof d.caseId === 'number' ? d.caseId : '', l.type, node, member, shell, field, cell, loadFieldUnit(l.type, field)]);

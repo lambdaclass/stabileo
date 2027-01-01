@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * The centroid and the shear centre, worked out rather than asserted.
    *
@@ -19,8 +20,8 @@
    */
   import type { ResolvedSection } from '../../lib/engine/section-stress';
   import { centroidWorking, shearCentreWorking } from '../../lib/engine/section-teaching';
-  import { t } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { t, tp } from '../../lib/i18n';
+  import { fmt, fmtAs, fmtPoint } from './fmt';
 
   interface Props {
     showCentroidWork: boolean;
@@ -40,12 +41,9 @@
   const work = $derived(resolved ? centroidWorking(resolved) : null);
   const sc = $derived(resolved ? shearCentreWorking(resolved) : null);
 
-  /** mm, for a table where every length is small. */
-  const mm = (v: number) => fmt(v * 1000, 1);
-  /** cm², the unit a profile table uses for area. */
-  const cm2 = (v: number) => fmt(v * 1e4, 2);
-  /** cm³, for first moments. */
-  const cm3 = (v: number) => fmt(v * 1e6, 1);
+  const mm = (v: number) => fmtPoint(v);
+  const cm2 = (v: number) => fmtAs(v, 'sectionArea', 2);
+  const cm3 = (v: number) => fmtAs(v, 'sectionModulus');
 </script>
 
 <!-- ── Centroid ─────────────────────────────────────────────── -->
@@ -92,16 +90,16 @@
         <span role="cell">{cm3(work.sumAy)}</span>
       </div>
     </div>
-    <p class="tw-units">{t('teach.unitsNote')}</p>
+    <p class="tw-units">{tp('teach.unitsNote', { area: unitQ('sectionArea'), y: fineUnit(), product: unitQ('sectionModulus') })}</p>
 
     <div class="tw-result">
       <span class="tw-formula">ȳ = ΣA<sub>i</sub>y<sub>i</sub> / ΣA<sub>i</sub></span>
-      <span class="tw-value">{mm(work.yBar)} mm</span>
+      <span class="tw-value">{mm(work.yBar)} {fineUnit()}</span>
     </div>
     {#if !work.bySymmetry.vertical}
       <div class="tw-result">
         <span class="tw-formula">z̄ = ΣA<sub>i</sub>z<sub>i</sub> / ΣA<sub>i</sub></span>
-        <span class="tw-value">{mm(work.zBar)} mm</span>
+        <span class="tw-value">{mm(work.zBar)} {fineUnit()}</span>
       </div>
     {/if}
     <p class="tw-note">{t(work.originKey)}</p>
@@ -138,7 +136,7 @@
 
     <div class="tw-result">
       <span class="tw-formula">{t('teach.scOffset')}</span>
-      <span class="tw-value">{mm(sc.ez)} · {mm(sc.ey)} mm</span>
+      <span class="tw-value">{mm(sc.ez)} · {mm(sc.ey)} {fineUnit()}</span>
     </div>
 
     {#if sc.outsideSection}
@@ -151,7 +149,7 @@
            confirmed; where they differ, the reason is worth knowing. -->
       <div class="tw-result tw-check">
         <span class="tw-formula">{t('teach.scEngine')}</span>
-        <span class="tw-value">{mm(engineShearCentre[0])} · {mm(engineShearCentre[1])} mm</span>
+        <span class="tw-value">{mm(engineShearCentre[0])} · {mm(engineShearCentre[1])} {fineUnit()}</span>
       </div>
     {/if}
   </div>

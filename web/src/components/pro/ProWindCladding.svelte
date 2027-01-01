@@ -7,7 +7,7 @@
    */
   import { t, tp } from '../../lib/i18n';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { fmtQ } from '../../lib/store/display-units.svelte';
+  import { fmtQ, fmtAt, unitQ } from '../../lib/store/display-units.svelte';
   import { claddingPressures, type CladdingRoof } from '../../lib/codes/cirsoc102/cladding';
   import { velocityPressure, internalPressureCoefficient, type Enclosure, type Exposure } from '../../lib/codes/cirsoc102/wind';
 
@@ -76,10 +76,10 @@
         a: cladding.r.aWalls?.toFixed(2) ?? '—', aRoof: cladding.r.aRoof?.toFixed(2) ?? t('wind.cladding.aDrawn'),
       })}</p>
       <table class="al-table" data-testid="al-cladding-table">
-        <thead><tr><th>{t('wind.cladding.surface')}</th><th>{t('wind.cladding.zone')}</th><th>GCp +</th><th>GCp −</th><th>p + (kN/m²)</th><th>p − (kN/m²)</th></tr></thead>
+        <thead><tr><th>{t('wind.cladding.surface')}</th><th>{t('wind.cladding.zone')}</th><th>GCp +</th><th>GCp −</th><th>p + ({unitQ('areaLoad')})</th><th>p − ({unitQ('areaLoad')})</th></tr></thead>
         <tbody>
           {#each cladding.r.rows as r (r.surface + r.zone)}
-            <tr><td>{t(`wind.cladding.${r.surface}`)}</td><td>{zoneLabel(r.zone)}</td><td>{r.gcpPos === null ? '—' : r.gcpPos.toFixed(2)}</td><td>{r.gcpNeg.toFixed(2)}</td><td>{r.pPos.toFixed(3)}</td><td>{r.pNeg.toFixed(3)}</td></tr>
+            <tr><td>{t(`wind.cladding.${r.surface}`)}</td><td>{zoneLabel(r.zone)}</td><td>{r.gcpPos === null ? '—' : r.gcpPos.toFixed(2)}</td><td>{r.gcpNeg.toFixed(2)}</td><td>{fmtAt(r.pPos, 'areaLoad', 3)}</td><td>{fmtAt(r.pNeg, 'areaLoad', 3)}</td></tr>
           {/each}
         </tbody>
       </table>

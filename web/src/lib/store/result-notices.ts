@@ -5,11 +5,11 @@
  * never be hidden.
  */
 export const NOTICE_KINDS = [
-  'withheld', 'outdated', 'secondOrder', 'secondOrderUnchecked', 'largeDisplacement', 'conditioning', 'shellMesh', 'limitation', 'selfCheck', 'discretization', 'underReview',
+  'withheld', 'outdated', 'failing', 'secondOrder', 'secondOrderUnchecked', 'largeDisplacement', 'conditioning', 'shellMesh', 'limitation', 'selfCheck', 'discretization', 'underReview',
 ] as const;
 export type NoticeKind = typeof NOTICE_KINDS[number];
 export type NoticeLevel = 'blocking' | 'warning' | 'info';
-export const HIDEABLE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter((k) => k !== 'withheld' && k !== 'outdated');
+export const HIDEABLE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter((k) => k !== 'withheld' && k !== 'outdated' && k !== 'failing');
 
 export interface ResultNotice {
   kind: NoticeKind;
@@ -17,6 +17,8 @@ export interface ResultNotice {
   details: string[];
   /** The sentence the row says, where it is not the kind's own (a count, a name). */
   summary?: string;
+  /** Its short name, where it is not the kind's own. */
+  label?: string;
   /** What tells this notice from an earlier one of its kind when the board was closed on it: a new one shows the board again. */
   key?: string;
 }

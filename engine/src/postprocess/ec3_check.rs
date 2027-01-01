@@ -50,6 +50,16 @@ fn default_buckling_curve() -> BucklingCurve {
 /// 6.2.3(2)(b) needs the net area at the holes and fu; without them tension is not evaluated.
 pub const TENSION_NET: &str = "Tension 6.2.3(2)(b): aNet and fu not given";
 
+/// Section moduli (m³) the resistance in bending does not go past, by axis.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MomentLimit {
+    #[serde(default)]
+    pub y: Option<f64>,
+    #[serde(default)]
+    pub z: Option<f64>,
+}
+
 /// EC3 steel member data.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,6 +143,10 @@ pub struct Ec3MemberData {
     /// gamma_M0 (default 1.0)
     #[serde(default)]
     pub gamma_m0: Option<f64>,
+    /// Ceiling on the bending resistance as a section modulus, for codes that hold a compact
+    /// section under a share of its elastic one (IS 800:2007 8.2.1.2). Absent: none.
+    #[serde(default)]
+    pub moment_limit: Option<MomentLimit>,
     /// gamma_M1 (default 1.0)
     #[serde(default)]
     pub gamma_m1: Option<f64>,
@@ -748,6 +762,9 @@ pub(crate) fn ec3_capacities<T: Real>(m: &Ec3MemberData) -> Ec3Capacities<T> {
     let area = T::exact(props.area);
     let w_y = T::exact(props.w_y);
     let w_z = T::exact(props.w_z);
+    let limit = m.moment_limit.unwrap_or_default();
+    let held = |w: T, limit: Option<f64>| limit.map_or(w, |l| w.min_keep_nan(T::exact(l)));
+    let (held_y, held_z) = (held(w_y, limit.y), held(w_z, limit.z));
 
     // Cross-section resistances. Tension yields the gross section (6.2.3
     // eq. 6.6) whatever the class; local buckling is a compression effect.
@@ -761,7 +778,7 @@ pub(crate) fn ec3_capacities<T: Real>(m: &Ec3MemberData) -> Ec3Capacities<T> {
     };
     // Cross-section resistance in compression (6.2.4), A or Aeff.
     let nc_rd = (area * fy).dv(gamma_m0);
-    let mc_y_rd = (w_y * fy).dv(gamma_m0);
+    let mc_y_rd = (held_y * fy).dv(gamma_m0);
 
     // Column buckling (EC3 6.3.1): slenderness about y and z
     let (lcr_y, lcr_z) = (T::exact(m.lcr_y), T::exact(m.lcr_z));
@@ -795,11 +812,11 @@ pub(crate) fn ec3_capacities<T: Real>(m: &Ec3MemberData) -> Ec3Capacities<T> {
         let lambda_lt = (w_y * fy).dv(mcr).sqrt();
         (compute_chi(lambda_lt, T::lit(m.buckling_curve_lt.alpha())), Some(mcr))
     };
-    let mb_rd = (chi_lt * w_y * fy).dv(gamma_m1);
+    let mb_rd = (held(chi_lt * w_y, limit.y) * fy).dv(gamma_m1);
 
     // Weak axis flexure (no LTB)
-    let mc_z_rd = (w_z * fy).dv(gamma_m0);
-    let mz_rd_m1 = (w_z * fy).dv(gamma_m1);
+    let mc_z_rd = (held_z * fy).dv(gamma_m0);
+    let mz_rd_m1 = (held_z * fy).dv(gamma_m1);
 
     let vpl_rd = (shear_area::<T>(m) * fy.dv(T::exact(3.0).sqrt())).dv(gamma_m0);
 

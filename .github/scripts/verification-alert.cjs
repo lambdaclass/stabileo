@@ -11,6 +11,7 @@ const TRIAGE_NOTE = /(^|[\s(])#\d+\b|\/(issues|pull)\/\d+|\bno findings?\b/i;
 const WATCHED = {
   'Nightly verification': 32,
   Differential: 32,
+  'Code differential': 32,
   Verify: 32,
   'Mutation testing (TypeScript engine logic)': 32,
   'Supply chain': 32,

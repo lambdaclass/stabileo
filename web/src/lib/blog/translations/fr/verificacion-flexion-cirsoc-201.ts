@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Voici le modèle : une poutre de 5 m sur appuis simples, 20×40, H-25, avec 12 kN/m de charge permanente et 8 kN/m de charge d'exploitation, plus son poids propre. Il s'ouvre dans le flux de dimensionnement de PRO, avec CIRSOC 201 comme norme de dimensionnement en vigueur."
+      "t": "Voici le modèle : une poutre de 5 m sur appuis simples, 20×40, H-25, avec 12 kN/m de charge permanente et 8 kN/m de charge d'exploitation, plus son poids propre. Il s'ouvre dans les fiches béton de PRO, avec CIRSOC 201 comme norme de dimensionnement en vigueur."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "La poutre dans Stabileo, dans le flux de dimensionnement de PRO. Si le dimensionnement est désactivé, cliquez sur « Activer le dimensionnement pour cette visite » dans l'avis. Trois boutons, dans cet ordre : « Calculer les sollicitations », « Calculer l'acier requis » et « Dimensionner… ». Seul le troisième choisit les barres, et tant qu'il n'y a pas de barres, il n'y a rien à vérifier : le tableau indique « sans armatures ». La portée de 5 m est modélisée en deux éléments. Avec l'enrobage par défaut de 30 mm, le dimensionnement choisit 5 Ø16 en deux lits, et les deux sont vérifiés à S/R = 0,94. L'armature maximale en travée (Max steel (span)) est déterminante : la section doit rester contrôlée par la traction, avec εt ≥ 5,1 ‰. Modifiez la charge et relancez le calcul. Le dimensionnement réglementaire dans PRO est encore en développement ; le module béton est la partie implémentée et testée."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "La poutre dans Stabileo PRO, dans « Fiches béton ». Cliquez sur « Calculer », revenez à « Béton », dans « Fiches », et cliquez sur « Dimensionner les armatures ». « Poutres » affiche alors les barres choisies, le rapport entre sollicitation et résistance et la vérification déterminante. Modifiez la charge et relancez le calcul. Les fiches béton sont en phase de test : vérifiez les résultats de manière indépendante."
     },
     {
       "k": "h",

@@ -124,9 +124,9 @@
   .pb-all, .pb-mesh { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
   .pb-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }
   .pb-level { position: sticky; top: 0; z-index: 1; padding: 3px 8px; background: var(--st-surface-3); color: var(--st-text-3); font-size: 0.66rem; }
-  .pb-row { user-select: none; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto auto minmax(0, max-content); gap: 8px; align-items: center; padding: 3px 8px; cursor: pointer; border-left: 2px solid transparent; }
+  .pb-row { user-select: none; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto auto minmax(0, max-content); gap: 8px; align-items: center; padding: 3px 8px; cursor: pointer;  }
   .pb-row:hover { background: var(--st-surface-3); }
-  .pb-row.sel { background: var(--st-selected-bg, var(--st-surface-3)); border-left-color: var(--st-accent); }
+  .pb-row.sel { background: var(--st-selected-bg, var(--st-surface-3));  }
   .pb-row:focus-visible { outline: 2px solid var(--st-focus); outline-offset: -2px; }
   .pb-row input { margin: 0; }
   .pb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text); font-weight: 600; }

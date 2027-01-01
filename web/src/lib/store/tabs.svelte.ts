@@ -1,5 +1,7 @@
 // Tab management store — swap-and-save pattern for singleton stores
 
+import { projectSetup, statedSetup } from './project-setup.svelte';
+import type { ProjectSetup } from '../model/project-setup';
 import { ask } from './ask.svelte';
 import { skipNextAnalysis } from '../tracking/activity.svelte';
 import { adoptLoadCases } from './load-cases-mode';
@@ -16,12 +18,13 @@ import type { DiagramType } from './results.svelte';
 import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
-import { hydrateProjectProvenance } from './project-provenance';
+import { hydrateProjectProvenance, resetProjectProvenance } from './project-provenance';
 import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
 import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
+import { projectKey } from './project-key';
 import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
@@ -106,6 +109,7 @@ export interface TabState {
   // Other per-tab settings
   includeSelfWeight: boolean;
   selfWeightCaseId?: number | null;
+  selfWeightMark?: number;
   liveCalc: boolean;
   // Viewport state (2D)
   zoom: number;
@@ -122,8 +126,12 @@ export interface TabState {
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
   viewBase?: ViewBase;
+  /** Which project the tab holds (`project-key.ts`); absent in a tab kept before keys were. */
+  projectKey?: string;
   /** Held in its mode: switching asks first. */
   modeLocked?: boolean;
+  /** The project's units, decimals and global axes; absent in a tab kept before they were the project's. */
+  setup?: ProjectSetup;
 }
 
 /** What a store that keeps something per tab is told, so tabs need not know it. */
@@ -143,6 +151,9 @@ let tabIdCounter = 0;
 function generateTabId(): string {
   return `tab-${Date.now()}-${++tabIdCounter}`;
 }
+
+/** A tab kept before units were the project's takes the person's own now, so changing those later leaves it as it was. */
+const withSetup = (tab: TabState): TabState => ({ ...tab, setup: statedSetup(tab.setup) });
 
 function createTabManager() {
   let tabs = $state.raw<TabState[]>([]);
@@ -175,7 +186,9 @@ function createTabManager() {
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
       viewBase: viewBase.current ?? undefined,
+      projectKey: projectKey.current,
       modeLocked: modeLock.locked || undefined,
+      setup: projectSetup.capture(),
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
       diagramType: resultsStore.diagramType,
@@ -228,6 +241,7 @@ function createTabManager() {
       // Other per-tab settings
       includeSelfWeight: uiStore.includeSelfWeight,
       selfWeightCaseId: uiStore.selfWeightCaseId,
+      selfWeightMark: uiStore.selfWeightMark,
       liveCalc: uiStore.liveCalc,
       // Viewport state
       zoom: uiStore.zoom,
@@ -279,7 +293,9 @@ function createTabManager() {
       uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
+      projectKey.adopt(state.projectKey, state.id);
       modeLock.locked = !!state.modeLocked;
+      projectSetup.adopt(state.setup);
 
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
@@ -343,6 +359,7 @@ function createTabManager() {
       uiStore.selfWeightCaseId = state.selfWeightCaseId ?? null;
       // A tab kept by an older session has no case at all: its self-weight was in every D case.
       noteBasicSelfWeightRuleIfNeeded(state.selfWeightCaseId !== undefined, state.analysisMode);
+      if (state.selfWeightMark !== undefined) uiStore.selfWeightMark = state.selfWeightMark;
       onProjectOpened(state.modelSnapshot, state.analysisMode);
       viewVisibility.showAll();
       uiStore.liveCalc = state.liveCalc;
@@ -432,6 +449,7 @@ function createTabManager() {
           id,
           name: modelStore.model.name || t('tabBar.newStructure'),
           modelSnapshot: modelStore.snapshot(),
+          setup: projectSetup.capture(),
           analysisMode: uiStore.analysisMode,
           viewportPresentation3D: uiStore.viewportPresentation3D,
           diagramType: 'none',
@@ -567,7 +585,9 @@ function createTabManager() {
       activeTabId = id;
 
       // Clear stores for clean slate
-      modelStore.clear();
+      modelStore.clear({ newProject: true });
+      resetProjectProvenance();
+      projectSetup.startNew();
       // A new PRO model starts with its concrete pair beside the steel default.
       if (uiStore.analysisMode === 'pro') seedProStarterLibrary();
       resultsStore.clear();
@@ -772,7 +792,7 @@ function createTabManager() {
         if (ids.has(tab.id)) tab.id = generateTabId();
         ids.add(tab.id);
       }
-      tabs = [...updated, ...savedTabs];
+      tabs = [...updated, ...savedTabs.map(withSetup)];
     },
 
     /** Restore a full session (all tabs) from a saved file */
@@ -781,11 +801,11 @@ function createTabManager() {
       tell('leave');
       tell('replace');
       unreadCountry = new Set(countryCheckDue() ? savedTabs.map((tab) => tab.id) : []);
-      tabs = savedTabs;
+      tabs = savedTabs.map(withSetup);
       // Activate the tab that was active when session was saved
       const targetId = savedTabs.find(t => t.id === savedActiveId) ? savedActiveId : savedTabs[0].id;
       activeTabId = targetId;
-      const target = savedTabs.find(t => t.id === targetId)!;
+      const target = tabs.find(t => t.id === targetId)!;
       restoreState(target, false);
     },
   };

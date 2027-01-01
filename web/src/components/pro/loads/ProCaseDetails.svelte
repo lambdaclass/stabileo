@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import OccupancySelect from '../OccupancySelect.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
@@ -218,7 +219,7 @@
     <div class="cd-row">
       <label>{t('caseDetails.reductionOccupancy')}
         <OccupancySelect id="cd-red-occupancy" value={occupancyKey} rows={occupancies}
-          formatPressure={value => `${value} kN/m²`} choose={key => { occupancyKey = key; }} />
+          formatPressure={(value) => `${fmtBare(value, 'areaLoad', 3)} ${unitQ('areaLoad')}`} choose={key => { occupancyKey = key; }} />
       </label>
       <select bind:value={kind} data-testid="cd-red-kind">
         {#each KINDS as k (k)}<option value={k}>{t(`autoLoad.elementKind.${k}`)}</option>{/each}
@@ -253,7 +254,7 @@
   .cd-row label { display: inline-flex; align-items: center; gap: 4px; }
   .cd :global(.cd-num) { width: 56px; font-family: var(--st-mono); }
   .cd-wide, .cd :global([data-testid="cd-red-occupancy"]) { width: 110px; }
-  .cd-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.35; }
+  .cd-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .cd-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); line-height: 1.35; }
   .cd-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .cd-x:hover { color: var(--st-danger); }

@@ -26,12 +26,15 @@
  * as declared.
  */
 
+import type { Support } from '../../store/model.svelte';
+import { supportDofs3D } from '../support-dofs-3d';
+
 type P = { x: number; y: number; z?: number };
 
 export interface LengthModel {
   nodes: ReadonlyMap<number, P>;
   elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number; type: string; unbracedLength?: number }>;
-  supports: ReadonlyMap<number, { nodeId: number }>;
+  supports: ReadonlyMap<number, { nodeId: number } & Partial<Support>>;
   quads?: ReadonlyMap<number, { nodes: readonly number[] }>;
   plates?: ReadonlyMap<number, { nodes: readonly number[] }>;
   connectors?: ReadonlyMap<number, { nodeI: number; nodeJ: number }>;
@@ -54,6 +57,8 @@ export interface MemberLengths {
    * constraint or connector. That is a cantilever's free end, where F.1.1 sets Cb = 1.
    */
   freeEnd: boolean;
+  /** One end is free to move across the member and to turn: `freeEnd`, or a support there that only holds it along its axis. */
+  cantilever: boolean;
 }
 
 /** Two directions this close to parallel are one straight member (|cos| ≥ 1 − 1e-6). */
@@ -69,6 +74,14 @@ export function constraintNodes(constraints: readonly unknown[] | undefined): Se
   };
   for (const c of constraints ?? []) visit(c, '');
   return out;
+}
+
+/** Whether a support leaves the end of a member along `u` free to move across it and to turn about any axis but its own. */
+function holdsOnlyAlong(s: Partial<Support>, u: readonly number[]): boolean {
+  if (!s.type || s.angle || s.isGlobal === false || s.normalX !== undefined || s.curves || (!s.dofRestraints && (s.type === 'rollerZ' || s.type === 'custom3d'))) return false;
+  const d = supportDofs3D(s as Support);
+  const held = [d.rx || !!s.kx || d.rrx || !!s.krx, d.ry || !!s.ky || d.rry || !!s.kry, d.rz || !!s.kz || d.rrz || !!s.krz];
+  return held.every((h, k) => !h || Math.abs(u[k]!) >= COLLINEAR_COS);
 }
 
 const dir = (a: P, b: P) => {
@@ -89,10 +102,11 @@ export function memberLengths(model: LengthModel): Map<number, MemberLengths> {
     }
   }
   const held = constraintNodes(model.constraints);
-  for (const s of model.supports.values()) held.add(s.nodeId);
   for (const q of model.quads?.values() ?? []) q.nodes.forEach((n) => held.add(n));
   for (const p of model.plates?.values() ?? []) p.nodes.forEach((n) => held.add(n));
   for (const c of model.connectors?.values() ?? []) { held.add(c.nodeI); held.add(c.nodeJ); }
+  const tied = new Set(held), supportsAt = new Map<number, Partial<Support>[]>();
+  for (const s of model.supports.values()) { held.add(s.nodeId); supportsAt.set(s.nodeId, [...(supportsAt.get(s.nodeId) ?? []), s]); }
 
   const lengthOf = new Map<number, number>();
   const dirOf = new Map<number, number[]>();
@@ -146,6 +160,7 @@ export function memberLengths(model: LengthModel): Map<number, MemberLengths> {
     const ends = chain.length === 1 ? endNode(chain[0]!, undefined)
       : [...endNode(chain[0]!, chain[1]), ...endNode(chain[chain.length - 1]!, chain[chain.length - 2])];
     const freeEnd = ends.some((n) => !held.has(n) && (incident.get(n)?.length ?? 0) === 1);
+    const cantilever = ends.some((n) => !tied.has(n) && (incident.get(n)?.length ?? 0) === 1 && (supportsAt.get(n) ?? []).every((s) => holdsOnlyAlong(s, dirOf.get(e.id)!)));
     for (const id of chain) {
       seen.add(id);
       const own = model.elements.get(id)!;
@@ -156,6 +171,7 @@ export function memberLengths(model: LengthModel): Map<number, MemberLengths> {
         source: declared !== undefined ? 'declared' : chain.length > 1 ? 'chain' : 'element',
         chain,
         freeEnd,
+        cantilever,
       });
     }
   }

@@ -1,3 +1,4 @@
+import type { HeldRequestCheck } from './request-check/held';
 import type { ConversationMessage, ReviewModelResponse, SolverDiagnosticMsg } from './client';
 import type { AiIntent, AiMode } from './modes';
 import type { DraftFate, ToolCall } from './conversation';
@@ -9,7 +10,9 @@ import type { KnowledgeBrief, KnowledgeChoice, Objective } from './knowledge/bri
 import type { Unmodelled } from './knowledge/option-facts';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
+import type { ViewedResults } from './results-view';
 import type { ModelSnapshot } from '../store/history.svelte';
+import { pendingDrafts } from '../store/pending-draft';
 import type { SeniorReview } from '../review/senior-review';
 import type { OptionResult, OptionRow } from '../review/compare-run';
 import { emptyCounts, type DraftCounts } from './stream-progress';
@@ -17,7 +20,7 @@ import { AttachmentTray, type AiImage } from './attachments.svelte';
 import { savedChat, storeChat, type SavedChat } from './chat-archive';
 import type { ConfirmedReading } from '../plan-reading/stair-study';
 import type { Scope, ScopeSpec } from './capabilities/choose-scope';
-import type { Footprint } from './flow/footprint';
+import type { Beyond, Footprint } from './flow/footprint';
 import type { Repair } from './flow/repair';
 import type { ReviewedModel } from './flow/reviewed';
 import type { ReviewNow } from './flow/review-run';
@@ -36,6 +39,8 @@ export interface ChatMessage {
   request?: string;
   building?: AnyBuildingSpec;
   assumptions?: Assumption[];
+  /** On the draft of a new plane model: what its tool was told of the members' own weight, null when nothing. */
+  selfWeight?: boolean | null;
   findings?: DraftFinding[];
   trust?: string;
   edited?: string[];
@@ -51,7 +56,7 @@ export interface ChatMessage {
   answered?: boolean;
   /** What a senior engineer would check on the model just solved. */
   review?: SeniorReview | 'running';
-  /** The model the review was taken of (load epoch and version): once it changes, the review is of a model that is gone. */
+  /** The model, codes and design data the review was taken of (`reviewKey`): once they change, the review is of something that is gone. */
   reviewedOn?: string;
   /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
   comparison?: OptionRow[] | 'running';
@@ -73,12 +78,20 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
+  /** A status the app worked out by itself: the interpreted load against the solved one, or the message against the model applied. */
+  check?: 'load' | 'request';
+  requestCheck?: HeldRequestCheck | null;
+  /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
+  read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
   release?: 'offered' | 'running' | 'done';
   /** The two ways to take a change of the model, and the one the person chose. */
   scope?: { spec: ScopeSpec; request: string; chosen: Scope | null; repair?: { onReviewed: boolean } };
   /** What this draft does to the members of the model it was asked on; `whole`: it takes the place of all of them. */
   footprint?: Footprint & { whole: boolean };
+  /** What the person had selected when they asked for this draft, and what the draft changes beyond it. */
+  asked?: { elements: number[]; nodes: number[] };
+  beyond?: Beyond;
   /** Names the review of `AiChatSession.reviewed`. */
   reviewId?: number;
   /** The draft starts from the model as it was reviewed, without what the person changed after. */
@@ -125,6 +138,8 @@ export class AiChatSession {
   staleAsk = $state(false);
   /** The way changes are taken in this conversation, once the person chose it. */
   scope = $state<Scope | null>(null);
+  /** The person was told that the first messages of this conversation are no longer sent. */
+  cutTold = false;
   /** The correction of a review in course; none once the person asks for something else, cancels it or gives its draft up. */
   repair: Repair | null = null;
   /** Where the app's own work on the model is: a review, the steel sheet. */
@@ -134,6 +149,10 @@ export class AiChatSession {
   generatedAs: string | null = null;
   /** The model the draft on the canvas was asked on. */
   beforeDraft: Record<string, unknown> | null = null;
+  /** The model the tab had accepted when the draft was put on its canvas: what is saved while the draft waits, and what discarding goes back to. */
+  accepted: ModelSnapshot | null = null;
+  /** The undo step that put the draft on the canvas: another one on top means it was changed by hand since. */
+  draftStep: object | null = null;
   abortController = $state<AbortController | null>(null);
   lastSolverDiagnostics = $state<SolverDiagnosticMsg[]>([]);
   streamPhase = $state<LlmProgress['phase'] | null>(null);
@@ -150,6 +169,8 @@ export class AiChatSession {
   compareSeq = 0;
   lastCountAt = 0;
   selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
+  /** The UI store's self-weight mark once the pending draft was on the canvas: a different one by Apply means somebody set it since. */
+  selfWeightAsDrafted: number | null = null;
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
   /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
   reading: ConfirmedReading | null = null;
@@ -169,9 +190,22 @@ export class AiChatSession {
   private stopWatching: (() => void) | null = null;
   private readonly store: (c: SavedChat) => Promise<void>;
 
-  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 })) {
+  /** A draft was waiting when the account changed and its conversation went: what the tab had accepted is still held, and the panel takes the draft off the canvas when it is next on screen. */
+  draftLeft = $state(false);
+
+  /** The account the conversation is had under. */
+  owner: string | null;
+
+  constructor(store: (c: SavedChat) => Promise<void> = storeChat, readonly tabId = '', private readonly now: () => ModelMark = () => ({ epoch: 0, version: 0 }), private readonly place: () => { owner: string | null; project?: string; projectName: string } = () => ({ owner: null, projectName: '' })) {
     this.store = store;
+    this.owner = place().owner;
+    pendingDrafts.watch(tabId, this.held);
   }
+
+  private readonly held = () => (this.pendingDraft && this.accepted ? { model: this.accepted, selfWeight: this.selfWeightBeforeDraft } : null);
+
+  /** The project its tab holds now; a tab that says none is its own project. */
+  get project(): string { return this.place().project ?? this.tabId; }
 
   /** The tab's model by its load and version, the same after a visit to other tabs: what those loaded and changed is not counted. */
   get mark(): ModelMark {
@@ -182,6 +216,7 @@ export class AiChatSession {
 
   leave(): void {
     if (!this.shown) return;
+    if (__PUBLIC_FEATURES__.aiRequestCheck) for (const m of this.messages) if (m.requestCheck) m.requestCheck = null;
     this.left = this.mark;
     this.shown = false;
     this.visit++;
@@ -201,6 +236,7 @@ export class AiChatSession {
   close(): void {
     this.leave();
     this.closed = true;
+    pendingDrafts.unwatch(this.tabId, this.held);
     this.abortController?.abort();
     this.reviewAbort?.abort();
     this.runAbort?.abort();
@@ -261,8 +297,28 @@ export class AiChatSession {
 
   save(): Promise<void> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
-    const kept = savedChat({ id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[] });
+    const kept = savedChat({
+      id: this.id, startedAt: this.startedAt, mode: this.mode, messages: $state.snapshot(this.messages) as ChatMessage[], history: $state.snapshot(this.history) as ConversationMessage[],
+      place: { owner: this.owner, project: this.project, projectName: this.place().projectName },
+    });
     return kept ? this.store(kept).catch(() => undefined) : Promise.resolve();
+  }
+
+  /**
+   * A conversation is had under one account. Signing in takes up the one in course; leaving the
+   * account, or changing it, keeps that one for its owner and starts another, so that nothing said
+   * under one account goes to the provider under the next.
+   */
+  followAccount(owner: string | null): void {
+    if (owner === this.owner) return;
+    if (this.owner === null) { this.owner = owner; return; }
+    this.abortController?.abort();
+    void this.save();
+    this.owner = owner;
+    const waiting = this.pendingDraft ? { accepted: this.accepted, beforeDraft: this.beforeDraft, draftStep: this.draftStep } : null;
+    this.begin(newId(), Date.now(), [], [], 'auto');
+    if (waiting) Object.assign(this, waiting, { draftLeft: true });
+    this.input = '';
   }
 
   /** A fresh conversation: the one left is kept first, and the model on the canvas stays. */
@@ -284,6 +340,7 @@ export class AiChatSession {
     this.messages = messages;
     this.history = history;
     this.mode = mode;
+    this.cutTold = false;
     this.buildError = null;
     this.lastDescription = '';
     this.pendingIndex = -1;
@@ -294,6 +351,8 @@ export class AiChatSession {
     this.scope = null;
     this.repair = null;
     this.beforeDraft = null;
+    this.accepted = null;
+    this.draftStep = null;
     this.generatedAs = null;
     this.lastSolverDiagnostics = [];
     this.reading = null;

@@ -45,7 +45,7 @@ describe('Eurocode: offices under an assembly roof', () => {
   });
   it('expands each part onto its own cases', () => {
     const cases = p.cases.map((c, i) => ({ id: i + 1, type: c.type, name: String(i), ...(c.group ? { group: c.group } : {}) }));
-    const lead = p.combinations.find((c) => c.id.startsWith('6.10b-L'))!;
+    const lead = p.combinations.find((c) => c.id.startsWith('6.10-L'))!;
     const [x] = expandCombinations([lead], cases);
     const fl = p.cases.findIndex((c) => c.type === 'L' && !c.group) + 1, rf = p.cases.findIndex((c) => c.group === 'C') + 1;
     expect(x!.factors.find((f) => f.caseId === fl)?.factor).toBe(1.5);

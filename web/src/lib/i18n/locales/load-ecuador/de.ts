@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Zufällige Torsion: Masse um ±{e} % der größten Geschossabmessung verschoben (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "Die angeforderte Modalanalyse wird nicht verwendet: dieser Plan wendet das statische Verfahren der NEC-SE-DS an (§6.3).",
   "loads.nec.seismic.note.notCovered": "Vertikalkomponente (§3.4), Torsionsunregelmäßigkeitsfaktor Ax (§6.3.7), P-Δ-Effekte (§6.3.8) und Driftnachweis (§6.3.9) werden nicht erzeugt: gesondert nachweisen.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: Die NEC-SE-AC übernimmt die ANSI/AISC 360-10; die Herleitung ist mit den Ausdrücken und der Nummerierung der AISC 360 ({aisc}) geschrieben, die hier die der NEC-SE-AC sind.",
+  "steelSheet.necAc.held": "{clause} wird nicht ausgewertet: Die AISC 360-22 ({aisc}) schreibt diesen Nachweis anders als die AISC 360-10, die die NEC-SE-AC übernimmt, und die Fassung von 2010 ist nicht umgesetzt.",
+  "steelSheet.necAc.scope": "Der Stabnachweis der AISC 360-22, wo die AISC 360-10 der NEC-SE-AC dasselbe sagt (D, E3, F2, F3, F6 bis F8, G, H). Nicht ausgewertet: Stäbe mit schlanken Querschnittsteilen unter Druck (E7), Winkel und mehrteilige Stäbe unter Druck (E5, E6), schlanke Stege bei Biegung (F4, F5), T-Profile, Winkel und Vollquerschnitte (F9 bis F13) sowie Stege mit h/tw über 1,10·√(5·E/Fy). Auch die Erdbebenanforderungen der Abschnitte 5 bis 9 der NEC-SE-AC werden nicht ausgewertet.",
 };
 
 export default messages;

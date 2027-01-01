@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { userDof } from '../../lib/axes/typed-frame';
@@ -41,8 +42,9 @@
   import { contourOptions } from '../../lib/store/contour-options.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import Icon from '../ribbon/Icon.svelte';
-  import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtQ, unitQ, shellUnit, toShell } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
+  import InvertDiagramCheck from '../results/InvertDiagramCheck.svelte';
   import { dofQuantity } from '../../lib/utils/units';
   let wasAnimating = false;
   import {
@@ -439,7 +441,7 @@
 <!-- The certified bound on a shell resultant's error (`store/certificate.svelte.ts`), when there is one. -->
 {#snippet shellPm(type: string, id: number, k: 'sigmaXx' | 'sigmaYy' | 'tauXy' | 'mx' | 'my' | 'mxy')}
   {@const b = certificateStore.shellBound(type === 'Plate' ? 'plate' : 'quad', id)}
-  {#if b}<span class="cert-pm" title={t('certificate.shellTooltip')}> ± {formatBound(b[k])}</span>{/if}
+  {#if b}<span class="cert-pm" title={t('certificate.shellTooltip')}> ± {formatBound(toShell(b[k], k.startsWith('m') ? 'moment' : 'stress'))}</span>{/if}
 {/snippet}
 
 
@@ -645,6 +647,7 @@
             />
             <span class="pro-viz-val">{resultsStore.diagramScale.toFixed(1)}×</span>
           </div>
+          <div class="pro-viz-row"><InvertDiagramCheck /></div>
         {/if}
 
       {#if resultsStore.diagramType === 'deformed'}
@@ -789,7 +792,7 @@
             {#if activeExtreme}
               <div class="pro-query-card" onclick={() => selectQueryElement(activeExtreme.elementId)} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && selectQueryElement(activeExtreme.elementId)}>
                 <span class="pqc-label">{t('pro.queryGoverningValue')}</span>
-                <span class="pqc-val">{queryComponent} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
+                <span class="pqc-val">{forceSymbol(queryComponent ?? '')} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
                 <span class="pqc-meta">{t('pro.elemLabel')} {activeExtreme.elementId} · {t('pro.queryEnd')} {activeExtreme.end} · {activeSourceLabel}</span>
               </div>
             {:else}
@@ -828,7 +831,7 @@
                 {t('pro.queryExportCaption')
                   .replace('{kind}', exportMeta.sourceKind)
                   .replace('{source}', exportMeta.sourceName)
-                  .replace('{component}', queryComponent ?? '')
+                  .replace('{component}', forceSymbol(queryComponent ?? ''))
                   .replace('{n}', String(exportCount))}
               </div>
             {/if}
@@ -881,10 +884,10 @@
               <tr>
                 <th>{t('pro.elemLabel')}</th>
                 <th>{t('report.ext')}</th>
-                <th>N ({unitQ('force')})</th>
-                <th>Vy ({unitQ('force')})</th>
-                <th>Vz ({unitQ('force')})</th>
-                <th>T ({unitQ('moment')})</th>
+                <th>{forceSymbol('N')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vy')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vz')} ({unitQ('force')})</th>
+                <th>{forceSymbol('T')} ({unitQ('moment')})</th>
                 <th>My ({unitQ('moment')})</th>
                 <th>Mz ({unitQ('moment')})</th>
               </tr>
@@ -964,7 +967,7 @@
           <div class="shell-table-legend">{t('pro.shellTableLegend')}</div>
           <div class="pro-res-table-wrap">
             <!-- Membrane + principal stresses -->
-            <div class="shell-table-label">{t('pro.shellMembraneStresses')} <span class="shell-unit">[kN/m²]</span></div>
+            <div class="shell-table-label">{t('pro.shellMembraneStresses')} <span class="shell-unit">[{shellUnit('stress')}]</span></div>
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th><th>{t('pro.typeLabel')}</th>
@@ -977,24 +980,24 @@
                   <tr class:selected={uiStore.selectedShells.has(r.key)} onclick={() => { uiStore.selectMode = 'shells'; uiStore.selectShell(r.key, false); }} style="cursor:pointer">
                     <td class="col-id">{r.id}</td>
                     <td class="col-type">{r.type}</td>
-                    <td class="col-num" class:gov={shellGov.sigmaXx === r.key}>{fmtNum(r.sigmaXx)}{@render shellPm(r.type, r.id, 'sigmaXx')}</td>
-                    <td class="col-num" class:gov={shellGov.sigmaYy === r.key}>{fmtNum(r.sigmaYy)}{@render shellPm(r.type, r.id, 'sigmaYy')}</td>
-                    <td class="col-num" class:gov={shellGov.tauXy === r.key}>{fmtNum(r.tauXy)}{@render shellPm(r.type, r.id, 'tauXy')}</td>
-                    <td class="col-num" class:gov={shellGov.sigma1 === r.key}>{fmtNum(r.sigma1)}</td>
-                    <td class="col-num" class:gov={shellGov.sigma2 === r.key}>{fmtNum(r.sigma2)}</td>
-                    <td class="col-num col-max" class:gov={shellGov.vonMises === r.key}>{fmtNum(r.vonMises)}</td>
+                    <td class="col-num" class:gov={shellGov.sigmaXx === r.key}>{fmtNum(toShell(r.sigmaXx, 'stress'))}{@render shellPm(r.type, r.id, 'sigmaXx')}</td>
+                    <td class="col-num" class:gov={shellGov.sigmaYy === r.key}>{fmtNum(toShell(r.sigmaYy, 'stress'))}{@render shellPm(r.type, r.id, 'sigmaYy')}</td>
+                    <td class="col-num" class:gov={shellGov.tauXy === r.key}>{fmtNum(toShell(r.tauXy, 'stress'))}{@render shellPm(r.type, r.id, 'tauXy')}</td>
+                    <td class="col-num" class:gov={shellGov.sigma1 === r.key}>{fmtNum(toShell(r.sigma1, 'stress'))}</td>
+                    <td class="col-num" class:gov={shellGov.sigma2 === r.key}>{fmtNum(toShell(r.sigma2, 'stress'))}</td>
+                    <td class="col-num col-max" class:gov={shellGov.vonMises === r.key}>{fmtNum(toShell(r.vonMises, 'stress'))}</td>
                   </tr>
                 {/each}
               </tbody>
               <tfoot><tr class="shell-peak-row">
                 <td colspan="2">{t('pro.shellPeakAbs')}</td>
                 {#each ['sigmaXx','sigmaYy','tauXy','sigma1','sigma2','vonMises'] as k}
-                  <td class="col-num">{fmtNum(shellPeak(k))}</td>
+                  <td class="col-num">{fmtNum(toShell(shellPeak(k), 'stress'))}</td>
                 {/each}
               </tr></tfoot>
             </table>
             <!-- Bending moments per unit width -->
-            <div class="shell-table-label">{t('pro.shellBendingMoments')} <span class="shell-unit">[kN·m/m]</span></div>
+            <div class="shell-table-label">{t('pro.shellBendingMoments')} <span class="shell-unit">[{shellUnit('moment')}]</span></div>
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th><th>{t('pro.typeLabel')}</th>
@@ -1007,16 +1010,16 @@
                   <tr class:selected={uiStore.selectedShells.has(r.key)} onclick={() => { uiStore.selectMode = 'shells'; uiStore.selectShell(r.key, false); }} style="cursor:pointer">
                     <td class="col-id">{r.id}</td>
                     <td class="col-type">{r.type}</td>
-                    <td class="col-num" class:gov={shellGov.mx === r.key}>{fmtNum(r.mx)}{@render shellPm(r.type, r.id, 'mx')}</td>
-                    <td class="col-num" class:gov={shellGov.my === r.key}>{fmtNum(r.my)}{@render shellPm(r.type, r.id, 'my')}</td>
-                    <td class="col-num" class:gov={shellGov.mxy === r.key}>{fmtNum(r.mxy)}{@render shellPm(r.type, r.id, 'mxy')}</td>
+                    <td class="col-num" class:gov={shellGov.mx === r.key}>{fmtNum(toShell(r.mx, 'moment'))}{@render shellPm(r.type, r.id, 'mx')}</td>
+                    <td class="col-num" class:gov={shellGov.my === r.key}>{fmtNum(toShell(r.my, 'moment'))}{@render shellPm(r.type, r.id, 'my')}</td>
+                    <td class="col-num" class:gov={shellGov.mxy === r.key}>{fmtNum(toShell(r.mxy, 'moment'))}{@render shellPm(r.type, r.id, 'mxy')}</td>
                   </tr>
                 {/each}
               </tbody>
               <tfoot><tr class="shell-peak-row">
                 <td colspan="2">{t('pro.shellPeakAbs')}</td>
                 {#each ['mx','my','mxy'] as k}
-                  <td class="col-num">{fmtNum(shellPeak(k))}</td>
+                  <td class="col-num">{fmtNum(toShell(shellPeak(k), 'moment'))}</td>
                 {/each}
               </tr></tfoot>
             </table>
@@ -1032,13 +1035,12 @@
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th>
-                <!-- σvM in kN/m², as the shell tables beside it; the header said no unit at all. -->
-                <th>{t('pro.nodalVmNode')} 1 (kN/m²)</th>
+                <th>{t('pro.nodalVmNode')} 1 ({shellUnit('stress')})</th>
                 <th>{t('pro.nodalVmNode')} 2</th>
                 <th>{t('pro.nodalVmNode')} 3</th>
                 <th>{t('pro.nodalVmNode')} 4</th>
-                <th>{t('pro.queryModeMin')} (kN/m²)</th>
-                <th>{t('pro.queryModeMax')} (kN/m²)</th>
+                <th>{t('pro.queryModeMin')} ({shellUnit('stress')})</th>
+                <th>{t('pro.queryModeMax')} ({shellUnit('stress')})</th>
               </tr></thead>
               <tbody>
                 {#each nodalQuads as qs}
@@ -1050,7 +1052,7 @@
                     <td class="col-id">{qs.elementId}</td>
                     {#each nvm as vm, i}
                       <td class="col-num" title="{quadDef ? t('pro.nodeLabel') + ' ' + quadDef.nodes[i] : ''}">
-                        {fmtNum(vm)}
+                        {fmtNum(toShell(vm, 'stress'))}
                       </td>
                     {/each}
                     {#if nvm.length < 4}
@@ -1058,8 +1060,8 @@
                         <td class="col-num">—</td>
                       {/each}
                     {/if}
-                    <td class="col-num col-min">{fmtNum(vmMin)}</td>
-                    <td class="col-num col-max">{fmtNum(vmMax)}</td>
+                    <td class="col-num col-min">{fmtNum(toShell(vmMin, 'stress'))}</td>
+                    <td class="col-num col-max">{fmtNum(toShell(vmMax, 'stress'))}</td>
                   </tr>
                   {#if quadDef}
                     <tr class="nodal-ids-row">
@@ -1117,7 +1119,7 @@
                     <td>{diag.metric}</td>
                     <td class="col-num">{fmtNum(diag.value)}</td>
                     <td class="col-num">{fmtNum(diag.threshold)}</td>
-                    <td style="font-size:0.6rem">{diag.message}</td>
+                    <td style="font-size:0.62rem">{diag.message}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -1334,7 +1336,7 @@
     box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6);
   }
   .rp-out-list[hidden] { display: none; }
-  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .rp-out-list .res-tab { justify-content: space-between; width: 100%; padding: 5px 8px; font-size: 0.76rem; color: var(--st-text-2); }
   .rp-out-list .res-tab.on { border-color: transparent; background: var(--st-surface-3); }
 
@@ -1411,7 +1413,7 @@
 
   .res-detail > summary::before {
     content: '▸ ';
-    font-size: 0.55rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
   }
 
@@ -1432,7 +1434,7 @@
   .res-count {
     font-weight: 400;
     color: var(--st-text-3);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
   }
 
   .pro-res-table-wrap { overflow-x: auto; }
@@ -1440,13 +1442,13 @@
   .pro-res-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .pro-res-table thead { position: sticky; top: 0; z-index: 1; }
   .pro-res-table th {
-    padding: 4px 5px; text-align: left; font-size: 0.56rem; font-weight: 600;
+    padding: 4px 5px; text-align: left; font-size: 0.62rem; font-weight: 600;
     color: var(--st-text-3); text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .pro-res-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .col-id { width: 30px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-num { font-family: monospace; text-align: right; font-size: 0.66rem; }
-  .col-end { font-size: 0.6rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
+  .col-end { font-size: 0.62rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
   .col-type { font-size: 0.62rem; color: var(--st-info); text-align: center; width: 40px; }
 
   .shell-table-label {
@@ -1458,8 +1460,8 @@
   .pro-res-table tr.selected td { background: rgba(0, 255, 255, 0.12); }
 
   .shell-table-legend {
-    font-size: 0.6rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
-    padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
+    font-size: 0.62rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
+    padding: 4px 6px; border-left: 1px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
   }
   /* Governing cell (largest |value|) in a shell column */
   .pro-res-table td.gov {
@@ -1469,12 +1471,12 @@
   /* Negligible-column header marker */
   .pro-res-table th.th-zero { color: var(--st-text-3); }
   .zero-badge {
-    font-size: 0.5rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
+    font-size: 0.62rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
     border-radius: 3px; padding: 0 3px; margin-left: 3px; vertical-align: middle;
   }
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
-    border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
+    border-top: 1px solid var(--st-surface-3); font-size: 0.62rem; color: var(--st-value);
     font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
@@ -1485,7 +1487,7 @@
   }
 
   .col-node-id {
-    font-size: 0.54rem;
+    font-size: 0.62rem;
     font-family: monospace;
     color: var(--st-text-3);
     text-align: right;
@@ -1533,9 +1535,9 @@
     cursor: pointer;
   }
   .pro-query-card:hover { border-color: var(--st-value); }
-  .pqc-label { font-size: 0.55rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
+  .pqc-label { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
   .pqc-val { font-size: 0.9rem; font-family: monospace; color: var(--st-value); font-weight: 600; }
-  .pqc-meta { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .pqc-meta { font-size: 0.62rem; color: var(--st-text-3); font-family: monospace; }
 
   .pro-query-empty {
     padding: 6px 8px;
@@ -1547,7 +1549,7 @@
   }
 
   .pro-query-rowcount {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     margin-top: 4px;
   }
@@ -1579,7 +1581,7 @@
 
   .pro-query-export-cap {
     margin-top: 4px;
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     font-style: italic;
   }

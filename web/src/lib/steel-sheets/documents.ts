@@ -9,7 +9,7 @@ import { teAt } from '../i18n/engine-text';
 import { steelSheets } from '../store/steel-sheets.svelte';
 import { codeValidated } from './maturity';
 
-export interface SheetDocumentMember { rows: CheckRow[]; notes: string[] }
+export interface SheetDocumentMember { rows: CheckRow[]; notes: string[]; heldBy: string[] }
 
 export function steelSheetDocuments(locale: string): Map<number, SheetDocumentMember> | null {
   const sheet = steelSheets.sheet;
@@ -17,9 +17,11 @@ export function steelSheetDocuments(locale: string): Map<number, SheetDocumentMe
   const out = new Map<number, SheetDocumentMember>();
   const testing = codeValidated(sheet.code) ? [] : [teAt({ key: 'rcSheets.testingNotice' }, locale)];
   for (const m of sheet.pieces.flatMap((p) => p.members)) {
+    const reasons = m.reasons.map((x) => teAt(x, locale)), held = m.verdict === 'incomplete' || (m.verdict === 'skipped' && m.rows.length > 0);
     out.set(m.elementId, {
       rows: m.rows.map((r) => (r.derivationMessages?.length ? { ...r, derivation: r.derivationMessages.map((x) => teAt(x, locale)) } : r)),
-      notes: [...testing, ...m.reasons.map((x) => teAt(x, locale))],
+      notes: held ? testing : [...testing, ...reasons],
+      heldBy: held ? reasons : [],
     });
   }
   return out;

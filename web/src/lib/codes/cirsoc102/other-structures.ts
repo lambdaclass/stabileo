@@ -149,6 +149,9 @@ export function towerCf(epsilon: number, section: 'square' | 'triangle', round: 
   return cf;
 }
 
+/** Figura 4.5-1: at or below this D√qz a round section takes the last row. */
+export const CHIMNEY_LOW_DSQRTQ = 5.3;
+
 export type ChimneySection = 'squareNormal' | 'squareDiagonal' | 'hexOct' | 'roundSmooth' | 'roundRough' | 'roundVeryRough';
 
 /**
@@ -160,7 +163,7 @@ export function chimneyCf(section: ChimneySection, hOverD: number, dSqrtQz: numb
     squareNormal: [1.3, 1.4, 2.0], squareDiagonal: [1.0, 1.1, 1.5], hexOct: [1.0, 1.2, 1.4],
     roundSmooth: [0.5, 0.6, 0.7], roundRough: [0.7, 0.8, 0.9], roundVeryRough: [0.8, 1.0, 1.2], roundLow: [0.7, 0.8, 1.2],
   };
-  const r = section.startsWith('round') && dSqrtQz <= 5.3 ? rows.roundLow : rows[section];
+  const r = section.startsWith('round') && dSqrtQz <= CHIMNEY_LOW_DSQRTQ ? rows.roundLow : rows[section];
   const x = Math.min(25, Math.max(1, hOverD));
   return x <= 7 ? lerp(r[0], r[1], (x - 1) / 6) : lerp(r[1], r[2], (x - 7) / 18);
 }

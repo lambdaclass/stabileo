@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Hu from './c303-hu';
+import s100Hu from './s100-hu';
+import is801Hu from './is801-hu';
+import ic103ivHu from './ic103iv-hu';
+import c302Hu from './c302-hu';
+import nbr88Hu from './nbr88-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -294,7 +299,7 @@ const steelHu: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "A táblázat ehhez a keresztmetszethez nem ad használható sugarat, ezért éles sarkokkal rajzoljuk. Az adatokban szereplő nulla hiányt jelent, nem közzétett nulla sugarat.",
   "steel.props.note.rootRadiusInverted": "A sugár a közzétett szabad gerincmagasságból lett kiszámítva (hw = d − 2(tf + r)), nem oszlopból átvéve. Közzétett adatból visszaszámolt érték.",
   "steel.grades.title": "Anyagminőségek",
-  "steel.grades.subtitle": "A minőség kiválasztása a modellt állítja be. Nem méretezési ellenőrzés: ebben a verzióban acélszerkezeti méretezési szabvány nincs megvalósítva.",
+  "steel.grades.subtitle": "A minőség kiválasztása a modell anyagát adja meg. A rudak ellenőrzése az acél lapokon, az ott választott szabvány szerint történik.",
   "steel.grades.search": "Minőség, szabvány keresése…",
   "steel.grades.close": "Bezárás",
   "steel.grades.families": "Családok",
@@ -781,7 +786,7 @@ const steelHu: Translations = {
   "material.modal.category": "Kategória",
   "material.modal.region": "Származás",
   "material.modal.noResults": "Egyetlen anyag sem felel meg ezeknek a szűrőknek.",
-  "material.modal.noAuthority": "A minőség kiválasztása a modellt állítja be. Nem kapcsol be semmilyen ellenőrzést: ennek az alkalmazásnak nincs acélszerkezeti méretezési szabványa.",
+  "material.modal.noAuthority": "A minőség kiválasztása a modell anyagát adja meg. A rudak ellenőrzése az acél lapokon, az ott választott szabvány szerint történik.",
   "material.modal.divisions": "Az anyag megadásának módja",
   "material.modal.catalogue": "Választás a katalógusból",
   "material.modal.custom": "Egyedi anyag",
@@ -1444,6 +1449,9 @@ const steelHu: Translations = {
   "c301.refuse.endsMissing": "hiányzik a végcsatlakozás itt: {ends} (a furatok és a D.3 szerinti U tényező)",
   "c301.refuse.endRefused": "{end} vég: {reason}",
   "c301.refuse.firstOrderMoments": "a nyomatékok elsőrendűek, és az analízis figyelmeztet, hogy 10 %-nál nagyobb mértékben felerősödhetnek: a H.1 másodrendűként veszi őket (C.1); futtasson P-Delta vagy másodrendű analízist",
+  'c301.refuse.memberDeflection': 'a nyomóerő eléri a rúd Euler-féle kritikus erejét a megtámasztásai között: a saját lehajlásból származó többletnyomatéknak nincs korlátja, ezért az interakció ellenőrizetlen marad',
+  'c301.refuse.unreadStation': 'a t = {t} helyen lévő keresztmetszet nem olvasható acélszelvényként: a rúd ezen a szakaszon nincs ellenőrizve',
+  'c301.memberDeflection': 'A rúd saját lehajlása (P-δ): N/Ne = {ratio}, a nyomaték {first} kN·m-ről {second} kN·m-re nő',
   "c301.refuse.connectionRefused": "végcsatlakozás: {reason}",
   "c301.refuse.aeOutOfRange": "Ae = {Ae} mm² kívül esik a (0, Ag] tartományon",
   "c301.refuse.anOutOfRange": "An = {An} mm² kívül esik a (0, Ag] tartományon",
@@ -1634,6 +1642,7 @@ const steelHu: Translations = {
   'steelSheet.check.flexureWeak': 'Hajlítás, gyenge tengely',
   'steelSheet.check.flexure': 'Hajlítás',
   'steelSheet.check.shear': 'Nyírás',
+  'steelSheet.check.slenderness': 'Karcsúság',
   'steelSheet.check.interaction': 'Normálerő és hajlítás',
   'steelSheet.exportXlsx': 'A teljes lap Excelben',
   'steelSheet.fileName': 'acel-lap',
@@ -1685,6 +1694,12 @@ const steelHu: Translations = {
   'steelSheet.aisc.lv': 'Kör keresztmetszetű cső nyírási horpadásánál Lv a rúd hossza, ha nincs megadva; ez a kisebb érték.',
   'steelSheet.cmd': 'Acél lapok',
   'steelSheet.cmdDesc': 'Minden acél darab ellenőrzése családonként, szabási listával és rúdrendeléssel',
+  "otherSheet.cmd": 'Egyéb lapok',
+  "otherSheet.inGroup": 'Egyéb',
+  "otherSheet.cmdDesc": "Fa, alumínium, különleges és utófeszített födémek, rövidkonzolok, falazat, tűz és puha emeletek, mindegyik a saját ellenőrzéseivel",
+  "otherSheet.fileName": "kulonleges-lapok",
+  "mat.note.timberNbr": "NBR 7190-1, az osztály karakterisztikus tulajdonságaival és a kmod tényezővel. Kísérleti számítás.",
+  "mat.note.compositeNbr": "NBR 8800, L és M melléklet. Kísérleti számítás.",
   'steelSheet.open': 'Lapok megnyitása',
   'steelSheet.close': 'Bezárás',
   'steelSheet.tab.cut': 'Szabási lista',
@@ -1810,14 +1825,36 @@ const steelHu: Translations = {
   "steelSheet.unify.sets": "Csoportok",
   "steelSheet.bracing.other": "Más osztás és kihajlási hosszak",
   "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
-  "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti ezeket a rudakat.",
+  "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: az acélszabványok másodrendű nyomatékokat kérnek. Egy P-Δ számítás megerősíti ezeket a rudakat.",
   "steelSheet.missing.count": "{n} nincs megadva",
   "steelSheet.missing.badge": "Hiányzó adatok",
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
   ...c303Hu,
+  ...s100Hu,
+  ...is801Hu,
+  ...ic103ivHu,
+  ...c302Hu,
+  ...nbr88Hu,
   "generator.cat.shells": "Görbült héjak és tartályok",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acél',
+  'steelSheet.country.TR': 'Törökország',
+  'steelSheet.cythye.basis': '{clause}: az ÇYTHYE itt az AISC 360-16-ot követi; a levezetés az AISC 360 kifejezéseivel és számozásával készül ({aisc}).',
+  'steelSheet.cythye.scope': 'A 2016-os rendelet a 2018. februári szövegével, teher- és ellenállási tényezőkkel (YDKT). A 7–11. fejezet az AISC 360-16-ot követi, ezért az AISC 360-22 ellenőrzése érvényes. Az Lc/i nyomásnál legfeljebb 200, az L/i húzásnál legfeljebb 300. Két ellenőrzés szigorúbb a rendeletnél: a téglalap rudak 1,5·My-ig mennek, ahol az 1,6·My-t enged, a téglalap zártszelvények pedig az AISC F7.4 szerinti kifordulást is megkapják, amelyet az nem kér. Nem értékelt: a biztonsági tényezős méretezés (GKT) és a TBDY 2018 acélrendszerei. A hegesztett csöveket falvastagságuk 0,93-szorosával számítja (5.4.2), kivéve az EN 10210 szerinti melegen készülteket és az AISC csöveit, amelyek táblázatai már a tervezési falvastagságot adják.',
+  'steelSheet.cythye.slenderness': '  Karcsúság {klr}, legfeljebb {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acél',
+  'steelSheet.country.ID': 'Indonézia',
+  'steelSheet.sni1729.basis': '{clause}: az SNI 1729 itt az AISC 360-16, azonos számozással.',
+  'steelSheet.sni1729.scope': 'Változtatás nélkül átveszi az AISC 360-16-ot, ezért az AISC 360-22 ellenőrzése érvényes az SNI 1729 pontjaival. Egy ellenőrzés szigorúbb a szabványnál: a téglalap keresztmetszetű rudak 1,5·My-ig mennek, a szabvány 1,6·My-t enged. A csövek falvastagságának 0,93-szorosa számít (B4.2), kivéve az AISC csöveket, amelyek táblázatai már a tervezési falvastagságot adják. Nem vizsgált: a megengedett szilárdság szerinti tervezés (DKI) és az SNI 7860 földrengési előírásai.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acél',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acél',
+  'steelSheet.country.ES': 'Spanyolország',
+  'steelSheet.country.IT': 'Olaszország',
+  'steelSheet.ce.basis': '{clause}: az Anejo 22 itt az EN 1993-1-1, azonos számozással.',
+  'steelSheet.ce.scope': 'Rudak a Código Estructural Anejo 22 melléklete szerint, amely az EN 1993-1-1 azonos számozással és Spanyolország parciális tényezőivel: γM0 = γM1 = 1,05 és γM2 = 1,25. A kombinációk a projekt teherszabványaiból jönnek. Nem vizsgált: tűz (Anejo 23), csomópontok (Anejo 26), fáradás (Anejo 27) és a földrengési előírások.',
+  'steelSheet.ntc2018.basis': '{clause}: az EN 1993-1-1, {ec3} pontjából.',
+  'steelSheet.ntc2018.scope': 'Rudak az NTC 2018 4.2 pontja szerint, γM0 = γM1 = 1,05 és γM2 = 1,25 értékkel. A kifordulás az általános esetet (β = 1, λLT,0 = 0,2) és a Tab. 4.2.IX(b) görbéit követi. A nyomott-hajlított rúd az EN 1993-1-1, 6.3.3 szerint, ahogy a 4.2.4.1.3.3 megengedi. A kombinációk a projekt teherszabványaiból jönnek. Nem vizsgált: kapcsolatok (4.2.8), fáradás és a 7. fejezet földrengési előírásai.',
 };
 
 export default withA360(steelHu, 'hu');

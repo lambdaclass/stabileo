@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dimSaid, dimText, fromQ, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * The beams of the building, level by level (the active storey's ceiling open), each a fold.
    * Folded: its name, typology, section and length. Opened: its name, typology, width and depth or
@@ -26,7 +27,6 @@
   const EDITABLE = ['dropped', 'flat', 'inverted', 'below', 'postTensioned', 'steel', 'timber'];
   const levels = $derived(sortedLevels(modelStore.grid));
   const active = $derived.by(() => storeyAt(levels, uiStore.nodeCreateZ).ceiling?.id ?? null);
-  const cm = (m: number) => Math.round(m * 100);
   const groups = $derived.by(() => {
     void modelStore.model.groups; void modelStore.modelVersion;
     const beams = physicalGroups().filter((g) => g.physical.kind === 'beam');
@@ -38,7 +38,7 @@
         const first = els[0], last = els[els.length - 1];
         const sec = modelStore.sections.get(sh.sectionId);
         const steel = sh.typology === 'steel';
-        return [{ g, id: g.id, name: g.name, sh, typology: sh.typology ?? 'dropped', size: steel ? sec?.name ?? '' : `${cm(sh.width)}×${cm(sh.height)}`, len: Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y), spans: els.length,
+        return [{ g, id: g.id, name: g.name, sh, typology: sh.typology ?? 'dropped', size: steel ? sec?.name ?? '' : `${dimText(sh.width)}×${dimText(sh.height)}`, len: Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y), spans: els.length,
           pinI: !!(first?.releaseI?.my || first?.releaseI?.mz), pinJ: !!(last?.releaseJ?.my || last?.releaseJ?.mz) }];
       }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
       const bounds = boundariesAt(l.z).map((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)!); return { ...b, len: Math.hypot(q!.x - p!.x, q!.y - p!.y) }; });
@@ -62,15 +62,15 @@
     const changed = fam !== typologyFamily('beam', r.typology);
     edit(r.id, { typology, ...(changed ? { materialId: buildingUi.materialFor(fam, 'beam') } : {}) });
   }
-  /** «20×50» or «20 50», cm. */
+  /** «20×50» or «20 50», in the project's unit for sections. */
   function resize(id: number, text: string) {
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*[x×*\s]\s*(\d+(?:[.,]\d+)?)\s*$/i.exec(text);
     if (!m) { uiStore.toast(t('building.cols.badSize'), 'error'); return; }
-    edit(id, { width: Number(m[1]!.replace(',', '.')) / 100, height: Number(m[2]!.replace(',', '.')) / 100 });
+    edit(id, { width: fromQ(Number(m[1]!.replace(',', '.')), 'sectionDim'), height: fromQ(Number(m[2]!.replace(',', '.')), 'sectionDim') });
   }
   function info(g: Picked, len: number, spans: number): string {
     const along = slabsAlong(g).map(nameOf);
-    return [`${len.toFixed(2)} m`, ...(spans > 1 ? [tp('building.beams.spans', { n: spans })] : []), ...(along.length ? [tp('building.elements.slabsAlong', { names: along.join(', ') })] : [])].join(' · ');
+    return [lengthSaid(len), ...(spans > 1 ? [tp('building.beams.spans', { n: spans })] : []), ...(along.length ? [tp('building.elements.slabsAlong', { names: along.join(', ') })] : [])].join(' · ');
   }
   const pin = (g: Picked, end: 0 | 1, on: boolean) => setEndReleased(g, end, on);
 </script>
@@ -80,7 +80,7 @@
     <details class="bl-lv" open={grp.level.id === active} data-testid="beam-level-{grp.level.name}">
       <summary>{grp.level.name} <span>{grp.rows.length + grp.bounds.length}</span></summary>
       {#each grp.rows as r (r.id)}
-        <ElementItem id={r.id} name={r.name} kind="beam" meta={`${t(`physical.typ.${r.typology}`)} · ${r.size} · ${r.len.toFixed(2)} m`}
+        <ElementItem id={r.id} name={r.name} kind="beam" meta={`${t(`physical.typ.${r.typology}`)} · ${r.size} · ${lengthSaid(r.len)}`}
           selected={fold.isPicked(r.id)} open={fold.open === r.id} ontoggle={(o) => fold.toggle(r.id, o)} onselect={() => selectPhysical([r.id])} ondelete={() => deleteElements([r.g])}>
           <div class="ei-grid">
             <label>{t('physical.typology')}
@@ -89,7 +89,7 @@
               </select>
             </label>
             {#if r.typology !== 'steel'}
-              <label title={r.typology === 'flat' ? t('planDraw.flatHint') : ''}>b × h (cm)<input value="{cm(r.sh.width)}×{cm(r.sh.height)}" onchange={(e) => resize(r.id, e.currentTarget.value)} data-testid="beam-size-{r.name}" /></label>
+              <label title={r.typology === 'flat' ? t('planDraw.flatHint') : ''}>b × h ({unitQ('sectionDim')})<input value="{dimText(r.sh.width)}×{dimText(r.sh.height)}" onchange={(e) => resize(r.id, e.currentTarget.value)} data-testid="beam-size-{r.name}" /></label>
             {/if}
             <MaterialSelect value={r.sh.materialId} family={typologyFamily('beam', r.typology)} onpick={(m) => edit(r.id, { materialId: m })} testid="beam-material-{r.name}" />
           </div>
@@ -104,7 +104,7 @@
         </ElementItem>
       {/each}
       {#each grp.bounds as b (b.groupId)}
-        <ElementItem id={b.groupId} name={b.name} kind="boundary" meta={`${t('physical.typ.boundary')} · ${b.width ? `${cm(b.width)} cm` : '—'} · ${b.len.toFixed(2)} m`}
+        <ElementItem id={b.groupId} name={b.name} kind="boundary" meta={`${t('physical.typ.boundary')} · ${b.width ? dimSaid(b.width) : '—'} · ${lengthSaid(b.len)}`}
           selected={fold.isPicked(b.groupId)} open={fold.open === b.groupId} ontoggle={(o) => fold.toggle(b.groupId, o)} onselect={() => selectPhysical([b.groupId])} ondelete={() => deleteBoundary(b.groupId)}>
           <p class="ei-info">{t('physical.desc.beam.boundary')}</p>
         </ElementItem>

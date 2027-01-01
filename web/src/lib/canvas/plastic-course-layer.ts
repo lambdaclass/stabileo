@@ -11,7 +11,7 @@ import { pickHinge } from '../engine/plastic/pick';
 type DiagramContext = Parameters<typeof drawDiagrams>[2];
 
 /** Draws the mechanism or the user's mechanism when the panel asks for one; false leaves the step picture to the caller. */
-export function drawPlasticCourseLayer(dc: CourseDrawContext, diagram: DiagramContext, opts: { scale: number; values: boolean; towardLocal: boolean }): boolean {
+export function drawPlasticCourseLayer(dc: CourseDrawContext, diagram: DiagramContext, opts: { scale: number; values: boolean; towardLocal: boolean; inverted?: boolean }): boolean {
   const view = plasticCourse.view;
   if (view === 'steps') return false;
   if (view === 'mechanism') {
@@ -24,7 +24,7 @@ export function drawPlasticCourseLayer(dc: CourseDrawContext, diagram: DiagramCo
   const u = plasticCourse.user;
   const v = u?.verdict;
   if (u && v?.kind === 'mechanism' && plasticCourse.userShows === 'moments' && v.dist) {
-    drawDiagrams(distributionResults(input, u.lm, v.dist.M, v.mech.lambda), 'moment', diagram, opts.scale, opts.values, undefined, undefined, opts.towardLocal);
+    drawDiagrams(distributionResults(input, u.lm, v.dist.M, v.mech.lambda), 'moment', diagram, opts.scale, opts.values, undefined, undefined, opts.towardLocal, opts.inverted);
   } else if (u?.view && (v?.kind === 'mechanism' || v?.kind === 'noWork')) {
     drawMechanism(dc, u.view);
   }

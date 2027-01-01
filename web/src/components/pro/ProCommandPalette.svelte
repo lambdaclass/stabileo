@@ -110,5 +110,5 @@
   .cp li.deep { flex-direction: column; gap: 2px; }
   .cp li.deep .cp-label { color: var(--st-text-2); line-height: 1.35; }
   .cp li.deep .cp-path { color: var(--st-accent); }
-  .cp li.cp-sep { padding: 8px 12px 3px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); cursor: default; }
+  .cp li.cp-sep { padding: 8px 12px 3px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); cursor: default; }
 </style>

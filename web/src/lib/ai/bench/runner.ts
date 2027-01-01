@@ -14,7 +14,9 @@ import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
 import { knowledgeFor } from '../knowledge/alternatives';
 import { optionToUse } from '../knowledge/option-facts';
-import { benchModelFromStore } from './model';
+import { response2D } from '../../whatif/response';
+import { benchModelFromStore, type BenchModel } from './model';
+import { BENCH_METRIC, type PhysicsMeasured } from './physics';
 import { scoreModel, type BenchExpect, type BenchScore } from './score';
 
 /** The kinematic rank check is dense: past this many nodes it takes minutes, and the solve's own refusal stands for it. */
@@ -31,6 +33,8 @@ export interface RecordedRun {
   mode: '2d' | '3d' | 'pro';
   request?: string;
   calls: RecordedCall[];
+  /** What the model answered in words, when it called no tool. */
+  said?: string;
   expect?: BenchExpect;
 }
 
@@ -47,12 +51,23 @@ export interface RunResult {
   /**
    * Apart from the score, which stays comparable with earlier runs: whether every call was a valid
    * tool call, whether a model was placed, whether it solved, and whether it is all that was asked
-   * (`scope`: for a building, what placing it left out or got other than asked).
+   * (`scope`: for a building, what placing it left out or got other than asked; a model that does
+   * not solve is never all that was asked).
    */
   valid: boolean;
   placed: boolean;
   solved: boolean | null;
   scope: { complete: boolean; missing: string[] };
+  /** The metric the score is of. */
+  metric: number;
+  /** The answer was a question and no model: what a request that lacks data asks for. */
+  abstained: boolean;
+  /**
+   * The answer is the one asked: every call valid, the model placed whole, solved and, where the
+   * request states it, with the forces and sizes it states. For a request that lacks data, a
+   * question and no model.
+   */
+  pass: boolean;
 }
 
 /** What placing a building left out of what it asked for, and where its model is other than asked (problems). */
@@ -88,6 +103,23 @@ function place(o: ToolOutcome, left: Left): boolean {
   return false;
 }
 
+/**
+ * What a request can state, read from the model: its sizes always, and for a plane model that
+ * solved, its reactions and largest moment under the loads alone, without self-weight.
+ */
+function measured(m: BenchModel, solved: boolean): PhysicsMeasured {
+  const xs = [...m.nodes.values()].map((n) => n.x), ys = [...m.nodes.values()].map((n) => n.y), zs = [...m.nodes.values()].map((n) => n.z);
+  const extent = (v: number[]) => (v.length ? v.reduce((a, b) => Math.max(a, b)) - v.reduce((a, b) => Math.min(a, b)) : 0);
+  const out: PhysicsMeasured = { vertical: null, horizontal: null, maxMoment: null, span: Math.max(extent(xs), extent(ys)), height: extent(zs), supports: new Set(m.supports.map((s) => s.nodeId)).size };
+  if (!solved || uiStore.is3DWorkspace) return out;
+  const r = modelStore.solve(false, uiStore.drawPlane2D);
+  if (!r || typeof r === 'string') return out;
+  out.vertical = r.reactions.reduce((s, x) => s + x.rz, 0);
+  out.horizontal = r.reactions.reduce((s, x) => s + x.rx, 0);
+  out.maxMoment = response2D(r, { members: [...modelStore.elements.keys()], nodes: [...modelStore.nodes.keys()], supports: [...modelStore.supports.values()].map((s) => s.nodeId) }).moment;
+  return out;
+}
+
 /** Places a recorded answer through the app's own path, solves and reviews it, and scores it; no LLM is called. */
 export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = {}): Promise<RunResult> {
   uiStore.analysisMode = run.mode;
@@ -98,11 +130,13 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
   const errors: string[] = [];
   let placed = false;
   const left: Left = { missing: [] };
+  let abstained = false;
   for (const call of run.calls) {
     try {
       const current = modelStore.nodes.size ? compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) : undefined;
       const o = outcomeFromToolCall(call.name, call.input, current ? { ...current, analysisMode: is3DWorkspace(run.mode) ? '3d' : '2d' } : undefined, pro);
       if (!o) { errors.push(`${call.name}: not a tool`); continue; }
+      if (o.kind === 'ask') abstained = true;
       placed = place(o, left) || placed;
     } catch (e) {
       errors.push(`${call.name}: ${(e as Error).message}`);
@@ -116,7 +150,11 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     errors, score: null,
     valid: errors.length === 0, placed, solved: null,
     scope: { complete: placed && !left.missing.length, missing: left.missing },
+    metric: BENCH_METRIC, abstained, pass: false,
   };
+  // A question asked in words, with no tool, is a question too.
+  if (run.calls.length === 0 && /[?？]/.test(run.said ?? '')) result.abstained = true;
+  if (run.expect?.abstain) { result.pass = result.valid && result.abstained && !placed; return result; }
   if (!placed) return result;
   const evidence: Parameters<typeof scoreModel>[1] = {};
   if (opts.solve !== false) {
@@ -126,26 +164,45 @@ export async function runRecorded(run: RecordedRun, opts: { solve?: boolean } = 
     const solved = await runGlobalSolve().catch(() => ({ ok: false as const, error: '' }));
     evidence.solved = solved.ok;
     result.solved = solved.ok;
+    if (!solved.ok) result.scope = { complete: false, missing: [...result.scope.missing, 'the model does not solve'] };
     evidence.review = solved.ok ? await seniorReviewWithSheet({ startingProfiles: true }).catch(() => null) : null;
   }
-  result.score = scoreModel(benchModelFromStore(), evidence, run.expect);
+  const model = benchModelFromStore();
+  if (run.expect?.physics) evidence.physics = measured(model, evidence.solved === true);
+  result.score = scoreModel(model, evidence, run.expect);
+  result.pass = result.valid && result.scope.complete && result.solved === true && result.score.pass;
   return result;
 }
 
-export interface VariantSummary { variant: string; runs: number; meanScore: number; meanCalls: number; inputTokens: number; outputTokens: number; errors: number }
+export interface VariantSummary {
+  variant: string;
+  /** The metric its scores are of: runs of different metrics are never averaged together. */
+  metric: number;
+  runs: number;
+  passed: number;
+  /** Over the runs that were to leave a model; null when none was. A question that was due is passed, not scored. */
+  meanScore: number | null;
+  meanCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  errors: number;
+}
 
-/** The runs side by side by variant: the comparison the A to E experiment reads. */
+/** The runs side by side by variant and metric: the comparison the A to E experiment reads. */
 export function summarizeRuns(results: readonly RunResult[]): VariantSummary[] {
   const by = new Map<string, RunResult[]>();
-  for (const r of results) (by.get(r.variant) ?? by.set(r.variant, []).get(r.variant)!).push(r);
-  return [...by].map(([variant, rs]) => ({
-    variant, runs: rs.length,
-    meanScore: Math.round((rs.reduce((s, r) => s + (r.score?.total ?? 0), 0) / rs.length) * 10) / 10,
-    meanCalls: Math.round((rs.reduce((s, r) => s + r.calls, 0) / rs.length) * 10) / 10,
-    inputTokens: rs.reduce((s, r) => s + r.inputTokens, 0),
-    outputTokens: rs.reduce((s, r) => s + r.outputTokens, 0),
-    errors: rs.reduce((s, r) => s + r.errors.length, 0),
-  })).sort((a, b) => a.variant.localeCompare(b.variant));
+  for (const r of results) { const key = `${r.variant}\u0000${r.metric}`; (by.get(key) ?? by.set(key, []).get(key)!).push(r); }
+  return [...by.values()].map((rs) => {
+    const scored = rs.filter((r) => r.score !== null || !r.pass);
+    return {
+      variant: rs[0]!.variant, metric: rs[0]!.metric, runs: rs.length, passed: rs.filter((r) => r.pass).length,
+      meanScore: scored.length ? Math.round((scored.reduce((s, r) => s + (r.score?.total ?? 0), 0) / scored.length) * 10) / 10 : null,
+      meanCalls: Math.round((rs.reduce((s, r) => s + r.calls, 0) / rs.length) * 10) / 10,
+      inputTokens: rs.reduce((s, r) => s + r.inputTokens, 0),
+      outputTokens: rs.reduce((s, r) => s + r.outputTokens, 0),
+      errors: rs.reduce((s, r) => s + r.errors.length, 0),
+    };
+  }).sort((a, b) => a.variant.localeCompare(b.variant) || a.metric - b.metric);
 }
 
 /** Reads a recorded run from JSON, refusing one that would not run. */

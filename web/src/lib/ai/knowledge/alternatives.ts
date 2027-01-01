@@ -6,7 +6,7 @@ import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, queryTruss, type AppShape, type AtlasAnswer, type AtlasRow } from './atlas';
 import { queryPitched } from './pitched-atlas';
 import { depthOfInput, roofRise, shapeInput, shapeName, webName } from './shapes';
-import { enlarged, hasStays, startingKgM2, staysSaving, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
+import { enlarged, hasStays, optionToUse, startingKgM2, staysSaving, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
 import { gradeById } from '../../data/structural-grades';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
 import { RULES, param, paramList } from './rules';
@@ -167,7 +167,7 @@ function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number, bas
 }
 
 /** What the app knows for a brief: the table's answer and two or three options to build, size and compare. */
-export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BASIS): Knowledge {
+export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BASIS, inPro = true): Knowledge {
   const code = basis.steelCode;
   const spacing = b.spacingM ?? (b.kind === 'shed' ? frameSpacing(b.spanM, code).value : param(RULES.frameSpacing, 'trussDefaultM', code));
   const asked = {
@@ -183,7 +183,7 @@ export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BAS
     ...(b.maxDepthM !== undefined && b.spanM / param(RULES.trussFlatDepth, 'depthDivisor', code) > b.maxDepthM ? [RULES.trussTransportDepth.id] : []),
     ...(b.kind === 'shed' && (b.lengthM ?? 0) > param(RULES.shedJoints, 'maxLengthM') ? [RULES.shedJoints.id] : []),
   ];
-  const unmodelled = unmodelledConditions(b);
+  const unmodelled = unmodelledConditions(b, inPro);
   return { atlas, alternatives: alternatives.length ? alternatives : fromRules(b, spacing, basis), warnings, ...(unmodelled.length ? { unmodelled } : {}), basis };
 }
 
@@ -195,10 +195,10 @@ export function plainAlternative(b: KnowledgeBrief): Alternative {
   return { label, ...build(b, !sloped ? base : b.kind === 'shed' ? { ...base, truss: sloped } : { ...base, ...sloped }, {}, label, { tubeJoints: false }), source: 'plain', rules: [] };
 }
 
-/** "Optimize the proposal": the first option at the depths of its band, or a flatless shape at other frame spacings. */
+/** "Optimize the proposal": the option the first button builds at the depths of its band, or a flatless shape at other frame spacings. */
 export function optimizeAlternatives(b: KnowledgeBrief, k: Knowledge): Alternative[] {
   const code = (k.basis ?? DEFAULT_BASIS).steelCode;
-  const first = k.alternatives[0]!;
+  const first = k.alternatives[optionToUse(k.alternatives, b.objective).index]!;
   const input = first.call.input;
   const truss = (b.kind === 'shed' ? input.truss : input) as Record<string, unknown>;
   const { bottom_chord: bottomChord, ...starting } = (input.profiles ?? {}) as NonNullable<Starting> & { bottom_chord?: string };
@@ -234,7 +234,7 @@ export interface Ranked { index: number; kg: number; profiles: number; joints: n
 /**
  * The options ordered by the objective. One the steel sheet did not verify whole, over the
  * deflection asked for, or built without a condition of the brief is not sound, and goes last
- * whatever it weighs.
+ * whatever it weighs; of those, the ones that count on stays nobody has designed come after the rest.
  */
 export function rankResults(results: readonly OptionResult[], objective: Objective, unmodelled: readonly Unmodelled[] = []): Ranked[] {
   return rankRows(results.map((r) => ({ ...r, joints: r.snapshot.nodes.length, profiles: distinctProfiles(r.snapshot) })), objective, unmodelled);
@@ -246,8 +246,9 @@ export function rankRows(from: readonly OptionRow[], objective: Objective, unmod
     index, kg: r.kg, profiles: r.profiles ?? Infinity, joints: r.joints ?? Infinity,
     deflectionN: r.deflection?.n ?? null, sound: !unmodelled.length && passes(r),
   }));
+  const conditional = (r: Ranked) => Number(!r.sound && !!from[r.index]!.onStays);
   const key = (r: Ranked) => objective === 'profiles' ? r.profiles : objective === 'joints' ? r.joints : objective === 'deflection' ? -(r.deflectionN ?? 0) : r.kg;
-  return rows.sort((a, b) => Number(b.sound) - Number(a.sound) || key(a) - key(b) || a.kg - b.kg);
+  return rows.sort((a, b) => Number(b.sound) - Number(a.sound) || conditional(a) - conditional(b) || key(a) - key(b) || a.kg - b.kg);
 }
 
 /** Seconds a comparison takes on this device, roughly: each option is solved and sized by the steel sheet round by round. */

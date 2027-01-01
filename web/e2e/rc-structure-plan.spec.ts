@@ -1,6 +1,7 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, foldSideViews } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -24,6 +25,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
   async function planOf(page: Page, ws: Locator, family: 'beam' | 'vertical', pick: number) {
     await ws.getByTestId(`rc-tab-${family}`).click();
+    await foldSideViews(page);
     await ws.getByTestId('rc-struct-view-list').click();
     const select = ws.getByTestId('rc-level-filter').locator('select');
     const options = (await select.locator('option').allTextContents()).slice(1);
@@ -70,9 +72,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
 
-    const notice = ws.getByTestId('rc-covers-under');
+    const notice = await sheetNotice(ws, 'covers');
     await expect(notice).toBeVisible();
-    const items = notice.getByTestId('rc-covers-item');
+    const items = notice.getByTestId('sheet-notice-line');
     await expect(items.first()).toHaveAttribute('data-origin', 'oldDefault');
     await expect(notice.locator('[data-kind="beam"]')).toHaveText('Vigas: 25 mm (valor por defecto anterior del programa). La tabla pide recubrimiento + estribo ≥ máx(35; db + 5) mm; con estribo Ø8 y barras de hasta Ø25 quedan 25 + 8 = 33 mm, menos que 35 mm. Mínimo: 27 mm.');
     await expect(notice).toContainText('todas las filas que verifican esos recubrimientos dan «No verifica»');
@@ -97,7 +99,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await why.locator('xpath=ancestor::table[1]').screenshot({ path: test.info().outputPath('covers-check-before.png') });
 
     await notice.getByTestId('rc-covers-apply').click();
-    await expect(notice).toHaveCount(0, { timeout: 90_000 });
+    await expect(says(ws, 'covers')).toHaveCount(0, { timeout: 90_000 });
     await expect(page.getByTestId('rc-stale')).toHaveCount(0, { timeout: 90_000 });
     await expect(ws.getByTestId('rc-row').first()).toBeVisible({ timeout: 90_000 });
     await expect(ws.getByTestId('rc-check-covers-why')).toHaveCount(0);
