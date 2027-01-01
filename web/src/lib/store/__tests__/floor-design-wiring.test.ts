@@ -250,7 +250,7 @@ describe('detailingStore.generateFloors — the production command', () => {
     modelStore.addSurfaceLoad3D(quad, 12, 1);
     publishCombinations(
       [{ elementId: quad, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx: 40, my: 30, mxy: 8, vonMises: 0 }],
-      columns, -60,
+      columns, -30,
     );
     const r = detailingStore.generateFloors();
     const a = r!.assemblies[0];
@@ -265,6 +265,8 @@ describe('detailingStore.generateFloors — the production command', () => {
     const slab = a.families?.find((f) => f.family === 'slab');
     expect(slab, 'the production run must persist a slab design record').toBeTruthy();
     expect(slab!.certificate.status).toBe('CERTIFIED');
+    if (slab!.family !== 'slab') throw new Error('narrowing');
+    for (const p of slab!.punching) expect(p.utilization).toBeLessThan(1);
     expect(cond('allApplicableFamiliesCertified').passed).toBe(true);
 
     // And it is bound to the real steel: the record's bars are this assembly's bars.

@@ -119,6 +119,22 @@ describe('every code that checks the joint checks the slab that is there', () =>
   });
 });
 
+describe('a column turned away from the slab edge', () => {
+  const label = (code: SheetCode, j: Joint) => { const r = rowOf(code, j); return [r.status, r.verifications[0]!.label]; };
+
+  it.each([...TABULATED, ...EC2])('%s gives no verdict past 2° and says it is the edge', (code) => {
+    for (const pastY of [null, 0]) for (const roll of [3, 30, 45, 60, 87]) expect(label(code, { v: 20, pastY, roll }), `${pastY} ${roll}`).toEqual(['none', 'rcSheets.v.punchingAskew']);
+    for (const pastY of [null, 0]) for (const roll of [0, 1, 89, 90]) expect(label(code, { v: 20, pastY, roll })[1], `${pastY} ${roll}`).not.toBe('rcSheets.v.punchingAskew');
+  });
+
+  it('draws no section for it, and leaves a column inside the slab as it was', () => {
+    expect(rowOf('aci318-19', { v: 20, roll: 30 }).figure).toBeUndefined();
+    const inside = { v: 20, past: BAY };
+    expect(rowOf('aci318-19', { ...inside, roll: 30 }).utilization).toBeCloseTo(rowOf('aci318-19', inside).utilization, 9);
+    expect(rowOf('aci318-19', { ...inside, roll: 30 }).status).toBe('ok');
+  });
+});
+
 describe('what is drawn stays inside the slab', () => {
   it.each([[0, null, 260], [0, 0, 120], [0.175, null, 400], [0.1, 0.05, 160]] as const)('stirrup legs, slab ending %s and %s past the axis', (past, pastY, v) => {
     for (const turn of [0, 30]) {
