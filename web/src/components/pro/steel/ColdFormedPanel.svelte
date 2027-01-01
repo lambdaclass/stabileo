@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * Perfiles conformados en frío — the parametric selector.
    *
@@ -97,11 +98,11 @@
 
   /** Rows for the property table. Formatted here; the numbers come from the geometry. */
   const rows = $derived(geometry ? [
-    { key: 'A', value: `${(geometry.areaMm2 / 100).toFixed(2)} cm²` },
-    { key: 'Iy', value: `${(geometry.iyMm4 / 1e4).toFixed(1)} cm⁴` },
-    { key: 'Iz', value: `${(geometry.izMm4 / 1e4).toFixed(1)} cm⁴` },
-    { key: 'Ixy', value: `${(geometry.ixyMm4 / 1e4).toFixed(1)} cm⁴` },
-    { key: 'J', value: `${(geometry.jMm4 / 1e4).toFixed(2)} cm⁴` },
+    { key: 'A', value: `${fmtAt(geometry.areaMm2 / 1e6, 'area', 2)} ${unitQ('area')}` },
+    { key: 'Iy', value: `${fmtAt(geometry.iyMm4 / 1e12, 'inertia', 1)} ${unitQ('inertia')}` },
+    { key: 'Iz', value: `${fmtAt(geometry.izMm4 / 1e12, 'inertia', 1)} ${unitQ('inertia')}` },
+    { key: 'Ixy', value: `${fmtAt(geometry.ixyMm4 / 1e12, 'inertia', 1)} ${unitQ('inertia')}` },
+    { key: 'J', value: `${fmtAt(geometry.jMm4 / 1e12, 'inertia', 2)} ${unitQ('inertia')}` },
     { key: 'kg/m', value: geometry.massKgPerM.toFixed(2) },
   ] : []);
 

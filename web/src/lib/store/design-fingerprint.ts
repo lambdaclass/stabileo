@@ -79,21 +79,37 @@ export function fingerprintOf(m: typeof modelStore.model): string {
   return hashString(canonicalJson(designInputs(m)));
 }
 
-let memo: { keys: unknown[]; value: string } | null = null;
+/** The fingerprint whatever the load cases and the combinations are called. */
+function unnamedFingerprintOf(m: typeof modelStore.model): string {
+  const inputs = designInputs(m) as Record<'loadCases' | 'combinations', Array<Record<string, unknown>> | undefined>;
+  return hashString(canonicalJson({
+    ...inputs,
+    loadCases: inputs.loadCases?.map(({ name: _name, axisNamed: _axis, nameTyped: _typed, ...c }) => c),
+    combinations: inputs.combinations?.map(({ name: _name, axisNamed: _axis, nameTyped: _typed, ...c }) => c),
+  }));
+}
+
+function memoised(of: (m: typeof modelStore.model) => string): () => string {
+  let memo: { keys: unknown[]; value: string } | null = null;
+  return () => {
+    const m = modelStore.model;
+    const a = m as unknown as Record<string, unknown>;
+    const keys = [m.nodes, m.elements, m.sections, m.materials, m.supports, m.plates, m.quads, m.loads,
+      a.loadCases, m.loadCases?.length, a.combinations, m.combinations?.length, m.constraints, a.analysis, m.groups];
+    if (memo && memo.keys.every((k, i) => k === keys[i])) return memo.value;
+    memo = { keys, value: of(m) };
+    return memo.value;
+  };
+}
 
 /**
  * The current model's design fingerprint.
  *
- * Every collection is replaced (never mutated) on a change, so the identities of the collections
- * say whether anything changed; the hash is recomputed only then. Reading them here also makes a
+ * Every collection is replaced on a change, so the identities of the collections say whether
+ * anything changed; the hash is recomputed only then. Load cases and combinations are added in
+ * place, which their number tells: copying the list for each one is quadratic. Reading them here also makes a
  * caller inside a `$derived` follow the model.
  */
-export function designFingerprint(): string {
-  const m = modelStore.model;
-  const a = m as unknown as Record<string, unknown>;
-  const keys = [m.nodes, m.elements, m.sections, m.materials, m.supports, m.plates, m.quads, m.loads,
-    a.loadCases, a.combinations, m.constraints, a.analysis, m.groups];
-  if (memo && memo.keys.length === keys.length && memo.keys.every((k, i) => k === keys[i])) return memo.value;
-  memo = { keys, value: fingerprintOf(m) };
-  return memo.value;
-}
+export const designFingerprint = memoised(fingerprintOf);
+
+export const unnamedFingerprint = memoised(unnamedFingerprintOf);

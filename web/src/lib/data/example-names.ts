@@ -7,6 +7,7 @@
  * The project takes the gallery's own title, and the case, material and section names the
  * examples use are read through keys. A name this table does not know is left as written.
  */
+import { namesDirection } from '../axes/frame';
 import { modelStore } from '../store/model.svelte';
 import { t, tp } from '../i18n';
 
@@ -140,7 +141,7 @@ export function localiseExampleNames(nameKey: string): void {
   for (const c of modelStore.model.loadCases) {
     const v = CASE(c.name);
     if (v !== null && v !== c.name) modelStore.updateLoadCase(c.id, v);
-    if (v !== null && /(?<![A-Za-z])[XYZ](?![A-Za-z])/.test(v)) c.axisNamed = true;
+    if (v !== null && namesDirection(v)) c.axisNamed = true;
   }
   for (const m of modelStore.materials.values()) {
     const v = MATERIAL(m.name);

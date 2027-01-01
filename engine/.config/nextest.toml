@@ -7,3 +7,13 @@ failure-output = "immediate"
 retries = 0
 slow-timeout = { period = "120s" }
 failure-output = "immediate"
+
+[[profile.ci.overrides]]
+filter = '''
+test(=research_benchmarks::riks_shallow_toggle) + test(/^discretization_error::convergence_/)
++ test(=wind_member_2220::issue_2220_apex_pressure_reaches_native_members)
++ test(=known_issues::warped_mitc_bands_bound_the_measured_twisted_beam_error)
++ test(=dadeppo_arch::mesh_step_and_axial_stiffness_study_bounds_the_tolerances)
++ test(=lee_frame::lee_frame_first_peak_converges_in_mesh_and_step)
+'''
+priority = 100

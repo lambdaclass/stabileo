@@ -18,6 +18,7 @@ import { takeCallFiles, writeInRoot, type CallFiles } from './files';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { serializeProject } from '../store/file';
+import { asStated } from './project-reading';
 
 export const STATE_FORMAT = 'stabileo-mcp-state/1';
 
@@ -171,7 +172,7 @@ export async function restoreSession(ws: Workspace): Promise<Recovery | null> {
       uiStore.axisConvention3D = m.axes ?? 'rightHand';
       uiStore.includeSelfWeight = m.selfWeight;
       uiStore.selfWeightCaseId = m.selfWeightCase ?? null;
-      const out = await writeInRoot(`recovered-${stamp}/${m.id}-revision-${m.revision}.ded`, ['.ded'], serializeProject(), false);
+      const out = await writeInRoot(`recovered-${stamp}/${m.id}-revision-${m.revision}.ded`, ['.ded'], asStated(m, serializeProject), false);
       recoverable.push({ id: m.id, name: m.name, revision: m.revision, file: out.saved, why });
     } catch (e) {
       attention.push(`Model ${m.id} "${m.name}" (revision ${m.revision}) could not be saved for recovery (${e instanceof Error ? e.message : String(e)}); its state file stays in ${dir}.`);

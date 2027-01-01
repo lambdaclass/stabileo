@@ -1,7 +1,8 @@
 /** The model's beam-column joints checked for shear from the published combinations (`joint-check.ts`). */
+import { combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { verificationStore } from './verification.svelte';
-import { activePerCombo3D, activeCombinations } from './active-results';
+import { activePerCombo3D } from './active-results';
 import { modelJointChecks, type JointMember, type JointResult } from '../engine/design/joint-check';
 
 export function jointChecks(): JointResult[] {
@@ -17,6 +18,6 @@ export function jointChecks(): JointResult[] {
   if (!members.size) return [];
   return modelJointChecks({
     nodes: modelStore.nodes, elements: modelStore.elements as never, members, sections: modelStore.sections,
-    perCombo: activePerCombo3D(), comboNames: new Map(activeCombinations().map((c) => [c.id, c.name])),
+    perCombo: activePerCombo3D(), comboNames: combinationNames(),
   });
 }

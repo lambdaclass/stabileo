@@ -8,15 +8,21 @@
    * and ties they ask for written in one step.
    */
   import { t, tp } from '../../../../lib/i18n';
+  import { planAxis, planDirection } from '../../../../lib/axes/plan-names';
   import { modelStore } from '../../../../lib/store';
   import {
     applyInertiaFactors, applySeismicDetailing, isSeismicProject, modelStoreyStiffness, patchSeismic,
-    runSeismicChecks, seismicSettings, seismicState,
+    runSeismicChecks, seismicState,
   } from '../../../../lib/store/seismic-design.svelte';
   import { SEISMIC_CATEGORIES, type SoftKind } from '../../../../lib/model/seismic-design';
+  import { capacitySettings, sheetCode } from '../../../../lib/store/rc-sheets.svelte';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
-  const s = $derived.by(() => { void modelStore.designData; return seismicSettings(); });
+  /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
+  let { sheets = false }: { sheets?: boolean } = $props();
+  const s = $derived.by(() => { void modelStore.designData; return capacitySettings(); });
+  /** E.060 fixes both factors (21.7.2.1, 21.6.2.2). */
+  const own = $derived.by(() => { void modelStore.designData; return sheetCode() === 'e060-2009'; });
   const seismic = $derived.by(() => { void modelStore.model.loadCases; return isSeismicProject(); });
   const storeys = $derived.by(() => { void modelStore.model.loads; return modelStoreyStiffness(); });
   const rep = $derived(seismicState.report);
@@ -56,8 +62,8 @@
   <section class="se-card">
     <h5>{t('seisDes.capacity')}</h5>
     <div class="se-row">
-      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={s.overstrength} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
-      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={s.strongColumn} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
+      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={s.overstrength} disabled={own} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
+      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={s.strongColumn} disabled={own} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
       <label><input type="checkbox" checked={s.slabFlange} onchange={(e) => patchSeismic({ slabFlange: e.currentTarget.checked })} /> {t('seisDes.slabFlange')}</label>
     </div>
   </section>
@@ -66,7 +72,7 @@
     <h5>{t('seisDes.softStoreys')}<InfoTip text={t('seisDes.softHint')} /></h5>
     {#if storeys.length === 0}<p class="se-hint">{t('seisDes.noStoreys')}</p>{:else}
       <table class="se-t" data-testid="seismic-storeys">
-        <thead><tr><th>{t('seisDes.storey')}</th><th>kX</th><th>kY</th><th>{t('seisDes.ratio')}</th><th>{t('seisDes.amplify')}</th></tr></thead>
+        <thead><tr><th>{t('seisDes.storey')}</th><th>k{planAxis('x')}</th><th>k{planAxis('y')}</th><th>{t('seisDes.ratio')}</th><th>{t('seisDes.amplify')}</th></tr></thead>
         <tbody>{#each storeys as st (st.level)}
           <tr class:soft={st.soft}><td>{st.levelName ?? `${st.level.toFixed(2)} m`}{#if st.soft} <span class="se-flag">{t('seisDes.soft')}</span>{/if}</td>
             <td class="num">{st.kX ? st.kX.toFixed(0) : '—'}</td><td class="num">{st.kY ? st.kY.toFixed(0) : '—'}</td><td class="num">{st.ratio !== null ? st.ratio.toFixed(2) : '—'}</td>
@@ -80,11 +86,12 @@
     </table>
   </section>
 
+  {#if !sheets}
   <section class="se-card">
     <h5>{t('seisDes.checks')}</h5>
     <div class="se-row">
-      <button onclick={() => runSeismicChecks()} data-testid="seismic-run">{t('seisDes.run')}</button>
-      <button disabled={!rep || failing.length === 0} onclick={() => { const r = applySeismicDetailing(); note = tp('seisDes.detailed', { beams: r.beams, columns: r.columns }); }} data-testid="seismic-apply">{t('seisDes.apply')}</button>
+      <button onclick={() => runSeismicChecks(s)} data-testid="seismic-run">{t('seisDes.run')}</button>
+      <button disabled={!rep || failing.length === 0} onclick={() => { const r = applySeismicDetailing(s); note = tp('seisDes.detailed', { beams: r.beams, columns: r.columns }); }} data-testid="seismic-apply">{t('seisDes.apply')}</button>
     </div>
     {#if note}<p class="se-hint" role="status" data-testid="seismic-note">{note}</p>{/if}
     {#if rep}
@@ -94,10 +101,11 @@
         {#each failing as m (m.id)}<tr><td>{t(`seisDes.kind.${m.kind}`)} {m.id}</td><td class="num">{m.shear ? `${m.shear.ve.toFixed(0)} / ${m.shear.phiVn.toFixed(0)}` : '—'}</td><td>{m.issues.map((k) => t(k)).join(' · ')}</td></tr>{/each}
       </tbody></table>{/if}
       {#if badJoints.length}<table class="se-t" data-testid="seismic-joints"><thead><tr><th>{t('seisDes.joint')}</th><th>ΣMc / 1,2ΣMb</th><th>Vj / φVn</th></tr></thead><tbody>
-        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {j.direction}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
+        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {planDirection(j.direction)}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
       </tbody></table><p class="se-hint">{t('seisDes.jointsHint')}</p>{/if}
     {/if}
   </section>
+  {/if}
 </div>
 
 <style>

@@ -19,6 +19,8 @@ export interface FootingSoil {
   allowable: number;
   /** The edge pressure may reach this many times the allowable while the mean stays under it. */
   edgeFactor?: number;
+  /** The least share of the base in contact under service loads, where the project's foundation code sets one. */
+  leastContact?: { share: number; clause: string };
   /** kN/m³, when the soil states it. */
   unitWeight?: number;
   /** Not the model's soil: the design data's presumed pressure, where the model states none. */
@@ -197,7 +199,7 @@ export interface FootingDemand {
   /** Founded on piles under a cap: the piles' diameter, length and capacity. */
   piles?: PileSpec;
   /** The footing of a pier or a wall: every supported node along its base (`nodeId` the one nearest its centre) and its walls by row key. */
-  pier?: { key: string; nodes: number[]; walls: string[]; /** Its section in plan, global X and Y, m. */ outline?: Array<{ x: number; y: number }>; /** Where its base nodes stand in plan, m: the axes it holds a property line by. */ points?: Array<{ x: number; y: number }> };
+  pier?: { key: string; nodes: number[]; walls: string[]; /** Its section in plan, global X and Y, m. */ outline?: Array<{ x: number; y: number }>; /** The voids its walls close, as `outline`. */ holes?: Array<Array<{ x: number; y: number }>>; /** Where its base nodes stand in plan, m: the axes it holds a property line by. */ points?: Array<{ x: number; y: number }> };
 }
 
 /** What a strip or mat holds and why it was made: footings that overlap, footings that cover more than a mat's share of the plan, a row or the project set by hand, or a group nothing else solved. */
@@ -246,7 +248,7 @@ export interface FootingAdopted {
   with?: string;
   /** The strap beams' sections, m, by axis, where the model has none. */
   straps?: Partial<Record<'x' | 'y', { b: number; h: number }>>;
-  /** A strip's or mat's top bars along X and along Y. */
+  /** The top bars along X and along Y: a strip's, a mat's or a pile cap's, those of a base's side that lifts, and across a combined footing. */
   tops?: { x?: FootingMesh; y?: FootingMesh };
   /** A strip's or mat's bars added over a band, along `dir` on one face, from `lo` to `hi` across, m from the centroid. */
   extra?: GroupExtra[];
@@ -297,15 +299,29 @@ export interface FootingRowDowels { count: number; dia: number; ldc: number; ava
 /** Which mesh lies lowest, the d of each, and where the short direction's band is. */
 export interface FootingLayers { lower: 'x' | 'y'; dx: number; dy: number; d: number }
 
+/** A standard hook taller than the footing leaves room for: its height with half the bar, and the `room` between the covers, m. */
+export interface TallHook { height: number; room: number }
+
+/** A layer's anchorage: ld, or ldh where it is `hooked`, against the room for it, m. `tall` where the hook does not fit the thickness. */
+export interface LayerAnchorage { ld: number; available: number; hooked: boolean; ok: boolean; tall?: TallHook }
+
+/** The side a base lifts from, held down by its weight: the moment that pulls its top, the shear upward, and what its top bars take. Steel in cm², `ld` their hook's development against the room for it, m. */
+export interface LiftedTop {
+  mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number;
+  anchorage: { ld: number; available: number; /** The hook stays over the bottom cover. */ fits: boolean; ok: boolean; tall?: TallHook };
+}
+
 export interface FootingDirection {
   dir: 'x' | 'y';
   /** Moment and shear at the critical sections, factored, kN·m and kN; the width they act over, m. */
   mu: number; vu: number; width: number; d: number;
   asReq: number; asMin: number; asProvided: number;
   phiMn: number; phiVc: number;
+  /** Absent where nothing lifts. */
+  lifted?: LiftedTop;
   /** Fraction of the steel in the central band, when the layer is the short direction of a rectangle. */
   band?: { share: number; width: number; asReq: number; asProvided: number };
-  anchorage: { ld: number; available: number; hooked: boolean; ok: boolean };
+  anchorage: LayerAnchorage;
   /** The end at a property line, −1 or 1: no overhang there, the bars hooked up. */
   lineEnd?: -1 | 1;
   /** A strap beam carries the footing across this direction: the bars here distribute. */
@@ -419,7 +435,7 @@ export interface GroupResult {
   /** The minimum steel each direction asks over both faces, and what both give, cm². */
   minSteel: { x: number; y: number; xProvided: number; yProvided: number };
   /** Anchorage of the bars past the outer columns' faces, hooked at the ends. */
-  anchorage: { ld: number; available: number; ok: boolean };
+  anchorage: { ld: number; available: number; ok: boolean; tall?: TallHook };
 }
 
 /** A strap beam as designed: its statics in the governing combination and the beam itself. */

@@ -11,6 +11,7 @@
  * Pure: no store access, no side effects.
  */
 
+import { axisName, userComponent } from '../../axes/display';
 import { classifyElement } from '../codes/argentina/cirsoc201';
 import { buildStructuralGraph, type StructuralGraph } from '../structural-graph';
 import type { ContextModelData } from './member-context';
@@ -77,6 +78,8 @@ export interface PlaneGrouping {
   refusedKey?: string;
   planes: PlaneGroup[];
 }
+
+const at = (axis: 0 | 1 | 2, v = 0) => `${axisName(axis)}=${userComponent(axis, v, 'vector').toFixed(2)}`;
 
 export interface FrameLineGroup {
   id: string;
@@ -306,13 +309,13 @@ export function groupByFrameLine(model: ContextModelData): FrameLineGrouping {
       const first = model.elements.get(ids[0]);
       const a = first ? model.nodes.get(first.nodeI) : undefined;
       const coord = fl.direction === 'vertical'
-        ? `X=${(a?.x ?? 0).toFixed(2)} Y=${(a?.y ?? 0).toFixed(2)}`
-        : fl.axis === 'X' ? `Y=${(a?.y ?? 0).toFixed(2)} Z=${(a?.z ?? 0).toFixed(2)}`
-        : `X=${(a?.x ?? 0).toFixed(2)} Z=${(a?.z ?? 0).toFixed(2)}`;
+        ? `${at(0, a?.x)} ${at(1, a?.y)}`
+        : fl.axis === 'X' ? `${at(1, a?.y)} ${at(2, a?.z)}`
+        : `${at(0, a?.x)} ${at(2, a?.z)}`;
       lines.push({
         id: `${fl.direction}-${fl.axis ?? 'v'}-${ids[0]}-${si}`,
         direction: fl.direction, axis: fl.axis,
-        label: `${fl.direction === 'vertical' ? 'Col' : fl.axis ?? '—'} ${coord}`,
+        label: `${fl.direction === 'vertical' ? 'Col' : fl.axis ? axisName(fl.axis === 'X' ? 0 : 1) : '—'} ${coord}`,
         elementIds: [...ids].sort((x, y) => x - y),
         ambiguous, splitCount: segments.length - 1,
       });

@@ -47,6 +47,8 @@
  * which is stated rather than left for a reader to discover.
  */
 
+import { NBR7190_CLASSES, nbr7190Label } from '../engine/codes/brazil/nbr7190/classes';
+
 export type NonMetalFamily = 'concrete' | 'timber';
 export type NonMetalRegion = 'AR' | 'EU' | 'US' | 'BR' | 'IN';
 
@@ -106,7 +108,8 @@ const eEn = (fck: number) => Math.round(22000 * ((fck + 8) / 10) ** 0.3);
 /** IS 456:2000 §6.2.3.1, Ec = 5000 √fck with fck the characteristic cube strength. */
 const eIs = (fckCube: number) => Math.round(5000 * Math.sqrt(fckCube));
 
-const eNbr = (fck: number) => Math.round(Math.min(1, 0.8 + 0.2 * fck / 80) * 5600 * Math.sqrt(fck));
+const eNbr = (fck: number) => Math.round(Math.min(1, 0.8 + 0.2 * fck / 80)
+  * (fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * Math.cbrt(fck / 10 + 1.25)));
 
 /** The elastic modulus the concrete code of a region gives for a cylinder strength, MPa; ACI 318's where the region has none of its own. */
 export function concreteModulus(region: string | undefined, fck: number): number {
@@ -147,7 +150,7 @@ export const CONCRETE: ConcreteGrade[] = [
 
   // ── Brazil, NBR 6118. Modulus for granite aggregate; NBR scales it by the
   //    aggregate type, which no other code here does. ──
-  ...[20, 25, 30, 35, 40, 45, 50].map((f) =>
+  ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 80, 90].map((f) =>
     concrete(`nbr-c${f}`, `C${f}`, 'BR', 'NBR 6118', f, eNbr(f), 25,  // NBR 6120: concreto armado 25
       undefined, 'Ecs (secante) para agregado de granito (αE = 1,0).')),
 ];
@@ -188,6 +191,7 @@ export const TIMBER: TimberGrade[] = [
   timber('en14080-gl24h', 'GL24h', 'EU', 'EN 14080', 24, 11500, 385, 420, 3.5),
   timber('en14080-gl28h', 'GL28h', 'EU', 'EN 14080', 28, 12600, 425, 460, 3.5),
   timber('en14080-gl32h', 'GL32h', 'EU', 'EN 14080', 32, 14200, 440, 490, 3.5),
+  ...NBR7190_CLASSES.map((c) => timber(c.id, nbr7190Label(c), 'BR', 'NBR 7190-1', c.fm, c.e0, c.rhoK, c.rhoMean, c.fv)),
 ];
 
 export const ALL_CONCRETE = CONCRETE;

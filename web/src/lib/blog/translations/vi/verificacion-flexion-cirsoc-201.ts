@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Dưới đây là mô hình: dầm đơn giản dài 5 m, 20×40, H-25, với tĩnh tải 12 kN/m và hoạt tải 8 kN/m, cộng trọng lượng bản thân. Nó mở trong quy trình thiết kế của PRO, với CIRSOC 201 là tiêu chuẩn thiết kế đang áp dụng."
+      "t": "Dưới đây là mô hình: dầm đơn giản dài 5 m, 20×40, H-25, với tĩnh tải 12 kN/m và hoạt tải 8 kN/m, cộng trọng lượng bản thân. Nó mở trong bảng bê tông của PRO, với CIRSOC 201 là tiêu chuẩn thiết kế đang áp dụng."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Dầm trong Stabileo, trong quy trình thiết kế của PRO. Nếu thiết kế đang tắt, hãy nhấn “Bật thiết kế cho lượt truy cập này” trong thông báo. Ba nút, theo thứ tự: “Tính nhu cầu”, “Tính cốt thép yêu cầu” và “Chọn kích thước…”. Chỉ nút thứ ba chọn các thanh, và khi chưa có thanh thì không có gì để kiểm tra: bảng ghi “không có cốt thép”. Nhịp 5 m được mô hình hóa bằng hai phần tử; cả hai đều đạt với D/C = 0,91. Mô men uốn dương ở nhịp (My+) chi phối. Hãy đổi tải và chạy lại. Thiết kế theo tiêu chuẩn trong PRO vẫn đang được phát triển; mô-đun bê tông là phần đã được triển khai và kiểm thử."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "Dầm trong Stabileo PRO, tại \"Bảng bê tông\". Nhấn \"Tính toán\", quay lại \"Bê tông\" trong \"Bảng tính\" rồi nhấn \"Thiết kế cốt thép\". Mục \"Dầm\" khi đó hiển thị các thanh thép được chọn, tỷ số nội lực trên khả năng chịu lực và phép kiểm tra quyết định. Thay đổi tải trọng và chạy lại. Bảng bê tông đang trong giai đoạn thử nghiệm: hãy kiểm tra kết quả một cách độc lập."
     },
     {
       "k": "h",

@@ -12,7 +12,8 @@
  *
  * Decisions stated here: a filled tube must be compact for axial load (Table I1.1A; noncompact and
  * slender walls are not evaluated); the flexural strength of a column is the steel section's
- * plastic moment, the lower bound I3.3 and I3.4 allow; the slab has no deck (Rg = 1, Rp = 0.75).
+ * plastic moment, the lower bound I3.3 and I3.4 allow; without a deck Rg = 1 and Rp = 0.75, and
+ * over one only the concrete above it works.
  * MPa, kN, m.
  */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../design-contract';
@@ -32,7 +33,17 @@ export interface SteelShape {
 export type CompositeSpec =
   | { kind: 'filled'; fc: number }
   | { kind: 'encased'; fc: number; b: number; h: number; rebar?: { as: number; fy: number; i?: number } }
-  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number } };
+  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number; construction?: 'shored' | 'unshored' };
+
+/** A steel deck under the concrete: its rib height (m), how the ribs run over the beam and the studs in each. */
+export interface SteelDeck { hF: number; ribs: 'perpendicular' | 'parallel'; perRib: number }
+
+/** Rg and Rp of AISC 360 I8.2a and NBR 8800 L.4.2.1; the rib's proportions and the stud's place in it at their unfavourable value. */
+export function studFactors(deck?: SteelDeck): { rg: number; rp: number } {
+  if (!deck) return { rg: 1, rp: 0.75 };
+  if (deck.ribs === 'parallel') return { rg: 0.85, rp: 0.75 };
+  return { rg: deck.perRib >= 3 ? 0.7 : deck.perRib === 2 ? 0.85 : 1, rp: 0.6 };
+}
 
 export interface CompositeDemand { n: number; v: number; mStrong: number; mWeak: number; comboName: string; x: number }
 
@@ -57,7 +68,7 @@ export function columnCurve(pno: number, pe: number): number {
   return pno / pe <= 2.25 ? pno * 0.658 ** (pno / pe) : 0.877 * pe;
 }
 
-export interface ColumnStrength { pno: number; pe: number; pn: number; eiEff: number; compact: boolean; steps: string[] }
+export interface ColumnStrength { pno: number; pe: number; pn: number; eiEff: number; /** EIeff about each axis, kN·m². */ stiffness: { strong: number; weak: number }; compact: boolean; steps: string[] }
 
 /** The available compressive strength of a composite column about its weaker axis, kN. */
 export function compositeColumnStrength(s: SteelShape, spec: Extract<CompositeSpec, { kind: 'filled' | 'encased' }>, kl: { y: number; z: number }): ColumnStrength {
@@ -87,7 +98,7 @@ export function compositeColumnStrength(s: SteelShape, spec: Extract<CompositeSp
   }
   pno *= 1000;
   const pe = Math.min((Math.PI ** 2 * eiY) / kl.y ** 2, (Math.PI ** 2 * eiZ) / kl.z ** 2) * 1000;
-  return { pno, pe, pn: columnCurve(pno, pe), eiEff: Math.min(eiY, eiZ), compact, steps };
+  return { pno, pe, pn: columnCurve(pno, pe), eiEff: Math.min(eiY, eiZ), stiffness: { strong: eiY * 1000, weak: eiZ * 1000 }, compact, steps };
 }
 
 /**
@@ -100,7 +111,7 @@ export function compositeBeamMoment(s: SteelShape, spec: Extract<CompositeSpec, 
   const asfy = s.a * fy * 1000;
   const C = Math.min(cMax, asfy);
   const a = C / (0.85 * spec.fc * 1000 * spec.bEff);
-  const ySlab = h + spec.tc - a / 2; // from the steel's underside
+  const ySlab = h + (spec.deck?.hF ?? 0) + spec.tc - a / 2; // from the steel's underside
   if (C >= asfy - 1e-6) return { mn: C * (ySlab - h / 2), pnaInSlab: true, a };
   // PNA in the steel: the steel above it carries (As·Fy − C)/2 in compression.
   const above = (asfy - C) / 2 / (fy * 1000);
@@ -136,13 +147,14 @@ export function compositeCheckRows(s: SteelShape, spec: CompositeSpec, geo: { L:
     if (s.kind !== 'I' || !s.tf || !s.tw) return [{ ...base, clause: 'I3', title: 'Composite beam', titleKey: 'check.composite.beamShape', formula: 'I section under the slab', inputs: [], ratio: null, status: 'unsupported' }];
     const ec = ecOf(spec.fc);
     const asa = spec.studs ? (Math.PI * spec.studs.d ** 2) / 4 : 0;
-    const qn = spec.studs ? Math.min(0.5 * asa * Math.sqrt(spec.fc * ec), 1.0 * 0.75 * asa * spec.studs.fu) * 1000 : 0;
+    const { rg, rp } = studFactors(spec.deck);
+    const qn = spec.studs ? Math.min(0.5 * asa * Math.sqrt(spec.fc * ec), rg * rp * asa * spec.studs.fu) * 1000 : 0;
     const sumQn = spec.studs ? qn * spec.studs.count : Infinity;
     const cConc = 0.85 * spec.fc * spec.bEff * spec.tc * 1000, cSteel = s.a * s.fy * 1000;
     const cMax = Math.min(cConc, sumQn);
     const { mn, pnaInSlab, a } = compositeBeamMoment(s, spec, cMax);
     const degree = Math.min(1, sumQn / Math.min(cConc, cSteel));
-    const steps = [`C = min(As·Fy; 0,85·f'c·Ac; ΣQn) = ${Math.min(cMax, cSteel).toFixed(0)} kN (I3-1a…c)`, `a = ${(a * 100).toFixed(1)} cm, PNA ${pnaInSlab ? 'in the slab' : 'in the steel'}`, ...(spec.studs ? [`Qn = ${qn.toFixed(1)} kN per stud (I8-1), Rg = 1, Rp = 0,75`] : [])];
+    const steps = [`C = min(As·Fy; 0,85·f'c·Ac; ΣQn) = ${Math.min(cMax, cSteel).toFixed(0)} kN (I3-1a…c)`, `a = ${(a * 100).toFixed(1)} cm, PNA ${pnaInSlab ? 'in the slab' : 'in the steel'}`, ...(spec.studs ? [`Qn = ${qn.toFixed(1)} kN per stud (I8-1), Rg = ${rg}, Rp = ${rp}`] : [])];
     for (const dm of demands) {
       if (dm.mStrong > 0) keep(row('beamPositive', 'Positive flexure, composite', 'I3.2a', 'Mu ≤ φb·Mn (plastic, φb = 0,90)', dm.mStrong, 0.9 * mn, 'kN·m', [inp('beff', spec.bEff, 'm'), inp('tc', spec.tc * 100, 'cm'), inp("f'c", spec.fc, 'MPa'), inp('Mn', mn, 'kN·m')], dm, steps));
       if (dm.mStrong < 0) keep(row('beamNegative', 'Negative flexure, steel section', 'I3.2b', 'Mu ≤ φb·Mp', -dm.mStrong, phiMpY, 'kN·m', [inp('Z', z.zy * 1e6, 'cm³')], dm));

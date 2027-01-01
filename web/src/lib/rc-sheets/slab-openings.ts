@@ -1,5 +1,6 @@
 import { SLAB_FACES, type SlabFace, type SlabOpeningBars, type SlabRow } from './slab-row';
 import { withCriterion } from './criteria';
+import { aci08SetOf } from './aci318-08/basis';
 import type { SheetCode } from './types';
 
 const ACI_LIKE = new Set<SheetCode>(['aci318-19', 'cirsoc201-2025']);
@@ -14,7 +15,7 @@ const ACI_LIKE = new Set<SheetCode>(['aci318-19', 'cirsoc201-2025']);
  */
 export function slabOpeningBars(row: SlabRow, code: SheetCode, ld: (dia: number, top: boolean) => number): SlabOpeningBars[] {
   const holes = row.demand.openings ?? [];
-  const clause = ACI_LIKE.has(code) ? '§8.5.4.1' : withCriterion('ACI 318-19 §8.5.4.1');
+  const clause = ACI_LIKE.has(code) ? '§8.5.4.1' : aci08SetOf(code)?.ref('13.4.2.1') ?? withCriterion('ACI 318-19 §8.5.4.1');
   return holes.flatMap((hole, opening) => {
     const xs = hole.map((p) => p.x), ys = hole.map((p) => p.y);
     const wx = Math.max(...xs) - Math.min(...xs), wy = Math.max(...ys) - Math.min(...ys);

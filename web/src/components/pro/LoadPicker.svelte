@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { namedCases, namedCombinations } from '../../lib/axes/case-names';
   import { t } from '../../lib/i18n';
 
   type Item = { value: string; name: string; group: string };
@@ -17,8 +18,8 @@
   let shut = $state<Record<string, boolean>>({});
 
   const typeName = (type: string) => { const k = `pro.caseType${type}`; const s = t(k); return s === k ? (type || '—') : s; };
-  const caseItems = $derived<Item[]>(cases.map((c) => ({ value: `case:${c.id}`, name: c.name, group: typeName(c.type) })));
-  const comboItems = $derived<Item[]>(combos.map((c) => ({ value: `combo:${c.id}`, name: c.name, group: c.name.split(' (')[0]!.trim() })));
+  const caseItems = $derived<Item[]>(namedCases(cases).map((c) => ({ value: `case:${c.id}`, name: c.name, group: typeName(c.type) })));
+  const comboItems = $derived<Item[]>(namedCombinations(combos).map((c) => ({ value: `combo:${c.id}`, name: c.name, group: c.name.split(' (')[0]!.trim() })));
   const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const shown = $derived.by(() => {
     const q = fold(query.trim());

@@ -129,7 +129,7 @@ for (const mode of ['2d', '3d'] as const) {
 }
 
 it.each([{}, { combinations: [] }])('#2364 saves the independent-case notice stamp and features with global axes off and %j', combinationFields => {
-  vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+  vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: false });
   const stamp = unknownStamp();
   const store = createRecheckStore();
   const support = { id: 1, nodeId: 1, type: 'fixed' as const, drz: Math.PI / 180 };

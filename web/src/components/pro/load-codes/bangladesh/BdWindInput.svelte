@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -29,10 +32,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.bd.wind.location')}</span>
       <select value={v.location ?? ''} onchange={(e) => set({ location: e.currentTarget.value || undefined, V: undefined })} data-testid="bd-wind-location">
         <option value="">{t('loads.bd.wind.typed')}</option>
-        {#each windPlaces() as p (p.name)}<option value={p.name}>{p.name} · {p.v} m/s</option>{/each}
+        {#each windPlaces() as p (p.name)}<option value={p.name}>{p.name} · {fmtBare(p.v ?? 0, 'speed', 2)} {unitQ('speed')}</option>{/each}
       </select></label>
-    <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min="0" step="0.1" value={v.location ? (basicSpeed(v)?.v ?? '') : (v.V ?? '')} disabled={v.location !== undefined} oninput={(e) => set({ V: num(e) })} data-testid="bd-wind-speed" /></label>
+    <label class="al-field"><span class="al-label">V</span>
+      <QuantityInput nullable bind:value={() => v.location ? (basicSpeed(v)?.v ?? null) : (v.V ?? null), (n) => set({ V: n ?? undefined })} quantity="speed" min={0} disabled={v.location !== undefined} testid="bd-wind-speed" wrap="al-unit-field" /></label>
     <label class="al-field"><span class="al-label">{t('loads.bd.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as BdExposure })} data-testid="bd-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.bd.wind.exposure.${x}`)}</option>{/each}
@@ -47,15 +50,15 @@
   {#if refusal || !speed}<p class="pk-warn" data-testid="bd-wind-missing">{refusal ? tp(refusal.key, refusal.params as Record<string, string | number>) : t('loads.bd.wind.blocked.speed')}</p>
   {:else}
     <table class="bd-bands" data-testid="bd-wind-bands">
-      <thead><tr><th>z [m]</th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>
-      <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{(velocityPressure(z, { V: speed.v, exposure, kzt: v.kzt ?? WIND_DEFAULTS.kzt, importance }) / 1000).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>z [{unitQ('length')}]</th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{fmtAt(velocityPressure(z, { V: speed.v, exposure, kzt: v.kzt ?? WIND_DEFAULTS.kzt, importance }) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
     <p class="pk-hint">{tp('loads.bd.wind.preview', { v: speed.v, i: importance })}</p>
   {/if}
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="bd-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="bd-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="bd-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="bd-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

@@ -15,6 +15,8 @@ import { mechanismHint, mechanismOfModel } from './mechanism';
 import { hasPlates, importedMeshHint, settlePlates } from './plates';
 import { ToolRefusal } from './refusal';
 import { ruleText } from './project-rules';
+import { readAsServer } from './project-reading';
+import type { ProjectSetup } from '../model/project-setup';
 import { spectralCaseResults } from '../store/spectral-cases';
 import { massLeftOut, leavingOutSpectral, needsProSolve, setSolveMode, spectralComputed, stateSelfWeight } from './solve-mode';
 import { differencesOf, requireAnalysable, type Difference } from './fidelity';
@@ -71,6 +73,8 @@ export interface StoredModel {
   selfWeightCase: number | null;
   /** The global axes the model is solved in: its own, set when it is made, never the session's last import. */
   axes: 'rightHand' | 'leftHand';
+  /** The units and global axes its project file states, when they are not the server's. */
+  setup?: ProjectSetup;
   /** How the model differs from the project it came from (fidelity.ts), as of its last change or analysis. */
   differences?: Difference[];
   /** The simplifications the import accepted, by feature: a simplification that appears later needs its own acceptance. */
@@ -199,6 +203,7 @@ export class Workspace {
       setSolveMode();
       loaded = { ws: this.key, id: m.id, revision: m.revision };
     }
+    readAsServer();
     applySelfWeight(m);
     return m;
   }
@@ -217,7 +222,9 @@ export class Workspace {
     uiStore.includeSelfWeight = true;
     uiStore.selfWeightCaseId = null;
     uiStore.axisConvention3D = 'rightHand';
-    build();
+    readAsServer();
+    let setup: ProjectSetup | undefined;
+    try { build(); } finally { setup = readAsServer(); }
     setSolveMode();
     settlePlates();
     stateSelfWeight();
@@ -228,6 +235,7 @@ export class Workspace {
     this.makeRoom(bytes);
     const id = `m${++this.seq}`;
     const m: StoredModel = { id, name: name || modelStore.model.name || id, snapshot, bytes, history: [], revision: 0, origin, selfWeight: weighs(uiStore.includeSelfWeight), selfWeightCase: uiStore.selfWeightCaseId, axes: (uiStore.axisConvention3D as string) === 'leftHand' ? 'leftHand' : 'rightHand' };
+    if (setup) m.setup = setup;
     m.differences = differencesOf();
     this.models.set(id, m);
     this.current = id;

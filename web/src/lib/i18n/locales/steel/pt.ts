@@ -3,6 +3,11 @@ import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-tr
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Pt from './c301-pt';
 import c303Pt from './c303-pt';
+import s100Pt from './s100-pt';
+import is801Pt from './is801-pt';
+import ic103ivPt from './ic103iv-pt';
+import c302Pt from './c302-pt';
+import nbr88Pt from './nbr88-pt';
 /**
  * Contrapartida em português de `steel/es.ts`. As mesmas chaves, na mesma ordem — um teste
  * verifica isso.
@@ -269,6 +274,7 @@ const steelPt: Record<string, string> = {
   'generator.webPattern.pratt': 'Pratt (diagonais que descem para o centro, tracionadas)',
   'generator.webPattern.howe': 'Howe (diagonais que sobem para o centro, comprimidas)',
   'generator.webPattern.warren': 'Warren (diagonais alternadas, sem montantes)',
+  'generator.webPattern.warrenPosts': 'Warren com montantes (diagonais alternadas e um montante em cada nó)',
   'generator.webPattern.x': 'X (duas diagonais por painel)',
   'generator.webPattern.k': 'K (diagonais que se encontram a meia altura do montante)',
   'generator.ui.all': 'Geradores',
@@ -343,7 +349,7 @@ const steelPt: Record<string, string> = {
   'steel.props.note.rootRadiusInverted': 'Raio obtido da alma livre publicada (hw = d − 2(tf + r)), não transcrito de uma coluna. É uma inversão de dados publicados.',
   // ─── Seletor de graus PRO (M1) ───
   'steel.grades.title': 'Graus de material',
-  'steel.grades.subtitle': 'Escolher um grau configura o modelo. Não é uma verificação: nenhuma autoridade de cálculo metálico está implementada nesta versão.',
+  'steel.grades.subtitle': "Escolher um grau define o material do modelo. A verificação das barras se faz nas planilhas de aço, pela norma escolhida nelas.",
   'steel.grades.search': 'Buscar grau, norma…',
   'steel.grades.close': 'Fechar',
   'steel.grades.families': 'Famílias',
@@ -844,7 +850,7 @@ const steelPt: Record<string, string> = {
   'material.modal.category': 'Categoria',
   'material.modal.region': 'Procedência',
   'material.modal.noResults': 'Nenhum material corresponde a estes filtros.',
-  'material.modal.noAuthority': 'Escolher um grau configura o modelo. Não habilita nenhuma verificação: este app não tem autoridade de projeto metálico.',
+  'material.modal.noAuthority': "Escolher um grau define o material do modelo. A verificação das barras se faz nas planilhas de aço, pela norma escolhida nelas.",
   'material.modal.divisions': 'Como definir o material',
   'material.modal.catalogue': 'Escolher do catálogo',
   'material.modal.custom': 'Material personalizado',
@@ -1326,6 +1332,11 @@ const steelPt: Record<string, string> = {
   // The CIRSOC 301 calculation the engine emits (c301-pt.ts).
   ...c301Pt,
   ...c303Pt,
+  ...s100Pt,
+  ...is801Pt,
+  ...ic103ivPt,
+  ...c302Pt,
+  ...nbr88Pt,
   'steel.b41.c1': 'Mesas de perfis laminados I, canais e tês; abas de pares de cantoneiras em contato contínuo; cantoneiras e chapas salientes de perfis laminados',
   'steel.b41.c2': 'Mesas de perfis I soldados; cantoneiras e elementos salientes de seções compostas soldadas',
   'steel.b41.c3': 'Abas de cantoneiras simples, de cantoneiras duplas com espaçadores e demais elementos não enrijecidos',
@@ -1508,6 +1519,7 @@ const steelPt: Record<string, string> = {
   'steelSheet.check.flexureWeak': 'Flexão, eixo fraco',
   'steelSheet.check.flexure': 'Flexão',
   'steelSheet.check.shear': 'Cisalhamento',
+  'steelSheet.check.slenderness': 'Esbeltez',
   'steelSheet.check.interaction': 'Força normal e flexão',
   'steelSheet.exportXlsx': 'Excel da planilha inteira',
   'steelSheet.fileName': 'planilha-aco',
@@ -1559,6 +1571,12 @@ const steelPt: Record<string, string> = {
   'steelSheet.aisc.lv': 'A flambagem por cisalhamento de um tubo circular toma Lv igual ao comprimento da barra se não for dado, a leitura mais baixa.',
   'steelSheet.cmd': 'Planilhas de aço',
   'steelSheet.cmdDesc': 'Verificação de cada peça de aço por família, com a lista de corte e o pedido de barras',
+  "otherSheet.cmd": 'Outras planilhas',
+  "otherSheet.inGroup": 'Outras',
+  "otherSheet.cmdDesc": "Madeira, alumínio, lajes especiais e protendidas, consolos, alvenaria, incêndio e pavimentos flexíveis, cada um com suas verificações",
+  "otherSheet.fileName": "planilhas-especiais",
+  "mat.note.timberNbr": "NBR 7190-1, com as propriedades características da classe e kmod. Cálculo experimental.",
+  "mat.note.compositeNbr": "NBR 8800, anexos L e M. Cálculo experimental.",
   'steelSheet.open': 'Abrir planilhas',
   'steelSheet.close': 'Fechar',
   'steelSheet.tab.cut': 'Lista de corte',
@@ -1682,12 +1700,29 @@ const steelPt: Record<string, string> = {
   'steelSheet.unify.sets': 'Ver grupos',
   'steelSheet.bracing.other': 'Outro espaçamento e comprimentos de flambagem',
   'steelSheet.report.stale': 'A planilha de aço não está atualizada: recalcule-a para que o relatório mostre suas verificações.',
-  'steelSheet.missing.firstOrderHint': 'Os momentos vêm de uma análise linear e a compressão os amplifica: CIRSOC 301 e AISC 360 pedem momentos de segunda ordem. Uma análise P-Δ confirma estas barras.',
+  'steelSheet.missing.firstOrderHint': 'Os momentos vêm de uma análise linear e a compressão os amplifica: as normas de aço pedem momentos de segunda ordem. Uma análise P-Δ confirma estas barras.',
   'steelSheet.missing.count': '{n} sem declarar',
   'steelSheet.missing.badge': 'Faltam dados',
   'steelSheet.missing.firstOrderShort': '{n} barras a confirmar com segunda ordem',
   'steelSheet.proposal.noneSlender': 'Nenhum perfil da família atende a esbeltez: KL/r = {klr} e o limite é {limit} ({clause}). Muda com um comprimento de flambagem menor (travar um ponto intermediário, unir as diagonais em X onde se cruzam), com a barra trabalhando só à tração, outra família de maior raio de giração (tubos) ou pares de cantoneiras com espaçadores declarados.',
   'steelSheet.proposal.noneStrength': 'Nenhum perfil da família verifica o que governa ({clause}). Tente outra família, pares de cantoneiras com espaçadores declarados ou uma geometria diferente: mais apoios, menor vão ou a barra travada.',
   "generator.cat.shells": "Cascas curvas e reservatórios",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), aço',
+  'steelSheet.country.TR': 'Turquia',
+  'steelSheet.cythye.basis': '{clause}: a ÇYTHYE segue aqui a AISC 360-16; o desenvolvimento é escrito com as expressões e a numeração da AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regulamento de 2016 no texto de fevereiro de 2018, por fatores de carga e resistência (YDKT). As seções 7 a 11 seguem a AISC 360-16, por isso se aplica o verificador da AISC 360-22. Lc/i vai até 200 na compressão e L/i até 300 na tração. Duas verificações são mais exigentes que o regulamento: as barras retangulares vão até 1,5·My, onde ele admite 1,6·My, e os tubos retangulares levam também a flambagem lateral com torção de AISC F7.4, que ele não pede. Não são avaliados o dimensionamento por fatores de segurança (GKT) nem os sistemas de aço da TBDY 2018. Os tubos soldados são calculados com 0,93 da espessura (5.4.2), exceto os acabados a quente EN 10210 e os AISC, cujas tabelas já dão a espessura de cálculo.',
+  'steelSheet.cythye.slenderness': '  Esbeltez {klr}, no máximo {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), aço',
+  'steelSheet.country.ID': 'Indonésia',
+  'steelSheet.sni1729.basis': '{clause}: a SNI 1729 é aqui a AISC 360-16, com a mesma numeração.',
+  'steelSheet.sni1729.scope': 'Adota a AISC 360-16 sem alterações, por isso se aplica o verificador da AISC 360-22 com os itens da SNI 1729. Uma verificação é mais rigorosa que a norma: as barras retangulares vão até 1,5·My, enquanto a norma permite 1,6·My. Os tubos são considerados com 0,93 da parede (B4.2), exceto os da AISC, cujas tabelas já dão a espessura de cálculo. Não são avaliados o dimensionamento por resistência admissível (DKI) nem os requisitos sísmicos da SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), aço',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), aço',
+  'steelSheet.country.ES': 'Espanha',
+  'steelSheet.country.IT': 'Itália',
+  'steelSheet.ce.basis': '{clause}: o Anejo 22 é aqui a EN 1993-1-1, com a mesma numeração.',
+  'steelSheet.ce.scope': 'Barras segundo o Anejo 22 do Código Estructural, que é a EN 1993-1-1 com a mesma numeração e os coeficientes parciais da Espanha: γM0 = γM1 = 1,05 e γM2 = 1,25. As combinações vêm das normas de ações do projeto. Não são avaliados o incêndio (Anejo 23), as ligações (Anejo 26), a fadiga (Anejo 27) nem os requisitos sísmicos.',
+  'steelSheet.ntc2018.basis': '{clause}: lido da EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Barras segundo 4.2 das NTC 2018, com γM0 = γM1 = 1,05 e γM2 = 1,25. A flambagem lateral com torção usa o caso geral (β = 1, λLT,0 = 0,2) e as curvas da Tab. 4.2.IX(b). A flexocompressão segue a EN 1993-1-1, 6.3.3, como permite 4.2.4.1.3.3. As combinações vêm das normas de ações do projeto. Não são avaliadas as ligações (4.2.8), a fadiga nem os requisitos sísmicos do capítulo 7.',
 };
 export default withA360(steelPt, 'pt');

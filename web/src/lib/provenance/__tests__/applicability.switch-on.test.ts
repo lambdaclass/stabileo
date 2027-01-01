@@ -1176,16 +1176,15 @@ it.each(['production', 'test'] as const)('#2364 uses stable self-weight and sett
     const withRotation: FeatureSnapshot = {
       ...marked, supports: [[1, { nodeId: 1, type: 'fixed', drz: Math.PI / 180 }]],
     };
-    const axesIds = mode === 'test' ? ['global-axes-inputs'] : [];
     expect(relevant(base)).toEqual([]);
     expect(modelFeatures(withToggle)).toContain('selfWeight');
     expect(modelFeatures(withRule)).toContain('selfWeight');
     expect(modelFeatures(withRotation)).toContain('settlements');
     expect(modelFeatures(marked)).not.toContain('settlements');
-    expect(relevant(marked)).toEqual(axesIds);
-    expect(relevant(withToggle)).toEqual(axesIds);
-    expect(relevant(withRule)).toEqual(axesIds);
-    expect(relevant(withRotation)).toEqual(mode === 'test' ? [...axesIds, 'workbook-support-rotations'] : []);
+    expect(relevant(marked)).toEqual([]);
+    expect(relevant(withToggle)).toEqual([]);
+    expect(relevant(withRule)).toEqual([]);
+    expect(relevant(withRotation)).toEqual([]);
   } finally {
     vi.unstubAllGlobals();
   }

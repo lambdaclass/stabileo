@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "節点 {n} の、水平から {a}° の方向の変位。単位荷重の向きを正として測ります。",
   "course.statics.vw.target.rot": "節点 {n} の回転角。反時計回りを正とします。",
   "course.statics.vw.target.relDispLine": "{n} と {m} を結ぶ線に沿った相対変位。離れる向きを正とします。",
-  "course.statics.vw.err.coincident": "{n} と {m} は同じ位置にあり、結ぶ線がありません。方向（x、z または角度）を選んでください。",
+  "course.statics.vw.err.coincident": "{n} と {m} は同じ位置にあり、結ぶ線がありません。方向（X、Z または角度）を選んでください。",
   "course.statics.vw.err.angle": "方向の角度は数値でなければなりません。",
   "course.statics.vw.target.relDispX": "{n} と {m} の水平方向の相対変位。{m} の変位から {n} の変位を引いたもので、右向きを正とします。",
   "course.statics.vw.target.relDispZ": "{n} と {m} の鉛直方向の相対変位。{m} の変位から {n} の変位を引いたもので、下向きを正とします。",

@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Zh from './c303-zh';
+import s100Zh from './s100-zh';
+import is801Zh from './is801-zh';
+import ic103ivZh from './ic103iv-zh';
+import c302Zh from './c302-zh';
+import nbr88Zh from './nbr88-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -223,6 +228,7 @@ const steelZh: Translations = {
   "generator.webPattern.pratt": "Pratt（斜腹杆向跨中下降，受拉）",
   "generator.webPattern.howe": "Howe（斜腹杆向跨中上升，受压）",
   "generator.webPattern.warren": "Warren（斜腹杆交替布置，无竖杆）",
+  "generator.webPattern.warrenPosts": "带竖杆的 Warren（斜腹杆交替布置，每个节点设竖杆）",
   "generator.webPattern.x": "X（每节间两根斜腹杆）",
   "generator.webPattern.k": "K（斜腹杆交汇于竖杆中部高度）",
   "generator.ui.all": "生成器",
@@ -290,7 +296,7 @@ const steelZh: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "表中没有给出该截面可用的半径，因此按尖角绘制。数据中的零表示缺失，而不是已发布的零半径。",
   "steel.props.note.rootRadiusInverted": "半径由已发布的腹板净高求出（hw = d − 2(tf + r)），并非抄自某一列。这是对已发布数据的反算。",
   "steel.grades.title": "材料牌号",
-  "steel.grades.subtitle": "选择牌号只是配置模型。它不是设计验算：此版本没有实现任何钢结构设计规范。",
+  "steel.grades.subtitle": "选择钢号即设定模型的材料。构件在钢结构设计表中按所选规范验算。",
   "steel.grades.search": "搜索牌号、标准…",
   "steel.grades.close": "关闭",
   "steel.grades.families": "系列",
@@ -777,7 +783,7 @@ const steelZh: Translations = {
   "material.modal.category": "类别",
   "material.modal.region": "产地",
   "material.modal.noResults": "没有符合这些筛选条件的材料。",
-  "material.modal.noAuthority": "选择牌号只是配置模型。它不会启用任何验算：本应用没有钢结构设计规范依据。",
+  "material.modal.noAuthority": "选择钢号即设定模型的材料。构件在钢结构设计表中按所选规范验算。",
   "material.modal.divisions": "如何定义材料",
   "material.modal.catalogue": "从型钢库中选择",
   "material.modal.custom": "自定义材料",
@@ -1373,6 +1379,9 @@ const steelZh: Translations = {
   "c301.refuse.endsMissing": "{ends} 处缺少端部连接（孔和 D.3 系数 U）",
   "c301.refuse.endRefused": "{end} 端：{reason}",
   "c301.refuse.firstOrderMoments": "弯矩为一阶弯矩，且分析提示其可能被放大超过 10 %：H.1 将其视为二阶弯矩（C.1）；请运行 P-Δ 分析或二阶分析",
+  'c301.refuse.memberDeflection': '轴压达到构件在支点之间的欧拉临界荷载：其自身挠度附加的弯矩没有上限，因此压弯组合未作验算',
+  'c301.refuse.unreadStation': 't = {t} 处的截面无法识别为型钢：该段构件未验算',
+  'c301.memberDeflection': '构件自身挠度（P-δ）：N/Ne = {ratio}，弯矩由 {first} 增至 {second} kN·m',
   "c301.refuse.connectionRefused": "端部连接：{reason}",
   "c301.refuse.aeOutOfRange": "Ae = {Ae} mm² 超出 (0, Ag] 范围",
   "c301.refuse.anOutOfRange": "An = {An} mm² 超出 (0, Ag] 范围",
@@ -1629,6 +1638,7 @@ const steelZh: Translations = {
   "steelSheet.check.flexureWeak": "受弯，弱轴",
   "steelSheet.check.flexure": "受弯",
   "steelSheet.check.shear": "受剪",
+  "steelSheet.check.slenderness": "长细比",
   "steelSheet.check.interaction": "轴力与弯矩",
   "steelSheet.exportXlsx": "整表导出为 Excel",
   "steelSheet.fileName": "钢结构表",
@@ -1680,6 +1690,12 @@ const steelZh: Translations = {
   "steelSheet.aisc.lv": "圆管的剪切屈曲在未给出 Lv 时取构件长度，这是较低的读数。",
   "steelSheet.cmd": "钢结构验算表",
   "steelSheet.cmdDesc": "按类别验算每根钢构件，附下料单和型材采购",
+  "otherSheet.cmd": '其他设计表',
+  "otherSheet.inGroup": '其他',
+  "otherSheet.cmdDesc": "木材、铝合金、特殊楼板与后张板、牛腿、砌体、防火和软弱层，各附其验算",
+  "otherSheet.fileName": "special-sheets",
+  "mat.note.timberNbr": "NBR 7190-1，采用该等级的特征性能和 kmod。试验性计算。",
+  "mat.note.compositeNbr": "NBR 8800 附录 L 和 M。试验性计算。",
   "steelSheet.open": "打开验算表",
   "steelSheet.close": "关闭",
   "steelSheet.tab.cut": "下料单",
@@ -1803,14 +1819,36 @@ const steelZh: Translations = {
   "steelSheet.unify.sets": "显示分组",
   "steelSheet.bracing.other": "其他间距和计算长度",
   "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
-  "steelSheet.missing.firstOrderHint": "弯矩来自线性分析，轴压会将其放大：CIRSOC 301 和 AISC 360 要求二阶弯矩。P-Δ 分析可确认这些杆件。",
+  "steelSheet.missing.firstOrderHint": "弯矩来自线性分析，轴压会将其放大：钢结构规范要求二阶弯矩。P-Δ 分析可确认这些杆件。",
   "steelSheet.missing.count": "{n} 未设定",
   "steelSheet.missing.badge": "缺少数据",
   "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
   ...c303Zh,
+  ...s100Zh,
+  ...is801Zh,
+  ...ic103ivZh,
+  ...c302Zh,
+  ...nbr88Zh,
   "generator.cat.shells": "曲面壳体与容器",
+  'regulations.name.cythye': 'ÇYTHYE（{edition}），钢结构',
+  'steelSheet.country.TR': '土耳其',
+  'steelSheet.cythye.basis': '{clause}：ÇYTHYE 在此处与 AISC 360-16 一致；计算过程采用 AISC 360 的公式与编号（{aisc}）。',
+  'steelSheet.cythye.scope': '2016 年法规的 2018 年 2 月文本，采用荷载与抗力系数设计法（YDKT）。第 7 至 11 章与 AISC 360-16 一致，因此采用 AISC 360-22 的验算。受压时 Lc/i 不超过 200，受拉时 L/i 不超过 300。有两项验算比法规更严：矩形实心杆取到 1.5·My，而法规允许 1.6·My；矩形管还验算法规未要求的 AISC F7.4 弯扭屈曲。未评估：安全系数设计法（GKT）和 TBDY 2018 的钢结构体系。焊接管按壁厚的 0.93 倍计算（5.4.2），但 EN 10210 热成型管以及表中已给出设计壁厚的 AISC 管除外。',
+  'steelSheet.cythye.slenderness': '  长细比 {klr}，最大 {limit}（{clause}）',
+  'regulations.name.sni1729': 'SNI 1729（{edition}），钢结构',
+  'steelSheet.country.ID': '印度尼西亚',
+  'steelSheet.sni1729.basis': '{clause}：SNI 1729 在此处即 AISC 360-16，编号相同。',
+  'steelSheet.sni1729.scope': '该标准未作修改地采用 AISC 360-16，因此以 SNI 1729 的条款采用 AISC 360-22 的验算。有一项验算比标准更严：矩形实心杆取到 1.5·My，而标准允许 1.6·My。钢管按壁厚的 0.93 倍计算（B4.2），AISC 钢管除外，其表格已给出设计壁厚。不评估：容许强度设计（DKI）以及 SNI 7860 的抗震规定。',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 钢结构',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 钢结构',
+  'steelSheet.country.ES': '西班牙',
+  'steelSheet.country.IT': '意大利',
+  'steelSheet.ce.basis': '{clause}：此处 Anejo 22 即 EN 1993-1-1，编号相同。',
+  'steelSheet.ce.scope': '杆件按 Código Estructural 的 Anejo 22 验算，即编号相同的 EN 1993-1-1，采用西班牙的分项系数：γM0 = γM1 = 1.05，γM2 = 1.25。荷载组合来自项目的荷载规范。不验算：防火（Anejo 23）、节点（Anejo 26）、疲劳（Anejo 27）和抗震规定。',
+  'steelSheet.ntc2018.basis': '{clause}：取自 EN 1993-1-1，{ec3}。',
+  'steelSheet.ntc2018.scope': '杆件按 NTC 2018 的 4.2 验算，γM0 = γM1 = 1.05，γM2 = 1.25。弯扭屈曲采用一般情况（β = 1，λLT,0 = 0.2）和 Tab. 4.2.IX(b) 的曲线。压弯按 EN 1993-1-1 的 6.3.3，4.2.4.1.3.3 允许这样做。荷载组合来自项目的荷载规范。不验算：连接（4.2.8）、疲劳和第 7 章的抗震规定。',
 };
 
 export default withA360(steelZh, 'zh');

@@ -11,7 +11,7 @@ const words: Translations = {
   "course.kinematics.req.coupleAtPin": "所有杆件都通过铰到达结点 {n}，而该处作用有力偶：没有任何东西与之平衡。请移除力偶，或将其中一个连接改为刚接。",
   "course.kinematics.req.imposedRigid": "规定位移与轴向刚性杆件的约束 (u_j − u_i)·n = αΔTL 不相容。请计入轴向刚度。",
   "course.kinematics.req.mechanism": "在这些假定下结构是机构：某个结点位移不受任何杆件、二力杆或弹簧约束。请尝试「计入轴向刚度」，或检查支座。",
-  "course.kinematics.req.inclined": "结点 {n} 处的支座是斜支座；本方法适用于沿 x 和 z 方向的支座。",
+  "course.kinematics.req.inclined": "结点 {n} 处的支座是斜支座；本方法适用于沿 X 和 Z 方向的支座。",
   "course.kinematics.req.noUnknowns": "化简后的方程组没有独立的运动学未知量：保留的每个转角和线位移都受到约束。此时状态 0（固端力，铰接端已释放）就是解，如两端固定的梁，本方法没有可建立的方程。铰接端的转角并不为零：它们由各被释放杆件自身的解恢复。若要逐步查看其求解，请开启「将铰接端转角作为未知量」。",
   "course.kinematics.req.tooMany": "它有 {n} 个运动学未知量，而演示最多展示到 {max} 个。可尝试轴向刚性杆件，它会减少线位移。",
   "course.kinematics.gic.title": "运动学未知量（运动学超静定次数）",

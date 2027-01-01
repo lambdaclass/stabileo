@@ -213,7 +213,7 @@ describe('what the reader cannot use is reported, with its line', () => {
     const area = x.loads.find((l) => l.kind === 'area')!;
     expect(area.kind).toBe('area');
     if (area.kind !== 'area') return;
-    const ft = 0.3048, ksf = 4.4482216 / ft ** 2;
+    const ft = 0.3048, ksf = 4.4482216152605 / ft ** 2;
     expect(area.f[2]).toBeCloseTo(-0.1 * ksf, 9);
     expect(area.outline.map((p) => p.map((c) => Math.round(c / ft * 1e6) / 1e6))).toEqual([[0, 0, 10], [20, 0, 10], [20, -15, 10], [0, -15, 10]]);
   });

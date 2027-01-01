@@ -10,6 +10,10 @@ import { nsrOccupancies } from '../colombia/nsr-loads';
 import { peOccupancies } from '../peru/e020-loads';
 import { bdOccupancies } from '../bangladesh/bnbc-loads';
 import { pkOccupancies } from '../pakistan/bcp-loads';
+import { clOccupancies } from '../chile/nch1537-loads';
+import { boOccupancies } from '../bolivia/nb-loads';
+import { vnOccupancies } from '../vietnam/tcvn-loads';
+import { idOccupancies } from '../indonesia/sni-loads';
 
 const tables = new Map<string, readonly OccupancyEntry[]>([['cirsoc101-2025-loads', OCCUPANCY_TABLE_2025]]);
 tables.set('en1991-1-1', occupancyTable('eurocode'));
@@ -24,6 +28,10 @@ tables.set('nsr10-loads', nsrOccupancies());
 tables.set('e020-loads', peOccupancies());
 tables.set('bnbc2020-loads', bdOccupancies());
 tables.set('bcp2021-loads', pkOccupancies());
+tables.set('nch1537-loads', clOccupancies());
+tables.set('nb1225002-loads', boOccupancies());
+tables.set('tcvn2737-loads', vnOccupancies());
+tables.set('sni1727-loads', idOccupancies());
 
 export function occupancyTableFor(loadsAdapterId: string | null | undefined): readonly OccupancyEntry[] {
   return (loadsAdapterId && tables.get(loadsAdapterId)) || OCCUPANCY_TABLE_2025;

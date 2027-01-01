@@ -3,6 +3,7 @@
   import { axialColors } from '../../lib/theme/axial-colors.svelte';
   import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
+  import { projectSettings } from '../../lib/store/project-settings.svelte';
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
@@ -28,8 +29,11 @@
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
   import UnitInput from '../UnitInput.svelte';
-  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { toQ, unitQ, unitsInUse } from '../../lib/store/display-units.svelte';
   import { announceDesignOn, DESIGN_LIMITS } from '../../lib/store/design-presence';
+  import { designStageOffered } from '../../lib/features';
+  import { diagramSides } from '../../lib/store/diagram-sides.svelte';
+  import DiagramSideChips from '../results/DiagramSideChips.svelte';
 
   const gridSizeLabel = () => `${t('config.gridSpacing')} (${unitQ('length')})`;
   /** A floor extent in whole units: they are round numbers of metres, 20 to 10 000. */
@@ -62,6 +66,13 @@
   {#if uiStore.isMobile}
     <section class="cfg-sec">
       <h4 class="cfg-heading cfg-mobile-heading">{t('config.mobileSection')}</h4>
+      <div class="cfg-field">
+        <label for="cfg-phone-bar" title={t('config.tip.phoneBar')}>{t('config.phoneBar')}</label>
+        <select id="cfg-phone-bar" bind:value={uiStore.phoneBarSide} data-testid="cfg-phone-bar">
+          <option value="top">{t('config.phoneBarTop')}</option>
+          <option value="bottom">{t('config.phoneBarBottom')}</option>
+        </select>
+      </div>
       <div class="cfg-field cfg-density">
         <label for="cfg-density">{t('config.touchDensity')}<InfoTip text={t('config.tip.touchDensity')} /></label>
         <select id="cfg-density" bind:value={uiStore.touchDensity} data-testid="cfg-density-select">
@@ -228,7 +239,8 @@
     {@render check(t('config.tip.showConstraintForces'), t('config.showConstraintForces'), resultsStore.showConstraintForces, (v) => { resultsStore.showConstraintForces = v; })}
     {@render check(t('config.tip.hideLoadsWithDiagram'), t('config.hideLoadsWithDiagram'), uiStore.hideLoadsWithDiagram, (v) => { uiStore.hideLoadsWithDiagram = v; })}
     {@render check(t('config.tip.axialColorsSwapped'), t('config.axialColorsSwapped'), axialColors.swapped, (v) => { axialColors.swapped = v; }, 'cfg-axial-swapped')}
-    {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), resultsStore.drawPositiveTowardLocalAxes, (v) => { resultsStore.drawPositiveTowardLocalAxes = v; })}
+    {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), diagramSides.towardLocal, (v) => { diagramSides.towardLocal = v; })}
+    <DiagramSideChips />
     {@render check(t('config.tip.showPrimarySelector'), t('config.showPrimarySelector'), uiStore.showPrimarySelector, (v) => { uiStore.showPrimarySelector = v; })}
     <div class="cfg-dependent">
       {@render check(t('config.tip.showSecondarySelector'), t('config.showSecondarySelector'), uiStore.showSecondarySelector,
@@ -255,12 +267,10 @@
     </div>
     <div class="cfg-field">
       <label for="cfg-units">{t('config.units')}<InfoTip text={t('config.tip.units')} /></label>
-      <select id="cfg-units" bind:value={uiStore.unitSystem} data-testid="cfg-units">
-        <option value="SI">{t('config.unitSI')}</option>
-        <option value="SImm">{t('config.unitSImm')}</option>
-        <option value="MKS">{t('config.unitMKS')}</option>
-        <option value="Imperial">{t('config.unitImperial')}</option>
-      </select>
+      <div class="cfg-axes">
+        <span class="cfg-axes-summary" data-testid="cfg-units-now">{unitsInUse()}</span>
+        <button type="button" id="cfg-units" class="cfg-btn" data-testid="cfg-units" onclick={() => projectSettings.show('units')}>{t('projectUnits.edit')}</button>
+      </div>
     </div>
     {#if __PUBLIC_FEATURES__.globalAxes}
       <div class="cfg-field">
@@ -286,7 +296,7 @@
     {#if uiStore.appMode === 'basico'}
       {@render check(t('config.eduInBasicHint'), t('config.eduInBasic'), uiStore.eduInBasic, (v) => { uiStore.eduInBasic = v; }, 'cfg-edu-in-basic')}
     {/if}
-    {#if isPro}
+    {#if isPro && designStageOffered()}
       {@render check(t('config.designInProSummary'), t('config.designInPro'), uiStore.designInPro,
         (v) => { uiStore.designInPro = v; if (v) announceDesignOn(); }, 'cfg-design-in-pro')}
       <details class="cfg-limits" data-testid="cfg-design-limits">

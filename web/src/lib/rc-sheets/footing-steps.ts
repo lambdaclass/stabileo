@@ -1,3 +1,4 @@
+import { planAxis, planMoment, planSymbol, planValue } from '../axes/plan-names';
 import type { Fmt } from './format';
 import type { FootingAnalysis, FootingRowCode, Proposal } from './footing-design';
 import { ASSUMED_FILL_WEIGHT, CONCRETE_WEIGHT } from './footing-mechanics';
@@ -12,7 +13,7 @@ export function edgeSteps(ed: FootingEdgeResult, fmt: Fmt): Step[] {
     { label: `rcSheets.footPos.${ed.position}`, value: '' },
     { label: `rcSheets.footBal.${ed.balance}`, value: '' },
     ...ed.straps.flatMap((t): Step[] => [
-      { label: 'rcSheets.s.footStrapGeom', formula: `${t.axis.toUpperCase()} → ${t.partner}: e · L`, value: `${cm(t.e)} · ${cm(t.L)} cm` },
+      { label: 'rcSheets.s.footStrapGeom', formula: `${planAxis(t.axis)} → ${t.partner}: e · L`, value: `${cm(t.e)} · ${cm(t.L)} cm` },
       { label: 'rcSheets.s.footStrapV', formula: '|V| = |(R1·e − w)/L|', value: `${fmt(t.V, 1)} kN${t.combo ? ` (${t.combo})` : ''}` },
       { label: 'rcSheets.s.footStrapM', formula: '|M| = |V·(L − e)|', value: `${fmt(t.M, 1)} kN·m` },
       { label: 'rcSheets.s.footStrapR1', formula: 'R1 = P1 + ΣV', value: `${fmt(t.P1, 1)} → ${fmt(t.R1, 1)} kN (×${fmt(t.factor, 3)})` },
@@ -31,7 +32,7 @@ export function footingSteps(d: FootingDemand, c: FootingContext, r: FootingAnal
   const cm = (v: number) => fmt(v * 100, 0);
   const b = r.bearing, s = d.service;
   const soil: Step[] = [
-    { label: 'rcSheets.s.footService', formula: 'N · Mx · My · Vx · Vy', value: s ? `${fmt(s.N, 1)} kN · ${fmt(s.Mx, 1)} · ${fmt(s.My, 1)} kN·m · ${fmt(s.Vx, 1)} · ${fmt(s.Vy, 1)} kN` : '—' },
+    { label: 'rcSheets.s.footService', formula: `N · ${planSymbol('M', 'x')} · ${planSymbol('M', 'y')} · ${planSymbol('V', 'x')} · ${planSymbol('V', 'y')}`, value: s ? `${fmt(s.N, 1)} kN · ${fmt(planMoment('x', s.Mx), 1)} · ${fmt(planMoment('y', s.My), 1)} kN·m · ${fmt(planValue('x', s.Vx), 1)} · ${fmt(planValue('y', s.Vy), 1)} kN` : '—' },
     ...(d.lateralLeftOut ? [{ label: 'rcSheets.s.footLateralOut', value: String(d.lateralLeftOut) }] : []),
     ...(b ? [
       { label: 'rcSheets.s.footWeight', formula: `G = (${CONCRETE_WEIGHT}·h + γs·(z − h))·B·L`, value: `${fmt(b.weight, 1)} kN (γs = ${fmt(d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT, 0)} kN/m³${d.soil?.unitWeight ? '' : ' *'})` },
@@ -66,7 +67,7 @@ export function footingSteps(d: FootingDemand, c: FootingContext, r: FootingAnal
   ];
   const dw = r.dowels, bs = r.bearingStrength;
   const detail: Step[] = [
-    ...[r.x, r.y].map((k): Step => ({ label: `rcSheets.s.footAnchor${k.dir.toUpperCase()}`, formula: k.anchorage.hooked ? 'ldh ≤ v − c' : 'ld ≤ v − c', value: `${cm(k.anchorage.ld)} ≤ ${cm(k.anchorage.available)} cm`, ok: k.anchorage.ok })),
+    ...[r.x, r.y].map((k): Step => ({ label: `rcSheets.s.footAnchor${k.dir.toUpperCase()}`, formula: `${k.anchorage.hooked ? 'ldh ≤ v − c' : 'ld ≤ v − c'}${k.anchorage.tall ? '; 12db + r ≤ h − 2c' : ''}`, value: `${cm(k.anchorage.ld)} ≤ ${cm(k.anchorage.available)} cm${k.anchorage.tall ? `; ${fmt(k.anchorage.tall.height * 100, 1)} > ${fmt(k.anchorage.tall.room * 100, 1)} cm` : ''}`, ok: k.anchorage.ok })),
     { label: 'rcSheets.s.footBearingStrength', formula: "φBn = 0,65·0,85·f'c·A1·√(A2/A1)", value: `${fmt(bs.pu, 1)} ≤ ${fmt(Math.min(bs.column, bs.footing), 1)} kN (√ = ${fmt(bs.root, 2)})`, ok: bs.pu <= Math.min(bs.column, bs.footing) + 1e-6 },
     ...(dw ? [
       { label: 'rcSheets.s.footDowels', formula: 'As ≥ 0,005·Ag', value: `${dw.count} Ø${dw.dia} · ${fmt(dw.area, 2)} ≥ ${fmt(dw.required, 2)} cm²`, ok: dw.area >= dw.required - 1e-6 },

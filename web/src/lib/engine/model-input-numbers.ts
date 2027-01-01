@@ -494,7 +494,7 @@ export function migrateModelConstraints(constraints: unknown): Constraint3D[] {
 }
 
 const combinationFields = {
-  id: true, name: true, factors: true, method: true, origin: true, nameTyped: true,
+  id: true, name: true, factors: true, method: true, origin: true, axisNamed: true, nameTyped: true,
 } satisfies Record<keyof LoadCombination, true>;
 
 const combinationFactorFields = {

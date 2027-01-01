@@ -6,7 +6,7 @@ import { BUILD_FEATURES } from './build-features';
  * selection utilities, model tools and the project's data. The numbers are pinned in the unit
  * suites; this checks that each control drives them.
  */
-import { test, expect, loadModel, solveModel, resultCmd, resultTable } from './fixtures';
+import { test, expect, chooseUnits, loadModel, solveModel, resultCmd, resultTable } from './fixtures';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -111,13 +111,13 @@ test.describe('@smoke PRO results, report, view and tools', () => {
     await page.getByTestId('view-quick-info').check();
     await page.evaluate(() => window.__stabileoActions.selectElements([1]));
     await expect(page.getByTestId('quick-info')).toContainText('1');
-    await page.getByTestId('view-unit-system').selectOption('MKS');
+    await chooseUnits(page, 'MKS', 'view-units-edit');
     await page.getByTestId('pr-stage-analyse').click();
     await resultTable(page, 'reactions');
     await expect(page.locator('.pro-res-table').first()).toContainText('tf');
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-view').click();
-    await page.getByTestId('view-unit-system').selectOption('SI');
+    await chooseUnits(page, 'SI', 'view-units-edit');
   });
 
   test('the command palette runs a ribbon command by name', async ({ pro: page }) => {

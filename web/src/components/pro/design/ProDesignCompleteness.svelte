@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { combinationNames } from '../../../lib/axes/case-names';
   /**
    * Whether the design has every combination it should.
    *
@@ -15,7 +16,7 @@
   let { missing }: { missing?: readonly number[] } = $props();
   const ids = $derived(missing ?? unstableCombinations());
   const names = $derived.by(() => {
-    const byId = new Map(modelStore.model.combinations.map((c) => [c.id, c.name]));
+    const byId = combinationNames();
     return ids.map((id) => byId.get(id) ?? `#${id}`);
   });
 </script>

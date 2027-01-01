@@ -21,6 +21,7 @@
  * project's load family is compared with the code's: designing to a Eurocode with CIRSOC
  * combinations is allowed and said.
  */
+import { namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activeCombinations, activePerCombo3D } from './active-results';
@@ -30,7 +31,7 @@ import { designData, patchOwnDesignData, otherCodesDesignData } from './design-d
 import { catalogueProfileOf } from './steel-optimise.svelte';
 import { modelStoreyStability } from './storey-sway';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
-import { memberContexts, runOtherCode, type CheckReading } from '../engine/design/other-codes';
+import { FIRST_ORDER_GAP, memberContexts, runOtherCode, type CheckReading } from '../engine/design/other-codes';
 import { EC3 } from '../engine/design/other-codes/steel-codes';
 import type { MemberContext } from '../engine/design/other-codes/types';
 import { familyByWeight } from '../engine/steel/profile-optimise';
@@ -110,7 +111,7 @@ function aiscRun(): ForeignRun {
 function contexts(omitted?: Array<{ elementId: number; reasonKey: string }>): MemberContext[] {
   const perCombo = activePerCombo3D();
   if (!perCombo.size && !resultsStore.results3D) return [];
-  const combos = activeCombinations();
+  const combos = namedCombinations(activeCombinations());
   return memberContexts(modelStore.model as never, perCombo, combos, undefined, { ...(omitted ? { omitted } : {}), designData: otherCodesDesignData() });
 }
 
@@ -138,7 +139,7 @@ const readingRow = (code: string, edition: string, r: CheckReading, comboName: s
 const withProfile = (ctx: MemberContext, p: SteelProfile): MemberContext => ({ ...ctx, section: { ...ctx.section, ...profileToSectionFull(p), name: p.name, profileFamily: p.family } as never });
 
 /** A gap that comes from the forces, not the section: no profile of the family closes it. */
-const FORCE_GAPS = new Set(['otherCodes.check.ec3Interaction']);
+const FORCE_GAPS = new Set(['otherCodes.check.ec3Interaction', FIRST_ORDER_GAP]);
 
 /** EN 1993-1-1: every steel member rated, and the lightest profile of its family that passes. */
 function ec3Run(code: 'ec3' | 'ec3-uk', cap = 200): ForeignRun {

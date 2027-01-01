@@ -3,7 +3,7 @@ import { msg, round } from '../message';
 import { levelLoads, type WindLevel } from '../../engine/loads/wind-cases';
 import type { LevelMass, LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
 import { EN1991_1_4, UK_NA_1991_1_4, type EcFamily } from './refs';
-import { WIND_ADAPTER, type EcWindInput, type TerrainCategory, type UkWindInput } from './inputs';
+import { WIND_ADAPTER, type Directions, type EcWindInput, type TerrainCategory, type UkWindInput } from './inputs';
 
 export const TERRAIN: Readonly<Record<TerrainCategory, { z0: number; zmin: number }>> = {
   '0': { z0: 0.003, zmin: 1 }, I: { z0: 0.01, zmin: 1 }, II: { z0: 0.05, zmin: 2 }, III: { z0: 0.3, zmin: 5 }, IV: { z0: 1.0, zmin: 10 },
@@ -70,26 +70,78 @@ export function basicVelocity(family: EcFamily, ci: EcWindInput | UkWindInput): 
   return { vb0: e.vb0!, vb: cdir * cseason * e.vb0! };
 }
 
-export function planEcWind(family: EcFamily, input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
-  const ci = (input.codeInputs?.[WIND_ADAPTER[family]] ?? {}) as EcWindInput & UkWindInput;
-  const { cases, nodal, derivation, refs, assumptions, unsupportedKeys, blockedKeys } = sink;
-  const basic = basicVelocity(family, ci);
-  if (!basic) { blockedKeys.push(msg(family === 'uk' ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')); return { windQh: undefined }; }
-  if (!ci.terrain || !TERRAIN[ci.terrain]) { blockedKeys.push(msg('loads.ec.blocked.terrain')); return { windQh: undefined }; }
-  const dirs = ci.directions ?? { x: true, y: true };
+type Axis = 'x' | 'y';
+export interface WindFacades { dirs: Directions; levels: LevelMass[]; base: number; h: number; bx: number; by: number }
+
+/** The building the wind acts on inside the plan's region, with heights above the model's lowest level, which is not always at z = 0; undefined where there is nothing to load. */
+export function windFacades(input: LoadPlanInput, levels: LevelMass[], directions?: Directions): WindFacades | undefined {
+  const dirs = directions ?? { x: true, y: true };
   const region = input.wind?.region ? new Set(input.wind.region) : null;
   const inRegion = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
   const nodes = [...input.model.nodes.values()].filter((n) => !region || region.has(n.id));
-  // Heights are above the model's lowest level, which is not always at z = 0.
   const base = Math.min(...levels.map((l) => l.elevation));
   const elevated = inRegion.filter((l) => l.elevation > base + 1e-6);
-  if (!nodes.length || !elevated.length || (!dirs.x && !dirs.y)) { unsupportedKeys.push(msg('loads.ec.wind.nothing')); return { windQh: undefined }; }
+  if (!nodes.length || !elevated.length || (!dirs.x && !dirs.y)) return undefined;
+  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+  return {
+    dirs, levels: inRegion.filter((l) => l.elevation === base || l.elevation > base + 1e-6), base, h: Math.max(...elevated.map((l) => l.elevation)) - base,
+    bx: Math.max(...xs) - Math.min(...xs), by: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
+/** The pressures of a wind direction, kPa: zone D at a reference height and zone E, negative outward. */
+export interface FacadePressures { windward: (referenceM: number) => number; leeward: number }
+
+/** The horizontal force of zones D and E on each level, with the reference heights of Figure 7.4, and a case for each sense. */
+export function facadeWindCases(input: LoadPlanInput, { dirs, levels, base, h, bx, by }: WindFacades, pressures: (axis: Axis, d: number, b: number) => FacadePressures, sink: PlanSink): void {
+  const { cases, nodal, derivation, unsupportedKeys } = sink;
+  for (const axis of ['x', 'y'] as const) {
+    if (!dirs[axis]) continue;
+    const d = axis === 'x' ? bx : by, b = axis === 'x' ? by : bx;
+    if (!(d > 0) || !(b > 0)) { unsupportedKeys.push(msg('loads.ec.wind.noFront', { dir: axis.toUpperCase() })); continue; }
+    const p = pressures(axis, d, b);
+    const breaks = h > 2 * b ? [b, h - b] : h > b ? [b] : [];
+    const windLevels: WindLevel[] = levels.map((lv, i) => {
+      const below = levels[i - 1]?.elevation ?? base;
+      const above = levels[i + 1]?.elevation ?? lv.elevation;
+      const z0 = (below + lv.elevation) / 2 - base, z1 = (lv.elevation + above) / 2 - base;
+      let from = z0;
+      let windward = 0;
+      for (const to of [...breaks.filter(z => z > z0 && z < z1), z1]) {
+        const reference = windwardReferenceHeight((from + to) / 2, h, b, to);
+        windward += (to - from) * p.windward(reference);
+        from = to;
+      }
+      const net = windward / (z1 - z0) - p.leeward;
+      const force = net * b * (z1 - z0);
+      derivation.push(msg('loadPlan.derivation.windLevel', { dir: axis.toUpperCase(), level: round(lv.elevation, 2), z0: round(z0, 2), z1: round(z1, 2), net: round(net, 3), force: round(force, 1) }));
+      return { elevation: lv.elevation, nodeIds: lv.nodeIds, force, pressureForce: force };
+    });
+    for (const sense of [1, -1] as const) {
+      const index = cases.length;
+      const dir = `${sense > 0 ? '+' : '−'}${axis.toUpperCase()}`;
+      cases.push({ existingId: null, type: 'W', nameKey: 'loads.ec.windCase', nameParams: { dir } });
+      for (const lv of windLevels) {
+        for (const n of levelLoads(input.model.nodes, lv.nodeIds, axis === 'x' ? sense * lv.force : 0, axis === 'y' ? sense * lv.force : 0, 0)) {
+          nodal.push({ nodeId: n.nodeId, caseType: 'W', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0 });
+        }
+      }
+    }
+  }
+}
+
+export function planEcWind(family: EcFamily, input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
+  const ci = (input.codeInputs?.[WIND_ADAPTER[family]] ?? {}) as EcWindInput & UkWindInput;
+  const { derivation, refs, assumptions, unsupportedKeys, blockedKeys } = sink;
+  const basic = basicVelocity(family, ci);
+  if (!basic) { blockedKeys.push(msg(family === 'uk' ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')); return { windQh: undefined }; }
+  if (!ci.terrain || !TERRAIN[ci.terrain]) { blockedKeys.push(msg('loads.ec.blocked.terrain')); return { windQh: undefined }; }
+  const facades = windFacades(input, levels, ci.directions);
+  if (!facades) { unsupportedKeys.push(msg('loads.ec.wind.nothing')); return { windQh: undefined }; }
 
   const site: PeakSite = { vb: basic.vb, terrain: ci.terrain, c0: ci.c0 ?? 1, rho: RHO[family] };
   const cscd = ci.cscd ?? 1;
-  const h = Math.max(...elevated.map((l) => l.elevation)) - base;
-  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
-  const bx = Math.max(...xs) - Math.min(...xs), by = Math.max(...ys) - Math.min(...ys);
+  const { h } = facades;
   const qh = peakPressure(h, site);
 
   if (family === 'uk') {
@@ -109,41 +161,11 @@ export function planEcWind(family: EcFamily, input: LoadPlanInput, levels: Level
   if (cscd === 1) assumptions.push(msg('loads.ec.wind.cscdOne'));
   unsupportedKeys.push(msg('loads.ec.wind.notCovered'));
 
-  for (const axis of ['x', 'y'] as const) {
-    if (!dirs[axis]) continue;
-    const d = axis === 'x' ? bx : by, b = axis === 'x' ? by : bx;
-    if (!(d > 0) || !(b > 0)) { unsupportedKeys.push(msg('loads.ec.wind.noFront', { dir: axis.toUpperCase() })); continue; }
+  facadeWindCases(input, facades, (axis, d, b) => {
     const hd = h / d;
     const cpe = wallCoefficients(hd), f = correlationFactor(hd);
     derivation.push(msg('loads.ec.wind.cpe', { dir: axis.toUpperCase(), hd: round(hd, 3), d: round(d, 2), b: round(b, 2), cpeD: round(cpe.D, 3), cpeE: round(cpe.E, 3), f: round(f, 3) }));
-    const breaks = h > 2 * b ? [b, h - b] : h > b ? [b] : [];
-    const receiving = inRegion.filter(l => l.elevation === base || l.elevation > base + 1e-6);
-    const windLevels: WindLevel[] = receiving.map((lv, i) => {
-      const below = receiving[i - 1]?.elevation ?? base;
-      const above = receiving[i + 1]?.elevation ?? lv.elevation;
-      const z0 = (below + lv.elevation) / 2 - base, z1 = (lv.elevation + above) / 2 - base;
-      let from = z0;
-      let windward = 0;
-      for (const to of [...breaks.filter(z => z > z0 && z < z1), z1]) {
-        const reference = windwardReferenceHeight((from + to) / 2, h, b, to);
-        windward += (to - from) * peakPressure(reference, site);
-        from = to;
-      }
-      const net = cscd * f * (cpe.D * windward / (z1 - z0) - cpe.E * qh);
-      const force = net * b * (z1 - z0);
-      derivation.push(msg('loadPlan.derivation.windLevel', { dir: axis.toUpperCase(), level: round(lv.elevation, 2), z0: round(z0, 2), z1: round(z1, 2), net: round(net, 3), force: round(force, 1) }));
-      return { elevation: lv.elevation, nodeIds: lv.nodeIds, force, pressureForce: force };
-    });
-    for (const sense of [1, -1] as const) {
-      const index = cases.length;
-      const dir = `${sense > 0 ? '+' : '−'}${axis.toUpperCase()}`;
-      cases.push({ existingId: null, type: 'W', nameKey: 'loads.ec.windCase', nameParams: { dir } });
-      for (const lv of windLevels) {
-        for (const n of levelLoads(input.model.nodes, lv.nodeIds, axis === 'x' ? sense * lv.force : 0, axis === 'y' ? sense * lv.force : 0, 0)) {
-          nodal.push({ nodeId: n.nodeId, caseType: 'W', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0 });
-        }
-      }
-    }
-  }
+    return { windward: (z) => cscd * f * cpe.D * peakPressure(z, site), leeward: cscd * f * cpe.E * qh };
+  }, sink);
   return { windQh: fromProject(qh * 1000, 'N/m²') };
 }

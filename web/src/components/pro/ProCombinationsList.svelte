@@ -1,6 +1,7 @@
 <script lang="ts">
+  import CodeCombinationsNotice from './CodeCombinationsNotice.svelte';
   import InfoTip from '../InfoTip.svelte';
-  import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
+  import { caseNameShown, combinationNameShown, namedCases } from '../../lib/axes/case-names';
   /**
    * The model's combinations, one row each, and the ways to make more.
    *
@@ -70,6 +71,7 @@
 </script>
 
 <div class="cb" data-testid="combo-list">
+  <CodeCombinationsNotice />
   {#if combinations.length === 0}
     <p class="pk-hint cb-empty">{t('combos.empty')}</p>
   {/if}
@@ -82,7 +84,7 @@
           <span class="cb-chev" aria-hidden="true">▸</span>
           {#if tag}<span class="cb-tag">{tag}</span>{/if}
           {#if combo.method === 'srss' || combo.method === 'abs'}<span class="cb-tag" data-testid="combo-method-tag">{combo.method.toUpperCase()}</span>{/if}
-          <span class="cb-def" data-testid="combo-definition">{combinationDefinition(combo.factors, loadCases)}</span>
+          <span class="cb-def" data-testid="combo-definition">{combinationDefinition(combo.factors, namedCases(loadCases))}</span>
         </button>
         <button class="cb-x" onclick={() => modelStore.removeCombination(combo.id)} aria-label={t('combos.remove')} title={t('combos.remove')}>×</button>
       </div>

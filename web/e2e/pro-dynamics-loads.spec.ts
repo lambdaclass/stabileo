@@ -4,7 +4,7 @@ import { dwellingFloorLoads } from './load-generator-inputs';
  * case solved into the results and the combinations, a vehicle from the catalog written as static
  * cases by position, and the generator's wind on a pressure profile.
  */
-import { test, expect, loadModel } from './fixtures';
+import { chooseUnits, test, expect, loadModel } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -72,5 +72,25 @@ test.describe('@smoke PRO dynamics and moving loads as cases', () => {
     await dwellingFloorLoads(page);
     await page.getByTestId('al-preview-btn').click();
     await expect(page.getByTestId('al-derivation')).toContainText(/pressure profile/);
+  });
+
+  test('a pressure profile already typed keeps its wind when the project changes units', async ({ pro: page }) => {
+    await loadModel(page, 'rc-design-qa-8');
+    const generator = async () => {
+      await page.getByTestId('lc-code-W').first().click();
+      if (!(await page.getByTestId('al-wind-profile-on').isChecked())) await page.getByTestId('al-wind-profile-on').check();
+    };
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-loads').click();
+    await generator();
+    const typed = page.getByTestId('al-wind-profile-text');
+    await typed.fill('0; 0,6\n10; 0,9');
+    await page.locator('.al-close').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-project-settings').click();
+    await chooseUnits(page, 'Imperial', 'ps-page-units');
+    await generator();
+    await expect(typed).toHaveValue('0; 12.5313\n32.8084; 18.7969');
+    await expect(page.getByTestId('profile-chart')).toBeVisible();
   });
 });

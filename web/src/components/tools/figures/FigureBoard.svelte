@@ -3,6 +3,7 @@
   import SketchView from './SketchView.svelte';
   import { fieldColour } from './colour';
   import { publicI18n, tPublic as t } from '../../../lib/i18n/store.svelte';
+  import type { Series } from '../../research/shauer2025/protocol';
   import type { Figure } from './figure';
 
   let { figures, stale = false, label }: { figures: Figure[]; stale?: boolean; label: string } = $props();
@@ -41,11 +42,15 @@
           </div>
         {/if}
       {:else if f.chart}
-        <LineChart ariaLabel={f.title} series={f.chart.series} xLabel={f.chart.xLabel} yLabel={f.chart.yLabel} height={190} marker={f.chart.marker ?? null} point={f.peak?.at ?? null} />
+        <LineChart ariaLabel={f.title} series={f.chart.series} xLabel={f.chart.xLabel} yLabel={f.chart.yLabel} height={190} marker={f.chart.marker ?? null} point={f.peak?.at ?? null} xExact {scatter} />
       {/if}
     </figure>
   {/each}
 </div>
+
+{#snippet scatter(s: Series, sx: (v: number) => number, sy: (v: number) => number)}
+  {#each s.points as p}<circle cx={sx(p[0])} cy={sy(p[1])} r="5" style:fill={s.color} stroke="var(--card)" stroke-width="1.5" data-testid="chart-marker" />{/each}
+{/snippet}
 
 <style>
   .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }

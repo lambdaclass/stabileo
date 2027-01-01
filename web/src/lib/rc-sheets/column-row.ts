@@ -5,7 +5,7 @@ import { withSection, type Bar } from '../engine/codes/argentina/cirsoc201-secti
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
-import { ACI_BENDS, barArea, roundDown } from './bars';
+import { ACI_BENDS, barArea, roundDown, mainCoverCheck } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
@@ -13,7 +13,6 @@ import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type Compres
 export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
-import { mainCoverCheck } from './beam-row';
 import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
@@ -68,6 +67,8 @@ export interface ColumnDemand {
   length: number; lu: number;
   psiTop: number; psiBot: number;
   cases: ColumnCase[];
+  /** The most shear each way of the combinations with the earthquake taken 2.5 times, kN (E.060 21.4.3 (b)). */
+  amplifiedShear?: { x: number; y: number };
   nodes?: { bottom: number; top: number };
   /** Depth of the deepest beam framing in at each end, m; 0 where none does. */
   /** How far the section's centre stands off the column's axis, m, along b and along h: where its stack's fixed point moves it. */
@@ -104,6 +105,8 @@ interface Tuple { pu: number; mx: number; my: number }
 
 export interface ColumnRow {
   family: 'column';
+  /** What its capacity was read with. */
+  mat?: Materials;
   key: string; name: string; level?: string;
   b: number; h: number; length: number;
   /** Clear cover to the ties, m. */
@@ -125,13 +128,15 @@ export interface ColumnRow {
   stockLap?: number;
   lowerAnchorage?: Record<number, { own: number; tension: number }>;
   lap?: { length: number; tension?: boolean; from?: number };
+  /** Hoops at `so` over `lo` from each joint face, m, asked by a code without chapter 18's confinement. */
+  endHoops?: { lo: number; so: number; clause: string };
   /** The bottom storey, whose bars lap with its footing's dowels. */
   onFooting?: true;
   /** Where its faces step in over the storey below: the bars from below cranked into it, or separate dowels. */
   step?: StackStep;
   /** Chapter 18: the length lo from each joint face and the hoop spacing so in it. */
   /** Chapter 18's column confinement; `lapAtFloor` for a column outside the seismic system, which laps from the floor (§18.14) instead of in the middle half (§18.7.4.3). */
-  confinement?: { lo: number; so: number; lapAtFloor?: true };
+  confinement?: { lo: number; so: number; lapAtFloor?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
   /** The closest spacing its ties were proposed at, m (`TransverseList`). */
   tieFloor?: number;
   /** The largest aggregate its bars were laid for, mm (`ColumnContext`): the drawing and the schedule lay them alike. */
@@ -412,7 +417,7 @@ export const columnRow = columnRowFor(CIRSOC_COLUMN);
 export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk?: boolean, spacingLabel = 'rcSheets.v.colSpacing'): ColumnRow {
   const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
     checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk: spacingOk ?? false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
     verifications: [reason, ...(adopted && spacingOk !== undefined ? [check(spacingLabel, spacingOk)] : [])], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
@@ -563,7 +568,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     rows: results.map((r, i) => {
       const t = evaluated[i]!.tuple;
       const rr = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6, state: { n: t.pu, mx: t.mx, my: t.my, ratio: r.ratio } };
     }),
   };
 
@@ -609,7 +614,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   ];
 
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations,
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -26,8 +29,8 @@
 <div class="al-sub" data-testid="nec-wind-input">
   <span class="al-sub-title">{t('loads.nec.wind.title')}<InfoTip text={t('loads.nec.wind.hint')} /></span>
   <div class="al-grid">
-    <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min={MIN_SPEED} step="0.5" value={v.speed ?? ''} placeholder={String(WIND_DEFAULTS.speed)} oninput={(e) => set({ speed: num(e) })} data-testid="nec-wind-speed" /></label>
+    <label class="al-field"><span class="al-label">V</span>
+      <QuantityInput nullable bind:value={() => v.speed ?? null, (n) => set({ speed: n ?? undefined })} quantity="speed" min={MIN_SPEED} placeholder={fmtBare(WIND_DEFAULTS.speed, 'speed', 2)} testid="nec-wind-speed" wrap="al-unit-field" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nec.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as WindExposure })} data-testid="nec-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.nec.wind.exposure${x}`)}</option>{/each}
@@ -42,14 +45,14 @@
   {#if refused}<p class="pk-warn" data-testid="nec-wind-refused">{t('loads.nec.wind.blocked.speed')}</p>
   {:else if v.speed !== undefined && v.speed < MIN_SPEED}<p class="pk-warn" data-testid="nec-wind-min">{tp('loads.nec.wind.minSpeed', { min: MIN_SPEED })}</p>{/if}
   {#if !refused}<table class="nec-bands" data-testid="nec-wind-bands">
-    <thead><tr><th>z [m]</th><th>σ</th><th>q [kN/m²]</th></tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{sigma(exposure, z).toFixed(2)}</td><td>{pressureKNm2(speed, exposure, z, v.density ?? WIND_DEFAULTS.density, v.ce ?? WIND_DEFAULTS.ce).toFixed(3)}</td></tr>{/each}</tbody>
+    <thead><tr><th>z [{unitQ('length')}]</th><th>σ</th><th>q [{unitQ('areaLoad')}]</th></tr></thead>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{sigma(exposure, z).toFixed(2)}</td><td>{fmtAt(pressureKNm2(speed, exposure, z, v.density ?? WIND_DEFAULTS.density, v.ce ?? WIND_DEFAULTS.ce), 'areaLoad', 3)}</td></tr>{/each}</tbody>
   </table>{/if}
   <p class="pk-hint" data-testid="nec-wind-cf">{tp('loads.nec.wind.cfSummary', { windward: WIND_DEFAULTS.windward, cf: cf.toFixed(2) })}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nec-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nec-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nec-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nec-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

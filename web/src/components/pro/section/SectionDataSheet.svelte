@@ -1,16 +1,5 @@
 <script lang="ts">
-  /**
-   * Millimetres, with anything below the printed resolution shown as zero.
-   *
-   * A doubly symmetric section resolves to a centroid at the origin, but the geometry engine
-   * returns it as a value a few nanometres off, and `(-1e-9).toFixed(1)` prints «-0.0». That
-   * reads as a measured offset with a direction, which is the one thing it is not.
-   */
-  function mm(metres: number): string {
-    const v = metres * 1000;
-    return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
-  }
-
+  import { fineUnit, fmtAt, fmtFine, toFine, toQ, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * The full data sheet for one section.
    *
@@ -31,8 +20,14 @@
   }
   const { sheet }: Props = $props();
 
-  const UNIT: Record<Quantity['unit'], string> = {
-    cm2: 'cm²', cm3: 'cm³', cm4: 'cm⁴', cm: 'cm', mm: 'mm', 'kg/m': 'kg/m',
+  /** A catalogue states its values in centimetres; they are read in the project's units. */
+  const READ: Record<Quantity['unit'], { unit: () => string; to: (v: number) => number }> = {
+    cm2: { unit: () => unitQ('sectionArea'), to: (v) => toQ(v * 1e-4, 'sectionArea') },
+    cm3: { unit: () => unitQ('sectionModulus'), to: (v) => toQ(v * 1e-6, 'sectionModulus') },
+    cm4: { unit: () => unitQ('sectionInertia'), to: (v) => toQ(v * 1e-8, 'sectionInertia') },
+    cm: { unit: () => unitQ('sectionDim'), to: (v) => toQ(v / 100, 'sectionDim') },
+    mm: { unit: fineUnit, to: (v) => toFine(v / 1000) },
+    'kg/m': { unit: () => 'kg/m', to: (v) => v },
   };
 
   /**
@@ -44,9 +39,9 @@
    */
   function show(q: Quantity): string {
     if (q.value === null) return '—';
-    const v = Math.abs(q.value);
+    const own = READ[q.unit].to(q.value), v = Math.abs(own);
     const d = v >= 1000 ? 0 : v >= 100 ? 1 : v >= 10 ? 2 : 3;
-    return `${q.value.toFixed(d)} ${UNIT[q.unit]}`;
+    return `${own.toFixed(d)} ${READ[q.unit].unit()}`;
   }
 
   const withValue = $derived(sheet.rows.filter((r) => r.quantity.value !== null));
@@ -83,7 +78,7 @@
     <h4>{t('section.sheet.centroid')}</h4>
     {#if sheet.centroid}
       <p class="mono" data-testid="sheet-centroid">
-        y = {mm(sheet.centroid.yM)} mm · z = {mm(sheet.centroid.zM)} mm
+        y = {fmtFine(sheet.centroid.yM, 1)} {fineUnit()} · z = {fmtFine(sheet.centroid.zM, 1)} {fineUnit()}
       </p>
     {:else}
       <!-- Said out loud rather than left blank: h/2 is the centroid only for a doubly
@@ -129,13 +124,13 @@
     {#if sheet.coldFormed.present}
       <dl data-testid="sheet-coldformed">
         <dt>{t('section.sheet.coldFormed.thickness')}</dt>
-        <dd class="mono">{sheet.coldFormed.thicknessMm.toFixed(2)} mm</dd>
+        <dd class="mono">{fmtFine(sheet.coldFormed.thicknessMm / 1000, 2)} {fineUnit()}</dd>
         <dt>{t('section.sheet.coldFormed.ixy')}</dt>
-        <dd class="mono">{sheet.coldFormed.ixyCm4.toFixed(2)} cm⁴</dd>
+        <dd class="mono">{fmtAt(sheet.coldFormed.ixyCm4 * 1e-8, 'sectionInertia', 2)} {unitQ('sectionInertia')}</dd>
         <dt>{t('section.sheet.coldFormed.principalAngle')}</dt>
         <dd class="mono">{sheet.coldFormed.principalAngleDeg.toFixed(2)}°</dd>
         <dt>{t('section.sheet.coldFormed.j')}</dt>
-        <dd class="mono">{sheet.coldFormed.jCm4.toFixed(3)} cm⁴</dd>
+        <dd class="mono">{fmtAt(sheet.coldFormed.jCm4 * 1e-8, 'sectionInertia', 3)} {unitQ('sectionInertia')}</dd>
       </dl>
       <p class="note">{t(`section.sheet.basis.${sheet.coldFormed.basis}`)}</p>
     {:else}

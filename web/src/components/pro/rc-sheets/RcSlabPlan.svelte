@@ -1,11 +1,15 @@
 <script lang="ts">
+  import { planAxis, planValue, planPoint } from '../../../lib/axes/plan-names';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { i18n, t, tp, tpn } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { meshArea, meshLabel } from '../../../lib/rc-sheets/bars';
   import { planDrawing, sufficientReach, type LevelPlan, type PlanBarDrawing } from '../../../lib/rc-sheets/slab-plan';
+  import { offAlong } from '../../../lib/rc-sheets/plan-support';
   import { legLabelBox, placePlanLabels } from '../../../lib/rc-sheets/slab-plan-labels';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
+  import ZoomFrame from './ZoomFrame.svelte';
 
   let { plan, highlight = [] }: { plan: LevelPlan; highlight?: string[] } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -59,17 +63,18 @@
     <label class="tg tg-bottom" class:off={!has('bottom')}><input type="checkbox" bind:checked={show.bottom} disabled={!has('bottom')} data-testid="rc-plan-show-bottom" /> {t(plan.baseMesh ? 'rcSheets.planFig.bottomExtra' : 'rcSheets.planFig.bottom')}</label>
     <label class="tg tg-top" class:off={!has('top')}><input type="checkbox" bind:checked={show.top} disabled={!has('top')} data-testid="rc-plan-show-top" /> {t('rcSheets.planFig.top')}</label>
   </div>
-  <div class="rsp-fit" bind:clientWidth={width}>
+  <div class="rsp-fit" bind:clientWidth={width}><ZoomFrame>
   <svg viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={tp('rcSheets.planFig.title', { level: plan.level || '—' })} data-testid="rc-plan-svg">
     {#each plan.panels as p (p.key)}
-      <rect x={sx(p.rect.x0)} y={sy(p.rect.y1)} width={(p.rect.x1 - p.rect.x0) * k} height={(p.rect.y1 - p.rect.y0) * k} class="panel st-{p.status}" />
+      <rect x={sx(p.rect.x0)} y={sy(p.rect.y1)} width={(p.rect.x1 - p.rect.x0) * k} height={(p.rect.y1 - p.rect.y0) * k} class="panel st-{heldStatus(p.status)}" />
       <text x={sx((p.rect.x0 + p.rect.x1) / 2)} y={sy(p.rect.y1) + 12} class="pname">{p.name} · h={cm(p.h)}</text>
     {/each}
     {#each plan.beams as b, i (i)}
-      <line x1={sx(b.x1)} y1={sy(b.y1)} x2={sx(b.x2)} y2={sy(b.y2)} class="support {b.kind}" stroke-width={Math.max(2, b.b * k)} />
+      {@const ox = offAlong(b, 'x')}{@const oy = offAlong(b, 'y')}
+      <line x1={sx(b.x1 + ox)} y1={sy(b.y1 + oy)} x2={sx(b.x2 + ox)} y2={sy(b.y2 + oy)} class="support {b.kind}" stroke-width={Math.max(2, b.b * k)} />
     {/each}
     {#each plan.columns as c, i (i)}
-      <rect x={sx(c.x) - Math.max(3, c.b * k / 2)} y={sy(c.y) - Math.max(3, c.h * k / 2)} width={Math.max(6, c.b * k)} height={Math.max(6, c.h * k)} class="column" />
+      <rect x={sx(c.x + offAlong(c, 'x')) - Math.max(3, c.b * k / 2)} y={sy(c.y + offAlong(c, 'y')) - Math.max(3, c.h * k / 2)} width={Math.max(6, c.b * k)} height={Math.max(6, c.h * k)} class="column" />
     {/each}
     {#each bars as b (b.id)}
       {@const main = b.legs.reduce((m, l, j) => (l.length > b.legs[m]!.length ? j : m), 0)}
@@ -90,7 +95,7 @@
       </g>
     {/each}
   </svg>
-  </div>
+  </ZoomFrame></div>
   {#if plan.baseMesh && !show.base}<p class="note" data-testid="rc-plan-base-note">{tp('rcSheets.planFig.baseNote', { mesh: meshLabel(plan.baseMesh) })}</p>{/if}
   {#each plan.cantilevers as c (c.panel + c.dir)}<p class="note" data-testid="rc-plan-cantilever">{tp('rcSheets.planFig.cantilever', { panel: c.panel, length: fmt(c.length, 2) })}</p>{/each}
   <p class="note" class:bad={short.length > 0} data-testid="rc-plan-checks" data-checks={plan.checks.map((c) => `${c.kind ?? "strip"}:${c.layer}${c.dir}:${c.where}`).join("|")}>{tpn('rcSheets.planFig.checks', plan.checks.length, { ok: plan.checks.length - short.length })}</p>
@@ -98,11 +103,11 @@
   {#if plan.rules.corners && corners.length}<p class="note" data-testid="rc-plan-corners">{tp('rcSheets.planFig.corners', { side: fraction(plan.rules.corners.side), n: corners.length / (2 * plan.rules.corners.faces.length), clause: plan.rules.clause.corners ?? '' })}</p>{/if}
   {#if plan.rules.integrity && integrity.length}<p class="note" data-testid="rc-plan-integrity">{tp('rcSheets.planFig.integrity', { n: plan.rules.integrity.bars, columns: integrity.length / 2, clause: plan.rules.clause.integrity ?? '' })}</p>{/if}
   {#each short as c, i (i)}<p class="note bad" data-testid="rc-plan-short">{c.kind === 'integrity'
-    ? tp('rcSheets.planFig.integrityShort', { where: c.where, dir: c.dir.toUpperCase(), provided: c.provided, required: c.required })
-    : tp(c.kind === 'corner' ? 'rcSheets.planFig.cornerShort' : 'rcSheets.planFig.short', { where: c.where, face: t(`rcSheets.face.${c.layer}${c.dir.toUpperCase()}`), provided: fmt(c.provided), required: fmt(c.required) })}</p>{/each}
+    ? tp('rcSheets.planFig.integrityShort', { where: planPoint(c.where), dir: planAxis(c.dir), provided: c.provided, required: c.required })
+    : tp(c.kind === 'corner' ? 'rcSheets.planFig.cornerShort' : 'rcSheets.planFig.short', { where: planPoint(c.where), face: t(`rcSheets.face.${c.layer}${c.dir.toUpperCase()}`), provided: fmt(c.provided), required: fmt(c.required) })}</p>{/each}
   {#each reachShort as { pk, r, end } (pk.id + ':' + end)}
     <p class="note bad" data-testid="rc-plan-short">{tp('rcSheets.planFig.reachShort', {
-      mark: pk.mark, station: '#' + (end + 1) + ', ' + pk.dir.toUpperCase() + ' = ' + fmt(r.at, 3) + ' m',
+      mark: pk.mark, station: '#' + (end + 1) + ', ' + planAxis(pk.dir) + ' = ' + fmt(planValue(pk.dir, r.at), 3) + ' m',
       length: availableCm(r.length), needed: requiredCm(r.needed),
     })}</p>
   {/each}
@@ -113,7 +118,7 @@
       <thead><tr><th>{t('rcSheets.line.mark')}</th><th>{t('rcSheets.line.kind')}</th><th>Ø · s</th><th class="n">n</th><th class="n">L (m)</th><th class="n">cm²/m</th><th class="n">kg</th></tr></thead>
       <tbody>
         {#each plan.packages as pk (pk.id)}
-          <tr><td>{pk.mark}</td><td>{t(`rcSheets.planFig.kind.${pk.kind}`)} ({t(pk.layer === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')} {pk.dir.toUpperCase()})</td><td>{pk.kind === 'integrity' ? `Ø${pk.bars.dia}` : meshLabel(pk.bars)}</td><td class="n">{pk.count}</td><td class="n">{fmt(pk.length, 2)}</td><td class="n">{pk.kind === 'integrity' ? '—' : fmt(meshArea(pk.bars))}</td><td class="n">{fmt(pk.weight, 1)}</td></tr>
+          <tr><td>{pk.mark}</td><td>{t(`rcSheets.planFig.kind.${pk.kind}`)} ({t(pk.layer === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')} {planAxis(pk.dir)})</td><td>{pk.kind === 'integrity' ? `Ø${pk.bars.dia}` : meshLabel(pk.bars)}</td><td class="n">{pk.count}</td><td class="n">{fmt(pk.length, 2)}</td><td class="n">{pk.kind === 'integrity' ? '—' : fmt(meshArea(pk.bars))}</td><td class="n">{fmt(pk.weight, 1)}</td></tr>
         {/each}
       </tbody>
     </table>
@@ -140,7 +145,7 @@
   .rod { fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linejoin: round; }
   .band { stroke: var(--c); stroke-width: 0.8; stroke-dasharray: 4 3; }
   .tip { fill: var(--c); }
-  .rsp-fit { width: 100%; overflow-x: auto; }
+  .rsp-fit { width: 100%; min-width: 0; }
   .leg { font-size: 8px; fill: var(--c); font-family: var(--st-mono); }
   .lbl { font-size: 9px; fill: var(--c); text-anchor: middle; font-family: var(--st-mono); font-weight: 600; }
   .bottom-x { --c: var(--st-rc-plan-bx); }

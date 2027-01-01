@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * Picking a steel grade in PRO, with everything the choice actually depends on on screen.
    *
@@ -153,8 +154,9 @@
   function fmt(value: number | null, unit: string): string {
     if (value === null) return '—';
     if (unit === '-') return value.toFixed(2);
+    if (unit === 'MPa' && unitQ('stress') !== 'MPa') return `${fmtQ(value, 'stress')} ${unitQ('stress')}`;
     if (unit === 'MPa' && value >= 10000) return `${(value / 1000).toFixed(0)} GPa`;
-    if (unit === 'kN/m3') return `${value.toFixed(1)} kN/m³`;
+    if (unit === 'kN/m3') return `${fmtAt(value, 'density', 1)} ${unitQ('density')}`;
     return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} MPa`;
   }
 </script>
@@ -183,6 +185,7 @@
 
   <input
     bind:this={input}
+      data-autofocus
     bind:value={text}
     class="search"
     type="search"
@@ -359,7 +362,8 @@
   }
   .not-a-check {
     margin: 0; font-size: 0.63rem; line-height: 1.4; color: var(--st-warn);
-    border-left: 2px solid var(--st-warn); padding-left: 6px;
+    background: var(--st-warn-bg); padding: 4px 8px;
+    border-radius: var(--st-radius);
   }
   .search {
     font-size: 0.72rem; padding: 5px 7px;
@@ -380,7 +384,7 @@
     background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px;
   }
-  .hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.35; }
+  .hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .count { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   /* Bounded so the card below stays reachable without scrolling the whole panel at 720 px. */
   .list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; }
@@ -398,7 +402,7 @@
   .row.cur { background: var(--st-hair); }
   .row.sel .nm { color: var(--st-accent); font-weight: 600; }
   .nm { font-family: var(--st-mono, monospace); }
-  .std { font-size: 0.6rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .std { font-size: 0.62rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .num { font-family: var(--st-mono, monospace); font-size: 0.62rem; color: var(--st-text-2); }
   .banded { color: var(--st-warn); }
   .empty { margin: 8px 4px; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45; }
@@ -409,7 +413,7 @@
   }
   .card-head { margin: 0; display: flex; flex-direction: column; gap: 1px; }
   .card-name { font-family: var(--st-mono, monospace); font-size: 0.72rem; color: var(--st-text); }
-  .card-meta { font-size: 0.6rem; color: var(--st-text-3); }
+  .card-meta { font-size: 0.62rem; color: var(--st-text-3); }
   .warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); line-height: 1.4; }
   .props { margin: 0; display: flex; flex-direction: column; gap: 2px; }
   .prop { display: flex; flex-direction: column; }
@@ -419,20 +423,20 @@
   .prop dd { display: flex; align-items: baseline; gap: 6px; }
   .val { font-family: var(--st-mono, monospace); color: var(--st-text); }
   .basis {
-    font-size: 0.55rem; padding: 0 3px; border-radius: 2px;
+    font-size: 0.62rem; padding: 0 3px; border-radius: 2px;
     border: 1px solid var(--st-hair); color: var(--st-text-3);
   }
   /* Derived and typical are the two the reader has to notice; published values are the default
      and are not tinted, so nothing reads as an alarm about an ordinary number. */
   .basis-derived, .basis-typicalValue { color: var(--st-warn); border-color: var(--st-warn); }
-  .note { margin: 1px 0 0; font-size: 0.58rem; color: var(--st-text-3); line-height: 1.35; }
+  .note { margin: 1px 0 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .bands { display: flex; flex-direction: column; gap: 1px; }
   .bands-title { margin: 0; font-size: 0.62rem; font-weight: 600; color: var(--st-text-2); }
-  .band { margin: 0; font-family: var(--st-mono, monospace); font-size: 0.6rem; color: var(--st-text); }
-  .bands-by { margin: 1px 0 0; font-size: 0.58rem; color: var(--st-text-3); line-height: 1.35; }
+  .band { margin: 0; font-family: var(--st-mono, monospace); font-size: 0.62rem; color: var(--st-text); }
+  .bands-by { margin: 1px 0 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .pairing { margin: 0; font-size: 0.62rem; line-height: 1.4; color: var(--st-text-2); }
   .pairing-unusual { color: var(--st-warn); }
-  .src-note { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.4; }
+  .src-note { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.4; }
 
   /* One focus ring for every control in the panel, as the metallic surface already does. */
   button:focus-visible,

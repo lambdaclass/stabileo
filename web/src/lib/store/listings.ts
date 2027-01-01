@@ -5,6 +5,11 @@
  * check with the article it stands on, quantities with indices per m² of floor, and surfaces and
  * volumes. Read from the same stores the screens read; written by `lib/listings/listing.ts`.
  */
+import { caseNameOf, namedCases, namedCombinations } from '../axes/case-names';
+import { listingInUnits } from '../listings/in-units';
+import { columnUnit } from '../utils/column-units';
+import { uiStore } from './ui.svelte';
+import { currentRevision } from '../model/project-info';
 import { teAt } from '../i18n/engine-text';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
@@ -45,7 +50,8 @@ export function buildListing(id: ListingId, locale: string): Listing {
   const tr = (k: string, p?: Record<string, string | number>) => teAt({ key: k, ...(p ? { params: p } : {}) }, locale);
   const col = (key: string, unit?: string, align: 'left' | 'right' = 'left', digits?: number) => ({ key, label: tr(`list.col.${key}`), ...(unit ? { unit } : {}), align, ...(digits !== undefined ? { digits } : {}) });
   const title = tr(`list.${id}.title`);
-  const m = modelStore.model, st = listingSettings();
+  const m = modelStore.model, st = listingSettings(), us = uiStore.unitSystem;
+  const shown = (v: number, token: string, d: number, key = '') => { const c = columnUnit(token, key, us); return c ? c.to(v).toFixed(d + c.more) : v.toFixed(d); };
   const ctxOf = (x: number) => verificationStore.contextFor(x);
   const status = (s?: string) => (s ? tr(`list.status.${s}`) : '—');
   /**
@@ -65,23 +71,24 @@ export function buildListing(id: ListingId, locale: string): Listing {
   let l: Listing;
   switch (id) {
     case 'project': {
-      const i = m.projectInfo, d = designData();
+      const i = m.projectInfo, d = designData(), rev = currentRevision(i);
       const conc = [...m.materials.values()].filter((x) => (x as { fc?: number }).fc !== undefined).map((x) => `${x.name} (f'c ${(x as { fc?: number }).fc} MPa)`).join(', ');
       const kv: Array<[string, string | undefined]> = [
         ['job', i?.job], ['jobNumber', i?.jobNumber], ['site', i?.site], ['client', i?.client],
         ['designer', i?.designer?.name], ['checker', i?.checker?.name], ['approver', i?.approver?.name],
+        ['revision', rev ? [rev.code, rev.date, rev.note].filter(Boolean).join(' · ') : undefined],
         ['concrete', conc || undefined], ['steel', `${d.rebarGrade} (fy ${d.rebarFy} MPa)`],
         ['covers', Object.entries(d.covers).map(([k, v]) => `${tr(`list.kind.${k}`)} ${Math.round(v * 1000)} mm`).join(' · ')],
       ];
-      l = { id, title, columns: [col('item'), col('value')], rows: kv.map(([k, v]) => ({ item: tr(`list.item.${k}`), value: v ?? null })) };
+      l = { id, title, columns: [col('item'), col('value')], rows: kv.map(([k, v]) => ({ item: tr(k === 'revision' ? 'projectInfo.revisionCode' : `list.item.${k}`), value: v ?? null })) };
       break;
     }
     case 'combinations': {
-      const cases = m.loadCases;
+      const cases = namedCases(m.loadCases);
       l = {
         id, title,
         columns: [col('combo'), col('method'), ...cases.map((c) => ({ key: `c${c.id}`, label: c.name, align: 'right' as const, digits: 2 }))],
-        rows: m.combinations.map((c) => ({ combo: c.name, method: tr(`list.method.${c.method ?? 'linear'}`), ...Object.fromEntries(cases.map((lc) => [`c${lc.id}`, c.factors.find((f) => f.caseId === lc.id)?.factor ?? null])) })),
+        rows: namedCombinations(m.combinations).map((c) => ({ combo: c.name, method: tr(`list.method.${c.method ?? 'linear'}`), ...Object.fromEntries(cases.map((lc) => [`c${lc.id}`, c.factors.find((f) => f.caseId === lc.id)?.factor ?? null])) })),
       };
       break;
     }
@@ -144,7 +151,7 @@ export function buildListing(id: ListingId, locale: string): Listing {
     }
     case 'columnForces': {
       const rows: Listing['rows'] = [];
-      const caseName = (cid: number) => m.loadCases.find((c) => c.id === cid)?.name ?? `#${cid}`;
+      const caseName = (cid: number) => caseNameOf(cid) ?? `#${cid}`;
       for (const [eid, ctx] of verificationStore.contexts) {
         if (ctx.elementType !== 'column') continue;
         for (const [cid, r] of resultsStore.perCase3D) {
@@ -173,7 +180,7 @@ export function buildListing(id: ListingId, locale: string): Listing {
       const rows = [...m.footings.values()].map((f) => {
         const o = run?.outcomes.find((x) => x.footingId === f.id);
         const mats = f.mats;
-        return { member: o?.name ?? `#${f.id}`, size: `${f.B.toFixed(2)} × ${f.L.toFixed(2)} × ${f.thickness.toFixed(2)}`, mats: mats ? `Ø${mats.bottomX.diameterMm} c/${Math.round(mats.bottomX.spacing * 100)} · Ø${mats.bottomY.diameterMm} c/${Math.round(mats.bottomY.spacing * 100)}` : '—', status: status(o?.check?.status === 'OK' ? 'ok' : o?.check?.status === 'FAIL' ? 'fail' : o?.check?.status === 'UNSUPPORTED' ? 'unsupported' : 'notVerified') };
+        return { member: o?.name ?? `#${f.id}`, size: `${shown(f.B, 'm', 2)} × ${shown(f.L, 'm', 2)} × ${shown(f.thickness, 'm', 2)}`, mats: mats ? `Ø${mats.bottomX.diameterMm} c/${Math.round(mats.bottomX.spacing * 100)} · Ø${mats.bottomY.diameterMm} c/${Math.round(mats.bottomY.spacing * 100)}` : '—', status: status(o?.check?.status === 'OK' ? 'ok' : o?.check?.status === 'FAIL' ? 'fail' : o?.check?.status === 'UNSUPPORTED' ? 'unsupported' : 'notVerified') };
       });
       l = { id, title, columns: [col('member'), col('size', 'm'), col('mats'), col('status')], rows };
       break;
@@ -212,18 +219,18 @@ export function buildListing(id: ListingId, locale: string): Listing {
       rows.push({ item: tr('list.item.steelTotal'), unit: 'kg', net: steel, gross: steel * (1 + w), index: area > 0 ? (steel * (1 + w)) / area : null });
       rows.push({ item: tr('list.item.concrete'), unit: 'm³', net: concrete, gross: concrete, index: area > 0 ? concrete / area : null });
       rows.push({ item: tr('list.item.formwork'), unit: 'm²', net: formwork, gross: formwork, index: area > 0 ? formwork / area : null });
-      l = { id, title, columns: [col('item'), col('unit'), col('net', undefined, 'right', 2), col('gross', undefined, 'right', 2), col('index', tr('list.perM2'), 'right', 3)], rows, notes: [tr('list.quantities.note', { w: Math.round(w * 1000) / 10, a: area.toFixed(2) })] };
+      l = { id, title, columns: [col('item'), col('unit'), col('net', undefined, 'right', 2), col('gross', undefined, 'right', 2), col('index', tr('list.perM2'), 'right', 3)], rows, notes: [tr('list.quantities.note', { w: Math.round(w * 1000) / 10, a: area.toFixed(2) }).replace(/([\d.]+) m²/, `${shown(area, 'm²', 2, 'area')} ${columnUnit('m²', 'area', us)?.unit ?? 'm²'}`).replace(/m²/g, columnUnit('m²', 'area', us)?.unit ?? 'm²')] };
       break;
     }
     case 'surfaces': {
       const meas = measure(), levels = new Map<string, { concrete: number; formwork: number; byKind: Map<string, number> }>();
       for (const x of meas.items) { const v = levels.get(x.level) ?? { concrete: 0, formwork: 0, byKind: new Map() }; v.concrete += x.concrete; v.formwork += x.formwork; v.byKind.set(x.kind, (v.byKind.get(x.kind) ?? 0) + x.concrete); levels.set(x.level, v); }
       const areas = floorAreaByZ();
-      l = { id, title, columns: [col('level'), col('area', 'm²', 'right', 2), col('concrete', 'm³', 'right', 3), col('formwork', 'm²', 'right', 2), col('detail')], rows: [...levels].map(([lv, v]) => ({ level: lv, area: areas.get(lv) ?? null, concrete: v.concrete, formwork: v.formwork, detail: [...v.byKind].map(([k, c]) => `${tr(`list.kind.${k}`)} ${c.toFixed(2)}`).join(' · ') })) };
+      l = { id, title, columns: [col('level'), col('area', 'm²', 'right', 2), col('concrete', 'm³', 'right', 3), col('formwork', 'm²', 'right', 2), col('detail')], rows: [...levels].map(([lv, v]) => ({ level: lv, area: areas.get(lv) ?? null, concrete: v.concrete, formwork: v.formwork, detail: [...v.byKind].map(([k, c]) => `${tr(`list.kind.${k}`)} ${shown(c, 'm³', 2)}`).join(' · ') })) };
       break;
     }
   }
-  return l;
+  return listingInUnits(l, us, id === 'quantities' ? { byRow: ['net', 'gross'], perArea: 'index' } : {});
 }
 
 /** Every listing's columns as built, for the column chooser. */

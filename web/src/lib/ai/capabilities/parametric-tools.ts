@@ -24,7 +24,7 @@ const CONTINUITY = {
 };
 const TRUSS_SHAPE = {
   kind: { type: 'string', enum: [...TRUSS_KINDS], description: 'trapezoidal: sloped top chord over a flat bottom chord (an apex, or a flat top with plateau_m); parallelChord: both chords sloped and parallel; pratt: flat parallel chords (a girder); arch: curved top chord; rolledPortal: a solid-web rafter instead of a truss (portal frame)' },
-  web: { type: 'string', enum: [...WEB_PATTERNS], description: 'Web members: pratt (diagonals in tension under gravity), howe, warren (no posts), x (cross-braced panels), k' },
+  web: { type: 'string', enum: [...WEB_PATTERNS], description: 'Web members: pratt (diagonals in tension under gravity), howe, warren (no posts), warrenPosts, x (cross-braced panels), k' },
   rise_m: { type: 'number', description: 'Ridge above eaves on the top chord, m (sets the roof slope with the span). Default span/10' },
   end_depth_m: { type: 'number', description: 'Depth between chords at the support, m (trapezoidal, arch). Default span/20' },
   depth_m: { type: 'number', description: 'Constant depth between chords, m (parallelChord, pratt). Default span/12' },
@@ -43,6 +43,9 @@ export function siteActions(aids: ProjectAids): string {
   const list = [wind && `the wind (${wind})`, snow && `the snow or hail (${snow})`, seismic && `the earthquake (${seismic})`].filter((x): x is string => !!x);
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] ?? 'the wind';
 }
+
+/** The generators of space structures, left out of a plane workspace, where what they draw cannot be solved. A truss on its own lies in a plane and is not one of them. */
+export const SPACE_GENERATORS: readonly string[] = [CREATE_SHED_TOOL, CREATE_STRUCTURE_TOOL, CREATE_FOOTBRIDGE_TOOL];
 
 /** The three tools, for a space model (the shed and the structures) or any (the truss). */
 export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, aids: ProjectAids = projectAids()) {

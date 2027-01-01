@@ -1,3 +1,5 @@
+import { columnUnit } from '../utils/column-units';
+import type { UnitSystem } from '../utils/units';
 import { knownIssueResultDisposition } from './known-issues';
 /**
  * Everything the PRO report is made of, gathered in one place.
@@ -25,7 +27,7 @@ import { knownIssueResultDisposition } from './known-issues';
 import { shellText, surfaceValueText, surfaceHowText } from '../model/loads/surface-load-text';
 import { DEFAULT_AXES, makeFrame, userAxisAlong, type AxesChoice, type AxesFrame } from '../axes/frame';
 import { axesStore } from '../axes/axes.svelte';
-import { caseNameIn, combinationNameIn } from '../axes/case-names';
+import { caseNamesIn, combinationNamesIn } from '../axes/names-in';
 import { transformSnapshot } from '../model/code/frame';
 import type { Load } from '../store/model.svelte';
 import { definitionName, type DefinitionModel } from '../model/loads/floor-definitions';
@@ -38,6 +40,7 @@ import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
 import type { DestinationGroup } from '../codes/cirsoc103/spectrum';
 import { shouldEmbedFlat2DModelIn3D } from './solver-service';
+import { combinationsHold } from '../store/combination-gaps.svelte';
 import { activePerCombo3D } from '../store/active-results';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { pointOnElementFormatter } from './calc-report-loads';
@@ -80,46 +83,49 @@ function loadsIn(axes: AxesChoice): readonly Load[] {
   return loads.map((l) => l.type === 'pointOnElement' ? l : PLANE_LOADS.has(l.type) ? plane[p++]! : space[q++]!);
 }
 
-export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES): NonNullable<ReportData['loads']> {
+export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES, us: UnitSystem = 'SI'): NonNullable<ReportData['loads']> {
   const loads: NonNullable<ReportData['loads']> = [];
   const frame = makeFrame(axes);
   const global = t('report.loadGlobal');
-  const pointText = pointOnElementFormatter(modelStore.model, uiStore.is3DWorkspace, { global }, 'SI', frame, 'pro');
+  const pointText = pointOnElementFormatter(modelStore.model, uiStore.is3DWorkspace, { global }, us, frame, 'pro');
   const h = userAxisAlong(frame, 0).name, v = userAxisAlong(frame, 2).name, nrm = userAxisAlong(frame, 1).name;
+  /** A value in the report's unit for `token`, and that unit. */
+  const as = (v: number, token: string) => columnUnit(token, '', us)?.to(v) ?? v, in_ = (token: string) => columnUnit(token, '', us)?.unit ?? token;
   /** A component to four significant figures, never "-0". */
   const n = (v: number) => { const r = +v.toPrecision(4); return Object.is(r, -0) ? '0' : String(r); };
   /** The non-zero components, named; "0" when all are zero. */
   const parts = (unit: string, comps: Array<[string, number | undefined]>) => {
     const nz = comps.filter(([, v]) => v !== undefined && Math.abs(v) > 1e-12) as Array<[string, number]>;
-    return nz.length ? nz.map(([k, v]) => `${k}=${n(v)}`).join(', ') + ` ${unit}` : `0 ${unit}`;
+    return nz.length ? nz.map(([k, v]) => `${k}=${n(as(v, unit))}`).join(', ') + ` ${in_(unit)}` : `0 ${in_(unit)}`;
   };
   /** Where a partial line load sits, from node I; a start with no end runs to the end (`b=L`). */
   const range = (d: { a?: number; b?: number }) =>
-    d.a !== undefined || d.b !== undefined ? `, a=${n(d.a ?? 0)} m, b=${d.b !== undefined ? `${n(d.b)} m` : 'L'}` : '';
+    d.a !== undefined || d.b !== undefined ? `, a=${n(as(d.a ?? 0, 'm'))} ${in_('m')}, b=${d.b !== undefined ? `${n(as(d.b, 'm'))} ${in_('m')}` : 'L'}` : '';
   /** A 2D member load's angle from its base direction, and its axes when they are global. */
   const turn = (d: { angle?: number; isGlobal?: boolean }) =>
     (d.angle ? `, θ=${n(d.angle)}°` : '') + (d.isGlobal ? ` (${t('report.loadGlobal')})` : '');
-  const caseName = (id: number | undefined) => { const c = modelStore.model.loadCases.find((x) => x.id === (id ?? 1)); return c ? caseNameIn(frame, c) : undefined; };
+  const caseNames = caseNamesIn(frame, modelStore.model.loadCases);
+  const caseName = (id: number | undefined) => caseNames.get(id ?? 1);
   for (const load of loadsIn(axes)) {
     let tipo = '', destino = '', valores = '';
     switch (load.type) {
       case 'nodal': {
         const d = load.data;
         tipo = t('file.loadNodal'); destino = `${t('report.loadNode')} ${d.nodeId}`;
-        valores = `F${h.toLowerCase()}=${n(d.fx)} kN, F${v.toLowerCase()}=${n(get2DDisplayNodalLoadVertical(d))} kN, M${nrm.toLowerCase()}=${n(get2DDisplayNodalLoadMoment(d))} kN·m`;
+        valores = `F${h.toLowerCase()}=${n(as(d.fx, 'kN'))} ${in_('kN')}, F${v.toLowerCase()}=${n(as(get2DDisplayNodalLoadVertical(d), 'kN'))} ${in_('kN')}, M${nrm.toLowerCase()}=${n(as(get2DDisplayNodalLoadMoment(d), 'kN·m'))} ${in_('kN·m')}`;
         break;
       }
       case 'distributed': {
         const d = load.data;
         tipo = t('file.loadDistributed'); destino = `${t('report.loadMember')} ${d.elementId}`;
-        valores = (d.qI === d.qJ ? `q=${n(d.qI)} kN/m` : `qI=${n(d.qI)}, qJ=${n(d.qJ)} kN/m`) + range(d) + turn(d);
+        valores = (d.qI === d.qJ ? `q=${n(as(d.qI, 'kN/m'))} ${in_('kN/m')}` : `qI=${n(as(d.qI, 'kN/m'))}, qJ=${n(as(d.qJ, 'kN/m'))} ${in_('kN/m')}`) + range(d) + turn(d);
         break;
       }
       case 'pointOnElement': {
         const d = load.data;
         tipo = t('file.loadPointOnElement'); destino = `${t('report.loadMember')} ${d.elementId}`;
         const text = pointText(d);
-        valores = text === null ? t('engine.memberLoad.invalidGeometry') : text || `0 kN, a=${n(d.a)} m, ${global}`;
+        valores = text === null ? t('engine.memberLoad.invalidGeometry') : text || `0 ${in_('kN')}, a=${n(as(d.a, 'm'))} ${in_('m')}, ${global}`;
         break;
       }
       case 'thermal': {
@@ -127,9 +133,9 @@ export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES): N
         tipo = d.strain && !d.dtUniform && !d.dtGradient && !d.dtGradientY ? t('loads.strain') : t('file.loadThermal');
         destino = `${t('report.loadMember')} ${d.elementId}`;
         valores = [
-          d.dtUniform || !d.strain ? `ΔT=${n(d.dtUniform)} °C` : '',
-          d.dtGradient ? `ΔTgz=${n(d.dtGradient)} °C` : '',
-          d.dtGradientY ? `ΔTgy=${n(d.dtGradientY)} °C` : '',
+          d.dtUniform || !d.strain ? `ΔT=${n(as(d.dtUniform, '°C'))} ${in_('°C')}` : '',
+          d.dtGradient ? `ΔTgz=${n(as(d.dtGradient, '°C'))} ${in_('°C')}` : '',
+          d.dtGradientY ? `ΔTgy=${n(as(d.dtGradientY, '°C'))} ${in_('°C')}` : '',
           d.strain ? `ε₀=${n(d.strain * 1000)} ‰` : '',
         ].filter(Boolean).join(', ');
         break;
@@ -137,14 +143,14 @@ export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES): N
       case 'prestress3d': {
         const d = load.data;
         tipo = t('loads.prestress'); destino = `${t('report.loadMember')} ${d.elementId}`;
-        valores = `P=${n(d.force)} kN, e=${n(d.eI)} / ${n(d.eM)} / ${n(d.eJ)} m`;
+        valores = `P=${n(as(d.force, 'kN'))} ${in_('kN')}, e=${n(as(d.eI, 'm'))} / ${n(as(d.eM, 'm'))} / ${n(as(d.eJ, 'm'))} ${in_('m')}`;
         break;
       }
       case 'displacement3d': {
         const d = load.data;
         tipo = t('loads.imposedDisplacement'); destino = `${t('report.loadNode')} ${d.nodeId}`;
         valores = [
-          ...(['dx', 'dy', 'dz'] as const).filter((k) => d[k]).map((k) => `${k}=${n(d[k]! * 1000)} mm`),
+          ...(['dx', 'dy', 'dz'] as const).filter((k) => d[k]).map((k) => `${k}=${n(as(d[k]! * 1000, 'mm'))} ${in_('mm')}`),
           ...(['drx', 'dry', 'drz'] as const).filter((k) => d[k]).map((k) => `${k}=${n(d[k]!)} rad`),
         ].join(', ');
         break;
@@ -172,20 +178,20 @@ export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES): N
         const g = d.frame === 'global';
         const forces = parts('kN', [[g ? 'PX' : 'Px', d.px], [g ? 'PY' : 'Py', d.py], [g ? 'PZ' : 'Pz', d.pz]]);
         const moments = [d.mx, d.my, d.mz].some((v) => v) ? `, ${parts('kN·m', [[g ? 'MX' : 'Mx', d.mx], [g ? 'MY' : 'My', d.my], [g ? 'MZ' : 'Mz', d.mz]])}` : '';
-        valores = `${forces}${moments}, a=${n(d.a)} m${g ? ` (${t('report.loadGlobal')})` : ''}`;
+        valores = `${forces}${moments}, a=${n(as(d.a, 'm'))} ${in_('m')}${g ? ` (${t('report.loadGlobal')})` : ''}`;
         break;
       }
       case 'surface3d': {
         const d = load.data;
         tipo = t('report.loadSurface'); destino = shellText(d);
         const how = surfaceHowText(d, (id) => definitionName(modelStore.model as unknown as DefinitionModel, id));
-        valores = `q=${surfaceValueText(d)} kN/m²${how ? `, ${how}` : ''}`;
+        valores = `q=${surfaceValueText(d, (v) => as(v, 'kN/m²'))} ${in_('kN/m²')}${how ? `, ${how}` : ''}`;
         break;
       }
       case 'thermalQuad3d': {
         const d = load.data;
         tipo = t('file.loadThermal'); destino = `${t('report.loadShell')} ${d.quadId}`;
-        valores = `ΔT=${n(d.dtUniform)} °C, ΔTg=${n(d.dtGradient)} °C`;
+        valores = `ΔT=${n(as(d.dtUniform, '°C'))} ${in_('°C')}, ΔTg=${n(as(d.dtGradient, '°C'))} ${in_('°C')}`;
         break;
       }
     }
@@ -197,13 +203,14 @@ export function serializeLoads(t: Translate, axes: AxesChoice = DEFAULT_AXES): N
 /** The load combinations, with each factor's case named rather than numbered. */
 function serializeCombinations(frame: AxesFrame): ReportData['combinations'] {
   if (modelStore.model.combinations.length === 0) return undefined;
-  return modelStore.model.combinations.map((c) => ({
+  const { combinations, loadCases } = modelStore.model, names = combinationNamesIn(frame, combinations, loadCases), caseNames = caseNamesIn(frame, loadCases);
+  return combinations.map((c) => ({
     id: c.id,
-    name: combinationNameIn(frame, c, modelStore.model.loadCases),
+    name: names.get(c.id)!,
     factors: c.factors
       .map((f) => {
-        const lc = modelStore.model.loadCases.find((lc2) => lc2.id === f.caseId);
-        return lc ? { caseName: caseNameIn(frame, lc), factor: f.factor } : null;
+        const caseName = caseNames.get(f.caseId);
+        return caseName === undefined ? null : { caseName, factor: f.factor };
       })
       .filter((f): f is { caseName: string; factor: number } => f !== null),
   }));
@@ -226,13 +233,13 @@ export function reportStoryDrifts(frame: AxesFrame = axesStore.frame): { drifts:
   const embedded2D = shouldEmbedFlat2DModelIn3D(modelStore.model);
   const worst = new Map<number, NonNullable<ReportData['storyDrifts']>[number]>();
   let limit = 0;
-  const cases: string[] = [];
+  const cases: string[] = [], caseNames = caseNamesIn(frame, modelStore.model.loadCases);
   for (const c of modelStore.model.loadCases.filter((lc) => (lc.type || '').toUpperCase() === 'E')) {
     const r = resultsStore.perCase3D.get(c.id);
     if (!r) continue;
     const out = seismicDrifts({ nodes: modelStore.nodes, elements: modelStore.elements.values(), displacements: r.displacements, cd, group, condition: 'D', embedded2D, levels: modelStore.grid?.levels });
     if (!out) continue;
-    limit = out.limit; cases.push(caseNameIn(frame, c));
+    limit = out.limit; cases.push(caseNames.get(c.id)!);
     for (const d of out.stories) {
       const key = Math.round(d.level * 1000);
       const prev = worst.get(key);
@@ -285,9 +292,10 @@ export function buildProReportData(opts: {
     supports: [...modelStore.supports.values()],
     quads: modelStore.model.quads.size > 0 ? [...modelStore.model.quads.values()] : undefined,
     loadCount: modelStore.loads.length,
-    loads: serializeLoads(t, config.axes),
+    loads: serializeLoads(t, config.axes, config.units),
     results,
     combinations: serializeCombinations(reportFrame),
+    combinationsUnproven: combinationsHold((key, params) => Object.entries(params ?? {}).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), t(key))) ?? undefined,
     advancedResults,
     diagnostics: resultsStore.diagnostics3D.length > 0 ? resultsStore.diagnostics3D : undefined,
     screenshot,
@@ -304,8 +312,8 @@ export function buildProReportData(opts: {
   data.projectInfo = modelStore.projectInfo;
   data.resultSetName = chosen?.results ? chosen.name : resultSetName(reportFrame);
   const combos = activePerCombo3D();
-  const cname = new Map(modelStore.combinations.map((c) => [c.id, combinationNameIn(reportFrame, c, modelStore.model.loadCases)]));
-  const kname = new Map(modelStore.loadCases.map((c) => [c.id, caseNameIn(reportFrame, c)]));
+  const cname = combinationNamesIn(reportFrame, modelStore.combinations, modelStore.model.loadCases);
+  const kname = caseNamesIn(reportFrame, modelStore.model.loadCases);
   data.resultSets = combos.size > 0
     ? [...combos].map(([id, r]) => ({ id, name: cname.get(id) ?? String(id), results: r }))
     : [...resultsStore.perCase3D].map(([id, r]) => ({ id, name: kname.get(id) ?? String(id), results: r }));

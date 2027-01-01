@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { t, tp, i18n } from '../../lib/i18n';
+  import { planValue } from '../../lib/axes/plan-names';
+  import { parseDecimal } from '../../lib/utils/numeric-input';
+  import { fromQ, headed, localQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { t, tp } from '../../lib/i18n';
   import { metresOf, placed, referenceSheet } from '../../lib/plan-reading/align';
   import { bbox } from '../../lib/plan-reading/geometry';
   import type { PlanReading, PlanSheet, Pt, SheetAlign } from '../../lib/plan-reading/types';
@@ -112,8 +115,8 @@
     move(s, by);
   }
 
-  const fmt = (v: number) => v.toLocaleString(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const num = (v: string) => { const x = Number(v.replace(',', '.')); return Number.isFinite(x) ? x : null; };
+  const fmt = (v: number) => localQ(v, 'length', 2, true);
+  const num = (v: string) => { const x = parseDecimal(v); return x === null ? null : fromQ(x, 'length'); };
   const pts = (list: Pt[]) => list.map((p) => `${p[0]},${-p[1]}`).join(' ');
   const placement = (a: SheetAlign | undefined) => (!a ? 'none' : a.by === 'user' ? 'user' : a.checked ? 'kept' : a.sure ? 'sure' : 'check');
 </script>
@@ -169,8 +172,8 @@
         {/if}
         {#if m.sheet.id === selected && !confirmed}
           <div class="edit">
-            <label><span>{t('planRead.align.dx')}</span><input inputmode="decimal" value={fmt(a?.dx ?? 0)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) onPlace(m.sheet.id, { ...current(m.sheet), dx: v }); else e.currentTarget.value = fmt(a?.dx ?? 0); }} /></label>
-            <label><span>{t('planRead.align.dy')}</span><input inputmode="decimal" value={fmt(a?.dy ?? 0)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) onPlace(m.sheet.id, { ...current(m.sheet), dy: v }); else e.currentTarget.value = fmt(a?.dy ?? 0); }} /></label>
+            <label><span>{headed(t('planRead.align.dx'), unitQ('length'))}</span><input inputmode="decimal" value={fmt(planValue('x', a?.dx ?? 0))} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) onPlace(m.sheet.id, { ...current(m.sheet), dx: planValue('x', v) }); else e.currentTarget.value = fmt(planValue('x', a?.dx ?? 0)); }} /></label>
+            <label><span>{headed(t('planRead.align.dy'), unitQ('length'))}</span><input inputmode="decimal" value={fmt(planValue('y', a?.dy ?? 0))} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) onPlace(m.sheet.id, { ...current(m.sheet), dy: planValue('y', v) }); else e.currentTarget.value = fmt(planValue('y', a?.dy ?? 0)); }} /></label>
             <button type="button" class="pk-btn" title={t('planRead.align.turnHint')} onclick={() => turnQuarter(m.sheet)}>{t('planRead.align.turn')}</button>
           </div>
           <div class="pk-row">

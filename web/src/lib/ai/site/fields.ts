@@ -1,5 +1,6 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { bangladeshiSeismicTown, bangladeshiWindTown, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { CIRSOC102_CITY_SPEED } from '../../codes/cirsoc102/cities';
+import { argentineSpeed, bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict, vietnameseSeismicPlace, vietnameseWindPlace } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -28,6 +29,8 @@ export interface SiteField {
   find?: (place: string) => string | undefined;
   /** The values that table gives, which are then not read from the assistant. */
   gives?: readonly string[];
+  /** The value the code in force has at the place for one read off an earlier edition; any other comes back as it is. */
+  current?: (place: string, v: number) => number;
   /** A factor from the parameter's unit to the code's. */
   scale?: number;
 }
@@ -40,6 +43,8 @@ const terrain = (key: string, options: readonly SiteValue[], fallback: SiteValue
   ({ role: 'wind', key, param: 'terrain', label: msg('ai.site.f.terrain'), options, fallback, description: `${description}. Default ${fallback}` });
 const altitude = (role: SiteRole, key: string, more: Partial<SiteField> = {}): SiteField =>
   ({ role, key, param: 'altitude_m', label: msg('ai.site.f.altitude'), unit: 'm', range: [0, 5500], description: 'Site altitude above sea level, m', ...more });
+const latitudeS = (role: SiteRole, source: string): SiteField =>
+  ({ role, key: 'latitudeS', param: 'latitude_s_deg', label: msg('ai.site.f.latitudeS'), unit: '°', range: [17, 57], required: true, description: `Latitude of the site in degrees south, positive (Santiago 33.45). ${source}` });
 const groundSnow = (key: string, source: string, range: readonly [number, number] = [0, 25]): SiteField =>
   ({ role: 'snow', key, param: 'ground_snow_kn_m2', label: msg('ai.site.f.groundSnow'), unit: 'kN/m²', range, required: true, description: `${source}, kN/m² (never psf); 0 where it does not snow` });
 const soil = (key: string, options: readonly SiteValue[], fallback: SiteValue, table: string): SiteField =>
@@ -49,12 +54,14 @@ const use = (role: SiteRole, key: string, options: readonly SiteValue[], fallbac
 const acceleration = (key: string, param: string, label: string, description: string, range: readonly [number, number]): SiteField =>
   ({ role: 'seismic', key, param, label, unit: 'g', range, required: true, description: `${description}, in g` });
 
+const ARGENTINE_SPEEDS = Object.entries(CIRSOC102_CITY_SPEED).map(([city, [, v]]) => `${city} ${v}`).join(', ');
+
 const RISK = ['I', 'II', 'III', 'IV'] as const;
 const ASCE_RISK = 'Risk Category, Table 1.5-1: II ordinary, III large occupancies, IV essential';
 
 export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
   'cirsoc102-2025': [
-    wind('basicSpeed', [20, 85], 'Basic wind speed V from CIRSOC 102-2025 Figura 1A for the place (e.g. Buenos Aires 45)'),
+    wind('basicSpeed', [20, 90], `Basic wind speed V of CIRSOC 102-2025, Figuras 1.5-1 A to D, never the one of CIRSOC 102-2005, which is lower (Buenos Aires 45). Risk Category II: ${ARGENTINE_SPEEDS}. Elsewhere, read Figura 1.5-1A, which is 1.225 times the 2005 speed. Category I takes 0.933 of it, III and IV 1.073`, { current: argentineSpeed }),
     { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Terrain exposure, §1.6.3: B urban or wooded with closely spaced obstructions; C open terrain with scattered obstructions (the usual industrial park or rural site); D flat unobstructed coast. Default C' },
     altitude('wind', 'siteAltitudeM', { fallback: 0, description: 'Site altitude above sea level, m (K_e, §1.12). Default 0' }),
   ],
@@ -130,7 +137,9 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NBR 15421 Tabela 2'),
   ],
   'ntc23-wind': [
-    wind('vr', [15, 70], 'Regional gust speed VR of NTC-Viento 2023 for the place and a 50-year return period (Mexico City about 30 to 36)'),
+    { role: 'wind', key: 'place', param: 'wind_region', label: msg('ai.site.f.region'), options: ['cdmx', 'country'], optionKey: 'loads.ntc.wind.place.', fallback: 'cdmx', required: true, description: 'cdmx: Mexico City, by NTC-Viento 2023; country: anywhere else in Mexico, by the CFE method as INIFED prints it' },
+    wind('vr', [15, 90], 'Regional 3 s gust speed VR for the place. Mexico City: NTC-Viento 2023, 50-year return period, about 30 to 36. Elsewhere: the CFE map, 200-year return period (it prints km/h: divide by 3.6)'),
+    altitude('wind', 'altitudeM'),
     { ...terrain('roughness', ['R1', 'R2', 'R3', 'R4'], 'R2', 'Roughness, NTC-Viento Tabla 3.1.3.1: R1 open flat, R2 farmland with few obstructions, R3 suburbs, R4 centres of large cities') },
   ],
   'ntc23-seismic': [
@@ -196,5 +205,61 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     acceleration('ss', 'ss_g', 'S_S', 'SS of the place from BCP 2021 Figure 1613.2.1(1), 2 % in 50 years', [0, 3]),
     acceleration('s1', 's1_g', 'S_1', 'S1 of the place from BCP 2021 Figure 1613.2.1(2)', [0, 1.5]),
     soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'D', 'ASCE 7-16 Chapter 20 (BCP 2021 Section 1613.2.2)'),
+  ],
+  'sni1726-basis': [use('basis', 'riskCategory', RISK, 'II', 'Risk Category, SNI 1726:2019 Tabel 3: II ordinary, III large occupancies, IV essential')],
+  'sni1727-wind': [
+    wind('V', [20, 85], "Basic wind speed of the place for the building's Risk Category. SNI 1727:2020 prints no map: it comes from the Indonesian wind map book or the local authority"),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, SNI 1727:2020 Section 26.7: B urban or wooded, C open terrain with scattered obstructions, D flat unobstructed coast. Default C' },
+    altitude('wind', 'groundElevationM', { fallback: 0, description: 'Ground elevation above sea level, m (Ke, SNI 1727:2020 Tabel 26.9-1). Default 0' }),
+  ],
+  'sni1726-seismic': [
+    acceleration('ss', 'ss_g', 'S_S', 'SS of the place from SNI 1726:2019 Gambar 15 or rsa.ciptakarya.pu.go.id', [0, 3]),
+    acceleration('s1', 's1_g', 'S_1', 'S1 of the place from SNI 1726:2019 Gambar 16', [0, 1.5]),
+    { role: 'seismic', key: 'tl', param: 'tl_s', label: 'T_L', unit: 's', range: [6, 20], fallback: 20, description: 'Long-period transition period TL, s, from SNI 1726:2019 Gambar 20 (6 to 20; Java 20). Default 20, the largest' },
+    soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'E', 'SNI 1726:2019 Tabel 5 without the S (SD is D)'),
+  ],
+  'nch3171-basis': [use('basis', 'category', RISK, 'II', 'Occupancy category, NCh 433:2026 Tabla 3: II ordinary, III schools, prisons and crowds, IV hospitals and emergency services')],
+  'nch432-wind': [
+    latitudeS('wind', 'NCh 432:2025 Tabla 1 reads V from it and the altitude'),
+    altitude('wind', 'altitudeM', { required: true }),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, NCh 432:2025 5.5.3: B urban, suburban or wooded, C open terrain with scattered obstructions, D flat unobstructed terrain and water. Default C' },
+  ],
+  'nch431-snow': [
+    latitudeS('snow', 'NCh 431:2010 Tabla 1 reads the ground snow from it and the altitude'),
+    altitude('snow', 'altitudeM', { required: true }),
+    { ...groundSnow('pg', 'Ground snow of a site study. Leave it out: NCh 431 Tabla 1 gives it from latitude and altitude, except high in the Andes where it prints no value'), required: false },
+  ],
+  'nch433-seismic': [
+    { role: 'seismic', key: 'nchZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3], integer: true, required: true, description: 'Seismic zone of the commune, NCh 433:2026 Tabla 1 (the coast is mostly 3, the Andes 1 or 2)' },
+    { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
+    soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 433:2026 Tabla 2'),
+  ],
+  'nch2369-seismic': [
+    { role: 'seismic', key: 'nchZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3], integer: true, required: true, description: 'Seismic zone of the commune, NCh 2369:2025 Tabla 2 (the coast is mostly 3, the Andes 1 or 2)' },
+    { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
+    soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 2369:2025 Tabla 4'),
+  ],
+  'nb1225002-basis': [use('basis', 'category', RISK, 'II', 'Structure type, NBDS 2023 Artículo 8: II ordinary, III schools, crowds and public services, IV hospitals and emergency services')],
+  'nb1225003-wind': [
+    { role: 'wind', key: 'windCity', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianWindCity, gives: ['V'] },
+    wind('V', [20, 60], 'Basic wind speed V, 3 s gust of 50 years. APNB 1225003-1 Tabla 5.3 gives Cochabamba 44.3, La Paz 29.5, Oruro 29.4, Potosí 30.2, Santa Cruz 42.6, Sucre 32.4, Tarija 24, Trinidad 40 and Cobija 26.5; elsewhere take the nearest of them'),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, APNB 1225003-1 5.5.1: B urban, suburban or wooded, C open terrain with scattered obstructions, D flat and unobstructed facing open water. Default C' },
+  ],
+  'nbds2023-seismic': [
+    { role: 'seismic', key: 'nbdsTown', param: 'place', label: msg('ai.site.f.city'), description: '', find: bolivianTown, gives: ['s0'] },
+    acceleration('s0', 's0_g', 'S_0', 'Peak ground acceleration S0 of the place, 475 years, NBDS 2023 Figura 3 (the app reads its own table when it finds the town; Cochabamba 0.224)', [0.01, 0.6]),
+    soil('soil', ['S0', 'S1', 'S2', 'S3', 'S4'], 'S3', 'NBDS 2023 Tabla 2'),
+  ],
+  'tcvn2737-basis': [use('basis', 'consequence', ['C1', 'C2', 'C3'], 'C2', 'Consequence class of the building, QCVN 03:2022: C1 low (sheds, small stores), C2 ordinary, C3 high (hospitals, crowds, very tall buildings)')],
+  'tcvn2737-wind': [
+    { role: 'wind', key: 'windPlace', param: 'place', label: msg('ai.site.f.city'), description: '', find: vietnameseWindPlace, gives: ['w0'] },
+    { role: 'wind', key: 'w0', param: 'wind_pressure_kn_m2', label: 'W₀', unit: 'kN/m²', range: [0.4, 2.5], required: true, description: 'Basic wind pressure W0, kN/m², of the wind zone of the district, QCVN 02:2022 Table 5.1 (the app reads its own table when it finds the district): zone I 0.65, II 0.95 (Hà Nội, TP Hồ Chí Minh), III 1.25 (Đà Nẵng), IV 1.55, V 1.85' },
+    terrain('vnTerrain', ['A', 'B', 'C'], 'B', 'Terrain, TCVN 2737:2023 Table 8: A open (sea shore, lakes, flat land without obstacles), B fairly open (villages, sparse woods, obstacles up to 10 m), C sheltered (city, dense forest)'),
+  ],
+  'tcvn9386-seismic': [
+    { role: 'seismic', key: 'seismicPlace', param: 'place', label: msg('ai.site.f.city'), description: '', find: vietnameseSeismicPlace, gives: ['agR', 'spectrumType'] },
+    acceleration('agR', 'ground_acceleration_g', 'a_gR', 'Reference peak ground acceleration agR on ground type A, QCVN 02:2022 Table 6.1, for the district (the app reads its own table when it finds it; Hà Nội 0.08 to 0.12, TP Hồ Chí Minh 0.06)', [0, 0.4]),
+    { role: 'seismic', key: 'spectrumType', param: 'spectrum_type', label: msg('ai.site.f.spectrumType'), options: [1, 2], integer: true, fallback: 1, description: 'TCVN 9386-1 Annex E: 1 in the northern and central provinces, 2 from Đắk Lắk and Khánh Hòa to the south. Default 1' },
+    soil('groundType', ['A', 'B', 'C', 'D', 'E'], 'C', 'TCVN 9386-1 Table 3.1'),
   ],
 };

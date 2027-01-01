@@ -1,5 +1,5 @@
 {
-	"total": 234,
+	"total": 233,
 	"entries": [
 		{
 			"file": "src/lib/ai/__tests__/build-model.test.ts",
@@ -654,12 +654,6 @@
 			"code": "TS2363",
 			"message": "The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
 			"count": 2
-		},
-		{
-			"file": "src/lib/engine/detailing/__tests__/design-feedback-loop.test.ts",
-			"code": "TS2367",
-			"message": "This comparison appears to be unintentional because the types '\"fail\" | \"warn\"' and '\"ok\"' have no overlap.",
-			"count": 1
 		},
 		{
 			"file": "src/lib/engine/detailing/__tests__/document-model.test.ts",

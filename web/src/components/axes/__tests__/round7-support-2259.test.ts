@@ -27,7 +27,7 @@ it('a global support still permutes its physical restraints into each user frame
     const checked = [...html.matchAll(/<input type="checkbox"([^>]*)/g)].map(m => m[1]!.includes('checked'));
     expect(checked).toEqual([...indices.map(i => [true, false, false][i]), ...indices.map(i => [false, true, false][i])]);
     for (const [i, k] of indices.entries()) {
-      if (k !== 0) expect(html).toContain(`<span>k${'xyz'[i]}:</span><input type="number" step="100" value="${[0, 13, 17][k]}"`);
+      if (k !== 0) expect(html.replace(/<!--.*?-->/g, '')).toMatch(new RegExp(`<span>k${'xyz'[i]}:</span>\\s*<input type="number"[^>]* value="${[0, 13, 17][k]}"`));
     }
   }
 });

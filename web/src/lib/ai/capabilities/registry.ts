@@ -2,7 +2,7 @@ import { editModelSchema } from './edit-model';
 import { MATERIAL_INPUT_DOC } from './changes/define-material';
 import { SECTION_INPUT_DOC } from './changes/define-section';
 import { CREATE_SHED_TOOL } from './parametric';
-import { parametricToolDefinitions } from './parametric-tools';
+import { parametricToolDefinitions, SPACE_GENERATORS } from './parametric-tools';
 import { bridgeToolDefinition } from './bridge-tool';
 import { briefToolDefinition } from '../knowledge/brief';
 import { projectAids, type ProjectAids } from '../project-aids';
@@ -24,7 +24,7 @@ export interface ToolDef {
   strict?: boolean;
 }
 
-type ParamType = 'f64' | 'u32' | 'string' | '[f64]' | '[u32]';
+type ParamType = 'f64' | 'u32' | 'string' | 'bool' | '[f64]' | '[u32]';
 
 interface ParamDef {
   name: string;
@@ -55,13 +55,15 @@ const ELEMENT_TYPES = [
 const LOAD_TYPES: Record<AnalysisMode, Array<{ name: string; fields: string[]; description: string }>> = {
   '2d': [
     { name: 'nodal', fields: ['nodeId', 'fx', 'fz', 'my'], description: 'Point forces and moment at a node (kN, kN, kN·m)' },
-    { name: 'distributed', fields: ['elementId', 'qI', 'qJ'], description: 'Linearly varying load along element (kN/m), perpendicular to the member in its local axes: negative pushes down on a member drawn left to right (node I left of node J) and up on one drawn right to left, and acts sideways on a column. Draw beams left to right so negative is downward. Frame members only, never a truss member.' },
+    { name: 'distributed', fields: ['elementId', 'qI', 'qJ'], description: 'Linearly varying load along element (kN/m), perpendicular to the member: negative pushes down on any member that is not vertical, whichever of its ends is node I, and on a vertical member positive pushes toward +x. On a sloping member that is across the member, not straight down. Frame members only, never a truss member.' },
   ],
   '3d': [
     { name: 'nodal3d', fields: ['nodeId', 'fx', 'fy', 'fz', 'mx', 'my', 'mz'], description: 'Forces and moments at a node in 3D (kN, kN·m)' },
     { name: 'distributed3d', fields: ['elementId', 'qYI', 'qYJ', 'qZI', 'qZJ', 'frame'], description: 'Distributed load along element (kN/m). With frame "global", qZ is along global Z (up), so gravity is negative qZI/qZJ; without it the axes are the member local ones, where local z is up for a horizontal member and local y is horizontal. Frame members only, never a truss member.' },
   ],
 };
+
+const SELF_WEIGHT = "Count the members' own weight on top of the loads (true) or not (false); only when the person says which. A load plus self-weight is true; a load that already includes it is false";
 
 export function generatorCatalog(): GeneratorDef[] {
   return [
@@ -71,13 +73,20 @@ export function generatorCatalog(): GeneratorDef[] {
       pdef('support_left', 'string', 'pinned', 'Left support type'),
       pdef('support_right', 'string', 'rollerX', 'Right support type'),
       popt('section', 'string', "Section name (e.g. 'IPE 300', or 'H.A. Rect 30x60 cm' for concrete)"),
-      popt('p_tip', 'f64', 'Point load at right end (kN)'),
+      popt('p_tip', 'f64', 'Point load on the right end node, on its support (kN, negative = down); within the span use p_mid or p'),
+      popt('p_mid', 'f64', 'Point load at midspan (kN, negative = down)'),
+      popt('p', 'f64', 'Point load at p_at (kN, negative = down)'),
+      popt('p_at', 'f64', 'Distance of p from the left end (m), 0 to span'),
+      popt('self_weight', 'bool', SELF_WEIGHT),
     ] },
     { action: 'create_cantilever', description: 'Cantilever beam (fixed at left, free at right)', params: [
       preq('length', 'f64', 'Cantilever length (m)'),
       popt('p_tip', 'f64', 'Point load at tip (kN, negative = down)'),
       popt('q', 'f64', 'Distributed load (kN/m)'),
       popt('section', 'string', 'Section name'),
+      popt('p', 'f64', 'Point load at p_at (kN, negative = down)'),
+      popt('p_at', 'f64', 'Distance of p from the fixed end (m), 0 to length'),
+      popt('self_weight', 'bool', SELF_WEIGHT),
     ] },
     { action: 'create_continuous_beam', description: 'Multi-span continuous beam', params: [
       preq('spans', '[f64]', 'Array of span lengths (m)'),
@@ -163,7 +172,7 @@ export function editToolCatalog(): GeneratorDef[] {
     ] },
     { action: 'add_distributed_load', description: 'Add distributed load on a specific element', params: [
       preq('element_id', 'u32', 'Target element ID'),
-      preq('q', 'f64', 'Load intensity (kN/m). 2D: perpendicular to the member, negative pushing down on any member that is not vertical (sideways on a column), whichever way the member was drawn. 3D: along global Z on any member, negative is downward'),
+      preq('q', 'f64', 'Load intensity (kN/m). 2D: perpendicular to the member, negative pushing down on any member that is not vertical, whichever way the member was drawn; on a vertical member positive pushes toward +x. 3D: along global Z on any member, negative is downward'),
     ] },
     { action: 'add_nodal_load', description: 'Add point load at a specific node', params: [
       preq('node_id', 'u32', 'Target node ID'),
@@ -187,6 +196,10 @@ const PLANAR_GENERATORS = new Set(['create_beam', 'create_cantilever', 'create_c
 
 const offeredIn = (action: string, mode: string): boolean =>
   (isSpaceProtocol(mode) ? !PLANAR_GENERATORS.has(action) : !action.endsWith('_3d'));
+
+/** Whether a generator is left out of a workspace for its dimension alone: a plane one in space, or a space one in the plane. */
+export const ofOtherDimension = (tool: string, mode: string): boolean =>
+  (generatorCatalog().some((g) => g.action === tool) && !offeredIn(tool, mode)) || (!isSpaceProtocol(mode) && SPACE_GENERATORS.includes(tool));
 
 const modeOf = (mode: string): AnalysisMode => (isSpaceProtocol(mode) ? '3d' : '2d');
 
@@ -227,7 +240,7 @@ function paramSchema(p: ParamDef): Record<string, unknown> {
   const prop: Record<string, unknown> =
     p.type === '[f64]' ? { type: 'array', items: { type: 'number' } }
     : p.type === '[u32]' ? { type: 'array', items: { type: 'integer' } }
-    : { type: p.type === 'f64' ? 'number' : p.type === 'u32' ? 'integer' : 'string' };
+    : { type: p.type === 'f64' ? 'number' : p.type === 'u32' ? 'integer' : p.type === 'bool' ? 'boolean' : 'string' };
   prop.description = p.description;
   if (p.default !== undefined) prop.default = p.default;
   return prop;
@@ -340,7 +353,7 @@ const CREATE_BUILDING_ON_PLAN_SCHEMA: Record<string, unknown> = {
     walls: { type: 'array', description: 'Walls along their axis, from a level up to another: concrete, load-bearing masonry, a masonry infill of a frame bay (its weight on the beam under it and struts in the bay), or a partition that carries nothing (its weight on the beam or slab under it)', items: { type: 'object', properties: { from: pt, to: pt, thickness: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, type: { type: 'string', enum: ['concrete', 'masonry', 'infill', 'partition'] } }, required: ['from', 'to', 'thickness', 'bottom', 'top'] } },
     beams: { type: 'array', description: 'Beams along their axis at a level, their top on it; an end inside a column frames into it. A beam repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, from: pt, to: pt, b: { type: 'number', description: 'Width, m' }, h: { type: 'number', description: 'Depth, m' }, flat: { type: 'boolean', description: 'A flat beam within the slab' } }, required: ['from', 'to', 'b', 'h'] } },
     slabs: { type: 'array', description: 'Slabs at a level: a point inside the panel closed by beams and walls (at), or the outline when it has free edges. A slab repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, at: pt, outline: { type: 'array', items: pt }, thickness: { type: 'number', description: 'm; a joist or waffle slab\'s total depth' }, type: { type: 'string', enum: ['solid', 'joist', 'waffle', 'hollowCore'] }, direction: { type: 'number', description: 'Degrees from X the joists or planks run' } }, required: ['thickness'] } },
-    stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another, modelled as inclined plates joined to the beams or slab edges at their foot and head. landing: what a landing rests on at its outer side, the stairwell wall (wall) or a beam at its height between the columns at its ends (beam); free by default. plates: false puts them on their supports as loads instead', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, landing: { type: 'string', enum: ['free', 'wall', 'beam'] }, plates: { type: 'boolean' }, risers: { type: 'array', description: 'Per side of the path, the risers of that flight, 0 for a side crossed on a landing; as a confirmed plan reading gives them, else leave out', items: { type: 'integer' } }, landing_run: { type: 'number', description: 'How deep the landings are along the flights, m; as a confirmed plan reading gives it, else leave out (as deep as the stair is wide)' } }, required: ['path', 'width', 'bottom', 'top'] } },
+    stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another, modelled as inclined plates joined to the beams or slab edges at their foot and head. landing: what a landing rests on at its outer side, the stairwell wall (wall) or a beam at its height between the columns at its ends (beam); free by default. plates: false puts them on their supports as loads instead. No slab of a level a stair climbs to may lie over its plan: leave its panel without a slab, or write that slab by an outline around it', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, landing: { type: 'string', enum: ['free', 'wall', 'beam'] }, plates: { type: 'boolean' }, risers: { type: 'array', description: 'Per side of the path, the risers of that flight, 0 for a side crossed on a landing; as a confirmed plan reading gives them, else leave out', items: { type: 'integer' } }, landing_run: { type: 'number', description: 'How deep the landings are along the flights, m; as a confirmed plan reading gives it, else leave out (as deep as the stair is wide)' } }, required: ['path', 'width', 'bottom', 'top'] } },
     dead_load: { type: 'number', description: 'Superimposed dead load on the slabs, kN/m²' },
     live_load: { type: 'number', description: 'Live load on the slabs, kN/m²' },
     interpretation: INTERPRETATION,

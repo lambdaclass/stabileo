@@ -128,7 +128,7 @@ export interface CombinationInputs {
   notActing?: boolean;
 }
 
-function factorText(f: number): string {
+export function factorText(f: number): string {
   const r = +f.toFixed(3);
   return Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? r.toFixed(1) : String(r);
 }

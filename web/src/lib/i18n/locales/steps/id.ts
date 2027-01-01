@@ -283,7 +283,7 @@ const stepsId: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Setiap batang, sebagai benda kaku yang berotasi sebesar ψ, menerima kerja (M_ij + M_ji)·ψ dari momen ujungnya. Titik simpul tidak berotasi, sehingga kopel yang bekerja padanya tidak melakukan kerja; reaksi tumpuan pun tidak, karena ragam tersebut menghormati tumpuan. Struktur berada dalam keseimbangan, sehingga kerja totalnya nol.",
   "steps.frames.kin.storyShear": "Bila ragamnya adalah pergeseran satu tingkat dengan kolom vertikal, ψ = −1/h pada setiap kolom dan persamaan ragam tersebut adalah persamaan gaya geser tingkat: gaya geser kolom berjumlah sama dengan beban horizontal di atas tingkat itu.",
   "steps.frames.kin.jointLoads": "Beban bentang sampai ke titik simpul sebagai reaksi balok sederhana dengan tanda dibalik. Dengan beban tersebut dan beban yang bekerja di titik simpul, kerja tiap ragam dapat dihitung.",
-  "steps.frames.kin.jointLoadsCaption": "Beban pada titik simpul (global, z ke atas).",
+  "steps.frames.kin.jointLoadsCaption": "Beban pada titik simpul (global, Z ke atas).",
   "steps.frames.kin.work": "Kerja beban pada ragam {k}",
   "steps.frames.fem.title": "Momen primer",
   "steps.frames.fem.intro": "Dengan semua titik simpul terkunci, setiap batang bekerja sebagai batang yang dijepit di kedua ujungnya di bawah bebannya sendiri.",

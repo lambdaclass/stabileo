@@ -1,3 +1,4 @@
+import { forceSymbol } from '../../i18n/force-symbols';
 import { quantityTransform } from '../../axes/quantity-transform';
 const pseudoToUser = (f: import('../../axes/frame').AxesFrame, values: import('../../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'pseudovector', values });
 const toUser = (f: import('../../axes/frame').AxesFrame, values: import('../../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'vector', values });
@@ -12,6 +13,7 @@ import type { StaticsRows } from '../../store/statics-rows';
 import { staticsVerdict } from '../statics-check';
 import type { ProjectInfo } from '../../model/project-info';
 import { currentRevision } from '../../model/project-info';
+import { columnReader, type ColumnReader } from '../../utils/column-units';
 import { DEFAULT_AXES, makeFrame, type AxesChoice } from '../../axes/frame';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -47,31 +49,32 @@ export function projectCoverHtml(info: ProjectInfo | undefined, tr: Tr): string[
  * Across the result sets: for each table, the extreme of every column with where and under
  * which set, then the envelope of every node or member end. Complete, however many members.
  */
-export function envelopeSectionHtml(sources: readonly Source[], tr: Tr, heading: string, axes: AxesChoice = DEFAULT_AXES): string[] {
+export function envelopeSectionHtml(sources: readonly Source[], tr: Tr, heading: string, axes: AxesChoice = DEFAULT_AXES, read: ColumnReader = columnReader()): string[] {
   if (sources.length === 0) return [];
   const out: string[] = [`<h2 id="sec-envelope">${esc(heading)}</h2>`];
   out.push(`<p class="note">${esc(tr('report.env.basis').replace('{n}', String(sources.length)))}: ${sources.map((s) => esc(s.name)).join(', ')}</p>`);
   const kinds: Array<[TableKind, string]> = [['reactions', tr('report.reactions')], ['forces', tr('report.forces')], ['displacements', tr('report.displacements')]];
   for (const [kind, title] of kinds) {
-    const cols = columnsOf(kind, { resultant: true });
+    const cols = columnsOf(kind, { resultant: true }), of = { displacement: kind === 'displacements' };
+    const fig = (v: number, token: string) => read.text(v, token, 3, num, '', of), unit = (token: string) => esc(read.unit(token, '', of));
     // The extremes along the members, at 13 stations: at the ends alone a simply supported
     // beam's largest moment read 0. The envelope table below stays per member end.
     const summ = summaryRows(kind, sources, { resultant: true, axes, ...(kind === 'forces' ? { stations: 13 } : {}) });
     out.push(`<h3>${esc(title)}: ${esc(tr('report.env.summary'))}</h3>`);
     out.push(`<table data-printed="summary"><thead><tr><th></th><th>${esc(tr('tables.max'))}</th><th>${esc(tr('report.env.where'))}</th><th>${esc(tr('tables.source'))}</th><th>${esc(tr('tables.min'))}</th><th>${esc(tr('report.env.where'))}</th><th>${esc(tr('tables.source'))}</th></tr></thead><tbody>`);
     for (const s of summ) {
-      out.push(`<tr><td>${esc(s.column.label)} (${esc(s.column.unit)})</td>`
-        + (s.max ? `<td class="num">${num(s.max.value)}</td><td>${esc(whereOf(s.max, kind === 'forces'))}</td><td>${esc(s.max.source.name)}</td>` : '<td colspan="3">—</td>')
-        + (s.min ? `<td class="num">${num(s.min.value)}</td><td>${esc(whereOf(s.min, kind === 'forces'))}</td><td>${esc(s.min.source.name)}</td>` : '<td colspan="3">—</td>')
+      out.push(`<tr><td>${esc(kind === 'forces' ? forceSymbol(s.column.label) : s.column.label)} (${unit(s.column.unit)})</td>`
+        + (s.max ? `<td class="num">${fig(s.max.value, s.column.unit)}</td><td>${esc(whereOf(s.max, kind === 'forces'))}</td><td>${esc(s.max.source.name)}</td>` : '<td colspan="3">—</td>')
+        + (s.min ? `<td class="num">${fig(s.min.value, s.column.unit)}</td><td>${esc(whereOf(s.min, kind === 'forces'))}</td><td>${esc(s.min.source.name)}</td>` : '<td colspan="3">—</td>')
         + `</tr>`);
     }
     out.push(`</tbody></table>`);
     const env = envelopeRows(kind, sources, { resultant: true, axes });
     out.push(`<h3>${esc(title)}: ${esc(tr('report.env.envelope'))} (${env.length})</h3>`);
-    out.push(`<table class="env" data-printed="envelope-${kind}"><thead><tr><th>${kind === 'forces' ? esc(tr('report.env.memberEnd')) : esc(tr('report.nodes'))}</th><th></th>${cols.map((c) => `<th>${esc(c.label)} (${esc(c.unit)})</th>`).join('')}</tr></thead><tbody>`);
+    out.push(`<table class="env" data-printed="envelope-${kind}"><thead><tr><th>${kind === 'forces' ? esc(tr('report.env.memberEnd')) : esc(tr('report.nodes'))}</th><th></th>${cols.map((c) => `<th>${esc(kind === 'forces' ? forceSymbol(c.label) : c.label)} (${unit(c.unit)})</th>`).join('')}</tr></thead><tbody>`);
     for (const r of env) {
-      out.push(`<tr><td rowspan="2">${esc(whereOf(r))}</td><td>${esc(tr('tables.max'))}</td>${r.max.map((m) => `<td class="num">${num(m.value)}</td>`).join('')}</tr>`);
-      out.push(`<tr><td>${esc(tr('tables.min'))}</td>${r.min.map((m) => `<td class="num">${num(m.value)}</td>`).join('')}</tr>`);
+      out.push(`<tr><td rowspan="2">${esc(whereOf(r))}</td><td>${esc(tr('tables.max'))}</td>${r.max.map((m, i) => `<td class="num">${fig(m.value, cols[i]!.unit)}</td>`).join('')}</tr>`);
+      out.push(`<tr><td>${esc(tr('tables.min'))}</td>${r.min.map((m, i) => `<td class="num">${fig(m.value, cols[i]!.unit)}</td>`).join('')}</tr>`);
     }
     out.push(`</tbody></table>`);
   }
@@ -79,7 +82,7 @@ export function envelopeSectionHtml(sources: readonly Source[], tr: Tr, heading:
 }
 
 /** ΣF and ΣM of the loads against the reactions, per case and per combination. */
-export function staticsSectionHtml(rows: StaticsRows | null, tr: Tr, heading: string, axes: AxesChoice = DEFAULT_AXES): string[] {
+export function staticsSectionHtml(rows: StaticsRows | null, tr: Tr, heading: string, axes: AxesChoice = DEFAULT_AXES, read: ColumnReader = columnReader()): string[] {
   if (!rows) return [];
   const f = makeFrame(axes);
   const shown = (v: Record<'fx' | 'fy' | 'fz' | 'mx' | 'my' | 'mz', number>) => {
@@ -88,15 +91,16 @@ export function staticsSectionHtml(rows: StaticsRows | null, tr: Tr, heading: st
     const [mx, my, mz] = pseudoToUser(f, [v.mx, v.my, v.mz]).map((x) => x + 0);
     return { fx: fx!, fy: fy!, fz: fz!, mx: mx!, my: my!, mz: mz! };
   };
+  const named = (token: string) => ` (${esc(read.unit(token))})`, fig = (v: number, k: string) => read.text(v, k.startsWith('f') ? 'kN' : 'kN·m', 2, (x) => num(x, 2));
   const out = [`<h2 id="sec-statics">${esc(heading)}</h2>`];
-  out.push(`<table data-printed="statics"><thead><tr><th>${esc(tr('pro.statics.case'))}</th><th>ΣFx</th><th>ΣFy</th><th>ΣFz</th><th>ΣMx</th><th>ΣMy</th><th>ΣMz</th><th>${esc(tr('pro.statics.relative'))}</th></tr></thead><tbody>`);
+  out.push(`<table data-printed="statics"><thead><tr><th>${esc(tr('pro.statics.case'))}</th><th>ΣFx${named('kN')}</th><th>ΣFy${named('kN')}</th><th>ΣFz${named('kN')}</th><th>ΣMx${named('kN·m')}</th><th>ΣMy${named('kN·m')}</th><th>ΣMz${named('kN·m')}</th><th>${esc(tr('pro.statics.relative'))}</th></tr></thead><tbody>`);
   const K = ['fx', 'fy', 'fz', 'mx', 'my', 'mz'] as const;
   for (const r of [...rows.cases, ...rows.combos]) {
     const verdict = staticsVerdict(r);
     const state = verdict === 'balances' ? '✓' : verdict === 'partial' ? `⚠ ${esc(tr('pro.statics.partial'))}` : Number.isFinite(r.worstRelative) ? (r.worstRelative * 100).toFixed(2) + ' %' : esc(tr('pro.statics.notComputable'));
     const left = r.uncovered.length ? `<br><small>${esc(tr('pro.statics.uncovered').replace('{kinds}', r.uncovered.join(', ')))}</small>` : '';
-    out.push(`<tr><td rowspan="2">${esc(r.caseName || tr('pro.statics.singleSolve'))}${left}</td>${K.map((k) => `<td class="num">${num(shown(r.applied)[k], 2)}</td>`).join('')}<td rowspan="2" class="num">${state}</td></tr>`);
-    out.push(`<tr>${K.map((k) => `<td class="num">${num(shown(r.reactions)[k], 2)}</td>`).join('')}</tr>`);
+    out.push(`<tr><td rowspan="2">${esc(r.caseName || tr('pro.statics.singleSolve'))}${left}</td>${K.map((k) => `<td class="num">${fig(shown(r.applied)[k], k)}</td>`).join('')}<td rowspan="2" class="num">${state}</td></tr>`);
+    out.push(`<tr>${K.map((k) => `<td class="num">${fig(shown(r.reactions)[k], k)}</td>`).join('')}</tr>`);
   }
   out.push(`</tbody></table><p class="note">${esc(tr('report.statics.note'))}</p>`);
   return out;
@@ -105,16 +109,16 @@ export function staticsSectionHtml(rows: StaticsRows | null, tr: Tr, heading: st
 export type DeflectionReportRow = { span: string; L: number; delta: number; limit: string; direction: string; ratio: number; status: 'ok' | 'warn' | 'fail'; cantilever: boolean }
   | { span: string; status: 'unverified'; reason: string };
 
-export function deflectionSectionHtml(rows: readonly DeflectionReportRow[], tr: Tr, heading: string): string[] {
+export function deflectionSectionHtml(rows: readonly DeflectionReportRow[], tr: Tr, heading: string, read: ColumnReader = columnReader()): string[] {
   if (rows.length === 0) return [];
   const out = [`<h2 id="sec-deflections">${esc(heading)}</h2>`];
-  out.push(`<table data-printed="deflections"><thead><tr><th>${esc(tr('pro.elemLabel'))}</th><th>L (m)</th><th>δ (mm)</th><th>${esc(tr('defl.limits.rule'))}</th><th>${esc(tr('defl.limits.direction'))}</th><th>%</th><th></th></tr></thead><tbody>`);
+  out.push(`<table data-printed="deflections"><thead><tr><th>${esc(tr('pro.elemLabel'))}</th><th>L (${esc(read.unit('m'))})</th><th>δ (${esc(read.unit('mm'))})</th><th>${esc(tr('defl.limits.rule'))}</th><th>${esc(tr('defl.limits.direction'))}</th><th>%</th><th></th></tr></thead><tbody>`);
   for (const r of rows) {
     if (r.status === 'unverified') {
       out.push(`<tr data-unverified="1"><td>${esc(r.span)}</td><td colspan="5">${esc(r.reason)}</td><td class="status-fail" title="${esc(tr('defl.unverifiedTitle'))}">${esc(tr('defl.unverified'))}</td></tr>`);
       continue;
     }
-    out.push(`<tr><td>${esc(r.span)}${r.cantilever ? ' ⌐' : ''}</td><td class="num">${r.L.toFixed(2)}</td><td class="num">${(r.delta * 1000).toFixed(2)}</td><td>${esc(r.limit)}</td><td>${esc(r.direction)}</td><td class="num">${(r.ratio * 100).toFixed(0)}</td><td class="${r.status === 'ok' ? 'status-ok' : r.status === 'fail' ? 'status-fail' : 'status-warn'}">${r.status === 'ok' ? '✓' : r.status === 'fail' ? '✗' : '⚠'}</td></tr>`);
+    out.push(`<tr><td>${esc(r.span)}${r.cantilever ? ' ⌐' : ''}</td><td class="num">${read.text(r.L, 'm', 2, (x) => x.toFixed(2))}</td><td class="num">${read.text(r.delta * 1000, 'mm', 2, (x) => x.toFixed(2))}</td><td>${esc(r.limit)}</td><td>${esc(r.direction)}</td><td class="num">${(r.ratio * 100).toFixed(0)}</td><td class="${r.status === 'ok' ? 'status-ok' : r.status === 'fail' ? 'status-fail' : 'status-warn'}">${r.status === 'ok' ? '✓' : r.status === 'fail' ? '✗' : '⚠'}</td></tr>`);
   }
   out.push(`</tbody></table><p class="note">${esc(tr('defl.checkHintTable'))}</p>`);
   return out;

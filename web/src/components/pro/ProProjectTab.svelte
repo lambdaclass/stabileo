@@ -30,6 +30,7 @@
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
   import { codeShareUrl } from '../../lib/model/code/share';
+  import { projectSetup } from '../../lib/store/project-setup.svelte';
   import { autosaveStatus, autosaveRevisions } from '../../lib/store/autosave-db';
 
   /* Saving asks what and where, exactly as Basic does. */
@@ -138,7 +139,7 @@
    * does — shells, groups, the mass source, foundations — where the compact link carried a subset.
    * Above the ceiling there is no link; the code is shared instead.
    */
-  const currentLink = () => codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
+  const currentLink = () => codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`, projectSetup.capture());
   // Read outside the render and once a remesh has landed: a snapshot finishes a pending remesh at once, which writes the model.
   let proLink = $state<{ url: string; length: number } | null>(null);
   $effect(() => {
@@ -153,7 +154,7 @@
   /** The same model in the public viewer: read, not edited, and opened as a copy to edit. */
   async function copyViewerLink() {
     if (!hasModel) { uiStore.toast(t('project.emptyModel'), 'error'); return; }
-    const link = codeShareUrl(modelStore.snapshot(), `${location.origin}/app/pro?view`);
+    const link = codeShareUrl(modelStore.snapshot(), `${location.origin}/app/pro?view`, projectSetup.capture());
     if (link.length > MAX_URL_SAFE) { uiStore.toast(tp('project.linkTooLong', { n: link.length }), 'info'); return; }
     await navigator.clipboard.writeText(link.url);
     uiStore.toast(t('viewer.linkCopied'), 'success');
@@ -323,7 +324,7 @@
     the project workbook (`store/project-workbook.ts`): the model and every
     case and combination, built from the result tables the screen shows.
   -->
-  {#if uiStore.isMobile}<section class="pp-card"><LibraryButtons pro /></section>{/if}
+  {#if uiStore.isMobile}<section class="pp-card"><LibraryButtons /></section>{/if}
   <section class="pp-card">
     <h4 class="pp-heading">{t('project.importExport')}</h4>
 
@@ -592,7 +593,7 @@
     gap: 0.2rem;
     margin: 0 0 0.4rem 0.75rem;
     padding-left: 0.55rem;
-    border-left: 2px solid var(--st-hair-strong);
+    border-left: 1px solid var(--st-hair-strong);
   }
 
   .pp-group-label {
@@ -655,7 +656,7 @@
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--st-text-3);

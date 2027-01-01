@@ -6,6 +6,9 @@
  * specification, so a reader sees at once which members are cables, which ends are released,
  * which supports lift.
  */
+import { XYZ, userFlags, userVec } from '../axes/display';
+import { supportIsLocal } from '../model/support-3d';
+import { forceSymbol } from '../i18n/force-symbols';
 import type { Element, LiveStructureModel, StructureModel } from '../store/model.svelte';
 
 export interface SpecRow {
@@ -21,20 +24,23 @@ export interface SpecRow {
 }
 
 type T = (k: string) => string;
+/** A magnitude of the model written with its unit; in SI unless the caller reads in the project's. */
+export type Said = (v: number, q: 'force' | 'length') => string;
+const inSi: Said = (v, q) => `${+v.toFixed(4)} ${q === 'force' ? 'kN' : 'm'}`;
 
 /**
  * What one member is told beyond its geometry, section and material: one entry per
  * specification that is not the default. The list below groups these; the Members table says
  * them per member.
  */
-export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 'sections'>): Array<{ what: string; value: string }> {
+export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 'sections'>, said: Said = inSi): Array<{ what: string; value: string }> {
   const out: Array<{ what: string; value: string }> = [];
   const spec = (what: string, value: string) => { out.push({ what, value }); };
   if (e.behaviour) spec(t('spec.members.axial'), t(e.behaviour === 'cable' ? 'spec.axial.cable' : `behaviour.${e.behaviour}`));
   else if (e.type === 'truss') spec(t('spec.members.axial'), t('spec.axial.truss'));
-  if (e.behaviour === 'cable' && e.cablePretension !== undefined) spec(t('spec.axial.cablePretension'), `${e.cablePretension} kN`);
+  if (e.behaviour === 'cable' && e.cablePretension !== undefined) spec(t('spec.axial.cablePretension'), said(e.cablePretension, 'force'));
   for (const [end, r] of [['I', e.releaseI], ['J', e.releaseJ]] as const) {
-    const free = r ? (['my', 'mz', 't'] as const).filter((k) => r[k]).map((k) => (k === 't' ? 'T' : k === 'my' ? 'My' : 'Mz')) : [];
+    const free = r ? (['my', 'mz', 't'] as const).filter((k) => r[k]).map((k) => (k === 't' ? forceSymbol('T') : k === 'my' ? 'My' : 'Mz')) : [];
     if (free.length) spec(`${t('spec.members.releases')} ${end}`, free.join(' · '));
   }
   if (e.jointI?.dof.some(Boolean) || e.jointJ?.dof.some(Boolean)) spec(t('behaviour.releases'), t('spec.list.joints'));
@@ -44,7 +50,7 @@ export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 
   if (e.rollAngle) spec(t('spec.members.localAxes'), `β ${e.rollAngle}°`);
   if (e.variableSection) spec(t('spec.members.variable'), `→ ${m?.sections.get(e.variableSection.sectionJ)?.name ?? e.variableSection.sectionJ}`);
   if (e.unbracedLength !== undefined || e.kStrong !== undefined || e.kWeak !== undefined) {
-    spec(t('spec.members.designLengths'), [e.unbracedLength !== undefined ? `Lb ${e.unbracedLength} m` : '', e.kStrong !== undefined ? `K ${e.kStrong}` : '', e.kWeak !== undefined ? `K' ${e.kWeak}` : ''].filter(Boolean).join(' · '));
+    spec(t('spec.members.designLengths'), [e.unbracedLength !== undefined ? `Lb ${said(e.unbracedLength, 'length')}` : '', e.kStrong !== undefined ? `K ${e.kStrong}` : '', e.kWeak !== undefined ? `K' ${e.kWeak}` : ''].filter(Boolean).join(' · '));
   }
   if (e.tensionConnection) {
     const end = (c: NonNullable<Element['tensionConnection']>['i']) => !c ? '—'
@@ -58,16 +64,19 @@ export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 
 
 /** What one shell is told beyond its nodes, material and thickness: its curvature and offset. */
 export function shellSpecifications(
-  sh: { curved?: boolean; offset?: { frame: 'global' | 'local'; x: number; y: number; z: number } }, t: T,
+  sh: { curved?: boolean; offset?: { frame: 'global' | 'local'; x: number; y: number; z: number } }, t: T, said: Said = inSi,
 ): Array<{ what: string; value: string }> {
   const out: Array<{ what: string; value: string }> = [];
   if (sh.curved) out.push({ what: t('pro.shellCurvature'), value: t('pro.curvedShell') });
   const off = sh.offset;
-  if (off) out.push({ what: t('pro.shellOffset'), value: `${off.frame === 'local' ? 'x, y, n' : 'X, Y, Z'} = ${[off.x, off.y, off.z].map((v) => +v.toFixed(4)).join(', ')} m` });
+  if (off) {
+    const [x, y, z] = off.frame === 'local' ? [off.x, off.y, off.z] : userVec(off.x, off.y, off.z);
+    out.push({ what: t('pro.shellOffset'), value: `${off.frame === 'local' ? 'x, y, n' : 'X, Y, Z'} = ${[x, y].map((v) => said(v, 'length').split(' ')[0]).join(', ')}, ${said(z, 'length')}` });
+  }
   return out;
 }
 
-export function specificationRows(m: LiveStructureModel, t: T): SpecRow[] {
+export function specificationRows(m: LiveStructureModel, t: T, said: Said = inSi): SpecRow[] {
   const rows = new Map<string, SpecRow>();
   const add = (kind: SpecRow['kind'], what: string, value: string, id: number, shellKey?: string) => {
     const key = `${kind}|${what}|${value}`;
@@ -78,16 +87,17 @@ export function specificationRows(m: LiveStructureModel, t: T): SpecRow[] {
   };
 
   for (const e of m.elements.values()) {
-    for (const x of memberSpecifications(e, t, m)) add('member', x.what, x.value, e.id);
+    for (const x of memberSpecifications(e, t, m, said)) add('member', x.what, x.value, e.id);
   }
 
   for (const s of m.supports.values()) {
     if (s.uplift) add('support', t('support.uplift'), t('spec.list.lifts'), s.id);
     if (s.isInclined) add('support', t('spec.list.inclined'), '', s.id);
-    const springs = (['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const).filter((k) => (s[k] ?? 0) > 0);
-    if (springs.length) add('support', t('spec.list.springs'), springs.join(' · '), s.id);
+    const own = supportIsLocal(s), along = <T>(x: T, y: T, z: T) => (own ? [x, y, z] : userFlags(x, y, z));
+    const springs = [...along(s.kx, s.ky, s.kz).map((k, i) => ({ k, name: `k${XYZ[i]}` })), ...along(s.krx, s.kry, s.krz).map((k, i) => ({ k, name: `kr${XYZ[i]}` }))].filter(({ k }) => (k ?? 0) > 0);
+    if (springs.length) add('support', t('spec.list.springs'), springs.map((x) => x.name).join(' · '), s.id);
     const curves = (s as { curves?: Record<string, unknown> }).curves;
-    if (curves) add('support', t('spec.list.curves'), Object.keys(curves).filter((k) => curves[k]).join(' · '), s.id);
+    if (curves) add('support', t('spec.list.curves'), XYZ.filter((_, i) => along(curves.x, curves.y, curves.z)[i]).join(' · '), s.id);
   }
 
   const shells: Array<[string, { id: number; curved?: boolean; offset?: { frame: 'global' | 'local'; x: number; y: number; z: number } }]> = [
@@ -95,7 +105,7 @@ export function specificationRows(m: LiveStructureModel, t: T): SpecRow[] {
     ...[...m.plates.values()].map((p) => ['p', p] as [string, typeof p]),
   ];
   for (const [k, sh] of shells) {
-    for (const x of shellSpecifications(sh, t)) add('shell', x.what, x.value, sh.id, `${k}${sh.id}`);
+    for (const x of shellSpecifications(sh, t, said)) add('shell', x.what, x.value, sh.id, `${k}${sh.id}`);
   }
   return [...rows.values()];
 }

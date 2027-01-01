@@ -37,11 +37,13 @@ export interface DiagramDisplayDirection {
  *
  * @param axes  Local axes from `computeLocalAxes3D`
  * @param perpDir  Whether the diagram lives in the local 'y' or 'z' plane
+ * @param inverted  Whether it is drawn on the other side of the member
  */
 export function computeDiagramDisplayDirection(
   axes: { ex: [number, number, number]; ey: [number, number, number]; ez: [number, number, number] },
   perpDir: 'y' | 'z',
   towardLocalAxes = false,
+  inverted = false,
 ): DiagramDisplayDirection {
   const solverPerp = perpDir === 'y'
     ? new THREE.Vector3(axes.ey[0], axes.ey[1], axes.ey[2])
@@ -50,7 +52,7 @@ export function computeDiagramDisplayDirection(
   // "Draw positive results toward local axes" (setting ON): a positive value
   // offsets along the member's local +y / +z axis directly (no structural-side
   // flip). OFF keeps the structural display convention below.
-  if (towardLocalAxes) return { perpVec: solverPerp, sign: 1 };
+  if (towardLocalAxes) return { perpVec: solverPerp, sign: inverted ? -1 : 1 };
 
   let perpVec: THREE.Vector3;
   let displayFlipped = false;
@@ -62,7 +64,8 @@ export function computeDiagramDisplayDirection(
     const projLen = projZ.length();
     if (projLen > 0.01) {
       perpVec = projZ.divideScalar(projLen);
-      displayFlipped = solverPerp.dot(perpVec) < 0;
+      // A local axis square to the display one leaves only rounding here, of either sign.
+      displayFlipped = solverPerp.dot(perpVec) < -1e-9;
     } else {
       perpVec = solverPerp;
     }
@@ -70,7 +73,7 @@ export function computeDiagramDisplayDirection(
     perpVec = solverPerp;
   }
 
-  const baseSign = perpDir === 'z' ? -1 : 1;
+  const baseSign = (perpDir === 'z') === inverted ? 1 : -1;
   const sign = displayFlipped ? -baseSign : baseSign;
 
   return { perpVec, sign };
@@ -99,6 +102,7 @@ export function createDiagramGroup3D(
   sections?: Map<number, Section>,
   towardLocalAxes: boolean = false,
   unitSystem: UnitSystem = 'SI',
+  inverted = false,
 ): THREE.Group {
   const group = new THREE.Group();
   group.userData = { type: 'diagram3d', kind };
@@ -162,7 +166,7 @@ export function createDiagramGroup3D(
 
     const diagram = diagrams.get(elemId)!;
 
-    const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, towardLocalAxes);
+    const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, towardLocalAxes, inverted);
 
     // Build mesh: triangle strip between baseline and diagram curve
     const positions: number[] = [];
@@ -316,6 +320,7 @@ export function createEnvelopeDiagramGroup3D(
   sections?: Map<number, Section>,
   towardLocalAxes: boolean = false,
   unitSystem: UnitSystem = 'SI',
+  inverted = false,
 ): THREE.Group {
   const group = new THREE.Group();
   group.userData = { type: 'diagram3dEnvelope', kind };
@@ -360,7 +365,7 @@ export function createEnvelopeDiagramGroup3D(
       continue;
     }
 
-    const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, towardLocalAxes);
+    const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, towardLocalAxes, inverted);
 
     // Draw both positive and negative envelope curves
     for (const curveType of ['pos', 'neg'] as const) {

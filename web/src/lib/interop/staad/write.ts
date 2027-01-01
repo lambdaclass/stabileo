@@ -1,6 +1,7 @@
 import { sub } from '../axes';
 import { DOFS, type Dof, type ExchangeModel, type XCaseType, type XLoad, type XSection, type Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
+import { RIGID_IN_SHEAR } from '../sections';
 import { betaFromRoll, fromStabileo } from './axes';
 
 const fmt = (v: number) => {
@@ -287,7 +288,8 @@ function floorRange(l: Extract<XLoad, { kind: 'area' }>): string | null {
 
 function prismatic(s: XSection): string {
   const parts = [`AX ${fmt(s.a)}`, `IX ${fmt(s.j ?? 0)}`, `IY ${fmt(s.iz)}`, `IZ ${fmt(s.iy)}`];
-  if (s.asy && s.asz) parts.push(`AY ${fmt(s.asy)}`, `AZ ${fmt(s.asz)}`);
+  const sheared = (as: number) => (as < RIGID_IN_SHEAR * s.a * (1 - 1e-9) ? as : 0);
+  if (s.asy && s.asz) parts.push(`AY ${fmt(sheared(s.asy))}`, `AZ ${fmt(sheared(s.asz))}`);
   if (s.h) parts.push(`YD ${fmt(s.h)}`);
   if (s.b) parts.push(`ZD ${fmt(s.b)}`);
   return `PRIS ${parts.join(' ')}`;

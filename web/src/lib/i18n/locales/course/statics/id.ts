@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "Perpindahan titik simpul {n} pada arah dengan sudut {a}° dari horizontal, diukur searah dengan beban satuan.",
   "course.statics.vw.target.rot": "Rotasi titik simpul {n}, berlawanan arah jarum jam positif.",
   "course.statics.vw.target.relDispLine": "Perpindahan relatif antara {n} dan {m} sepanjang garis yang menghubungkan keduanya: positif bila keduanya saling menjauh.",
-  "course.statics.vw.err.coincident": "{n} dan {m} berada pada titik yang sama: tidak ada garis di antara keduanya. Pilih arah (x, z atau sudut).",
+  "course.statics.vw.err.coincident": "{n} dan {m} berada pada titik yang sama: tidak ada garis di antara keduanya. Pilih arah (X, Z atau sudut).",
   "course.statics.vw.err.angle": "Sudut arah harus berupa angka.",
   "course.statics.vw.target.relDispX": "Perpindahan horizontal relatif antara {n} dan {m}: perpindahan {m} dikurangi perpindahan {n}, positif ke kanan.",
   "course.statics.vw.target.relDispZ": "Perpindahan vertikal relatif antara {n} dan {m}: perpindahan {m} dikurangi perpindahan {n}, positif ke bawah.",

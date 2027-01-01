@@ -59,21 +59,22 @@ const span = (pieces: ReadonlyArray<{ roll: number; rotation?: number; my: numbe
 };
 
 it('reads each piece of a span in its own bending plane', () => {
-  const d = span([{ roll: 0, my: 50, mz: 0 }, { roll: 90, my: 0, mz: 80 }]);
+  const d = span([{ roll: 0, my: 50, mz: 0 }, { roll: 90, my: 0, mz: -80 }]);
   expect(d.combos[0]!.mPos).toBeCloseTo(80, 9);
   expect({ b: d.b, h: d.h }).toEqual({ b: 0.3, h: 0.3 });
   expect(d.oblique).toBeUndefined();
-  const same = span([{ roll: 0, my: 50, mz: 0 }, { roll: 0, rotation: 90, my: 0, mz: 80 }]);
+  const same = span([{ roll: 0, my: 50, mz: 0 }, { roll: 0, rotation: 90, my: 0, mz: -80 }]);
   expect(beamReading(same)).toEqual(beamReading(d));
 });
 
-it('reads a span turned throughout as before', () => {
-  const d = span([{ roll: 90, my: 0, mz: 80 }, { roll: 90, my: 0, mz: 30 }]);
+it('reads a span turned throughout by the face each moment pulls', () => {
+  const d = span([{ roll: 90, my: 0, mz: -80 }, { roll: 90, my: 0, mz: -30 }]);
   expect(d.combos[0]!.mPos).toBeCloseTo(80, 9);
+  expect(span([{ roll: 270, my: 0, mz: 80 }, { roll: 270, my: 0, mz: 30 }]).combos[0]!.mPos).toBeCloseTo(80, 9);
   expect({ b: d.b, h: d.h }).toEqual({ b: 0.5, h: 0.3 });
 });
 
-it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'] as const)('refuses a span with an oblique piece in %s', (code) => {
+it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'] as const)('refuses a span with an oblique piece in %s', (code) => {
   const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   for (const roll of [4.9, 5.1, 45, 85.1, 84.9]) {
     const d = span([{ roll: 0, my: 50, mz: 0 }, { roll, my: 50, mz: 0 }]);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saidPlainly } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › List: each distinct specification the model holds and what it applies to.
@@ -9,7 +10,7 @@
   import { t } from '../../../lib/i18n';
   import { specificationRows, type SpecRow } from '../../../lib/pro/specification-list';
 
-  const rows = $derived(specificationRows(modelStore.model, t));
+  const rows = $derived(specificationRows(modelStore.model, t, saidPlainly));
 
   // The section first: opening it sets what the pointer selects, which can clear a selection.
   function select(r: SpecRow) {

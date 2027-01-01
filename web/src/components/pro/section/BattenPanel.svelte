@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * What holds a built-up section together — CIRSOC 301 §E.6.
    *
@@ -20,8 +21,8 @@
   function show(q: BattenQuantity): string {
     if (q.value === null) return '—';
     if (q.unit === 'count') return String(q.value);
-    if (q.unit === 'm') return `${(q.value * 100).toFixed(1)} cm`;
-    return `${q.value.toFixed(1)} ${q.unit}`;
+    if (q.unit === 'm') return `${fmtAt(q.value, 'sectionDim', 1)} ${unitQ('sectionDim')}`;
+    return `${fmtAt(q.value / 100, 'sectionDim', 1)} ${unitQ('sectionDim')}`;
   }
 
   const rows = $derived([

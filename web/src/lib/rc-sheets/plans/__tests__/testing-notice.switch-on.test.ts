@@ -13,7 +13,7 @@ const NOTICE = 'rcSheets.testingNotice';
 const latin1 = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join('');
 const { line, rows } = twoSpanLine();
 const pr = { line: [line], beam: rows, column: columnStack(), slab: level().rows, slabPlan: [level().plan], wall: [wall()] };
-const project = { name: 'Edificio', author: 'B. P.', licence: '1234', date: '2026-11-30' };
+const project = { name: 'Edificio', author: 'B. P.', licence: '1234', date: '2026-11-30', client: 'Acme', jobNumber: 'EX-77', site: 'Calle 9', revision: { code: 'C2', date: '2026-11-29' } };
 
 function sheets() {
   const o = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };
@@ -34,6 +34,14 @@ describe('every exported reinforcement sheet says the module is in testing', () 
       expect((notice[0] as { layer: string }).layer).toBe('SHEET-TITLE');
       expect(at.y).toBeGreaterThan(g.titleBlock.y1);
       expect(at.y).toBeLessThan(g.drawable.y0);
+    }
+  });
+
+  it('each sheet\'s title block names the job, its number, client, site and current revision', () => {
+    for (const s of set) {
+      const said = s.primitives.flatMap((p) => (p.kind === 'text' ? [p.text] : [])).join('\n');
+      for (const x of ['Edificio', 'EX-77', 'Acme', 'Calle 9', 'C2']) expect(said, `${s.number}: ${x}`).toContain(x);
+      expect(s.revision?.code).toBe('C2');
     }
   });
 

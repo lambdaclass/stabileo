@@ -38,7 +38,7 @@ import { verificationStore } from '../verification.svelte';
 import { foreignRun } from '../foreign-design';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { memberContexts, runOtherCode } from '../../engine/design/other-codes';
+import { FIRST_ORDER_GAP, memberContexts, runOtherCode } from '../../engine/design/other-codes';
 import { EC3 } from '../../engine/design/other-codes/steel-codes';
 import { activePerCombo3D, activeCombinations } from '../active-results';
 
@@ -79,14 +79,16 @@ describe('EN 1993-1-1 6.3.3 without the Annex B factors', () => {
     expect(part('compression')).toBeCloseTo(0.3887, 3);
     expect(part('flexureStrong')).toBeCloseTo(70 / 113.454, 3);
     expect(part('interaction')).toBeCloseTo(0.3887 + 1.2368 * (70 / 113.454), 3);
-    expect(rd.reading.unevaluated).toEqual([]);
+    // 6.3.3 is evaluated whole; what is left is the linear analysis of a cantilever at 0.73 of its critical load.
+    expect(rd.reading.unevaluated).toEqual([FIRST_ORDER_GAP]);
     expect(rd.reading.ratio).toBeCloseTo(1.152, 3);
     expect(rd.reading.accredited!.ratio).toBeCloseTo(1.152, 3);
     const row = m.rows[0]!;
     expect([row.status, row.clause]).toEqual(['fail', '6.3.3']);
     expect(row.ratio).toBeCloseTo(1.152, 3);
-    // A failing member gets a heavier profile proposed.
-    expect(m.proposal).toBeDefined();
+    // A failing member gets a heavier profile named, as a candidate while its forces are first-order.
+    expect(m.proposal).toBeUndefined();
+    expect(m.candidate).toEqual({ profile: expect.stringMatching(/^HEB /), unevaluated: [FIRST_ORDER_GAP] });
   });
 
   it('case 2: 6.3.2 past 1 (1,234), and Eq. 6.61 above it governs (1,915)', () => {

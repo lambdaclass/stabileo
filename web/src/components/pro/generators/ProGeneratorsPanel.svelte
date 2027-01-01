@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { areaSaid, fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Generadores — the surface that invokes the parametric generators.
    *
@@ -467,7 +469,7 @@
           · {topology.slopePercent.toFixed(0)}% {t('generator.ui.slope')}
         {/if}
         {#if 'areaM2' in topology}
-          · {(topology as { areaM2: number }).areaM2.toFixed(0)} m²
+          · {areaSaid((topology as { areaM2: number }).areaM2, 0)}
         {/if}
       </p>
       <details class="assume">
@@ -702,7 +704,7 @@
     rolled in, is reported below.
   -->
   <div class="grade-line" data-testid="gen-grade-line">
-    <span class="grade-name">{t('generator.ui.material')}</span>
+    <span class="grade-name">{t('generator.ui.material')}<InfoTip text={t('generator.ui.materialScope')} /></span>
     <button
       type="button"
       class="grade-trigger"
@@ -711,7 +713,7 @@
       data-testid="gen-grade-trigger"
     >{grade ? grade.designation : t('steel.grades.none')}</button>
     {#if grade}
-      <span class="grade-meta">{grade.productStandard} · fy {grade.fyMPa} MPa</span>
+      <span class="grade-meta">{grade.productStandard} · fy {fmtBare(grade.fyMPa, 'stress', 2)} {unitQ('stress')}</span>
       <button type="button" class="grade-clear" onclick={() => { gradeId = null; }}
               data-testid="gen-grade-clear">{t('generator.ui.materialClear')}</button>
     {:else}
@@ -723,7 +725,6 @@
       <span class="grade-meta">{t('generator.ui.materialPlaceholder')}</span>
     {/if}
   </div>
-  <p class="gen-note" data-testid="gen-grade-scope">{t('generator.ui.materialScope')}</p>
 
   <!--
     The pairing note sits with the controls it is about. A warning that a grade is unusual for
@@ -918,7 +919,8 @@
      "this is going to cost you something", which is what an unsolvable roof is. */
   .notice {
     margin: 6px 0 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-warn);
-    border-left: 2px solid var(--st-warn); padding-left: 8px;
+    background: var(--st-warn-bg); padding: 4px 8px;
+    border-radius: var(--st-radius);
   }
   /* Side by side where the panel is wide enough, so two drawings do not take the whole dock. */
   .previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; }
@@ -955,7 +957,7 @@
   .grade-meta { font-size: 0.62rem; color: var(--st-text-3); }
   .grade-clear {
     background: none; border: none; cursor: pointer;
-    font-size: 0.6rem; color: var(--st-text-3); text-decoration: underline;
+    font-size: 0.62rem; color: var(--st-text-3); text-decoration: underline;
   }
 
   /*

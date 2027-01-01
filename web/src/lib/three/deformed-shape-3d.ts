@@ -15,11 +15,11 @@
 import * as THREE from 'three';
 import { COLORS } from './selection-helpers';
 import { memberStations } from './member-stations';
-import { movedMemberEnds } from '../engine/member-offsets';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
 import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
 import { takesNoBending } from '../engine/member-loads';
+import { movedMemberEnds } from '../engine/member-offsets';
 
 const SEGMENTS_PER_ELEMENT = 20;
 
@@ -118,6 +118,8 @@ export function createDeformedLines(
   sections?: Map<number, { rotation?: number }>,
   /** Without forces, curve each member by its end rotations, as a mode shape's members bend. */
   curved = false,
+  /** A plane model drawn in XZ: the solve takes no rigid offsets in it. */
+  flat = false,
 ): THREE.Group {
   const group = new THREE.Group();
   group.userData = { type: 'deformed' };
@@ -139,13 +141,14 @@ export function createDeformedLines(
   const bases: number[] = [];
   const disps: number[] = [];
   for (const [, elem] of elements) {
-    const nI = nodes.get(elem.nodeI);
-    const nJ = nodes.get(elem.nodeJ);
-    if (!nI || !nJ) continue;
+    const jointI = nodes.get(elem.nodeI);
+    const jointJ = nodes.get(elem.nodeJ);
+    if (!jointI || !jointJ) continue;
 
-    const dI = dispMap.get(elem.nodeI);
-    const dJ = dispMap.get(elem.nodeJ);
-    if (!dI || !dJ) continue;
+    const motionI = dispMap.get(elem.nodeI);
+    const motionJ = dispMap.get(elem.nodeJ);
+    if (!motionI || !motionJ) continue;
+    const { pI: nI, pJ: nJ, dI, dJ } = flat ? { pI: jointI, pJ: jointJ, dI: motionI, dJ: motionJ } : movedMemberEnds(elem, jointI, jointJ, motionI, motionJ, sections?.get(elem.sectionId)?.rotation);
 
     let p0: THREE.Vector3[] = [];
     let p1: THREE.Vector3[] = [];
@@ -169,12 +172,10 @@ export function createDeformedLines(
       const secRot = sections?.get(elem.sectionId)?.rotation ?? 0;
       const rollAngle = (elem.rollAngle ?? 0) + secRot;
       try {
-        const ends = movedMemberEnds(elem,
+        const pair = computeDeformedShape3DPair(
           { id: elem.nodeI, x: nI.x, y: nI.y, z: nI.z ?? 0 },
           { id: elem.nodeJ, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 },
-          dI, dJ, secRot);
-        const pair = computeDeformedShape3DPair(
-          ends.pI, ends.pJ, ends.dI, ends.dJ, ef, eiEntry,
+          dI, dJ, ef, eiEntry,
           localY, rollAngle, false,
         );
         p0 = pair.p0;

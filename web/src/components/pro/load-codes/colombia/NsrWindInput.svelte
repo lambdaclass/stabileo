@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
+  import { fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -26,10 +29,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.region')}</span>
       <select value={v.region === undefined ? '' : String(v.region)} onchange={(e) => set({ region: e.currentTarget.value ? (Number(e.currentTarget.value) as WindRegion) : undefined })} data-testid="nsr-wind-region">
         <option value="">{tp('loads.nsr.wind.regionNone', { v: UNSTUDIED_SPEED })}</option>
-        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {REGION_SPEED[r]} m/s</option>{/each}
+        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {fmtBare(REGION_SPEED[r] ?? 0, 'speed', 2)} {unitQ('speed')}</option>{/each}
       </select></label>
-    <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min="0" step="0.5" value={v.speed ?? ''} placeholder={String(speed)} oninput={(e) => set({ speed: num(e) })} data-testid="nsr-wind-speed" /></label>
+    <label class="al-field"><span class="al-label">V</span>
+      <QuantityInput nullable bind:value={() => v.speed ?? null, (n) => set({ speed: n ?? undefined })} quantity="speed" min={0} placeholder={fmtBare(speed, 'speed', 2)} testid="nsr-wind-speed" wrap="al-unit-field" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as Exposure })} data-testid="nsr-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.nsr.wind.exposure${x}`)}</option>{/each}
@@ -38,13 +41,13 @@
       <input type="number" min="1" step="0.05" value={v.kzt ?? ''} placeholder={String(WIND_DEFAULTS.kzt)} oninput={(e) => set({ kzt: num(e) })} data-testid="nsr-wind-kzt" /></label>
   </div>
   <table class="nsr-bands" data-testid="nsr-wind-bands">
-    <thead><tr><th>z [m]</th><th>K<sub>z</sub></th></tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
+    <thead><tr><th>z [{unitQ('length')}]</th><th>K<sub>z</sub></th></tr></thead>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
   </table>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nsr-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nsr-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nsr-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nsr-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

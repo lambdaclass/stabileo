@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import AnalysisMeshControl from './plates/AnalysisMeshControl.svelte';
   import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
@@ -248,10 +249,24 @@
   let navEl: HTMLElement | undefined = $state();
   let leftLevel = $state(0);
   let measured = $state<Record<string, number>>({});
+  let relief = $state<Record<string, string>>({});
   const GROUP_STEPS = 6;
+  /** The last step that still writes the commands' names. */
+  const NAMED_STEPS = 2;
+  /** A name of three lines is taller than the row: it gets a wider cell, or the caption's height, or both, or the next step's smaller name; failing all, its icon alone. */
+  function relieve(copy: HTMLElement, from: number, room: number): { level: number; relief: string } {
+    const fits = (level: number, relief: string) => {
+      copy.dataset.fit = String(level); copy.dataset.relief = relief;
+      return copy.scrollHeight <= copy.clientHeight + 1 && copy.offsetWidth <= room;
+    };
+    for (let level = from; level <= Math.max(from, NAMED_STEPS); level++) {
+      for (const relief of ['', 'wide', 'bare', 'wide bare']) if (fits(level, relief)) return { level, relief };
+    }
+    return { level: Math.max(from, NAMED_STEPS + 1), relief: 'bare' };
+  }
   function fit(): void {
     const nav = navEl;
-    if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; return; }
+    if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; relief = {}; return; }
     const fixed = ['.pr-persist', '.pr-stages', '.pr-side'].map((q) => nav.querySelector<HTMLElement>(q));
     const copies = [...nav.querySelectorAll<HTMLElement>('.pr-measure > .pr-copy')];
     let left = 0, levels: Record<string, number> = {};
@@ -264,6 +279,7 @@
       let pending = copies;
       for (let level = 0; level <= GROUP_STEPS && pending.length; level++) {
         for (const copy of pending) copy.dataset.fit = String(level);
+        for (const copy of pending) delete copy.dataset.relief;
         const widths = pending.map((copy) => copy.offsetWidth);
         pending = pending.filter((copy, i) => { if (widths[i]! <= room) { levels[copy.dataset.stage!] = level; return false; } return true; });
       }
@@ -272,9 +288,13 @@
     }
     leftLevel = Math.min(left, 1);
     nav.dataset.left = String(leftLevel);
-    measured = levels;
+    const taken = fixed.reduce((sum, el) => sum + (el ? el.offsetWidth + parseFloat(getComputedStyle(el).marginLeft) : 0), 0);
+    const settled = copies.map((copy) => [copy.dataset.stage!, relieve(copy, levels[copy.dataset.stage!]!, nav.clientWidth - taken)] as const);
+    measured = Object.fromEntries(settled.map(([stage, s]) => [stage, s.level]));
+    relief = Object.fromEntries(settled.map(([stage, s]) => [stage, s.relief]));
   }
   const groupLevel = $derived(measured[activeStage] ?? 0);
+  const groupRelief = $derived(relief[activeStage] || undefined);
   const hasPlates = $derived(moreOpen === 'solve-settings' && plateMeshSummary().total > 0);
   $effect(() => {
     const nav = navEl;
@@ -301,7 +321,7 @@
   {#if !live}
     <button type="button" class="pr-cmd" tabindex="-1">
       <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
-      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ?? t(c.labelKey)}></span>
+      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ? forceSymbol(c.label) : t(c.inGroupKey ?? c.labelKey)}></span>
       {#if c.testing}<span class="pr-cmd-testing" data-text={t('rcSheets.testingBadge')}></span>{/if}
     </button>
   {:else}
@@ -324,12 +344,12 @@
   >
     <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
     {#if inMenu && c.label}
-      <span class="pr-menu-sym">{c.label}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
+      <span class="pr-menu-sym">{forceSymbol(c.label)}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
     {:else if inMenu && c.menuDescKey}
       <span class="pr-menu-text"><span class="pr-cmd-label">{t(c.labelKey)}</span><span class="pr-menu-desc">{t(c.menuDescKey)}</span></span>
     {:else}
     <span class="pr-cmd-label" class:symbol={!!c.label}>
-      {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
+      {c.label ? forceSymbol(c.label) : (c.id === 'solve' && isSolving ? t('pro.solving') : t(inMenu ? c.labelKey : c.inGroupKey ?? c.labelKey))}
     </span>
     {/if}
     {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
@@ -401,7 +421,7 @@
 
 {#snippet resultsPicker(g: ProStage['groups'][number], live: boolean)}
   {@const current = g.cmds.find((c) => isOn(c)) ?? g.cmds[0]!}
-  {@const faceText = current.label ?? t(current.labelKey)}
+  {@const faceText = current.label ? forceSymbol(current.label) : t(current.labelKey)}
   {#if !live}
     <button type="button" class="pr-cmd pr-pick" tabindex="-1"><span class="pr-icon"><Icon name="deformed" size={20} /></span><span class="pr-cmd-label" data-text="{t('ribbon.deformed')} ▾"></span></button>
   {:else}
@@ -423,7 +443,7 @@
       {#if moreOpen === g.id}
         <div class="pr-more-list pr-pick-list" style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
           <ResultTiles label={t(g.labelKey)} testid={(id) => `pr-cmd-${id}`}
-            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
+            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label && forceSymbol(c.label), name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
             onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; runProCommand(c); } }} />
         </div>
       {/if}
@@ -434,6 +454,7 @@
 {#snippet stageRow(st: ProStage, live: boolean)}
   {@const gs = groupsOf(st)}
   {@const menu = st.groups.find((g) => g.menu)}
+  {@const apart = !!menu && (menu.apart || gs.length === 0)}
   {#each gs as g (g.id)}
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
@@ -447,13 +468,13 @@
             {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
           {/each}
         {/if}
-        {#if menu && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
+        {#if menu && !apart && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
       </div>
       {@render caption(t(g.labelKey), live)}
     </section>
   {/each}
-  {#if menu && gs.length === 0}
-    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.labelKey), live)}</section>
+  {#if menu && apart}
+    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.captionKey ?? menu.labelKey), live)}</section>
   {/if}
   {#if st.id === 'model' && !live}{@render solveGo(false)}{/if}
 {/snippet}
@@ -550,8 +571,8 @@
     (`DeskProcessBar.svelte`), and the rail holds every place.
   -->
   {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
-  <div class="pr-groups" data-fit={groupLevel}>{@render stageRow(stage, true)}</div>
-  {#if stage.id === 'model'}<div class="pr-tail" data-fit={groupLevel}>{@render solveGo(true)}</div>{/if}
+  <div class="pr-groups" data-fit={groupLevel} data-relief={groupRelief}>{@render stageRow(stage, true)}</div>
+  {#if stage.id === 'model'}<div class="pr-tail" data-fit={groupLevel} data-relief={groupRelief}>{@render solveGo(true)}</div>{/if}
   {:else}
   <span class="pr-fill"></span>
   {/if}
@@ -613,7 +634,7 @@
   .folded .pr-search-label { display: inline; }
   .pr-badge {
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     line-height: 1;
     padding: 0.12rem 0.25rem;
     border-radius: 2px;
@@ -635,7 +656,8 @@
     justify-content: center;
     gap: 2px;
     align-self: center;
-    width: 116px;
+    width: max-content;
+    min-width: 120px;
     height: calc(var(--pr-body-h) - 12px);
     margin: 0 0 0 6px;
   }
@@ -646,8 +668,8 @@
     max-height: 26px;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 0 8px;
+    gap: 5px;
+    padding: 0 4px 0 7px;
     background: transparent;
     border: none;
     border-radius: var(--st-radius) 0 0 var(--st-radius);
@@ -655,7 +677,7 @@
     font-family: var(--st-mono);
     font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     cursor: pointer;
     white-space: nowrap;
@@ -721,14 +743,15 @@
     line-height: 1.08;
     text-align: center;
   }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.6rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.62rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
+  :is(.pr-groups, .pr-copy)[data-fit='6'] { padding-left: 0; padding-right: 0; }
   :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-each { display: none; }
   :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-one { display: contents; }
   /* And for the stages, only when some stage cannot fit beside them at this width. */
-  .pro-ribbon[data-left='1'] .pr-stages { width: 38px; }
+  .pro-ribbon[data-left='1'] .pr-stages { width: 38px; min-width: 0; }
   .pro-ribbon[data-left='1'] .pr-stage { justify-content: center; padding: 0; }
   .pro-ribbon[data-left='1'] .pr-stage-label, .pro-ribbon[data-left='1'] .pr-badge { display: none; }
 
@@ -743,11 +766,11 @@
   .pr-sub {
     display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     padding: 0 6px; line-height: 1.35; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.6rem; white-space: nowrap; cursor: pointer;
+    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.62rem; white-space: nowrap; cursor: pointer;
   }
   .pr-sub:hover, .pr-sub.active { color: var(--st-text); border-color: var(--st-accent); }
   .pr-settings { min-width: 15rem; padding: 8px 10px; gap: 6px; }
-  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .pr-settings-mesh :global(.amc) { max-width: none; padding: 0; gap: 6px; font-size: 0.74rem; }
   .pr-settings-mesh :global(.amc-btn) { padding: 2px 8px; }
   .pr-settings-empty { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
@@ -791,7 +814,7 @@
 
   /* ── Folded: one slim row, the stages side by side ─────────────────── */
   .pro-ribbon.folded { min-height: 0; }
-  .folded .pr-stages { flex-direction: row; width: auto; height: 26px; margin: 4px 8px 4px 6px; }
+  .folded .pr-stages { flex-direction: row; width: auto; min-width: 0; height: 26px; margin: 4px 8px 4px 6px; }
   .folded .pr-stage { padding: 0 10px; border-radius: var(--st-radius); }
   .folded .pr-stage.active { background: color-mix(in srgb, var(--st-accent) 12%, transparent); box-shadow: inset 0 -2px 0 var(--st-accent); }
   .folded .pr-persist { flex-direction: row; align-items: center; padding: 0 0.4rem; }
@@ -860,7 +883,15 @@
   .pr-menu-text .pr-cmd-label { font-weight: 600; color: var(--st-text); }
   .pr-menu-desc { max-width: 19rem; font-size: 0.66rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
   .pr-cmd-label { white-space: nowrap; }
-  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.56rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  /* Under the name, as a second line of it, so the command is as wide as its neighbours. */
+  .pr-cmd-testing { color: var(--st-amber-text); font-size: 0.62rem; font-weight: 600; line-height: 1; margin-top: -0.12rem; margin-bottom: -0.12rem; white-space: nowrap; }
+
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='wide'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { max-width: 4.5rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='bare'] .pr-group-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy) .pr-cmd:not(.pr-menu-item) { position: relative; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-cmd:not(.pr-menu-item) .pr-cmd-testing {
+    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: var(--st-bg); font-size: 0; line-height: 0;
+  }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */
   .pr-cmd-label.symbol {
@@ -874,7 +905,7 @@
     margin: 0.15rem 0 0;
     text-align: center;
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--st-text-3);
@@ -898,8 +929,8 @@
   @media (max-width: 1240px) {
     .pr-persist .pr-cmd-label { display: none; }
     .pr-persist .pr-cmd { min-width: 34px; }
-    .pr-stages { width: 104px; }
-    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.58rem; gap: 5px; }
+    .pr-stages { min-width: 104px; }
+    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.62rem; gap: 5px; }
   }
 
 </style>

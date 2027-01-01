@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameShown } from '../../../lib/axes/case-names';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The project's own response spectra (`engine/spectral-case.ts` `UserSpectrum`): a table of Sa or
@@ -39,7 +40,7 @@
   function remove(id: number) {
     // Not while a spectral case is on it: the case would have no spectrum, and say so only at the solve.
     if (!modelStore.removeUserSpectrum(id)) {
-      uiStore.toast(tp('userSpectrum.inUse', { cases: modelStore.casesOnSpectrum(id).map((c) => c.name).join(', ') }), 'error');
+      uiStore.toast(tp('userSpectrum.inUse', { cases: modelStore.casesOnSpectrum(id).map(caseNameShown).join(', ') }), 'error');
       return;
     }
     if (editing === id) editing = null;

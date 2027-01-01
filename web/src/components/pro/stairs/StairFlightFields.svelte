@@ -47,7 +47,7 @@
   .sff { display: flex; flex-direction: column; gap: 4px; }
   .input-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; }
   .lbl, label { color: var(--st-text-2); }
-  .num { width: 5rem; }
+  .num, .input-row :global(.num) { width: 5rem; }
   .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; margin: 2px 0; font-size: 0.68rem; }
   .readout div { display: flex; justify-content: space-between; gap: 6px; }
   .readout dt { color: var(--st-text-2); }

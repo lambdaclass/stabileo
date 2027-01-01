@@ -84,6 +84,16 @@ describe('what STAAD files in use hold', () => {
     expect(report.findings.some((f) => f.level === 'skipped')).toBe(false);
   });
 
+  it('the displacement given to an enforced support is told as not read', () => {
+    const { report } = readStaad(file('STAAD SPACE', 'MEMBER PROPERTY EUROPEAN\n1 2 TABLE ST IPE300', 'SUPPORTS\n2 ENFORCED BUT MX MY MZ\nLOAD 1 S\nSUPPORT DISPLACEMENT LOAD\n2 FY -0.01'));
+    expect(report.findings.some((f) => f.level === 'skipped' || f.level === 'blocking')).toBe(true);
+  });
+
+  it('an inclined load on a joint the file does not have is not read by halves', () => {
+    const { model } = readStaad(file('STAAD SPACE', 'MEMBER PROPERTY EUROPEAN\n1 2 TABLE ST IPE300', 'LOAD 1 W\nJOINT LOAD\n2 99 INCLINED REFJT 3 FX 4'));
+    expect(model.loads).toEqual([]);
+  });
+
   it('an inclined joint load acts on the axes of a member towards its point', () => {
     const { model } = readStaad(file('STAAD SPACE', 'MEMBER PROPERTY EUROPEAN\n1 2 TABLE ST IPE300', 'LOAD 1 W\nJOINT LOAD\n2 INCLINED 1 0.75 0 FY 10\n2 INCLINED REFJT 3 FX 4'));
     const [up, along] = model.loads as Array<{ f: number[] }>;
@@ -136,6 +146,7 @@ describe('what STAAD files in use hold', () => {
 
     it('are written back', () => {
       const x = readStaad(file('STAAD SPACE', PRIS)).model;
+      expect(writeStaad(x).text).toMatch(/AY 0?\.068 AZ 0(\s|$)/m);
       expect(readStaad(writeStaad(x).text).model.sections.map((s) => [s.asy, s.asz])).toEqual(x.sections.map((s) => [s.asy, s.asz]));
     });
   });

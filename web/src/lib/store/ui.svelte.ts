@@ -1,11 +1,13 @@
-import { reinforcementSheets, unifiedPlates } from '../features';
+import type { PhoneBarSide } from '../ui/phone-bar';
+import { designStageOffered, reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
 import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes';
 import { shellLayout } from './shell-layout.svelte';
 import type { NodeStylePref } from '../three/nodes-instanced';
 import { DEFAULT_WORKING_PLANE, VERTICAL_AXIS, type ViewportPresentation3D } from '../geometry/coordinate-system';
-import { isUnitSystem, type UnitSystem } from '../utils/units';
+import type { UnitPreset, UnitSystem } from '../utils/units';
+import { projectSetup } from './project-setup.svelte';
 import type { DrawPlane } from '../geometry/plane-projection';
 import { is3DWorkspace, isAnalysisMode, type AnalysisMode } from '../utils/workspace';
 
@@ -150,7 +152,7 @@ function createUIStore() {
    * holds of it (bars, decisions, sheets) stays in the file untouched.
    */
   let designInPro = $state(
-    hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
+    designStageOffered() && hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
   );
   let supportType = $state<SupportTool>('pinned');
   let loadType = $state<LoadTool>('nodal');
@@ -379,6 +381,9 @@ function createUIStore() {
   let selfWeightBasico = $state(false);
   let selfWeightEducativo = $state(false);
   let selfWeightPro = $state(true);
+  let selfWeightMark = 0;
+  let selfWeightMarks = 0;
+  const selfWeightToggleOf = (mode: AnalysisMode) => (mode === 'pro' || mode === 'edu' ? mode : 'basic');
 
   // Element creation type
   let elementCreateType = $state<'frame' | 'truss'>('frame');
@@ -456,8 +461,6 @@ function createUIStore() {
   let showHelpPanel = $state<boolean>(savedHelpPanel === 'true'); // default false
 
   // Unit system — persisted in localStorage
-  const savedUnitSystem = hasLocalStorage() ? localStorage.getItem('stabileo-unitSystem') : null;
-  let unitSystem = $state<UnitSystem>(isUnitSystem(savedUnitSystem) ? savedUnitSystem : 'SI');
 
   /*
    * How big the controls INSIDE a panel are on a phone. Persisted.
@@ -474,6 +477,7 @@ function createUIStore() {
    * reach all of them at once.
    */
   const savedDensity = hasLocalStorage() ? localStorage.getItem('stabileo-touch-density') : null;
+  let phoneBarSide = $state<PhoneBarSide>(hasLocalStorage() && localStorage.getItem('stabileo-phone-bar') === 'bottom' ? 'bottom' : 'top');
   let touchDensity = $state<TouchDensity>(savedDensity === 'comfortable' ? 'comfortable' : 'compact');
 
   /*
@@ -762,6 +766,7 @@ function createUIStore() {
     get buildingDesignInputsAvailable() { return reinforcementSheets() || designInPro; },
     get designInPro() { return designInPro; },
     set designInPro(v: boolean) {
+      if (v && !designStageOffered()) return;
       designInPro = v;
       try { localStorage.setItem('stabileo-design-in-pro', v ? '1' : '0'); } catch { /* private mode */ }
     },
@@ -769,7 +774,7 @@ function createUIStore() {
      * Design on for this session only, the browser's setting untouched. Called from the reader's
      * own answer to a link that names a place of design (`askDesignForLink`), never by the link.
      */
-    designForSession() { designInPro = true; },
+    designForSession() { designInPro = designStageOffered(); },
 
     get moveMode() { return moveMode; },
     set moveMode(v: 'view' | 'nodes') { moveMode = v; },
@@ -1121,6 +1126,7 @@ function createUIStore() {
       return selfWeightBasico;
     },
     set includeSelfWeight(v: boolean) {
+      selfWeightMark = ++selfWeightMarks;
       if (analysisMode === 'pro') selfWeightPro = v;
       else if (analysisMode === 'edu') selfWeightEducativo = v;
       else selfWeightBasico = v;
@@ -1135,7 +1141,15 @@ function createUIStore() {
     get distLoadFrame3D() { return distLoadFrame3D; },
     set distLoadFrame3D(v: 'global' | 'local' | 'projected') { distLoadFrame3D = v; },
     get selfWeightCaseId() { return selfWeightCaseId; },
-    set selfWeightCaseId(v: number | null) { selfWeightCaseId = v; },
+    set selfWeightCaseId(v: number | null) { selfWeightMark = ++selfWeightMarks; selfWeightCaseId = v; },
+    /**
+     * A number never used before, taken each time self-weight or its case is set, by anyone, and
+     * when the workspace starts reading another toggle. A tab brings its own back, and one kept
+     * from an earlier session is never handed out again here. The undo step of an applied draft
+     * keeps it to tell whether the setting is still as the draft left it.
+     */
+    get selfWeightMark() { return selfWeightMark; },
+    set selfWeightMark(v: number) { selfWeightMark = v; selfWeightMarks = Math.max(selfWeightMarks, v); },
 
     get elementCreateType() { return elementCreateType; },
     set elementCreateType(v: 'frame' | 'truss') { elementCreateType = v; },
@@ -1230,6 +1244,12 @@ function createUIStore() {
       if (hasLocalStorage()) localStorage.setItem('stabileo-tooltips', String(v));
     },
 
+    get phoneBarSide() { return phoneBarSide; },
+    set phoneBarSide(v: PhoneBarSide) {
+      phoneBarSide = v;
+      if (hasLocalStorage()) localStorage.setItem('stabileo-phone-bar', v);
+    },
+
     get touchDensity() { return touchDensity; },
     set touchDensity(v: TouchDensity) {
       touchDensity = v;
@@ -1249,11 +1269,9 @@ function createUIStore() {
     get showKinematicPanel() { return showKinematicPanel; },
     set showKinematicPanel(v: boolean) { showKinematicPanel = v; },
 
-    get unitSystem() { return unitSystem; },
-    set unitSystem(v: UnitSystem) {
-      unitSystem = v;
-      if (hasLocalStorage()) localStorage.setItem('stabileo-unitSystem', v);
-    },
+    /** The open project's (`project-setup.svelte.ts`): another tab has its own. */
+    get unitSystem(): UnitSystem { return projectSetup.system; },
+    set unitSystem(v: UnitPreset) { projectSetup.setSystem(v); },
 
     // Mobile responsive
     get isMobile() { return windowWidth < 768; },
@@ -1347,6 +1365,7 @@ function createUIStore() {
       // with `===`, so a string outside the union would leave the app in none of
       // its modes: keep the current one instead.
       if (!isAnalysisMode(v)) return;
+      if (selfWeightToggleOf(v) !== selfWeightToggleOf(analysisMode)) selfWeightMark = ++selfWeightMarks;
       analysisMode = v;
       // Dragging nodes is the plane view's alone: a space workspace has no such pointer.
       if (is3DWorkspace(v) && currentTool === 'moveNodes') { currentTool = 'pan'; moveMode = 'view'; }

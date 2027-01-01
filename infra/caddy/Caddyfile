@@ -55,6 +55,12 @@ import /etc/caddy/sites.d/*.caddy
 	}
 	redir @notInThisLanguage {english_twin}/ 301
 
+	handle /.well-known/mcp-registry-auth {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	@static path_regexp \.
 	handle @static {
 		@assets path /assets/* /research-wasm/builds/*

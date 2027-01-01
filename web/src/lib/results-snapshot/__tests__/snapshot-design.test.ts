@@ -2,12 +2,14 @@
 import { beforeAll, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resultsStore } from '../../store/results.svelte';
+import { modelStore } from '../../store/model.svelte';
 import { verificationStore } from '../../store/verification.svelte';
 import { activePerCombo3D } from '../../store/active-results';
 import { capture } from '../capture';
 import { CORPUS } from '../corpus';
 import { initSolver } from '../../engine/wasm-solver';
 import { runGroup, snapshotFile } from '../run-group';
+import { onTheBentMember } from '../../engine/__tests__/helpers/deflected-line';
 
 beforeAll(async () => { await initSolver(); });
 runGroup('design');
@@ -44,7 +46,11 @@ for (const [name, members] of [
         const force = activePerCombo3D().get(comboId)!.elementForces.find(ef => ef.elementId === id)!;
         const q = force.qZI!;
         expect(q).toBe(force.qZJ);
-        const m = (x: number) => Math.abs(force.myStart + x * (force.vzStart + q * x / 2));
+        const { sectionId, materialId } = modelStore.elements.get(id)!;
+        const ei = modelStore.materials.get(materialId)!.e * 1000 * modelStore.sections.get(sectionId)!.iy!;
+        expect(force.nStart).toBeCloseTo(force.nEnd, 9);
+        const moment = onTheBentMember([force.myStart, force.vzStart, q / 2], Math.max(0, -force.nStart) / ei, force.length);
+        const m = (x: number) => Math.abs(moment(x));
         const root = -force.vzStart / q;
         const L = force.length;
         const max = Math.max(m(0), root > 0 && root < L ? m(root) : 0, m(L));

@@ -1,5 +1,5 @@
 /**
- * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, NSR-10, and IS, BNBC and BCP for their combinations) keeps, whatever the actions present
+ * Properties every new family (NEC-15, ABNT NBR, NTC CDMX, NSR-10, NCh, and IS, BNBC, BCP and SNI for their combinations) keeps, whatever the actions present
  * and the size of the frame: combinations that always carry D and every action, seismic and wind
  * cases in equilibrium with what the plan reports, the same plan from the same input, and every
  * message readable in every locale.
@@ -12,20 +12,23 @@ import { FAMILY_STACKS } from '../families/stacks';
 import { loadCodeFor } from '../families';
 import type { CombinationCode } from '../families/load-codes';
 import { teAllAt } from '../../i18n/engine-text';
-import { frame, planInput, SEISMIC_ON } from './family-plan-helpers';
+import { frame, planInput, SEISMIC_ON, lateral } from './family-plan-helpers';
 
-type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru';
-const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru'];
-type Combining = Family | 'india' | 'bangladesh' | 'pakistan';
-const COMBINING: readonly Combining[] = [...FAMILIES, 'india', 'bangladesh', 'pakistan'];
-const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'], pakistan: ['L', 'Lr', 'S', 'R', 'W', 'E'] };
-const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'], pakistan: ['F', 'H', 'T'] };
+type Family = 'ecuador' | 'brazil' | 'mexico' | 'colombia' | 'peru' | 'chile' | 'bolivia' | 'vietnam';
+const FAMILIES: readonly Family[] = ['ecuador', 'brazil', 'mexico', 'colombia', 'peru', 'chile', 'bolivia', 'vietnam'];
+type Combining = Family | 'india' | 'bangladesh' | 'pakistan' | 'indonesia';
+const COMBINING: readonly Combining[] = [...FAMILIES, 'india', 'bangladesh', 'pakistan', 'indonesia'];
+const COMBINED: Record<Combining, readonly string[]> = { ecuador: ['L', 'Lr', 'S', 'W', 'E'], brazil: ['L', 'Lr', 'W', 'E', 'T', 'H'], mexico: ['L', 'Lr', 'S', 'W', 'E'], india: ['L', 'Lr', 'W', 'E'], colombia: ['L', 'Lr', 'S', 'R', 'W', 'E'], peru: ['L', 'Lr', 'S', 'R', 'W', 'E'], bangladesh: ['L', 'Lr', 'R', 'W', 'E'], pakistan: ['L', 'Lr', 'S', 'R', 'W', 'E'], indonesia: ['L', 'Lr', 'R', 'W', 'E'], chile: ['L', 'Lr', 'S', 'R', 'W', 'E'], bolivia: ['L', 'Lr', 'S', 'R', 'W', 'E'], vietnam: ['L', 'Lr', 'W', 'E'] };
+const REFUSED: Record<Combining, readonly string[]> = { ecuador: ['F', 'H', 'T'], brazil: ['S', 'R'], mexico: ['F', 'H', 'R', 'T'], india: ['S', 'R', 'H', 'F', 'T'], colombia: ['F', 'H', 'T'], peru: ['F', 'H', 'T'], bangladesh: ['F', 'H', 'T', 'S'], pakistan: ['F', 'H', 'T'], indonesia: ['F', 'H', 'T', 'S'], chile: ['F', 'H', 'T'], bolivia: ['F', 'H', 'T'], vietnam: ['S', 'R', 'H', 'F', 'T'] };
 const INPUTS: Record<Family, NonNullable<LoadPlanInput['codeInputs']>> = {
   ecuador: { 'nec15-wind': { speed: 30, exposure: 'B' }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } },
   brazil: { 'nbr6123-wind': { v0: 40, category: 'IV' }, 'nbr15421-seismic': { ag: 0.1, site: 'D' } },
   mexico: { 'ntc23-wind': { vr: 36, roughness: 'R3' }, 'ntc23-seismic': { zone: 'B', a0: 0.15, c: 0.45, ta: 0.5, tb: 1.5, k: 0.8, q: 3 } },
   colombia: { 'nsr10-wind': { region: 3, exposure: 'B' }, 'nsr10-seismic': { municipality: '11001', soil: 'D' } },
   peru: { 'e020-wind': { speedKmh: 100 }, 'e030-seismic': { zone: 4, soil: 'S2' } },
+  chile: { 'nch432-wind': { latitudeS: 33.45, altitudeM: 570, exposure: 'B', caseSet: 'case1' }, 'nch433-seismic': { comuna: 'Metropolitana de Santiago/Santiago', site: 'D', tx: 0.5, ty: 0.7 } },
+  bolivia: { 'nb1225003-wind': { windCity: 'Cochabamba', exposure: 'B', caseSet: 'case1' }, 'nbds2023-seismic': { nbdsTown: 'Cochabamba/Cochabamba', soil: 'S3' } },
+  vietnam: { 'tcvn2737-wind': { w0: 0.95 }, 'tcvn9386-seismic': { agR: 0.1, groundType: 'C', q: 3, combine30: false } },
 };
 const WIND = (x: boolean, y: boolean) => ({ enabled: true, basicSpeed: 30, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x, y } }) as LoadPlanInput['wind'];
 
@@ -89,13 +92,13 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
   it.each([1, 3, 6])('%s storeys: the two senses of each wind direction are opposite', (storeys) => {
     const p = plan(storeys);
     const wind = p.cases.map((c, i) => ({ c, i })).filter(({ c }) => c.type === 'W');
-    expect(wind).toHaveLength(4);
-    const sum = (i: number) => p.nodal.filter((n) => n.caseIndex === i && n.caseType === 'W').reduce((s, n) => ({ x: s.x + n.fx, y: s.y + n.fy }), { x: 0, y: 0 });
-    const [px, nx, py, ny] = wind.map(({ i }) => sum(i));
-    expect(px!.x).toBeGreaterThan(0);
-    expect(px!.x + nx!.x).toBeCloseTo(0, 9);
-    expect(py!.y).toBeGreaterThan(0);
-    expect(py!.y + ny!.y).toBeCloseTo(0, 9);
+    // NCh 432 and APNB 1225003 have three pressure cases for each sense; NBR 6123 6.1.4 a centred and two eccentric ones.
+    expect(wind).toHaveLength(['chile', 'bolivia', 'brazil'].includes(family) ? 12 : 4);
+    for (const axis of ['x', 'y'] as const) {
+      const sums = wind.map(({ i }) => lateral(p, i, axis)).sort((a, b) => a - b);
+      expect(sums.at(-1)).toBeGreaterThan(0);
+      sums.forEach((v, k) => expect(v + sums[sums.length - 1 - k]!).toBeCloseTo(0, 9));
+    }
   });
 
   it('only the directions asked for', () => {
@@ -114,7 +117,7 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
     const messages: EngineMessage[] = [...p.derivation, ...p.assumptions, ...p.unsupportedKeys, ...p.blockedKeys, ...p.combinations.flatMap((c) => c.notes ?? [])];
     for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh']) {
       const text = teAllAt(messages, locale).join('\n');
-      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr)\.|\{[a-zA-Z]+\}/);
+      expect(text, locale).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|cl|bo|vn)\.|\{[a-zA-Z]+\}/);
     }
   });
 });

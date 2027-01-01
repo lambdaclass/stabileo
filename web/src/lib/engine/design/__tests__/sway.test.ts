@@ -7,6 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { storeyStability, swayK } from '../sway';
+import { axesOf } from '../design-spans';
 import { computeLocalAxes3D } from '../../local-axes-3d';
 
 const nodes = new Map([
@@ -63,6 +64,22 @@ describe('sway storeys', () => {
     expect(s.method).toBe('unstable');
     expect(s.deltaS).toBe(Number.POSITIVE_INFINITY);
   });
+});
+
+it.each([
+  ['its section turned 90°', {}, { rotation: 90 }],
+  ['its own local y axis', { localYx: 1, localYy: 0, localYz: 0 }, {}],
+  ['its roll angle', { rollAngle: 90 }, {}],
+])('the storey\'s shear stays along global X whatever turns the column: %s', (_, turned, section) => {
+  const els = new Map([...elements].map(([id, e]) => [id, { ...e, ...turned }]));
+  const secs = new Map([[1, { iz: 0.0016, iy: 0.0016, ...section }]]);
+  const ax = axesOf({ nodes, elements: els, sections: secs } as never, 10);
+  const vy = 50 * ax.ey[0], vz = 50 * ax.ez[0];
+  const [res] = results(0.012).values();
+  const perCombo = new Map([[1, { ...(res as object), elementForces: (res as { elementForces: object[] }).elementForces.map((f) => ({ ...f, vyStart: vy, vyEnd: vy, vzStart: vz, vzEnd: vz })) } as never]]);
+  const s = storeyStability({ nodes, elements: els, sections: secs, materials, columns: [10, 11], perCombo, psi: () => ({ psiA: 1, psiB: 1 }) })[0]!;
+  expect(s.Q).toBeCloseTo(0.08, 9);
+  expect(s.direction).toBe('X');
 });
 
 it.each([0.006, 0.012, 0.06])('known wrong result: #1928 the ordinary stability query at drift %s reads joint restraints only for the capacity method', drift => {

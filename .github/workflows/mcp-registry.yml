@@ -1,0 +1,102 @@
+# Announces a published Stabileo MCP version on the official MCP Registry as com.stabileo/mcp.
+# Started by hand, after the npm version is approved and the GitHub release is public
+# (infra/mcp-registry/README.md).
+name: MCP Registry
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version already on npm and in the release mcp-v<version>
+        required: true
+        type: string
+      dry_run:
+        description: Check everything and publish nothing
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+env:
+  PUBLISHER_VERSION: v1.8.48
+  PUBLISHER_SHA256: 480095a6fff36b0e55ab1298098d998460af706dc290d35be22629b81abb0f7d
+
+jobs:
+  check:
+    name: Check the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: The release and who built it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "not an exact version: $VERSION"; exit 1; }
+          mkdir release
+          gh release download "mcp-v$VERSION" --repo "$GITHUB_REPOSITORY" --dir release
+          for file in "release/stabileo-mcp-$VERSION.tgz" "release/stabileo-mcp-$VERSION.mcpb" release/server.json; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/mcp-release.yml"
+          done
+      - name: server.json, npm and the release agree
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node infra/mcp-registry/release.mjs release "$VERSION"
+      - name: The registry's own validation
+        run: |
+          set -euo pipefail
+          infra/mcp-registry/publisher.sh "$RUNNER_TEMP"
+          "$RUNNER_TEMP/mcp-publisher" validate release/server.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-registry-entry
+          path: release/server.json
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to the registry
+    needs: check
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: mcp-registry
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-registry-entry
+      - name: The publisher
+        run: infra/mcp-registry/publisher.sh "$RUNNER_TEMP"
+      - name: Sign in as stabileo.com and publish
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_KEY }}
+        run: |
+          set -euo pipefail
+          node infra/mcp-registry/proof.mjs check
+          "$RUNNER_TEMP/mcp-publisher" login http --domain stabileo.com
+          "$RUNNER_TEMP/mcp-publisher" publish server.json
+      - name: Forget the session
+        if: always()
+        run: '"$RUNNER_TEMP/mcp-publisher" logout || true'

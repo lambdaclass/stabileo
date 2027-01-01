@@ -66,8 +66,8 @@ export const MEMBER = {
   bracing: f(object({ top: HOLD, bottom: HOLD, Lx: num('m', { above: 0 }), Ly: num('m', { above: 0 }) })),
   steelLoadHeight: f(oneOf('web', 'topFlange'), { as: 'load_height' }),
   steelSlenderness: f(object({ dynamicActions: bool(), sizedByTension: bool(), pretensioned: bool() }), { as: 'slenderness' }),
-  coldFormed: own('declared in its cold-formed check'), composite: own('declared in its composite check'),
-  reinforcement: own('designed by the concrete sheets'), arc: own('kept by the curved member it is part of'),
+  coldFormed: own('declared in its cold-formed check'), composite: dialogField('set_composite'),
+  reinforcement: dialogField('design_concrete'), arc: own('kept by the curved member it is part of'),
   keptOver: own('kept by the member it was drawn as'), slabRib: own('kept by the slab it is a rib of'),
 } satisfies Table<Element>;
 
@@ -81,7 +81,7 @@ export const SECTION = {
 const OF_GRADE = own('written by the material\'s definition');
 export const MATERIAL = {
   id: ID, name: OF_GRADE, e: OF_GRADE, nu: OF_GRADE, rho: OF_GRADE, fy: OF_GRADE, fu: OF_GRADE, fc: OF_GRADE, alpha: OF_GRADE, gradeId: OF_GRADE, userDefined: OF_GRADE,
-  timber: own('declared in its timber check'), maxAggregateSizeMm: f(num('mm', { above: 0 }), { as: 'max_aggregate_mm' }),
+  timber: dialogField('set_timber'), maxAggregateSizeMm: f(num('mm', { above: 0 }), { as: 'max_aggregate_mm' }),
   spacingMarginMm: f(num('mm', { min: 0 }), { as: 'bar_spacing_margin_mm' }), shotcrete: f(bool()),
 } satisfies Table<Material>;
 
@@ -132,11 +132,11 @@ export const LOAD_CASE = {
   id: ID, name: f(text(), { required: true }), type: f(text('D dead, L live, Lr roof live, W wind, S snow, E earthquake, T temperature, or another letter', 12), { required: true }),
   group: f(text()), alternatives: f(text('one key for cases of which a combination takes one')), pattern: f(bool()), category: f(CATEGORY), includes: f(FACTORS),
   reference: f(bool('loads only taken in by other cases')), solve: f(bool()), notional: own('set by the direct analysis'), reduction: own('set by its own dialog'), spectral: own('set by its own dialog'),
-  autoLoadsRetired: GENERATED, snowBasis: GENERATED, generated: GENERATED, axisNamed: GENERATED,
+  autoLoadsRetired: GENERATED, snowBasis: GENERATED, generated: GENERATED, axisNamed: GENERATED, nameTyped: GENERATED,
 } satisfies Table<LoadCase>;
 
 export const COMBINATION = {
-  id: ID, name: f(text(), { required: true }), factors: f(FACTORS, { required: true }), method: f(oneOf('linear', 'srss', 'abs')), origin: GENERATED, nameTyped: GENERATED,
+  id: ID, name: f(text(), { required: true }), factors: f(FACTORS, { required: true }), method: f(oneOf('linear', 'srss', 'abs')), origin: GENERATED, axisNamed: GENERATED, nameTyped: GENERATED,
 } satisfies Table<LoadCombination>;
 
 export const GROUP = {
@@ -206,7 +206,7 @@ export const PROJECT = {
   analysisMode: own('the workspace'), drawPlane2D: own('the workspace'), presentation3D: own('the workspace'), localAxisConvention: RESULT, nextId: RESULT,
   provenance: RESULT, revisions: RESULT, exports: RESULT, manualEdits: RESULT, solvedWith: RESULT, pendingRecheckNotice: RESULT, footprintLinks: RESULT, coverDefaults: RESULT,
   dynamics: dialogField('timeHistory'), notes: f(list(object({ at: list(m, { exact: 3 }), text: text('text', 500) }, ['at', 'text']))), underlays: dialogField('act-templates'), views: dialogField('view'), resultScopes: f(list(object({ name: text(), combinations: COMBOS }, ['name', 'combinations'])), { as: 'envelopes' }), combinationRules: own('written as combinations'),
-  designData: f(DESIGN, { as: 'design' }), designDecisions: dialogField('design'), detailing: dialogField('detailing'), jointDesigns: dialogField('connections'),
+  designData: f(DESIGN, { as: 'design' }), designDecisions: dialogField('design_concrete'), detailing: own('kept by the 3D detailing'), jointDesigns: dialogField('design_joints'),
   footings: ENTITY, geotechnical: own('changed as soil'), footingMatPreferences: dialogField('foundations'),
   codeSettings: dialogField('act-regulations'), regulations: dialogField('use_codes'),
 } satisfies Table<ModelSnapshot>;

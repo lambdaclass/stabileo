@@ -1,11 +1,7 @@
 import { bindRole, REGULATION_ROLES, type ProjectRegulations } from '../../codes/roles';
 import { siteCodesOf, SITE_ROLES, type Site, type SiteCodes } from '../site';
+import { STEEL_TABLE } from '../../codes/steel-tables';
 import type { ProjectLoadCodes } from '../shed/skeleton';
-
-/** Codes that print their combinations apart for steel and for concrete: a steel structure takes steel's. */
-const STEEL_TABLE: Readonly<Record<string, { concrete: string; steel: string }>> = {
-  'is456-basis': { concrete: 'is456', steel: 'is800' }, 'nbr8681-basis': { concrete: 'nbr6118', steel: 'nbr8800' }, 'e060-basis': { concrete: 'e060', steel: 'e090' },
-};
 
 const savedInput = (reg: ProjectRegulations, role: 'basis'): Record<string, unknown> => {
   const saved = (reg[role].settings as { codeInput?: unknown } | undefined)?.codeInput;

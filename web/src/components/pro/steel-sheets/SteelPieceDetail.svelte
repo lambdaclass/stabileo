@@ -112,7 +112,7 @@
   .spd-prof { font-size: 0.82rem; font-weight: 600; }
   .spd-facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; }
   .spd-facts div { display: flex; flex-direction: column; padding: 2px 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); min-width: 52px; }
-  .spd-facts dt { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
+  .spd-facts dt { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
   .spd-facts dd { margin: 0; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ratio.fail dd { color: var(--st-red-text); }
   .ratio.warn dd { color: var(--st-amber-text); }

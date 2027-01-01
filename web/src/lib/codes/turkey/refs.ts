@@ -7,3 +7,4 @@ const ref = (id: string, edition: string) => (c: string, label?: string): Clause
 export const TS498 = ref('ts-498', '1997');
 export const TS500 = ref('ts-500', '2000');
 export const TBDY = ref('tbdy', '2018');
+export const CYTHYE = ref('cythye', '2018');

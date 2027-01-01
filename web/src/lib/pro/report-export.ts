@@ -20,6 +20,7 @@
  * rather than not going out.
  */
 
+import { caseNameShown } from '../axes/case-names';
 import { prestressOutputs } from '../store/prestressed.svelte';
 import { assertExportCurrent, captureProvenanceToken, provenanceForExport, provenanceLabels, scopeOfResultSet, ExportChangedError } from '../store/result-provenance';
 import { reportProvenanceLines } from '../export/provenance-attach';
@@ -30,6 +31,7 @@ import { exportMessages } from '../export/containment';
 import { ContainmentExportError, isContainmentRefusal } from '../engine/containment-error';
 import { viewportCanvas } from '../utils/viewport-canvas';
 import { uiStore } from '../store/ui.svelte';
+import { projectSetup } from '../store/project-setup.svelte';
 import { accountGate } from '../store/account-gate.svelte';
 import { viewState } from '../store/view-state.svelte';
 import { buildProReportData } from '../engine/pro-report-inputs';
@@ -150,8 +152,14 @@ async function exportReportWithEngine(input: ReportExportInputs, token: ReturnTy
   await downloadReport(input.format, { title: data.projectName || input.t('proReport.title'), html: generateReportHtml(data), stem: `report-${(data.projectName || 'model').replace(/[^\w.-]+/g, '-')}`, ...(data.resultProvenance ? { provenance: reportProvenanceLines(data.resultProvenance.record) } : {}) });
 }
 
+/** The project's units and fixed decimals; nothing for plain SI, whose tables say so themselves. */
+function reportUnits(): Pick<ReportConfig, 'units' | 'decimals'> {
+  const decimals = projectSetup.decimals;
+  return { ...(uiStore.unitSystem === 'SI' ? {} : { units: uiStore.unitSystem }), ...(Object.keys(decimals).length ? { decimals: { ...decimals } } : {}) };
+}
+
 export function withPresentation(config: ReportConfig): ReportConfig {
-  const shown = { ...config, uprightPlane: config.uprightPlane ?? standingPlane() };
+  const shown = { ...config, uprightPlane: config.uprightPlane ?? standingPlane(), ...reportUnits() };
   return axesStore.frame.identity ? shown : { ...shown, axes: { ...axesStore.choice } };
 }
 
@@ -186,7 +194,7 @@ export function reportResultFigures(config: ReportConfig, c: ReportFigureChoices
       const loaded = modelStore.model.loadCases.filter((c) => modelStore.loads.some((l) => (l.data.caseId ?? 1) === c.id));
       const one = loaded.length <= 1;
       out.loads = loaded.slice(0, MAX_LOAD_FIGURES)
-        .map((c) => asReportFigure('model', { ...o, loads: true, numbering: false, loadCases: [c.id] }, one ? tr('figures.modelLoaded') : `${tr('figures.modelLoaded')}: ${c.name}`))
+        .map((c) => asReportFigure('model', { ...o, loads: true, numbering: false, loadCases: [c.id] }, one ? tr('figures.modelLoaded') : `${tr('figures.modelLoaded')}: ${caseNameShown(c)}`))
         .filter((f): f is ReportFigure => !!f);
       if (loaded.length > MAX_LOAD_FIGURES) out.loadsOmitted = loaded.length - MAX_LOAD_FIGURES;
     }

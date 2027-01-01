@@ -231,9 +231,9 @@
 
 <style>
   .notices { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-  .notice { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; font-size: 0.68rem; padding: 3px 5px; border-left: 2px solid var(--st-hair-strong); }
-  .notice-error { border-left-color: var(--st-danger); }
-  .notice-warning { border-left-color: var(--st-warn); }
+  .notice { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; font-size: 0.74rem; padding: 3px 5px; border-left: 1px solid var(--st-hair-strong); }
+  .notice-error { background: var(--st-danger-bg); }
+  .notice-warning { background: var(--st-warn-bg); }
   .notice-code { font-family: var(--st-mono, monospace); color: var(--st-text-3); grid-row: span 2; }
   .notice-fix { color: var(--st-text-2); }
   .detail { display: flex; flex-direction: column; gap: 5px; }

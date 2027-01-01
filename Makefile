@@ -2,7 +2,7 @@
        lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.web.ai eval.web.ai mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
-       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
+       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects test.infra.sql-dump check.web.translations check.web.route-size \
        test test.engine test.engine.benchmark-protocol test.backend test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
        wasm web.setup web.run web.build admin.run admin.build \
@@ -365,6 +365,43 @@ test.engine.suite:
 test.engine.differential.quick:
 	$(NEXTEST) --test differential
 
+# The design codes against an independent reference (testing/code-differential/README.md). Needs make wasm and web.deps.
+.PHONY: test.code-differential test.code-differential.nightly test.code-differential.case test.code-differential.mutations code-differential.bank code-differential.matrix code-differential.baseline check.code-evidence test.code-evidence
+CODE_DIFFERENTIAL = testing/code-differential
+CODE_DIFFERENTIAL_RUN = $(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILE=src/lib/code-differential VITEST_WORKERS=$(or $(VITEST_WORKERS),2)
+CODE_DIFFERENTIAL_SEEDED = CODE_DIFFERENTIAL_BANK=$(CURDIR)/$(CODE_DIFFERENTIAL)/out/bank CODE_DIFFERENTIAL_TIER=all
+
+test.code-differential:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --check
+	$(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.nightly:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --seed $(or $(SEED),1) --count $(or $(COUNT),40) --out $(CODE_DIFFERENTIAL)/out/bank
+	$(CODE_DIFFERENTIAL_SEEDED) $(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.case:
+	@test -n '$(CASE)' || { echo "usage: make test.code-differential.case CASE=<part of a case id> [SEED=n COUNT=m]"; exit 2; }
+	$(if $(SEED),python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py --seed $(SEED) --count $(or $(COUNT),40) --out $(CODE_DIFFERENTIAL)/out/bank)
+	CODE_DIFFERENTIAL_CASE='$(CASE)' $(if $(SEED),$(CODE_DIFFERENTIAL_SEEDED)) $(CODE_DIFFERENTIAL_RUN)
+
+test.code-differential.mutations:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/mutate.py $(if $(ONLY),--only $(ONLY))
+
+code-differential.bank:
+	python3 -B -I $(CODE_DIFFERENTIAL)/reference/build.py
+
+code-differential.matrix:
+	CODE_DIFFERENTIAL_WRITE=1 $(CODE_DIFFERENTIAL_RUN)
+
+code-differential.baseline:
+	CODE_DIFFERENTIAL_WRITE=1 CODE_DIFFERENTIAL_BASELINE=1 $(CODE_DIFFERENTIAL_RUN)
+
+check.code-evidence:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/gate.py --base $(or $(BASE),origin/main) $(if $(PR_FILE),--pr-file "$(PR_FILE)")
+
+test.code-evidence:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/test_gate.py
+
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
 
@@ -452,7 +489,7 @@ endif
 
 .PHONY: test.web.unit.run
 test.web.unit.run test.web.unit.production test.web.unit.switch-on:
-	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $(if $(STABILEO_UNIT_BASE),--config vitest.pr.config.ts) $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
+	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit --config $(if $(STABILEO_UNIT_BASE),vitest.pr.config.ts,vitest.unit.config.ts) $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
 
 test.web.build: web.build.tested
 	$(MAKE) test.web.build.shared
@@ -665,7 +702,7 @@ test.nightly-scripts:
 test.web.route-budget:
 	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
 
-test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts test.code-evidence
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py
@@ -716,8 +753,9 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_engine_wall_clock_gate.py
 	python3 -B -I scripts/tests/test_timing_budgets_gate.py
 	python3 -B -I scripts/tests/test_verify_changes.py
-	$(NIX_RUN) bash -c 'shellcheck -S warning .github/scripts/*.sh'
-	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/lean.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml
+	$(NIX_RUN) node --test scripts/tests/mcp-registry.test.mjs
+	$(NIX_RUN) bash -c 'shellcheck -S warning .github/scripts/*.sh infra/mcp-registry/publisher.sh'
+	$(NIX_RUN) actionlint .github/workflows/ci.yml .github/workflows/research.yml .github/workflows/merge-queue-supersede.yml .github/workflows/post-merge.yml .github/workflows/infra-retry.yml .github/workflows/stop-failed-run.yml .github/workflows/nightly.yml .github/workflows/route-size.yml .github/workflows/issue-reproducers.yml .github/workflows/verify.yml .github/workflows/lean.yml .github/workflows/red-nightlies.yml .github/workflows/revert-check-label.yml .github/workflows/revert-check-trusted.yml .github/workflows/replay-findings.yml .github/workflows/mcp-registry.yml
 
 # DIST=web/dist checks a real build instead of the fixture site.
 test.infra.caddy:
@@ -725,6 +763,9 @@ test.infra.caddy:
 
 test.infra.caddy.redirects:
 	nix shell --inputs-from . nixpkgs#caddy nixpkgs#curl nixpkgs#python3 --command bash infra/caddy/test-language-redirects.sh
+
+test.infra.sql-dump:
+	nix shell --inputs-from . nixpkgs#postgresql_18 nixpkgs#rclone nixpkgs#_7zz nixpkgs#shellcheck --command bash -c 'shellcheck -S warning infra/backup/*.sh && bash infra/backup/test-sql-dump.sh'
 
 lint.backend:
 	$(NIX_RUN) bash -c "cd backend && mix format --check-formatted"

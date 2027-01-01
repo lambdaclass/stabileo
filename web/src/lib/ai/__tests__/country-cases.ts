@@ -5,6 +5,8 @@ export const COUNTRY_SITES: Record<Jurisdiction['id'], Record<string, unknown>> 
   AR: { place: 'Neuquén, Neuquén', wind_speed_m_s: 55, exposure: 'C', altitude_m: 270, ground_snow_kn_m2: 0.3, seismic_zone: 2, soil: 'SD' },
   US: { place: 'Salt Lake City, Utah', wind_speed_m_s: 46, exposure: 'C', altitude_m: 1288, ground_snow_kn_m2: 1.9, sds_g: 1, sd1_g: 0.6, s1_g: 0.55, tl_s: 8, soil: 'D' },
   EU: { place: "L'Aquila, Italia", wind_speed_m_s: 27, terrain: 'II', altitude_m: 714, ground_snow_kn_m2: 2.2, ground_acceleration_g: 0.26, soil: 'B' },
+  ES: { place: 'Granada', wind_speed_m_s: 26, terrain: 'II', altitude_m: 680, ground_snow_kn_m2: 0.6, ground_acceleration_g: 0.23, soil: 'C' },
+  IT: { place: 'Messina', wind_speed_m_s: 29, terrain: 'II', altitude_m: 10, ground_snow_kn_m2: 0.6, ground_acceleration_g: 0.25, soil: 'B' },
   GB: { place: 'Aberdeen', wind_speed_m_s: 25, altitude_m: 60, terrain: 'II', snow_zone: 4 },
   TR: { place: 'Erzurum', snow_zone: 'IV', altitude_m: 1890, ss_g: 0.75, s1_g: 0.22, soil: 'ZC' },
   BR: { place: 'Fortaleza, Ceará', wind_speed_m_s: 30, terrain: 'II', ground_acceleration_g: 0.05, soil: 'D' },
@@ -15,12 +17,16 @@ export const COUNTRY_SITES: Record<Jurisdiction['id'], Record<string, unknown>> 
   EC: { place: 'Quito', wind_speed_m_s: 21, terrain: 'A', altitude_m: 2850, seismic_zone: 'V', region: 'sierra', soil: 'D' },
   BD: { place: 'Sylhet', wind_speed_m_s: 61.1, exposure: 'B', seismic_zone: 4, soil: 'SD' },
   PK: { place: 'Quetta, Balochistan', wind_region: 'interior', exposure: 'C', altitude_m: 1680, ss_g: 1.5, s1_g: 0.6, soil: 'C' },
+  CL: { place: 'Los Andes, Valparaíso', latitude_s_deg: 32.83, altitude_m: 820, exposure: 'C', seismic_zone: 2, soil: 'C' },
+  BO: { place: 'Cochabamba', wind_speed_m_s: 44.3, exposure: 'C', s0_g: 0.224, soil: 'S3' },
+  VN: { place: 'Hải Phòng', wind_pressure_kn_m2: 1.55, terrain: 'B', ground_acceleration_g: 0.12, soil: 'C' },
+  ID: { place: 'Yogyakarta', wind_speed_m_s: 38, exposure: 'C', altitude_m: 110, ss_g: 1.2, s1_g: 0.5, tl_s: 20, soil: 'D' },
 };
 
 /** The actions of the site each code writes a load case for at the place above, on a roof under 15 %. */
 export const COUNTRY_ACTIONS: Record<Jurisdiction['id'], string[]> = {
-  AR: ['S', 'W', 'E'], US: ['S', 'W', 'E'], EU: ['S', 'W', 'E'], GB: ['S', 'W'], TR: ['S', 'W', 'E'], BR: ['W', 'E'],
-  MX: ['S', 'W', 'E'], IN: ['W', 'E'], CO: ['S', 'W', 'E'], PE: ['S', 'W', 'E'], EC: ['S', 'W', 'E'], BD: ['W', 'E'], PK: ['W', 'E'],
+  AR: ['S', 'W', 'E'], US: ['S', 'W', 'E'], EU: ['S', 'W', 'E'], ES: ['S', 'W', 'E'], IT: ['S', 'W', 'E'], GB: ['S', 'W'], TR: ['S', 'W', 'E'], BR: ['W', 'E'],
+  MX: ['S', 'W', 'E'], IN: ['W', 'E'], CO: ['S', 'W', 'E'], PE: ['S', 'W', 'E'], EC: ['S', 'W', 'E'], BD: ['W', 'E'], PK: ['W', 'E'], CL: ['S', 'W', 'E'], BO: ['W', 'E'], VN: ['W', 'E'], ID: ['W', 'E'],
 };
 
 const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 5, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 0.8 } };
