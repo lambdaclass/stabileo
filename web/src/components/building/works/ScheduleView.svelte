@@ -40,7 +40,7 @@
     <section class="wide first"><h3>{t('works.plan.startTitle')}</h3><p class="sub">{t('works.plan.startText')}</p>{@render proposal()}<button class="link" onclick={() => go({ kind: 'phase' })}>{t('works.plan.addByHand')}</button></section>
   {:else}
     <div class="tiles">
-      <div><span>{t('works.plan.done')}</span><b data-testid="plan-done">{pct(plan.done)}</b><small>{tp('works.plan.against', { p: pct(plan.planned) })}</small></div>
+      <div><span>{t('works.plan.donePhases')}</span><b data-testid="plan-done">{pct(plan.done)}</b><small>{tp('works.plan.against', { p: pct(plan.planned) })}</small></div>
       <div><span>{t('works.plan.end')}</span><b>{date(plan.end)}</b><small>{d.baseline ? (off ? tp(off > 0 ? 'works.plan.afterAgreed' : 'works.plan.beforeAgreed', { n: Math.abs(off) }) : t('works.plan.asAgreed')) : t('works.plan.noAgreed')}</small></div>
       <div class:bad={slip > 0}><span>{t('works.plan.expected')} <InfoTip text={t('works.plan.expectedTip')} /></span><b data-testid="plan-expected">{date(plan.expected)}</b><small>{slip > 0 ? tp('works.plan.lateBy', { n: slip }) : t('works.plan.onTime')}</small></div>
     </div>
@@ -52,7 +52,7 @@
       {#if d.baseline}<p class="sub">{tp('works.plan.agreedOn', { d: date(d.baseline.at), who: d.baseline.by })}</p>{/if}
       {#each plan.rows as r (r.phase.id)}
         <button class="phase" onclick={() => go({ kind: 'phase', id: r.phase.id })} data-testid="phase-row" data-state={r.state}>
-          <span class="name">{r.phase.name}<small class={r.state}>{r.state === 'late' ? tp('works.plan.lateBy', { n: r.lateDays }) : t(`works.plan.state.${r.state}`)}</small></span>
+          <span class="name">{r.phase.name}<small class={r.state}>{r.state === 'late' ? tp('works.plan.lateBy', { n: r.lateDays }) : t(`works.plan.state.${r.state}`)}{r.slip > 0 && r.state !== 'done' ? ` · ${tp('works.plan.slipsBy', { n: r.slip })}` : ''}</small></span>
           <span class="track" title="{date(r.phase.start)} → {date(r.end)}{r.agreed ? ` · ${t('works.plan.agreedEnd')}: ${date(r.agreed.end)}` : ''}">
             {#if now >= first}<i class="now" style:left="{at(now)}%"></i>{/if}
             <i class="bar" style:left="{at(r.phase.start)}%" style:width="{(r.phase.days / span) * 100}%"><i style:width="{r.done * 100}%"></i></i>

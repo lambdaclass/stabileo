@@ -3,8 +3,6 @@
   import { modelStore, uiStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
   import { laidPoint, segmentShown } from '../../../lib/model/underlay';
-  import { stairPlan } from '../../../lib/model/building/stair-plan';
-  import { storedCirculations } from '../../../lib/model/building/circulation-on-plan';
   import { typedPoint, TYPED_KEY } from '../../../lib/model/building/drafting-input';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
   import { fromQ } from '../../../lib/store/display-units.svelte';
@@ -22,15 +20,15 @@
   import { layoutCirculation } from '../../../lib/model/building/circulation';
   import { addDimension, addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, moveCorner, moveWalls, updateOpening, wallWasAdded } from '../../../lib/building/edit-architecture';
   import { addBeam, addBearingOpening, addColumn, addSlab, moveStructure } from '../../../lib/building/edit-structure';
-  import { addStair, stairSpec } from '../../../lib/building/stairs';
+  import { addStair, stairSpec, stairsOnPlan } from '../../../lib/building/stairs';
   import BuildingPlan from '../BuildingPlan.svelte';
 
   const b = $derived(currentBuilding());
   const level = $derived(b.levels.find((l) => l.id === bimUi.levelId));
   const a = $derived(architecture());
   const pieces = $derived(b.elements.flatMap((e) => (e.piece ? [e.piece] : [])));
-  const stairs = $derived(level ? storedCirculations().filter((s) => Math.min(s.circulation.zFrom, s.circulation.zTo) <= level.z + 1e-3 && Math.max(s.circulation.zFrom, s.circulation.zTo) > level.z + 0.1).map((s) => ({ uid: b.elements.find((e) => e.ref === `g${s.id}`)?.uid ?? '', plan: stairPlan(s.layout, s.circulation.width, level.z + CUT_HEIGHT, s.circulation.path) })) : []);
-  const drawing = $derived(planDrawing(b, bimUi.levelId, { types: a.openingTypes ?? [], stairs, beams: bimUi.beams }));
+  const stairs = $derived.by(() => { void b; return stairsOnPlan(bimUi.levelId, CUT_HEIGHT); });
+  const drawing = $derived(planDrawing(b, bimUi.levelId, { types: a.openingTypes ?? [], ...stairs, beams: bimUi.beams }));
   const axes = $derived(modelStore.grid?.axes ?? []);
   const targets = $derived(snapTargets(b, bimUi.levelId, axes));
   const background = $derived.by(() => {

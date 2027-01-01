@@ -9,11 +9,11 @@ import { formatGeometry } from '../../sheets/formats';
 import { commitArchitecture, currentBuilding, startBuilding } from '../project';
 import { addDimension, addFloor, addOpening, addRoof, addRoomsEverywhere, addSection, addWall, moveWalls } from '../edit-architecture';
 import { addBeam, addBearingOpening, addColumn, addSlab, makeBearing, removeStructure } from '../edit-structure';
-import { addStair } from '../stairs';
+import { addStair, stairsOnPlan } from '../stairs';
 import { copyStorey } from '../copy-storey';
 import { keptDimensions, outerDimensions } from '../dimensions';
 import { hatch, toPaper, withoutHidden } from '../paper';
-import { FACADES, behindFirst, facadeLine, sectionDrawing } from '../views';
+import { FACADES, behindFirst, facadeLine, planDrawing, sectionDrawing } from '../views';
 import { buildingSheets, sheetItems, sheetsDxfZip, sheetsPdfBytes, sheetPicture } from '../sheets';
 
 const levels = () => currentBuilding().levels;
@@ -126,6 +126,32 @@ describe('a stair', () => {
   });
 });
 
+describe('the floor a stair comes up to', () => {
+  const path = [{ x: 1.5, y: 0.8 }, { x: 1.5, y: 4.4 }], o = { width: 1.1, waist: 0.15, live: 3 };
+  it('shows its opening and the steps that go down, only where the slab is open', () => {
+    const [l0, l1] = levels(); addSlab([{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 0, y: 5 }], l1!.id, 0.15); addStair(path, l0!.id, o);
+    const over = stairsOnPlan(l1!.id, 1.2), d = planDrawing(currentBuilding(), l1!.id, over), hole = d.lines.find((l) => l.closed && l.stroke === 'symbol')!;
+    expect([over.stairs.length, over.below.length]).toEqual([0, 1]);
+    const y0 = Math.min(...hole.points.map((p) => p[1])), steps = d.lines.filter((l) => l.uid === over.below[0]!.uid).flatMap((l) => l.points);
+    expect(steps.length).toBeGreaterThan(20); expect(Math.min(...steps.map((p) => p[1]))).toBeCloseTo(y0, 3); expect(Math.max(...steps.map((p) => p[1]))).toBeCloseTo(4.4, 3);
+    for (const [x] of steps) expect(x).toBeGreaterThanOrEqual(0.95 - 1e-6);
+  });
+  it('a name keeps clear of the stair, and a floor of several slabs is drawn as one', () => {
+    house(); const [l0, l1] = levels();
+    for (const [x0, x1] of [[0, 4], [4, 8]] as const) addSlab([{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 5 }, { x: x0, y: 5 }], l1!.id, 0.15);
+    addStair([{ x: 3.6, y: 0.7 }, { x: 3.6, y: 4.3 }], l0!.id, o);
+    const p = planDrawing(currentBuilding(), l0!.id, stairsOnPlan(l0!.id, 1.2)), name = p.labels.find((l) => l.kind === 'room')!;
+    expect(name.at[0] < 3.6 - 0.55 - 0.5 || name.at[0] > 3.6 + 0.55 + 0.5).toBe(true);
+    const up = planDrawing(currentBuilding(), l1!.id, stairsOnPlan(l1!.id, 1.2));
+    expect(up.lines.filter((l) => l.stroke === 'thin' && l.closed)).toHaveLength(1);
+  });
+  it('no letter of a sheet prints lower than 2.5 mm, nor a figure lower than 2', () => {
+    house(); addSection({ x: 4, y: -1 }, { x: 4, y: 6 }, 9);
+    const sheets = buildingSheets({ items: sheetItems(say).map((i) => i.id), format: 'A2', scale: 0, dimensions: true }, say), capitals = 0.72;
+    for (const s of sheets) for (const v of s.placed ?? []) for (const q of s.primitives.slice(s.blockCount! + v.from, s.blockCount! + v.to - 1)) { if (q.kind === 'text') expect(q.height * capitals).toBeGreaterThanOrEqual(2.5); if (q.kind === 'dimension') expect(q.height! * capitals).toBeGreaterThanOrEqual(2); }
+  });
+});
+
 describe('on paper', () => {
   const square = (x0: number, y0: number, x1: number, y1: number): PlanPolygon => ({ outer: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], holes: [] });
   it('the hatch covers the area and leaves its holes', () => {
@@ -160,6 +186,7 @@ describe('on paper', () => {
   it('a set has every drawing once, inside its sheet, at a usual scale', () => {
     house(); addSection({ x: 4, y: -1 }, { x: 4, y: 6 }, 9); addFloor({ levelId: levels()[0]!.id, outline: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 3 }], role: 'floor', constructionId: 'bim-f1', offset: 0.06 });
     const items = sheetItems(say), sheets = buildingSheets({ items: items.map((i) => i.id), format: 'A3', scale: 0, dimensions: true }, say);
+    for (const p of buildingSheets({ items: items.filter((i) => i.id.startsWith('table:')).map((i) => i.id), format: 'A4', scale: 0, dimensions: true }, say).flatMap((s) => s.placed ?? [])) expect(p.w).toBeLessThanOrEqual(257.1);
     expect(items.map((i) => i.id.split(':')[0])).toEqual(['plan', 'section', 'facade', 'facade', 'facade', 'facade', 'table', 'table']);
     expect(sheets.flatMap((s) => s.drawings).sort()).toEqual(items.map((i) => i.id).sort());
     const g = formatGeometry('A3');

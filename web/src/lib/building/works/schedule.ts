@@ -111,7 +111,7 @@ export interface PhaseRow {
   uids: string[]; built: number; /** 0 to 1: of its volume, or of its elements when one of them has none. */ done: number;
   started: string | null; finished: string | null; state: PhaseState;
   /** Days past its start not begun, or past its end not finished. */ lateDays: number;
-  /** When it would end if what is left took its share of its days from today. */ expected: string;
+  /** When it would end at its planned pace from today, after the ones it follows in the plan. */ expected: string; /** Days its end moves because of them or of itself. */ slip: number;
 }
 export interface Schedule {
   rows: PhaseRow[]; loose: string[]; start: string; end: string; expected: string; agreedEnd: string | null;
@@ -142,18 +142,25 @@ export function scheduleOf(site: SiteData, d: WorksData, b: Building, now: strin
     const complete = es.length ? parts.length === es.length : parts.length > 0, done = complete ? 1 : parts.reduce((s, x) => s + x.part, 0);
     const started = begun.sort()[0] ?? null, finished = complete ? parts.map((x) => x.date).sort().at(-1)! : null;
     const lateDays = complete ? 0 : Math.max(0, daysBetween(end, now), started ? 0 : daysBetween(phase.start, now));
-    return { phase, end, ...(agreed ? { agreed: { start: agreed.start, end: phaseEnd(agreed) } } : {}), uids: es.map((e) => e.uid), built: parts.length, done, started, finished, state: complete ? 'done' : lateDays > 0 ? 'late' : started ? 'running' : 'waiting', lateDays, expected: complete ? finished! : later(end, addDays(later(now, phase.start), Math.ceil((1 - done) * phase.days - 1e-9))) };
+    return { phase, end, ...(agreed ? { agreed: { start: agreed.start, end: phaseEnd(agreed) } } : {}), uids: es.map((e) => e.uid), built: parts.length, done, started, finished, state: complete ? 'done' : lateDays > 0 ? 'late' : started ? 'running' : 'waiting', lateDays, expected: complete ? finished! : end, slip: 0 };
   }).sort((x, y) => x.phase.start.localeCompare(y.phase.start) || x.end.localeCompare(y.end));
+  // In the order of the plan, a phase that starts once another ends waits for it, unless it has begun already.
+  for (const r of rows) {
+    if (r.state === 'done') continue;
+    const before = r.started ? [] : rows.filter((x) => x !== r && x.state !== 'done' && x.end <= r.phase.start), from = [now, r.phase.start, ...before.map((x) => x.expected)].sort().at(-1)!;
+    r.expected = later(r.end, addDays(from, Math.ceil((1 - r.done) * r.phase.days - 1e-9)));
+    r.slip = daysBetween(r.end, r.expected);
+  }
   const plan = d.baseline?.phases.length ? d.baseline.phases : site.phases, weight = (ps: readonly Phase[]) => ps.reduce((s, p) => s + p.days, 0);
   const plannedAt = (date: string) => plan.reduce((s, p) => s + p.days * share(p, date), 0) / weight(plan);
   const doneAt = (date: string) => rows.reduce((s, r) => s + r.phase.days * Math.min(1, dated.get(r.phase.id)!.filter((x) => x.date <= date).reduce((t, x) => t + x.part, 0)), 0) / weight(site.phases);
   const first = [...plan.map((p) => p.start), ...site.phases.map((p) => p.start), ...rows.flatMap((r) => (r.started ? [r.started] : []))].sort()[0]!;
-  const end = rows.map((r) => r.end).sort().at(-1)!, slip = Math.max(0, ...rows.filter((r) => r.state !== 'done').map((r) => daysBetween(r.end, r.expected)));
+  const end = rows.map((r) => r.end).sort().at(-1)!;
   const last = [end, ...plan.map(phaseEnd), ...(now >= first ? [now] : [])].sort().at(-1)!, span = daysBetween(first, last), step = Math.max(1, Math.ceil(span / MAX_POINTS));
   const dates = new Set<string>([first, last, ...(now >= first ? [now] : [])]);
   for (let i = 0; i < span; i += step) dates.add(addDays(first, i));
   return {
-    rows, loose, start: first, end, agreedEnd: d.baseline?.phases.map(phaseEnd).sort().at(-1) ?? null, expected: rows.every((r) => r.state === 'done') ? rows.map((r) => r.finished!).sort().at(-1)! : addDays(end, slip), planned: plannedAt(now), done: doneAt(now),
+    rows, loose, start: first, end, agreedEnd: d.baseline?.phases.map(phaseEnd).sort().at(-1) ?? null, expected: rows.every((r) => r.state === 'done') ? rows.map((r) => r.finished!).sort().at(-1)! : later(end, rows.filter((r) => r.state !== 'done').map((r) => r.expected).sort().at(-1)!), planned: plannedAt(now), done: doneAt(now),
     curve: [...dates].sort().map((date) => ({ date, planned: plannedAt(date), done: date <= now ? doneAt(date) : null })),
   };
 }

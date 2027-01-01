@@ -2,6 +2,7 @@ import { planDifference, planIntersection, planUnion, polygonArea, type PlanPoly
 import { dropUnusedNodes, placeCirculation, storedCirculations } from '../model/building/circulation-on-plan';
 import { flightCorners3, layoutCirculation, type CirculationIssue, type CirculationLayout, type CirculationSpec } from '../model/building/circulation';
 import '../model/building/stair-join';
+import { stairPlan, type StairPlan } from '../model/building/stair-plan';
 import { slabOutlines, type SlabOutline } from '../model/building/slab-outlines';
 import { modelStore } from '../store/model.svelte';
 import { setPlateHoles, setPlateLoops } from '../store/physical-plates';
@@ -43,6 +44,14 @@ function placeStair(spec: CirculationSpec, o: { materialId: number; waist: numbe
   let opened = 0, covered = false;
   for (const slab of slabsAt(spec.zTo)) { const n = openSlab(slab, wayUp(layout, spec.width, spec.zTo, slab.depth)); opened += n.opened; covered ||= n.left; }
   return { groupId: s.groupId, issues: layout.issues, opened, covered };
+}
+
+/** The stairs to draw on a level's plan: those that start there, cut, and those that come up to it. */
+export function stairsOnPlan(levelId: string, cut: number): { stairs: Array<{ uid: string; plan: StairPlan }>; below: Array<{ uid: string; plan: StairPlan }> } {
+  const b = currentBuilding(), z = b.levels.find((l) => l.id === levelId)?.z;
+  if (z === undefined) return { stairs: [], below: [] };
+  const all = storedCirculations().map((s) => ({ s, lo: Math.min(s.circulation.zFrom, s.circulation.zTo), hi: Math.max(s.circulation.zFrom, s.circulation.zTo) })), drawn = (l: typeof all, at: number) => l.map(({ s }) => ({ uid: b.elements.find((e) => e.ref === `g${s.id}`)?.uid ?? '', plan: stairPlan(s.layout, s.circulation.width, at, s.circulation.path) }));
+  return { stairs: drawn(all.filter((x) => x.lo <= z + 1e-3 && x.hi > z + 0.1), z + cut), below: drawn(all.filter((x) => Math.abs(x.hi - z) < 1e-3), z + 100) };
 }
 
 const between = (z0: number, z1: number) => storedCirculations().filter((s) => Math.abs(Math.min(s.circulation.zFrom, s.circulation.zTo) - z0) < 1e-3 && Math.abs(Math.max(s.circulation.zFrom, s.circulation.zTo) - z1) < 1e-3);

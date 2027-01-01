@@ -12,7 +12,7 @@ import { applyWeights } from './weights';
 import { concreteFor, currentBuilding, levelAbove, startBuilding } from './project';
 import type { P2 } from './wall-bodies';
 import { periodTo, recordMeasure } from './works/measure';
-import { recordDay, recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply, today, works, type By } from './works/records';
+import { commitWorks, recordDay, recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply, today, works, type By } from './works/records';
 import { addDays, proposePhases, setBaseline } from './works/schedule';
 import { REBAR_ITEMS, type Pour } from './works/types';
 
@@ -126,7 +126,11 @@ export function exampleWorks(tr: Tr): void {
   done(recordDay({ date: day(-12), weather: tr('works.example.weather'), crew: crew(6, 5), work: tr('works.example.day1'), equipment: tr('works.example.pump') }, builder));
   done(recordDay({ date: day(-4), weather: tr('works.example.rain'), crew: crew(5, 4), work: tr('works.example.day2'), incidents: tr('works.example.incident'), lostHours: 4 }, builder));
   done(recordDay({ date: day(-1), weather: tr('works.example.weather'), crew: crew(7, 5), work: tr('works.example.day3') }, builder));
+  // A record is entered the day it is about, and the plan is agreed before the first one.
+  const entered = (date: string) => `${date}T18:00:00.000Z`, w = works();
+  commitWorks({ baseline: { ...w.baseline!, at: entered(day(-70)) }, records: w.records.map((r) => ({ ...r, at: entered('date' in r ? r.date : r.id === q.id ? day(-7) : day(-14)) })).sort((a, b) => a.at.localeCompare(b.at)), replies: Object.fromEntries(Object.entries(w.replies).map(([id, l]) => [id, l.map((x) => ({ ...x, at: entered(id === q.id ? day(-6) : day(-13)) }))])) });
   const p = periodTo(day(-10), works(), currentBuilding());
   done(recordMeasure({ to: day(-10), held: new Map(p.built.filter((x) => x.hold).map((x) => [x.element.uid, tr(`works.measure.hold.${x.hold}`)])) }, who));
+  commitWorks({ records: works().records.map((r) => (r.kind === 'measure' ? { ...r, at: entered(day(-9)) } : r)).sort((x, y) => x.at.localeCompare(y.at)) });
   historyStore.clear();
 }

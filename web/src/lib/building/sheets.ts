@@ -2,8 +2,6 @@ import { strToU8, zipSync } from 'fflate';
 import { i18n, t } from '../i18n';
 import { tAt } from '../i18n/store.svelte';
 import { currentRevision } from '../model/project-info';
-import { stairPlan } from '../model/building/stair-plan';
-import { storedCirculations } from '../model/building/circulation-on-plan';
 import { saveFile } from '../export/save-file';
 import type { DrawingInput } from '../sheets/compose';
 import { formatGeometry, type SheetFormat } from '../sheets/formats';
@@ -18,10 +16,12 @@ import { unitQ } from '../store/display-units.svelte';
 import { modelStore } from '../store/model.svelte';
 import { keptDimensions, outerDimensions } from './dimensions';
 import { figure, inUnit, sayArea, sayLength } from './format';
-import { paperStyle, toPaper, type PaperOptions } from './paper';
+import { LETTERS, paperStyle, toPaper, type PaperOptions } from './paper';
 import { currentBuilding } from './project';
+import { foldText } from './works/paper';
+import { stairsOnPlan } from './stairs';
 import { openingRows, roomRows } from './quantities';
-import { FACADES, facadeLine, planDrawing, sectionDrawing, type Facade } from './views';
+import { CUT_HEIGHT, FACADES, facadeLine, planDrawing, sectionDrawing, type Facade } from './views';
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 /** What a set can hold: `plan:<level>`, `section:<id>`, `facade:<side>`, `table:rooms`, `table:openings`. */
@@ -61,10 +61,8 @@ export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
     const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)], group = tr(`bim.sheet.${kind}`);
     const base = (scale: number): Omit<PaperOptions, 'length' | 'area'> => ({ key: id, title, group, scale });
     if (kind === 'plan') {
-      const level = b.levels.find((l) => l.id === ref)!;
-      const stairs = storedCirculations().filter((s) => Math.min(s.circulation.zFrom, s.circulation.zTo) <= level.z + 1e-3 && Math.max(s.circulation.zFrom, s.circulation.zTo) > level.z + 0.1).map((s) => ({ uid: '', plan: stairPlan(s.layout, s.circulation.width, level.z + 1.2, s.circulation.path) }));
-      const d = planDrawing(b, ref, { types: a.openingTypes ?? [], stairs, beams: false });
-      return [fitted((scale) => toPaper(d, { ...base(scale), ...(c.dimensions ? { title: `${title}, ${unit}` } : {}), ...say, axes, sections: a.sections ?? [], dimensions: [...(c.dimensions ? outerDimensions(b, ref, (10 * scale) / 1000, (7 * scale) / 1000) : []), ...keptDimensions(a.dimensions ?? [], b, ref)] }), c)];
+      const d = planDrawing(b, ref, { types: a.openingTypes ?? [], ...stairsOnPlan(ref, CUT_HEIGHT), beams: false });
+      return [fitted((scale) => toPaper(d, { ...base(scale), ...(c.dimensions ? { title: `${title}, ${unit}` } : {}), ...say, axes, sections: a.sections ?? [], dimensions: [...(c.dimensions ? outerDimensions(b, ref, (12 * scale) / 1000, (8 * scale) / 1000) : []), ...keptDimensions(a.dimensions ?? [], b, ref)] }), c)];
     }
     if (kind === 'section' || kind === 'facade') {
       const line = kind === 'section' ? a.sections!.find((s) => s.id === ref)! : facadeLine(b, ref as Facade);
@@ -72,19 +70,21 @@ export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
       const d = sectionDrawing(b, line);
       return [fitted((scale) => toPaper(d, { ...base(scale), ...say, layered: true }), c)];
     }
-    return [{ ...tableOf(ref as 'rooms' | 'openings', tr), key: id, title, group, paper: true }];
+    return [{ ...tableOf(ref as 'rooms' | 'openings', c.format, tr), key: id, title, group, paper: true }];
   });
 }
 
-function tableOf(which: 'rooms' | 'openings', tr: Tr): Pick<DrawingInput, 'primitives' | 'width' | 'height' | 'origin'> {
+function tableOf(which: 'rooms' | 'openings', format: SheetFormat, tr: Tr): Pick<DrawingInput, 'primitives' | 'width' | 'height' | 'origin'> {
   const b = currentBuilding(), levels = new Map(b.levels.map((l) => [l.id, l.name])), right = 'right' as const;
   const len = (v: number) => figure(v, 'length', 2);
   const [columns, rows] = which === 'rooms'
-    ? [[{ label: tr('bim.number'), width: 18 }, { label: tr('bim.name'), width: 48 }, { label: tr('bim.level'), width: 30 }, { label: inUnit(tr('bim.area'), 'planArea'), width: 28, align: right }, { label: inUnit(tr('bim.perimeter'), 'length'), width: 28, align: right }, { label: tr('bim.finish.floor'), width: 38 }, { label: tr('bim.finish.walls'), width: 38 }, { label: tr('bim.finish.ceiling'), width: 38 }],
+    ? [[{ label: tr('bim.number'), width: 27 }, { label: tr('bim.name'), width: 72 }, { label: tr('bim.level'), width: 45 }, { label: inUnit(tr('bim.area'), 'planArea'), width: 42, align: right }, { label: inUnit(tr('bim.perimeter'), 'length'), width: 42, align: right }, { label: tr('bim.finish.floor'), width: 57 }, { label: tr('bim.finish.walls'), width: 57 }, { label: tr('bim.finish.ceiling'), width: 57 }],
       roomRows(b).map((r) => [r.number, r.name, levels.get(r.levelId) ?? '', figure(r.area, 'planArea', 2), len(r.perimeter), r.finishes.floor ?? '', r.finishes.walls ?? '', r.finishes.ceiling ?? ''])]
-    : [[{ label: tr('bim.typeLabel'), width: 30 }, { label: tr('bim.kindLabel'), width: 28 }, { label: inUnit(tr('bim.width'), 'length'), width: 26, align: right }, { label: inUnit(tr('bim.height'), 'length'), width: 26, align: right }, { label: inUnit(tr('bim.sill'), 'length'), width: 30, align: right }, { label: tr('bim.count'), width: 22, align: right }],
+    : [[{ label: tr('bim.typeLabel'), width: 45 }, { label: tr('bim.kindLabel'), width: 42 }, { label: inUnit(tr('bim.width'), 'length'), width: 39, align: right }, { label: inUnit(tr('bim.height'), 'length'), width: 39, align: right }, { label: inUnit(tr('bim.sill'), 'length'), width: 45, align: right }, { label: tr('bim.count'), width: 33, align: right }],
       openingRows(b).map((r) => [r.type, tr(`bim.kind.${r.kind}`), len(r.width), len(r.height), len(r.sill), String(r.count)])];
-  const table = drawTable({ columns, rows, textHeight: 2.2, rowHeight: 6 });
+  const g = formatGeometry(format).drawable, k = Math.min(1, (g.x1 - g.x0) / columns.reduce((s, c) => s + c.width, 0)), fitted = columns.map((c) => ({ ...c, width: c.width * k }));
+  const fold = (s: string, j: number) => foldText(s, fitted[j]!.width - 3, LETTERS.text), heads = fitted.map((c, j) => fold(c.label, j)), cells = rows.map((r) => r.map(fold)), high = (r: string[][]) => Math.max(...r.map((c) => c.length)) * LETTERS.text * 1.4 + 2.6;
+  const table = drawTable({ columns: fitted.map((c, j) => ({ ...c, label: heads[j]!.join('\n') })), rows: cells.map((r) => r.map((c) => c.join('\n'))), textHeight: LETTERS.text, headerHeight: high(heads), rowHeight: Math.max(7.5, ...cells.map(high)) });
   return { primitives: table.primitives, width: table.width, height: table.height, origin: { x: 0, y: 0 } };
 }
 
