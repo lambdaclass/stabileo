@@ -82,9 +82,9 @@
     if (!file) return;
     busy = 'ifc';
     try {
-      const [{ readArchitecture }, { importArchitecture }] = await Promise.all([import('../../../lib/building/ifc/read'), import('../../../lib/building/ifc/import')]);
-      const r = await readArchitecture(await file.arrayBuffer()), n = importArchitecture(r);
-      report = { text: tp('bim.ifcRead', { w: n.walls, o: n.openings, r: n.rooms, f: n.floors + n.roofs }), left: r.unread.map((u) => `${u.type} ${u.name}: ${t(`bim.unread.${u.reason}`)}`) };
+      const { importBuilding } = await import('../../../lib/building/ifc/import');
+      const { counts: n, structure, unread } = await importBuilding(await file.arrayBuffer());
+      report = { text: [tp('bim.ifcRead', { w: n.walls, o: n.openings, r: n.rooms, f: n.floors + n.roofs }), ...(structure ? [tp('bim.ifcStructure', { n: structure })] : [])].join(' '), left: unread.map((u) => `${u.type} ${u.name}: ${t(`bim.unread.${u.reason}`)}`) };
     } catch (x) { uiStore.toast((x as Error).message === 'IFC' ? t('bim.notIfc') : (x as Error).message, 'error'); } finally { busy = ''; input.value = ''; }
   }
   const weight = $derived(started && a.walls.length + (a.floors?.length ?? 0) > 0 ? { on: weightsOn(), total: weightReport().total } : null);

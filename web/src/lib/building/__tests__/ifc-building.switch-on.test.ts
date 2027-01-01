@@ -9,7 +9,10 @@ import { addBeam, addColumn, addSlab, makeBearing } from '../edit-structure';
 import { exportBuildingIfc } from '../ifc/export';
 import { ifcIdOf } from '../ifc/write';
 import { readArchitecture } from '../ifc/read';
-import { importArchitecture } from '../ifc/import';
+import { importArchitecture, importBuilding } from '../ifc/import';
+import { stepArgs } from '../ifc/structure-step';
+import { exampleHouse, exampleWorks } from '../examples';
+import { tabManager } from '../../store';
 import { replaceBeam } from '../../model/building/edit-physical';
 import { physicalGroups } from '../../store/physical';
 import { polygonArea } from '../../engine/physical/physical-frame';
@@ -145,5 +148,41 @@ describe('the building as an IFC file', () => {
     expect(architecture().walls.map((w) => w.id)).toEqual(ids);
     historyStore.undo(); historyStore.undo();
     expect(architecture().walls).toHaveLength(0);
+  });
+
+  it('the structure goes by the marks, storeys and volumes the building shows, and a stair as a stair', async () => {
+    fresh(); tabManager.init(); exampleHouse((k) => k);
+    const b = currentBuilding(), text = exportBuildingIfc(tr, 'es', 'Casa'), rows = new Map([...text.matchAll(/^(#\d+)=(IFC[A-Z]+)\((.*)\);$/gm)].map((m) => [m[1]!, { type: m[2]!, args: stepArgs(m[3]!) }]));
+    const of = (type: string) => [...rows.values()].filter((r) => r.type === type), named = (type: string) => of(type).map((r) => r.args[2]!.slice(1, -1)).sort();
+    const marks = (kind: string) => b.elements.filter((e) => e.kind === kind).map((e) => e.mark).sort();
+    for (const [type, kind] of [['IFCCOLUMN', 'column'], ['IFCBEAM', 'beam'], ['IFCWALL', 'wall'], ['IFCSTAIR', 'stair']] as const) expect(named(type), type).toEqual(marks(kind));
+    const storey = new Map(of('IFCRELCONTAINEDINSPATIALSTRUCTURE').flatMap((r) => r.args[4]!.slice(1, -1).split(',').map((id) => [rows.get(id)!.args[0], rows.get(r.args[5]!)!.args[2]] as const)));
+    for (const e of b.elements.filter((x) => x.source === 'structure')) expect(storey.get(`'${ifcIdOf(e)}'`), e.mark).toBe(`'${b.levels.find((l) => l.id === e.levelId)!.name}'`);
+    const held = of('IFCRELCONTAINEDINSPATIALSTRUCTURE').flatMap((r) => r.args[4]!.slice(1, -1).split(','));
+    expect(new Set(held).size).toBe(held.length);
+    const m = await measure(text), total = (l: Array<{ volume: number }>) => l.reduce((s, x) => s + x.volume, 0);
+    const slabs = b.elements.filter((e) => e.kind === 'slab'), ids = new Set(slabs.map((e) => ifcIdOf(e)));
+    expect(total(m.slabs.filter((x) => ids.has(x.guid)))).toBeCloseTo(total(slabs), 3);
+  });
+
+  it.each([['house', exampleHouse], ['site', exampleWorks]] as const)('the sample %s comes back whole: every element with its mark, its level and its volume', async (_, sample) => {
+    fresh(); tabManager.init(); sample((k) => k);
+    const look = () => { const b = currentBuilding(); return b.elements.map((e) => [e.source, e.kind, e.mark, b.levels.find((l) => l.id === e.levelId)?.name, e.volume.toFixed(2), (e.area ?? 0).toFixed(2)].join(' ')).sort(); };
+    const was = look(), text = exportBuildingIfc(tr, 'es', 'x');
+    fresh();
+    const r = await importBuilding(buffer(text), { wasmPath: './' });
+    expect(r.unread).toEqual([]);
+    expect(look()).toEqual(was);
+    historyStore.undo();
+    expect(modelStore.elements.size + architecture().walls.length).toBe(0);
+  }, 60_000);
+
+  it('a project with its own structure takes the architecture alone, and says what bears and stays out', async () => {
+    makeBearing(bearing);
+    const text = exportBuildingIfc(tr, 'es', 'Casa');
+    fresh(); startBuilding({ storeys: 2, height: 3, baseName: 'PB', storeyName: (n) => `P${n}` }, (k) => k); addColumn({ x: 20, y: 20 }, levels()[0]!.id, 0.3, 0.3);
+    const r = await importBuilding(buffer(text), { wasmPath: './' });
+    expect([r.structure, modelStore.elements.size, r.counts.walls]).toEqual([0, 1, 4]);
+    expect(r.unread.map((u) => u.reason)).toEqual(['bearing']);
   });
 });

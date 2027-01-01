@@ -12,6 +12,11 @@ export interface ReadArchitecture {
   levels: Level[];
   walls: ArchWall[]; rooms: Room[]; floors: ArchFloor[]; roofs: ArchRoof[];
   constructions: Construction[]; openingTypes: OpeningType[];
+  separators: Array<{ levelId: string; a: P2; b: P2 }>;
+  /** Slabs and stairs whose file keeps what they were drawn by, to be drawn again with it. */
+  drawn: { slabs: Array<{ name: string; levelId: string; z: number; thickness: number; points: P2[]; holes: P2[][] }>; stairs: Array<{ name: string; levelId: string; path: P2[]; width: number; waist: number }> };
+  /** The GlobalId of what belongs to the architecture, read or not: the partitions, and the parts of a roof. */
+  claimed: string[];
   /** What the file has and the building does not take, each with its reason. */
   unread: Array<{ type: string; name: string; reason: UnreadReason }>;
 }
@@ -106,7 +111,7 @@ function read(api: IfcAPI, m: number, T: Record<string, number>): ReadArchitectu
     return constructions.get(key)!.id;
   };
 
-  const unread: ReadArchitecture['unread'] = [];
+  const unread: ReadArchitecture['unread'] = [], claimed: string[] = [];
   const skip = (id: number, type: string, reason: UnreadReason) => unread.push({ type, name: text(line(id).Name), reason });
 
   const voids = new Map<number, number[]>(), fills = new Map<number, number>();
@@ -127,6 +132,7 @@ function read(api: IfcAPI, m: number, T: Record<string, number>): ReadArchitectu
   for (const id of ids('IFCWALL', 'IFCWALLSTANDARDCASE')) {
     const l = line(id), p = props.get(id);
     if (truth(p?.get('LoadBearing')) === true) { skip(id, 'IfcWall', 'bearing'); continue; }
+    claimed.push(text(line(id).GlobalId));
     const tri = [...shape(id), ...(parts.get(id) ?? []).flatMap(shape)];
     if (!tri.length) { skip(id, 'IfcWall', 'noShape'); continue; }
     const pts = tri.flat(), frame = placementX(line, ref(l.ObjectPlacement));
@@ -190,13 +196,37 @@ function read(api: IfcAPI, m: number, T: Record<string, number>): ReadArchitectu
 
   const roofs: ArchRoof[] = [];
   for (const id of ids('IFCROOF')) {
-    const l = line(id), pieces = parts.get(id) ?? [], got = roofOf((pieces.length ? pieces : [id]).map(shape).filter((t) => t.length));
+    const l = line(id), pieces = parts.get(id) ?? [];
+    claimed.push(...[id, ...pieces].map((x) => text(line(x).GlobalId)));
+    const got = roofOf((pieces.length ? pieces : [id]).map(shape).filter((t) => t.length));
     if (!got) { skip(id, 'IfcRoof', 'shape'); continue; }
     const level = levelFor(id, got.z);
     if (!level) { skip(id, 'IfcRoof', 'level'); continue; }
     roofs.push({ id: '', name: text(l.Name), levelId: level.id, z: level.z, outline: got.outline, slopes: got.slopes, offset: r4(got.z - level.z), constructionId: construction(pieces[0] ?? id, 'roof', got.thickness, text(l.ObjectType) || text(l.Name)), ifcGuid: text(l.GlobalId) });
   }
-  return { levels, walls: found.map((f) => f.wall), rooms, floors, roofs, constructions: [...constructions.values()], openingTypes: [...openingTypes.values()], unread };
+  const curves = (id: number, kind: 'Axis' | 'FootPrint'): P2[][] => {
+    const l = line(id), shapeOf = ref(l.Representation);
+    if (shapeOf === undefined) return [];
+    const f = placementX(line, ref(l.ObjectPlacement));
+    if (!f) return [];
+    const world = (p: P2): P2 => ({ x: r4((f.o.x + f.x.x * p.x - f.x.y * p.y) * scale), y: r4((f.o.y + f.x.y * p.x + f.x.x * p.y) * scale) });
+    return refs(line(shapeOf).Representations).map(line).filter((r) => text(r.RepresentationIdentifier) === kind).flatMap((r) => refs(r.Items).map(line)).map((c) => refs(c.Points).map((q) => { const v = (line(q).Coordinates as Array<{ value?: unknown }> | undefined ?? []).map(number); return world({ x: v[0] ?? 0, y: v[1] ?? 0 }); })).filter((c) => c.length > 1);
+  };
+  const separators = ids('IFCVIRTUALELEMENT').flatMap((id) => curves(id, 'Axis').flatMap(([a, b]) => { const levelId = levelOf.get(id); return a && b && levelId ? [{ levelId, a, b }] : []; }));
+  const drawn: ReadArchitecture['drawn'] = { slabs: [], stairs: [] };
+  for (const id of ids('IFCSLAB')) {
+    const guid = text(line(id).GlobalId), rings = claimed.includes(guid) ? [] : curves(id, 'FootPrint').map((r) => r.slice(0, -1));
+    if (!rings.length) continue;
+    const z = shape(id).flat().map((p) => p[2]), top = Math.max(...z), level = levels.find((l) => Math.abs(l.z - top) < 2e-3);
+    if (!level) continue;
+    drawn.slabs.push({ name: text(line(id).Name), levelId: level.id, z: level.z, thickness: r4(top - Math.min(...z)), points: rings[0]!, holes: rings.slice(1) }); claimed.push(guid);
+  }
+  for (const id of ids('IFCSTAIRFLIGHT')) {
+    const path = curves(id, 'Axis')[0], p = props.get(id), width = number(p?.get('Width')), waist = number(p?.get('WaistThickness')), level = path && levelFor(id, Math.min(...shape(id).flat().map((q) => q[2])));
+    if (!path || !width || !waist || !level) continue;
+    drawn.stairs.push({ name: text(line(id).Name), levelId: level.id, path, width: r4(width * scale), waist: r4(waist * scale) }); claimed.push(text(line(id).GlobalId));
+  }
+  return { levels, walls: found.map((f) => f.wall), rooms, floors, roofs, constructions: [...constructions.values()], openingTypes: [...openingTypes.values()], separators, drawn, claimed, unread };
 }
 
 const SI: Record<string, number> = { KILO: 1e3, HECTO: 1e2, DECA: 10, DECI: 0.1, CENTI: 0.01, MILLI: 1e-3, MICRO: 1e-6 };

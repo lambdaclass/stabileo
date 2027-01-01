@@ -3,12 +3,13 @@ import { constructionProps } from '../../engine/architecture/architecture';
 import { guid, real, str } from '../../ifc/ifc-writer';
 import { roomMeasure, type Building, type BuildingElement } from '../building';
 import { cross, dot, ringNormal, solidVolume, sub, unit, type Solid, type Vec3 } from '../solids';
+import { editProducts, type ProductEdit } from './structure-step';
 import { directionOf, type OpeningBox, type WallLine } from '../wall-bodies';
 
 export const ifcIdOf = (e: { uid: string; wall?: { ifcGuid?: string }; room?: { ifcGuid?: string }; floor?: { ifcGuid?: string }; roof?: { ifcGuid?: string } }): string =>
   e.wall?.ifcGuid ?? e.room?.ifcGuid ?? e.floor?.ifcGuid ?? e.roof?.ifcGuid ?? guid(`b:${e.uid}`);
 
-type Value = { real: number } | { length: number } | { area: number } | { volume: number } | { bool: boolean } | { label: string } | { transmittance: number };
+type Value = { count: number } | { real: number } | { length: number } | { area: number } | { volume: number } | { bool: boolean } | { label: string } | { transmittance: number };
 
 /**
  * The architecture added to a written IFC of the structure, in the same building and storeys:
@@ -48,10 +49,26 @@ export function withArchitecture(step: string, b: Building, a: ArchitectureData,
     const graph = once(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Axis','Model',*,*,*,*,${model},$,.GRAPH_VIEW.,$)`);
     return put(`IFCSHAPEREPRESENTATION(${graph},'Axis','Curve2D',(${put(`IFCPOLYLINE((${once('IFCCARTESIANPOINT((0.,0.))')},${put(`IFCCARTESIANPOINT((${real(length)},0.))`)}))`)}))`);
   };
-  const body = (solids: readonly Solid[], o: Vec3, x: Vec3 = X, axis?: number): string => {
+  /** What an element was drawn by, in plan: the axis of a stair or the footprint of a slab, as IFC keeps them beside the body. */
+  const drawnBy = (kind: 'Axis' | 'FootPrint', rings: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>>): string => {
+    const view = once(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('${kind}','Model',*,*,*,*,${model},$,${kind === 'Axis' ? '.GRAPH_VIEW.' : '.PLAN_VIEW.'},$)`);
+    return put(`IFCSHAPEREPRESENTATION(${view},'${kind}','Curve2D',(${rings.map((r) => put(`IFCPOLYLINE((${(kind === 'Axis' ? r : [...r, r[0]!]).map((p) => put(`IFCCARTESIANPOINT((${real(p.x)},${real(p.y)}))`)).join(',')}))`)).join(',')}))`);
+  };
+  const body = (solids: readonly Solid[], o: Vec3, x: Vec3 = X, axis?: number, drawn: readonly string[] = []): string => {
     const items = solids.filter((s) => solidVolume(s) > 1e-9).map((s) => extrusion(s, o, x));
-    const shapes = [...(axis && model ? [axisOf(axis)] : []), ...(items.length ? [put(`IFCSHAPEREPRESENTATION(${context},'Body','SweptSolid',(${items.join(',')}))`)] : [])];
+    const shapes = [...drawn, ...(axis && model ? [axisOf(axis)] : []), ...(items.length ? [put(`IFCSHAPEREPRESENTATION(${context},'Body','SweptSolid',(${items.join(',')}))`)] : [])];
     return shapes.length ? put(`IFCPRODUCTDEFINITIONSHAPE($,$,(${shapes.join(',')}))`) : '$';
+  };
+
+  const faces = (s: Solid): Vec3[][] => {
+    const top = s.base.map((p): Vec3 => [p[0] + s.extrude[0], p[1] + s.extrude[1], p[2] + s.extrude[2]]), out = dot(ringNormal(s.base), s.extrude) < 0;
+    const all = [out ? [...s.base] : [...s.base].reverse(), out ? [...top].reverse() : top, ...s.base.map((p, i) => { const j = (i + 1) % s.base.length, f: Vec3[] = [p, s.base[j]!, top[j]!, top[i]!]; return out ? f.reverse() : f; })];
+    return all;
+  };
+  /** A body by its faces, which is how the readers that rebuild a stair look for its flights. */
+  const faceted = (solids: readonly Solid[], drawn: readonly string[] = []): string => {
+    const items = solids.filter((s) => solidVolume(s) > 1e-9).map((s) => put(`IFCFACETEDBREP(${put(`IFCCLOSEDSHELL((${faces(s).map((f) => put(`IFCFACE((${put(`IFCFACEOUTERBOUND(${put(`IFCPOLYLOOP((${f.map(point).join(',')}))`)},.T.)`)}))`)).join(',')}))`)})`));
+    return items.length ? put(`IFCPRODUCTDEFINITIONSHAPE($,$,(${[...drawn, ''].join(',')}${put(`IFCSHAPEREPRESENTATION(${context},'Body','Brep',(${items.join(',')}))`)}))`) : '$';
   };
 
   const unitOf = (): string => {
@@ -59,7 +76,7 @@ export function withArchitecture(step: string, b: Building, a: ArchitectureData,
     return once(`IFCDERIVEDUNIT((${once(`IFCDERIVEDUNITELEMENT(${w},1)`)},${once(`IFCDERIVEDUNITELEMENT(${m},-2)`)},${once(`IFCDERIVEDUNITELEMENT(${k},-1)`)}),.THERMALTRANSMITTANCEUNIT.,$)`);
   };
   const typed = (v: Value): string =>
-    'bool' in v ? `IFCBOOLEAN(${v.bool ? '.T.' : '.F.'}),$` : 'label' in v ? `IFCLABEL(${str(v.label)}),$` : 'transmittance' in v ? `IFCTHERMALTRANSMITTANCEMEASURE(${real(v.transmittance)}),${unitOf()}`
+    'count' in v ? `IFCCOUNTMEASURE(${v.count}),$` : 'bool' in v ? `IFCBOOLEAN(${v.bool ? '.T.' : '.F.'}),$` : 'label' in v ? `IFCLABEL(${str(v.label)}),$` : 'transmittance' in v ? `IFCTHERMALTRANSMITTANCEMEASURE(${real(v.transmittance)}),${unitOf()}`
       : 'length' in v ? `IFCPOSITIVELENGTHMEASURE(${real(v.length)}),$` : 'area' in v ? `IFCAREAMEASURE(${real(v.area)}),$` : 'volume' in v ? `IFCVOLUMEMEASURE(${real(v.volume)}),$` : `IFCREAL(${real(v.real)}),$`;
   const defines = (el: string, key: string, set: string) => put(`IFCRELDEFINESBYPROPERTIES(${str(guid(`rp:${key}`))},$,$,$,(${el}),${set})`);
   const pset = (el: string, name: string, key: string, values: Record<string, Value | undefined>) => {
@@ -82,11 +99,37 @@ export function withArchitecture(step: string, b: Building, a: ArchitectureData,
   const products = new Map<string, string>();
   for (const m of step.matchAll(/^(#\d+)=IFC(?:WALL|COLUMN|BEAM|MEMBER|SLAB|FOOTING)\('([^']{22})'/gm)) products.set(m[2]!, m[1]!);
   const renamed = new Map<string, string>(), structural = new Map<string, string>();
+  const edits = new Map<string, ProductEdit>(), dropped = new Set<string>(), matched = new Set<string>();
   for (const e of b.elements) {
     if (e.source !== 'structure' || !e.piece) continue;
     const ids = [...new Set(e.piece.ifcIds.map((id) => { const span = id.startsWith('m:') ? spansOf(Number(id.slice(2))) : undefined; return guid(span ? `m:${span}` : id); }))].filter((g) => products.has(g));
-    ids.forEach((g, i) => renamed.set(g, i ? guid(`b:${e.uid}:${i}`) : ifcIdOf(e)));
-    if (ids[0]) structural.set(e.uid, products.get(ids[0])!);
+    ids.forEach((g, i) => { matched.add(products.get(g)!); renamed.set(g, i ? guid(`b:${e.uid}:${i}`) : ifcIdOf(e)); });
+    if (!ids[0]) continue;
+    const el = products.get(ids[0])!, whole = e.kind === 'slab' || ids.length > 1;
+    structural.set(e.uid, el);
+    edits.set(el, { name: str(e.mark), ...(whole && e.solids.length ? { placement: place([0, 0, 0]), shape: body(e.solids, [0, 0, 0], X, undefined, model && e.piece.outline ? [drawnBy('FootPrint', [e.piece.outline.points, ...e.piece.outline.holes])] : []) } : {}) });
+    for (const g of ids.slice(1)) dropped.add(products.get(g)!);
+    contained[storeyOf(e.levelId)]!.push(el);
+    const set = ({ column: 'Column', beam: 'Beam', slab: 'Slab', brace: 'Member', wall: 'Wall', footing: 'Footing' } as Partial<Record<BuildingElement['kind'], string>>)[e.kind];
+    if (set && e.volume > 0) quantities(el, `Qto_${set}BaseQuantities`, e.uid, { NetVolume: ['VOLUME', e.volume] });
+  }
+
+  // The plates of a stair have no shape of one: the structure's file carries each as a standing wall.
+  const stairs = b.elements.filter((e) => e.source === 'structure' && e.piece?.flights);
+  if (stairs.length) for (const m of step.matchAll(/^(#\d+)=IFC(?:WALL|SLAB)\('[^']{22}'.*'(?:wall-T|slab-L)\d+',\.[A-Z]+\.\);$/gm)) if (!matched.has(m[1]!)) dropped.add(m[1]!);
+  for (const e of stairs) {
+    const o: Vec3 = [0, 0, 0], where = place(o), flights = e.piece!.flights!, ramp = e.kind === 'ramp', n = flights.reduce((s, f) => s + f.risers, 0), first = flights.find((f) => f.risers > 0);
+    const kind = ramp ? (flights.length === 1 ? '.STRAIGHT_RUN_RAMP.' : '.NOTDEFINED.') : flights.length === 1 ? '.STRAIGHT_RUN_STAIR.' : '.NOTDEFINED.';
+    const el = put(`${ramp ? 'IFCRAMP' : 'IFCSTAIR'}(${str(ifcIdOf(e))},$,${str(e.mark)},$,$,${where},$,${str(e.uid)},${kind})`);
+    const at = `${str(guid(`sf:${e.uid}`))},$,${str(e.mark)},$,$,${place(o, X, where)},${faceted(e.solids, model && e.piece!.way ? [drawnBy('Axis', [e.piece!.way.path])] : [])},$`;
+    const run = put(ramp ? `IFCRAMPFLIGHT(${at},.NOTDEFINED.)` : `IFCSTAIRFLIGHT(${at},${n || '$'},${n ? n - flights.filter((f) => f.risers > 0).length : '$'},${first ? real(first.rise / first.risers) : '$'},${first ? real(first.run / first.risers) : '$'},.NOTDEFINED.)`);
+    put(`IFCRELAGGREGATES(${str(guid(`ra:${e.uid}`))},$,$,$,${el},(${run}))`);
+    contained[storeyOf(e.levelId)]!.push(el);
+    if (e.volume > 0) quantities(run, ramp ? 'Qto_RampFlightBaseQuantities' : 'Qto_StairFlightBaseQuantities', e.uid, { NetVolume: ['VOLUME', e.volume] });
+    if (first) pset(run, 'Pset_StairFlightCommon', e.uid, { NumberOfRiser: { count: n }, RiserHeight: { length: first.rise / first.risers }, TreadLength: { length: first.run / first.risers }, ...(e.piece!.way ? { WaistThickness: { length: e.piece!.way.waist } } : {}) });
+    if (e.piece!.way) pset(run, 'Stabileo_Stair', e.uid, { Width: { length: e.piece!.way.width } });
+    const made = e.piece!.material && new RegExp(`^(#\\d+)=IFCMATERIAL\\(${str(e.piece!.material).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm').exec(step)?.[1];
+    if (made) put(`IFCRELASSOCIATESMATERIAL(${str(guid(`mt:${e.uid}`))},$,$,$,(${run}),${made})`);
   }
 
   const cut = (host: string, w: WallLine, box: OpeningBox, filling: BuildingElement, type: OpeningType | undefined) => {
@@ -149,6 +192,11 @@ export function withArchitecture(step: string, b: Building, a: ArchitectureData,
     }
   }
 
+  for (const s of a.separators ?? []) if (model) {
+    const el = put(`IFCVIRTUALELEMENT(${str(guid(`se:${s.id}`))},$,$,$,$,${place([0, 0, b.levels.find((l) => l.id === s.levelId)?.z ?? 0])},${put(`IFCPRODUCTDEFINITIONSHAPE($,$,(${drawnBy('Axis', [[s.a, s.b]])}))`)},${str(s.id)})`);
+    contained[storeyOf(s.levelId)]!.push(el);
+  }
+
   const material = (l: Construction['layers'][number]): string => {
     const key = `${l.name}|${l.lambda}|${l.density}`, had = memo.get(key);
     if (had) return had;
@@ -178,7 +226,7 @@ export function withArchitecture(step: string, b: Building, a: ArchitectureData,
   spaces.forEach((els, i) => { if (els.length) put(`IFCRELAGGREGATES(${str(guid(`sp:${i}`))},$,$,$,${storeys[i]!.id},(${els.join(',')}))`); });
 
   const end = step.lastIndexOf('ENDSEC;');
-  const own = step.slice(0, end).replace(/^(#\d+=IFC[A-Z]+\(')([^']{22})'/gm, (all, head: string, id: string) => (renamed.has(id) ? `${head}${renamed.get(id)}'` : all));
+  const own = editProducts(step.slice(0, end), { edits, dropped, rehoused: new Set(structural.values()) }).replace(/^(#\d+=IFC[A-Z]+\(')([^']{22})'/gm, (all, head: string, id: string) => (renamed.has(id) ? `${head}${renamed.get(id)}'` : all));
   return `${own}${lines.join('\n')}${lines.length ? '\n' : ''}${step.slice(end)}`;
 }
 

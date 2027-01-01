@@ -35,6 +35,12 @@ export interface StructurePiece {
   wall?: WallLine;
   openings?: OpeningBox[];
   thickness?: number;
+  /** The flights of a stair or a ramp, from the bottom. */
+  flights?: Array<{ risers: number; rise: number; run: number }>;
+  /** The way up it was drawn by, with its clear width and the depth of its slab. */
+  way?: { path: Array<{ x: number; y: number }>; width: number; waist: number };
+  /** The outline a slab was drawn by, to the axes, before the frame is taken out of it. */
+  outline?: { points: Array<{ x: number; y: number }>; holes: Array<Array<{ x: number; y: number }>> };
   /** Cast on site or brought as concrete, which the site's strength records are about. */
   concrete: boolean;
   /** What the IFC of the structure calls its parts. */
@@ -148,7 +154,7 @@ export function structurePieces(): StructurePiece[] {
       const c = stair.circulation;
       const thick = Math.max(0, ...all.map((k) => (k[0] === 'q' ? modelStore.quads : modelStore.plates).get(Number(k.slice(1)))?.thickness ?? 0)), solids = stairSolids(stair.layout, c.width, thick);
       const top = levelNear(c.zTo, levels)?.id;
-      out.push({ ref: `g${g.id}`, kind: stair.kind, mark: g.name, levelId: levelAt(c.zFrom), ...(top ? { topLevelId: top } : {}), ...base, concrete: cast(modelStore.quads.get(Number(all[0]?.slice(1)))?.materialId), elements: [], shells: all, solids, ifcIds: [] });
+      out.push({ ref: `g${g.id}`, kind: stair.kind, mark: g.name, levelId: levelAt(c.zFrom), ...(top ? { topLevelId: top } : {}), ...base, concrete: cast(modelStore.quads.get(Number(all[0]?.slice(1)))?.materialId), elements: [], shells: all, solids, ifcIds: [], flights: stair.layout.flights.map((f) => ({ risers: f.kind === 'stairs' ? f.risers ?? 0 : 0, rise: Math.abs(f.zB - f.zA), run: Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y) })), way: { path: c.path, width: c.width, waist: thick } });
       continue;
     }
     const kind = g.physical.kind;
@@ -168,7 +174,7 @@ export function structurePieces(): StructurePiece[] {
         solids = prismsOf(netOfFrame(frame, [planOf(o.pts, o.holes)], top - o.thickness, top));
       } else solids = shells.map(shellSolid).filter((s): s is Solid => !!s);
       const z = o?.z ?? Math.max(...solids.flatMap((s) => s.base.map((p) => p[2])), 0);
-      out.push({ ref: `g${g.id}`, kind: 'slab', mark: g.name, levelId: levelAt(z), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), concrete: cast(mat?.id), elements: [], shells, solids, ...(o ? { thickness: o.thickness } : {}), ifcIds: [`s:slab-${g.name}`] });
+      out.push({ ref: `g${g.id}`, kind: 'slab', mark: g.name, levelId: levelAt(z), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), concrete: cast(mat?.id), elements: [], shells, solids, ...(o ? { thickness: o.thickness } : {}), ...(o && flat ? { outline: { points: o.pts, holes: o.holes } } : {}), ifcIds: [`s:slab-${g.name}`] });
     } else if (kind === 'wall') {
       const w = wallLine(g.id);
       if (!w) continue;

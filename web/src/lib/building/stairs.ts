@@ -127,6 +127,12 @@ function openSlab(slab: SlabOutline, way: readonly PlanPolygon[]): { opened: num
   return problem ? { opened: 0, left: true } : { opened: shut, left: false };
 }
 
+/** Cuts holes of a given outline in a slab. */
+export function cutSlab(slabId: number, holes: ReadonlyArray<readonly P2[]>): void {
+  const slab = slabOutlines().find((s) => s.id === slabId);
+  if (slab && holes.length) openSlab(slab, holes.map((h) => planPolygon(h)));
+}
+
 export interface StairOver { layout: CirculationLayout; width: number; z: number }
 export const stairsOf = (groups: readonly number[]): StairOver[] => storedCirculations().filter((s) => groups.includes(s.id) || s.groups.some((g) => groups.includes(g))).map((s) => ({ layout: s.layout, width: s.circulation.width, z: Math.max(s.circulation.zFrom, s.circulation.zTo) }));
 

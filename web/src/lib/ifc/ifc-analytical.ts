@@ -231,6 +231,13 @@ export function analyticalFromIfc(members: readonly IfcMember[], surfaces: reado
 
   // ── Floors: one region per level, its slabs and the beams and walls that border them.
   const floors: FloorRegion[] = [];
+  // A beam drawn to its column's face, beside slabs drawn to theirs, would leave the floor with a hole over each column.
+  const throughColumn = (end: P, from: P, w: number, lv: Level): P => {
+    const c = colsAt(lv).find((x) => Math.hypot(x.x - end.x, x.y - end.y) < x.r + 0.02), L = Math.hypot(end.x - from.x, end.y - from.y);
+    if (!c || L < 1e-6) return end;
+    const u = { x: (end.x - from.x) / L, y: (end.y - from.y) / L }, more = Math.max(0, (c.x - end.x) * u.x + (c.y - end.y) * u.y + w / 2);
+    return { x: end.x + u.x * more, y: end.y + u.y * more };
+  };
   const slabs = surfaces.filter((s) => s.type === 'slab');
   for (const lv of levels) {
     const mine = slabs.filter((s) => {
@@ -245,7 +252,7 @@ export function analyticalFromIfc(members: readonly IfcMember[], surfaces: reado
     const feet: Polygon[] = [];
     for (const p of pieces.filter((x) => x.lv.id === lv.id)) {
       // Grown a little, so a foot that only meets the slab's edge still joins it.
-      const f = rect(p.a, p.b, p.w + 0.01);
+      const f = __PUBLIC_FEATURES__.buildingModes ? rect(throughColumn(p.a, p.b, p.w, lv), throughColumn(p.b, p.a, p.w, lv), p.w + 0.01) : rect(p.a, p.b, p.w + 0.01);
       if (touching(f)) feet.push([ring(f)]);
     }
     for (const w of walls) {
