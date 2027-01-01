@@ -12,6 +12,8 @@ import { migrateStoredDesignData } from '../model/stored-design-data';
 import { globalAxes } from '../features';
 import type { SupportType } from '../model/support-types';
 import { caseNameShown, combinationNameShown } from '../axes/case-names';
+import { namesDirection } from '../axes/frame';
+import { planeName } from '../axes/user-names';
 import { te } from '../i18n/engine-text';
 import type { NonlinearSolveOptions } from '../engine/solver-pool';
 import { migrateStoredDecisions } from '../design-contract/decisions';
@@ -857,6 +859,8 @@ export interface LoadCase {
   spectral?: import('../engine/spectral-case').SpectralCaseDef;
   /** Named by Stabileo with model axis letters ("Viento +X"): shown in the user's (`axes/case-names.ts`) until renamed. */
   axisNamed?: boolean;
+  /** Renamed by the user, whose words stay as typed whatever the axes. */
+  nameTyped?: boolean;
 }
 
 export interface LoadCombination {
@@ -870,6 +874,8 @@ export interface LoadCombination {
   method?: 'linear' | 'srss' | 'abs';
   /** The code, edition, rule and purpose of a generated combination: what design reads to know it is its own. */
   origin?: import('../codes/families/origin').CombinationOrigin;
+  /** Read from a workbook Stabileo wrote, with no `origin`: its name follows the axes as a generated one does. */
+  axisNamed?: boolean;
   /** Renamed by the user: a generated combination's name is otherwise shown in the user's axes (`axes/case-names.ts`). */
   nameTyped?: boolean;
 }
@@ -1375,7 +1381,7 @@ function createModelStore() {
         const dx = nj.x - ni.x, dy = nj.y - ni.y;
         const L = Math.sqrt(dx * dx + dy * dy);
         if (L < 1e-8) {
-          const planeLabel = plane.toUpperCase();
+          const planeLabel = planeName(plane);
           return t('svc.planeCollapse')
             .replace('{elem}', String(elem.id))
             .replace('{plane}', planeLabel);
@@ -1386,7 +1392,7 @@ function createModelStore() {
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
       const kind = spaceSupportInPlane(plane, sup);
-      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: plane.toUpperCase() }));
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: planeName(plane) }));
       if (kind === 'none') continue;
       remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
@@ -4447,7 +4453,7 @@ function createModelStore() {
     getLoadCaseName(caseId: number, cases = model.loadCases): string {
       const lc = cases.find(c => c.id === caseId);
       if (!lc) return '?';
-      return lc.type || lc.name || '?';
+      return lc.type || caseNameShown(lc) || '?';
     },
 
     // ─── Load Case / Combination CRUD ───
@@ -4675,7 +4681,7 @@ function createModelStore() {
     updateLoadCase(id: number, name: string): void {
       if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; }
+      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; if (namesDirection(name)) lc.nameTyped = true; else delete lc.nameTyped; }
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
@@ -4707,7 +4713,7 @@ function createModelStore() {
       if (!_undoBatching) _pushUndo?.();
       const combo = model.combinations.find(c => c.id === id);
       if (!combo) return;
-      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; if (combo.origin) combo.nameTyped = true; }
+      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; delete combo.axisNamed; if (combo.origin) combo.nameTyped = true; }
       if (data.factors !== undefined) {
         // Factors edited by hand make the combination the user's: "replace generated loads" takes
         // back only what a code wrote, and deleted the edit with it. It keeps its purpose, so a
@@ -5408,7 +5414,7 @@ function withAxisNamedCases(store: ReturnType<typeof createModelStore>) {
   const add = store.addLoadCase.bind(store), ensure = store.ensureLoadCase.bind(store);
   const mark = (id: number, axisNamed: boolean | undefined) => {
     const c = store.model.loadCases.find(c => c.id === id);
-    if (globalAxes() && axisNamed && c && /(?<![A-Za-z])[XYZ](?![A-Za-z])/.test(c.name)) c.axisNamed = true;
+    if (globalAxes() && axisNamed && c && namesDirection(c.name)) c.axisNamed = true;
     return id;
   };
   return Object.assign(store, {

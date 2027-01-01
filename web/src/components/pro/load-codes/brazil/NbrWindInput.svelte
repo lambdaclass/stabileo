@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
@@ -57,8 +58,8 @@
   <p class="pk-hint" data-testid="nbr-wind-summary">{tp('loads.nbr.wind.summary', { vs: vs.toFixed(1) })}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nbr-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nbr-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="nbr-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="nbr-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

@@ -81,15 +81,15 @@ function expectEquilibrium(r: AnalysisResults3D, includeMoment: boolean) {
   expect(d.values.slice(3, 6)).toEqual(userRot(raw.rx, raw.ry, raw.rz));
 }
 
-describe.each(['production', 'test'] as const)('a model typed, solved and read back in the user axes (%s)', (mode) => {
-  beforeEach(() => vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode(mode)));
+describe.each(['off', 'production'] as const)('a model typed, solved and read back in the user axes (%s)', (mode) => {
+  beforeEach(() => vi.stubGlobal('__PUBLIC_FEATURES__', mode === 'off' ? { ...featuresForMode('production'), globalAxes: false } : featuresForMode('production')));
 
   for (const choice of allChoices()) {
     for (const analysis of ['linear', 'P-Delta'] as const) {
       const check = analysis === 'linear' ? 'balances forces and moments' : 'balances forces and projects second-order moments';
       it(`#2364 ${check} in the user frame ${choice.up} ${choice.right} ${choice.hand} (${analysis})`, () => {
         axesStore.choice = choice;
-        expect(axesStore.choice).toEqual(mode === 'production' ? DEFAULT_AXES : choice);
+        expect(axesStore.choice).toEqual(mode === 'off' ? DEFAULT_AXES : choice);
         build();
         const input = buildSolverInput3D({
           nodes: modelStore.nodes, elements: modelStore.elements, supports: modelStore.supports, loads: modelStore.loads,

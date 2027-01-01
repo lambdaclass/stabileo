@@ -11,6 +11,8 @@
   import { bandBars, bandOutline } from '../../../../lib/engine/detailing/slab-bands';
   import FamilyBatch from '../FamilyBatch.svelte';
   import { t, tp } from '../../../../lib/i18n';
+  import { planAxis, planOrder, planValue, planStripRange } from '../../../../lib/axes/plan-names';
+  import { boxBound, withBoxBound, type BoxBounds } from '../../../../lib/axes/box-bounds';
   import { modelStore } from '../../../../lib/store';
   import { detailingStore } from '../../../../lib/store/detailing.svelte';
   import { storedDecisions } from '../../../../lib/store/design-decisions';
@@ -50,9 +52,10 @@
     draft.bands = [...draft.bands, { id, face: 'top', dir: 'x', x0: inp.x0, x1: inp.x0 + (inp.x1 - inp.x0) / 4, y0: inp.y0, y1: inp.y1, diameter: 10, spacing: 0.2 }];
     band = id;
   }
-  let rx0 = $state(0), rx1 = $state(0), ry0 = $state(0), ry1 = $state(0);
-  $effect(() => { if (inp) untrack(() => { rx0 = inp.x0; rx1 = inp.x1; ry0 = inp.y0; ry1 = inp.y1; }); });
-  function equalizeRegion() { if (draft) draft = equalizeBands(draft, { x0: rx0, x1: rx1, y0: ry0, y1: ry1 }); }
+  const planBox = (x: BoxBounds) => ({ x0: x.x0!, x1: x.x1!, y0: x.y0!, y1: x.y1! });
+  let region = $state<BoxBounds>({ x0: 0, x1: 0, y0: 0, y1: 0, z0: null, z1: null });
+  $effect(() => { if (inp) untrack(() => { region = { x0: inp.x0, x1: inp.x1, y0: inp.y0, y1: inp.y1, z0: null, z1: null }; }); });
+  function equalizeRegion() { if (draft) draft = equalizeBands(draft, planBox(region)); }
   function equalizeColumns() {
     if (!draft || !inp) return;
     const w = Math.min(inp.x1 - inp.x0, inp.y1 - inp.y0) / 4;
@@ -78,10 +81,12 @@
 
   // ── Deflections ──
   const defl = $derived(panel && draft ? slabPanelDeflection({ ...panel, panel: { ...panel.panel!, reinforcement: draft } }) : null);
-  let ax = $state(0), ay = $state(0), bx = $state(0), by = $state(0);
-  $effect(() => { if (inp) untrack(() => { ax = inp.x0; bx = inp.x1; ay = by = (inp.y0 + inp.y1) / 2; }); });
+  let a = $state({ x: 0, y: 0 }), z = $state({ x: 0, y: 0 });
+  $effect(() => { if (inp) untrack(() => { const y = (inp.y0 + inp.y1) / 2; a = { x: inp.x0, y }; z = { x: inp.x1, y }; }); });
   let between = $state<ReturnType<typeof slabDeflectionBetween>>(null);
   const mm = (m: number) => (m * 1000).toFixed(2);
+
+  const low = (d: 'x' | 'y') => planAxis(d).toLowerCase();
 
   // ── The plan ──
   const W = 520;
@@ -110,7 +115,7 @@
           <polygon points={bandOutline(x).map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')} class="se-band {x.face}" class:on={x.id === band}
             role="button" tabindex="0" onclick={() => (band = x.id)} onkeydown={() => (band = x.id)} data-testid="slab-band-{x.id}" />
           <line x1={X(bb.bar[0].x)} y1={Y(bb.bar[0].y)} x2={X(bb.bar[1].x)} y2={Y(bb.bar[1].y)} class="se-bar" />
-          <text x={X(x.label?.x ?? (x.x0 + x.x1) / 2)} y={Y(x.label?.y ?? (x.y0 + x.y1) / 2) + 3} class="se-t">{x.face === 'top' ? '↑' : '↓'}{x.angle !== undefined ? `${x.angle}°` : x.dir} {bb.count}Ø{x.diameter} c/{(x.spacing * 100).toFixed(0)}{x.group ? ' ▣' : ''}</text>
+          <text x={X(x.label?.x ?? (x.x0 + x.x1) / 2)} y={Y(x.label?.y ?? (x.y0 + x.y1) / 2) + 3} class="se-t">{x.face === 'top' ? '↑' : '↓'}{x.angle !== undefined ? `${x.angle}°` : low(x.dir)} {bb.count}Ø{x.diameter} c/{(x.spacing * 100).toFixed(0)}{x.group ? ' ▣' : ''}</text>
         {/each}
         {#each columns as c}<rect x={X(c.x) - 4} y={Y(c.y) - 4} width="8" height="8" class="se-col" />{/each}
       </svg>
@@ -120,9 +125,8 @@
       {/if}
       <div class="se-row" data-testid="slab-between">
         <span>{t('slabEd.between')}</span>
-        <label>A<input type="number" step="0.1" bind:value={ax} /><input type="number" step="0.1" bind:value={ay} /></label>
-        <label>B<input type="number" step="0.1" bind:value={bx} /><input type="number" step="0.1" bind:value={by} /></label>
-        <button class="se-btn" onclick={() => (between = slabDeflectionBetween({ x: ax, y: ay }, { x: bx, y: by }))} data-testid="slab-between-go">{t('slabEd.measure')}</button>
+        {#each [['A', a], ['B', z]] as const as [name, p] (name)}<label>{name}{#each planOrder() as d (d)}<input type="number" step="0.1" value={planValue(d, p[d])} onchange={(e) => (p[d] = planValue(d, Number(e.currentTarget.value)))} aria-label="{name} {planAxis(d)}" />{/each}</label>{/each}
+        <button class="se-btn" onclick={() => (between = slabDeflectionBetween({ ...a }, { ...z }))} data-testid="slab-between-go">{t('slabEd.measure')}</button>
         {#if between}<span data-testid="slab-between-result">{tp('slabEd.betweenResult', { d: mm(between.deflection), r: Number.isFinite(between.ratio) ? between.ratio.toFixed(0) : '∞' })}</span>{/if}
       </div>
 
@@ -145,13 +149,12 @@
           {#if b}
             <div class="se-grid" data-testid="slab-band-panel">
               <label>{t('slabEd.face')}<select value={b.face} onchange={(e) => setBand({ face: e.currentTarget.value as 'top' })}><option value="top">{t('slabEd.top')}</option><option value="bottom">{t('slabEd.bottom')}</option></select></label>
-              <label>{t('slabEd.dir')}<select value={b.dir} onchange={(e) => setBand({ dir: e.currentTarget.value as 'x' })}><option value="x">x</option><option value="y">y</option></select></label>
+              <label>{t('slabEd.dir')}<select value={b.dir} onchange={(e) => setBand({ dir: e.currentTarget.value as 'x' })}><option value="x">{low('x')}</option><option value="y">{low('y')}</option></select></label>
               <label>Ø<input type="number" min="6" max="25" value={b.diameter} onchange={(e) => setBand({ diameter: Number(e.currentTarget.value) })} /></label>
               <label>c/ (cm)<input type="number" min="5" max="45" step="2.5" value={b.spacing * 100} onchange={(e) => setBand({ spacing: Number(e.currentTarget.value) / 100 })} data-testid="slab-band-spacing" /></label>
-              <label>x0<input type="number" step="0.05" value={b.x0.toFixed(2)} onchange={(e) => setBand({ x0: Number(e.currentTarget.value) })} /></label>
-              <label>x1<input type="number" step="0.05" value={b.x1.toFixed(2)} onchange={(e) => setBand({ x1: Number(e.currentTarget.value) })} /></label>
-              <label>y0<input type="number" step="0.05" value={b.y0.toFixed(2)} onchange={(e) => setBand({ y0: Number(e.currentTarget.value) })} /></label>
-              <label>y1<input type="number" step="0.05" value={b.y1.toFixed(2)} onchange={(e) => setBand({ y1: Number(e.currentTarget.value) })} /></label>
+              {#each planOrder() as d (d)}{#each [0, 1] as const as side (side)}
+                <label>{low(d)}{side}<input type="number" step="0.05" value={boxBound({ ...b, z0: null, z1: null }, planAxis(d), side)!.toFixed(2)} onchange={(e) => setBand(planBox(withBoxBound({ ...b, z0: null, z1: null }, planAxis(d), side, Number(e.currentTarget.value))))} data-testid="slab-band-{d}{side}" /></label>
+              {/each}{/each}
               <label class="se-chk"><input type="checkbox" checked={!!b.hookStart} onchange={(e) => setBand({ hookStart: e.currentTarget.checked || undefined })} /> {t('slabEd.hookStart')}</label>
               <label class="se-chk"><input type="checkbox" checked={!!b.hookEnd} onchange={(e) => setBand({ hookEnd: e.currentTarget.checked || undefined })} /> {t('slabEd.hookEnd')}</label>
             </div>
@@ -161,8 +164,9 @@
           <div class="se-row"><button class="se-btn" onclick={addBand} data-testid="slab-add-band">{t('slabEd.addBand')}</button></div>
           <h5>{t('slabEd.equalize')}</h5>
           <div class="se-row">
-            <label>x<input type="number" step="0.1" bind:value={rx0} />–<input type="number" step="0.1" bind:value={rx1} /></label>
-            <label>y<input type="number" step="0.1" bind:value={ry0} />–<input type="number" step="0.1" bind:value={ry1} /></label>
+            {#each planOrder() as d (d)}
+              <label>{low(d)}{#each [0, 1] as const as side (side)}{side ? '–' : ''}<input type="number" step="0.1" value={boxBound(region, planAxis(d), side)} onchange={(e) => (region = withBoxBound(region, planAxis(d), side, Number(e.currentTarget.value)))} data-testid="slab-region-{d}{side}" />{/each}</label>
+            {/each}
             <button class="se-btn" onclick={equalizeRegion} data-testid="slab-equalize-region">{t('slabEd.equalizeRegion')}</button>
             <button class="se-btn" onclick={equalizeColumns} disabled={columns.length === 0}>{t('slabEd.equalizeColumns')}</button>
           </div>
@@ -173,7 +177,7 @@
         </div>
         <table class="se-checks" data-testid="slab-checks"><thead><tr><th>{t('slabEd.strip')}</th><th>cm²/m</th><th>u</th></tr></thead><tbody>
           {#each check.strips as c}
-            <tr class:bad={c.utilization > 1 + 1e-9}><td>{c.dir} {c.face === 'top' ? '↑' : '↓'} {t(`slabEd.kind.${c.kind}`)} {c.lo.toFixed(1)}–{c.hi.toFixed(1)}</td><td class="num">{(c.need * 1e4).toFixed(2)} / {(c.given * 1e4).toFixed(2)}</td><td class="num">{Number.isFinite(c.utilization) ? c.utilization.toFixed(2) : '∞'}</td></tr>
+            <tr class:bad={c.utilization > 1 + 1e-9}><td>{low(c.dir)} {c.face === 'top' ? '↑' : '↓'} {t(`slabEd.kind.${c.kind}`)} {planStripRange(c.dir, c.lo, c.hi, 1)}</td><td class="num">{(c.need * 1e4).toFixed(2)} / {(c.given * 1e4).toFixed(2)}</td><td class="num">{Number.isFinite(c.utilization) ? c.utilization.toFixed(2) : '∞'}</td></tr>
           {/each}
         </tbody></table>
       </div>

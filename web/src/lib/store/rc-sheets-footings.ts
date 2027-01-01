@@ -1,3 +1,4 @@
+import { namedCombinations } from '../axes/case-names';
 import { PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, within } from '../model/sheet-design-assumptions';
 import { modelStore } from './model.svelte';
 import { beamRectangle, footprintScale } from '../rc-sheets/section-shape';
@@ -184,7 +185,7 @@ function codedSoilOf(profileId: number | null): FootingSoil | null {
 
 /** Each combination with its earthquake cases apart. */
 function withQuakes(sets: readonly DemandSet[]) {
-  const quakes = new Set(modelStore.model.loadCases.filter((c) => c.type === 'E').map((c) => c.id)), named = new Map(modelStore.combinations.map((c) => [c.name, c.factors]));
+  const quakes = new Set(modelStore.model.loadCases.filter((c) => c.type === 'E').map((c) => c.id)), named = new Map(namedCombinations(modelStore.combinations).map((c) => [c.name, c.factors]));
   return sets.map((s) => ({ ...s, quakes: (named.get(s.name) ?? []).flatMap((f) => { const result = quakes.has(f.caseId) && f.factor !== 0 && resultsStore.perCase3D.get(f.caseId); return result ? [{ name: String(f.caseId), factor: f.factor, result }] : []; }) }));
 }
 

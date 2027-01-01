@@ -8,6 +8,7 @@
    * and ties they ask for written in one step.
    */
   import { t, tp } from '../../../../lib/i18n';
+  import { planAxis, planDirection } from '../../../../lib/axes/plan-names';
   import { modelStore } from '../../../../lib/store';
   import {
     applyInertiaFactors, applySeismicDetailing, isSeismicProject, modelStoreyStiffness, patchSeismic,
@@ -71,7 +72,7 @@
     <h5>{t('seisDes.softStoreys')}<InfoTip text={t('seisDes.softHint')} /></h5>
     {#if storeys.length === 0}<p class="se-hint">{t('seisDes.noStoreys')}</p>{:else}
       <table class="se-t" data-testid="seismic-storeys">
-        <thead><tr><th>{t('seisDes.storey')}</th><th>kX</th><th>kY</th><th>{t('seisDes.ratio')}</th><th>{t('seisDes.amplify')}</th></tr></thead>
+        <thead><tr><th>{t('seisDes.storey')}</th><th>k{planAxis('x')}</th><th>k{planAxis('y')}</th><th>{t('seisDes.ratio')}</th><th>{t('seisDes.amplify')}</th></tr></thead>
         <tbody>{#each storeys as st (st.level)}
           <tr class:soft={st.soft}><td>{st.levelName ?? `${st.level.toFixed(2)} m`}{#if st.soft} <span class="se-flag">{t('seisDes.soft')}</span>{/if}</td>
             <td class="num">{st.kX ? st.kX.toFixed(0) : '—'}</td><td class="num">{st.kY ? st.kY.toFixed(0) : '—'}</td><td class="num">{st.ratio !== null ? st.ratio.toFixed(2) : '—'}</td>
@@ -100,7 +101,7 @@
         {#each failing as m (m.id)}<tr><td>{t(`seisDes.kind.${m.kind}`)} {m.id}</td><td class="num">{m.shear ? `${m.shear.ve.toFixed(0)} / ${m.shear.phiVn.toFixed(0)}` : '—'}</td><td>{m.issues.map((k) => t(k)).join(' · ')}</td></tr>{/each}
       </tbody></table>{/if}
       {#if badJoints.length}<table class="se-t" data-testid="seismic-joints"><thead><tr><th>{t('seisDes.joint')}</th><th>ΣMc / 1,2ΣMb</th><th>Vj / φVn</th></tr></thead><tbody>
-        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {j.direction}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
+        {#each badJoints as j (`${j.nodeId}-${j.direction}`)}<tr><td>N{j.nodeId} {planDirection(j.direction)}</td>{#if j.missingColumns}<td colspan="2" class="bad">{t('seisDes.issue.jointUnassessed')} {j.missingColumns.map(id => '#' + id).join(', ')}</td>{:else}<td class="num" class:bad={!j.strongColumn.ok}>{j.strongColumn.roof ? t('seisDes.roof') : `${j.strongColumn.sumColumns.toFixed(0)} / ${j.strongColumn.required.toFixed(0)}`}</td><td class="num" class:bad={j.shear.utilization > 1}>{j.shear.vj.toFixed(0)} / {j.shear.phiVn.toFixed(0)} ({fmt(j.shear.utilization)})</td>{/if}</tr>{/each}
       </tbody></table><p class="se-hint">{t('seisDes.jointsHint')}</p>{/if}
     {/if}
   </section>

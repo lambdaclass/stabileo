@@ -41,6 +41,12 @@ export function noticeExplanation(id: string, locale: string): string | undefine
   return notice ? notice.explanation[registryLocale(locale, notice.explanation)] : undefined;
 }
 
+/**
+ * What changed in models typed in other axes before any published build let a project choose them. No saved project
+ * was: the case names that carry the mark came with an example, in the default axes.
+ */
+export const BEFORE_PUBLISHED_AXES: ReadonlySet<string> = new Set(['fixture-replay-and-framed-import', 'global-axes-inputs', 'workbook-support-rotations']);
+
 export function assessProject(
   snapshot: FeatureSnapshot,
   stamp: SolveStamp | null | undefined,
@@ -56,7 +62,7 @@ export function assessProject(
   if (originalFeatures) applyMemberScreenEvidence(features, context);
   if (!globalAxes()) features.delete(GLOBAL_AXES_EVIDENCE);
   const changes = registry.changes
-    .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples')
+    .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples' && !BEFORE_PUBLISHED_AXES.has(c.id))
     .filter((c) => c.resultsVersion > solvedVersion || (concernsLoadBasis(c) &&
       (c.resultsVersion > loadsVersion || conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && requiresCurrentLoadReview(feature))))) ||
       conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && outlivesSolving(feature))))

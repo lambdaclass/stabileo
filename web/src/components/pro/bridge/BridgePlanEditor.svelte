@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planValue } from '../../../lib/axes/plan-names';
   /**
    * The plan drawn the way a road is drawn in CAD: a polyline of vertices whose corners are
    * rounded by arcs. Vertices drag; a click on a leg adds one there, a double click on an inner one
@@ -120,7 +121,7 @@
   function field(i: number, k: 'x' | 'y' | 'r', value: string) {
     const v = Number(value.replace(',', '.'));
     if (!Number.isFinite(v)) return;
-    set(verts.map((p, j) => (j === i ? { ...p, [k]: k === 'r' ? Math.max(0, v) : v } : p)));
+    set(verts.map((p, j) => (j === i ? { ...p, [k]: k === 'r' ? Math.max(0, v) : planValue(k, v) } : p)));
   }
 </script>
 
@@ -169,8 +170,8 @@
       {#each verts as v, i (i)}
         <tr onpointerenter={() => (bridgeUi.hot = `vx${i}`)} onpointerleave={() => (bridgeUi.hot = null)}>
           <td>V{i + 1}</td>
-          <td><input type="number" value={Number(v.x.toFixed(2))} onchange={(e) => field(i, 'x', e.currentTarget.value)} data-testid="bridge-vertex-x-{i}" /></td>
-          <td><input type="number" value={Number(v.y.toFixed(2))} onchange={(e) => field(i, 'y', e.currentTarget.value)} data-testid="bridge-vertex-y-{i}" /></td>
+          <td><input type="number" value={Number(planValue('x', v.x).toFixed(2))} onchange={(e) => field(i, 'x', e.currentTarget.value)} data-testid="bridge-vertex-x-{i}" /></td>
+          <td><input type="number" value={Number(planValue('y', v.y).toFixed(2))} onchange={(e) => field(i, 'y', e.currentTarget.value)} data-testid="bridge-vertex-y-{i}" /></td>
           <td>{#if i > 0 && i < verts.length - 1}<input type="number" value={Number(v.r.toFixed(1))} onchange={(e) => field(i, 'r', e.currentTarget.value)} data-testid="bridge-vertex-r-{i}" />{#if cut(i)}<span class="pe-cut" data-testid="bridge-vertex-cut-{i}">{tp('bridge.plan.cut', { r: radii[i]!.toFixed(1) })}</span>{/if}{:else}—{/if}</td>
           <td>{#if i > 0 && i < verts.length - 1}<button class="pk-btn pk-btn-icon" onclick={() => remove(i)} aria-label={t('bridge.remove')}>×</button>{/if}</td>
         </tr>

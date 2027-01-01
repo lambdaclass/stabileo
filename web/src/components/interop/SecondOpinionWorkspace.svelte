@@ -7,6 +7,7 @@
   import { t, tp, i18n } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import { fullScreenWorkspace } from '../../lib/store/fullscreen-workspace.svelte';
+  import { caseNames } from '../../lib/axes/case-names';
   import { downloadText } from '../../lib/store/file';
   import { secondOpinion, linkedProgram } from '../../lib/interop/second-opinion/state.svelte';
   import { linkFor } from '../../lib/interop/second-opinion/run';
@@ -27,7 +28,7 @@
   const built = $derived.by(() => {
     void modelStore.modelVersion;
     const ms = modelStore.model.massSource;
-    const names = new Map(modelStore.model.loadCases.map((c) => [c.id, c.name]));
+    const names = caseNames();
     return {
       diaphragms: modelStore.constraints.filter((c) => c.type === 'diaphragm').length,
       mass: ms?.kind === 'custom' && ms.factors.length ? ms.factors.map((f) => `${names.get(f.caseId) ?? f.caseId} × ${f.factor}`).join(', ') : '',

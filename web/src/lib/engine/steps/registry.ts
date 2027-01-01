@@ -32,6 +32,8 @@ export interface MethodContext {
   params?: Record<string, string>;
   /** The releases chosen in the force-method wizard on this same model (`force-method/releases.ts`). */
   fundamental?: string[];
+  /** Which way the user's horizontal and vertical axes run against the model's, for what is given by gravity and not by the axes. */
+  signs?: { x: 1 | -1; z: 1 | -1 };
   /** The model itself, for methods that cut members or read its point masses. */
   model?: import('../solver-service').ModelData & { massSource?: { points?: import('../dynamics/mass-source').PointMass[] } };
 }

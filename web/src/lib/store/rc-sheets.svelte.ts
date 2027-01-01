@@ -1,4 +1,6 @@
 import { beamRectangle, isRectangle, isRound } from '../rc-sheets/section-shape';
+import { namedCombinations } from '../axes/case-names';
+import { axesKey } from '../axes/display';
 import { ec2SetOf } from '../rc-sheets/ec2/basis';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
@@ -395,7 +397,7 @@ export function topBarAt(slabs: readonly SlabRow[], level: string | undefined, a
 }
 
 export function designSets(): { sets: DemandSet[]; basis: SheetRows['basis']; dead: AnalysisResults3D[] } {
-  const combos = modelStore.combinations;
+  const combos = namedCombinations(modelStore.combinations);
   const deadIds = modelStore.model.loadCases.filter((c) => isDeadCase(c.type) && resultsStore.perCase3D.has(c.id)).map((c) => c.id);
   const dead = deadIds.map((id) => resultsStore.perCase3D.get(id)!);
   const solved = activePerCombo3D();
@@ -547,7 +549,7 @@ const layoutCache = new WeakMap<object, Map<string, FootingRow[]>>();
 const lineCache = new WeakMap<object, { k: string; v: LineLayout }>();
 
 function cachedLine(anchor: object, inputs: unknown, compute: () => LineLayout): LineLayout {
-  const k = JSON.stringify(inputs);
+  const k = `${axesKey()}${JSON.stringify(inputs)}`;
   const hit = lineCache.get(anchor);
   if (hit && hit.k === k) return hit.v;
   const v = compute();
@@ -556,7 +558,7 @@ function cachedLine(anchor: object, inputs: unknown, compute: () => LineLayout):
 }
 
 function cached<D extends object, R extends SheetRow>(demand: D, inputs: unknown, compute: () => R): R {
-  const k = JSON.stringify(inputs);
+  const k = `${axesKey()}${JSON.stringify(inputs)}`;
   let m = rowCache.get(demand);
   if (!m) { m = new Map(); rowCache.set(demand, m); }
   const hit = m.get(k);
@@ -691,7 +693,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
   const inpres = seismicIn(data, code) ? inpres103Settings(code) : undefined;
-  const optsKey = JSON.stringify({ ...opts, soft: seismicSettings().softStoreys, european, ...(code === 'e060-2009' ? { e060: true } : {}), ...(inpres ? { inpres: inpres.edition } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
+  const optsKey = JSON.stringify({ ...opts, axes: axesKey(), soft: seismicSettings().softStoreys, european, ...(code === 'e060-2009' ? { e060: true } : {}), ...(inpres ? { inpres: inpres.edition } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
     const input = demandInput(sets, dead, opts);
@@ -730,7 +732,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   let feet = withAdoptedCombined(currentFootingDemands(sets, storeyNamer(), foundationPiers(allPiers, D.walls, D.columns, supported), !!inpres), adoptedNow);
   const chosenSystem = feet.length ? foundationSystem(data) : null;
   const layoutsToDesign = feet.length ? (footingPreview.compare ? FOUNDATION_SYSTEMS : [chosenSystem ?? footingPreview.system]) : [];
-  const layoutKey = (sys: FoundationSystem) => JSON.stringify([sys, modelStore.modelVersion, code, fmt(1.5, 1), designInputs, crit.footingMatShare, Object.entries(adoptedNow).filter(([k]) => isFootingKey(k) || k.startsWith('column:') || k.startsWith('line:') || k.startsWith('beam:') || (!!inpres && /^(wall|lintel)/.test(k)))]);
+  const layoutKey = (sys: FoundationSystem) => JSON.stringify([sys, axesKey(), modelStore.modelVersion, code, fmt(1.5, 1), designInputs, crit.footingMatShare, Object.entries(adoptedNow).filter(([k]) => isFootingKey(k) || k.startsWith('column:') || k.startsWith('line:') || k.startsWith('beam:') || (!!inpres && /^(wall|lintel)/.test(k)))]);
   const { adopted: _a, schedule: _s, edited: _e, ...sheetSettings } = data;
   const designInputs = JSON.stringify([dd, sheetSettings]);
   const layoutMemo = layoutCache.get(key) ?? new Map<string, FootingRow[]>();

@@ -64,7 +64,6 @@ const overlay: Record<string, string> = {
   "autoLoad.windDyn.betaHint": "A norma não o fixa. Orientativo pelo comentário C 1.9: aço 1 %, betão 2 % em serviço; 2,5 % a 3 % perto da resistência; chaminés e torres de aço 0,15 % a 1 %.",
   "autoLoad.windDyn.system.concreteMomentFrame": "Pórticos de betão resistentes a momento (1.9-3)",
   "autoLoad.windDyn.system.otherSteelOrConcrete": "Aço ou betão com outros sistemas (1.9-4)",
-  "axes.note": "Sua escolha fica salva neste navegador e vale para todos os seus projetos. Os ficheiros, o cálculo e os resultados não mudam.",
   "battens.group.I": "Grupo I — banzos em contacto contínuo",
   "blog.tag.concrete": "Betão",
   "bridge.deck.concrete": "Betão",

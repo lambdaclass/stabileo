@@ -51,6 +51,7 @@ import {
 import { twoD } from '../axes/display';
 import { axesStore } from '../axes/axes.svelte';
 import { axesStatement } from '../axes/statement';
+import { caseNameShown, markCasesOfEarlierProject } from '../axes/case-names';
 
 // ─── File Format ────────────────────────────────────────────────
 
@@ -395,6 +396,7 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
   // A file written before these fields existed hydrates to "we do not know", not to "none".
   hydrateProjectProvenance(snapshot);
   adoptLoadCases();
+  markCasesOfEarlierProject(setup);
   modelStore.model.name = name;
   // A different model now occupies the store: any 3D original held for the
   // simplified-2D round trip belongs to the model that was just replaced, and
@@ -487,7 +489,7 @@ export function noteBasicSelfWeightRuleIfNeeded(statesCase: boolean, analysisMod
   if (modelStore.elements.size === 0) return;
   const dead = modelStore.model.loadCases.filter((c) => c.type === 'D');
   if (dead.length < 2) return;
-  uiStore.toast(t('selfWeight.migratedMany').replaceAll('{case}', dead[0]!.name).replaceAll('{n}', String(dead.length)), 'info');
+  uiStore.toast(t('selfWeight.migratedMany').replaceAll('{case}', caseNameShown(dead[0]!)).replaceAll('{n}', String(dead.length)), 'info');
 }
 
 /**

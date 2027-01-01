@@ -8,6 +8,7 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
+  import { caseNameShown } from '../../../lib/axes/case-names';
   import BridgeNum from '../bridge/BridgeNum.svelte';
   import StrandsEditor from '../bridge/StrandsEditor.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
@@ -126,7 +127,7 @@
           <tbody>
             {#each modelStore.model.loadCases as c (c.id)}
               <tr>
-                <td>{c.name}</td>
+                <td>{caseNameShown(c)}</td>
                 <td>
                   <select value={roleOf(b, c, selfWeightCase)} onchange={(e) => edit((x) => (x.roles = { ...x.roles, [String(c.id)]: e.currentTarget.value as CaseRole }))} data-testid="prestressed-role-{c.id}">
                     {#each CASE_ROLES as r (r)}<option value={r}>{t(`prestressed.role.${r}`)}</option>{/each}

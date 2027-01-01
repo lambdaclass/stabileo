@@ -1,3 +1,4 @@
+import { planSymbol } from '../../axes/plan-names';
 import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
@@ -118,7 +119,7 @@ export function makeSlabRow(set: Ec2Set) {
     const generous = isGenerous(verifications);
     const cap = (f: SlabFace) => faces[f].phiMn;
     const combos: ComboTable = {
-      headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+      headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
       rows: (d.combos ?? []).map((k) => {
         const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
           d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0);

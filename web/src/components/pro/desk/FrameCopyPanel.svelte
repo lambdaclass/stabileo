@@ -5,6 +5,7 @@
    * why), and «Apply», one undo step. Bars are never stretched to another length.
    */
   import { t, tp } from '../../../lib/i18n';
+  import { heightText } from '../../../lib/axes/plan-names';
   import { modelStore } from '../../../lib/store';
   import { applyFrameCopy, frameTolerance, lineLevels, modelBeamLines, previewFloorCopy, previewFrameCopy } from '../../../lib/store/frame-equalize';
   import { lineAxis } from '../../../lib/store/line-axis';
@@ -49,7 +50,7 @@
     {:else}
       <select value={toZ ?? ''} onchange={(e) => (toZ = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="frame-copy-level">
         <option value="">{t('desk.copy.pick')}</option>
-        {#each levels as z}<option value={z}>z = {z.toFixed(2)} m</option>{/each}
+        {#each levels as z}<option value={z}>{heightText(z)} m</option>{/each}
       </select>
     {/if}
     <label>{t('desk.copy.tol')}<input type="number" min="0" max="500" step="5" bind:value={tol} data-testid="frame-copy-tol" /> mm</label>

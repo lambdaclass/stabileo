@@ -5,6 +5,7 @@
  * has read them, the profiles' code checks. Each item says what was found, why it matters and which
  * members it is about. It reads the model and the results on hand and never changes the model.
  */
+import { combinationNameShown, namedCases } from '../axes/case-names';
 import { hasExperimentalCrane } from '../engine/analysis-cost';
 import { loadCasesOutOfCombinations } from '../engine/loads/uncombined-cases';
 import { combinationItems, provenOnly } from './combinations-review';
@@ -172,12 +173,12 @@ function uplift(out: SeniorItem[]): void {
 
 /** The worst uplift traced to its support and its combination or case, with the factors of what lifts it. */
 export function upliftTrace(worst: { nodeId: number; fz: number; key: number }, byCombo: boolean, lateral: boolean): UpliftTrace {
-  const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c]));
+  const cases = new Map(namedCases(modelStore.model.loadCases).map((c) => [c.id, c]));
   const combo = byCombo ? modelStore.combinations.find((c) => c.id === worst.key) : undefined;
   const raw = combo ? combo.factors : [{ caseId: worst.key, factor: 1 }];
   return {
     nodeId: worst.nodeId, kn: -worst.fz, key: worst.key, byCombo, lateral,
-    name: combo?.name ?? cases.get(worst.key)?.name ?? String(worst.key),
+    name: (combo && combinationNameShown(combo)) ?? cases.get(worst.key)?.name ?? String(worst.key),
     factors: raw.filter((f) => f.factor !== 0).map((f) => ({ caseId: f.caseId, factor: f.factor, name: cases.get(f.caseId)?.name ?? String(f.caseId), type: String(cases.get(f.caseId)?.type ?? '') })),
   };
 }
@@ -215,7 +216,7 @@ function generatedSpec(): Given | undefined {
 
 function uncombinedCases(out: SeniorItem[]): void {
   const said = new Set(combinationGaps().flatMap((g) => (g.kind === 'uncombined' ? g.cases : [])));
-  const left = loadCasesOutOfCombinations(modelStore.model as never).filter((c) => !said.has(c.name));
+  const left = namedCases(loadCasesOutOfCombinations(modelStore.model as never)).filter((c) => !said.has(c.name));
   if (left.length) out.push({ key: 'uncombined', status: 'warn', title: tp('ai.edit.uncombined', { list: left.map((c) => c.name).join(', ') }), why: t('senior.uncombinedWhy') });
 }
 

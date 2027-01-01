@@ -7,7 +7,8 @@ import { trackUsage } from '../telemetry/usage';
 import { zipSync } from 'fflate';
 import { downloadResultText, dxfWithProvenance, prepareExportProvenance } from '../export/provenance-attach';
 import { downloadBlob } from '../store/file';
-import { modelStore, resultsStore, uiStore } from '../store';
+import { diagramSides } from '../store/diagram-sides.svelte';
+import { modelStore, uiStore } from '../store';
 import { t } from '../i18n';
 import { shouldProjectModelToXZ } from '../geometry/coordinate-system';
 import { DXF_CONTENTS, DXF_NEEDS_RESULTS, writeDxf, type DxfContents, type DxfProjection } from '../dxf/writer';
@@ -15,7 +16,7 @@ import type { DxfUnit } from '../dxf/types';
 import { resultSet, type ResultSetKey } from './export-results';
 import { envelopeOf } from '../export/figure-3d';
 import { axesStore } from '../axes/axes.svelte';
-import { caseNameShown } from '../axes/case-names';
+import { caseNames } from '../axes/case-names';
 
 export interface ProDxfRequest {
   contents: DxfContents;
@@ -42,9 +43,10 @@ export function proDxf(req: ProDxfRequest): string {
     results: set.results, envelope: set.results ? envelopeOf(set.results) : undefined, resultsName: set.name,
     diagramSize: 0.08 * req.diagramFactor,
     leftHand: uiStore.axisConvention3D === 'leftHand',
-    towardLocalAxes: resultsStore.drawPositiveTowardLocalAxes,
+    towardLocalAxes: diagramSides.towardLocal,
+    inverted: diagramSides.inverted,
     axes: axesStore.choice,
-    caseNames: new Map(modelStore.model.loadCases.map((c) => [c.id, caseNameShown(c)])),
+    caseNames: caseNames(),
   }, t);
 }
 

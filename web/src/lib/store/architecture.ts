@@ -1,3 +1,4 @@
+import { planShown } from '../axes/plan-names';
 import { independentLoadMark } from '../model/loads/generation-owner';
 /**
  * The architecture of the project as the structure reads it.
@@ -205,7 +206,7 @@ export function architectureMemoria(tr: Tr, locale: string): string {
   const walls = table([tr('arch.col.level'), tr('arch.col.wall'), tr('arch.col.length'), tr('arch.col.height'), tr('arch.col.construction'), tr('arch.col.weight')],
     a.walls.map((w) => { const c = a.constructions.find((x) => x.id === w.constructionId); return [esc(lvName.get(w.levelId) ?? w.levelId), esc(w.name), f(wallLength(w)), f(w.height), esc(c?.name ?? '—'), c ? f(constructionProps(c).weight * w.height) : '—']; }));
   const issues = geometryIssues();
-  const geo = issues.length ? `<ul>${issues.map((i) => `<li>${esc(tr(`arch.issue.${i.kind}`))}: ${esc(i.ids.join(', '))} (${f(i.at.x)}; ${f(i.at.y)})</li>`).join('')}</ul>` : `<p>${esc(tr('arch.issue.none'))}</p>`;
+  const geo = issues.length ? `<ul>${issues.map((i) => `<li>${esc(tr(`arch.issue.${i.kind}`))}: ${esc(i.ids.join(', '))} (${planShown(i.at).map((v) => f(v)).join('; ')})</li>`).join('')}</ul>` : `<p>${esc(tr('arch.issue.none'))}</p>`;
   return `<!doctype html><html lang="${locale.slice(0, 2)}"><head><meta charset="utf-8"><title>${esc(tr('arch.memo.title'))}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left}h2{margin-top:24px}</style></head><body>
 <h1>${esc(tr('arch.memo.title'))} — ${esc(modelStore.model.name || '')}</h1>
 <h2>${esc(tr('arch.memo.rooms'))}</h2>${rooms}

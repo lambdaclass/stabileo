@@ -10,6 +10,7 @@
   import { untrack } from 'svelte';
   import FamilyBatch from '../FamilyBatch.svelte';
   import { t, tp } from '../../../../lib/i18n';
+  import { heightName, heightValue } from '../../../../lib/axes/plan-names';
   import { modelStore } from '../../../../lib/store';
   import { detailingStore } from '../../../../lib/store/detailing.svelte';
   import { storedDecisions } from '../../../../lib/store/design-decisions';
@@ -92,7 +93,7 @@
         {#each walls as w (w.wallId)}
           {@const gw = geo[w.wallId]}
           <li><button class:on={w.wallId === sel} onclick={() => (sel = w.wallId)} data-testid="wall-row-{w.wallId}">
-            {w.wallId}{gw ? ` · z ${gw.start.z.toFixed(2)} · ${Math.hypot(gw.end.x - gw.start.x, gw.end.y - gw.start.y).toFixed(2)}×${gw.thickness.toFixed(2)}` : ''}
+            {w.wallId}{gw ? ` · ${heightName()} ${heightValue(gw.start.z).toFixed(2)} · ${Math.hypot(gw.end.x - gw.start.x, gw.end.y - gw.start.y).toFixed(2)}×${gw.thickness.toFixed(2)}` : ''}
             · <span class:bad={worst(w) > 1}>{Number.isFinite(worst(w)) ? worst(w).toFixed(2) : '∞'}</span>
           </button></li>
         {/each}
@@ -144,7 +145,7 @@
           </div>
           <h5>{t('wallEd.soil')}</h5>
           <div class="we-grid">
-            <label>{t('wallEd.grade')} z<input type="number" step="0.05" bind:value={gradeZ} /></label>
+            <label>{t('wallEd.grade')} {heightName()}<input type="number" step="0.05" value={heightValue(gradeZ)} onchange={(e) => (gradeZ = heightValue(Number(e.currentTarget.value)))} /></label>
             <label>γ<input type="number" step="0.5" bind:value={gamma} /></label>
             <label>K<input type="number" step="0.05" bind:value={k} /></label>
             <label>q (kPa)<input type="number" step="1" bind:value={q} /></label>

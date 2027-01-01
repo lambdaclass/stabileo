@@ -6,6 +6,7 @@
  * four, from its root when it is a cantilever, else from its corners. A member bedded on its supports (a
  * mat, a grade beam held at every node) is not checked.
  */
+import { caseNameOf, caseNameShown, namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { gravityTerms, loadedCaseIds } from './gravity-sum';
@@ -114,7 +115,7 @@ function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: 
   if (!found) return undefined;
   const missing = found.missing.map((id) => modelStore.loadCases.find((c) => c.id === id)!);
   const shareOnly = liveRequired && missing.some((c) => c.type.toUpperCase() === 'L') && !found.c.factors.some((f) => f.factor !== 0 && modelStore.loadCases.find((c) => c.id === f.caseId)?.type.toUpperCase() === 'L');
-  return { cases: missing.map((c) => c.name), combination: found.c.name, ...(shareOnly ? { liveShare: true as const } : {}) };
+  return { cases: missing.map(caseNameShown), combination: found.c.name, ...(shareOnly ? { liveShare: true as const } : {}) };
 }
 
 /**
@@ -124,7 +125,7 @@ function staleIn(set: ReadonlyArray<{ name: string; factors: Factors }>, terms: 
 function alternativesGap(total: ReadonlyArray<{ name: string; factors: Factors }>, roofIds: readonly number[]): ServiceRefusal | undefined {
   const cases = new Map(modelStore.loadCases.map((c) => [c.id, c]));
   const groupOf = (id: number) => (TYPES.roof.includes((cases.get(id)?.type || '').toUpperCase()) && cases.get(id)?.alternatives) || undefined;
-  const nameOf = (id: number) => cases.get(id)!.name;
+  const nameOf = (id: number) => caseNameShown(cases.get(id)!);
   const members = new Map<string, Set<number>>();
   const add = (id: number) => { const g = groupOf(id); if (g) members.set(g, (members.get(g) ?? new Set()).add(id)); };
   roofIds.forEach(add);
@@ -175,14 +176,14 @@ export function roofServiceGroups(european: boolean, liveShare?: number): Read<S
   const perCase = resultsStore.perCase3D;
   const ids = new Set(all.map(t => t.caseId));
   const serviceIds = new Set((modelStore.resultScopes?.envelopes ?? []).filter(e => e.purpose === 'service').flatMap(e => e.comboIds));
-  const service = modelStore.combinations.filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
+  const service = namedCombinations(modelStore.combinations).filter(c => (c.origin?.purpose === 'service' || serviceIds.has(c.id)) && c.factors.some(f => f.factor !== 0) && c.factors.every(f => f.factor === 0 || ids.has(f.caseId)));
   const total = service.filter(c => !european || (c.origin?.family === 'eurocode' && c.origin.rule.startsWith('6.14b')));
   const stale = staleIn(total, all);
   if (stale) return { sets: [], refusal: stale };
   if (!dead.length) return { sets: [] };
   const loaded = loadedCaseIds();
   const uncovered = roof.filter(c => !total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)) && (loaded.has(c.caseId) || isCompositeCase(modelStore.loadCases.find(l => l.id === c.caseId)!)));
-  if (uncovered.length) return { sets: [], refusal: { cases: uncovered.map(c => modelStore.loadCases.find(l => l.id === c.caseId)!.name), uncovered: true } };
+  if (uncovered.length) return { sets: [], refusal: { cases: uncovered.map(c => caseNameOf(c.caseId)!), uncovered: true } };
   if (!roof.every(c => total.some(v => v.factors.some(f => f.caseId === c.caseId && f.factor !== 0)))) return { sets: [] };
   const gap = alternativesGap(total, roof.map(c => c.caseId).filter(id => loaded.has(id) || isCompositeCase(modelStore.loadCases.find(l => l.id === id)!)));
   if (gap) return { sets: [], refusal: gap };
@@ -468,7 +469,7 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
   const normal = readServiceGroups(), roof = normal.sets || normal.refusal ? null : roofServiceGroups(european, liveShare);
   const plans = normal.sets ? [normal.sets] : roof?.sets ?? [];
   const refusal = normal.refusal ?? roof?.refusal;
-  const roofNames = modelStore.loadCases.filter(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c)).map(c => c.name).join(', ');
+  const roofNames = modelStore.loadCases.filter(c => TYPES.roof.includes(c.type.toUpperCase()) && !isCompositeCase(c)).map(caseNameShown).join(', ');
   for (const member of [...beams, ...slabs] as Serviceable[]) {
     delete member.serviceOff;
     if (refusal) member.serviceRefusal = refusal;

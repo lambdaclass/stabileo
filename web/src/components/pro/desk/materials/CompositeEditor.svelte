@@ -5,6 +5,7 @@
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
+  import { caseNameShown } from '../../../../lib/axes/case-names';
   import { patchDesignData } from '../../../../lib/store/design-data';
   import { steelMembers } from '../../../../lib/store/composite-members';
   import { compositeRegulation } from '../../../../lib/store/composite-check';
@@ -78,7 +79,7 @@
             {#if cf.construction === 'unshored'}
               <fieldset class="me-cases"><legend>{t('mat.composite.casting')}</legend>
                 {#each modelStore.loadCases as c (c.id)}
-                  <label><input type="checkbox" checked={casting.has(c.id)} onchange={(e) => setCasting(c.id, e.currentTarget.checked)} data-testid="mat-composite-casting-{c.id}" /> {c.name}</label>
+                  <label><input type="checkbox" checked={casting.has(c.id)} onchange={(e) => setCasting(c.id, e.currentTarget.checked)} data-testid="mat-composite-casting-{c.id}" /> {caseNameShown(c)}</label>
                 {/each}
               </fieldset>
             {/if}

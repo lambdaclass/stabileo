@@ -1,3 +1,4 @@
+import { planAxis, planOrder, planValue } from '../axes/plan-names';
 import type { WorkbookSheet } from '../export/workbook-cells';
 import { safeText } from '../export/workbook-cells';
 import { groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from './bars';
@@ -94,7 +95,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   for (const r of rows.footing ?? []) {
     const kind = r.cap ? tr('rcSheets.footKind.pileCap') : r.group ? tr(`rcSheets.footKind.${r.group.kind}`) : r.combined ? tr('rcSheets.footKind.combined') : tr(`rcSheets.footPos.${r.edge?.position ?? 'centred'}`);
     const along = r.combined && r.adopted.top ? { [r.combined.axis]: r.adopted.top } : {}, over: NonNullable<FootingRow['adopted']['tops']> = { ...r.adopted.tops, ...along };
-    const tops = r.adopted.tops ? [over.x && `X ${meshText(over.x)}`, over.y && `Y ${meshText(over.y)}`].filter(Boolean).join(' · ') : r.adopted.top ? meshText(r.adopted.top) : '—';
+    const tops = r.adopted.tops ? [over.x && `${planAxis('x')} ${meshText(over.x)}`, over.y && `${planAxis('y')} ${meshText(over.y)}`].filter(Boolean).join(' · ') : r.adopted.top ? meshText(r.adopted.top) : '—';
     const dowels = r.group
       ? groupDowelRows(r).map((m) => `${m.name} ${dowelsText(m.row)}${m.row.dowels ? ` · ${cm(m.row.dowels.lap)} cm` : ''}`).join(' / ') || '—'
       : r.adopted.dowels && !r.uncovered ? `${dowelsText(r)}${r.dowels ? ` · ${cm(r.dowels.lap)} cm` : ''}` : '—';
@@ -154,7 +155,8 @@ function orderSheet(o: PurchaseOrder, tr: Tr): WorkbookSheet {
 /** The setting out: each column stack's fixed point from the origin and from its nearest axes, and how far its sections move off their axes. */
 function settingOutSheet(so: readonly SettingOut[], tr: Tr): WorkbookSheet {
   const m3 = (v: number) => Math.round(v * 1000) / 1000;
-  const rows: WorkbookSheet['rows'] = [[tr('rcSheets.setting.title'), tr('rcSheets.setting.note')], [tr('rcSheets.col.name'), tr('rcSheets.fixed.title'), 'X (m)', 'Y (m)', tr('rcSheets.setting.axisX'), 'ΔX (m)', tr('rcSheets.setting.axisY'), 'ΔY (m)', tr('rcSheets.setting.shift')]];
-  for (const r of so) rows.push([safeText(r.name), tr(`rcSheets.fixed.kind.${r.kind}`), m3(r.x), m3(r.y), r.axisX?.name ?? '—', r.axisX ? m3(r.axisX.d) : '—', r.axisY?.name ?? '—', r.axisY ? m3(r.axisY.d) : '—', m3(r.shift)]);
+  const dirs = planOrder();
+  const rows: WorkbookSheet['rows'] = [[tr('rcSheets.setting.title'), tr('rcSheets.setting.note')], [tr('rcSheets.col.name'), tr('rcSheets.fixed.title'), ...dirs.map((d) => `${planAxis(d)} (m)`), ...dirs.flatMap((d) => [tr(d === 'x' ? 'rcSheets.setting.axisX' : 'rcSheets.setting.axisY'), `Δ${planAxis(d)} (m)`]), tr('rcSheets.setting.shift')]];
+  for (const r of so) rows.push([safeText(r.name), tr(`rcSheets.fixed.kind.${r.kind}`), ...dirs.map((d) => m3(planValue(d, r[d]))), ...dirs.flatMap((d) => { const a = d === 'x' ? r.axisX : r.axisY; return a ? [a.name, m3(planValue(d, a.d))] : ['—', '—']; }), m3(r.shift)]);
   return { name: tr('rcSheets.setting.title'), rows };
 }

@@ -21,6 +21,7 @@
  * project's load family is compared with the code's: designing to a Eurocode with CIRSOC
  * combinations is allowed and said.
  */
+import { namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activeCombinations, activePerCombo3D } from './active-results';
@@ -110,7 +111,7 @@ function aiscRun(): ForeignRun {
 function contexts(omitted?: Array<{ elementId: number; reasonKey: string }>): MemberContext[] {
   const perCombo = activePerCombo3D();
   if (!perCombo.size && !resultsStore.results3D) return [];
-  const combos = activeCombinations();
+  const combos = namedCombinations(activeCombinations());
   return memberContexts(modelStore.model as never, perCombo, combos, undefined, { ...(omitted ? { omitted } : {}), designData: otherCodesDesignData() });
 }
 

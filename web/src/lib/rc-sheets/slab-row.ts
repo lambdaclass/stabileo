@@ -1,3 +1,4 @@
+import { planSymbol } from '../axes/plan-names';
 import { confinementOf, deriveSheetDevelopment } from '../codes/cirsoc201/sheet-development';
 import { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
 import { computeAsFlexure, slabProvisions, stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
@@ -287,7 +288,7 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
   const generous = isGenerous(verifications);
   const cap = (f: SlabFace) => faces[f].phiMn;
   const combos: ComboTable = {
-    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
     rows: (d.combos ?? []).map((k) => {
       const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
         d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0);
@@ -310,8 +311,8 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
       steps: [
-        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: 'qx ≤ φ·Vc (b = 1 m)', value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
-        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: 'qy ≤ φ·Vc (b = 1 m)', value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
+        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: `${planSymbol('q', 'x')} ≤ φ·Vc (b = 1 m)`, value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
+        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: `${planSymbol('q', 'y')} ≤ φ·Vc (b = 1 m)`, value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
         { label: 'rcSheets.s.punchingOut', value: '' },
       ],
     }] : []),

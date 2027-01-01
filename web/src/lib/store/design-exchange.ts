@@ -7,6 +7,7 @@
  * belongs to none is its own member. Its elements are ordered along it and each carries its
  * distance from the member's start, so a spreadsheet can plot the member's diagrams whole.
  */
+import { caseNames, combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
@@ -74,9 +75,8 @@ export function physicalMembers(): Array<{ name: string; kind: string; elements:
 
 /** The forces of every physical member, element by element, under every solved case and combination, in the project's units. */
 export function physicalForceRows(): WorkbookSheet['rows'] {
-  const m = modelStore.model;
-  const caseName = new Map(m.loadCases.map((c) => [c.id, c.name]));
-  const comboName = new Map(modelStore.combinations.map((c) => [c.id, c.name]));
+  const caseName = caseNames();
+  const comboName = combinationNames();
   const sources = [
     ...[...resultsStore.perCase3D].map(([id, r]) => ({ kind: 'case', name: caseName.get(id) ?? String(id), r })),
     ...[...resultsStore.perCombo3D].map(([id, r]) => ({ kind: 'combination', name: comboName.get(id) ?? String(id), r })),

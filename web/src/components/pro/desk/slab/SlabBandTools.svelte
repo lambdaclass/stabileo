@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis, planOrder, planPattern, planShown, planTyped } from '../../../../lib/axes/plan-names';
   /**
    * The selected band's further commands: its bars at any angle, a free outline, moving it and its
    * text, packages of equal bands (group and ungroup), and what the slab asks along a line or over
@@ -12,22 +13,24 @@
   let { draft, band, input, apply }: { draft: SlabPanelReinforcement; band: SlabBand; input: PanelInput; apply: (next: SlabPanelReinforcement) => void } = $props();
 
   type Key = 'bottomX' | 'bottomY' | 'topX' | 'topY';
-  let outlineText = $state(''), dx = $state(0), dy = $state(0), lx = $state(0), ly = $state(0);
+  let outlineText = $state(''), move = $state<[number, number]>([0, 0]), label = $state<[number, number]>([0, 0]);
   let key = $state<Key>('bottomX');
-  let ax = $state(0), ay = $state(0), bx = $state(1), by = $state(0);
+  let a = $state<[number, number]>([0, 0]), b = $state<[number, number]>([1, 0]);
+  const names = $derived(planOrder().map(planAxis).map((n) => n.toLowerCase()));
   let lineStats = $state<NeedStats | null>(null), bandStats = $state<NeedStats | null>(null), note = $state<string | null>(null);
   $effect(() => {
-    outlineText = (band.outline ?? []).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join('; ');
-    lx = +(band.label?.x ?? (band.x0 + band.x1) / 2).toFixed(2); ly = +(band.label?.y ?? (band.y0 + band.y1) / 2).toFixed(2);
+    outlineText = (band.outline ?? []).map((p) => planShown(p).map((v) => v.toFixed(2)).join(',')).join('; ');
+    label = planShown({ x: band.label?.x ?? (band.x0 + band.x1) / 2, y: band.label?.y ?? (band.y0 + band.y1) / 2 }).map((v) => +v.toFixed(2)) as [number, number];
     key = `${band.face}${band.dir.toUpperCase()}` as Key;
-    ax = input.x0; ay = (input.y0 + input.y1) / 2; bx = input.x1; by = ay;
+    const mid = (input.y0 + input.y1) / 2;
+    a = planShown({ x: input.x0, y: mid }); b = planShown({ x: input.x1, y: mid });
     lineStats = bandStats = null;
   });
   const set = (patch: Partial<SlabBand>) => apply({ ...draft, bands: draft.bands.map((x) => (x.id === band.id ? { ...x, ...patch } : x)) });
   function setOutline() {
-    const pts = outlineText.split(';').map((s) => s.split(',').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite)).map(([x, y]) => ({ x: x!, y: y! }));
+    const pts = outlineText.split(';').map((s) => s.split(',').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite)).map(([p, q]) => planTyped(p!, q!));
     if (pts.length === 0) { const { outline: _o, ...rest } = band; apply({ ...draft, bands: draft.bands.map((x) => (x.id === band.id ? rest : x)) }); return; }
-    if (pts.length < 3) { note = t('slabEd.tools.outlineShort'); return; }
+    if (pts.length < 3) { note = t('slabEd.tools.outlineShort').replaceAll('x,y', planPattern()); return; }
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     set({ outline: pts, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     note = null;
@@ -44,14 +47,14 @@
 <div class="st" data-testid="slab-band-tools">
   <div class="st-row">
     <label>{t('slabEd.tools.angle')}<input type="number" step="5" min="-90" max="180" value={band.angle ?? (band.dir === 'x' ? 0 : 90)} onchange={(e) => set({ angle: Number(e.currentTarget.value) })} data-testid="slab-band-angle" />°</label>
-    <label class="st-wide">{t('slabEd.tools.outline')}<input type="text" placeholder="x,y; x,y; x,y" bind:value={outlineText} data-testid="slab-band-outline" /></label>
+    <label class="st-wide">{t('slabEd.tools.outline')}<input type="text" placeholder={Array(3).fill(planPattern()).join('; ')} bind:value={outlineText} data-testid="slab-band-outline" /></label>
     <button onclick={setOutline} data-testid="slab-band-outline-set">{t('slabEd.tools.setOutline')}</button>
   </div>
   <div class="st-row">
-    <label>Δx<input type="number" step="0.05" bind:value={dx} /></label><label>Δy<input type="number" step="0.05" bind:value={dy} /></label>
-    <button onclick={() => apply(moveBand(draft, band.id, dx, dy))} data-testid="slab-band-move">{t('slabEd.tools.move')}</button>
-    <label>{t('slabEd.tools.text')} x<input type="number" step="0.05" bind:value={lx} /></label><label>y<input type="number" step="0.05" bind:value={ly} /></label>
-    <button onclick={() => apply(moveBandLabel(draft, band.id, { x: lx, y: ly }))} data-testid="slab-band-label">{t('slabEd.tools.moveText')}</button>
+    <label>Δ{names[0]}<input type="number" step="0.05" bind:value={move[0]} data-testid="slab-band-move-0" /></label><label>Δ{names[1]}<input type="number" step="0.05" bind:value={move[1]} data-testid="slab-band-move-1" /></label>
+    <button onclick={() => { const d = planTyped(...move); apply(moveBand(draft, band.id, d.x, d.y)); }} data-testid="slab-band-move">{t('slabEd.tools.move')}</button>
+    <label>{t('slabEd.tools.text')} {names[0]}<input type="number" step="0.05" bind:value={label[0]} /></label><label>{names[1]}<input type="number" step="0.05" bind:value={label[1]} /></label>
+    <button onclick={() => apply(moveBandLabel(draft, band.id, planTyped(...label)))} data-testid="slab-band-label">{t('slabEd.tools.moveText')}</button>
   </div>
   <div class="st-row">
     {#if band.group}
@@ -67,9 +70,9 @@
     {#if bandStats !== null}<span data-testid="slab-average-band-result">{cm2(bandStats)}</span>{/if}
   </div>
   <div class="st-row">
-    <label>A<input type="number" step="0.1" bind:value={ax} /><input type="number" step="0.1" bind:value={ay} /></label>
-    <label>B<input type="number" step="0.1" bind:value={bx} /><input type="number" step="0.1" bind:value={by} /></label>
-    <button onclick={() => (lineStats = lineAverage(input, key, { x: ax, y: ay }, { x: bx, y: by }))} data-testid="slab-average-line">{t('slabEd.tools.alongLine')}</button>
+    <label>A<input type="number" step="0.1" bind:value={a[0]} /><input type="number" step="0.1" bind:value={a[1]} /></label>
+    <label>B<input type="number" step="0.1" bind:value={b[0]} /><input type="number" step="0.1" bind:value={b[1]} /></label>
+    <button onclick={() => (lineStats = lineAverage(input, key, planTyped(...a), planTyped(...b)))} data-testid="slab-average-line">{t('slabEd.tools.alongLine')}</button>
     {#if lineStats !== null}<span data-testid="slab-average-line-result">{cm2(lineStats)}</span>{/if}
   </div>
   {#if note}<p class="st-hint" role="status">{note}</p>{/if}

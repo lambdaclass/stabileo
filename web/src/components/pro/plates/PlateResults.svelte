@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameOf, combinationNameOf } from '../../../lib/axes/case-names';
   /**
    * The results of the plate selected whole, read as one object (`engine/plate-results.ts`): each
    * quantity's largest and smallest value over its mesh, the element or node where it occurs and
@@ -21,12 +22,12 @@
     const r = resultsStore.results3D;
     if (!r) return [];
     if (resultsStore.activeView === 'envelope') {
-      return [...activePerCombo3D()].map(([cid, res]) => ({ name: modelStore.combinations.find((c) => c.id === cid)?.name ?? `${t('pro.comboN')}${cid}`, result: res }));
+      return [...activePerCombo3D()].map(([cid, res]) => ({ name: combinationNameOf(cid) ?? `${t('pro.comboN')}${cid}`, result: res }));
     }
     const name = resultsStore.activeView === 'combo' && resultsStore.activeComboId !== null
-      ? modelStore.combinations.find((c) => c.id === resultsStore.activeComboId)?.name ?? ''
+      ? (resultsStore.activeComboId === null ? undefined : combinationNameOf(resultsStore.activeComboId)) ?? ''
       : resultsStore.activeView === 'single' && resultsStore.activeCaseId !== null
-        ? modelStore.loadCases.find((c) => c.id === resultsStore.activeCaseId)?.name ?? ''
+        ? (resultsStore.activeCaseId === null ? undefined : caseNameOf(resultsStore.activeCaseId)) ?? ''
         : t('pro.queryAllLoads');
     return [{ name, result: r }];
   });

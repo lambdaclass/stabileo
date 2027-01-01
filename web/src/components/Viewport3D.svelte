@@ -14,6 +14,7 @@
   import { viewState, viewVisibility, visibleElements as shownElements, visibleNodes as shownNodes, visiblePlates, visibleQuads } from '../lib/store/view-state.svelte';
   import { insidePolygon, extendLasso } from '../lib/viewport/lasso';
   import { timeHistoryView } from '../lib/store/time-history-view.svelte';
+  import { diagramSides } from '../lib/store/diagram-sides.svelte';
   import { contourOptions } from '../lib/store/contour-options.svelte';
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
@@ -1937,7 +1938,7 @@
     resultsStore.screen.diagram;
     resultsStore.diagramScale;
     resultsStore.showDiagramValues;
-    resultsStore.drawPositiveTowardLocalAxes; // rebuild diagrams immediately on toggle (no re-solve)
+    diagramSides.towardLocal; diagramSides.inverted; // rebuild diagrams immediately on toggle (no re-solve)
     resultsStore.overlayResults3D;
     resultsStore.screen.envelopeActive;
     resultsStore.screen.envelope3D;
@@ -2386,8 +2387,8 @@
   }
 
   function handleMouseDown(e: MouseEvent) {
+    if (!onView(e, container, renderer?.domElement)) { forgetGizmoPress(axesHit3D); mouseDownPos = { x: Infinity, y: Infinity }; return; }
     if (uiStore.showAxes3D && pressOnGizmo(e, axesHit3D)) return;
-    if (!onView(e, container, renderer?.domElement)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
     // Placing: the model is view-only; a click (not a drag, which orbits) places.
     if (placementStore.active) { if (e.button === 0) mouseDownPos = { x: e.clientX, y: e.clientY }; return; }
     if (e.button === 0) {
@@ -3986,7 +3987,7 @@
 
   function handleMouseMove(e: MouseEvent) {
     updateMouseNDC(e);
-    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
+    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D) && onView(e, container, renderer?.domElement);
     if (!camera || !initialized) return;
     if (!e.buttons && !onView(e, container, renderer?.domElement)) { clearHover(); return; }
 

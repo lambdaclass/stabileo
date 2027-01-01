@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heightName, planAxis, planOrder, planValue } from '../../../lib/axes/plan-names';
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { fmtAt, headed, unitQ } from '../../../lib/store/display-units.svelte';
   /**
@@ -192,14 +193,15 @@
             <td><input class="ul-name" bind:value={rows[k]!.name} placeholder={rows.filter((x) => x.use).length > 1 ? `${fileName} · ${k + 1}` : fileName} /></td>
             <td>
               <select bind:value={rows[k]!.levelId} data-testid={k === 0 ? 'underlay-level' : `underlay-level-${k}`}>
-                {#if levels.length === 0}<option value="">z = 0</option>{/if}
+                {#if levels.length === 0}<option value="">{heightName()} = 0</option>{/if}
                 {#each levels as l (l.id)}<option value={l.id} label={l.name}>{l.name}</option>{/each}
               </select>
             </td>
             <td class="ul-mono">({fmt(r.ref.x)}; {fmt(r.ref.y)})</td>
             <td>
-              <QuantityInput cls="ul-num" quantity="length" showUnit={false} value={r.target.x} onchange={(x) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, x } })} ariaLabel="x" />
-              <QuantityInput cls="ul-num" quantity="length" showUnit={false} value={r.target.y} onchange={(y) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, y } })} ariaLabel="y" />
+              {#each planOrder() as d (d)}
+                <QuantityInput cls="ul-num" quantity="length" showUnit={false} value={planValue(d, r.target[d])} onchange={(v) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, [d]: planValue(d, v) } })} ariaLabel={planAxis(d)} />
+              {/each}
             </td>
           </tr>
         {/each}

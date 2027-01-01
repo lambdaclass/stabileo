@@ -9,7 +9,7 @@
  * Calcular runs, so floor loads kept as definitions are rewritten as they are for the screen.
  */
 import { axesStore } from '../axes/axes.svelte';
-import { caseNameIn, caseNameShown, combinationNameIn, combinationNameShown } from '../axes/case-names';
+import { caseNamesIn, caseNameShown, combinationNamesIn, combinationNameShown } from '../axes/case-names';
 import type { AxesFrame } from '../axes/frame';
 import { modelStore, resultsStore } from '../store';
 import { t } from '../i18n';
@@ -54,10 +54,10 @@ export function resultSet(key: ResultSetKey, f: AxesFrame = axesStore.frame): { 
   const [kind, id] = key.split(':');
   const n = Number(id);
   if (kind === 'case' && resultsStore.perCase3D.has(n)) {
-    return { results: resultsStore.perCase3D.get(n)!, name: named(modelStore.model.loadCases.find((c) => c.id === n), (c) => caseNameIn(f, c)) ?? `${t('pro.caseN')}${n}` };
+    return { results: resultsStore.perCase3D.get(n)!, name: named(modelStore.model.loadCases.find((c) => c.id === n), (c) => caseNamesIn(f, modelStore.model.loadCases).get(c.id)!) ?? `${t('pro.caseN')}${n}` };
   }
   if (kind === 'combo' && resultsStore.perCombo3D.has(n)) {
-    return { results: resultsStore.perCombo3D.get(n)!, name: named(modelStore.combinations.find((c) => c.id === n), (c) => combinationNameIn(f, c)) ?? `${t('pro.comboN')}${n}` };
+    return { results: resultsStore.perCombo3D.get(n)!, name: named(modelStore.combinations.find((c) => c.id === n), (c) => combinationNamesIn(f, modelStore.model.combinations, modelStore.model.loadCases).get(c.id)!) ?? `${t('pro.comboN')}${n}` };
   }
   if (kind === 'envelope' && resultsStore.envelope3D) {
     return { results: resultsStore.envelope3D.maxAbsResults3D, name: t('tables.mode.envelope') };

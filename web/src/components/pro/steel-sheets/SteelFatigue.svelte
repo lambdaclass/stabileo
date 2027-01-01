@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Fatigue by NBR 8800 Annex H: the cycles and the load cases that repeat, the detail each piece has, and a row per piece. */
   import { t, tp } from '../../../lib/i18n';
+  import { caseNameShown } from '../../../lib/axes/case-names';
   import { modelStore } from '../../../lib/store';
   import { num } from '../../../lib/steel-sheets/format';
   import { pieceName } from '../../../lib/steel-sheets/names';
@@ -36,7 +37,7 @@
   <div class="bar">
     <label>{t('fat.cycles')} <input type="number" min="1" max="10000000000" step="any" value={s.cycles} onchange={setCycles} data-testid="fat-cycles" /></label>
     <fieldset><legend>{t('fat.cases')}</legend>
-      {#each modelStore.loadCases as c (c.id)}<label><input type="checkbox" checked={s.cases.includes(c.id)} onchange={(e) => repeat(c.id, e.currentTarget.checked)} data-testid="fat-case-{c.id}" /> {c.name}</label>{/each}
+      {#each modelStore.loadCases as c (c.id)}<label><input type="checkbox" checked={s.cases.includes(c.id)} onchange={(e) => repeat(c.id, e.currentTarget.checked)} data-testid="fat-case-{c.id}" /> {caseNameShown(c)}</label>{/each}
     </fieldset>
     <label><input type="checkbox" checked={s.exclusive} onchange={(e) => setFatigue({ exclusive: e.currentTarget.checked })} data-testid="fat-exclusive" /> {t('fat.exclusive')}</label>
   </div>

@@ -3,7 +3,7 @@ import { sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { presizeFooting } from '../model/foundation/presize';
 import { barArea } from './bars';
 import {
-  ASSUMED_FILL_WEIGHT, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, centredWeight, leanOf, UNLOADED, worseOf, type BandReading, r3, footingPunching, serviceBearing, shortSide, standingOf, stands, worstStanding,
+  ASSUMED_FILL_WEIGHT, LIFTS, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, centredWeight, leanOf, UNLOADED, worseOf, type BandReading, r3, footingPunching, serviceBearing, shortSide, standingOf, stands, worstStanding,
   baseWeight, upliftOf, type FootingPlan, type FootingPunching, type ServiceBearing, type StandingReading, type UpliftReading,
 } from './footing-mechanics';
 import { bandShare, isBanded, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
@@ -12,7 +12,7 @@ import type { ColumnBarsAtBase, FootingAdopted, FootingContext, FootingDemand, F
 import type { Materials } from './types';
 import { balanceOf, type Balance } from './footing-balance';
 import { needsOf } from './footing-needs';
-import { liftedHolds, liftedRatios, liftedTop, LIFTS, proposeTops, topDepth } from './footing-lifted';
+import { liftedHolds, liftedRatios, liftedTop, proposeTops, topDepth } from './footing-lifted';
 import { lapOffset } from './column-stack';
 import { critOf, withCriterion } from './criteria';
 import { criteriaOf } from './criteria';

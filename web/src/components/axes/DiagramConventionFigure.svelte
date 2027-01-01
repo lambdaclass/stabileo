@@ -2,16 +2,17 @@
   import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { t } from '../../lib/i18n';
 
-  let { towardLocal, leftLocal }: { towardLocal: boolean; leftLocal: boolean } = $props();
+  let { towardLocal, leftLocal, invertShear = false, invertMoment = false }: { towardLocal: boolean; leftLocal: boolean; invertShear?: boolean; invertMoment?: boolean } = $props();
 
   const X0 = 40, X1 = 260, XM = 150;
   const BEAM_Y = 52, V_Y = 112, M_Y = 176;
   const V_H = 16, M_H = 30;
 
-  const down = $derived(towardLocal ? -1 : 1);
-  const vLeft = $derived(V_Y + down * V_H);
-  const vRight = $derived(V_Y - down * V_H);
-  const mPeak = $derived(M_Y + down * M_H);
+  const vDown = $derived(towardLocal === invertShear ? 1 : -1);
+  const mDown = $derived(towardLocal === invertMoment ? 1 : -1);
+  const vLeft = $derived(V_Y + vDown * V_H);
+  const vRight = $derived(V_Y - vDown * V_H);
+  const mPeak = $derived(M_Y + mDown * M_H);
   const signY = (base: number, off: number) => base + off * 0.55 + 4;
 </script>
 
@@ -49,13 +50,13 @@
   <text class="lbl strong" x="6" y={V_Y + 4}>{forceSymbol('Vz')}</text>
   <text class="sign" x={(X0 + XM) / 2} y={signY(V_Y, vLeft - V_Y)}>+</text>
   <text class="sign" x={(XM + X1) / 2} y={signY(V_Y, vRight - V_Y)}>−</text>
-  <text class="val" x={X0 + 6} y={vLeft + (down > 0 ? 11 : -4)}>P/2</text>
+  <text class="val" x={X0 + 6} y={vLeft + (vDown > 0 ? 11 : -4)}>P/2</text>
 
   <line class="base" x1={X0} y1={M_Y} x2={X1} y2={M_Y} />
   <path class="fill moment" d="M{X0},{M_Y} L{XM},{mPeak} L{X1},{M_Y} z" />
   <text class="lbl strong" x="6" y={M_Y + 4}>My</text>
   <text class="sign" x={XM} y={signY(M_Y, (mPeak - M_Y) * 0.6)}>+</text>
-  <text class="val" x={XM + 6} y={mPeak + (down > 0 ? 11 : -4)}>PL/4</text>
+  <text class="val" x={XM + 6} y={mPeak + (mDown > 0 ? 11 : -4)}>PL/4</text>
 </svg>
 
 <style>

@@ -12,6 +12,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { buildingUi } from '../../lib/store/building-ui.svelte';
   import { storeyLabel } from '../../lib/model/storeys';
+  import { heightValue } from '../../lib/axes/plan-names';
   import { tp, t } from '../../lib/i18n';
   import { underlayLevelFor } from '../../lib/model/osnap';
   import { masterOf } from '../../lib/model/similar-storeys';
@@ -19,7 +20,7 @@
 
   const levels = $derived([...(modelStore.grid?.levels ?? [])].sort((a, b) => b.z - a.z));
   const current = $derived(levels.find((l) => Math.abs(l.z - uiStore.nodeCreateZ) < 1e-6));
-  const elevation = (z: number) => `${z < 0 ? '−' : '+'}${lengthSaid(Math.abs(z))}`;
+  const elevation = (z: number) => { const h = heightValue(z); return `${h < 0 ? '−' : '+'}${lengthSaid(Math.abs(h))}`; };
   const level = $derived(current ? current.name : elevation(uiStore.nodeCreateZ));
   async function defineLevels() {
     buildingUi.tool = 'storeys';
@@ -34,7 +35,7 @@
     const z = underlayLevelFor(modelStore.underlays, current.z);
     const u = z === null ? undefined : modelStore.underlays.find((x) => Math.abs(x.z - z) < 1e-6);
     const l = u && levels.find((x) => Math.abs(x.z - u.z) < 1e-6);
-    return u ? { name: u.name, level: l?.name ?? lengthSaid(u.z) } : undefined;
+    return u ? { name: u.name, level: l?.name ?? lengthSaid(heightValue(u.z)) } : undefined;
   });
   /** The equal storeys the one on the plan belongs to: what is edited reaches them all when the scope says so. */
   const group = $derived.by(() => {

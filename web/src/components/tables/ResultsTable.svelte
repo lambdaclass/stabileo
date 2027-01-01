@@ -4,7 +4,7 @@
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   const components = $derived(resultComponents(axesStore.frame, uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results));
-  import { combinationNameShown } from '../../lib/axes/case-names';
+  import { combinationNameShown, namedCases } from '../../lib/axes/case-names';
   import { resultCaseName } from '../../lib/engine/settlement-case';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
@@ -109,7 +109,7 @@
     >
       <option value="single">{t('results.simpleLoads')}</option>
       {#each caseKeys as id}
-        <option value={`case_${id}`}>{resultCaseName(id, modelStore.model.loadCases, t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
+        <option value={`case_${id}`}>{resultCaseName(id, namedCases(modelStore.model.loadCases), t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
       {/each}
       {#each modelStore.combinations.filter(c => sets.combos.has(c.id)) as combo}
         <option value={`combo_${combo.id}`}>{combinationNameShown(combo)}</option>

@@ -7,11 +7,14 @@
   import InfoTip from '../InfoTip.svelte';
   /** Each level's weight, centre of mass, centre of rigidity and the eccentricity between them (`store/level-centres.ts`). */
   import { t } from '../../lib/i18n';
+  import { planPattern, planShown } from '../../lib/axes/plan-names';
   import { modelStore } from '../../lib/store';
   import { modelLevelCentres } from '../../lib/store/level-centres';
 
   const centres = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.loads; void modelStore.model.groups; return modelLevelCentres(); });
   const f = (v: number | null | undefined) => fmtAt(v, 'length', 2);
+  const pair = (p: { x: number; y: number }) => planShown(p).map(f).join(' · ');
+  const eccentricity = (c: { ex: number | null; ey: number | null }) => (c.ex === null || c.ey === null ? '— · —' : pair({ x: c.ex, y: c.ey }));
 </script>
 
 <div class="lc" data-testid="level-centres">
@@ -19,14 +22,14 @@
     <p class="lc-note" data-testid="level-centres-none">{t('centres.none')}</p>
   {:else}
     <table>
-      <thead><tr><th>{t('centres.level')}<InfoTip text={t('centres.hint')} /></th><th>{t('centres.weight')}</th><th>CM x · y ({unitQ('length')})</th><th>CR x · y ({unitQ('length')})</th><th>ex · ey ({unitQ('length')})</th></tr></thead>
+      <thead><tr><th>{t('centres.level')}<InfoTip text={t('centres.hint')} /></th><th>{t('centres.weight')}</th><th>CM {planPattern(' · ')} ({unitQ('length')})</th><th>CR {planPattern(' · ')} ({unitQ('length')})</th><th>{planPattern(' · ').replace(/[xyz]/g, 'e$&')} ({unitQ('length')})</th></tr></thead>
       <tbody>
         {#each centres as c (c.levelId)}
           <tr data-testid="level-centres-row-{c.name}">
             <td>{c.name}</td><td class="num">{fmtAt(c.weight, 'force', 0)} {unitQ('force')}</td>
-            <td class="num">{c.cm ? `${f(c.cm.x)} · ${f(c.cm.y)}` : '—'}</td>
-            <td class="num">{c.cr ? `${f(c.cr.x)} · ${f(c.cr.y)}` : '—'}</td>
-            <td class="num">{f(c.ex)} · {f(c.ey)}</td>
+            <td class="num">{c.cm ? pair(c.cm) : '—'}</td>
+            <td class="num">{c.cr ? pair(c.cr) : '—'}</td>
+            <td class="num">{eccentricity(c)}</td>
           </tr>
         {/each}
       </tbody>

@@ -124,7 +124,7 @@ def steel_cases(seed=None, count=0):
     cases = []
     base = [
         ('IPE 300', 4.0, 275), ('HEB 200', 6.0, 275), ('HEB 200', 3.0, 355), ('IPE 500', 5.0, 355),
-        ('HF CHS 168.3x8', 5.0, 355), ('HF SHS 200x200x10', 5.0, 355),
+        ('HF CHS 168.3x8', 5.0, 355), ('HF SHS 200x200x10', 5.0, 355), ('HEB 300', 4.5, 275),
     ]
     beams = [('IPE 300', 6.0, 275), ('HEB 200', 5.0, 275), ('IPE 300', 2.0, 275), ('HEB 300', 3.05, 235)]
     tier = {i: 'fast' for i in range(len(base))}
@@ -517,10 +517,10 @@ def concrete_cases(seed=None, count=0):
                                           load=dict(N_kN=round(factor * cap, 4), Mx_kNm=20.0, My_kNm=0.0),
                                           expect=[verdict('pm.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pmax'), src),
                                                   row('pm.axial-cap', 'reference-only', 'kN', cap, 'rc.pm', concrete.clause(code, 'pmax'), src)], required=['pm']))
-        for h, dia, spacing, fck in ((180, 10, 150, 30), (150, 16, 100, 20)):
+        for h, dia, spacing, fck in ((180, 10, 150, 30), (220, 12, 125, 30), (150, 16, 100, 20)):
             m, d, area = concrete.slab_moment(code, float(h), 20.0, dia, float(spacing), fck, fy)
             past = concrete.tension_steel_past_limit(code, 1000.0, d, area, fck, fy)
-            if (h, dia) != (180, 10) and not past:
+            if (h, dia) == (150, 16) and not past:
                 continue
             limit = concrete.STEEL_LIMIT[law] if past else None
             tol = 'rc.is456' if law == 'is456' else 'rc.flexure'

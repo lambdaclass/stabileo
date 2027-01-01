@@ -7,6 +7,7 @@
    * the stacks that repeat this one or all of them.
    */
   import { t, tp } from '../../../../lib/i18n';
+  import { heightName, heightText, heightValue, planShown } from '../../../../lib/axes/plan-names';
   import { modelStore } from '../../../../lib/store';
   import { verificationStore } from '../../../../lib/store/verification.svelte';
   import { deskUi } from '../../../../lib/store/design-desk-ui.svelte';
@@ -23,13 +24,14 @@
   import ColumnShape from './ColumnShape.svelte';
   import { checkLabel } from '../../../../lib/engine/design/check-clauses';
   import { planColumnName } from '../../../../lib/store/work-drawings';
+  const at = (p: { x: number; y: number }) => planShown(p).map((v) => v.toFixed(2));
 
   let { memberId }: { memberId: number | null } = $props();
   const rev = $derived(verificationStore.providedRevision);
   const isColumn = $derived(memberId !== null && verificationStore.contextFor(memberId)?.elementType === 'column');
   const here = $derived.by(() => { void rev; void modelStore.elements; return isColumn ? stackOf(memberId!) : null; });
   const levels = $derived(sortedLevels(modelStore.grid));
-  const levelAt = (z: number) => [...levels].reverse().find((l) => l.z <= z + 1e-6)?.name ?? `z = ${z.toFixed(2)}`;
+  const levelAt = (z: number) => [...levels].reverse().find((l) => l.z <= z + 1e-6)?.name ?? heightText(z);
   const statusOf = (id: number) => verificationStore.getDisplayStatus(id);
   const ratioOf = (id: number) => verificationStore.getDisplayRatio(id);
   const areaOf = (id: number) => { const c = verificationStore.contextFor(id); return c ? (c.shape ? grossAreaOf(c.shape) : c.section.b * c.section.h) : 0; };
@@ -65,14 +67,14 @@
     void rev;
     const all = modelColumnStacks().map((s) => ({ s, worst: Math.max(0, ...s.lifts.map((l) => ratioOf(l.id) ?? 0)) }));
     const q = query.trim().toLowerCase();
-    const shown = q ? all.filter(({ s }) => s.lifts.some((l) => `#${l.id}`.includes(q) || String(l.id) === q) || `${s.x.toFixed(2)} ${s.y.toFixed(2)}`.includes(q)) : all;
+    const shown = q ? all.filter(({ s }) => s.lifts.some((l) => `#${l.id}`.includes(q) || String(l.id) === q) || at(s).join(' ').includes(q)) : all;
     return sort === 'ratio' ? [...shown].sort((a, b) => b.worst - a.worst) : shown;
   });
   let note = $state<string | null>(null);
 
   // ── Names and groups, as the column schedule reads them ──
   const nameOf = $derived.by(() => { void rev; void modelStore.elements; return planColumnName(); });
-  const label = (s: { x: number; y: number }) => nameOf(s.x, s.y) ?? `(${s.x.toFixed(2)}, ${s.y.toFixed(2)})`;
+  const label = (s: { x: number; y: number }) => nameOf(s.x, s.y) ?? `(${at(s).join(', ')})`;
   /** Whether two stacks hold the same bars and ties lift by lift (the schedule draws them as one). */
   const sameBars = (a: { lifts: Array<{ id: number }> }, b: { lifts: Array<{ id: number }> }) =>
     a.lifts.length === b.lifts.length && a.lifts.every((l, i) => barsText(l.id) === barsText(b.lifts[i]!.id) && tieText(l.id) === tieText(b.lifts[i]!.id));
@@ -101,7 +103,7 @@
       <p class="ce-hint">{t('colEd.pick')}</p>
     {:else}
       <header class="ce-head">
-        <h4>{label(here.stack)} · {tp('colEd.title', { x: here.stack.x.toFixed(2), y: here.stack.y.toFixed(2), n: here.stack.lifts.length })}</h4>
+        <h4>{label(here.stack)} · {tp('colEd.title', { x: at(here.stack)[0]!, y: at(here.stack)[1]!, n: here.stack.lifts.length })}</h4>
         {#if here.repeats.length}
           {@const same = here.repeats.filter((r) => sameBars(here.stack, r))}
           <span class="ce-group" data-testid="column-group">{[here.stack, ...here.repeats].map(label).join(' = ')}</span>
@@ -115,12 +117,12 @@
         <ColumnShape columnId={lift} b={ctx.section.b} h={ctx.section.h} circle={ctx.shape?.kind === 'circle'} onDone={(n) => (note = n)} />
       {/if}
       <table class="ce-table" data-testid="column-table">
-        <thead><tr><th>{t('desk.level')}</th><th>z</th><th>{t('colEd.section')}</th><th>{t('colEd.bars')}</th><th>{t('colEd.ties')}</th><th>ρ</th><th>u</th></tr></thead>
+        <thead><tr><th>{t('desk.level')}</th><th>{heightName()}</th><th>{t('colEd.section')}</th><th>{t('colEd.bars')}</th><th>{t('colEd.ties')}</th><th>ρ</th><th>u</th></tr></thead>
         <tbody>
           {#each [...here.stack.lifts].reverse() as l (l.id)}
             {@const r = ratioOf(l.id)}
             <tr class:sel={l.id === memberId} onclick={() => (deskUi.selected = l.id)} data-testid="column-lift-{l.id}">
-              <td>{levelAt(l.zHi)}</td><td class="num">{l.zLo.toFixed(2)}–{l.zHi.toFixed(2)}</td>
+              <td>{levelAt(l.zHi)}</td><td class="num">{heightValue(l.zLo).toFixed(2)}–{heightValue(l.zHi).toFixed(2)}</td>
               <td>{modelStore.sections.get(l.sectionId)?.name ?? '—'}</td>
               <td>{barsText(l.id)}</td><td>{tieText(l.id)}</td>
               <td class="num">{(columnSteel(modelStore.elements.get(l.id)?.reinforcement) / Math.max(areaOf(l.id) * 1e4, 1e-9) * 100).toFixed(2)} %</td>

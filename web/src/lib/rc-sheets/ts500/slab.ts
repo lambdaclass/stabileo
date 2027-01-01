@@ -1,3 +1,4 @@
+import { planSymbol } from '../../axes/plan-names';
 import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { proposalWithin, SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
@@ -121,7 +122,7 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
   const generous = isGenerous(verifications);
   const cap = (f: SlabFace) => faces[f].phiMn;
   const combos: ComboTable = {
-    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
     rows: (d.combos ?? []).map((k) => {
       const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
         d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0);
@@ -147,8 +148,8 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
       steps: [
-        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: 'qx ≤ Vcr = 0.65·fctd·b·d (b = 1 m)', value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
-        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: 'qy ≤ Vcr = 0.65·fctd·b·d (b = 1 m)', value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
+        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: `${planSymbol('q', 'x')} ≤ Vcr = 0.65·fctd·b·d (b = 1 m)`, value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
+        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: `${planSymbol('q', 'y')} ≤ Vcr = 0.65·fctd·b·d (b = 1 m)`, value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
         { label: 'rcSheets.s.punchingOut', value: '' },
       ],
     }] : []),

@@ -2,6 +2,7 @@
  * Load states and their combinations from Basic's Advanced panel: the CIRSOC 101 strength
  * combinations written onto the model's states, and the combination that governs each member.
  */
+import { combinationNames } from '../axes/case-names';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { expandCombinations, modelCombinationCases, presentSymbols } from '../engine/loads/combination-cases';
 import { addGeneratedCombinations, templateCombinationSpecs } from '../store/generated-combinations';
@@ -38,7 +39,7 @@ export function addCirsocCombinations(): number | null {
 
 /** The combination that gives each member its largest |M|, |V| and |N|, from the solved combinations. */
 export function governingByMember(): Map<number, GoverningPerElement> {
-  const names = new Map(modelStore.model.combinations.map((c) => [c.id, c.name]));
+  const names = combinationNames();
   return computeGoverning2D(resultsStore.perCombo, names);
 }
 

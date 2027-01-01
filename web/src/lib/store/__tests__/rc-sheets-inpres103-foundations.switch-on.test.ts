@@ -2,6 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { modelStore, resultsStore } from '..';
+import { axesStore } from '../../axes/axes.svelte';
+import type { AxesChoice } from '../../axes/frame';
 import { DEFAULT_103, elasticR, type Settings103 } from '../../codes/inpres103/basis';
 import type { FootingRow } from '../../rc-sheets/footing-types';
 import { footingScheduleRows } from '../../rc-sheets/plans/footing-detail';
@@ -15,6 +17,7 @@ import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
 import { solveShaken, solveShakenWall } from './rc-shaken-building';
 
 const CODE = 'cirsoc201-2025';
+const TURNED: AxesChoice = { up: '+Y', right: '+Z', hand: 'right' };
 const seismic = () => patchDesignData({ designOptions: { ...(designData().designOptions ?? {}), seismic: true } as never });
 function rowsWith(patch: Partial<Settings103>) {
   seismic();
@@ -55,6 +58,28 @@ describe('the footings of a building', () => {
         const turned = along ? 'My' : 'Mx', grown = Math.abs((k[turned] - p[turned]) / (f.factor * (along ? react.my : react.mx)));
         expect(1 + grown, `${name} ${k.combo}`).toBeCloseTo(phi, 6);
       });
+    }
+  }, 120000);
+
+  it('take the same strength whichever axes name the combinations', () => {
+    const own = rowsWith({}).footing, quake = modelStore.model.loadCases.filter((c) => c.type === 'E'), names = quake.map((c) => c.name);
+    quake.forEach((c, i) => { c.name = `Sismo ${i % 2 ? 'Y' : 'X'}${i > 1 ? ` ${i}` : ''}`; modelStore.markLoadCaseAxisNamed(c.id); });
+    const combos = modelStore.model.combinations.filter((c) => c.factors.some((f) => f.factor && quake.some((q) => q.id === f.caseId)));
+    const kept = combos.map((c) => ({ name: c.name, origin: c.origin }));
+    combos.forEach((c, i) => { c.name = `${i + 1}: 1.0 D + ${quake.find((q) => c.factors.some((f) => f.caseId === q.id && f.factor))!.name}`; c.origin = { purpose: 'strength' } as never; });
+    axesStore.choice = TURNED;
+    try {
+      const turned = rowsWith({}).footing;
+      expect(turned.flatMap((r) => r.demand.combos.map((k) => k.combo))).not.toEqual(own.flatMap((r) => r.demand.combos.map((k) => k.combo)));
+      turned.forEach((r, i) => {
+        expect(r.demand.inpres!.phi).toBeGreaterThan(1);
+        expect(r.demand.inpres).toEqual(own[i]!.demand.inpres);
+        expect(r.demand.combos.map(({ combo: _, ...k }) => k)).toEqual(own[i]!.demand.combos.map(({ combo: _, ...k }) => k));
+      });
+    } finally {
+      axesStore.reset();
+      quake.forEach((c, i) => { c.name = names[i]!; });
+      combos.forEach((c, i) => { c.name = kept[i]!.name; c.origin = kept[i]!.origin; });
     }
   }, 120000);
 

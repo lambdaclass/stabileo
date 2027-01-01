@@ -1,3 +1,4 @@
+import { planAxis, planMoment, planOrder, planShown, planSymbol } from '../axes/plan-names';
 import { CRITERION } from './criteria';
 /**
  * A pier's proposal and how its walls and columns read it: the walls' curtains as each wall
@@ -116,8 +117,8 @@ export function pierSteps(p: PierDesign, fmt: Fmt): StepGroup {
     title: 'rcSheets.g.pier',
     steps: [
       { label: 'rcSheets.s.pierMembers', formula: p.pier.name, value: '' },
-      { label: 'rcSheets.s.pierSection', formula: 'A · (xG; yG)', value: `${fmt(p.pier.area, 3)} m² · (${fmt(p.pier.centroid.x, 2)}; ${fmt(p.pier.centroid.y, 2)}) m` },
-      { label: 'rcSheets.s.pierForces', formula: 'N = Σ Ni; M_G = Σ (Mi + Ni·ei)', value: k ? `${k.combo}: N = ${fmt(k.n, 0)} kN · Mx = ${fmt(k.mx, 0)} · My = ${fmt(k.my, 0)} kN·m` : '' },
+      { label: 'rcSheets.s.pierSection', formula: `A · (${planOrder().map((d) => `${planAxis(d).toLowerCase()}G`).join('; ')})`, value: `${fmt(p.pier.area, 3)} m² · (${planShown(p.pier.centroid).map((v) => fmt(v, 2)).join('; ')}) m` },
+      { label: 'rcSheets.s.pierForces', formula: 'N = Σ Ni; M_G = Σ (Mi + Ni·ei)', value: k ? `${k.combo}: N = ${fmt(k.n, 0)} kN · ${planOrder().map((d) => `${planSymbol('M', d)} = ${fmt(planMoment(d, d === 'x' ? k.mx : k.my), 0)}`).join(' · ')} kN·m` : '' },
       ...p.zones.map((z) => ({ label: 'rcSheets.s.pierZone', formula: `${z.name}: ${columnLabel(z.adopted)}`, value: `${z.isAdopted ? '' : CRITERION}` })),
       ...(p.boundary ? [{ label: 'rcSheets.s.pierBoundary', formula: `${p.boundary.count} Ø${p.boundary.diameter}`, value: CRITERION }] : []),
       { label: 'rcSheets.s.pierCheck', formula: 'φMn(Pu; My/Mx) ≥ Mu (§22.4)', value: `${fmt(p.check.ratio, 3)} (${p.check.combo})`, ok: p.check.ok },

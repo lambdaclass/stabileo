@@ -11,7 +11,7 @@
 import { forceSymbol, planeForceSymbol } from '../i18n/force-symbols';
 import { resultCaseName } from '../engine/settlement-case';
 import { axesStore } from '../axes/axes.svelte';
-import { caseNameIn, combinationNameIn } from '../axes/case-names';
+import { caseNamesIn, combinationNamesIn } from '../axes/names-in';
 import type { AxesFrame } from '../axes/frame';
 import { resultsStore, modelStore } from '../store';
 import { t } from '../i18n';
@@ -44,12 +44,12 @@ export function resultSetName(f: AxesFrame = axesStore.frame): string {
   const v = resultsStore.activeView;
   if (v === 'combo' && resultsStore.activeComboId !== null) {
     const c = modelStore.combinations.find((x) => x.id === resultsStore.activeComboId);
-    return c ? combinationNameIn(f, c, modelStore.loadCases) : `${t('pro.comboN')}${resultsStore.activeComboId}`;
+    return c ? combinationNamesIn(f, modelStore.combinations, modelStore.loadCases).get(c.id)! : `${t('pro.comboN')}${resultsStore.activeComboId}`;
   }
   // A single load case is the single view with a case chosen.
   if (v === 'single' && resultsStore.activeCaseId !== null) {
     const c = modelStore.loadCases.find((x) => x.id === resultsStore.activeCaseId);
-    return c ? caseNameIn(f, c) : resultCaseName(resultsStore.activeCaseId, [], t('svc.settlementCase'), t('pro.caseN'));
+    return c ? caseNamesIn(f, modelStore.loadCases).get(c.id)! : resultCaseName(resultsStore.activeCaseId, [], t('svc.settlementCase'), t('pro.caseN'));
   }
   if (v === 'envelope') return resultsStore.viewedEnvelopeName ?? t('tables.mode.envelope');
   if (v === 'single' && resultsStore.hasMultipleSolvedCases) return t('tables.shownSum');

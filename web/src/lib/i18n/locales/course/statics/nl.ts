@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "Verplaatsing van knoop {n} in de richting op {a}° van de horizontaal, gemeten in de zin van de eenheidslast.",
   "course.statics.vw.target.rot": "Rotatie van knoop {n}, tegen de klok in positief.",
   "course.statics.vw.target.relDispLine": "Relatieve verplaatsing tussen {n} en {m} langs de lijn die hen verbindt: positief wanneer ze uit elkaar bewegen.",
-  "course.statics.vw.err.coincident": "{n} en {m} liggen op hetzelfde punt: er is geen lijn tussen hen. Kies een richting (x, z of een hoek).",
+  "course.statics.vw.err.coincident": "{n} en {m} liggen op hetzelfde punt: er is geen lijn tussen hen. Kies een richting (X, Z of een hoek).",
   "course.statics.vw.err.angle": "De richtingshoek moet een getal zijn.",
   "course.statics.vw.target.relDispX": "Relatieve horizontale verplaatsing tussen {n} en {m}: die van {m} min die van {n}, positief naar rechts.",
   "course.statics.vw.target.relDispZ": "Relatieve verticale verplaatsing tussen {n} en {m}: die van {m} min die van {n}, positief naar beneden.",

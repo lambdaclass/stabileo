@@ -7,6 +7,9 @@
  *   5<30       5 m from the last point at 30°
  *   12;4       the point (12, 4)
  *
+ * `read` turns the two coordinates typed into a point of the model's plan. An angle is measured on
+ * the plan as drawn, counterclockwise from the model's x.
+ *
  * Decimals take a point or a comma; coordinates are separated by a semicolon. Lengths are in
  * metres, or in the unit `metres` reads. Pure.
  */
@@ -18,7 +21,7 @@ const num = (s: string): number | null => {
 };
 
 /** The point typed, or null when the text is not one (or needs a last point it does not have). */
-export function typedPoint(text: string, last: P2 | null, toward: P2 | null, metres = (v: number) => v): P2 | null {
+export function typedPoint(text: string, last: P2 | null, toward: P2 | null, metres = (v: number) => v, read = (a: number, b: number): P2 => ({ x: a, y: b })): P2 | null {
   const s = text.trim();
   const len = (part: string) => { const v = num(part); return v === null ? null : metres(v); };
   if (!s) return null;
@@ -26,8 +29,8 @@ export function typedPoint(text: string, last: P2 | null, toward: P2 | null, met
     const [a, b] = s.slice(1).split(';');
     const dx = len(a ?? ''), dy = len(b ?? '0');
     if (dx === null || dy === null) return null;
-    const o = last ?? { x: 0, y: 0 };
-    return { x: o.x + dx, y: o.y + dy };
+    const o = last ?? { x: 0, y: 0 }, d = read(dx, dy);
+    return { x: o.x + d.x, y: o.y + d.y };
   }
   if (s.includes('<')) {
     const [a, b] = s.split('<');
@@ -39,7 +42,7 @@ export function typedPoint(text: string, last: P2 | null, toward: P2 | null, met
   if (s.includes(';')) {
     const [a, b] = s.split(';');
     const x = len(a ?? ''), y = len(b ?? '');
-    return x === null || y === null ? null : { x, y };
+    return x === null || y === null ? null : read(x, y);
   }
   const L = len(s);
   if (L === null || L <= 0 || !last || !toward) return null;

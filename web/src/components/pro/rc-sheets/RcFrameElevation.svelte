@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis, planValue } from '../../../lib/axes/plan-names';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -37,7 +38,7 @@
     const at = (p: (typeof points)[number], m: number) => `${p.s.toFixed(3)} ${(p.z + (which === 'pos' ? -1 : 1) * m * unit).toFixed(3)}`;
     return `M${at(points[0]!, 0)}${points.map((p) => `L${at(p, p[which])}`).join('')}L${at(points[points.length - 1]!, 0)}Z`;
   };
-  const named = (l: FrameLine) => (l.name !== null ? tp('rcSheets.frame.axis', { name: l.name }) : `${l.dir.toUpperCase()} = ${fmt(l.at, 2)} m`);
+  const named = (l: FrameLine) => (l.name !== null ? tp('rcSheets.frame.axis', { name: l.name }) : `${planAxis(l.dir)} = ${fmt(planValue(l.dir, l.at), 2)} m`);
   const gaps = $derived((e?.posts ?? []).slice(1).map((b, i) => ({ mid: (e!.posts[i]! + b) / 2, len: b - e!.posts[i]! })));
   const text = (i: FrameItem) => (v.k < BARS_FROM ? i.name : `${i.name} · ${i.bars}`);
   const card = $derived(hover ? levelCard(rows, [{ key: hover.key, bars: hover.bars }], hover.kind === 'beam' ? 'line' : hover.kind, hover.key) : null);

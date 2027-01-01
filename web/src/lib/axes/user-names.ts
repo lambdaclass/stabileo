@@ -1,6 +1,5 @@
 import { modelIndexOfUser, twoD, userFlags, userRot, userVec } from './display';
-import { planeLettersIn, relabelAxesWith, supportTypeIn, userLetterIn, type AxisName } from './frame';
-import { axisTokensIn } from './case-names';
+import { axisTokensIn, planeLettersIn, relabelAxesWith, relabelComponentsWith, supportTypeIn, userLetterIn, type AxisName } from './frame';
 import { axesStore } from './axes.svelte';
 import { TWO_D_DISPLACEMENT_LABELS, TWO_D_REACTION_LABELS } from '../geometry/coordinate-system';
 
@@ -10,9 +9,7 @@ const userLetterOf = (modelLetter: string): AxisName => userLetterIn(axesStore.f
 
 export const relabelAxes = (text: string): string => relabelAxesWith(axesStore.frame, text);
 
-export function relabelComponents(text: string): string {
-  return text.replace(/(?<![A-Za-z])(F|R|M|u|d|θ|δ)([xyz])(?![A-Za-z])/g, (_, p: string, l: string) => `${p}${userLetterOf(l).toLowerCase()}`);
-}
+export const relabelComponents = (text: string): string => relabelComponentsWith(axesStore.frame, text);
 
 export function planeName(plane: string): string {
   return relabelAxes(plane.toUpperCase());
@@ -62,10 +59,13 @@ export function ilShown(q: string): { symbol: string; sign: number } {
 /** The sign sentence of these says up or counterclockwise: with the user's axis reversed it reads backwards. */
 export const ilSignReversed = (q: string): boolean => ilShown(q).sign === -1;
 
+/** A text that states which way a positive value goes, told when the user's axis runs the other way. */
+export const senseText = (tr: (key: string) => string, text: string, sign: number): string => (sign < 0 ? `${text} ${tr('axes.ilSignReversed')}` : text);
+
 export function ilText(q: string, text: string): string {
   const shown = ilShown(q);
   const symbol = q === 'ry' ? q : shown.symbol;
-  return text.replace(new RegExp(`(?<![A-Za-z])${q}(?![A-Za-z])|(?<![A-Za-z0-9])[+−-]?[XYZ](?![A-Za-z])`, 'g'), (token) => token === q ? symbol : axisTokensIn(axesStore.frame, token));
+  return text.split(new RegExp(`(?<!\\p{Script=Latin})${q}(?!\\p{Script=Latin})`, 'u')).map((part) => axisTokensIn(axesStore.frame, part)).join(symbol);
 }
 
 export const supportTypeShown = (type: string, is3D: boolean): string => supportTypeIn(axesStore.frame, type, is3D);

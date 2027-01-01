@@ -1,8 +1,9 @@
+import { planMoment, planPair, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { CRITERION, critOf, withCriterion } from './criteria';
 import { foundingOf, pedestalOf, pedestalSectionOf, proposeDowels, rowDowels, spacingClause, type FootingRowCode } from './footing-design';
 import { proposeCombinedDowels } from './footing-combined';
-import { meshText } from './footing-mesh';
+import { anchorageText, meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
@@ -145,7 +146,7 @@ function verifications(d: FootingDemand, r: CapAnalysis, a: CapAdopted, c: Footi
     if (bp) out.push(check(`rcSheets.v.capBandSpacing${X}`, bp.at >= bp.least - 1e-9, { clause: '§25.2.1', demand: cm(bp.at), capacity: `≥ ${cm(bp.least)}` }));
     const between = k.stm?.mesh[x.dir] ?? null;
     if (between !== null && tie > 1e-9) out.push(check(`rcSheets.v.capSecondary${X}`, between >= CAP_SECONDARY * tie - 1e-6, { clause: CRITERION, demand: `${fmt(CAP_SECONDARY, 2)} · ${cm2(tie)} = ${cm2(CAP_SECONDARY * tie)}`, capacity: cm2(between), ratio: ratioOf(CAP_SECONDARY * tie, between) }));
-    out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, demand: `ldh ${cm(x.anchorage.ld)}`, capacity: Number.isFinite(x.anchorage.available) ? cm(x.anchorage.available) : '—' }));
+    out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, ...anchorageText(x.anchorage, 'ldh', fmt) }));
     out.push(check(`rcSheets.v.footMin${X}`, x.asProvided >= x.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(x.asMin), capacity: cm2(x.asProvided) }));
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= Math.min(0.45, cr.footingMaxSpacing) + 1e-9, { clause: spacingClause(cr.footingMaxSpacing, a.h), demand: cm(m.spacing), capacity: `≤ ${cm(Math.min(0.45, cr.footingMaxSpacing))}` }));
     if (x.top.m > r.noise) out.push(check(`rcSheets.v.capTop${X}`, x.top.phiMn >= x.top.m - 1e-6, { clause: '§13.2.7.1', demand: `${fmt(x.top.m, 1)} kN·m`, capacity: a.tops?.[x.dir] ? `${meshText(a.tops[x.dir]!)} · φMn = ${fmt(x.top.phiMn, 1)} kN·m` : '—', ratio: ratioOf(x.top.m, x.top.phiMn) }));
@@ -173,13 +174,13 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
     { label: 'rcSheets.s.pileSpec', formula: 'Ø · L · Qadm · E', value: `${cm(k.diameter)} cm · ${fmt(k.length, 1)} m · ${fmt(k.capacity, 0)} kN · ${fmt(k.efficiency, 2)}` },
     { label: 'rcSheets.s.pileLoads', formula: 'Pi = ΣN/n ± Σ(N·e + w)·xi/Σx²', value: `${k.piles.length} × ${fmt(Math.min(...k.piles.map((p) => p.service)), 0)}…${fmt(Math.max(...k.piles.map((p) => p.service)), 0)} kN` },
     { label: 'rcSheets.s.footSize', formula: 'B × L × h', value: `${cm(a.B)} × ${cm(a.L)} × ${cm(a.h)} cm`, ...(reached !== null ? { ok: reached } : {}) },
-    { label: 'rcSheets.s.footGroupMesh', formula: 'X · Y', value: `${meshText(a.x)} · ${meshText(a.y)}` },
+    { label: 'rcSheets.s.footGroupMesh', formula: planPair(' · '), value: `${meshText(a.x)} · ${meshText(a.y)}` },
     { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · ${pileHoopText(a.piles.hoop, fmt)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
   ];
   const shear: Step[] = [
     ...k.punching.map((p) => ({ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 })),
     ...k.shear.map((s) => ({ label: `rcSheets.s.footVu${s.dir.toUpperCase()}`, formula: `d · ${fmt(s.at, 2)} m`, value: `${fmt(s.vu, 1)} ≤ ${fmt(s.phiVc, 1)} kN`, ok: s.vu <= s.phiVc + 1e-6 })),
-    ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · Tx ${fmt(k.stm.tx, 0)} · Ty ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: `R/(A·sin²θ) ≤ φ·${fmt(0.85, 2)}·βc·βs·f'c`, value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),
+    ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · ${planSymbol('T', 'x')} ${fmt(k.stm.tx, 0)} · ${planSymbol('T', 'y')} ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: `R/(A·sin²θ) ≤ φ·${fmt(0.85, 2)}·βc·βs·f'c`, value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),
   ];
   return [
     { title: 'rcSheets.g.pileCap', steps: size },
@@ -209,7 +210,7 @@ export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdop
     bearing: null, layers: r.layers, x: r.x, y: r.y,
     punching: r.columnPunching, dowels: rowDowels(r.dowels), ...(r.bearing.length > 1 ? { secondDowels: rowDowels(r.bearing[1]!.dowels) } : {}),
     utilization: governingOf(ratios), verifications: v,
-    combos: { headers: ['N', 'Mx', 'My', 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(act.Mx, 1), fmt(act.My, 1), fmt(R, 0)], ratio: ratioOf(R, k.section.phiPn), ok: R <= k.section.phiPn + 1e-6 && (Math.min(...q.R) >= 0 || pullHolds(k.tension)) }; }) },
+    combos: { headers: ['N', planSymbol('M', 'x'), planSymbol('M', 'y'), 'R max'], rows: r.byCombo.map((q) => { const act = d.combos.find((x) => x.combo === q.combo)!; const R = Math.max(...q.R); return { combo: q.combo, values: [fmt(act.N, 1), fmt(planMoment('x', act.Mx), 1), fmt(planMoment('y', act.My), 1), fmt(R, 0)], ratio: ratioOf(R, k.section.phiPn), ok: R <= k.section.phiPn + 1e-6 && (Math.min(...q.R) >= 0 || pullHolds(k.tension)) }; }) },
     status, generous: false, steps: steps(r, a, fmt, prop ? prop.reached : null, edge),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c), cap: k, ...(edge ? { edge } : {}),
   };

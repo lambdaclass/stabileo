@@ -28,6 +28,7 @@ import { isWallShape, polylineWalls, wallFromFootprint, WALL_RATIO } from '../mo
 import { compositeSection, encased, profileOutline, sectionForProfile, type CompositeKind } from '../model/building/catalogue-section';
 import { profileByName } from '../data/steel-profiles';
 import { aided, typedPoint } from '../model/building/drafting-input';
+import { planTyped } from '../axes/plan-names';
 import { layoutCirculation, flightCorners3, type CirculationLayout, type CirculationSpec, type PieceKind } from '../model/building/circulation';
 import { placeCirculation, placeCirculationAsLoads } from '../model/building/circulation-on-plan';
 import type { LandingRest } from '../model/building/landing-rest';
@@ -756,7 +757,7 @@ export const planDraw = {
   /** The point typed (`drafting-input.ts`): a length towards the pointer, relative, polar or absolute. */
   enter() {
     const last = pick ? pick.from : points[points.length - 1] ?? null;
-    const p = typedPoint(typed, last, hover, (v) => fromQ(v, 'length'));
+    const p = typedPoint(typed, last, hover, (v) => fromQ(v, 'length'), planTyped);
     typed = '';
     if (!p) return;
     exact = true;

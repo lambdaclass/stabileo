@@ -1,5 +1,6 @@
 <script lang="ts">
   import { relabelComponents } from '../../lib/axes/user-names';
+  import { twoD } from '../../lib/axes/display';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
 
@@ -26,7 +27,7 @@
     },
     'load': {
       title: t('ctxHelp.applyLoads'),
-      steps: [t('ctxHelp.applyLoads.step1'), t('ctxHelp.applyLoads.step2'), t('ctxHelp.applyLoads.step3')],
+      steps: [t('ctxHelp.applyLoads.step1'), t('ctxHelp.applyLoads.step2'), ...(twoD.x(1) > 0 && twoD.z(1) > 0 ? [t('ctxHelp.applyLoads.step3')] : [])],
       tip: t('ctxHelp.applyLoads.tip'),
     },
     'select': {

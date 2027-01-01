@@ -2,6 +2,7 @@
  * INPRES-CIRSOC 103 Parte IV on the CIRSOC 301 sheet: the rows each member of the declared steel
  * seismic system adds to its own, read with its section or with a candidate profile's.
  */
+import { caseNameShown } from '../axes/case-names';
 import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
 import type { AnalysisResults3D } from '../engine/types-3d';
@@ -64,7 +65,7 @@ const moves = (r: AnalysisResults3D | undefined): r is AnalysisResults3D => !!r?
 
 /** 1.2D + 0.5L + 0.2S ± Ω0·EH and 0.9D ± Ω0·EH (5-3, 5-4), one pair per seismic case. */
 function specialCombinations(omega: number): Array<{ name: string; parts: Array<{ r: AnalysisResults3D; f: number }> }> {
-  const solved = modelStore.loadCases.flatMap((c) => { const r = resultsStore.perCase3D.get(c.id); return moves(r) ? [{ type: c.type, name: c.name, r }] : []; });
+  const solved = modelStore.loadCases.flatMap((c) => { const r = resultsStore.perCase3D.get(c.id); return moves(r) ? [{ type: c.type, name: caseNameShown(c), r }] : []; });
   const part = (type: string, f: number) => solved.filter((c) => c.type === type).map((c) => ({ r: c.r, f }));
   return solved.filter((c) => c.type === 'E').flatMap((e) => [1, -1].flatMap((sign) => {
     const quake = { r: e.r, f: sign * omega }, tag = `${sign > 0 ? '+' : '−'} ${omega}·${e.name}`;

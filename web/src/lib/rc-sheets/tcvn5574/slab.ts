@@ -1,3 +1,4 @@
+import { planSymbol } from '../../axes/plan-names';
 import { CRITERION } from '../criteria';
 import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
@@ -78,14 +79,14 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     ...(d.q ? [
       ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '8.1.7', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
       ...(sp.shear.y ? [check('rcSheets.v.slabShearY', shear.y.vu <= shear.y.phiVc + 1e-6, { clause: '8.1.7', demand: `${fmt(shear.y.vu)} kN/m`, capacity: `${fmt(shear.y.phiVc)} kN/m`, ratio: ratioOf(shear.y.vu, shear.y.phiVc) })] : []),
-      ...(shared ? [check('rcSheets.tcvn5574.v.slabShearBoth', sharing(shared) <= 1 + 1e-6, { clause: '8.1.7', demand: `${fmt(shared.qBoth!.x)} · ${fmt(shared.qBoth!.y)} kN/m (${shared.combo})`, capacity: 'Qx/Qx,ult + Qy/Qy,ult ≤ 1', ratio: sharing(shared) })] : []),
+      ...(shared ? [check('rcSheets.tcvn5574.v.slabShearBoth', sharing(shared) <= 1 + 1e-6, { clause: '8.1.7', demand: `${fmt(shared.qBoth!.x)} · ${fmt(shared.qBoth!.y)} kN/m (${shared.combo})`, capacity: `${planSymbol('Q', 'x')}/${planSymbol('Q', 'x')},ult + ${planSymbol('Q', 'y')}/${planSymbol('Q', 'y')},ult ≤ 1`, ratio: sharing(shared) })] : []),
     ] : []),
   ];
   const allOk = SLAB_FACES.every((f) => faces[f].ok) && verifications.every((v) => v.ok);
   const generous = isGenerous(verifications);
   const cap = (f: SlabFace) => faces[f].phiMn;
   const combos: ComboTable = {
-    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
     rows: (d.combos ?? []).map((k) => {
       const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
         d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0, k.qBoth && sp.shear.x && sp.shear.y ? sharing(k) : 0);
@@ -109,8 +110,8 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
       title: 'rcSheets.g.slabShear',
       steps: [
         { label: 'rcSheets.is456.s.slabShear', formula: 'Qult = 0.5·Rbt·b·h0 (8.1.7, b = 1 m)', value: '' },
-        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: 'Qx ≤ Qx,ult', value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
-        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: 'Qy ≤ Qy,ult', value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
+        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: `${planSymbol('Q', 'x')} ≤ ${planSymbol('Q', 'x')},ult`, value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
+        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: `${planSymbol('Q', 'y')} ≤ ${planSymbol('Q', 'y')},ult`, value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
         { label: 'rcSheets.s.punchingOut', value: '' },
       ],
     }] : []),

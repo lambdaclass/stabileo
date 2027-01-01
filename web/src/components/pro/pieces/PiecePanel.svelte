@@ -1,6 +1,6 @@
 <script lang="ts">
   import InfoTip from '../../InfoTip.svelte';
-  import { caseNameShown } from '../../../lib/axes/case-names';
+  import { caseNameShown, caseNameOf } from '../../../lib/axes/case-names';
   /**
    * The member selected whole (`store/curved-members.ts`): an arc or a member a mesh cut. For an
    * arc, its geometry, the segments it is analysed with and their chord error, remade from here
@@ -77,7 +77,7 @@
         {#each loads as d (d.id)}
           {@const def = d.data as unknown as CurveLoadDef}
           <div class="pc-row">
-            <span>{cases.find((c) => c.id === def.caseId)?.name ?? `#${def.caseId}`}: {fmtQ(def.q, 'distributedLoad')} {unitQ('distributedLoad')} · {dirLabel(def.dir)}</span>
+            <span>{caseNameOf(def.caseId) ?? `#${def.caseId}`}: {fmtQ(def.q, 'distributedLoad')} {unitQ('distributedLoad')} · {dirLabel(def.dir)}</span>
             <button class="pc-x" onclick={() => removeCurveLoad(d.id)} title={t('pieces.removeLoad')}>×</button>
           </div>
         {/each}

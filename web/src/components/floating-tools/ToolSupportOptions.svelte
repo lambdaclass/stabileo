@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { planeLettersShown } from '../../lib/axes/user-names';
+  import { planeLettersShown, senseText } from '../../lib/axes/user-names';
   import ToolGlyph from './ToolGlyph.svelte';
   import { uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   // Stiffnesses and settlements are typed in the chosen unit system and kept in SI.
   import UnitInput from '../UnitInput.svelte';
   import { unitQ } from '../../lib/store/display-units.svelte';
-  import { twoD } from '../../lib/axes/display';
+  import { planeSpring, twoD } from '../../lib/axes/display';
 
   const supportTypes = [
     { id: 'fixed', key: 'float.supportFixedShort', icon: '▣', svg: false },
@@ -84,11 +84,11 @@
   {#if uiStore.supportType === 'spring'}
     <span class="ft-sep">|</span>
     <label class="ft-input-group">
-      <span>kx:</span>
+      <span>{planeSpring(0, uiStore.supportIsGlobal)}:</span>
       <UnitInput value={uiStore.springKx} qty="springK" onchange={(v) => (uiStore.springKx = v)} unit={false} live /><span class="ft-unit">{unitQ('springK')}</span>
     </label>
     <label class="ft-input-group">
-      <span>ky:</span>
+      <span>{planeSpring(1, uiStore.supportIsGlobal)}:</span>
       <UnitInput value={uiStore.springKy} qty="springK" onchange={(v) => (uiStore.springKy = v)} unit={false} live /><span class="ft-unit">{unitQ('springK')}</span>
     </label>
     <label class="ft-input-group">
@@ -136,17 +136,17 @@
   {:else}
     <span class="ft-sep">|</span>
     {#if uiStore.supportType === 'fixed' || uiStore.supportType === 'pinned'}
-      <label class="ft-input-group" title={t('float.prescribedDx')}>
+      <label class="ft-input-group" title={senseText(t, t('float.prescribedDx'), twoD.x(1))}>
         <span>d{twoD.horizontal.toLowerCase()}:</span>
         <UnitInput value={uiStore.supportDx} qty="displacement" onchange={(v) => (uiStore.supportDx = v)} unit={false} live /><span class="ft-unit">{unitQ('displacement')}</span>
       </label>
-      <label class="ft-input-group" title={t('float.prescribedDy')}>
+      <label class="ft-input-group" title={senseText(t, t('float.prescribedDy'), twoD.z(1))}>
         <span>d{twoD.vertical.toLowerCase()}:</span>
         <UnitInput value={uiStore.supportDy} qty="displacement" onchange={(v) => (uiStore.supportDy = v)} unit={false} live /><span class="ft-unit">{unitQ('displacement')}</span>
       </label>
     {/if}
     {#if uiStore.supportType === 'fixed'}
-      <label class="ft-input-group" title={t('float.prescribedDrz')}>
+      <label class="ft-input-group" title={senseText(t, t('float.prescribedDrz'), twoD.rot(1))}>
         <span>dθ{twoD.normal.toLowerCase()}:</span>
         <UnitInput value={uiStore.supportDrz} qty="rotation" onchange={(v) => (uiStore.supportDrz = v)} unit={false} live /><span class="ft-unit">{unitQ('rotation')}</span>
       </label>
