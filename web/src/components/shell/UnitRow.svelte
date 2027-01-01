@@ -19,6 +19,7 @@
   };
   const row = $derived(ROWS[kind]);
   const q = $derived(row[0]);
+  const sample = $derived(row[1]);
   const chosen = $derived(chosenUnits(projectSetup.units));
   const unit = $derived(kind === 'rotation' ? 'rad' : chosen[kind]);
   const options = $derived(kind === 'rotation' ? ['rad'] : UNIT_OPTIONS[kind].includes(unit) ? UNIT_OPTIONS[kind] : [unit, ...UNIT_OPTIONS[kind]]);
@@ -27,8 +28,8 @@
   const inTables = $derived.by(() => {
     const d = projectSetup.decimals[q];
     if (d === undefined) return '';
-    if (kind === 'rotation') return `${ownDecimals(row[1] * 1000, d, d)} mrad`;
-    return kind === 'displacement' && smallUnit() !== unitQ(q) ? `${fmtSmall(row[1])} ${smallUnit()}` : '';
+    if (kind === 'rotation') return `${ownDecimals(sample * 1000, d, d)} mrad`;
+    return kind === 'displacement' && smallUnit() !== unitQ(q) ? `${fmtSmall(sample)} ${smallUnit()}` : '';
   });
   const name = $derived(t(`view.qty.${kind}`));
 
@@ -50,7 +51,7 @@
     <input type="number" min="0" max={MAX_DECIMALS} step="1" placeholder={t('view.decimalsAuto')} value={projectSetup.decimals[q] ?? ''} aria-label="{name}: {t('projectUnits.decimals')}"
       onchange={(e) => projectSetup.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="pu-dec-{kind}" />
   </td>{/if}
-  <td class="ur-read" data-testid="pu-read-{kind}">{kind === 'sectionProps' ? sigQ(row[1], q) : fmtQ(row[1], q)} {unitQ(q)}{#if inTables}<span class="ur-small">{inTables}</span>{/if}</td>
+  <td class="ur-read" data-testid="pu-read-{kind}">{kind === 'sectionProps' ? sigQ(sample, q) : fmtQ(sample, q)} {unitQ(q)}{#if inTables}<span class="ur-small">{inTables}</span>{/if}</td>
 </tr>
 
 <style>
