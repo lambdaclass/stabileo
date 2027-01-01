@@ -20,9 +20,20 @@ export const isIssue = (r: WorksRecord): r is Issue => r.kind === 'query' || r.k
 
 const num = (v: number) => (Math.round(v * 1000) / 1000).toString();
 
-/** What of an element the site builds: its shape where it stands, its section and its material. Another sign is another element to build. */
+const spot = (p: { x: number; y: number }) => `${num(p.x)},${num(p.y)}`;
+/**
+ * What of an element the site builds: its own shape where it stands, its section and its material.
+ * Another sign is another element to build. It reads what the element was drawn by and not its net
+ * body, which a column that grows beside it changes too.
+ */
 export function signOf(e: BuildingElement): string {
-  return [e.kind, ...(e.box ?? []).map(num), num(e.volume), e.typeName ?? '', e.material ?? ''].join('|');
+  const p = e.piece, head = [e.kind, e.typeName ?? '', e.material ?? ''];
+  const heights = e.box ? [num(e.box[2]), num(e.box[5])] : [];
+  if (e.line) return [...head, spot(e.line.a), spot(e.line.b), ...[e.line.thickness, e.line.z0, e.line.z1].map(num), ...(e.openings ?? []).map((o) => [o.s0, o.s1, o.z0, o.z1].map(num).join(','))].join('|');
+  if (p?.outline) return [...head, num(p.thickness ?? 0), heights[1] ?? '', ...[p.outline.points, ...p.outline.holes].map((r) => r.map(spot).join(' '))].join('|');
+  if (p?.way) return [...head, ...[p.way.width, p.way.waist].map(num), ...heights, ...p.way.path.map(spot)].join('|');
+  if (p?.nodes) return [...head, p.section ?? '', ...p.nodes.map((q) => q.map(num).join(','))].join('|');
+  return [...head, ...(e.box ?? []).map(num), num(e.volume)].join('|');
 }
 export const seen = (e: BuildingElement): SeenElement => ({ uid: e.uid, kind: e.kind, mark: e.mark, levelId: e.levelId, sign: signOf(e), volume: Math.round(e.volume * 1e4) / 1e4 });
 

@@ -110,6 +110,27 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke BIM and PRO in step', () => {
+    test('a column and a storey changed in BIM are those PRO calculates', async ({ pro: page }) => {
+      const heights = async () => (await project(page)).grid.levels.map((l: { z: number }) => Number(l.z.toFixed(3)));
+      const top = async () => Math.max(...(await project(page)).nodes.map(([, n]: [number, { z?: number }]) => n.z ?? 0));
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await page.getByTestId('bim-view-plan').click(); await page.getByTestId('plan-fit').click();
+      await click(page, 6, 0);
+      await page.getByTestId('insp-h').fill('50'); await page.getByTestId('insp-h').press('Enter');
+      const s = await project(page), used = new Set(s.elements.map(([, e]: [number, { sectionId: number }]) => e.sectionId));
+      expect(s.sections.filter(([id, x]: [number, { b: number; h: number }]) => used.has(id) && x.b === 0.3 && x.h === 0.5)).toHaveLength(1);
+      await page.getByTestId('bim-menu').click(); await page.getByTestId('bim-storey').click();
+      await page.getByTestId('storey-height').first().fill('3.2'); await page.getByTestId('storey-height').first().press('Enter');
+      await expect.poll(heights).toEqual([0, 3.2, 6]);
+      expect(await top()).toBeCloseTo(6, 6);
+      await page.getByTestId('mode-pro').click();
+      await solveModel(page);
+      expect(await page.evaluate(() => window.__stabileo.verticalReaction3D())).toBeGreaterThan(900);
+    });
+  });
+
   test.describe('@smoke BIM on a phone', () => {
     test('tables, types and sheets open at their start and scroll to their end', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
@@ -214,6 +235,13 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('works-view-measures').click();
       await expect(page.getByTestId('measure-row')).toHaveCount(1);
       await expect(page.getByTestId('measure-bare')).toContainText('without reinforcement');
+    });
+
+    test('the bars of the sample site are measured in kilograms once PRO designs them', async ({ pro: page }) => {
+      test.setTimeout(120_000);
+      await page.getByTestId('ws-works').click();
+      await page.getByTestId('works-example').click();
+      await page.getByTestId('works-view-measures').click();
 
       await page.getByTestId('mode-pro').click();
       await solveModel(page);

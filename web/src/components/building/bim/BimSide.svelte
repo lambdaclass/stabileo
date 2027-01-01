@@ -9,11 +9,12 @@
   import { modelStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
   import { addPicture, readPages, removePicture, scalePicture, spanOf, updatePicture, type ReadPage } from '../../../lib/building/pictures';
+  import { setStoreyHeight, storeyHeight } from '../../../lib/building/storey-height';
   import UnitInput from '../../UnitInput.svelte';
   import UnderlayImport from '../../pro/building/UnderlayImport.svelte';
   import UnderlayRow from '../../pro/building/UnderlayRow.svelte';
 
-  let { which, onclose }: { which: 'background' | 'copy' | 'weights'; onclose: () => void } = $props();
+  let { which, onclose }: { which: 'background' | 'copy' | 'weights' | 'storey'; onclose: () => void } = $props();
   const b = $derived(currentBuilding()), from = $derived(b.levels.find((l) => l.id === bimUi.levelId));
   const pictures = $derived((architecture().pictures ?? []).filter((p) => p.levelId === bimUi.levelId)), lay = $derived(bimUi.lay);
   let pages = $state.raw<ReadPage[]>([]), busy = $state(false), real = $state(0);
@@ -42,11 +43,14 @@
 </script>
 
 <aside data-testid="bim-side">
-  <header><strong>{t(which === 'copy' ? 'bim.copyStorey' : which === 'weights' ? 'bim.weights' : 'bim.background')}</strong><button class="x" onclick={onclose} aria-label={t('account.close')}>×</button></header>
+  <header><strong>{t(which === 'copy' ? 'bim.copyStorey' : which === 'weights' ? 'bim.weights' : which === 'storey' ? 'bim.storeyHeight' : 'bim.background')}</strong><button class="x" onclick={onclose} aria-label={t('account.close')}>×</button></header>
   {#if which === 'copy'}
     <p class="sub">{tp('bim.copyText', { name: from?.name ?? '' })}</p>
     {#each b.levels.filter((l) => l.id !== bimUi.levelId) as l (l.id)}<label class="ck"><input type="checkbox" value={l.id} bind:group={to} data-testid="copy-to" />{l.name}</label>{/each}
     <button class="go" onclick={copy} disabled={!to.length} data-testid="copy-run">{t('bim.copyRun')}</button>
+  {:else if which === 'storey'}
+    <p class="sub">{t('bim.storeyHeightText')}</p>
+    {#each b.levels.slice(0, -1) as l (l.id)}<label class="storey" class:now={l.id === bimUi.levelId}>{l.name}<span><UnitInput value={storeyHeight(l.id) ?? 0} qty="length" onchange={(v) => { if (!setStoreyHeight(l.id, v)) uiStore.toast(t('bim.refused.size'), 'error'); }} testid="storey-height" /></span></label>{/each}
   {:else if which === 'weights'}
     <p class="sub">{t('bim.weightsText')}</p>
     <label class="ck"><input type="checkbox" checked={weightsOn()} onchange={(e) => setWeightsOn(e.currentTarget.checked)} data-testid="weights-on" />{t('bim.weightsKeep')}</label>
@@ -80,6 +84,7 @@
   .file { align-self: flex-start; padding: 7px 12px; font-size: 0.79rem; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); cursor: pointer; } .file input { position: absolute; width: 1px; height: 1px; opacity: 0; } .file:focus-within { outline: 2px solid var(--st-interactive); }
   .pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .pages button { padding: 3px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: white; cursor: pointer; } .pages img { width: 100%; display: block; }
   .pic { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.79rem; } .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .row strong { flex: 1; font-family: inherit; font-size: 0.8rem; } .pic button:not(.x):not(.go) { min-height: 30px; padding: 3px 11px; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; } .pic :global(input[type='number']), .pic :global(input[type='text']) { width: 100px; height: 32px; padding: 0 8px; box-sizing: border-box; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); } .small { min-height: 32px; padding: 0 12px; } .warn { margin: 0; padding: 7px 9px; font-size: 0.76rem; background: var(--st-warn-bg); color: var(--st-warn); border-radius: var(--st-radius); }
+  .storey { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 0.82rem; border-bottom: 1px solid var(--st-hair); } .storey.now { font-weight: 600; } .storey :global(input) { width: 92px; height: 34px; padding: 0 8px; box-sizing: border-box; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .warn button { min-height: 32px; margin-left: 4px; padding: 3px 11px; font: inherit; color: var(--st-text); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }
   .wide { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 8px; } .wide :global(th), .wide :global(td) { text-align: left; font-weight: 500; padding: 3px 4px; }
   aside { width: 430px; max-width: 100%; box-sizing: border-box; flex: none; overflow: auto; padding: 0 14px 16px; border-left: 1px solid var(--st-hair); background: var(--st-surface); display: flex; flex-direction: column; gap: 10px; }
