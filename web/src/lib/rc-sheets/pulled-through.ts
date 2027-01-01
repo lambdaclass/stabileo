@@ -33,3 +33,31 @@ export function relievedFaces(sections: ReadonlyArray<{ m: number; n: number; ba
   }
   return worst;
 }
+
+/**
+ * Where bending changes sign between the sections of a combination in tension, m, and the axial
+ * force there, kN, compression positive: bending relieves neither face at those points. `at` reads
+ * the combination anywhere along the span.
+ */
+export function unbentPoints(sections: ReadonlyArray<{ x: number; m: number; n: number }>, at: (x: number) => { m: number; n: number }): Array<{ x: number; n: number }> {
+  const by = new Map<number, { low: number; high: number; n: number }>();
+  for (const { x, m, n } of sections) {
+    const known = by.get(x);
+    by.set(x, known ? { low: Math.min(known.low, m), high: Math.max(known.high, m), n: Math.min(known.n, n) } : { low: m, high: m, n });
+  }
+  const along = [...by].sort((p, q) => p[0] - q[0]), out: Array<{ x: number; n: number }> = [];
+  for (let i = 1; i < along.length; i++) {
+    const [xa, a] = along[i - 1]!, [xb, b] = along[i]!;
+    if (!(Math.min(a.n, b.n) < -1e-6) || !((a.low < 0 && b.high > 0) || (a.high > 0 && b.low < 0)) || xb - xa < 1e-6) continue;
+    let from = xa + 1e-4 * (xb - xa), to = xb - 1e-4 * (xb - xa), mFrom = at(from).m, mTo = at(to).m;
+    if (!(mFrom * mTo < 0)) continue;
+    let x = from, here = at(x);
+    for (let round = 0; round < 6 && Math.abs(here.m) > 1e-6; round++) {
+      x = from - mFrom * (to - from) / (mTo - mFrom);
+      here = at(x);
+      if (here.m * mFrom > 0) { from = x; mFrom = here.m; } else { to = x; mTo = here.m; }
+    }
+    if (here.n < -1e-6) out.push({ x, n: here.n });
+  }
+  return out;
+}

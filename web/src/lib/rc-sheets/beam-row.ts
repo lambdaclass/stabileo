@@ -52,6 +52,8 @@ export interface BeamStationAction { x: number; m: number; n: number; v: number;
 
 export interface BeamComboForces {
   stations?: BeamStationAction[];
+  /** Where its bending changes sign with the span in tension, m, and the axial force there, kN, + compression. */
+  unbent?: ReadonlyArray<{ x: number; n: number }>;
   combo: string;
   seismic?: boolean;
   mStart: number; mSpan: number; mEnd: number;
@@ -268,10 +270,12 @@ const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };
 
-/** The sections a combination is read at, every station or the three of a summary, with the bars of `a` at each. */
+const unbentSections = (d: BeamDemand, k: BeamComboForces, a: BeamAdopted) => (k.unbent ?? []).map(({ x, n }) => ({ m: 0, n, bars: barsAtX(d, a, x) }));
+
+/** The sections a combination is read at, every station or the three of a summary and where its bending changes sign, with the bars of `a` at each. */
 export const sectionsRead = (d: BeamDemand, k: BeamComboForces, a: BeamAdopted) =>
-  (k.stations ?? [{ x: d.start.x, m: k.mStart, n: k.nStart }, { x: d.span.x, m: k.mSpan, n: k.nSpan }, { x: d.end.x, m: k.mEnd, n: k.nEnd }])
-    .map(({ x, m, n }) => ({ m, n, bars: barsAtX(d, a, x) }));
+  [...(k.stations ?? [{ x: d.start.x, m: k.mStart, n: k.nStart }, { x: d.span.x, m: k.mSpan, n: k.nSpan }, { x: d.end.x, m: k.mEnd, n: k.nEnd }])
+    .map(({ x, m, n }) => ({ m, n, bars: barsAtX(d, a, x) })), ...unbentSections(d, k, a)];
 
 function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction) {
   const bars = barsAtX(d, a, p.x);
@@ -747,9 +751,10 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
     if (k.stations) {
       const checked = k.stations.map(p => read(a, p));
       const worst = checked.reduce<typeof checked[number] | undefined>((w, r) => !w || r.ratio > w.ratio ? r : w, undefined);
-      const ratio = worst?.ratio ?? Infinity;
+      const unbent = relievedFaces(unbentSections(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, PHI_T * c.mat.fy);
+      const ratio = Math.max(worst?.ratio ?? Infinity, unbent.bottom, unbent.top);
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
-        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => (r.p.m >= 0 && r.flex > 1) || r.relieved.bottom > 1), top: checked.some(r => (r.p.m < 0 && r.flex > 1) || r.relieved.top > 1), stirrups: checked.some(r => r.stir > 1) } };
+        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: unbent.bottom > 1 + 1e-6 || checked.some(r => (r.p.m >= 0 && r.flex > 1) || r.relieved.bottom > 1), top: unbent.top > 1 + 1e-6 || checked.some(r => (r.p.m < 0 && r.flex > 1) || r.relieved.top > 1), stirrups: checked.some(r => r.stir > 1) } };
     }
     if (ambiguousSummary(k)) return { combo: k.combo, values: [k.mStart, k.mSpan, k.mEnd, k.v, k.t, k.nV].map(v => fmt(v, 1)),
       ratio: Infinity, ok: false, short: { bottom: false, top: false, stirrups: false } };
