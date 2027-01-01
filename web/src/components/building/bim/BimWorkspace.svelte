@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { historyStore, modelStore, uiStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
@@ -63,6 +63,11 @@
     startBuilding({ storeys, height, baseName: t('bim.groundFloor'), storeyName: (n) => tp('bim.storeyN', { n }) }, t);
     bimUi.levelId = currentBuilding().levels[0]!.id;
     bimUi.view = 'plan'; bimUi.use('wall');
+  }
+  async function example() {
+    busy = 'example';
+    try { const { exampleHouse } = await import('../../../lib/building/examples'); await tick(); exampleHouse(tp); bimUi.levelId = currentBuilding().levels[0]!.id; bimUi.use('select'); bimUi.view = 'space'; }
+    finally { busy = ''; }
   }
   const fileName = () => (modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project';
   async function exportIfc() {
@@ -150,6 +155,7 @@
         <label>{t('bim.storeyHeight')}<span><UnitInput value={height} qty="length" onchange={(v) => { if (v > 1) height = v; }} /></span></label>
       {:else}<p class="sub">{tp('bim.usesLevels', { n: known })}</p>{/if}
       <button class="go" onclick={begin} disabled={!(storeys >= 1 && storeys <= 60)} data-testid="bim-begin">{t('bim.begin')}</button>
+      <button onclick={example} disabled={!!busy} data-testid="bim-example">{busy ? '…' : t('bim.example.open')}</button>
     </div>
   </div>
 {:else}

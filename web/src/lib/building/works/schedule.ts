@@ -1,4 +1,4 @@
-import { phaseEnd, phasesByLevel, type Phase, type SiteData } from '../../engine/site/phases';
+import { phaseEnd, phasesByLevel, type Phase, type SiteData, type SiteMember } from '../../engine/site/phases';
 import { levels } from '../../store/architecture';
 import { patchOwnDesignData } from '../../store/design-data';
 import { modelStore } from '../../store/model.svelte';
@@ -49,11 +49,20 @@ export function assignTo(uids: readonly string[], phaseId: string | null): void 
   modelStore.batchViews(() => { commitArchitecture({}); commit({ assign }); });
 }
 
+/** What PRO phases, and with it the elements of the structure it has no key for yet, as a slab before it is meshed. */
+function membersToPhase(b: Building): SiteMember[] {
+  const members = siteMembers(), keys = new Set(members.map((m) => m.key)), z = (id: string | undefined, or: number) => b.levels.find((l) => l.id === id)?.z ?? or;
+  return [...members, ...b.elements.filter((e) => e.source === 'structure' && !e.opening && e.box && !modelKeys(e).some((k) => keys.has(k))).map((e): SiteMember => {
+    const kind = e.kind === 'footing' ? 'foundation' : ['column', 'wall', 'brace'].includes(e.kind) ? 'vertical' : 'horizontal';
+    return { key: ownKey(e.uid), kind, zBottom: z(e.levelId, e.box![2]), zTop: kind === 'vertical' ? z(e.topLevelId, e.box![5]) : z(e.levelId, e.box![5]) };
+  })];
+}
+
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 
 /** The usual sequence: the structure level by level as PRO proposes it, then the walls, the floors and the roofs. It replaces the phases there were. */
 export function proposePhases(start: string, days: number, tr: Tr): Phase[] {
-  const r = phasesByLevel(levels(), siteMembers(), start, days), b = currentBuilding(), assign: SiteData['assign'] = { ...r.assign };
+  const b = currentBuilding(), r = phasesByLevel(levels(), membersToPhase(b), start, days), assign: SiteData['assign'] = { ...r.assign };
   const phases: Phase[] = r.phases.map(({ nameKey, params, ...p }) => ({ ...p, name: tr(nameKey, params) }));
   const from = phases.length ? phaseEnd(phases[phases.length - 1]!) : start, added: Phase[] = [];
   const put = (name: string, list: readonly BuildingElement[]) => {

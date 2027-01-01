@@ -6,7 +6,7 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../model/buildi
 import { placeSlabOnPlan } from '../model/building/slab-on-plan';
 import { placeWallOnPlan, setWallOpenings } from '../model/building/wall-on-plan';
 import { deleteElements, moveElements, type Picked } from '../model/building/edit-physical';
-import { beamCover, loadOnBeam, placeCirculation } from '../model/building/circulation-on-plan';
+import { beamCover, dropUnusedNodes, loadOnBeam, placeCirculation } from '../model/building/circulation-on-plan';
 import { flightCorners3, layoutCirculation, type CirculationIssue, type CirculationSpec } from '../model/building/circulation';
 import { placePlanLoad } from '../model/building/load-on-plan';
 import { removeFloorLoadDef, removeLoadZone } from '../store/defined-loads';
@@ -65,18 +65,33 @@ export function addStair(path: P2[], levelId: string, o: { width: number; waist:
   if (!(o.width >= 0.5 && o.waist >= 0.08)) return { problem: 'size' };
   const layout = layoutCirculation(spec);
   if (!layout.flights.length || layout.issues.some((i) => i.kind === 'tooShort' || i.kind === 'noRise')) return { problem: 'shape' };
-  const r = attempt(() => { const s = placeCirculation(spec, layout, { materialId, waist: o.waist, live: o.live }); return s.groupId === undefined ? { refused: 'shape' } : { groupId: s.groupId }; });
+  const r = attempt(() => { const s = placeCirculation(spec, layout, { materialId, waist: o.waist, live: o.live }); if (s.groupId === undefined) return { refused: 'shape' }; restFoot(s.groupId, spec.zFrom); return { groupId: s.groupId }; });
   if ('problem' in r) return r;
   const top = levelAbove(levelId, levels())!.id, steps = layout.flights.map((f) => ({ outer: flightCorners3(f, o.width).map((c): [number, number] => [c.x, c.y]), holes: [] }));
   const slabs = currentBuilding().elements.filter((e) => e.kind === 'slab' && e.levelId === top).flatMap((e) => e.solids.flatMap((s) => { const p = asPrism(s); return p ? [p.polygon] : []; }));
   return { ...r, issues: layout.issues, covered: slabs.length > 0 && planIntersection(planUnion(steps), slabs).reduce((s, p) => s + polygonArea(p), 0) > 0.3 };
 }
 
+/** A stair that starts on the lowest level stands on the ground, pinned, as a column does there fixed. */
+function restFoot(groupId: number, z: number): void {
+  if (Math.abs(z - Math.min(...levels().map((l) => l.z))) > 1e-6) return;
+  const held = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
+  for (const n of new Set((modelStore.model.groups.get(groupId)?.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))) if (!held.has(n) && Math.abs((modelStore.nodes.get(n)?.z ?? 0) - z) < 1e-6) modelStore.addSupport(n, 'pinned3d');
+}
+
+/** The supports a stair stood on, once nothing else uses their nodes. */
+function dropFeet(nodes: ReadonlySet<number>): void {
+  const used = new Set([...[...modelStore.elements.values()].flatMap((e) => [e.nodeI, e.nodeJ]), ...[...modelStore.quads.values(), ...modelStore.plates.values()].flatMap((q) => q.nodes)]);
+  for (const s of [...modelStore.supports.values()]) if (nodes.has(s.nodeId) && !used.has(s.nodeId)) modelStore.removeSupport(s.id);
+  dropUnusedNodes(nodes);
+}
+
 export function removeStructure(elements: readonly BuildingElement[]): number {
   const groups = [...new Set(elements.map((e) => e.piece?.groupId).filter((id): id is number => id !== undefined))].map(groupOf).filter((g): g is Picked => !!g);
   const bars = elements.filter((e) => e.piece && e.piece.groupId === undefined).flatMap((e) => e.piece!.elements);
   if (!groups.length && !bars.length) return 0;
-  return commitStructure(() => { const n = deleteElements(groups); for (const id of bars) if (modelStore.elements.has(id)) modelStore.removeElement(id); return n + bars.length; });
+  const shells = elements.filter((e) => e.kind === 'stair' || e.kind === 'ramp').flatMap((e) => e.piece?.shells ?? []), feet = new Set(shells.flatMap((k) => (k[0] === 'q' ? modelStore.quads.get(Number(k.slice(1)))?.nodes ?? [] : [])));
+  return commitStructure(() => { const n = deleteElements(groups); if (feet.size) dropFeet(feet); for (const id of bars) if (modelStore.elements.has(id)) modelStore.removeElement(id); return n + bars.length; });
 }
 
 export function moveStructure(elements: readonly BuildingElement[], d: P2): number {

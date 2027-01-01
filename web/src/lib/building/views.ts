@@ -1,7 +1,7 @@
-import { planUnion, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
+import { planIntersection, planUnion, polygonArea, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
 import type { OpeningType, SectionLine } from '../engine/architecture/architecture';
 import type { Building, BuildingElement } from './building';
-import { asPrism, boundsOf, cutSolid, seenFaces, type ViewPlane } from './solids';
+import { asPrism, boundsOf, contactFaces, cutSolid, seenFaces, type ViewPlane } from './solids';
 import { directionOf, type P2 } from './wall-bodies';
 import { innerPoint } from './rooms';
 import type { StairPlan } from '../model/building/stair-plan';
@@ -187,16 +187,17 @@ export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'de
   const within = (r: readonly XY[]) => r.some((p) => p[0] >= -1e-6) && r.some((p) => p[0] <= length + 1e-6);
   const inside = (r: readonly XY[]) => { const x = clampX(r, length); return s.ground === undefined ? x : over(x, s.ground); };
   const clip = (ps: PlanPolygon[]) => ps.map((p) => ({ outer: inside(p.outer), holes: p.holes.map(inside).filter((h) => h.length >= 3) })).filter((p) => p.outer.length >= 3);
-  const faces: Array<{ uid: string; tone: Tone; near: number; far: number; polygon: PlanPolygon }> = [];
+  const faces: Array<{ uid: string; tone: Tone; near: number; far: number; depth: (p: XY) => number; polygon: PlanPolygon }> = [];
   const cuts: Drawing['areas'] = [];
   for (const e of b.elements) {
     if (e.kind === 'room') continue;
     const cut = clip(e.solids.flatMap((q) => cutSolid(q, plane)).filter((p) => within(p.outer)));
     if (cut.length && e.kind !== 'door') cuts.push({ uid: e.uid, tone: toneOf(e), polygons: cut.length > 1 ? planUnion(cut) : cut, outlined: 'cut' });
-    for (const q of e.solids) for (const f of seenFaces(q, plane, s.depth)) {
+    const inner = contactFaces(e.solids);
+    for (const q of e.solids) for (const f of seenFaces(q, plane, s.depth, inner)) {
       if (!within(f.ring)) continue;
       const [polygon] = clip([{ outer: f.ring, holes: f.holes }]);
-      if (polygon) faces.push({ uid: e.uid, tone: e.kind === 'window' ? 'glass' : 'seen', near: f.near, far: f.far, polygon });
+      if (polygon) faces.push({ uid: e.uid, tone: e.kind === 'window' ? 'glass' : 'seen', near: f.near, far: f.far, depth: f.depth, polygon });
     }
   }
   const flat = new Map<string, (typeof faces)[number][]>();
@@ -206,8 +207,7 @@ export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'de
     flat.set(k, [...(flat.get(k) ?? []), f]);
   }
   for (const list of flat.values()) for (const polygon of list.length > 1 ? planUnion(list.map((f) => f.polygon)) : [list[0]!.polygon]) faces.push({ ...list[0]!, polygon });
-  faces.sort((p, q) => q.far - p.far || q.near - p.near);
-  for (const f of faces) out.areas.push({ uid: f.uid, tone: f.tone, polygons: [f.polygon], outlined: 'seen' });
+  for (const f of behindFirst(faces)) out.areas.push({ uid: f.uid, tone: f.tone, polygons: [f.polygon], outlined: 'seen' });
   out.areas.push(...cuts);
   const cutOnly: Drawing = { ...empty(), areas: cuts };
   mergeOutlines(cutOnly);
@@ -225,6 +225,37 @@ export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'de
   for (const l of b.levels) { out.lines.push({ stroke: 'axis', points: [[-0.8, l.z], [length + 0.8, l.z]] }); out.labels.push({ kind: 'level', at: [length + 0.9, l.z], text: l.name, area: l.z }); }
   if (s.ground !== undefined) out.lines.push({ stroke: 'cut', points: [[-0.8, s.ground], [length + 0.8, s.ground]] });
   return { ...out, length, low, high };
+}
+
+interface Placed { near: number; far: number; depth: (p: XY) => number; polygon: PlanPolygon }
+/**
+ * Faces in the order they are painted, those behind first. Square to the view they go by their depth;
+ * with slanted ones, as a roof's, each pair that overlaps is set by the depth of both where they do.
+ */
+export function behindFirst<T extends Placed>(faces: readonly T[]): T[] {
+  const flat = (f: T) => f.far - f.near < 1e-3, list = [...faces].sort((p, q) => q.far - p.far || q.near - p.near);
+  if (list.every(flat)) return list;
+  const boxes = list.map(({ polygon: { outer } }) => [Math.min(...outer.map((q) => q[0])), Math.min(...outer.map((q) => q[1])), Math.max(...outer.map((q) => q[0])), Math.max(...outer.map((q) => q[1]))] as const);
+  const after: number[][] = list.map(() => []), waits = list.map(() => 0);
+  const put = (behind: number, before: number) => { after[behind]!.push(before); waits[before]!++; };
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const a = boxes[i]!, b = boxes[j]!, f = list[i]!, g = list[j]!;
+    if (a[0] >= b[2] - 1e-6 || b[0] >= a[2] - 1e-6 || a[1] >= b[3] - 1e-6 || b[1] >= a[3] - 1e-6) continue;
+    if (flat(f) && flat(g)) { if (f.far - g.far > 1e-6) put(i, j); continue; }
+    const shared = planIntersection([f.polygon], [g.polygon]).sort((p, q) => polygonArea(q) - polygonArea(p))[0];
+    if (!shared || polygonArea(shared) < 1e-5) continue;
+    const q = innerPoint(shared), d = f.depth([q.x, q.y]) - g.depth([q.x, q.y]);
+    if (Math.abs(d) > 1e-6) { if (d > 0) put(i, j); else put(j, i); }
+  }
+  const out: T[] = [], done = list.map(() => false);
+  while (out.length < list.length) {
+    // Faces that cross each other have no order: the farthest of them goes first.
+    let k = waits.findIndex((n, i) => !done[i] && n <= 0);
+    if (k < 0) k = done.indexOf(false);
+    done[k] = true; out.push(list[k]!);
+    for (const n of after[k]!) waits[n]!--;
+  }
+  return out;
 }
 
 /** The part of a ring from a height up. */

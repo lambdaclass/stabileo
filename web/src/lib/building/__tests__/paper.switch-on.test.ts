@@ -8,11 +8,11 @@ import { bounds } from '../../sheets/primitives';
 import { formatGeometry } from '../../sheets/formats';
 import { commitArchitecture, currentBuilding, startBuilding } from '../project';
 import { addDimension, addFloor, addOpening, addRoof, addRoomsEverywhere, addSection, addWall, moveWalls } from '../edit-architecture';
-import { addBeam, addBearingOpening, addColumn, addSlab, addStair, makeBearing } from '../edit-structure';
+import { addBeam, addBearingOpening, addColumn, addSlab, addStair, makeBearing, removeStructure } from '../edit-structure';
 import { copyStorey } from '../copy-storey';
 import { keptDimensions, outerDimensions } from '../dimensions';
 import { hatch, toPaper, withoutHidden } from '../paper';
-import { FACADES, facadeLine, sectionDrawing } from '../views';
+import { FACADES, behindFirst, facadeLine, sectionDrawing } from '../views';
 import { buildingSheets, sheetItems, sheetsDxfZip, sheetsPdfBytes, sheetPicture } from '../sheets';
 
 const levels = () => currentBuilding().levels;
@@ -114,7 +114,9 @@ describe('a stair', () => {
     expect(r).toMatchObject({ groupId: expect.any(Number), covered: false });
     const stair = at(0).find((e) => e.kind === 'stair')!;
     expect([stair.topLevelId, stair.box![5]! > 2.9, modelStore.quads.size > 0]).toEqual([l1!.id, true, true]);
-    historyStore.undo(); expect([modelStore.quads.size, at(0).length]).toEqual([0, 0]);
+    expect([...modelStore.supports.values()].map((s) => modelStore.nodes.get(s.nodeId)!.z ?? 0)).toEqual([0, 0]);
+    removeStructure([stair]); expect([modelStore.quads.size, modelStore.supports.size]).toEqual([0, 0]);
+    historyStore.undo(); historyStore.undo(); expect([modelStore.quads.size, at(0).length]).toEqual([0, 0]);
     addSlab([{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 0, y: 5 }], l1!.id, 0.15);
     expect(addStair(path, l0!.id, o)).toMatchObject({ covered: true });
   });
@@ -135,6 +137,18 @@ describe('on paper', () => {
   it('what is in front hides what is behind: nothing is drawn twice and no part of the view is lost', () => {
     const shown = withoutHidden([{ uid: 'a', tone: 'seen', polygons: [square(0, 0, 4, 4)] }, { uid: 'b', tone: 'seen', polygons: [square(1, 1, 2, 2)] }, { uid: 'c', tone: 'seen', polygons: [square(3, 0, 6, 1)] }]);
     expect(shown.map((s) => [s.uid, Number(area(s.polygons).toFixed(6))])).toEqual([['a', 14], ['b', 1], ['c', 3]]);
+  });
+  it('a hipped roof shows its planes and not the joints inside it', () => {
+    addRoof({ levelId: levels()[1]!.id, outline: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 6 }, { x: 0, y: 6 }], slopes: [25, 25, 25, 25], offset: 0, constructionId: 'bim-r1' });
+    const b = currentBuilding(), d = sectionDrawing(b, facadeLine(b, 'front')!), shown = withoutHidden(d.areas).flatMap((x) => x.polygons).filter((p) => polygonArea(p) > 0.02);
+    const rise = 3 * Math.tan((25 * Math.PI) / 180);
+    expect(Math.max(...shown.map(polygonArea))).toBeCloseTo(((10 + 4) / 2) * rise, 0);
+    expect(shown).toHaveLength(2);
+  });
+  it('a slanted face is painted over what is behind it and under what stands before it', () => {
+    const face = (id: string, p: PlanPolygon, depth: (q: [number, number]) => number) => { const d = p.outer.map(depth); return { id, polygon: p, depth, near: Math.min(...d), far: Math.max(...d) }; };
+    const roof = face('roof', square(0, 0, 10, 4), (q) => q[1]!), wall = face('wall', square(0, -3, 10, 0.2), () => 0.5), stack = face('stack', square(4, 2, 5, 6), () => 2), far = face('far', square(0, 0, 10, 8), () => 9);
+    for (const list of [[roof, wall, stack, far], [stack, far, wall, roof]]) { const at = Object.fromEntries(behindFirst(list).map((f, i) => [f.id, i])); expect([at.far! < at.roof!, at.roof! < at.stack!, at.wall! < at.roof!]).toEqual([true, true, true]); }
   });
   it('every façade shows the whole building, seen from its side', () => {
     house(); addStair([{ x: 1, y: 1 }, { x: 1, y: 4.4 }], levels()[0]!.id, { width: 1, waist: 0.15, live: 3 }); addRoof({ levelId: levels()[1]!.id, outline: [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 0, y: 5 }], slopes: [25, 0, 25, 0], offset: 0, constructionId: 'bim-r1' });

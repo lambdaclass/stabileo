@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { historyStore, modelStore } from '../../../lib/store';
   import { downloadText } from '../../../lib/store/file';
@@ -75,6 +75,12 @@
     downloadText(csv([t('bim.kindLabel'), t('bim.mark'), t('bim.level'), t('works.state'), t('works.date'), t('works.ticket'), t('works.samples'), `${t('works.result')} (${unitQ('stress')})`, t('works.board.changed')], rows, i18n.locale), `${fileName()}-${t('works.tableFile')}.csv`, 'text/csv');
   }
 
+  let busy = $state(false);
+  async function example() {
+    busy = true;
+    try { const { exampleWorks } = await import('../../../lib/building/examples'); await tick(); exampleWorks(tp); worksUi.view = 'board'; worksUi.pick([]); worksUi.panel = null; }
+    finally { busy = false; }
+  }
   const words = { tr: tp, date, get today() { return today(); } };
   const project = () => modelStore.model.name || t('tabBar.newStructure');
   function write(ids: readonly WorksListing[], file: string, format: 'pdf' | 'xlsx') {
@@ -123,6 +129,7 @@
     <div><h2>{t('works.startTitle')}</h2><p>{t(b.elements.length ? 'works.startLevels' : 'works.startText')}</p>
       {#if b.elements.length || modelStore.elements.size}<button class="go" onclick={() => startBuilding({ storeys: 1, height: 3, baseName: t('bim.groundFloor'), storeyName: (n) => tp('bim.storeyN', { n }) }, t)} data-testid="works-begin">{t('bim.begin')}</button>
       {:else}<button class="go" onclick={() => buildingMode.enter('bim')}>{t('works.goDraw')}</button>{/if}
+      <button onclick={example} disabled={busy} data-testid="works-example">{busy ? '…' : t('works.example.open')}</button>
     </div>
   </div>
 {:else}
