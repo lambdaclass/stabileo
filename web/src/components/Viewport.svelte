@@ -596,7 +596,7 @@
       }
       const pts = [...ids].map((id) => modelStore.getNode(id)).filter((n) => !!n).map((n) => project2DNode(n!));
       if (!pts.length) return;
-      uiStore.zoomToFit(pts, canvas.width, canvas.height);
+      uiStore.zoomToFit(pts, canvas.width, canvas.height, { padding: 24 });
       invalidate();
     };
     window.addEventListener('stabileo-zoom-to-selection', onZoomToSelection);

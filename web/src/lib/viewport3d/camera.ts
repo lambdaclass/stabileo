@@ -121,13 +121,23 @@ export function zoomToFit(
     // (below the toolbar) rather than centered in the full viewport.
     const toolbarPx = 90; // generous allowance for floating toolbar + sub-tool options
     const viewH = container?.clientHeight ?? 800;
+    const viewW = container?.clientWidth ?? viewH * 1.6;
     const safeRatio = 1 - toolbarPx / viewH;           // fraction of viewport below toolbar
     const fovRad = (camera as THREE.PerspectiveCamera).isPerspectiveCamera
       ? ((camera as THREE.PerspectiveCamera).fov * Math.PI / 180) : (50 * Math.PI / 180);
+    const fovTan = Math.tan(fovRad / 2);
+    const aspect = Math.max(viewW / viewH, 1e-3);
+    const tightFill = 0.85;
     // Distance so model fills 80% of the SAFE vertical extent
-    const dist2D = (maxDim / 2) / (Math.tan(fovRad / 2) * safeRatio * 0.80);
+    const dist2D = opts.tight
+      ? Math.max(
+          (size.z / 2) / (fovTan * safeRatio * tightFill),
+          (size.x / 2) / (fovTan * aspect * tightFill),
+          1e-3,
+        )
+      : (maxDim / 2) / (fovTan * safeRatio * 0.80);
     // Shift target downward by half the toolbar's world-space height
-    const toolbarWorld = (toolbarPx / viewH) * 2 * dist2D * Math.tan(fovRad / 2);
+    const toolbarWorld = (toolbarPx / viewH) * 2 * dist2D * fovTan;
     camera.position.set(center.x, center.y - dist2D, center.z);
     setCameraUp(camera);
     controls.target.set(center.x, center.y, center.z + toolbarWorld * 0.5);

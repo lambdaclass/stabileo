@@ -115,8 +115,14 @@ function askAboutPair(p: OverlapPair, how: { undoesEdit?: boolean; ownStep?: boo
     accept: t('overlap.removeOne').replace('{b}', String(p.b)),
     decline: t('overlap.keepBoth'),
     run: () => modelStore.removeElement(p.b),
+    alternative: {
+      label: t('overlap.removeOne').replace('{b}', String(p.a)),
+      run: () => modelStore.removeElement(p.a),
+    },
     stillApplies: () => stillOverlap(p.a, p.b),
     key: `overlap:${p.a}-${p.b}`,
+    kind: 'overlap',
+    focus: { elements: [p.a, p.b] },
     declined: () => { keepBoth(p.a, p.b); afterKeep?.(); },
     ...steps,
   });
