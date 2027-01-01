@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import { currentBuilding } from '../../../lib/building/project';
   import { today, works } from '../../../lib/building/works/records';
-  import { linesOf, periodTo, recordMeasure } from '../../../lib/building/works/measure';
-  import { measured, measureUnit } from '../../../lib/building/works/listings';
+  import { linesOf, periodTo, recordMeasure, withoutBars } from '../../../lib/building/works/measure';
+  import { itemName, measured, measureUnit } from '../../../lib/building/works/listings';
   import { inForce, isMeasure } from '../../../lib/building/works/state';
   import type { Measure, MeasureLine } from '../../../lib/building/works/types';
+  import { steelCurrent, takeSteel } from '../../../lib/building/works/steel';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import WhoField from './WhoField.svelte';
@@ -17,9 +19,12 @@
   const open = $derived(list.find((m) => m.id === worksUi.measure));
   let to = $state(today()), note = $state(''), held = $state<Record<string, string>>({});
   const valid = $derived(/^\d{4}-\d{2}-\d{2}$/.test(to)), p = $derived(valid ? periodTo(to, d, b) : null);
+  // The bars come from PRO's sheets by themselves whenever the project is solved and designed.
+  $effect(() => { void b; untrack(takeSteel); });
+  const bare = $derived(p ? withoutBars(p.built.filter((x) => !isHeld(x.element.uid, x.hold)).map((x) => x.element)) : []);
   const reasonOf = (uid: string, hold: string | null) => held[uid] ?? (hold ? t(`works.measure.hold.${hold}`) : '');
   const isHeld = (uid: string, hold: string | null) => (uid in held ? held[uid] !== '' : !!hold);
-  const lines = $derived(p ? linesOf(p.built.filter((x) => !isHeld(x.element.uid, x.hold)).map((x) => x.element), p.before, b) : []);
+  const lines = $derived(p ? linesOf(p.built.filter((x) => !isHeld(x.element.uid, x.hold)).map((x) => x.element), p.before, b, undefined, p.owed) : []);
   const date = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   function sign() {
     const r = recordMeasure({ to, note, held: new Map(p!.built.filter((x) => isHeld(x.element.uid, x.hold)).map((x) => [x.element.uid, reasonOf(x.element.uid, x.hold)])) }, worksUi.who);
@@ -30,7 +35,7 @@
 
 {#snippet sheet(ls: readonly MeasureLine[])}
   <div class="wrap"><table data-testid="measure-sheet"><thead><tr><th>{t('works.measure.item')}</th><th>{t('bim.type')}</th><th>{t('works.measure.unit')}</th><th class="n">{t('works.measure.total')}</th><th class="n">{t('works.measure.before')}</th><th class="n">{t('works.measure.now')}</th><th class="n">{t('works.measure.sum')}</th><th class="n">%</th></tr></thead>
-    <tbody>{#each ls as l (l.key)}<tr class:quiet={l.now < 1e-9}><td>{t(`bim.kind.${l.kind}`)}</td><td>{l.type}</td><td>{measureUnit(l.unit)}</td><td class="n">{measured(l.total, l.unit)}</td><td class="n">{measured(l.before, l.unit)}</td><td class="n"><b>{measured(l.now, l.unit)}</b></td><td class="n">{measured(l.before + l.now, l.unit)}</td><td class="n">{l.total > 1e-9 ? (((l.before + l.now) / l.total) * 100).toFixed(1) : '—'}</td></tr>{/each}</tbody></table></div>
+    <tbody>{#each ls as l (l.key)}<tr class:quiet={l.now < 1e-9}>{#each itemName(l, tp) as x, i (i)}<td>{x}</td>{/each}<td>{measureUnit(l.unit)}</td><td class="n">{measured(l.total, l.unit)}</td><td class="n">{measured(l.before, l.unit)}</td><td class="n"><b>{measured(l.now, l.unit)}</b></td><td class="n">{measured(l.before + l.now, l.unit)}</td><td class="n">{l.total > 1e-9 ? (((l.before + l.now) / l.total) * 100).toFixed(1) : '—'}</td></tr>{/each}</tbody></table></div>
 {/snippet}
 
 <div class="view" data-testid="works-measures">
@@ -53,6 +58,10 @@
           <ul>{#each p.built as x (x.element.uid)}{@const out = isHeld(x.element.uid, x.hold)}<li class:out><label class="ck"><input type="checkbox" checked={!out} onchange={(e) => { held[x.element.uid] = e.currentTarget.checked ? '' : t('works.measure.hold.other'); }} data-testid="measure-{x.element.mark}" />{t(`bim.kind.${x.element.kind}`)} {x.element.mark}</label><span class="sub">{date(x.on)}</span>{#if out}<input value={reasonOf(x.element.uid, x.hold)} oninput={(e) => { held[x.element.uid] = e.currentTarget.value || ' '; }} aria-label={t('works.reason')} />{/if}</li>{/each}</ul>
         {:else}<p class="sub">{t('works.measure.none')}</p>{/if}
         {@render sheet(lines)}
+        {#if p.owed.length}<p class="sub" data-testid="measure-owed">{tp('works.measure.owed', { n: p.owed.length })}</p>{/if}
+        {#if !d.steel && (bare.length || list.length)}<p class="warn" data-testid="measure-bare">{t('works.measure.noSteel')}</p>
+        {:else if bare.length}<p class="warn" data-testid="measure-bare">{tp('works.measure.bare', { list: bare.slice(0, 12).map((e) => e.mark).join(', ') + (bare.length > 12 ? '…' : '') })}</p>
+        {:else if d.steel && !steelCurrent()}<p class="warn">{t('works.measure.oldSteel')}</p>{/if}
         <label>{t('works.note')}<textarea rows="2" bind:value={note}></textarea></label>
         <WhoField />
         <button class="go" onclick={sign} disabled={p.to < p.from} data-testid="measure-save">{t('works.measure.save')}</button>
