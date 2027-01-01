@@ -1,3 +1,4 @@
+import { bracedAtHeavierCrossing } from './braced-crossings';
 import { turnedBeamFeature } from './turned-beams';
 import { isSolidCircle } from '../section/solid-circle';
 import { storedAsItsBox } from '../section/boxed-assembly';
@@ -124,7 +125,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -265,6 +266,7 @@ export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureCon
 
 interface Offset3 { x?: number; y?: number; z?: number }
 
+const byId = <T>(e: Entries<T>) => new Map(Array.isArray(e) ? e : []);
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
 const turns = (path: readonly { x: number; y: number }[]): boolean => path.slice(2).some((c, i) => { const a = path[i]!, b = path[i + 1]!, u = [b.x - a.x, b.y - a.y], v = [c.x - b.x, c.y - b.y]; return Math.abs(u[0]! * v[1]! - u[1]! * v[0]!) > 1e-3 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!); });
 const nonZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v !== 0;
@@ -994,6 +996,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
   const placed = new Map(Array.isArray(s.nodes) ? s.nodes : []), turnedSections = new Map(Array.isArray(s.sections) ? s.sections : []);
+  if (bracedAtHeavierCrossing(elements as never, { nodes: placed, sections: turnedSections, supports: byId(s.supports), quads: byId(s.quads), plates: byId(s.plates), connectors: byId(s.connectors), constraints: s.constraints } as never)) f.add('bracedFlangeAtHeavierMember');
   const offAxis = new Set(values(s.sections).filter(turnedOrAsymmetric).map((section) => section.id));
   const sectionMaterials = new Map<number, string>();
   const compositeReference = new Map(values(s.sections).flatMap((section) => {

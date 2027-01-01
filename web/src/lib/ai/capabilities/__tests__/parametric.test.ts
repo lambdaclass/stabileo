@@ -14,6 +14,8 @@ import { uiStore } from '../../../store';
 import type { ShedParams } from '../../../engine/generators/shed';
 import { catalogueProfileOf, writeProfile } from '../../../store/steel-optimise.svelte';
 import { ALL_PROFILES } from '../../../data/steel-profiles';
+import { memberFlanges, type SteelBracing } from '../../../engine/steel/flange-bracing';
+import { memberLengths } from '../../../engine/steel/unbraced-length';
 
 const SHED = { span_m: 20, bay_m: 6, frames: 6, clear_height_m: 7, truss: { kind: 'trapezoidal', web: 'warren', rise_m: 2 }, interpretation: 'A shed.' };
 
@@ -136,6 +138,18 @@ describe('a generated draft on the canvas', () => {
       const out = await runGlobalSolve();
       expect(out, JSON.stringify(columns)).toMatchObject({ ok: true });
       expect(resultsStore.results3D, JSON.stringify(columns)).toBeTruthy();
+    }
+  });
+
+  it('reads the lower flange of its solid beams free along the slope and that of its purlins held at every frame, whichever is heavier', () => {
+    for (const purlin of ['IPE 160', 'IPE 300']) {
+      modelStore.clear(); historyStore.clear();
+      const { spec } = parseShed({ span_m: 16, bay_m: 6, frames: 4, clear_height_m: 5, truss: { kind: 'rolledPortal', rise_m: 1, panels: 8 }, profiles: { rafter: 'IPE 300', purlin }, interpretation: 'x' });
+      placeGenerated(spec, 'x');
+      const m = modelStore.model as never, flanges = memberFlanges(m, memberLengths(m));
+      const read = (holds: (b: SteelBracing) => boolean) => [...new Set([...modelStore.elements.values()].filter((e) => e.bracing && holds(e.bracing)).map((e) => +flanges.get(e.id)!.bottom.Lb.toFixed(2)))];
+      expect(read((b) => Array.isArray(b.bottom) && b.bottom.length === 0), purlin).toEqual([8.06]);
+      expect(read((b) => Array.isArray(b.bottom) && b.bottom.length === 1), purlin).toEqual([3]);
     }
   });
 
