@@ -1,11 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import { prunePublicBuildBranches } from '../../../../scripts/prune-public-build-branches.mjs';
 import features from '../../../../config/features.json';
 
-const shared = execFileSync('git', ['grep', '-l', '__PUBLIC_FEATURES__.buildingModes', '--', 'src/*.svelte'], { encoding: 'utf8' }).split('\n').filter((f) => f && !f.includes('/building/Building') && !f.startsWith('src/components/building/'));
+const shared = readdirSync('src', { recursive: true, encoding: 'utf8' }).map((f) => `src/${f}`)
+  .filter((f) => f.endsWith('.svelte') && !f.startsWith('src/components/building/') && readFileSync(f, 'utf8').includes('__PUBLIC_FEATURES__.buildingModes'));
 
 describe('a shared component with the building modes off', () => {
   it.each(shared)('%s keeps nothing of them', (file) => {
