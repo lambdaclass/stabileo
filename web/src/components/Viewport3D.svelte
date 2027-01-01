@@ -846,7 +846,7 @@
      * second request while one is pending, so the loop is one chain by
      * construction.
      */
-    const frame = createFrameCoalescer<void>(() => { if (!(__PUBLIC_FEATURES__.buildingModes && sceneCover.on)) renderOnce(); });
+    const frame = createFrameCoalescer<void>(__PUBLIC_FEATURES__.buildingModes ? () => { if (!sceneCover.on) renderOnce(); } : () => renderOnce());
 
     /** Mark the scene as needing a re-render and make sure a frame is pending. */
     function _invalidate() {
@@ -1914,7 +1914,7 @@
     });
     invalidate();
   });
-  $effect(() => { if (__PUBLIC_FEATURES__.buildingModes && !sceneCover.on) untrack(() => invalidate?.()); });
+  if (__PUBLIC_FEATURES__.buildingModes) $effect(() => { if (!sceneCover.on) untrack(() => invalidate?.()); });
 
   // A scrub or an option change while paused redraws the frame. Not while it plays: the loop
   // is already drawing every frame, and an invalidate then starts a second frame chain.
