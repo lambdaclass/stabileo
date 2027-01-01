@@ -48,7 +48,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { id: 'SA-2026-156', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-156-footings-off-their-base.md', area: 'pro' },
       { id: 'SA-2026-158', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-158-concrete-beams-pulled-along-their-axis.md', area: 'pro' },
     ],
-    areas: ['pro', 'pro', 'pro', 'pro', 'pro', 'app', 'site', 'engine', 'pro', 'pro', 'pro', 'pro', 'basic'],
+    areas: ['pro', 'pro', 'pro', 'pro', 'pro', 'app', 'site', 'engine', 'pro', 'pro', 'pro', 'pro', 'basic', 'app'],
     shot: {
       base: 'blog/building-rebar',
       w: 1600,
@@ -89,6 +89,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'En acero, un cambio de par de ángulos ya no altera su área ni sus inercias, los tubos se verifican con CIRSOC 302 cuando corresponde, y ninguna barra figura como verificada con esfuerzos que su norma no acepta, tampoco con Eurocódigo 3, IS 800, Código Estructural y NTC 2018 ni al reabrir un proyecto con NBR 8800. PRO avisa cuando las combinaciones del proyecto no son las de su norma y agrega las que faltan. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Cada material se diseña con la norma elegida para él, las combinaciones del Eurocódigo siguen el anejo nacional de cada país, y las losas con más armadura que la permitida ya no verifican con IS 456, NBR 6118 y TS 500. En acero, las barras comprimidas suman el momento de su propia flecha, las de sección variable usan las longitudes y uniones declaradas, y se aplica el tope de flexión de IS 800. Los proyectos afectados avisan al abrir y conviene volver a verificarlos. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'En 2D se corrigieron cargas que la IA ponía al revés y cargas que se perdían fuera del plano XY. La deformación de barras con inercia reducida o brazos rígidos se lee bien, y una estructura libre de girar se rechaza. La página ya no se cae en el primer cálculo. (#3089, #3110, #3154, #3085, #3131)',
+          'En los resultados, cada diagrama se puede invertir por separado, en pantalla y en las figuras y los DXF que exportes. Los valores no cambian y la elección queda guardada en el navegador. En 3D, la envolvente muestra sus valores en las unidades del proyecto. (#3231)',
         ],
       },
       en: {
@@ -107,6 +108,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'In steel, changing a pair of angles no longer alters its area or its inertias, tubes are checked to CIRSOC 302 where it applies, and no member shows as verified on forces its code does not accept, nor under Eurocode 3, IS 800, Código Estructural and NTC 2018, nor when an NBR 8800 project is reopened. PRO says when the project’s combinations are not those of its code and adds the missing ones. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Each material is designed to the code chosen for it, Eurocode combinations follow each country’s national annex, and slabs with more reinforcement than allowed no longer verify under IS 456, NBR 6118 and TS 500. In steel, compressed members carry the moment of their own deflection, tapered members use the lengths and connections stated on them, and the bending limit of IS 800 applies. Affected projects say so when they open, and it is worth checking them again. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'In 2D, loads the AI placed upside down and loads lost outside the XY plane were fixed. The deformation of members with reduced inertia or rigid offsets reads correctly, and a structure free to rotate is rejected. The page no longer crashes on the first analysis. (#3089, #3110, #3154, #3085, #3131)',
+          'In the results, each diagram can be inverted on its own, on screen and in the figures and DXF files you export. Its values stay the same and the choice is kept in the browser. In 3D, the envelope shows its values in the project’s units. (#3231)',
         ],
       },
       pt: {
@@ -125,6 +127,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'No aço, mudar um par de cantoneiras não altera mais a sua área nem as suas inércias, os tubos são verificados com a CIRSOC 302 quando corresponde, e nenhuma barra aparece como verificada com esforços que a sua norma não aceita, tampouco com Eurocódigo 3, IS 800, Código Estructural e NTC 2018, nem ao reabrir um projeto com a NBR 8800. O PRO avisa quando as combinações do projeto não são as da sua norma e acrescenta as que faltam. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Cada material é dimensionado com a norma escolhida para ele, as combinações do Eurocódigo seguem o anexo nacional de cada país, e as lajes com mais armadura do que a permitida não passam mais na verificação com a IS 456, a NBR 6118 e a TS 500. No aço, as barras comprimidas somam o momento da sua própria flecha, as de seção variável usam os comprimentos e as ligações declarados, e se aplica o limite de flexão da IS 800. Os projetos afetados avisam ao abrir, e convém verificá-los de novo. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'No 2D foram corrigidas cargas que a IA colocava ao contrário e cargas que se perdiam fora do plano XY. A deformação de barras com inércia reduzida ou trechos rígidos é lida corretamente, e uma estrutura livre para girar é rejeitada. A página não cai mais no primeiro cálculo. (#3089, #3110, #3154, #3085, #3131)',
+          'Nos resultados, cada diagrama pode ser invertido separadamente, na tela e nas figuras e nos DXF que você exportar. Os valores não mudam e a escolha fica guardada no navegador. Em 3D, a envoltória mostra os valores nas unidades do projeto. (#3231)',
         ],
       },
       de: {
@@ -143,6 +146,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Bei Stahl verändert ein Wechsel des Winkelpaars nicht mehr dessen Fläche und Trägheitsmomente, Rohre werden, wo zutreffend, nach CIRSOC 302 nachgewiesen, und kein Stab gilt als nachgewiesen mit Schnittgrößen, die seine Norm nicht zulässt, auch nicht nach Eurocode 3, IS 800, Código Estructural und NTC 2018 oder beim erneuten Öffnen eines Projekts nach NBR 8800. PRO meldet, wenn die Kombinationen des Projekts nicht die seiner Norm sind, und ergänzt die fehlenden. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Jeder Baustoff wird nach der für ihn gewählten Norm bemessen, die Eurocode-Kombinationen folgen dem nationalen Anhang des jeweiligen Landes, und Platten mit mehr Bewehrung als zulässig gelten nach IS 456, NBR 6118 und TS 500 nicht mehr als nachgewiesen. Bei Stahl geht das Moment aus der eigenen Durchbiegung gedrückter Stäbe ein, Stäbe mit veränderlichem Querschnitt verwenden die angegebenen Knicklängen und Anschlüsse, und die Grenze der Biegetragfähigkeit nach IS 800 wird angewendet. Betroffene Projekte melden es beim Öffnen und sollten neu nachgewiesen werden. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'In 2D sind Lasten, die die KI verkehrt herum setzte, und Lasten, die außerhalb der XY-Ebene verloren gingen, korrigiert. Die Verformung von Stäben mit reduziertem Trägheitsmoment oder starren Enden wird richtig abgelesen, und ein frei drehbares Tragwerk wird zurückgewiesen. Die Seite stürzt bei der ersten Berechnung nicht mehr ab. (#3089, #3110, #3154, #3085, #3131)',
+          'In den Ergebnissen lässt sich jedes Diagramm einzeln spiegeln, auf dem Bildschirm und in den exportierten Abbildungen und DXF-Dateien. Die Werte bleiben gleich und die Auswahl bleibt im Browser gespeichert. In 3D zeigt die Umhüllende ihre Werte in den Einheiten des Projekts. (#3231)',
         ],
       },
       fr: {
@@ -161,6 +165,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'En acier, changer une paire de cornières ne modifie plus son aire ni ses inerties, les tubes sont vérifiés selon CIRSOC 302 quand il s’applique, et aucune barre n’apparaît vérifiée avec des efforts que sa norme n’accepte pas, pas davantage avec l’Eurocode 3, l’IS 800, le Código Estructural et la NTC 2018, ni en rouvrant un projet selon la NBR 8800. PRO signale quand les combinaisons du projet ne sont pas celles de sa norme et ajoute celles qui manquent. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Chaque matériau est dimensionné selon la norme choisie pour lui, les combinaisons Eurocode suivent l’annexe nationale de chaque pays, et les dalles avec plus d’acier que la norme n’en admet ne sont plus vérifiées selon l’IS 456, la NBR 6118 et la TS 500. En acier, les barres comprimées reprennent le moment ajouté par leur flèche propre, les barres à section variable utilisent les longueurs et assemblages déclarés, et la limite de résistance en flexion de l’IS 800 s’applique. Les projets concernés le signalent à l’ouverture et il convient de les vérifier à nouveau. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'En 2D, sont corrigées les charges que l’IA plaçait à l’envers et celles qui se perdaient hors du plan XY. La déformation des barres à inertie réduite ou à tronçons rigides se lit correctement, et une structure libre de tourner est refusée. La page ne plante plus au premier calcul. (#3089, #3110, #3154, #3085, #3131)',
+          'Dans les résultats, chaque diagramme peut être inversé séparément, à l’écran et dans les figures et les DXF exportés. Les valeurs ne changent pas et le choix reste enregistré dans le navigateur. En 3D, l’enveloppe affiche ses valeurs dans les unités du projet. (#3231)',
         ],
       },
       tr: {
@@ -179,6 +184,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Çelikte bir köşebent çiftini değiştirmek artık alanını ve atalet momentlerini bozmuyor, borular gereken yerde CIRSOC 302’ye göre kontrol ediliyor ve hiçbir çubuk, yönetmeliğinin kabul etmediği kuvvetlerle sağlıyor görünmüyor; Eurocode 3, IS 800, Código Estructural ve NTC 2018 ile de, NBR 8800’lü bir proje yeniden açıldığında da. PRO, projenin kombinasyonları yönetmeliğininkiler olmadığında bunu bildiriyor ve eksikleri ekliyor. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Her malzeme, kendisi için seçilen yönetmeliğe göre boyutlandırılıyor, Eurocode kombinasyonları her ülkenin ulusal ekini izliyor ve izin verilenden fazla donatılı döşemeler IS 456, NBR 6118 ve TS 500 ile artık yeterli çıkmıyor. Çelikte basınç altındaki elemanlara kendi sehimlerinin eklediği moment katılıyor, değişken kesitli elemanlar belirtilen boyları ve birleşimleri kullanıyor ve IS 800’ün eğilme dayanımı sınırı uygulanıyor. Etkilenen projeler açılırken bunu bildiriyor ve yeniden kontrol edilmeleri uygun olur. (#3215, #3216, #3219, #3221, #3222, #3224)',
           '2B’de yapay zekânın ters koyduğu yükler ve XY düzleminin dışında kaybolan yükler düzeltildi. Azaltılmış ataletli veya rijit uçlu çubukların şekil değiştirmesi doğru okunuyor ve serbestçe dönebilen bir yapı reddediliyor. Sayfa artık ilk hesapta çökmüyor. (#3089, #3110, #3154, #3085, #3131)',
+          'Sonuçlarda her diyagram, ekranda ve dışa aktardığınız şekillerle DXF dosyalarında ayrı ayrı ters çevrilebilir. Değerler değişmez ve seçim tarayıcıda saklanır. 3B’de zarf, değerlerini projenin birimleriyle gösterir. (#3231)',
         ],
       },
       hu: {
@@ -197,6 +203,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Az acélnál egy szögacélpár cseréje már nem rontja el a területét és az inerciáit, a csöveket szükség esetén a CIRSOC 302 szerint ellenőrzi a program, és egyetlen rúd sem jelenik meg megfelelőként olyan igénybevételekkel, amelyeket a szabványa nem fogad el, az Eurocode 3, az IS 800, a Código Estructural és az NTC 2018 szerint sem, és NBR 8800 szerinti projekt újranyitásakor sem. A PRO jelzi, ha a projekt kombinációi nem a szabványéi, és hozzáadja a hiányzókat. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Minden anyagot a hozzá választott szabvány szerint méretez a program, az Eurocode-kombinációk az egyes országok nemzeti mellékletét követik, és a megengedettnél több vasalású lemezek az IS 456, az NBR 6118 és a TS 500 szerint már nem felelnek meg. Az acélnál a nyomott rudak megkapják a saját lehajlásukból származó nyomatékot, a változó keresztmetszetű rudak a megadott hosszakat és kapcsolatokat használják, és érvényesül az IS 800 hajlítási korlátja. Az érintett projektek megnyitáskor jelzik ezt, és érdemes őket újra ellenőrizni. (#3215, #3216, #3219, #3221, #3222, #3224)',
           '2D-ben kijavítottuk az MI által fordítva elhelyezett és az XY síkon kívül elveszett terheket. A csökkentett inerciájú vagy merev végű rudak alakváltozása helyesen olvasható le, a szabadon elforduló szerkezetet pedig a program visszautasítja. Az oldal már nem omlik össze az első számításnál. (#3089, #3110, #3154, #3085, #3131)',
+          'Az eredményeknél minden ábra külön megfordítható, a képernyőn és az exportált ábrákon és DXF-fájlokban is. Az értékek nem változnak, és a választás mentve marad a böngészőben. 3D-ben a burkoló a projekt mértékegységeiben mutatja az értékeit. (#3231)',
         ],
       },
       it: {
@@ -215,6 +222,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Nell’acciaio, cambiare una coppia di angolari non ne altera più l’area né le inerzie, i tubi si verificano secondo CIRSOC 302 quando si applica, e nessuna asta risulta verificata con sollecitazioni che la sua norma non accetta, nemmeno con Eurocodice 3, IS 800, Código Estructural e NTC 2018, né riaprendo un progetto con NBR 8800. PRO avvisa quando le combinazioni del progetto non sono quelle della sua norma e aggiunge quelle mancanti. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Ogni materiale si dimensiona secondo la norma scelta per esso, le combinazioni Eurocodice seguono l’annesso nazionale di ciascun paese, e le solette con più armatura di quella ammessa non risultano più verificate con IS 456, NBR 6118 e TS 500. Nell’acciaio, le aste compresse sommano il momento della propria freccia, quelle a sezione variabile usano le lunghezze e i collegamenti dichiarati, e si applica il limite a flessione della IS 800. I progetti interessati lo segnalano all’apertura e conviene verificarli di nuovo. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'In 2D sono stati corretti i carichi che l’IA metteva al contrario e quelli che si perdevano fuori dal piano XY. La deformazione delle aste con inerzia ridotta o tratti rigidi si legge correttamente, e una struttura libera di ruotare viene rifiutata. La pagina non si blocca più al primo calcolo. (#3089, #3110, #3154, #3085, #3131)',
+          'Nei risultati ogni diagramma si può invertire separatamente, sullo schermo e nelle figure e nei DXF esportati. I valori non cambiano e la scelta resta salvata nel browser. In 3D l’inviluppo mostra i valori nelle unità del progetto. (#3231)',
         ],
       },
       zh: {
@@ -233,6 +241,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           '钢结构方面，更换双角钢不再改变其面积和惯性矩，钢管在适用时按 CIRSOC 302 验算，任何杆件都不会以其规范不接受的内力显示为通过，按 Eurocode 3、IS 800、Código Estructural 和 NTC 2018 验算时如此，重新打开采用 NBR 8800 的项目时也如此。当项目组合与其规范不一致时，PRO 会提示并补上缺少的组合。(#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           '每种材料都按为其选择的规范设计，欧洲规范组合遵循各国的国家附录，配筋超过限值的板按 IS 456、NBR 6118 和 TS 500 不再显示通过。钢结构方面，受压构件计入自身挠度附加的弯矩，变截面构件采用所声明的长度和连接，并应用 IS 800 的受弯承载力上限。受影响的项目在打开时会提示，建议重新验算。(#3215, #3216, #3219, #3221, #3222, #3224)',
           '二维方面，修正了 AI 放反的荷载以及在 XY 平面外丢失的荷载。折减惯性矩或带刚域杆件的变形可正确读取，可自由转动的结构会被拒绝。页面不再在首次计算时崩溃。(#3089, #3110, #3154, #3085, #3131)',
+          '在结果中，每个内力图都可以单独反转，屏幕上以及导出的图形和 DXF 中均生效。数值不变，所做的选择保存在浏览器中。在三维中，包络图按项目的单位显示数值。(#3231)',
         ],
       },
       nl: {
@@ -251,6 +260,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Bij staal verandert het wisselen van een paar hoekstalen de oppervlakte en de traagheidsmomenten niet meer, buizen worden waar van toepassing volgens CIRSOC 302 getoetst, en geen staaf staat als voldoende vermeld met krachten die zijn norm niet accepteert, ook niet met Eurocode 3, IS 800, Código Estructural en NTC 2018, of bij het heropenen van een project met NBR 8800. PRO meldt het als de combinaties van het project niet die van zijn norm zijn en voegt de ontbrekende toe. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Elk materiaal wordt ontworpen volgens de norm die ervoor is gekozen, Eurocode-combinaties volgen de nationale bijlage van elk land, en platen met meer wapening dan toegestaan voldoen niet meer volgens IS 456, NBR 6118 en TS 500. Bij staal telt voor gedrukte staven het moment uit hun eigen doorbuiging mee, gebruiken staven met verlopende doorsnede de opgegeven lengten en verbindingen, en geldt de grens van de buigweerstand uit IS 800. Betrokken projecten melden dit bij het openen en kunt u het best opnieuw toetsen. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'In 2D zijn belastingen hersteld die de AI omgekeerd plaatste en belastingen die buiten het XY-vlak verloren gingen. De vervorming van staven met gereduceerde traagheid of starre uiteinden wordt juist afgelezen, en een constructie die vrij kan draaien wordt geweigerd. De pagina loopt niet meer vast bij de eerste berekening. (#3089, #3110, #3154, #3085, #3131)',
+          'In de resultaten kan elk diagram apart worden omgekeerd, op het scherm en in de figuren en DXF-bestanden die je exporteert. De waarden blijven gelijk en de keuze blijft in de browser bewaard. In 3D toont de omhullende haar waarden in de eenheden van het project. (#3231)',
         ],
       },
       ru: {
@@ -269,6 +279,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'В стали смена пары уголков больше не искажает их площадь и моменты инерции, трубы при необходимости проверяются по CIRSOC 302, и ни один стержень не показан прошедшим проверку с усилиями, которые его нормы не принимают, в том числе по Еврокоду 3, IS 800, Código Estructural и NTC 2018 и при повторном открытии проекта по NBR 8800. PRO сообщает, когда сочетания проекта не соответствуют его нормам, и добавляет недостающие. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Каждый материал рассчитывается по выбранным для него нормам, сочетания по Еврокоду следуют национальному приложению каждой страны, а плиты с армированием больше допустимого больше не проходят проверку по IS 456, NBR 6118 и TS 500. В стали сжатые стержни учитывают момент от собственного прогиба, стержни переменного сечения используют заданные длины и соединения, и применяется предел прочности на изгиб по IS 800. Затронутые проекты сообщают об этом при открытии, и их стоит проверить заново. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'В 2D исправлены нагрузки, которые ИИ ставил наоборот, и нагрузки, терявшиеся вне плоскости XY. Деформация стержней с уменьшенным моментом инерции или жёсткими вставками читается верно, а конструкция, способная свободно поворачиваться, отклоняется. Страница больше не падает при первом расчёте. (#3089, #3110, #3154, #3085, #3131)',
+          'В результатах каждую эпюру можно перевернуть отдельно: на экране, в экспортируемых рисунках и в DXF. Значения не меняются, а выбор сохраняется в браузере. В 3D огибающая показывает значения в единицах проекта. (#3231)',
         ],
       },
       id: {
@@ -287,6 +298,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Pada baja, mengganti pasangan profil siku tidak lagi mengubah luas dan inersianya, pipa diperiksa dengan CIRSOC 302 bila berlaku, dan tidak ada batang yang tampil memenuhi dengan gaya yang tidak diterima peraturannya, termasuk dengan Eurocode 3, IS 800, Código Estructural, dan NTC 2018, maupun saat membuka kembali proyek NBR 8800. PRO memberi tahu bila kombinasi proyek bukan kombinasi peraturannya dan menambahkan yang kurang. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Setiap material didesain dengan peraturan yang dipilih untuknya, kombinasi Eurocode mengikuti lampiran nasional tiap negara, dan pelat dengan tulangan melebihi batas tidak lagi memenuhi menurut IS 456, NBR 6118, dan TS 500. Pada baja, batang tekan memperhitungkan momen dari lendutannya sendiri, batang berpenampang variabel memakai panjang dan sambungan yang dinyatakan, dan batas kuat lentur IS 800 diterapkan. Proyek yang terdampak memberi tahu saat dibuka dan sebaiknya diperiksa kembali. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'Di 2D, beban yang diletakkan terbalik oleh AI dan beban yang hilang di luar bidang XY telah diperbaiki. Deformasi batang dengan inersia tereduksi atau ujung kaku terbaca benar, dan struktur yang bebas berputar ditolak. Halaman tidak lagi berhenti mendadak pada analisis pertama. (#3089, #3110, #3154, #3085, #3131)',
+          'Pada hasil, setiap diagram dapat dibalik sendiri-sendiri, di layar serta pada gambar dan DXF yang Anda ekspor. Nilainya tidak berubah dan pilihannya disimpan di peramban. Dalam 3D, selubung menampilkan nilainya dalam satuan proyek. (#3231)',
         ],
       },
       ja: {
@@ -305,6 +317,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           '鋼構造では、山形鋼の対を変更しても断面積と断面二次モーメントが変わらなくなり、鋼管は該当する場合に CIRSOC 302 で検定し、規準が認めない断面力で合格と表示される部材はなくなりました。Eurocode 3、IS 800、Código Estructural、NTC 2018 の場合も、NBR 8800 のプロジェクトを開き直した場合も同様です。PRO は、プロジェクトの組合せが規準のものと異なる場合に知らせ、足りない組合せを追加します。(#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           '各材料はそれぞれに選んだ規準で設計され、Eurocode の荷重組合せは各国の国別附属書に従い、許容量を超える配筋のスラブは IS 456、NBR 6118、TS 500 で合格と表示されなくなりました。鋼構造では、圧縮材に自身のたわみによるモーメントを加え、変断面部材には指定した座屈長さと接合を用い、IS 800 の曲げ耐力の上限を適用します。影響を受けるプロジェクトは開いたときに通知するので、検定し直すことをお勧めします。 (#3215, #3216, #3219, #3221, #3222, #3224)',
           '2D では、AI が逆向きに置いた荷重と、XY 平面の外で失われた荷重を修正しました。断面二次モーメントを低減した部材や剛域のある部材の変形を正しく読み取れ、自由に回転できる構造は拒否します。最初の解析でページが落ちることもなくなりました。(#3089, #3110, #3154, #3085, #3131)',
+          '結果では、各図を個別に反転できます。画面にも、書き出す図と DXF にも反映されます。値は変わらず、選択はブラウザーに保存されます。3D では、包絡線の値をプロジェクトの単位で表示します。(#3231)',
         ],
       },
       vi: {
@@ -323,6 +336,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'Với thép, đổi một cặp thép góc không còn làm sai diện tích và mô men quán tính, thép ống được kiểm tra theo CIRSOC 302 khi áp dụng, và không thanh nào hiển thị là đạt với nội lực mà tiêu chuẩn của nó không chấp nhận, kể cả theo Eurocode 3, IS 800, Código Estructural và NTC 2018, hay khi mở lại dự án dùng NBR 8800. PRO báo khi tổ hợp của dự án không phải là tổ hợp của tiêu chuẩn và bổ sung những tổ hợp còn thiếu. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Mỗi vật liệu được thiết kế theo tiêu chuẩn đã chọn cho nó, tổ hợp Eurocode theo phụ lục quốc gia của từng nước, và bản sàn có cốt thép vượt mức cho phép không còn đạt theo IS 456, NBR 6118 và TS 500. Với thép, thanh chịu nén được cộng mô men do độ võng của chính nó, thanh có tiết diện thay đổi dùng chiều dài và liên kết đã khai báo, và giới hạn khả năng chịu uốn của IS 800 được áp dụng. Các dự án bị ảnh hưởng sẽ thông báo khi mở và nên được kiểm tra lại. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'Trong 2D, đã sửa các tải mà AI đặt ngược và các tải bị mất ngoài mặt phẳng XY. Biến dạng của thanh có mô men quán tính giảm hoặc đoạn cứng được đọc đúng, và kết cấu có thể xoay tự do bị từ chối. Trang không còn bị sập ở lần tính đầu tiên. (#3089, #3110, #3154, #3085, #3131)',
+          'Trong phần kết quả, mỗi biểu đồ có thể được đảo riêng, trên màn hình và trong các hình và tệp DXF bạn xuất ra. Giá trị không thay đổi và lựa chọn được lưu trong trình duyệt. Trong 3D, biểu đồ bao hiển thị giá trị theo đơn vị của dự án. (#3231)',
         ],
       },
       ko: {
@@ -341,6 +355,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           '강재에서는 쌍 앵글을 바꿔도 면적과 단면 2차 모멘트가 달라지지 않고, 강관은 해당하는 경우 CIRSOC 302로 검토하며, 기준이 허용하지 않는 단면력으로 만족 표시가 되는 부재는 없습니다. Eurocode 3, IS 800, Código Estructural, NTC 2018에서도, NBR 8800 프로젝트를 다시 열 때도 마찬가지입니다. PRO는 프로젝트의 조합이 해당 기준의 조합이 아닐 때 알려 주고 빠진 조합을 추가합니다. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           '각 재료는 선택한 기준으로 설계하고, Eurocode 조합은 각국의 국가 부속서를 따르며, 허용량보다 철근이 많은 슬래브는 IS 456, NBR 6118, TS 500에서 더 이상 만족으로 표시되지 않습니다. 강재에서는 압축 부재에 자체 처짐으로 생기는 모멘트를 더하고, 변단면 부재에는 지정한 길이와 접합을 사용하며, IS 800의 휨강도 상한을 적용합니다. 영향을 받는 프로젝트는 열 때 알려 주며, 다시 검토하는 것이 좋습니다. (#3215, #3216, #3219, #3221, #3222, #3224)',
           '2D에서는 AI가 거꾸로 놓은 하중과 XY 평면 밖에서 사라지던 하중을 수정했습니다. 단면 2차 모멘트를 줄인 부재나 강역이 있는 부재의 변형을 올바르게 읽고, 자유롭게 회전할 수 있는 구조는 거부합니다. 첫 해석에서 페이지가 멈추는 일도 없어졌습니다. (#3089, #3110, #3154, #3085, #3131)',
+          '결과에서 각 다이어그램을 따로 반전할 수 있으며, 화면과 내보내는 그림 및 DXF에 모두 적용됩니다. 값은 바뀌지 않고 선택은 브라우저에 저장됩니다. 3D에서는 포락선이 값을 프로젝트 단위로 표시합니다. (#3231)',
         ],
       },
       pl: {
@@ -359,6 +374,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           'W stali zmiana pary kątowników nie zmienia już jej pola ani momentów bezwładności, rury są sprawdzane według CIRSOC 302, gdy ma to zastosowanie, a żaden pręt nie jest pokazany jako spełniający warunki przy siłach, których jego norma nie dopuszcza, także według Eurokodu 3, IS 800, Código Estructural i NTC 2018 oraz po ponownym otwarciu projektu z NBR 8800. PRO informuje, gdy kombinacje projektu nie są kombinacjami jego normy, i dodaje brakujące. (#3139, #3141, #3186, #3194, #3204, #3206, #3207)',
           'Każdy materiał jest wymiarowany według wybranej dla niego normy, kombinacje Eurokodu są zgodne z załącznikiem krajowym danego kraju, a płyty ze zbrojeniem większym niż dopuszczalne nie spełniają już warunków według IS 456, NBR 6118 i TS 500. W stali pręty ściskane uwzględniają moment od własnego ugięcia, pręty o zmiennym przekroju używają podanych długości i połączeń, a nośność na zginanie według IS 800 ma swoje ograniczenie. Projekty, których to dotyczy, informują o tym przy otwarciu i warto je ponownie sprawdzić. (#3215, #3216, #3219, #3221, #3222, #3224)',
           'W 2D naprawiono obciążenia, które SI umieszczała odwrotnie, oraz obciążenia ginące poza płaszczyzną XY. Odkształcenie prętów o zredukowanej bezwładności lub ze sztywnymi odcinkami odczytuje się poprawnie, a konstrukcja mogąca się swobodnie obracać jest odrzucana. Strona nie zawiesza się już przy pierwszych obliczeniach. (#3089, #3110, #3154, #3085, #3131)',
+          'W wynikach każdy wykres można odwrócić osobno, na ekranie oraz w eksportowanych rysunkach i plikach DXF. Wartości się nie zmieniają, a wybór jest zapamiętywany w przeglądarce. W 3D obwiednia pokazuje wartości w jednostkach projektu. (#3231)',
         ],
       },
     },
