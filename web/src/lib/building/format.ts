@@ -1,3 +1,4 @@
+import { LBF_KN, TF_KN } from '../utils/unit-atoms';
 import { displayUnits, fmtAt, toQ, toVolume, unitQ, volumeUnit } from '../store/display-units.svelte';
 import type { Quantity } from '../utils/units';
 
@@ -20,4 +21,4 @@ export const sayVolume = (v: number): string => `${volumeFigure(v)} ${volumeUnit
 export const inUnit = (title: string, q: Quantity | 'volume'): string => `${title} (${q === 'volume' ? volumeUnit() : unitQ(q)})`;
 /** Bars are weighed in kilograms, and in pounds where plans are read in feet. */
 export const massUnit = (): string => (unitQ('planArea') === 'ft²' ? 'lb' : 'kg');
-export const toMass = (kg: number): number => (massUnit() === 'lb' ? kg / 0.45359237 : kg);
+export const toMass = (kg: number): number => (massUnit() === 'lb' ? (kg * TF_KN) / 1000 / LBF_KN : kg);
