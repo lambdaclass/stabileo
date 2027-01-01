@@ -45,6 +45,7 @@
   import Icon from '../ribbon/Icon.svelte';
   import { fmtQ, unitQ, shellUnit, toShell } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
+  import InvertDiagramCheck from '../results/InvertDiagramCheck.svelte';
   import { dofQuantity } from '../../lib/utils/units';
   let wasAnimating = false;
   import {
@@ -647,6 +648,7 @@
             />
             <span class="pro-viz-val">{resultsStore.diagramScale.toFixed(1)}×</span>
           </div>
+          <div class="pro-viz-row"><InvertDiagramCheck /></div>
         {/if}
 
       {#if resultsStore.diagramType === 'deformed'}

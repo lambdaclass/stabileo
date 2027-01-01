@@ -26,6 +26,7 @@
  */
 import { forceSymbol } from '../i18n/force-symbols';
 import { modelStore, resultsStore, uiStore } from '../store';
+import { diagramSides } from '../store/diagram-sides.svelte';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
 import { hasUnsignedForces, computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind, type ElementDiagram3D } from '../engine/diagrams-3d';
@@ -458,7 +459,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
             const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
             let axes;
             try { axes = computeLocalAxes3D({ id: 0, x: pI.x, y: pI.y, z: pI.z ?? 0 }, { id: 0, x: pJ.x, y: pJ.y, z: pJ.z ?? 0 }, localY, roll || undefined, leftHand); } catch { continue; }
-            const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, resultsStore.drawPositiveTowardLocalAxes);
+            const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, diagramSides.towardLocal, diagramSides.isInverted(kind));
             const diagrams = figureDiagrams(r3d, ef, kind);
             // The offset in world units that stands `pxPerUnit` px per kN on the page.
             const sI = toScreen(pI), probe = toScreen({ x: pI.x + perpVec.x, y: pI.y + perpVec.y, z: (pI.z ?? 0) + perpVec.z });

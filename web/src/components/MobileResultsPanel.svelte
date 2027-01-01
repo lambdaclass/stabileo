@@ -1,6 +1,7 @@
 <script lang="ts">
   import { uiStore, resultsStore, modelStore } from '../lib/store';
   import { t } from '../lib/i18n';
+  import InvertDiagramCheck from './results/InvertDiagramCheck.svelte';
 
   const is3D = $derived(uiStore.is3DWorkspace);
   const hasResults = $derived(resultsStore.results !== null || resultsStore.results3D !== null);
@@ -120,6 +121,7 @@
             <button class="mrp-step" onclick={() => stepDiagramScale(1)}>▶</button>
             <span class="mrp-scale-val">{resultsStore.diagramScale.toFixed(1)}x</span>
           </div>
+          <InvertDiagramCheck />
         {/if}
 
         <!-- Color map variable -->

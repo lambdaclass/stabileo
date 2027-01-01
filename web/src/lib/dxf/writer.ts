@@ -87,6 +87,8 @@ export interface DxfWriteOptions {
   leftHand?: boolean;
   /** Draw positive values toward the local axes (the results setting). */
   towardLocalAxes?: boolean;
+  /** The diagrams drawn on the other side of their members. */
+  inverted?: readonly Diagram3DKind[];
   /** The user's global axes; the default frame when left out. */
   axes?: AxesChoice;
   /** Load case names as the user reads them, by case id (the stored name otherwise). */
@@ -408,7 +410,7 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
         const roll = (e.rollAngle ?? 0) + (model.sections.get(e.sectionId)?.rotation ?? 0);
         let axes;
         try { axes = computeLocalAxes3D({ id: 0, ...pI }, { id: 0, ...pJ }, localY, roll || undefined, opts.leftHand); } catch { continue; }
-        const { perpVec, sign } = computeDiagramDisplayDirection(axes, getDiagramLocalDirection(kind), opts.towardLocalAxes);
+        const { perpVec, sign } = computeDiagramDisplayDirection(axes, getDiagramLocalDirection(kind), opts.towardLocalAxes, opts.inverted?.includes(kind));
         const base = (t: number): P3 => ({ x: pI.x + (pJ.x - pI.x) * t, y: pI.y + (pJ.y - pI.y) * t, z: pI.z + (pJ.z - pI.z) * t });
         const tip = (t: number, v: number): P3 => { const b = base(t); const o = sign * v * k; return { x: b.x + perpVec.x * o, y: b.y + perpVec.y * o, z: b.z + perpVec.z * o }; };
         // An envelope's end forces come from different combinations: its own curves, not integrated.

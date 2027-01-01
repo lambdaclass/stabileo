@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import {
     DEFAULT_AXES, gravityLabel, plane2D, signedLabel, makeFrame, sameChoice,
@@ -8,7 +9,9 @@
   import { markGeneratedCases } from '../../lib/axes/case-names';
   import AxesFigure from './AxesFigure.svelte';
   import { portal } from '../../lib/utils/portal';
-  import { resultsStore, uiStore } from '../../lib/store';
+  import { uiStore } from '../../lib/store';
+  import { diagramSides } from '../../lib/store/diagram-sides.svelte';
+  import DiagramSideChips from '../results/DiagramSideChips.svelte';
   import DiagramConventionFigure from './DiagramConventionFigure.svelte';
   import NewProjectsCard from '../shell/NewProjectsCard.svelte';
   import { newProjects } from '../../lib/store/new-projects.svelte';
@@ -24,6 +27,7 @@
   const frame = $derived(axesStore.frame);
   const plane = $derived(plane2D(frame));
   let showDiagrams = $state(false);
+  const otherSide = $derived([...(diagramSides.isInverted('shearZ') ? [forceSymbol('Vz')] : []), ...(diagramSides.isInverted('momentY') ? ['My'] : [])]);
   const localHand = $derived<Handedness>(uiStore.axisConvention3D === 'leftHand' ? 'left' : 'right');
   const rightOptions = $derived(SIGNED.filter((s) => s[1] !== choice.up[1]));
 
@@ -105,16 +109,17 @@
             <fieldset class="ax-diag">
               <legend>{t('axes.diagTitle')}</legend>
               <label class="ax-check">
-                <input type="checkbox" bind:checked={resultsStore.drawPositiveTowardLocalAxes} data-testid="axes-toward-local" />
+                <input type="checkbox" bind:checked={diagramSides.towardLocal} data-testid="axes-toward-local" />
                 <span>{t('config.drawPositiveTowardLocalAxes')}</span>
               </label>
+              <div class="ax-invert"><DiagramSideChips /></div>
               <button type="button" class="ax-disclosure" aria-expanded={showDiagrams} data-testid="axes-diag-toggle" onclick={() => (showDiagrams = !showDiagrams)}>
                 {showDiagrams ? '▾' : '▸'} {t('axes.diagShow')}
               </button>
               {#if showDiagrams}
                 <div class="ax-disclosure-body" data-testid="axes-diag-body">
-                  <DiagramConventionFigure towardLocal={resultsStore.drawPositiveTowardLocalAxes} leftLocal={localHand === 'left'} />
-                  <p class="ax-note" data-testid="axes-diag-caption">{t(resultsStore.drawPositiveTowardLocalAxes ? 'axes.diagOn' : 'axes.diagOff')}</p>
+                  <DiagramConventionFigure towardLocal={diagramSides.towardLocal} invertShear={diagramSides.isInverted('shearZ')} invertMoment={diagramSides.isInverted('momentY')} leftLocal={localHand === 'left'} />
+                  <p class="ax-note" data-testid="axes-diag-caption">{t(diagramSides.towardLocal ? 'axes.diagOn' : 'axes.diagOff')}{#if otherSide.length} {t('axes.diagInverted').replace('{names}', otherSide.join(', '))}{/if}</p>
                   <p class="ax-note">{t('axes.diagNote')}</p>
                 </div>
               {/if}
