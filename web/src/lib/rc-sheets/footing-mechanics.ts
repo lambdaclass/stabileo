@@ -94,12 +94,15 @@ export function beyond(st: Strips, s: number, side: 1 | -1): { V: number; M: num
   return { V, M };
 }
 
-/** The moment and the shear of the side the soil presses, and `top` and `up` those of the side that lifts, which pull its top and shear it upward; `room` is the shorter length of a top bar either way of its section, m. */
+/** Below this moment, kN·m, or shear, kN, nothing lifts. */
+export const LIFTS = 1e-6;
+
+/** The moment and the shear of the side the soil presses, and `top` and `up` those of the side that lifts, which pull its top and shear it upward; `room` is the least length of a top bar either way of a section it lifts at, m: every column face is one (§13.2.8.3), not only the face with the largest moment. */
 export interface BandReading { mu: number; vu: number; top: number; up: number; room: number }
 export const UNLOADED: BandReading = { mu: 0, vu: 0, top: 0, up: 0, room: Infinity };
-/** The worse of two readings, each with the room of its own section. */
+/** The worse of two readings. */
 export const worseOf = (p: BandReading, q: BandReading): BandReading =>
-  ({ mu: Math.max(p.mu, q.mu), vu: Math.max(p.vu, q.vu), top: Math.max(p.top, q.top), up: Math.max(p.up, q.up), room: q.top > p.top ? q.room : p.room });
+  ({ mu: Math.max(p.mu, q.mu), vu: Math.max(p.vu, q.vu), top: Math.max(p.top, q.top), up: Math.max(p.up, q.up), room: Math.min(p.room, q.room) });
 
 export interface FaceReading extends BandReading { atFace: 1 | -1 | 0; cantilevers: [number, number] }
 
@@ -112,12 +115,14 @@ export function faceReading(f: PressureField, p: FootingPlan, dir: 'x' | 'y', d:
   const out = { ...UNLOADED };
   for (const [side, s] of faces) {
     if (side * s >= S / 2 - 1e-6) continue;
+    const own = { ...UNLOADED };
     const past = (from: number) => (side * from >= S / 2 - 1e-6 ? [] : [from, ...(f.net ? st.centres.map((u) => u - (side * st.du) / 2).filter((u) => side * u > side * from) : [])]);
     for (const cut of past(s)) {
       const m = beyond(st, cut, side).M;
       if (m > out.mu) { out.mu = m; atFace = side; }
-      if (-m > out.top) { out.top = -m; out.room = Math.min(S / 2 - side * cut, S / 2 + side * cut); }
+      if (-m > Math.max(own.top, LIFTS)) { own.top = -m; own.room = Math.min(S / 2 - side * cut, S / 2 + side * cut); }
     }
+    Object.assign(out, worseOf(out, own));
     for (const cut of past(s + side * d)) { const V = beyond(st, cut, side).V; out.vu = Math.max(out.vu, V); out.up = Math.max(out.up, -V); }
   }
   return { ...out, atFace, cantilevers: [Math.max(0, S / 2 - (c + half)), Math.max(0, c - half + S / 2)] };
@@ -295,8 +300,10 @@ export function bandAcross(N: number, Mt: number, W: number, at: number, half: n
   };
   const out = { ...UNLOADED };
   for (const side of [-1, 1] as const) {
+    const own = { ...UNLOADED };
     const cuts = (from: number) => (side * from >= W / 2 ? [] : [from, ...(f.net ? Array.from({ length: CUTS }, (_, i) => from + ((i + 1) * (side * W / 2 - from)) / (CUTS + 1)) : [])]);
-    for (const s of cuts(at + side * half)) { const m = past(s, side, true); out.mu = Math.max(out.mu, m); if (-m > out.top) { out.top = -m; out.room = Math.min(W / 2 - side * s, W / 2 + side * s); } }
+    for (const s of cuts(at + side * half)) { const m = past(s, side, true); out.mu = Math.max(out.mu, m); if (-m > Math.max(own.top, LIFTS)) { own.top = -m; own.room = Math.min(W / 2 - side * s, W / 2 + side * s); } }
+    Object.assign(out, worseOf(out, own));
     for (const s of cuts(at + side * (half + d))) { const V = past(s, side, false); out.vu = Math.max(out.vu, V); out.up = Math.max(out.up, -V); }
   }
   return out;

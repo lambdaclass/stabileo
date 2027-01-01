@@ -2,7 +2,7 @@ import { planAxis, planMoment, planPair, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { foundingOf, MIN_D, pedestalOf, spacingClause, type FootingRowCode } from './footing-design';
-import { meshText } from './footing-mesh';
+import { anchorageText, meshText } from './footing-mesh';
 import { analyseGroup, placeMembers, stripBandRatios, type GroupAnalysis } from './footing-group';
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
@@ -58,7 +58,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
     const s = Math.max(a[dir].spacing, a.tops?.[dir]?.spacing ?? 0);
     out.push(check(`rcSheets.v.footSpacing${X}`, s <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(s), capacity: `≤ ${cm(r.sMax)}` }));
   }
-  out.push(check('rcSheets.v.footGroupAnchor', r.anchorage.ok, { clause: `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, demand: `ldh ${cm(r.anchorage.ld)}`, capacity: cm(r.anchorage.available) }));
+  out.push(check('rcSheets.v.footGroupAnchor', r.anchorage.ok, { clause: `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, ...anchorageText(r.anchorage, 'ldh', fmt) }));
   out.push(...punchingChecks(r.columns, fmt));
   for (const k of r.columns) {
     const dw = k.dowels;
@@ -132,7 +132,7 @@ const direction = (dir: 'x' | 'y', r: GroupAnalysis, a: FootingAdopted): Footing
     dir, mu: worst?.mBottom ?? 0, vu: Math.max(0, ...own.map((s) => s.vu)), width: worst?.width ?? W, d: dir === 'x' ? r.layers.dx : r.layers.dy,
     asReq: Math.max(r.need.bottom[dir], minNeed), asMin: minNeed, asProvided: dir === 'x' ? r.minSteel.xProvided : r.minSteel.yProvided,
     phiMn: worst?.phiMnBottom ?? 0, phiVc: Math.min(Infinity, ...own.map((s) => s.phiVc)),
-    anchorage: { ld: r.anchorage.ld, available: r.anchorage.available, hooked: true, ok: r.anchorage.ok },
+    anchorage: { ...r.anchorage, hooked: true },
   };
 };
 

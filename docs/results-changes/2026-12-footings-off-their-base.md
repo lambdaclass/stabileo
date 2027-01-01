@@ -20,7 +20,7 @@ Each strip of columns is read as a beam in equilibrium by itself. One whose own 
 
 ## The side that lifts
 
-Where the weight holds the base down, the side it lifts from hangs from the column. Its weight pulls the top face and shears it upward. That face now needs top bars, and the sheet proposes them: along the axis the base lifts on, no fewer than the minimum of a face in tension (§8.6.1.1), hooked at the edges. They are drawn in the plans, the 3D view and the bending schedule. A new line, "Top bars where the base lifts", checks them, with their shear, their hooks and their spacing. The shear is read from the critical section out to the edge, since its largest value can be past it.
+Where the weight holds the base down, the side it lifts from hangs from the column. Its weight pulls the top face and shears it upward. That face now needs top bars, and the sheet proposes them: along the axis the base lifts on, no fewer than the minimum of a face in tension (§8.6.1.1), hooked at the edges. They are drawn in the plans, the 3D view and the bending schedule. A new line, "Top bars where the base lifts", checks them, with their shear, their hooks and their spacing. The hooks are checked past every column face that lifts in some combination, since a short side can lift with a small moment and still have no length for them. The shear is read from the critical section out to the edge, since its largest value can be past it.
 
 The concrete is not counted without bars. CIRSOC 201-2025 admits plain concrete in what stands on the ground all along (§14.1.3), and the side that lifts no longer does.
 
