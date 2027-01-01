@@ -712,6 +712,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I testing/scripts/tests/test_kani_shards.py
 	python3 -B -I scripts/tests/test_build_research_wasm.py
 	python3 -B -I scripts/tests/test_release_step.py
+	$(NIX_RUN) actionlint .github/workflows/mcp-install.yml .github/workflows/mcp-release.yml
 	python3 -B -I scripts/tests/test_changelog.py
 	python3 -B -I scripts/tests/test_roadmap_inflight.py
 	python3 -B -I scripts/tests/test_research_host_cache.py

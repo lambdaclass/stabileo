@@ -1,0 +1,274 @@
+# Stabileo MCP Local: build the npm package and the .mcpb once, then, on Linux, Windows and macOS
+# with Node 20, 22 and 24, check that the artifact received is byte for byte the one built and
+# carries what it must, install each candidate in an empty folder, and drive it over stdio.
+# Publishes nothing.
+name: MCP install
+
+on:
+  pull_request:
+    paths:
+      - 'web/mcp/**'
+      - 'web/src/lib/mcp/**'
+      - '.github/workflows/mcp-install.yml'
+      - '.github/workflows/mcp-release.yml'
+      - '.github/actions/mcp-candidates/**'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Build without any cache
+        type: boolean
+        default: false
+    outputs:
+      tgz_sha256:
+        value: ${{ jobs.build.outputs.tgz_sha256 }}
+      mcpb_sha256:
+        value: ${{ jobs.build.outputs.mcpb_sha256 }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-install-${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    outputs:
+      tgz_sha256: ${{ steps.candidates.outputs.tgz_sha256 }}
+      mcpb_sha256: ${{ steps.candidates.outputs.mcpb_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The candidates, with the MCP tests before packaging
+        id: candidates
+        uses: ./.github/actions/mcp-candidates
+        with:
+          cache: ${{ inputs.release && 'false' || 'true' }}
+          before-package: |
+            (cd web && npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/)
+            node --test --test-reporter=spec web/mcp/verify.test.mjs web/mcp/release.test.mjs web/mcp/engine-evidence.test.mjs web/mcp/eval/spend.test.mjs
+      - name: The OpenSees script agrees with OpenSees
+        run: |
+          python3 -m venv "$RUNNER_TEMP/opensees" && "$RUNNER_TEMP/opensees/bin/pip" install --quiet openseespy==3.8.0.0
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 libgfortran5 >/dev/null
+          STABILEO_OPENSEES_PYTHON="$RUNNER_TEMP/opensees/bin/python" nix develop --command bash -c "cd web && npx vitest run --config vitest.opensees.config.ts"
+      - name: The image of the remote server, read-only and without capabilities
+        run: |
+          docker build -f web/mcp/remote/Dockerfile -t stabileo-mcp-remote web/mcp/dist
+          docker run -d --name remote -p 127.0.0.1:8931:8931 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -v remote-data:/data -e STABILEO_MCP_PUBLIC_URL=http://127.0.0.1:8931 -e STABILEO_MCP_OPEN=1 stabileo-mcp-remote
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8931/health && break; sleep 1; done
+          nix develop --command bash -c "cd web && node mcp/remote-sdk.mjs http://127.0.0.1:8931/mcp 100" || { docker logs remote; exit 1; }
+          docker rm -f remote
+      - name: The engine against main's (evidence, not a gate)
+        run: |
+          git fetch --no-tags origin main
+          base=$(git merge-base origin/main HEAD)
+          head=$(git rev-parse HEAD)
+          if git diff --quiet "$base" HEAD -- engine Cargo.toml Cargo.lock rust-toolchain.toml; then same=yes; else same=NO; fi
+          export EVIDENCE_TARGET="$RUNNER_TEMP/evidence-target"
+          at_base=$(nix develop --command web/mcp/engine-evidence.sh "$base" "$RUNNER_TEMP/evidence-base")
+          at_head=$(nix develop --command web/mcp/engine-evidence.sh "$head" "$RUNNER_TEMP/evidence-head")
+          diff=$(node web/mcp/engine-diff.mjs "$RUNNER_TEMP/evidence-base/pkg/dedaliano_engine_bg.wasm" "$base" "$RUNNER_TEMP/evidence-head/pkg/dedaliano_engine_bg.wasm" "$head" || true)
+          mkdir -p engine-evidence && cp "$RUNNER_TEMP/evidence-base/pkg/dedaliano_engine_bg.wasm" engine-evidence/at-merge-base.wasm
+          {
+            echo '### Engine'
+            echo "- engine sources identical to the merge base $base: $same"
+            echo "- WASM in the candidates (built at $head, with this machine's paths): $(sha256sum web/src/lib/wasm/dedaliano_engine_bg.wasm | cut -d' ' -f1)"
+            echo "- WASM built with the paths of the build machine mapped to fixed names, at the merge base: $at_base"
+            echo "- the same at $head: $at_head"
+            echo "- bytes that differ between the two, inside and outside the commit they record: $diff"
+          } | tee -a "$GITHUB_STEP_SUMMARY" engine-evidence/summary.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-evidence
+          path: engine-evidence/
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-candidates
+          path: web/mcp/dist/candidates/
+          if-no-files-found: error
+          retention-days: 30
+
+  install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['20', '22', '24']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
+      EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - name: The artifact is the one built, and carries what it must
+        shell: bash
+        run: |
+          ls -la candidates
+          node candidates/verify.mjs candidates | tee verify.json
+      - name: Clean install of the npm package
+        shell: bash
+        run: |
+          export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-npm"
+          mkdir clean && cd clean && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$(ls ../candidates/*.tgz)"
+          node node_modules/@stabileo/mcp/supervisor.mjs --version 2>&1 | tee ../npm-version.txt
+          node node_modules/@stabileo/mcp/supervisor.mjs --doctor 2>&1 | tee ../npm-doctor.txt
+          node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/supervisor.mjs | tee ../npm-smoke.txt
+      - name: The documented command, npx on the package
+        shell: bash
+        run: npx -y "file:$(ls candidates/*.tgz)" --version
+      - name: The supervisor, on this system (cancellation, limits, crashes, writes, two sessions)
+        shell: bash
+        run: |
+          STABILEO_SUPERVISOR="$PWD/clean/node_modules/@stabileo/mcp/supervisor.mjs" node --test --test-reporter=spec --test-concurrency=1 candidates/supervisor.test.mjs 2>&1 | tee supervisor-tests.txt | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
+          grep -q '^ℹ fail 0' supervisor-tests.txt
+      - name: The remote server (isolation, rest, downloads, keys)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: STABILEO_REMOTE="$PWD/clean/node_modules/@stabileo/mcp/remote.mjs" node --test --test-reporter=spec candidates/remote.test.mjs
+      - name: The .mcpb unpacked, as Claude Desktop runs it
+        shell: bash
+        run: |
+          export STABILEO_MCP_DIR="$RUNNER_TEMP/stabileo-files-mcpb"
+          npx -y @anthropic-ai/mcpb@2.1.2 unpack "$(ls candidates/*.mcpb)" mcpb
+          npx -y @anthropic-ai/mcpb@2.1.2 validate mcpb/manifest.json
+          node mcpb/server/supervisor.mjs --doctor 2>&1 | tee mcpb-doctor.txt
+          node candidates/smoke.mjs node mcpb/server/supervisor.mjs | tee mcpb-smoke.txt
+      - name: Result
+        if: always()
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const read = (f) => { try { return fs.readFileSync(f, "utf8").trim(); } catch { return null; } };
+            const last = (t) => t ? t.split("\n").filter(Boolean).at(-1) : null;
+            const r = { os: process.argv[1], runner_os: process.platform + " " + process.arch, node: process.version,
+              verify: read("verify.json"), npm_version: read("npm-version.txt"), npm_doctor: read("npm-doctor.txt"),
+              npm_smoke: last(read("npm-smoke.txt")), supervisor_tests: (read("supervisor-tests.txt") || "").split("\n").filter((l) => /^ℹ (tests|pass|fail)/.test(l)).join(", ") || null,
+              mcpb_doctor: read("mcpb-doctor.txt"), mcpb_smoke: last(read("mcpb-smoke.txt")) };
+            fs.writeFileSync("result.json", JSON.stringify(r, null, 1));
+            console.log(JSON.stringify(r, null, 1));
+          ' "${{ matrix.os }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mcp-result-${{ matrix.os }}-node${{ matrix.node }}
+          path: |
+            result.json
+            supervisor-tests.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+  viewer:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      EXPECT_TGZ_SHA256: ${{ needs.build.outputs.tgz_sha256 }}
+      EXPECT_MCPB_SHA256: ${{ needs.build.outputs.mcpb_sha256 }}
+      EXPECT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            web/package.json
+            web/mcp/viewer
+            web/mcp/demos
+            .github/actions/browser-deps
+            .github/scripts/browser-deps.py
+            .github/scripts/retry-infra.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - name: The artifact is the one built
+        run: node candidates/verify.mjs candidates
+      - name: The package installed, with the protocol's client and the pinned Playwright
+        run: |
+          playwright=$(node -p "require('./web/package.json').devDependencies['@playwright/test']")
+          sdk=$(node -p "require('./web/package.json').devDependencies['@modelcontextprotocol/sdk']")
+          mkdir -p "$RUNNER_TEMP/viewer" && cd "$RUNNER_TEMP/viewer" && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$(ls "$GITHUB_WORKSPACE"/candidates/*.tgz)" "@modelcontextprotocol/sdk@$sdk" "@playwright/test@$playwright"
+          node_modules/.bin/playwright install chromium
+          cp -R "$GITHUB_WORKSPACE/web/mcp/viewer" "$GITHUB_WORKSPACE/web/mcp/demos" .
+      - name: Install Chromium system dependencies
+        uses: ./.github/actions/browser-deps
+        with:
+          browsers: chromium
+          playwright-directory: ${{ runner.temp }}/viewer
+          use-nix: "false"
+      - name: The viewer draws every figure, the 3D view and the chart in an MCP Apps host page
+        run: |
+          cd "$RUNNER_TEMP/viewer"
+          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node viewer/harness.mjs --check "$RUNNER_TEMP/viewer-screens"
+      - name: The examples of stabileo.com/mcp still give the numbers the page quotes
+        run: |
+          cd "$RUNNER_TEMP/viewer"
+          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node demos/landing.mjs "$RUNNER_TEMP/viewer-screens/landing"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mcp-viewer-screens
+          path: ${{ runner.temp }}/viewer-screens/**/*.png
+
+  summary:
+    needs: [build, install, viewer]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mcp-result-*
+          path: results
+      - name: The nine results
+        run: |
+          # shellcheck disable=SC2016
+          {
+            echo '### Stabileo MCP install matrix'
+            echo
+            echo "Built: tgz ${{ needs.build.outputs.tgz_sha256 }}, mcpb ${{ needs.build.outputs.mcpb_sha256 }}"
+            echo
+            echo '| OS | Node | artifact verified | npm smoke | supervisor tests | .mcpb smoke |'
+            echo '|---|---|---|---|---|---|'
+            for f in results/*/result.json; do
+              node -e '
+                const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+                const ok = (s) => s && /\bok\b/i.test(s) && !/fail/i.test(s) ? "ok" : (s ? "FAILED: " + s.slice(0, 120) : "not run");
+                const v = r.verify && JSON.parse(r.verify).ok ? "ok" : "FAILED";
+                console.log(`| ${r.runner_os} | ${r.node} | ${v} | ${ok(r.npm_smoke)} | ${r.supervisor_tests ?? "not run"} | ${ok(r.mcpb_smoke)} |`);
+              ' "$f"
+            done
+            echo
+            echo "Viewer in an MCP Apps host page: ${{ needs.viewer.result }}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Every job passed
+        run: |
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.install.result }}" = success
+          test "${{ needs.viewer.result }}" = success

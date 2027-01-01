@@ -265,9 +265,13 @@
    ],
    "sources": [
     "AC-01",
-    "AC-16"
+    "AC-16",
+    "AC-03"
    ],
    "gives": "rafter of a solid-web portal frame about span/55 deep",
+   "hypotheses": [
+    "the inner flange is held at the purlins by stays, purlins at least a quarter of the rafter's depth: without them the depth is not enough in lateral-torsional buckling"
+   ],
    "range": {
     "spanM": [
      12,

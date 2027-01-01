@@ -1,3 +1,4 @@
+import { downPressure, levelShells } from './shell-pressure';
 import type { JSONModel } from '../templates/load-fixture';
 import { DOFS, type ExchangeModel, type XLoad, type XMaterial, type XSection, type XSupport } from './exchange';
 
@@ -33,6 +34,8 @@ export interface JsonIdMaps {
   triangles: ReadonlySet<string>;
   /** Each member's length by its exchange id: spans are fitted to it, so float noise never puts a load past an end. */
   lengths?: ReadonlyMap<string, number>;
+  /** The horizontal shells by exchange id (`levelShells`), whose local pressures are vertical. */
+  level?: ReadonlyMap<string, 1 | -1>;
 }
 
 /** The lengths of an exchange model's members, from its node coordinates. */
@@ -105,9 +108,10 @@ export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['
       return null;
     case 'shellPressure': {
       const quadId = ids.shells.get(l.shell);
+      const down = downPressure(l, ids.level);
       return quadId === undefined ? null : { type: 'surface3d', data: {
         quadId, ...(ids.triangles.has(l.shell) ? { on: 'plate' } : {}),
-        q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}), caseId,
+        ...(down !== null ? { q: down } : { q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}) }), caseId,
       } };
     }
   }
@@ -150,9 +154,10 @@ export function toJSONModel(x: ExchangeModel): { json: JSONModel; ids: { nodes: 
 
   const loads: JSONModel['loads'] = [];
   const lengths = memberLengths(x);
+  const level = levelShells(x);
   for (const l of x.loads) {
     const caseId = cases.get(l.case);
-    const row = caseId === undefined ? null : jsonLoad(l, caseId, { nodes, members, shells, triangles, lengths });
+    const row = caseId === undefined ? null : jsonLoad(l, caseId, { nodes, members, shells, triangles, lengths, level });
     if (row) loads.push(row);
   }
 

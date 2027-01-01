@@ -29,7 +29,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use super::deflection::{deflection_bounds, deflection_factors_2d, deflection_factors_3d, DeflectionBound};
-use super::forces::{force_bounds_2d, force_bounds_3d, ForceBound2D, ForceBound3D};
+use super::forces::{force_bounds_2d, force_bounds_3d, shell_bounds_3d, ForceBound2D, ForceBound3D, ShellBound};
 use super::interval::Interval;
 use super::linear::Certificate;
 use super::reactions::{
@@ -133,6 +133,11 @@ pub struct CertifiedMultiCase3D {
     pub cases: Vec<CaseCertificate3D>,
     pub combinations: Vec<CombinationCertificate3D>,
     pub envelope: CombinationCertificate3D,
+    /// Shell resultant bounds per unit of displacement 2-norm error: times the displacement bound
+    /// of a certified case or combination, the bound of that result (before the rounding of the
+    /// recovery and of the combination's own sums). Empty when no case is certified.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shell_unit_bounds: Vec<ShellBound>,
 }
 
 // ───────────────────────────── generic core ─────────────────────────────
@@ -898,7 +903,12 @@ fn certify_multi_case_with_3d(
     let env = envelope_aligned_3d(&results).and_then(|()| envelope_bounds(&bounds));
     let mut envelope = combo_cert_3d("envelope", env.as_ref().map_err(|e| e.clone()), &dfactors, None);
     guard_combinations(&mut combinations, &mut envelope);
-    CertifiedMultiCase3D { results, cases, combinations, envelope }
+    let mut shell_unit_bounds =
+        if cases.iter().any(|c| c.certificate.is_certified()) { shell_bounds_3d(&expanded, 1.0) } else { vec![] };
+    if !super::finite::undocumented_non_finite(&shell_unit_bounds).is_empty() {
+        shell_unit_bounds.clear();
+    }
+    CertifiedMultiCase3D { results, cases, combinations, envelope, shell_unit_bounds }
 }
 
 fn envelope_aligned_3d(results: &MultiCaseResult3D) -> Result<(), String> {

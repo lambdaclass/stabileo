@@ -133,7 +133,7 @@ function trussOf(o: Record<string, unknown>, spanM: number): TrussParams {
     ...DEFAULT_TRUSS_PARAMS,
     spanM,
     kind,
-    ...(kind === 'rolledPortal' ? { rafterPanels: panels, ...(variableSection ? { variableSection } : {}) } : {}),
+    ...(kind === 'rolledPortal' ? { rafterPanels: panels, ...(variableSection ? { variableSection } : {}), ...(bool(o.flange_stays, false) ? { rafterStays: true } : {}) } : {}),
     webPattern: oneOf(o.web, WEB_PATTERNS, 'truss.web', DEFAULT_TRUSS_PARAMS.webPattern),
     archCurve: oneOf(o.arch_curve, ARCH_CURVES, 'truss.arch_curve', DEFAULT_TRUSS_PARAMS.archCurve),
     riseM: num(o.rise_m, 'truss.rise_m', Math.max(0.3, Math.round(spanM * 0.1 * 10) / 10)),

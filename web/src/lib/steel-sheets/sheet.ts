@@ -96,7 +96,7 @@ export function kgPerMetre(sectionId: number, materialId: number): number {
 
 function flangeOf(p: SteelPiece, f: Flange, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>): { Lb: number; source: FlangeLength['source'] } {
   const each = p.elementIds.map((id) => lengths.get(id)?.flanges[f]).filter((x): x is FlangeLength => !!x);
-  const source = each.some((x) => x.source === 'declared') ? 'declared' : each.length && each.every((x) => x.source === 'continuous') ? 'continuous' : each.some((x) => x.source === 'continuous') ? 'declared' : 'deduced';
+  const source = each.some((x) => x.source === 'assumed') ? 'assumed' : each.some((x) => x.source === 'declared') ? 'declared' : each.length && each.every((x) => x.source === 'continuous') ? 'continuous' : each.some((x) => x.source === 'continuous') ? 'declared' : 'deduced';
   return { Lb: Math.max(0, ...each.map((x) => x.Lb)), source };
 }
 

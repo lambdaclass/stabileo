@@ -12,6 +12,7 @@
     "planReading": true,
     "shedCrane": false,
     "aiRequestCheck": false,
+    "aiFloors": false,
     "buildingModes": false
   },
   "development": {
@@ -27,6 +28,7 @@
     "planReading": true,
     "shedCrane": true,
     "aiRequestCheck": true,
+    "aiFloors": true,
     "buildingModes": true
   },
   "test": {
@@ -42,6 +44,7 @@
     "planReading": true,
     "shedCrane": true,
     "aiRequestCheck": true,
+    "aiFloors": true,
     "buildingModes": true
   }
 }

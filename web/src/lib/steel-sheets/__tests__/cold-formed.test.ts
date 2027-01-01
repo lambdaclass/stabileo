@@ -47,6 +47,24 @@ function purlin(profile = 'Pentaka C 180x100x30x3.2', q = 2) {
 
 const memberOf = (id: number) => steelSheets.sheet!.pieces.flatMap((p) => p.members).find((m) => m.elementId === id)!;
 
+/** The same purlin in two halves, with another framing in at midspan. */
+function crossed(top: 'stays' | 'points') {
+  const id = purlin();
+  const e = modelStore.elements.get(id)!, far = e.nodeJ, mid = modelStore.addNode(2, 0, 0);
+  for (const l of [...modelStore.loads]) modelStore.removeLoad((l.data as { id: number }).id);
+  modelStore.updateElement(id, { nodeJ: mid } as never);
+  const second = modelStore.addElement(mid, far, 'frame'), tie = modelStore.addElement(mid, modelStore.addNode(2, 1, 0), 'frame');
+  const light = PROFILE_FAMILIES.PKC.reduce((a, b) => (b.a < a.a ? b : a));
+  const small = modelStore.addSection({ name: light.name, profileFamily: light.family, ...profileToSectionFull(light) } as never);
+  for (const [x, section] of [[second, e.sectionId], [tie, small]] as const) { modelStore.updateElementSection(x, section); modelStore.updateElementMaterial(x, e.materialId); }
+  for (const x of [id, second]) {
+    modelStore.addDistributedLoad3D(x, 0, 0, -2, -2);
+    modelStore.updateElement(x, { bracing: { top: top === 'stays' ? 'stays' : [0, 2] } } as never);
+  }
+  modelStore.setSteelCheckData('coldFormed', new Map([id, second].map((x) => [x, { torsionRestrained: true }])));
+  return [id, second];
+}
+
 describe('a cold-formed purlin on the steel sheet', () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
@@ -71,6 +89,24 @@ describe('a cold-formed purlin on the steel sheet', () => {
     const shear = member.rows.find((r) => r.titleKey === 'check.c303.shearWeb')!;
     expect(shear.demand!).toBeCloseTo(4, 2);
     expect(shear.capacity!).toBeGreaterThan(shear.demand!);
+  });
+
+  it('held on stays nobody has designed is not verified, and is once the points are stated', async () => {
+    const at = async (top: 'stays' | 'points') => {
+      const ids = crossed(top);
+      expect(solve()).toBe(true);
+      await steelSheets.setCode('cirsoc301-2018');
+      await steelSheets.verify();
+      return ids.map(memberOf);
+    };
+    const stays = await at('stays'), points = await at('points');
+    for (const [k, m] of stays.entries()) {
+      expect(m.reasons.map((r) => r.key)).toContain('steelSheet.reason.assumedStays');
+      expect(m.verdict).toBe('incomplete');
+      expect(m.ratio!).toBeCloseTo(points[k]!.ratio!, 9);
+      expect(m.ratio!).toBeLessThan(1);
+    }
+    for (const m of points) expect(m.reasons.map((r) => r.key)).not.toContain('steelSheet.reason.assumedStays');
   });
 
   it('with the twist restrained, lateral-torsional buckling over 4 m governs flexure at 15,04 kN·m', async () => {

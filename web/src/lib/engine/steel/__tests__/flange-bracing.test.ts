@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { elementFlanges, flangeLbAt, memberFlanges, steelLengths, steelRuns, type RunModel, type SteelBracing } from '../flange-bracing';
+import { elementFlanges, flangeLbAt, memberFlanges, staysAssumed, steelLengths, steelRuns, type RunModel, type SteelBracing } from '../flange-bracing';
 import { memberLengths } from '../unbraced-length';
 import { steelMemberLengths } from '../../verification-service';
 import { lbAt } from '../../design/other-codes/steel-codes';
@@ -108,6 +108,45 @@ describe('each flange of a member', () => {
     (m.nodes as Map<number, { x: number; y: number; z: number }>).set(7, { x: 4, y: 0, z: 0 });
     (m.elements as Map<number, El>).set(6, { id: 6, nodeI: 7, nodeJ: 3, type: 'frame', sectionId: 2, materialId: 1 });
     expect(read(m)).toEqual([[4, 'declared'], [8, 'declared'], [8, 'declared']]);
+  });
+
+  it('held by stays, is held where a member frames in and nowhere else, and says the hold is assumed', () => {
+    const stays = { 2: { bottom: 'stays' as const }, 3: { bottom: 'stays' as const }, 4: { bottom: 'stays' as const } };
+    for (const reverse of [false, true]) {
+      const f = memberFlanges(rafter({ reverse, bracing: stays }), memberLengths(rafter({ reverse })));
+      for (const id of [2, 3, 4]) expect(f.get(id)!.bottom).toMatchObject({ Lb: expect.closeTo(4, 9), source: 'assumed' });
+      expect(staysAssumed(f.get(3))).toBe(true);
+    }
+    const one = rafter({ bracing: stays });
+    (one.elements as Map<number, unknown>).delete(6);
+    expect(memberFlanges(one, memberLengths(one)).get(2)!.bottom).toMatchObject({ Lb: expect.closeTo(8, 9), source: 'assumed' });
+    (one.elements as Map<number, unknown>).delete(7);
+    const none = memberFlanges(one, memberLengths(one)).get(2)!;
+    expect(none.bottom).toMatchObject({ Lb: expect.closeTo(12, 9), source: 'declared' });
+    expect(staysAssumed(none)).toBe(false);
+    expect(elementFlanges(10, 10, { bottom: 'stays' }).bottom).toMatchObject({ Lb: 10, source: 'declared' });
+  });
+
+  it('on stays, is held by the stay and not by the size of the purlin, and stays assumed over a column', () => {
+    for (const reverse of [false, true]) for (const heavy of [false, true]) {
+      expect(read(rafter({ heavy, reverse, bracing: all({ bottom: 'stays' }) }))).toEqual([[4, 'assumed'], [4, 'assumed'], [4, 'assumed']]);
+    }
+    expect(read(rafter({ heavy: true, bracing: { 2: { bottom: 'stays' } } }))[0]).toEqual([4, 'assumed']);
+    const piece = (bracing: SteelBracing) => steelRuns(rafter({ heavy: true, bracing: all(bracing) }), { piece: true }).get(3)!.ids;
+    expect(piece({ bottom: 'stays' })).toEqual([3]);
+    expect(piece({ bottom: 'stays', Lx: 12 })).toEqual([2, 3, 4]);
+    const m = rafter({ bracing: all({ bottom: 'stays' }) });
+    (m.nodes as Map<number, { x: number; y: number; z: number }>).set(7, { x: 4, y: 0, z: 0 });
+    (m.elements as Map<number, El>).set(6, { id: 6, nodeI: 7, nodeJ: 3, type: 'frame', sectionId: 2, materialId: 1 });
+    expect(read(m)).toEqual([[4, 'declared'], [4, 'assumed'], [4, 'assumed']]);
+  });
+
+  it('counts on stays only where one of them bounds its own stretch', () => {
+    const points: SteelBracing = { bottom: [0, 4] }, stays: SteelBracing = { bottom: 'stays' };
+    expect(read(rafter({ bracing: { 2: stays, 3: stays, 4: points } }))).toEqual([[4, 'assumed'], [4, 'assumed'], [4, 'declared']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: points, 4: stays } }))).toEqual([[4, 'declared'], [4, 'declared'], [4, 'declared']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: { bottom: [] }, 4: { bottom: [] } } }))).toEqual([[4, 'assumed'], [8, 'assumed'], [8, 'assumed']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: { bottom: 'continuous' }, 4: stays } }))).toEqual([[4, 'declared'], [0, 'continuous'], [4, 'declared']]);
   });
 
   it('held by sheeting along its length has no unbraced length', () => {

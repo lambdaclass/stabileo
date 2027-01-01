@@ -11,6 +11,7 @@ export type BuildFeatures = Readonly<{
   shedCrane: boolean;
   buildingModes: boolean;
   aiRequestCheck: boolean;
+  aiFloors: boolean;
   planReading: boolean;
 }>;
 

@@ -27,6 +27,9 @@ function noNegZero(s: string, d: number): string {
   return Number(s) === 0 ? (0).toFixed(d) : s;
 }
 
+/** A figure already in its unit, with `d` decimals, or with the `own` ones a project sets for the quantity. */
+export const ownDecimals = (shown: number, d: number, own: number | undefined): string => (own === undefined ? shown.toFixed(d) : noNegZero(shown.toFixed(own), own));
+
 /** The zeros after a point say a resolution a unit ten times finer than SI's does not need: «250 kgf/m», not «250.0». */
 const dropsZeros = (q: Quantity, us: UnitSystem) => us !== 'SI' && againstSI(q, us) >= 10;
 
@@ -34,17 +37,17 @@ const dropsZeros = (q: Quantity, us: UnitSystem) => us !== 'SI' && againstSI(q, 
  * A value in `us` with `siDecimals` decimals in SI (more in a larger unit), no unit; the
  * project's own decimals for the quantity when it sets them.
  */
-export function fixedNumber(v: number, q: Quantity, siDecimals: number, us: UnitSystem): string {
+export function fixedNumber(v: number, q: Quantity, siDecimals: number, us: UnitSystem, own = shownDecimals(q)): string {
   if (!Number.isFinite(v)) return '—';
-  const own = shownDecimals(q), d = own ?? siDecimals + extraDecimals(q, us);
+  const d = own ?? siDecimals + extraDecimals(q, us);
   const s = noNegZero(toDisplay(v, q, us).toFixed(d), d);
   return own === undefined && dropsZeros(q, us) ? String(Number(s)) : s;
 }
 
 /** `fixedNumber` without the zeros that only fill («96», not «96.00»), unless the decimals were chosen for the project. */
-export function bareNumber(v: number, q: Quantity, siDecimals: number, us: UnitSystem): string {
-  const s = fixedNumber(v, q, siDecimals, us);
-  return shownDecimals(q) === undefined && Number.isFinite(v) ? String(Number(s)) : s;
+export function bareNumber(v: number, q: Quantity, siDecimals: number, us: UnitSystem, own = shownDecimals(q)): string {
+  const s = fixedNumber(v, q, siDecimals, us, own);
+  return own === undefined && Number.isFinite(v) ? String(Number(s)) : s;
 }
 
 /** Below this, in SI, a value is what arithmetic leaves of a zero. */
@@ -107,11 +110,11 @@ export function toShellIn(v: number, q: ShellQuantity, us: UnitSystem): number {
   return toDisplay(v, q === 'moment' ? 'moment' : 'force', us) / (unitLabel('length', us) === 'mm' ? 1 : toDisplay(1, 'length', us));
 }
 
-/** A displacement given in metres, with `mmDecimals` decimals in mm (more in cm or in). */
-export function displacementText(v: number, mmDecimals: number, us: UnitSystem): string {
+/** A displacement given in metres, with `mmDecimals` decimals in mm (more in cm or in), or with the project's own. */
+export function displacementText(v: number, mmDecimals: number, us: UnitSystem, own = shownDecimals('displacement')): string {
   if (!Number.isFinite(v)) return '—';
   const { factor, unit, extra } = smallDisplacement(us);
-  const d = (unit === unitLabel('displacement', us) ? shownDecimals('displacement') : undefined) ?? mmDecimals + extra;
+  const d = own ?? mmDecimals + extra;
   return `${noNegZero((v * factor).toFixed(d), d)} ${unit}`;
 }
 

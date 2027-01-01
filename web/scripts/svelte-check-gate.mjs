@@ -47,6 +47,9 @@ const GUARDED_PATHS = [
   'src/components/pro/spec/',
   'src/components/pro/section/',
   'src/components/building/',
+  // The assistant's cards and its drawer.
+  'src/components/ai/',
+  'src/components/AiDrawer.svelte',
 ];
 
 const isGuarded = (file) => GUARDED_PATHS.some((p) => file.startsWith(p));

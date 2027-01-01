@@ -14,7 +14,8 @@
   import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
-  import { smallDisplacement, tableDecimals } from '../../lib/utils/unit-format';
+  import { ownDecimals, smallDisplacement, tableDecimals } from '../../lib/utils/unit-format';
+  import { displayUnits } from '../../lib/store/display-units.svelte';
   import {
     TWO_D_DISPLACEMENT_LABELS,
     TWO_D_REACTION_LABELS,
@@ -33,10 +34,11 @@
   const uDisp = $derived(small.unit);
   const uF = $derived(unitLabel('force', uiStore.unitSystem));
   const uM = $derived(unitLabel('moment', uiStore.unitSystem));
-  const dsp = (m: number) => (m * small.factor).toFixed(Math.max(4, 3 + small.extra));
-  const frc = (kN: number, digits = 4) => toDisplay(kN, 'force', uiStore.unitSystem).toFixed(tableDecimals(digits, 'force', uiStore.unitSystem));
-  const mom = (kNm: number, digits = 4) => toDisplay(kNm, 'moment', uiStore.unitSystem).toFixed(tableDecimals(digits, 'moment', uiStore.unitSystem));
-
+  const own = $derived(displayUnits.decimals);
+  const dsp = (m: number) => ownDecimals(m * small.factor, Math.max(4, 3 + small.extra), own.displacement);
+  const rot = (rad: number) => ownDecimals(rad * 1000, 4, own.rotation);
+  const frc = (kN: number, digits = 4) => ownDecimals(toDisplay(kN, 'force', uiStore.unitSystem), tableDecimals(digits, 'force', uiStore.unitSystem), own.force);
+  const mom = (kNm: number, digits = 4) => ownDecimals(toDisplay(kNm, 'moment', uiStore.unitSystem), tableDecimals(digits, 'moment', uiStore.unitSystem), own.moment);
 
   /** The first member, quad or plate a diagnostic names, labelled by its kind. */
   function entityLabel(d: { elementIds?: number[]; shellKeys?: string[] }): string {
@@ -147,7 +149,7 @@
             <tr>
               <td class="id-cell">{d.nodeId}</td>
               {#each u as c}<td class="num">{dsp(c)}</td>{/each}
-              {#each r as c}<td class="num">{(c * 1000).toFixed(4)}</td>{/each}
+              {#each r as c}<td class="num">{rot(c)}</td>{/each}
             </tr>
           {/each}
         </tbody>
@@ -211,7 +213,7 @@
               <td class="id-cell">{d.nodeId}</td>
               <td class="num">{dsp(components.plane(d.ux, 'x'))}</td>
               <td class="num">{dsp(components.plane(get2DDisplayDisplacementVertical(d), 'z'))}</td>
-              <td class="num">{(components.plane(get2DDisplayRotation(d), 'rot') * 1000).toFixed(4)}</td>
+              <td class="num">{rot(components.plane(get2DDisplayRotation(d), 'rot'))}</td>
             </tr>
           {/each}
         </tbody>

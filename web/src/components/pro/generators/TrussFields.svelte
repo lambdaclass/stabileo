@@ -77,4 +77,9 @@
   <GenRow name={t('generator.ui.variableSection')} hint={t('generator.ui.variableRafterHelp')} hintId="gen-variable-rafter-hint" check>
     <input type="checkbox" checked={!!p.variableSection} onchange={(e) => { p.variableSection = e.currentTarget.checked; }} aria-describedby="gen-variable-rafter-hint" data-testid="gen-variable-rafter" />
   </GenRow>
+  {#if (p.rafterPanels ?? 1) > 1}
+    <GenRow name={t('generator.ui.rafterStays')} hint={t('generator.ui.rafterStaysHelp')} hintId="gen-rafter-stays-hint" check>
+      <input type="checkbox" checked={!!p.rafterStays} onchange={(e) => { p.rafterStays = e.currentTarget.checked; }} aria-describedby="gen-rafter-stays-hint" data-testid="gen-rafter-stays" />
+    </GenRow>
+  {/if}
 {/if}
