@@ -8,7 +8,7 @@
   import { modelStore, uiStore } from '../../../lib/store';
   import { drawState } from '../../../lib/store/draw-state.svelte';
   import { t, tp } from '../../../lib/i18n';
-  import { caseNameShown } from '../../../lib/axes/case-names';
+  import { caseNameShown, caseNameOf } from '../../../lib/axes/case-names';
   import { addLoads } from '../../../lib/store/load-ops';
   import { resolveTargets, type TargetEntity } from '../../../lib/model/loads/load-targets';
   import { buildWrittenLoads } from '../../../lib/model/loads/write-load';
@@ -88,7 +88,7 @@
     if ('error' in res) { error = tp(res.error, res.params); done = null; return; }
     addLoads(res.loads);
     error = null;
-    done = tp('writeLoad.added', { n: res.loads.length, case: modelStore.model.loadCases.find((lc) => lc.id === caseId)?.name ?? '' })
+    done = tp('writeLoad.added', { n: res.loads.length, case: caseNameOf(caseId) ?? '' })
       + (res.skipped ? ` ${tp(res.skipped.key, { list: res.skipped.ids.join(', ') })}` : '');
   }
 

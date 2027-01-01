@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardTable } from '../../../lib/ui/card-table';
   import InfoTip from '../../InfoTip.svelte';
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -203,12 +204,12 @@
   {/if}
   {#if layouts.length}
   <span class="rfl-sub rfl-gap">{t('rcSheets.foundation.layouts')}</span>
-  <table>
+  <table class="st-cards" use:cardTable>
     <thead><tr><th>{t('rcSheets.foundation.label')}</th><th class="n">{t('rcSheets.foundation.share')}</th><th class="n">m³</th><th class="n">kg</th><th>{t('rcSheets.foundation.parts')}</th><th class="n">{t('rcSheets.foundation.failing')}</th><th></th></tr></thead>
     <tbody>
       {#each FOUNDATION_SYSTEMS.map((sys) => ({ system: sys, done: layouts.find((x) => x.system === sys) })) as l (l.system)}
         <tr class:sel={shown === l.system} class:pick={!adopted} data-testid="rc-foundation-layout-{l.system}">
-          <td>
+          <td class="nm">
             {#if adopted}{t(`rcSheets.foundation.${l.system}`)}{:else}<button type="button" class="rfl-name" aria-pressed={shown === l.system} onclick={() => (preview = l.system)} data-testid="rc-foundation-view-{l.system}">{t(`rcSheets.foundation.${l.system}`)}</button>{/if}
             {#if l.system === 'auto'} <span class="rec">{t('rcSheets.foundation.recommended')}</span>{/if}
             {#if adopted === l.system}<span class="tag on" data-testid="rc-foundation-adopted-tag">{t('rcSheets.foundation.adoptedTag')}</span>{:else if !adopted && shown === l.system}<span class="tag" data-testid="rc-foundation-shown-tag">{t('rcSheets.foundation.shownTag')}</span>{/if}
@@ -223,7 +224,7 @@
           {:else}
             <td class="n pending" colspan="5" data-testid="rc-foundation-pending-{l.system}">{t('rcSheets.foundation.notCompared')}</td>
           {/if}
-          <td>{#if adopted !== l.system}<button type="button" class="pk-btn" class:pk-btn-primary={shown === l.system} onclick={() => setFoundationSystem(l.system)} data-testid="rc-foundation-adopt-{l.system}">{t('rcSheets.foundation.adopt')}</button>{/if}</td>
+          <td class="stc">{#if adopted !== l.system}<button type="button" class="pk-btn" class:pk-btn-primary={shown === l.system} onclick={() => setFoundationSystem(l.system)} data-testid="rc-foundation-adopt-{l.system}">{t('rcSheets.foundation.adopt')}</button>{/if}</td>
         </tr>
       {/each}
     </tbody>

@@ -11,7 +11,7 @@ const words: Translations = {
   "course.kinematics.req.coupleAtPin": "Każdy pręt dochodzi do węzła {n} przez przegub, a przyłożono tam moment skupiony: nic go nie równoważy. Usuń moment lub zamień jedno z połączeń na sztywne.",
   "course.kinematics.req.imposedRigid": "Zadane przemieszczenia są niezgodne z więzem pręta nieodkształcalnego osiowo (u_j − u_i)·n = αΔTL. Uwzględnij sztywność osiową.",
   "course.kinematics.req.mechanism": "Przy tych założeniach konstrukcja jest mechanizmem: któremuś przemieszczeniu węzła nie przeciwstawia się żaden pręt, pręt dwuprzegubowy ani sprężyna. Spróbuj Uwzględnij sztywność osiową lub sprawdź podpory.",
-  "course.kinematics.req.inclined": "Podpora w węźle {n} jest ukośna; ta metoda działa z podporami wzdłuż x i z.",
+  "course.kinematics.req.inclined": "Podpora w węźle {n} jest ukośna; ta metoda działa z podporami wzdłuż X i Z.",
   "course.kinematics.req.noUnknowns": "Zredukowany układ nie ma niezależnych niewiadomych kinematycznych: każdy zachowany w nim obrót i przesuw jest zablokowany. Stan 0 (siły przywęzłowe, z już uwolnionymi końcami przegubowymi) jest więc od razu rozwiązaniem, jak w belce obustronnie utwierdzonej, a ta metoda nie ma równań do ułożenia. Obroty na końcach przegubowych nie są zerowe: odtwarza się je z rozwiązania każdego uwolnionego pręta. Aby zobaczyć je rozwiązane krok po kroku, włącz Obroty końców przegubowych jako niewiadome.",
   "course.kinematics.req.tooMany": "Liczba niewiadomych kinematycznych: {n}, a obliczenia pokazuje się dla co najwyżej {max}. Spróbuj prętów nieodkształcalnych osiowo, co zmniejsza liczbę przesuwów.",
   "course.kinematics.gic.title": "Niewiadome kinematyczne (stopień kinematycznej niewyznaczalności)",

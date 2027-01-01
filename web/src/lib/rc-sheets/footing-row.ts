@@ -1,8 +1,10 @@
+import { planAxis, planMoment, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestalSectionOf, proposeFooting, rowDowels, spacingClause, type FootingAnalysis, type FootingRowCode, type PlanCap } from './footing-design';
 import { ceilTo } from './footing-mechanics';
-import { soilChecks, strapPullChecks, upliftChecks } from './footing-needs';
-import { meshText } from './footing-mesh';
+import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
+import { liftedChecks, liftedRatios, topSpacingChecks } from './footing-lifted';
+import { anchorageText, meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
 import { punchSectionLine } from './footing-punching-row';
@@ -76,7 +78,7 @@ function edgeChecks(ed: FootingEdgeResult, cr: Criteria, fmt: Fmt): CheckLine[] 
   const out: CheckLine[] = [];
   const knm = (v: number) => `${fmt(v, 1)} kN·m`;
   if (ed.invalidStrapGeometry) out.push(check('footing.run.strapGeometry', false));
-  for (const k of ed.unpartnered) out.push(check('rcSheets.v.footStrapNoPartner', true, { demand: k.toUpperCase() }));
+  for (const k of ed.unpartnered) out.push(check('rcSheets.v.footStrapNoPartner', true, { demand: planAxis(k) }));
   out.push(...strapPullChecks(ed.straps, fmt));
   for (const t of ed.ties) {
     const m = (v: number) => `${fmt(v, 2)} m`;
@@ -88,7 +90,7 @@ function edgeChecks(ed: FootingEdgeResult, cr: Criteria, fmt: Fmt): CheckLine[] 
       check('rcSheets.v.footTieSlide', t.mu * t.Ns >= lim.slide * t.Ts - 1e-6, { clause: CRITERION, demand: `${fmt(lim.slide, 1)}·Ts = ${fmt(lim.slide * t.Ts, 1)} kN`, capacity: `μ·Ns = ${fmt(t.mu, 2)}·${fmt(t.Ns, 0)} = ${fmt(t.mu * t.Ns, 1)} kN (φ = ${fmt(lim.phi, 0)}°)`, ratio: (lim.slide * t.Ts) / Math.max(t.mu * t.Ns, 1e-9) }),
       t.partner && t.stretch !== null
         ? check('rcSheets.v.footTieStretch', t.stretch <= lim.stretch * t.H + 1e-9, { clause: CRITERION, demand: `ΔL = Ts·L/(Es·As) = ${fmt(t.stretch * 1000, 2)} mm`, capacity: `≤ H/${fmt(cr.footingTieStretch, 0)} = ${fmt(lim.stretch * t.H * 1000, 2)} mm` })
-        : check('rcSheets.v.footTieNoPartner', false, { demand: t.axis.toUpperCase() }),
+        : check('rcSheets.v.footTieNoPartner', false, { demand: planAxis(t.axis) }),
     );
   }
   if (ed.columnMoment > 1e-6) out.push(check(ed.balance === 'tie' ? 'rcSheets.v.footColumnTie' : 'rcSheets.v.footColumnMoment', true, { demand: knm(ed.columnMoment) }));
@@ -110,14 +112,15 @@ function verifications(d: FootingDemand, r: FootingAnalysis, a: FootingAdopted, 
     const X = k.dir.toUpperCase();
     if (k.carried) out.push(check('rcSheets.v.footCarried', true, { demand: X }));
     out.push(check(`rcSheets.v.footFlexure${X}`, k.mu <= k.phiMn + 1e-6, { clause: '§13.2.7.1', demand: knm(k.mu), capacity: knm(k.phiMn), ratio: ratioOf(k.mu, k.phiMn) }));
+    out.push(...liftedChecks(k.lifted, a.tops?.[k.dir], k.dir, '', code, fmt));
     out.push(check(`rcSheets.v.footMin${X}`, k.asProvided >= k.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(k.asMin), capacity: cm2(k.asProvided) }));
     const m = k.dir === 'x' ? a.x : a.y;
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= r.sMax + 1e-9 && (m.outer ?? 0) <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(Math.max(m.spacing, m.outer ?? 0)), capacity: `≤ ${cm(r.sMax)}` }));
     if (k.band) out.push(check(`rcSheets.v.footBand${X}`, k.band.asProvided >= k.band.asReq - 1e-6, { clause: '§13.3.3.3', demand: cm2(k.band.asReq), capacity: cm2(k.band.asProvided) }));
     out.push(check(`rcSheets.v.footShear${X}`, k.vu <= k.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(k.vu), capacity: kn(k.phiVc), ratio: ratioOf(k.vu, k.phiVc) }));
-    out.push(check(`rcSheets.v.footAnchor${X}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, demand: `${k.anchorage.hooked ? 'ldh' : 'ld'} ${cm(k.anchorage.ld)}`, capacity: cm(k.anchorage.available) }));
+    out.push(check(`rcSheets.v.footAnchor${X}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, ...anchorageText(k.anchorage, k.anchorage.hooked ? 'ldh' : 'ld', fmt) }));
   }
-  out.push(...upliftChecks(r.uplift, fmt));
+  out.push(...topSpacingChecks([a.tops?.x, a.tops?.y], r.sMax, spacingClause(r.sMax, a.h), fmt), ...upliftChecks(r.uplift, fmt), ...standingChecks(r.standing, fmt));
   if (r.punching) out.push(...punchSectionLine(r.punching, d.name));
   if (r.punching) out.push(check('rcSheets.v.footPunching', r.punching.utilization <= 1 + 1e-6, { clause: '§22.6, §13.2.6.2(b)', demand: `${fmt(r.punching.vu, 3)} MPa`, capacity: `${fmt(r.punching.phiVc, 3)} MPa`, ratio: r.punching.utilization }));
   const dMin = Math.min(r.layers.dx, r.layers.dy);
@@ -135,8 +138,8 @@ function verifications(d: FootingDemand, r: FootingAnalysis, a: FootingAdopted, 
 
 function combosOf(r: FootingAnalysis, fmt: Fmt): ComboTable {
   return {
-    headers: ['N', 'Mx', 'My', 'qu,max'],
-    rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })),
+    headers: ['N', planSymbol('M', 'x'), planSymbol('M', 'y'), 'qu,max'],
+    rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(planMoment('x', k.mx), 1), fmt(planMoment('y', k.my), 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })),
   };
 }
 
@@ -233,7 +236,7 @@ function designOf(code: FootingRowCode): FootingRowFn {
     const edge = edgeResult(d, r, a, c, (axis) => strapDefault(d, a, axis));
     const needs = adopted ? undefined : prop?.needs;
     const v = [...verifications(d, r, a, code, fmt, needs), ...(edge ? edgeChecks(edge, critOf(c), fmt) : [])];
-    const ratios = [r.x.mu / Math.max(r.x.phiMn, 1e-9), r.y.mu / Math.max(r.y.phiMn, 1e-9), ratioOf(r.x.vu, r.x.phiVc), ratioOf(r.y.vu, r.y.phiVc), r.punching?.utilization ?? 0, r.bearing?.use ?? 0];
+    const ratios = [r.x.mu / Math.max(r.x.phiMn, 1e-9), r.y.mu / Math.max(r.y.phiMn, 1e-9), ratioOf(r.x.vu, r.x.phiVc), ratioOf(r.y.vu, r.y.phiVc), ...[r.x.lifted, r.y.lifted].flatMap((k) => (k ? liftedRatios(k, { top: k.mu, up: k.vu }) : [])), r.punching?.utilization ?? 0, r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
     const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
     const proposed = prop?.adopted ?? a;
     return {
@@ -269,4 +272,4 @@ export const uncoveredFootingRow: FootingRowFn = (d, c, adopted, fmt, cap) => {
   };
 };
 
-export const footingLabel = (a: FootingAdopted): string => `X ${meshText(a.x)} · Y ${meshText(a.y)}`;
+export const footingLabel = (a: FootingAdopted): string => `${planAxis('x')} ${meshText(a.x)} · ${planAxis('y')} ${meshText(a.y)}`;

@@ -16,8 +16,10 @@ import type { MassSource, PointMass } from '../engine/dynamics/mass-source';
 import { safeText, type WorkbookSheet } from './workbook-cells';
 import { AXIS_NAMES, planeSigns, supportTypeIn, type AxesChoice, type AxesFrame } from '../axes/frame';
 import { axisToUser, boxToUser, flagsToUser, isPlaneWorkbook, modelToUser, workbookFrame } from './workbook-frame';
+import { requiredLoadFields } from '../excel-import/load-data';
 import { AXES_SHEET, LOAD_DATA_COLUMNS, PLANE_SPRING_ROTATION, SUPPORT_RESTRAINT_COLUMNS, headerFor, planeSpringColumns } from '../excel-import/schema';
-import { caseNameIn, combinationNameIn } from '../axes/case-names';
+import { caseNamesIn, combinationNamesIn } from '../axes/names-in';
+import { namesDirection } from '../axes/frame';
 
 export interface WorkbookModel extends ModelData {
   analysisMode?: string;
@@ -124,14 +126,24 @@ function supportsSheet(
   return { name: 'Supports', rows };
 }
 
+/** Beside a name Stabileo wrote, the one the model keeps: read back, it goes on following the axes. */
+const MODEL_NAME = 'modelName';
+const followsAxes = (c: { name: string; axisNamed?: boolean; origin?: unknown; nameTyped?: boolean }): boolean => !!(c.axisNamed || c.origin) && !c.nameTyped && namesDirection(c.name);
+
 function casesSheet(m: WorkbookModel, f: AxesFrame | null): WorkbookSheet {
-  return { name: 'LoadCases', rows: [['id', 'name', 'type', 'alternatives'], ...m.loadCases.map((c) => [c.id, safeText(f ? caseNameIn(f, c) : c.name), c.type, safeText(c.alternatives ?? '')])] };
+  const names = f && caseNamesIn(f, m.loadCases), followed = m.loadCases.some(followsAxes);
+  return { name: 'LoadCases', rows: [['id', 'name', 'type', 'alternatives', ...(followed ? [MODEL_NAME] : [])], ...m.loadCases.map((c) => [
+    c.id, safeText(names?.get(c.id) ?? c.name), c.type, safeText(c.alternatives ?? ''), ...(followed ? [followsAxes(c) ? safeText(c.name) : ''] : []),
+  ])] };
 }
 
 /** Long form, as the importer reads it: one row per combination and case. */
 function combinationsSheet(m: WorkbookModel, frame: AxesFrame | null): WorkbookSheet {
-  const rows: WorkbookSheet['rows'] = [['combination', 'case', 'factor', 'id']];
-  for (const c of m.combinations) for (const f of c.factors) rows.push([safeText(frame ? combinationNameIn(frame, c) : c.name), f.caseId, f.factor, c.id]);
+  const names = frame && combinationNamesIn(frame, m.combinations, m.loadCases), followed = m.combinations.some(followsAxes);
+  const rows: WorkbookSheet['rows'] = [['combination', 'case', 'factor', 'id', ...(followed ? [MODEL_NAME] : [])]];
+  for (const c of m.combinations) for (const f of c.factors) {
+    rows.push([safeText(names?.get(c.id) ?? c.name), f.caseId, f.factor, c.id, ...(followed ? [followsAxes(c) ? safeText(c.name) : ''] : [])]);
+  }
   return { name: 'Combinations', rows };
 }
 
@@ -195,7 +207,7 @@ function loadsSheet(m: WorkbookModel): WorkbookSheet {
     const member = typeof d.elementId === 'number' ? d.elementId : '';
     const shell = typeof d.quadId === 'number' ? d.quadId : typeof d.plateId === 'number' ? d.plateId : '';
     const id = typeof d.id === 'number' ? d.id : i + 1;
-    for (const [field, value] of Object.entries(d)) {
+    for (const [field, value] of Object.entries({ ...Object.fromEntries(requiredLoadFields(l.type).map((k) => [k, 0])), ...d })) {
       if (['id', 'caseId', 'nodeId', 'elementId', 'quadId', 'plateId'].includes(field) || value === undefined || value === null) continue;
       const cell = typeof value === 'number' ? value : typeof value === 'boolean' ? b(value) : safeText(typeof value === 'string' ? value : JSON.stringify(value));
       rows.push([id, typeof d.caseId === 'number' ? d.caseId : '', l.type, node, member, shell, field, cell, loadFieldUnit(l.type, field)]);

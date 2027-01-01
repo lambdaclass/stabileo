@@ -8,6 +8,7 @@
  * project marks are numbered. Elements of one family holding the same marks in the same numbers are
  * one row group ("C3 = C7").
  */
+import type { MidStorey } from '../storeys';
 import { developedLength, shapeKey, shapeWeight, type BarShape } from '../shape';
 import { rulesFor } from '../codes';
 import { SHEET_FAMILIES, type MarkScope, type SheetFamily } from '../types';
@@ -70,6 +71,7 @@ export interface BendingSchedule {
   confirm?: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
+  mid?: MidStorey;
   /** Keys of hand-set elements whose bars are listed but do not verify. */
   unverified?: string[];
 }

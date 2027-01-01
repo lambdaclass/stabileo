@@ -27,6 +27,7 @@ import {
   type ElementStationResult,
 } from '../station-design-forces';
 import { resolveDesignAxes, uprightBeam, type DesignAxes } from './design-axes';
+import { sectionTurn } from '../local-axes-3d';
 import type { LimitingConstraint } from './outcome';
 import type { ProvenancedValue, RegulationEdition } from '../../codes/regulation';
 import { resolveMaxAggregateSize, type ConcreteProjectData } from '../../codes/project-code-settings';
@@ -347,7 +348,7 @@ export function buildMemberContext(
   // (`withSlabDiaphragm`). A beam turned about its axis bends sideways under its own vertical
   // load, which no slab takes, and keeps its biaxial check.
   const inSlab = elementType === 'beam' && (!!opts.flangeOf?.(elementId) || !!opts.inSlabPlane?.(elementId));
-  const axes = resolveDesignAxes(elementType, { b, h }, demands, { slab: inSlab && uprightBeam(elem as { rollAngle?: number }) });
+  const axes = resolveDesignAxes(elementType, { b, h }, demands, { slab: inSlab && !!nI && !!nJ && uprightBeam(sectionTurn(elem, nI, nJ, model.sections)) });
   if (axes.basis === 'no-demand' && !blocking.includes('missingDemand')) blocking.push('missingDemand');
 
   return {

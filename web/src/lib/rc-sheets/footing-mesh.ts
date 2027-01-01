@@ -1,7 +1,7 @@
-import { centimetres } from './format';
+import { centimetres, type Fmt } from './format';
 import { barArea, roundDown } from './bars';
 import type { FootingAnchorage } from './footing-design';
-import type { FootingAdopted, FootingMesh } from './footing-types';
+import type { FootingAdopted, FootingMesh, LayerAnchorage, TallHook } from './footing-types';
 import type { Materials } from './types';
 
 /** §13.3.3.3: the share of the short direction's steel in the central band, β the long side over the short. */
@@ -113,15 +113,27 @@ export function proposeLayer(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' |
  * the code's ld fits between the face and the bar's end, else with a standard hook when its ldh
  * does and its bend and leg stay under the top cover. Bars under a code with no anchorage rules do not anchor.
  */
-export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials, m: FootingMesh, h: number, cover: number, cantilever: number): { ld: number; available: number; hooked: boolean; ok: boolean } {
+export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials, m: FootingMesh, h: number, cover: number, cantilever: number): LayerAnchorage {
   const available = Math.max(0, cantilever - cover);
   if (!(m.dia > 0)) return { ld: 0, available, hooked: false, ok: true };
   if (!an) return { ld: 0, available, hooked: false, ok: false };
   const ld = an.ld(mat, m.dia, h, { cover, spacing: m.spacing });
   if (ld <= available + 1e-9) return { ld, available, hooked: false, ok: true };
   const ldh = an.ldh(mat, m.dia);
-  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 && hookFits(an, m.dia, h, cover) };
+  const tall = hookOver(an, m.dia, h, cover);
+  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 && !tall, ...(tall ? { tall } : {}) };
 }
 
 /** A bottom bar's standard hook, its bend and leg, stays under the top cover of a footing `h` deep. */
 export const hookFits = (an: FootingAnchorage, dia: number, h: number, cover: number): boolean => cover + dia / 2000 + an.hookRise(dia) <= h - cover + 1e-9;
+
+/** A hook that does not fit: its height, m, and the `room` between the covers. */
+export const hookOver = (an: FootingAnchorage, dia: number, h: number, cover: number): TallHook | undefined => (hookFits(an, dia, h, cover) ? undefined : { height: dia / 2000 + an.hookRise(dia), room: Math.max(0, h - 2 * cover) });
+
+/** An anchorage as a check prints it: `name` against the room along the bar and, where the hook does not fit the thickness, its height against the room between the covers. */
+export function anchorageText(k: Pick<LayerAnchorage, 'ld' | 'available' | 'tall'>, name: string, fmt: Fmt): { demand: string; capacity: string } {
+  const cm = (v: number) => (Number.isFinite(v) ? `${fmt(v * 100, 1)} cm` : '—');
+  return k.tall
+    ? { demand: `${name} ${cm(k.ld)} · 12db + r ${cm(k.tall.height)}`, capacity: `${cm(k.available)} · h − 2c ${cm(k.tall.room)}` }
+    : { demand: `${name} ${cm(k.ld)}`, capacity: cm(k.available) };
+}

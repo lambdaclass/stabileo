@@ -127,16 +127,16 @@
     flex-basis: 100%;
     margin: 0.25rem 0 0;
     padding-left: 0.4rem;
-    border-left: 2px solid var(--st-hair-strong);
+    border-left: 1px solid var(--st-hair-strong);
     font-size: 0.7rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }
 
-  .convergence[data-state='converged'] { border-left-color: var(--st-ok); }
-  .convergence[data-state='proposal'] { border-left-color: var(--st-provisional-text); }
-  .convergence[data-state='incomplete'] { border-left-color: var(--st-warn); }
-  .convergence[data-state='empty_scope'] { border-left-color: var(--st-warn); }
+  .convergence[data-state='converged'] { background: color-mix(in srgb, var(--st-ok) 10%, transparent); }
+  .convergence[data-state='proposal'] { background: var(--st-provisional-bg); }
+  .convergence[data-state='incomplete'] { background: var(--st-warn-bg); }
+  .convergence[data-state='empty_scope'] { background: var(--st-warn-bg); }
 
   /* Both qualifiers on their own lines, so the claim reads first. */
   .out,

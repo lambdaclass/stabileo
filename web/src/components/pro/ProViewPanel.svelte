@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modelVec, userVec } from '../../lib/axes/display';
   import InfoTip from '../InfoTip.svelte';
   /**
    * The view: named cameras, a second window on one of them, what the labels say, and the
@@ -9,6 +10,7 @@
    * Which view sits in the corner window, and what member labels read, are this reader's.
    */
   import { modelStore, uiStore } from '../../lib/store';
+  import { unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp } from '../../lib/i18n';
   import { viewState, viewVisibility, MEMBER_LABELS, type MemberLabel } from '../../lib/store/view-state.svelte';
   import ViewCubeIcon, { type CubeFace } from './ViewCubeIcon.svelte';
@@ -19,8 +21,9 @@
   import { placementStore } from '../../lib/store/placement.svelte';
   import { MESH_SHOWN_UP_TO } from '../../lib/viewport3d/shell-members';
   import { addNote } from '../../lib/model/annotations';
-  import { UNIT_SYSTEMS, toDisplay, fromDisplay } from '../../lib/utils/units';
-  import { displayUnits, unitQ, DECIMAL_QUANTITIES } from '../../lib/store/display-units.svelte';
+  import { toDisplay, fromDisplay } from '../../lib/utils/units';
+  import { projectSettings } from '../../lib/store/project-settings.svelte';
+  import { unitsInUse } from '../../lib/store/display-units.svelte';
 
   const PRESETS: CubeFace[] = ['top', 'front', 'right', 'iso', 'bottom', 'back', 'left'];
   const selection = () => ({ nodes: uiStore.selectedNodes, elements: uiStore.selectedElements, shells: uiStore.selectedShells });
@@ -44,13 +47,14 @@
   let noteText = $state('');
   let noteAt = $state('');
   // The note's point, typed as "x; y; z" in the display units, read back to SI.
+  const pointOf = ([x, y, z]: readonly [number, number, number]) => ({ x, y, z });
   const parseAt = (v: string) => {
     const p = v.split(/[;\s]+/).filter(Boolean).map((x) => fromDisplay(Number(x.replace(',', '.')), 'length', uiStore.unitSystem));
-    return p.length === 3 && p.every(Number.isFinite) ? { x: p[0]!, y: p[1]!, z: p[2]! } : null;
+    return p.length === 3 && p.every(Number.isFinite) ? pointOf(modelVec(p[0]!, p[1]!, p[2]!)) : null;
   };
   const shownAt = (v: number) => +toDisplay(v, 'length', uiStore.unitSystem).toFixed(3);
   function pickNotePoint() {
-    placementStore.pickPoints(1, () => t('view.notePick'), (pts) => { const p = pts[0]; if (p) noteAt = `${shownAt(p[0])}; ${shownAt(p[1])}; ${shownAt(p[2])}`; });
+    placementStore.pickPoints(1, () => t('view.notePick'), (pts) => { const p = pts[0]; if (p) noteAt = userVec(...p).map(shownAt).join('; '); });
   }
   function addNoteNow() {
     const at = parseAt(noteAt);
@@ -183,19 +187,10 @@
   </section>
 
   <section class="pk-card" data-testid="view-units">
-    <h4 class="pk-heading">{t('view.units')}<InfoTip text={t('view.unitsHint')} /></h4>
+    <h4 class="pk-heading">{t('view.units')}<InfoTip text={t('config.tip.units')} /></h4>
     <div class="pk-row">
-      <select bind:value={uiStore.unitSystem} data-testid="view-unit-system">
-        {#each UNIT_SYSTEMS as u (u)}<option value={u}>{t(`config.unit${u}`)}</option>{/each}
-      </select>
-    </div>
-    <div class="vp-dec">
-      {#each DECIMAL_QUANTITIES as q (q)}
-        <label>{t(`view.qty.${q}`)} <span class="vp-unit">({unitQ(q)})</span>
-          <input type="number" min="0" max="8" step="1" placeholder={t('view.decimalsAuto')} value={displayUnits.decimals[q] ?? ''}
-            onchange={(e) => displayUnits.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="view-dec-{q}" />
-        </label>
-      {/each}
+      <span class="vp-units-now" data-testid="view-units-now">{unitsInUse()}</span>
+      <button class="pk-btn" onclick={() => projectSettings.show('units')} data-testid="view-units-edit">{t('projectUnits.edit')}</button>
     </div>
   </section>
 
@@ -302,16 +297,13 @@
   .vp-seg button + button { border-left: 1px solid var(--st-hair-strong); }
   .vp-seg button.on { background: var(--st-selected-bg); color: var(--st-text); }
   .vp-cubes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .vp-cube { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px; font-size: 0.6rem; }
+  .vp-cube { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px; font-size: 0.62rem; }
   .vp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .vp-list li { display: flex; gap: 4px; align-items: center; }
   .vp-indent { padding-left: 1.3rem; }
-  .vp-dec { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 8px; margin: 6px 0; font-size: 0.62rem; color: var(--st-text-2); }
-  .vp-dec label { display: flex; flex-direction: column; gap: 2px; }
-  .vp-dec input { width: 64px; }
-  .vp-unit { color: var(--st-text-3); }
+  .vp-units-now { flex: 1; min-width: 0; font-size: 0.74rem; color: var(--st-text-2); }
   .vp-legend { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.62rem; color: var(--st-text-2); }
   .vp-legend li { display: inline-flex; gap: 4px; align-items: center; }
   .vp-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-  kbd { font-size: 0.58rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
+  kbd { font-size: 0.62rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
 </style>

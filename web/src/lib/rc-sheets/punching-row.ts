@@ -1,3 +1,4 @@
+import { planAxis } from '../axes/plan-names';
 import { checkSlabJointPunching, slabJointPosition, type AdjoiningShell, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine, type ComboTable, type RowStatus, type StepGroup } from './types';
@@ -73,7 +74,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const unsupported = r.status === 'UNSUPPORTED' || r.unsupported.length > 0;
   const verifications: CheckLine[] = [
     check(unsupported ? unsupportedLabel(r.unsupported.map((m) => m.key)) : 'rcSheets.v.punching', !unsupported && r.status === 'OK', { clause: '§22.6', ...stresses(r, fmt, unsupported), ratio: unsupported ? undefined : r.utilization }),
-    ...(c.integrity ? [check('rcSheets.v.punchingIntegrity', c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required, { clause: '§8.7.4.2.2', demand: `≥ ${c.integrity.required} (X) · ≥ ${c.integrity.required} (Y)`, capacity: `${c.integrity.x} (X) · ${c.integrity.y} (Y)` })] : []),
+    ...(c.integrity ? [check('rcSheets.v.punchingIntegrity', c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required, { clause: '§8.7.4.2.2', demand: `≥ ${c.integrity.required} (${planAxis('x')}) · ≥ ${c.integrity.required} (${planAxis('y')})`, capacity: `${c.integrity.x} (${planAxis('x')}) · ${c.integrity.y} (${planAxis('y')})` })] : []),
     ...(r.reinforcement ? [check('rcSheets.v.punchingStirrups', !r.reinforcement.overCeiling, { clause: '§22.6.7', demand: `${r.reinforcement.lines} × Ø${r.reinforcement.legDiameter} c/${fmt(r.reinforcement.spacing * 100, 1)} (${r.reinforcement.legs})`, capacity: r.reinforcement.overCeiling ? "> 0.5·√f'c" : `${fmt(r.reinforcement.extent * 100, 0)} cm` })] : []),
   ];
   const combos: ComboTable = {
@@ -93,7 +94,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
         { label: 'rcSheets.s.punchVc', formula: "φvc = φ·min(0.33; 0.17(1 + 2/β); 0.083(2 + αs·d/bo))·λs·√f'c", value: `φVc = ${fmt(r.phiVc)} kN` },
       ] : []),
       { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A; vu = Vu/(bo·d) + γv·Mu·c/Jc', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
-      { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (X) · ${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (Y) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (X) · ${c.integrity.y} (Y)` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
+      { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (${planAxis('x')}) · ${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (${planAxis('y')}) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (${planAxis('x')}) · ${c.integrity.y} (${planAxis('y')})` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
       { label: 'rcSheets.s.punchScope', value: '' },
     ],
   }];

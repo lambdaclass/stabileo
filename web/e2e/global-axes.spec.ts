@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, designAll, loadModel } from './fixtures';
 import { openAdvancedFunction } from './advanced-panel';
 import { BUILD_FEATURES } from './build-features';
 
@@ -35,7 +35,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await expect(picker.getByTestId('axes-summary')).toContainText('−Y');
     await picker.getByTestId('axes-done').click();
     await expect(picker).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
 
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-nodes').click();
@@ -54,7 +54,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
 
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileoActions);
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
   });
 
   test('@smoke a drag that starts on the axis triad still orbits, and a click opens the picker', async ({ pro: page }) => {
@@ -93,10 +93,127 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await triadAffordance(page, 'axes-open-3d');
   });
 
+  test('@smoke a click that closes the camera menu over the triad does not open the picker', async ({ pro: page }) => {
+    const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+    const over: [number, number] = [triad.x + triad.width / 2, triad.y + triad.height / 2];
+    await page.getByTestId('cam-menu').click();
+    await expect(page.getByTestId('cam-menu-pop')).toBeVisible();
+    await page.mouse.click(...over);
+    await expect(page.getByTestId('cam-menu-pop')).toHaveCount(0);
+    await expect(page.getByTestId('axes-picker')).toHaveCount(0);
+    await page.mouse.click(...over);
+    await expect(page.getByTestId('axes-picker')).toBeVisible();
+  });
+
   test('@smoke the plane triad shows it the same way', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
     await triadAffordance(page, 'axes-open-2d');
+  });
+
+  test('@smoke in Basic 2D the triad turns the plane to X and Y: the reactions keep their values under their new names, and a reload keeps them', async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    await page.evaluate(async () => {
+      await window.__stabileoActions.loadExample('cantilever');
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      const tip = file.snapshot.nodes.map((n: [number, { x: number }]) => n).sort((a: [number, { x: number }], b: [number, { x: number }]) => b[1].x - a[1].x)[0][0];
+      file.snapshot.loads = [{ type: 'nodal', data: { id: 1, nodeId: tip, fx: 3, fz: -10, my: 0 } }];
+      if (!window.__stabileoActions.loadProject(file)) throw Error('Cantilever reopen failed');
+      await window.__stabileoActions.solve();
+    });
+    const table = page.locator('.results-table-wrap').first();
+    await page.getByTestId('rb-cmd-axial').click();
+    await expect(table).toBeVisible();
+    const reactions = table.locator('table').filter({ has: page.locator('th', { hasText: /^R[xyz] / }) });
+    const told = async () => ({ heads: (await reactions.locator('th').allTextContents()).slice(1).map((h) => h.split(' ')[0]), values: (await reactions.locator('tbody tr').first().locator('td').allTextContents()).slice(1, 3).map((v) => Number(v.replace(',', '.').replace('−', '-'))) });
+    await table.getByRole('button', { name: 'Reactions', exact: true }).click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Rz', 'My'], values: [-3, 10] });
+
+    const triad = (await page.getByTestId('axes-open-2d').boundingBox())!;
+    await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+    const picker = page.getByTestId('axes-picker');
+    await picker.getByTestId('axes-up-+Y').click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [-3, 10] });
+    await picker.getByTestId('axes-right--X').click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [3, 10] });
+    await picker.getByTestId('axes-new-use').click();
+    await expect(picker.getByTestId('axes-new-same')).toBeVisible();
+    await picker.getByTestId('axes-done').click();
+    await expect(picker).toHaveCount(0);
+
+    const axes = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes);
+    expect(await axes()).toMatchObject({ up: '+Y', right: '-X' });
+    await page.evaluate(() => window.__stabileoActions.autosaveNow());
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    expect(await axes()).toMatchObject({ up: '+Y', right: '-X' });
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect.poll(axes).toMatchObject({ up: '+Y', right: '-X' });
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await page.getByTestId('rb-cmd-axial').click();
+    await expect(table).toBeVisible();
+    await table.getByRole('button', { name: 'Reactions', exact: true }).click();
+    await expect.poll(told).toEqual({ heads: ['Rx', 'Ry', 'Mz'], values: [3, 10] });
+    await page.screenshot({ path: test.info().outputPath('basic-2d-y-up.png') });
+  });
+
+  test('@smoke a case Stabileo named says the axis chosen, and one renamed by hand stays as typed: undone, redone and saved', async ({ pro: page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('pro-simple-shed'));
+    type Case = { id: number; name: string; axisNamed?: boolean; nameTyped?: boolean };
+    const cases = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.loadCases as Case[]);
+    expect(await page.evaluate(() => {
+      const project = JSON.parse(window.__stabileo.serializeProject());
+      Object.assign(project.snapshot.loadCases.at(-1), { name: 'Wind +Y', axisNamed: true });
+      return window.__stabileoActions.loadProject(project);
+    })).toBe(true);
+    const named = (await cases()).find((c) => c.axisNamed)!, at = (await cases()).findIndex((c) => c.id === named.id);
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-loads').click();
+    const name = page.locator('input.lc-name').nth(at);
+    await expect(name).toHaveValue(named.name);
+
+    const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+    await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+    const picker = page.getByTestId('axes-picker');
+    await picker.getByTestId('axes-up-+Y').click();
+    await picker.getByTestId('axes-done').click();
+    await expect(name).toHaveValue('Wind −Z');
+    expect(await cases()).toContainEqual(expect.objectContaining({ id: named.id, name: named.name, axisNamed: true }));
+
+    await name.fill('Mine X');
+    await name.blur();
+    const mine = () => cases().then((all) => all.find((c) => c.id === named.id)!);
+    await expect.poll(mine).toMatchObject({ name: 'Mine X', nameTyped: true });
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(name).toHaveValue('Wind −Z');
+    expect(await mine()).toMatchObject({ name: named.name, axisNamed: true });
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(name).toHaveValue('Mine X');
+
+    expect(await page.evaluate(() => window.__stabileoActions.loadProject(JSON.parse(window.__stabileo.serializeProject())))).toBe(true);
+    expect(await mine()).toMatchObject({ name: 'Mine X', nameTyped: true });
+  });
+
+  for (const up of ['+Z', '+Y']) test(`@slow designing a building twice states every member and raises no error with ${up} up`, async ({ pro: page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.evaluate(() => window.__stabileoActions.openDesignTab());
+    await loadModel(page, 'rc-design-frame');
+    if (up !== '+Z') {
+      const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+      await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+      await page.getByTestId('axes-picker').getByTestId(`axes-up-${up}`).click();
+      await page.getByTestId('axes-done').click();
+    }
+    for (let round = 0; round < 2; round++) {
+      const counts = await designAll(page);
+      expect(counts.total - counts.verified).toBeGreaterThan(0);
+      await expect(page.getByTestId('outcome-badge').first()).toBeVisible();
+      await expect(page.getByTestId('outcome-badge').first()).toHaveText(/[a-z]/);
+    }
+    expect(errors).toEqual([]);
   });
 
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {
@@ -131,7 +248,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await picker.getByTestId('axes-done').click();
     await expect(picker).toHaveCount(0);
     await expect(page.getByTestId('cfg-axes-summary')).toContainText('Y');
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
   });
   test('@smoke changing global axes preserves a transform centre', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();

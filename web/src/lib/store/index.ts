@@ -11,6 +11,7 @@ import '../model/building/review';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';
+import { directAnalysis } from './direct-analysis.svelte';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
@@ -34,6 +35,7 @@ import { seismicState } from './seismic-design.svelte';
 import { seismicMemberCheckRows } from '../engine/design/check-rows-families';
 import { is3DWorkspace } from '../utils/workspace';
 import { shouldProjectModelToXZ } from '../geometry/coordinate-system';
+import { definesPlates } from '../model/physical/plate';
 // Registering the design-code adapters at store-wiring time guarantees the registry
 // is populated before any component queries it. Importing for side effects only.
 import '../engine/design/adapters/cirsoc201-adapter';
@@ -81,8 +83,9 @@ modelStore._setOnNewProject(() => {
   designRunStore.resetMarks();
   // Another project in this tab: design stays on the place it was (a new tab starts from the plan).
   forgetDesignView(true);
-  // The other materials' checks were the previous project's too.
+  // The other materials' checks were the previous project's too, and so was its stability analysis.
   clearMaterialChecks();
+  directAnalysis.reset();
   // Bridge mode starts over; the opened project's own bridge is taken from its model, a tab's from the tab.
   bridgeUi.restore(undefined);
   // A new project was made in this build: nothing of it is stale.
@@ -296,7 +299,7 @@ verificationStore._setServiceabilityProvider((elementId) => {
 
 // Let uiStore ask modelStore whether the current model is flat 2D, without
 // importing modelStore directly (which would create a circular dependency).
-uiStore._setModelFlatnessProvider(() => shouldProjectModelToXZ({
+uiStore._setModelFlatnessProvider(() => !definesPlates(modelStore.model.groups) && shouldProjectModelToXZ({
   nodes: modelStore.nodes.values(),
   supports: modelStore.supports.values(),
   loads: modelStore.loads,

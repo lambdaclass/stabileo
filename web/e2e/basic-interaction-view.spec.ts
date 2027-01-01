@@ -8,7 +8,7 @@ import { BUILD_FEATURES } from './build-features';
  *  - hide or isolate from the context menu, and the chip that brings it back;
  *  - the supports switch and the label size, in Settings.
  */
-import { test, expect, type Page } from './fixtures';
+import { test, expect, chooseUnits, type Page } from './fixtures';
 
 async function boot(page: Page) {
   await page.goto('/app/basic?e2e=1');
@@ -268,7 +268,7 @@ test.describe('@smoke Basic 3D loads and members, and units', () => {
     await boot(page);
     await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
     await page.getByTestId('rb-settings').click();
-    await page.getByTestId('cfg-units').selectOption('MKS');
+    await chooseUnits(page, 'MKS', 'cfg-units');
     await page.getByTestId('rb-cmd-load').click();
     await page.getByRole('button', { name: /Distributed/ }).first().click();
     const bar = page.getByTestId('tool-options');

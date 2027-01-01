@@ -36,7 +36,7 @@ describe('the fixed points part', () => {
     setColumnFixedPoint(stackKey([4.2, 8.5]), 'pxpy');
     const html = render(SpecPlacement).body;
     expect(html.match(/data-testid="placement-stack"/g)).toHaveLength(1);
-    expect(text(html)).toContain('x 4,20 · y 8,50');
+    expect(text(html)).toContain('X 4,20 · Y 8,50');
     expect(text(html)).not.toContain('420,850');
     expect(html).toMatch(/<option value="pxpy"[^>]*selected/);
   });

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { combinationNameShown, combinationNames } from '../../lib/axes/case-names';
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { accountGate } from '../../lib/store/account-gate.svelte';
   import { saveFile } from '../../lib/export/save-file';
   import { exportMessages } from "../../lib/export/containment";
@@ -113,9 +115,9 @@
     const doc = buildForcesReport(cfg, {
       results,
       perCombo: activePerCombo3D(),
-      comboNames: new Map(combinations.map((c) => [c.id, c.name])),
+      comboNames: combinationNames(),
       elementNodes: elementNodes(),
-    }, t);
+    }, t, uiStore.unitSystem);
 
     const stem = `forces-${(modelStore.model.name || 'model').replace(/[^\w.-]+/g, '-')}`;
     try {
@@ -242,7 +244,7 @@
         <input type="checkbox" data-testid={`fr-magnitude-${m}`}
                checked={magnitudes.includes(m)}
                onchange={() => (magnitudes = toggle(magnitudes, m))} />
-        {m === 'torsion' ? 'T' : m.toUpperCase()}
+        {forceSymbol(m === 'torsion' ? 'T' : m === 'n' ? 'N' : m[0].toUpperCase() + m[1])}
       </label>
     {/each}
   </fieldset>
@@ -261,7 +263,7 @@
             <input type="checkbox" data-testid={`fr-combo-${c.id}`}
                    checked={comboPicks.includes(c.id)}
                    onchange={() => (comboPicks = toggle(comboPicks, c.id))} />
-            {c.name}
+            {combinationNameShown(c)}
           </label>
         {/each}
       {/if}
@@ -380,8 +382,8 @@
   .fr-err { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
 
   .fr-isnot {
-    border-left: 2px solid var(--st-warn);
-    background: var(--st-surface-3);
+    
+    background: var(--st-warn-bg);
     border-radius: 4px;
     padding: 0.35rem 0.5rem;
     font-size: 0.66rem;

@@ -1,3 +1,4 @@
+import { ec2SetOf } from '../ec2/basis';
 import { describe, it, expect } from 'vitest';
 import { CRITERION } from '../criteria';
 import { peakSection, type BeamComboForces, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
@@ -20,7 +21,7 @@ const demand = (o: Partial<BeamDemand> = {}): BeamDemand => ({
   start: sec(0, 0, 90), span: sec(2.8, 60, 0), end: sec(6, 0, 130),
   negAny: { value: 130 }, nNegAny: 0, vu: { value: 120 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
 });
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 
 describe('a combination\'s peak moment is carried by the bars where it acts', () => {
   it('maps the peak to the nearest of the three sections', () => {
@@ -154,13 +155,17 @@ describe('a TS 500 slab proposal', () => {
   it('reads each face\'s depth with the bars it proposes, so a thick inner layer still carries its moment', () => {
     const rules = rulesFor('ts500-2000');
     const sctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, diameters: [8, 10, 12, 16] };
-    const failing = [];
+    const failing = [], past = [];
     for (let m = 4; m <= 58; m += 0.5) {
       const r = rules.slabRow(slab(m) as never, sctx, undefined, fmt);
-      if (r.verifications.some((v) => !v.ok && !NO_SERVICE.has(v.label))) failing.push(m);
+      const bad = r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label);
+      if (bad.length) failing.push(m);
+      if (bad.includes('rcSheets.ts500.v.rhoBal')) past.push(m);
       expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
     }
-    expect(failing).toEqual([]);
+    expect(failing[0], 'from here no mesh carries it within 0.85·ρb (7.3): the slab needs more depth').toBe(51.5);
+    expect(past).toEqual(failing);
+    expect(failing).toHaveLength(14);
   });
 });
 
@@ -170,7 +175,7 @@ const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }
   negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [combo({ mSpan: o.mu, mPos: o.mu, xPos: (o.L ?? 5) / 2, v: o.vu ?? 60 })],
 });
 
-const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (code.includes('en1992')
+const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (ec2SetOf(code)
   ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: '' } } } as BeamDemand
   : d);
 
@@ -189,6 +194,17 @@ describe('a beam that needs compression steel', () => {
       expect(groupsArea(r.proposed.top), code).toBeGreaterThan(2 * barArea(10));
       for (const f of ['top', 'bottom'] as const) expect(new Set(faceBars(r.proposed[f], 0.2, 0.03, r.proposed.stirrups.dia).map((x) => x.row)).size, `${code} ${f}`).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('mixes consecutive diameters while they hold, and any two of the list only where none of those does', () => {
+    const at = (mu: number) => rulesFor('ntc-concreto-2023').beamRow(simple({ b: 0.2, h: 0.3, mu, L: 4.5 }), c30, undefined, fmt);
+    const steps = (r: ReturnType<typeof at>) => (['top', 'bottom'] as const).map((f) => { const i = r.proposed[f].map((g) => c30.diameters.indexOf(g.dia)); return Math.max(...i) - Math.min(...i); });
+    const eased = at(86), full = at(90);
+    expect([eased.status, full.status]).not.toContain('fail');
+    expect(Math.max(...steps(eased))).toBeLessThanOrEqual(1);
+    expect(Math.max(...steps(full))).toBeGreaterThan(1);
+    expect(full.proposed.stirrups.dia).toBe(10);
+    expect(full.verifications.filter((v) => /held/.test(v.label)).map((v) => v.clause)).toEqual(['6.3.7.6.4, 14.7.3.2', '6.3.7.6.4, 14.7.3.3']);
   });
 
   it('CIRSOC asks the compression steel the design needs, raised 30 % (FIUBA §8.9), not the bars a check would pick', () => {

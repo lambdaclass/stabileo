@@ -4,7 +4,8 @@ import { beamLine, type LineAdopted, type LineCode, type LineLayout } from '../b
 import type { BeamContext, BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
 import { check, type StepGroup } from '../types';
-import { EC2_BENDS, designAnchorage, hookAlpha, lapLength, mandrel, matOf, minSteel, shearCapacity, ALPHA6, type Ec2Set } from './basis';
+import { EC2_BENDS, designAnchorage, grossModulus, hookAlpha, lapLength, mandrel, matOf, minSteel, shearCapacity, ALPHA6, type Ec2Set } from './basis';
+import { linkSpacing } from './rules';
 import { beamCapacity } from './beam-section';
 import { makeBeamRow } from './beam-row';
 
@@ -24,7 +25,7 @@ export function ec2LineCode(set: Ec2Set): LineCode {
     mandrel: (dia) => mandrel(dia) / 1000,
     hookExtension: (dia) => EC2_BENDS.extension(dia, 90, 'longitudinal'),
     lap: (c, dia, top, h) => lapLength(mat(c), dia, goodBond(top, h)),
-    minBottom: (c, b, d) => minSteel(mat(c), set.p, b, d) * 1e4,
+    minBottom: (c, b, d, face) => minSteel(mat(c), set.p, b, d, face?.demand.h ?? d / 0.9, face && grossModulus({ b: face.demand.b, h: face.demand.h, ...face.demand.flange }, face.sagging)) * 1e4,
     moments: (c, qs) => { const m = mat(c); return qs.map((q) => beamCapacity(q.demand, c.cover, q.sd, q.tension, q.compression, q.sagging, q.nc ?? 0, m, set.p).mrd); },
     shear: (c, q, st) => {
       const m = mat(c), d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, st.dia).centroidFromFace;
@@ -32,7 +33,7 @@ export function ec2LineCode(set: Ec2Set): LineCode {
       return { design: r.vrd, nominal: r.vrd };
     },
     cutoff: (input) => ({ legality: input.pastNeed.length < input.pastNeed.development - 1e-6 ? 'illegal' : input.inTensionZone ? 'lowShear' : 'notInTension', extraStirrups: null }),
-    stirrupMax: (_c, _b, d) => set.p.linkMaxSpacing * d,
+    stirrupMax: (_c, _b, d) => linkSpacing(set, d),
     text: {
       cutoff: {
         notInTension: '9.2.1.3(2): M = 0',

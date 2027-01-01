@@ -10,7 +10,8 @@ import { CompleteDemandSet } from '../complete-demand-set';
 import { completeMemberDemands } from '../member-demand-gate';
 import { completeResultDemands } from '../result-demand-gate';
 import { extractGoverningDemands, type ElementStationResult } from '../station-design-forces';
-import { checkVariableSteelMember, steelGoverningRatio, runSteelVerification, runUnifiedVerification, runCirsocDesign } from '../verification-service';
+import { checkVariableSteelMember, steelGoverningRatio, steelMemberLengths, runSteelVerification, runUnifiedVerification, runCirsocDesign } from '../verification-service';
+import { memberEndsFor } from '../steel/tension-connection';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { ec2MemberDesign } from '../design/eurocode/ec2-member';
 import { EC2_RECOMMENDED } from '../design/eurocode/ec2-params';
@@ -174,7 +175,9 @@ it('known wrong result: #2096 round4 steel model entry consumes the same verifie
   const result = { ...raw(), elementForces: raw().elementForces.filter(e => e.elementId === 1) };
   const model = steelModel();
   expect(isVariableMember(model.sections, model.elements.get(1)!)).toBe(true);
-  const expected = checkVariableSteelMember(1, model.elements.get(1)!, model.sections as never, steel, input, lengths);
+  const ends = memberEndsFor(1, model as never);
+  expect(ends).toHaveLength(2);
+  const expected = checkVariableSteelMember(1, model.elements.get(1)!, model.sections as never, steel, input, steelMemberLengths(model.elements.get(1)! as never, lengths, ends));
   expect(runSteelVerification(result, model, new Map([[1, extractGoverningDemands(input)]]), new Map([[1, input]])))
     .toEqual([expected]);
 });

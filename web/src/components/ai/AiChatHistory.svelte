@@ -1,15 +1,29 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { t, i18n } from '../../lib/i18n';
-  import { forgetChat, storedChats, type SavedChat } from '../../lib/ai/chat-archive';
+  import { t, tp, i18n } from '../../lib/i18n';
+  import { forgetChat, ofProject, storedChats, type SavedChat } from '../../lib/ai/chat-archive';
 
-  let { open, onResume, onBack }: { /** The conversations on screen in some tab: not offered to a second one. */ open: string[]; onResume: (c: SavedChat) => void; onBack: () => void } = $props();
+  let { open, owner, project, onResume, onBack }: {
+    /** The conversations on screen in some tab: not offered to a second one. */
+    open: string[];
+    /** The account in use, null without one: only its conversations are listed. */
+    owner: string | null;
+    /** The project on screen, by its tab: the conversations of any other are taken up only after saying so. */
+    project: string;
+    onResume: (c: SavedChat) => void;
+    onBack: () => void;
+  } = $props();
 
   let chats = $state.raw<SavedChat[] | null>(null);
+  let asking = $state<string | null>(null);
 
-  onMount(() => {
-    void storedChats().then((all) => { chats = all.filter((c) => !open.includes(c.id)); }).catch(() => { chats = []; });
+  $effect(() => {
+    const whose = owner;
+    chats = null;
+    void storedChats(whose).then((all) => { if (whose === owner) chats = all.filter((c) => !open.includes(c.id)); }).catch(() => { chats = []; });
   });
+
+  const here = $derived((chats ?? []).filter((c) => ofProject(c, project)));
+  const elsewhere = $derived((chats ?? []).filter((c) => !ofProject(c, project)));
 
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 
@@ -19,6 +33,22 @@
   }
 </script>
 
+{#snippet item(c: SavedChat, other: boolean)}
+  <li class="chats-item" class:asking={asking === c.id}>
+    <button type="button" class="chats-open" onclick={() => (other ? (asking = asking === c.id ? null : c.id) : onResume(c))} aria-expanded={other ? asking === c.id : undefined} data-testid={other ? 'ai-chat-other' : 'ai-chat-resume'}>
+      <span class="chats-title">{c.title}</span>
+      <span class="chats-when">{other && c.projectName ? `${c.projectName} · ` : ''}{when(c.updatedAt)}</span>
+    </button>
+    <button type="button" class="chats-forget" aria-label={t('ai.chats.delete')} title={t('ai.chats.delete')} onclick={() => void forget(c.id)} data-testid="ai-chat-forget">×</button>
+    {#if other && asking === c.id}
+      <div class="chats-confirm" role="group" data-testid="ai-chat-other-confirm">
+        <span>{c.projectName ? tp('ai.chats.confirmOther', { name: c.projectName }) : t('ai.chats.confirmUnknown')}</span>
+        <button type="button" onclick={() => onResume(c)} data-testid="ai-chat-resume-here">{t('ai.chats.resumeHere')}</button>
+      </div>
+    {/if}
+  </li>
+{/snippet}
+
 <div class="chats" data-testid="ai-chats-list">
   <div class="chats-head">
     <button type="button" class="chats-back" onclick={onBack} data-testid="ai-chats-back">← {t('ai.chats.back')}</button>
@@ -27,17 +57,17 @@
   {#if chats && chats.length === 0}
     <p class="chats-empty" data-testid="ai-chats-empty">{t('ai.chats.empty')}</p>
   {:else if chats}
-    <ul class="chats-items">
-      {#each chats as c (c.id)}
-        <li class="chats-item">
-          <button type="button" class="chats-open" onclick={() => onResume(c)} data-testid="ai-chat-resume">
-            <span class="chats-title">{c.title}</span>
-            <span class="chats-when">{when(c.updatedAt)}</span>
-          </button>
-          <button type="button" class="chats-forget" aria-label={t('ai.chats.delete')} title={t('ai.chats.delete')} onclick={() => void forget(c.id)} data-testid="ai-chat-forget">×</button>
-        </li>
-      {/each}
-    </ul>
+    {#if here.length}
+      <ul class="chats-items" data-testid="ai-chats-here">
+        {#each here as c (c.id)}{@render item(c, false)}{/each}
+      </ul>
+    {/if}
+    {#if elsewhere.length}
+      <p class="chats-note chats-group">{t('ai.chats.elsewhere')}</p>
+      <ul class="chats-items" data-testid="ai-chats-elsewhere">
+        {#each elsewhere as c (c.id)}{@render item(c, true)}{/each}
+      </ul>
+    {/if}
   {/if}
 </div>
 
@@ -100,4 +130,9 @@
     .chats-when { font-size: 0.76rem; }
     .chats-forget { width: 48px; font-size: 1.3rem; }
   }
+  .chats-group { margin-top: 6px; font-weight: 600; color: var(--st-text-2); }
+  .chats-item.asking { flex-wrap: wrap; }
+  .chats-confirm { flex-basis: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 9px; border-radius: var(--st-radius); background: var(--st-warn-bg); color: var(--st-warn); font-size: 0.68rem; line-height: 1.4; }
+  .chats-confirm button { flex: none; background: none; border: 0; padding: 0; font: inherit; color: var(--st-interactive); cursor: pointer; }
+  .chats-confirm button:hover { text-decoration: underline; }
 </style>

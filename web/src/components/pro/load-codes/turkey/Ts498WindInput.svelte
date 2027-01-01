@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
+  import { fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -25,13 +27,13 @@
   </div>
   <label class="pk-check"><input type="checkbox" checked={!!v.exposedSlope} onchange={(e) => set({ exposedSlope: e.currentTarget.checked })} data-testid="tr-wind-slope" />{t('loads.tr.wind.exposedSlope')}</label>
   <table class="tr-bands" data-testid="tr-wind-bands">
-    <thead><tr><th>{t('loads.tr.wind.height')}</th><th>q [kN/m²]</th></tr></thead>
-    <tbody>{#each bands as [z, label] (label)}<tr><td>{label}</td><td>{velocityPressure(z, v.exposedSlope).toFixed(2)}</td></tr>{/each}</tbody>
+    <thead><tr><th>{t('loads.tr.wind.height')}</th><th>q [{unitQ('areaLoad')}]</th></tr></thead>
+    <tbody>{#each bands as [z, label] (label)}<tr><td>{label}</td><td>{fmtAt(velocityPressure(z, v.exposedSlope), 'areaLoad', 2)}</td></tr>{/each}</tbody>
   </table>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

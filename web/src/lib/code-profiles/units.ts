@@ -1,8 +1,10 @@
+import { FOOT_M, LBF_KN } from '../utils/unit-atoms';
+
+export { LBF_KN };
 export const UNITS = ['-', 'kN/m2', 'kN', 'm', 'm2', 'mm', 'm/s', 'MPa', 'g', 's', 'deg', 'kg/m3', 'psf', 'lbf', 'mph'] as const;
 export type Unit = typeof UNITS[number];
 
-export const FT = 0.3048;
-export const LBF_KN = 4.4482216152605e-3;
+export const FT = FOOT_M;
 export const PSF = LBF_KN / (FT * FT);
 export const MPH = 0.44704;
 
@@ -26,6 +28,9 @@ const scalarUnits: Readonly<Partial<Record<string, Unit>>> = {
   'materials.steel.es': 'MPa',
   'columns.minBarDia': 'mm',
   'columns.minDim': 'mm',
+  'columns.maxBarSpacing': 'mm',
+  'beams.linkMaxSpacingAbs': 'mm',
+  'walls.effectiveThickness': 'mm',
   'detailing.lap.min': 'mm',
   'imposed.reduction.threshold': 'm2',
   'imposed.reduction.a0': 'm2',

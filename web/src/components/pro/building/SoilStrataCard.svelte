@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../loads/QuantityInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The strata of a soil profile, top down from the founding level, as the soil report gives them
@@ -32,14 +34,14 @@
     </label>
     {#if strata.length > 0}
       <table class="ss-table">
-        <thead><tr><th>{t('fdn.stratum')}</th><th>{t('fdn.thicknessM')}</th><th>{t('fdn.shaft')}</th><th>{t('fdn.tip')}</th><th></th></tr></thead>
+        <thead><tr><th>{t('fdn.stratum')}</th><th>{headed(t('fdn.thicknessM'), unitQ('length'))}</th><th>{headed(t('fdn.shaft'), unitQ('areaLoad'))}</th><th>{headed(t('fdn.tip'), unitQ('areaLoad'))}</th><th></th></tr></thead>
         <tbody>
           {#each strata as s, i}
             <tr>
               <td><input value={s.name} onchange={(e) => edit(i, { name: e.currentTarget.value })} /></td>
-              <td><input type="number" min="0" step="0.5" value={s.thickness} onchange={(e) => edit(i, { thickness: Number(e.currentTarget.value) || 0 })} /></td>
-              <td><input type="number" min="0" step="5" value={s.shaftFrictionKPa} onchange={(e) => edit(i, { shaftFrictionKPa: Number(e.currentTarget.value) || 0 })} /></td>
-              <td><input type="number" min="0" step="100" value={s.tipResistanceKPa} onchange={(e) => edit(i, { tipResistanceKPa: Number(e.currentTarget.value) || 0 })} /></td>
+              <td><QuantityInput value={s.thickness} quantity="length" min={0} showUnit={false} ariaLabel={t('fdn.stratum')} onchange={(v) => edit(i, { thickness: v })} /></td>
+              <td><QuantityInput value={s.shaftFrictionKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={headed(t('fdn.shaft'), unitQ('areaLoad'))} onchange={(v) => edit(i, { shaftFrictionKPa: v })} /></td>
+              <td><QuantityInput value={s.tipResistanceKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={headed(t('fdn.tip'), unitQ('areaLoad'))} onchange={(v) => edit(i, { tipResistanceKPa: v })} /></td>
               <td><button class="pk-btn" title={t('grid.remove')} onclick={() => set(strata.filter((_, k) => k !== i))}>×</button></td>
             </tr>
           {/each}
@@ -49,9 +51,9 @@
     <button class="pk-btn" onclick={() => set([...strata, { name: `E${strata.length + 1}`, thickness: 3, shaftFrictionKPa: 30, tipResistanceKPa: 0 }])} data-testid="strata-add">{t('fdn.addStratum')}</button>
     {#if cap}
       <p class="pk-hint" data-testid="strata-capacity">
-        {t('fdn.pileDiameter')} <input class="ss-n" type="number" min="0.2" step="0.05" bind:value={d} />
-        {t('fdn.pileLength')} <input class="ss-n" type="number" min="1" step="0.5" bind:value={len} /> →
-        {tp('fdn.capacity', { q: cap.total.toFixed(0), s: cap.shaft.toFixed(0), p: cap.tip.toFixed(0) })}
+        {headed(t('fdn.pileDiameter'), unitQ('length'))} <QuantityInput cls="ss-n" bind:value={d} quantity="length" min={0.2} showUnit={false} />
+        {headed(t('fdn.pileLength'), unitQ('length'))} <QuantityInput cls="ss-n" bind:value={len} quantity="length" min={1} showUnit={false} /> →
+        {tp('fdn.capacity', { q: fmtAt(cap.total, 'force', 0), s: fmtAt(cap.shaft, 'force', 0), p: fmtAt(cap.tip, 'force', 0), unit: unitQ('force') })}
         {#if cap.beyondStrata}<span class="ss-warn"> · {t('fdn.beyondStrata')}</span>{/if}
       </p>
     {/if}
@@ -63,7 +65,7 @@
   .ss-inline { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
   .ss-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin: 4px 0; }
   .ss-table th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
-  .ss-table input { width: 100%; min-width: 0; font-size: 0.68rem; }
-  .ss-n { width: 3.6rem; font-size: 0.68rem; }
+  .ss-table :global(input) { width: 100%; min-width: 0; font-size: 0.68rem; }
+  .pk-card :global(.ss-n) { width: 3.6rem; font-size: 0.68rem; }
   .ss-warn { color: var(--st-warn); }
 </style>

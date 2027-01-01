@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "Chuyển vị của nút {n} theo phương hợp {a}° với phương ngang, đo theo chiều của tải trọng đơn vị.",
   "course.statics.vw.target.rot": "Góc xoay của nút {n}, dương khi ngược chiều kim đồng hồ.",
   "course.statics.vw.target.relDispLine": "Chuyển vị tương đối giữa {n} và {m} dọc theo đường nối hai nút: dương khi chúng rời xa nhau.",
-  "course.statics.vw.err.coincident": "{n} và {m} ở cùng một điểm: không có đường nào giữa chúng. Hãy chọn một phương (x, z hoặc một góc).",
+  "course.statics.vw.err.coincident": "{n} và {m} ở cùng một điểm: không có đường nào giữa chúng. Hãy chọn một phương (X, Z hoặc một góc).",
   "course.statics.vw.err.angle": "Góc chỉ phương phải là một số.",
   "course.statics.vw.target.relDispX": "Chuyển vị ngang tương đối giữa {n} và {m}: của {m} trừ của {n}, dương khi sang phải.",
   "course.statics.vw.target.relDispZ": "Chuyển vị đứng tương đối giữa {n} và {m}: của {m} trừ của {n}, dương khi hướng xuống.",

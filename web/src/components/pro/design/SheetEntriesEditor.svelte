@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis, planOrder, planValue } from '../../../lib/axes/plan-names';
   /**
    * The sheet set as an ordered list: each entry a kind of plan with its options (name, scale,
    * levels, tables, format, the setting-out reference), moved up and down, duplicated to have the
@@ -40,8 +41,9 @@
               <label>{t('sheet.ui.setoutRef')}<select value={String(e.options?.ref ?? 'centre')} onchange={(x) => onChange(patchEntry(entries, e.id, { options: { ...e.options, ref: x.currentTarget.value } }))}>
                 <option value="centre">{t('sheet.ui.refAxes')}</option><option value="fixed">{t('sheet.ui.refFixed')}</option></select></label>
               {#if e.options?.ref === 'fixed'}
-                <label>X<input type="number" step="0.01" value={Number(e.options?.fx ?? 0)} onchange={(x) => onChange(patchEntry(entries, e.id, { options: { ...e.options, fx: Number(x.currentTarget.value) } }))} /></label>
-                <label>Y<input type="number" step="0.01" value={Number(e.options?.fy ?? 0)} onchange={(x) => onChange(patchEntry(entries, e.id, { options: { ...e.options, fy: Number(x.currentTarget.value) } }))} /></label>
+                {#each planOrder() as d (d)}
+                  <label>{planAxis(d)}<input type="number" step="0.01" value={planValue(d, Number(e.options?.[`f${d}`] ?? 0))} onchange={(x) => onChange(patchEntry(entries, e.id, { options: { ...e.options, [`f${d}`]: planValue(d, Number(x.currentTarget.value)) } }))} data-testid="sheets-entry-fixed-{d}" /></label>
+                {/each}
               {/if}
             {/if}
           </div>

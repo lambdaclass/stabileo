@@ -11,6 +11,7 @@
 // extruded) geometry instead of assuming the flat-fan layout.
 import * as THREE from 'three';
 import type { PrismLayer } from '../engine/physical/physical-frame';
+import { applyMasonry, MASONRY_OPACITY, type MasonryFinish } from './masonry-finish';
 import { prismLayersGeometry } from './physical-mesh';
 
 const SHELL_COLOR = 0x4ecdc4;
@@ -40,6 +41,8 @@ export interface ShellRenderOpts {
   thickness: number;
   /** Face colour (defaults to the material palette / teal). */
   faceColor?: number;
+  /** The bond drawn on a masonry wall. */
+  masonry?: MasonryFinish;
   /** In `sections` mode, the slab net of the frame (`store/physical-frame.ts`); absent, drawn whole. */
   physicalLayers?: readonly PrismLayer[];
 }
@@ -48,13 +51,13 @@ type Vec3 = { x: number; y: number; z: number };
 
 /** Build a per-shell face material (cloned per mesh so selection/contour code
  *  can mutate colour/vertexColors without touching other shells). */
-export function makeFaceMaterial(color: number, mode: ShellRenderMode): THREE.MeshStandardMaterial {
+export function makeFaceMaterial(color: number, mode: ShellRenderMode, masonry?: MasonryFinish): THREE.MeshStandardMaterial {
   const sections = mode === 'sections';
   const wire = mode === 'wireframe';
-  return new THREE.MeshStandardMaterial({
+  const m = new THREE.MeshStandardMaterial({
     color,
     transparent: !sections,
-    opacity: sections ? 1.0 : wire ? 0.14 : 0.5,
+    opacity: sections ? 1.0 : masonry ? MASONRY_OPACITY[wire ? 'wireframe' : 'solid'] : wire ? 0.14 : 0.5,
     side: THREE.DoubleSide,
     // Opaque slabs write depth (so they occlude correctly like a real model);
     // translucent mid-surface previews keep depthWrite off to avoid sorting halos.
@@ -65,6 +68,7 @@ export function makeFaceMaterial(color: number, mode: ShellRenderMode): THREE.Me
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   });
+  return masonry ? applyMasonry(m, masonry) : m;
 }
 
 /** Outward face normal of a planar polygon (CCW by node order). */
@@ -242,7 +246,7 @@ function buildShellGroup(
       ? buildPrismGeometry(verts, faceNormal(verts), opts.thickness)
       : buildFlatGeometry(verts);
 
-  const faceMat = makeFaceMaterial(faceColor, mode);
+  const faceMat = makeFaceMaterial(faceColor, mode, opts.masonry);
   const mesh = new THREE.Mesh(geo, faceMat);
   mesh.userData.shellFace = true;
   mesh.userData.ownShellMaterial = true;
@@ -377,7 +381,7 @@ function plateSlabGeometry(outer: Vec3[], holes: Vec3[][], faces: number[][], th
 
 export function createPhysicalPlateMesh(
   outer: Vec3[], holes: Vec3[][], uv: { outer: Array<[number, number]>; holes: Array<Array<[number, number]>> },
-  plateId: number, opts: { faceColor?: number; renderMode: ShellRenderMode; thickness?: number },
+  plateId: number, opts: { faceColor?: number; masonry?: MasonryFinish; renderMode: ShellRenderMode; thickness?: number },
 ): THREE.Group {
   const group = new THREE.Group();
   const contour = uv.outer.map(([x, y]) => new THREE.Vector2(x, y));
@@ -396,7 +400,7 @@ export function createPhysicalPlateMesh(
   })();
   const faceColor = opts.faceColor ?? SHELL_COLOR;
   // Drawn as a slab where the view draws thickness, with that view's opaque material; flat otherwise.
-  const faceMat = makeFaceMaterial(faceColor, solid ? opts.renderMode : opts.renderMode === 'sections' ? 'solid' as ShellRenderMode : opts.renderMode);
+  const faceMat = makeFaceMaterial(faceColor, solid ? opts.renderMode : opts.renderMode === 'sections' ? 'solid' as ShellRenderMode : opts.renderMode, opts.masonry);
   const mesh = new THREE.Mesh(geo, faceMat);
   mesh.userData.shellFace = true;
   mesh.userData.ownShellMaterial = true;

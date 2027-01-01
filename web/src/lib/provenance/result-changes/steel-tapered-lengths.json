@@ -1,0 +1,57 @@
+{
+  "id": "steel-tapered-lengths",
+  "date": "2026-12-31",
+  "prs": [
+    3224
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "taperedSteelMembers"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel: buckling lengths and connections stated on tapered members",
+    "es": "Acero: longitudes de pandeo y uniones declaradas en barras de sección variable",
+    "pt": "Aço: comprimentos de flambagem e ligações declarados em barras de seção variável",
+    "de": "Stahl: angegebene Knicklängen und Anschlüsse bei Stäben mit veränderlichem Querschnitt",
+    "fr": "Acier : longueurs de flambement et assemblages déclarés sur les barres à section variable",
+    "hu": "Acél: változó keresztmetszetű rudakon megadott kihajlási hosszak és kapcsolatok",
+    "tr": "Çelik: değişken kesitli elemanlarda belirtilen burkulma boyları ve birleşimler",
+    "it": "Acciaio: lunghezze di instabilità e collegamenti dichiarati su aste a sezione variabile",
+    "nl": "Staal: opgegeven kniklengten en verbindingen bij staven met verlopende doorsnede",
+    "zh": "钢结构：变截面构件上声明的屈曲长度和连接",
+    "id": "Baja: panjang tekuk dan sambungan yang dinyatakan pada batang berpenampang variabel",
+    "ja": "鋼構造：変断面部材に指定した座屈長さと接合部",
+    "ko": "강구조: 변단면 부재에 지정한 좌굴 길이와 접합부",
+    "pl": "Stal: długości wyboczeniowe i połączenia podane dla prętów o zmiennym przekroju",
+    "ru": "Сталь: расчётные длины и соединения, заданные для элементов переменного сечения",
+    "vi": "Thép: chiều dài tính toán và liên kết khai báo trên thanh tiết diện thay đổi"
+  },
+  "explanation": {
+    "en": "The steel check of a tapered member did not read the K factors, the flange bracing, the load height or the end connections stated on it: it always used K = 1. A column with a larger K could read as passing without being so. It now uses the same data as a member of constant section. Check these members again.",
+    "es": "La verificación de acero de una barra de sección variable no leía los factores K, los arriostramientos de las alas, la altura de la carga ni las uniones extremas declarados en ella: usaba siempre K = 1. Una columna con un K mayor podía figurar como verificada sin serlo. Ahora usa los mismos datos que una barra de sección constante. Verificá de nuevo estas barras.",
+    "pt": "A verificação de aço de uma barra de seção variável não lia os fatores K, o travamento das mesas, a altura da carga nem as ligações de extremidade declarados nela: usava sempre K = 1. Um pilar com K maior podia aparecer como aprovado sem estar. Agora ela usa os mesmos dados de uma barra de seção constante. Verifique essas barras novamente.",
+    "de": "Der Stahlnachweis eines Stabs mit veränderlichem Querschnitt las die dort angegebenen K-Beiwerte, Flanschhalterungen, die Lasthöhe und die Endanschlüsse nicht, sondern rechnete immer mit K = 1. Eine Stütze mit größerem K konnte so zu Unrecht als nachgewiesen erscheinen. Jetzt gelten dieselben Angaben wie bei einem Stab mit konstantem Querschnitt. Prüfen Sie diese Stäbe erneut.",
+    "fr": "La vérification en acier d’une barre à section variable ne lisait pas les facteurs K, les maintiens des semelles, la hauteur de la charge ni les assemblages d’extrémité déclarés sur elle : elle prenait toujours K = 1. Un poteau avec un K plus grand pouvait apparaître comme vérifié à tort. Elle utilise maintenant les mêmes données qu’une barre à section constante. Vérifiez à nouveau ces barres.",
+    "hu": "A változó keresztmetszetű rúd acélellenőrzése nem olvasta a rúdon megadott K tényezőket, az övek megtámasztását, a teher magasságát és a végkapcsolatokat: mindig K = 1 értékkel számolt. Egy nagyobb K értékű oszlop így tévesen megfelelőnek látszhatott. Most ugyanazokat az adatokat használja, mint az állandó keresztmetszetű rúd. Ellenőrizze újra ezeket a rudakat.",
+    "tr": "Değişken kesitli bir elemanın çelik tahkiki, elemanda belirtilen K katsayılarını, başlık tutulmalarını, yük yüksekliğini ve uç birleşimlerini okumuyor, her zaman K = 1 kullanıyordu. K değeri daha büyük bir kolon, uygun olmadığı hâlde uygun görünebiliyordu. Artık sabit kesitli bir elemanla aynı veriler kullanılıyor. Bu elemanları yeniden kontrol edin.",
+    "it": "La verifica in acciaio di un’asta a sezione variabile non leggeva i fattori K, i ritegni delle ali, la quota del carico né i collegamenti di estremità dichiarati su di essa: usava sempre K = 1. Un pilastro con un K maggiore poteva risultare verificato senza esserlo. Ora usa gli stessi dati di un’asta a sezione costante. Verificare di nuovo queste aste.",
+    "nl": "De staaltoets van een staaf met verlopende doorsnede las de daar opgegeven K-factoren, flenssteunen, belastinghoogte en eindverbindingen niet en rekende altijd met K = 1. Een kolom met een grotere K kon daardoor ten onrechte als voldoende verschijnen. Nu gelden dezelfde gegevens als bij een staaf met constante doorsnede. Toets deze staven opnieuw.",
+    "zh": "变截面构件的钢结构验算没有读取该构件上声明的 K 系数、翼缘支撑、荷载作用高度和端部连接，始终按 K = 1 计算。K 值更大的柱可能被错误地显示为通过。现在使用与等截面构件相同的数据。请重新验算这些构件。",
+    "id": "Pemeriksaan baja batang berpenampang variabel tidak membaca faktor K, pengekang sayap, tinggi beban, dan sambungan ujung yang dinyatakan pada batang itu: selalu memakai K = 1. Kolom dengan K lebih besar dapat tampak memenuhi padahal tidak. Kini dipakai data yang sama seperti pada batang berpenampang tetap. Periksa kembali batang-batang ini.",
+    "ja": "変断面部材の鋼材検定は、その部材に指定した K 係数、フランジの拘束、荷重の作用高さ、材端接合部を読まず、常に K = 1 で計算していました。K がより大きい柱が、実際には不合格でも合格と表示されることがありました。現在は等断面部材と同じデータを使います。該当する部材を再検定してください。",
+    "ko": "변단면 부재의 강재 검토가 그 부재에 지정한 K 계수, 플랜지 지지, 하중 작용 높이, 단부 접합부를 읽지 않고 항상 K = 1로 계산했습니다. K가 더 큰 기둥이 실제로는 통과하지 못하는데도 통과로 표시될 수 있었습니다. 이제 등단면 부재와 같은 데이터를 사용합니다. 해당 부재를 다시 검토하십시오.",
+    "pl": "Sprawdzenie stalowego pręta o zmiennym przekroju nie odczytywało podanych dla niego współczynników K, stężeń pasów, wysokości przyłożenia obciążenia ani połączeń końcowych: zawsze przyjmowało K = 1. Słup o większym K mógł niesłusznie figurować jako spełniający warunki. Teraz używane są te same dane co dla pręta o stałym przekroju. Sprawdź te pręty ponownie.",
+    "ru": "Проверка стального элемента переменного сечения не читала заданные для него коэффициенты K, закрепления поясов, высоту приложения нагрузки и концевые соединения: всегда принималось K = 1. Колонна с большим K могла ошибочно считаться прошедшей проверку. Теперь используются те же данные, что и для элемента постоянного сечения. Проверьте эти элементы заново.",
+    "vi": "Kiểm tra thép của thanh tiết diện thay đổi không đọc hệ số K, giằng cánh, cao độ đặt tải và liên kết đầu thanh khai báo trên thanh: luôn dùng K = 1. Cột có K lớn hơn có thể hiện là đạt dù không đạt. Nay dùng cùng dữ liệu như thanh tiết diện không đổi. Hãy kiểm tra lại các thanh này."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-steel-tapered-lengths.md",
+    "heading": "Buckling lengths stated on tapered steel members"
+  }
+}

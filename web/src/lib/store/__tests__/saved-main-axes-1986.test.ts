@@ -21,7 +21,7 @@ const clean = (v: any): any => {
 beforeAll(async () => { await initSolver(); });
 
 it.each([false, true])('#1986 saved projects match exact origin/main inputs and results with global axes %s', (enabled) => {
-  vi.stubGlobal('__PUBLIC_FEATURES__', enabled ? featuresForMode('test') : featuresForMode('production'));
+  vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode(enabled ? 'test' : 'production'), globalAxes: enabled });
   const expected = JSON.parse(readFileSync(out, 'utf8'));
   const portal = expected['portal-second-order'];
   for (const result of [portal.linear, portal.nonlinear.linearResults]) {
@@ -39,8 +39,9 @@ it.each([false, true])('#1986 saved projects match exact origin/main inputs and 
       axesStore.reset();
       const savedProject = readFileSync(new URL(`./fixtures/pre-axes-${name}.ded.json`, import.meta.url), 'utf8');
       for (const c of choices) {
-        axesStore.choice = c;
         expect(deserializeProject(savedProject)).toBe(true);
+        expect(axesStore.choice, 'a file that states no axes opens in the person\'s own').toEqual(DEFAULT_AXES);
+        axesStore.choice = c;
         expect(axesStore.choice).toEqual(enabled ? c : DEFAULT_AXES);
         const input = mode === '2d' ? modelStore.buildSolverInput(false)! : modelStore.buildSolverInput3D(false)!;
         expect(input).not.toBeNull();

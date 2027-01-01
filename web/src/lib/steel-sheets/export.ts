@@ -15,7 +15,7 @@ import { orderLines, sortLines, type OrderSettings } from './order';
 type T = (key: string) => string;
 const r3 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '' : Math.round(x * 1000) / 1000);
 
-type Table = { header: string[]; rows: Array<Array<string | number>> };
+export type Table = { header: string[]; rows: Array<Array<string | number>> };
 
 /** A sheet's pieces as the cut list reads them. */
 export function cutPiecesOf(pieces: readonly SheetPiece[], t: T): CutPiece[] {
@@ -24,6 +24,8 @@ export function cutPiecesOf(pieces: readonly SheetPiece[], t: T): CutPiece[] {
     length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM, verdict: p.verdict,
   }));
 }
+
+const countsOnStays = (p: SheetPiece): boolean => p.flanges.top.source === 'assumed' || p.flanges.bottom.source === 'assumed';
 
 /** `state` words a verdict as the sheet shows it: a pass is provisional while the code is not validated. */
 export function piecesCsv(pieces: readonly SheetPiece[], role: SteelRole, proposals: ReadonlyMap<string, Proposal | null>, t: T, state: (v: CutMark['verdict']) => string): string {
@@ -39,7 +41,7 @@ function piecesTable(pieces: readonly SheetPiece[], role: SteelRole, proposals: 
     const prop = proposals.get(p.groupKey);
     const g = p.governing?.governing;
     return [pieceName(p, t), p.level ?? '', p.sectionName, p.gradeName, r3(p.length), r3(p.flanges.top.Lb), r3(p.flanges.bottom.Lb), ...SHEET_COLUMNS.map((c) => r3(ratios[c])), r3(p.ratio),
-      g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', state(p.verdict)];
+      g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', countsOnStays(p) ? `${state(p.verdict)}. ${t('steelSheet.reason.assumedStays')}` : state(p.verdict)];
   });
   return { header, rows };
 }
@@ -69,12 +71,13 @@ function orderTable(pieces: readonly SheetPiece[], settings: OrderSettings, t: T
  * The whole sheet in one workbook: a sheet per family with pieces, the cut list with each mark's
  * state, and the order by profile. Numbers in SI with a point, as the CSVs.
  */
-export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: OrderSettings, t: T, state: (v: CutMark['verdict']) => string): WorkbookSheet[] {
+export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: OrderSettings, t: T, state: (v: CutMark['verdict']) => string, vibration?: Table): WorkbookSheet[] {
   const sheet = (name: string, x: Table): WorkbookSheet => ({ name: name.slice(0, 31), rows: [x.header, ...x.rows.map((r) => r.map((c) => (typeof c === 'string' ? safeText(c) : c)))] });
   const roles: SteelRole[] = ['column', 'beam', 'brace'];
   return [
     ...roles.filter((r) => pieces.some((p) => p.role === r)).map((r) => sheet(t(`steelSheet.role.${r}`), piecesTable(pieces, r, proposals, t, state))),
     sheet(t('steelSheet.tab.cut'), cutListTable(list, t, state)),
     sheet(t('steelSheet.order.title'), orderTable(pieces, settings, t)),
+    ...(vibration?.rows.length ? [sheet(t('vib.title'), vibration)] : []),
   ];
 }

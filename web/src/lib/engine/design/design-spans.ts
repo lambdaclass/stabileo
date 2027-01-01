@@ -2,6 +2,7 @@ import { tp } from '../../i18n';
 import { CompleteDemandSet, type ScopedDemand } from '../complete-demand-set';
 import { completeMemberDemands } from '../member-demand-gate';
 import { ConcurrentDemand } from '../concurrent-demand';
+import { liesOnItsSide, standDemands, standingOf, standStations } from './standing-beams';
 /**
  * The span a beam is designed as: from support to support, whatever the analysis cut it into.
  *
@@ -165,8 +166,14 @@ function laid(model: SpanSourceModel, ids: number[], rev: boolean[], run: number
 
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+interface AxesModel {
+  nodes: ReadonlyMap<number, { id: number; x: number; y: number; z?: number }>;
+  elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId?: number; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number }>;
+  sections?: ReadonlyMap<number, { rotation?: number }>;
+}
+
 /** An element's local axes, as the solve reads them. */
-function axesOf(model: SpanAxesModel, id: number): LocalAxes3D {
+export function axesOf(model: AxesModel, id: number): LocalAxes3D {
   const e = model.elements.get(id)!;
   const a = model.nodes.get(e.nodeI)!, b = model.nodes.get(e.nodeJ)!;
   const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined
@@ -302,8 +309,20 @@ export function spanModelData(model: ContextModelData, span: DesignSpan, source:
   return { ...model, elements };
 }
 
+/** What a beam turned a quarter about its axis is designed with: its section's width as its depth, and no slab flange, which was measured on the section as drawn. */
+function layOnItsDepth(c: MemberContext, demands: MemberContext['demands']): Partial<MemberContext> {
+  const section = { ...c.section, b: c.section.h, h: c.section.b }, { nodes, elements, sections, supports } = c.modelData;
+  return {
+    section, flange: undefined, axes: resolveDesignAxes('beam', section, demands),
+    criticalSections: computeBeamCriticalSections(c.elementId, nodes, elements, sections, supports,
+      { b: section.b, h: section.h, cover: c.material.cover, stirrupDia: c.material.stirrupDia }) ?? undefined,
+  };
+}
+
 /**
- * Replace the contexts of every span's pieces by the span's, each under its piece's id.
+ * Replace the contexts of every span's pieces by the span's, each under its piece's id, and give every beam the
+ * section and the demands it has as it stands: h its vertical side and a positive moment pulling its underside,
+ * whichever way its local axes point.
  *
  * A span whose pieces are not all designable beams with stations is left element by element:
  * the span cannot be assembled from them, and what is wrong with them is said on each.
@@ -366,7 +385,16 @@ export function applySpanContexts(
     });
     done.push(span);
   }
-  if (done.length) {
+  let turned = false;
+  for (const c of contexts.values()) {
+    if (c.elementType !== 'beam' || !c.stations || !c.demands) continue;
+    const standing = standingOf(axesOf(c.modelData, c.elementId)), stations = standStations(c.stations, standing);
+    if (stations === c.stations) continue;
+    const demands = standDemands(c.demands, standing);
+    contexts.set(c.elementId, { ...c, stations, demands, ...(liesOnItsSide(standing) ? layOnItsDepth(c, demands) : {}) });
+    turned = true;
+  }
+  if (done.length || turned) {
     const stations = [...contexts.values()].flatMap(c => c.stations ? [{ ...c.stations, elementId: c.elementId }] : []);
     const inventory = ConcurrentDemand.inventoryForStations(stations);
     const converted = new WeakMap<readonly ConcurrentDemand[], readonly ConcurrentDemand[]>();

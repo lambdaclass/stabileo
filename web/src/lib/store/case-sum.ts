@@ -1,3 +1,4 @@
+import { caseNameOf } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { combineResults3D } from '../engine/wasm-solver';
 import type { AnalysisResults3D } from '../engine/types-3d';
@@ -13,7 +14,7 @@ export type CaseSumRefusal =
 
 export type CaseSum = { result: AnalysisResults3D; refusal?: undefined } | { result?: undefined; refusal: CaseSumRefusal };
 
-const caseName = (id: number) => modelStore.loadCases.find((c) => c.id === id)?.name ?? String(id);
+const caseName = (id: number) => caseNameOf(id) ?? String(id);
 
 export function engineMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);

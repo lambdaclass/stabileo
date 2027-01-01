@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../../../store/index';
-import { ensureLocale, setLocale } from '../../../i18n';
+import { ensureLocale, setLocale, t } from '../../../i18n';
 import { findProfile } from '../../../engine/generators/profile-resolve';
 import { buildGenerated, parseTruss, topologyOf } from '../../capabilities/parametric';
 import type { ShedParams } from '../../../engine/generators/shed';
 import type { TrussParams } from '../../../engine/generators/truss-topology';
+import { generatedAssumptions } from '../../assumptions';
 import { parseBrief, type KnowledgeBrief } from '../brief';
 import { knowledgeFor, optimizeAlternatives, rankResults, type Alternative } from '../alternatives';
 import { APP_SHAPE, atlasTable, queryAtlas, queryTruss, type AtlasRow, type AtlasTypology } from '../atlas';
@@ -88,7 +89,7 @@ describe('what the first button promises and what it builds', () => {
   });
 
   it('where a Warren without posts is the lightest studied, it stays a reference and the button says and builds another', () => {
-    const b = truss({ span_m: 24, live_load: 1, bottom_chord_bracing: 'every2' }), k = knowledgeFor(b, S275);
+    const b = truss({ span_m: 18, live_load: 1, bottom_chord_bracing: 'every2' }), k = knowledgeFor(b, S275);
     expect(k.atlas.inDomain && k.atlas.rows[0]!.typology).toBe('warren');
     expect(referenceLine(k)).toMatchObject({ readOnly: true });
     const a = used(k, b);
@@ -221,9 +222,42 @@ describe('what the brief asks and the models do not carry', () => {
     expect(rankResults([ok], 'weight', k.unmodelled)[0]!.sound).toBe(false);
     expect(knowledgeFor(truss({ wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports' }), S275).unmodelled, 'a lone truss carries both').toBeUndefined();
   });
+
+  it('is said for a lone truss given a suction outside PRO, where its model has none', () => {
+    const b = truss({ wind_suction_kn_m2: 1.2 });
+    expect(knowledgeFor(b, S275, false).unmodelled).toEqual(['suction']);
+    expect(knowledgeFor(truss(), S275, false).unmodelled).toBeUndefined();
+    const wind = (pro: boolean) => generatedAssumptions(knowledgeFor(b, S275, pro).alternatives[0]!.spec, '', '', pro).find((a) => a.key === 'wind')!.value;
+    expect(wind(true)).toContain('1.2 kN/m²');
+    expect(wind(false)).toBe(t('ai.as.windValue'));
+  });
 });
 
 describe('the objective and the first button', () => {
+  const web = (a: Alternative) => { const p = a.spec.params as TrussParams & Partial<ShedParams>, truss = (p.truss ?? p) as TrussParams; return [truss.kind, truss.webPattern]; };
+
+  it('"optimize" works on the option the first button builds, by weight and by joints', () => {
+    const heavy = parseBrief({ kind: 'shed', span_m: 45, length_m: 90 }), few = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, clear_height_m: 6, spacing_m: 6, live_load: 1, dead_load: 0.35, objective: 'joints' });
+    for (const b of [heavy, few]) {
+      const k = knowledgeFor(b, S275);
+      expect(optionToUse(k.alternatives, b.objective).index, b.objective).toBeGreaterThan(0);
+      for (const o of optimizeAlternatives(b, k)) expect(web(o), b.objective).toEqual(web(used(k, b)));
+    }
+  });
+
+  it('outside the study, the option built meanwhile is the lightest at its starting profiles, as the card says', () => {
+    const b = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario', wind_speed_m_s: 50, seismic_zone: 1 } }), k = knowledgeFor(b, S275);
+    expect(k.alternatives.every((a) => a.source === 'rules')).toBe(true);
+    expect(used(k, b).startingKgM2).toBe(Math.min(...k.alternatives.map((a) => a.startingKgM2!)));
+    expect(optionToUse(k.alternatives, 'weight').settled).toBe(false);
+  });
+
+  it('the profiles assumed of a draft name the bottom chord\'s own', () => {
+    const b = truss({ span_m: 36, live_load: 2 }), { spec } = used(knowledgeFor(b, S275), b);
+    expect(Object.values(spec.profiles)).not.toContain(spec.bottomChord);
+    expect(generatedAssumptions(spec, '', '').find((a) => a.key === 'profiles')!.value.split(', ')).toContain(spec.bottomChord);
+  });
+
   it('joints are counted on the geometry; profiles and deflection wait for the comparison, and the card says so', () => {
     const options = knowledgeFor(truss({ span_m: 36, live_load: 1 }), S275).alternatives;
     const joints = options.map((a) => topologyOf(a.spec).nodes.length);

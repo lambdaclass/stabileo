@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   import { untrack } from 'svelte';
   import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
@@ -89,7 +90,7 @@
       reversible: (id) => windCaseReversible(modelStore.model, id),
     });
     const alreadyExists = generatedCombinationMatcher(combinations, asComposite ? modelStore.model : undefined, (combo, error) => {
-      uiStore.toast(`${combo.name} — ${errorText(error)}`, 'error');
+      uiStore.toast(`${combinationNameShown(combo)} — ${errorText(error)}`, 'error');
     });
     // The notional cases, each with its source's factor, in the combinations without lateral load.
     const out = (addNotionals ? withNotionalVariants(expanded, cases) : expanded).map((c) => {
@@ -303,11 +304,11 @@
           })}
           <label class="combo-cand-row" class:combo-exists={cand.exists}>
             <input type="checkbox" bind:checked={candidateCombos[i].selected} />
-            <span class="combo-cand-name">{cand.name}</span>
+            <span class="combo-cand-name">{combinationNameShown({ ...cand, origin: true })}</span>
             <span class="combo-cand-factors">
               {#each nonZero as f}
                 {@const lc3 = loadCases.find(c => c.id === f.caseId)}
-                <span class="cand-factor-row"><span class="cand-f-val">{f.factor}</span> <span class="cand-f-type">{lc3?.type || '?'}</span> <span class="cand-f-name">{lc3?.name ?? f.caseId}</span></span>
+                <span class="cand-factor-row"><span class="cand-f-val">{f.factor}</span> <span class="cand-f-type">{lc3?.type || '?'}</span> <span class="cand-f-name">{lc3 ? caseNameShown(lc3) : f.caseId}</span></span>
               {/each}
             </span>
             {#if cand.exists}
@@ -412,7 +413,7 @@
   .cand-f-val { font-family: monospace; min-width: 28px; text-align: right; color: var(--st-text-2); }
   .cand-f-type { font-weight: 600; color: var(--st-text-3); min-width: 16px; }
   .cand-f-name { color: var(--st-text-3); }
-  .combo-exists-badge { font-size: 0.58rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+  .combo-exists-badge { font-size: 0.62rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
   .combo-modal-footer { padding: 10px 18px; border-top: 1px solid var(--st-surface-3); display: flex; align-items: center; gap: 8px; }
   .combo-modal-count { flex: 1; font-size: 0.68rem; color: var(--st-text-3); }
 

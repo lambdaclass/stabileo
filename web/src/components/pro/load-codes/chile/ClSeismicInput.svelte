@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
-  import { SEISMIC_DEFAULTS, SITES, ZONES, categoryOf, type ClSeismicInput, type Site, type Zone } from '../../../../lib/codes/chile/inputs';
+  import { SEISMIC_DEFAULTS, categoryOf, type ClSeismicInput } from '../../../../lib/codes/chile/inputs';
   import { IMPORTANCE, SITE, SYSTEMS, ZONE_A0, findSystem, seismicCoefficient } from '../../../../lib/codes/chile/nch433-spectrum';
-  import { REGIONS, comuna, comunaKey, comunasOf } from '../../../../lib/codes/chile/nch433-comunas';
+  import { comuna } from '../../../../lib/codes/chile/nch433-comunas';
   import Num from './ClNumber.svelte';
+  import ClSite from './ClSite.svelte';
 
   let { value, onchange, codeInputs }: CodeInputProps<ClSeismicInput> = $props();
 
@@ -14,8 +16,6 @@
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const site = $derived(v.site ?? SEISMIC_DEFAULTS.site);
   const place = $derived(comuna(v.comuna));
-  let chosenRegion = $state('');
-  const region = $derived(place?.region ?? chosenRegion);
   const zone = $derived(place?.zone ?? v.nchZone);
   const i = $derived(IMPORTANCE[categoryOf({ codeInputs })]);
   const crowded = $derived(v.crowded === undefined ? '' : v.crowded ? 'yes' : 'no');
@@ -31,28 +31,7 @@
 </script>
 
 <div class="al-sub" data-testid="cl-seismic-input">
-  <span class="al-sub-title">{t('loads.cl.seismic.siteTitle')}<InfoTip text={t('loads.cl.seismic.siteHint')} /></span>
-  <div class="al-grid">
-    <label class="al-field al-field-wide"><span class="al-label">{t('loads.cl.seismic.region')}</span>
-      <select value={region} onchange={(e) => { chosenRegion = e.currentTarget.value; set({ comuna: undefined }); }} data-testid="cl-region">
-        <option value="">—</option>
-        {#each REGIONS as r (r)}<option value={r}>{r}</option>{/each}
-      </select></label>
-    <label class="al-field al-field-wide"><span class="al-label">{t('loads.cl.seismic.comuna')}</span>
-      <select value={v.comuna ?? ''} disabled={!region} onchange={(e) => { chosenRegion = region; set({ comuna: e.currentTarget.value || undefined, nchZone: undefined }); }} data-testid="cl-comuna">
-        <option value="">—</option>
-        {#each comunasOf(region) as c (c)}<option value={comunaKey(region, c)}>{c}</option>{/each}
-      </select></label>
-    <label class="al-field"><span class="al-label">{t('loads.cl.seismic.zone')}</span>
-      <select value={zone === undefined ? '' : String(zone)} disabled={place !== undefined} onchange={(e) => set({ nchZone: e.currentTarget.value ? (Number(e.currentTarget.value) as Zone) : undefined })} data-testid="cl-zone">
-        <option value="">—</option>
-        {#each ZONES as z (z)}<option value={String(z)}>{z} · A₀ = {ZONE_A0[z]} g</option>{/each}
-      </select></label>
-    <label class="al-field al-field-wide"><span class="al-label">{t('loads.cl.seismic.site')}</span>
-      <select value={site} onchange={(e) => set({ site: e.currentTarget.value as Site })} data-testid="cl-site">
-        {#each SITES as s (s)}<option value={s}>{s} · {t(`loads.cl.seismic.site.${s}`)}</option>{/each}
-      </select></label>
-  </div>
+  <ClSite value={v} {site} hint={t('loads.cl.seismic.siteHint')} symbol="A₀" accelerations={ZONE_A0} onchange={set} prefix="cl" />
   {#if zone === undefined}<p class="pk-warn" data-testid="cl-seismic-missing">{t('loads.cl.seismic.blocked.zone')}</p>
   {:else if site === 'F'}<p class="pk-warn">{t('loads.cl.seismic.blocked.siteStudy')}</p>
   {:else if preview}<p class="pk-hint" data-testid="cl-seismic-preview">{tp('loads.cl.seismic.preview', preview)}</p>{/if}
@@ -82,7 +61,7 @@
   <label class="pk-check"><input type="checkbox" checked={v.diaphragm ?? false} onchange={(e) => set({ diaphragm: e.currentTarget.checked || undefined })} data-testid="cl-diaphragm" />{t('loads.cl.seismic.oneStorey')}</label>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="cl-seismic-x" />X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="cl-seismic-y" />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="cl-seismic-x" />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="cl-seismic-y" />{axisName(1)}</label>
   </div>
 </div>

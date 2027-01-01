@@ -106,7 +106,7 @@
     padding: 0;
     text-align: left;
   }
-  .start-ex span { padding: 5px 7px 6px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .start-ex span { padding: 5px 7px 6px; font-weight: 600; line-height: 1.25; }
   .start-blank {
     align-items: center;
     justify-content: center;

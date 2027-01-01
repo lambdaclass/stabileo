@@ -41,6 +41,49 @@ defmodule StabileoMarketing.SignupSourcesTest do
       assert classify(%{"referrer" => "campus.fi.uba.ar"}) == %{channel: "referral", paid: false, placement: "campus.fi.uba.ar"}
       assert classify(%{}) == %{channel: "direct", paid: nil, placement: nil}
     end
+
+    test "the code and the forums engineers share links in name their site" do
+      assert classify(%{"referrer" => "github.com"}) == %{channel: "social", paid: false, placement: "github"}
+      assert classify(%{"referrer" => "gist.github.com"}) == %{channel: "social", paid: false, placement: "github"}
+      assert classify(%{"referrer" => "a-course.github.io"}) == %{channel: "referral", paid: false, placement: "a-course.github.io"}
+      assert classify(%{"referrer" => "news.ycombinator.com"}) == %{channel: "social", paid: false, placement: "hackernews"}
+      assert classify(%{"referrer" => "m.youtube.com"}) == %{channel: "social", paid: false, placement: "youtube"}
+      assert classify(%{"referrer" => "m.facebook.com"}) == %{channel: "meta", paid: false, placement: "facebook"}
+      assert classify(%{"referrer" => "x.com"}) == %{channel: "x", paid: false, placement: nil}
+      assert classify(%{"referrer" => "www.reddit.com"}) == %{channel: "social", paid: false, placement: "reddit"}
+    end
+
+    test "an ad's appended parameters name the real campaign, whichever Meta app the click came from" do
+      assert classify(%{"utm_source" => "ig", "utm_medium" => "paid", "utm_campaign" => "Stabileo · EN (30/day) [gos:1]", "fbclid" => "IwAR"}) ==
+               %{channel: "meta", paid: true, placement: "instagram"}
+    end
+  end
+
+  describe "whatever a browser sends" do
+    @keys ~w(utm_source utm_medium utm_campaign utm_term utm_content network referrer trigger landing_page
+             gclid gbraid wbraid fbclid ttclid twclid)
+    @odd [
+      nil, "", " ", ".", "..", "a..b", ".com", "github", "github.com.", "xn--80ak6aa92e.com", "[::1]", "192.0.2.1",
+      "GITHUB.COM", "İ.com", "ß", "日本語", "\0", "\n", "%", "100%_", "'; --", "<b>", "null", "undefined", "paid", "CPC", "ig", "x",
+      "google", "youtube", "tiktok", "g", "news.ycombinator.com", String.duplicate("a", 5000), String.duplicate("é.", 400),
+      <<255>>, <<240, 159>>, 0, -1, 1.5, true, [], ["a"], %{}, %{"a" => 1}
+    ]
+    @channels ~w(google meta tiktok x social search email referral other direct)
+
+    test "every pair of odd values gets one of the known channels" do
+      for {key, other} <- Enum.zip(@keys, tl(@keys) ++ [hd(@keys)]), value <- @odd, with_value <- @odd do
+        assert %{channel: channel, paid: paid, placement: placement} = classify(%{key => value, other => with_value})
+        assert channel in @channels
+        assert paid in [true, false, nil]
+        assert is_nil(placement) or is_binary(placement)
+      end
+    end
+
+    test "every odd referrer keeps its place under each medium and source" do
+      for referrer <- @odd, medium <- @odd, source <- [nil, "ig", "google", "x", "tiktok", "newsletter"] do
+        assert classify(%{"referrer" => referrer, "utm_medium" => medium, "utm_source" => source}).channel in @channels
+      end
+    end
   end
 
   describe "record/2" do

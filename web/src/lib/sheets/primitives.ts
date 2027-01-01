@@ -25,12 +25,14 @@ export function dimensionGeometry(d: Extract<Primitive, { kind: 'dimension' }>) 
   const n = { x: -dy / L, y: dx / L };
   const a2 = { x: d.a.x + n.x * d.offset, y: d.a.y + n.y * d.offset }, b2 = { x: d.b.x + n.x * d.offset, y: d.b.y + n.y * d.offset };
   const h = d.height ?? 2.5;
+  // Read from below or from the right, never upside down.
+  const angle = ((a) => (a > 90 ? a - 180 : a <= -90 ? a + 180 : a))((Math.atan2(dy, dx) * 180) / Math.PI);
+  const up = { x: -Math.sin((angle * Math.PI) / 180), y: Math.cos((angle * Math.PI) / 180) };
   return {
     ext: [[d.a, a2], [d.b, b2]] as [P, P][],
     line: [a2, b2] as [P, P],
-    textAt: { x: (a2.x + b2.x) / 2 + n.x * h * 0.6, y: (a2.y + b2.y) / 2 + n.y * h * 0.6 },
-    // Read from below or from the right, never upside down.
-    angle: ((a) => (a > 90 ? a - 180 : a <= -90 ? a + 180 : a))((Math.atan2(dy, dx) * 180) / Math.PI),
+    textAt: { x: (a2.x + b2.x) / 2 + up.x * h * 0.6, y: (a2.y + b2.y) / 2 + up.y * h * 0.6 },
+    angle,
     length: L,
   };
 }
@@ -38,6 +40,12 @@ export function dimensionGeometry(d: Extract<Primitive, { kind: 'dimension' }>) 
 /** Bounding box of a list of primitives, paper mm. */
 /** `textScale`: model units per paper millimetre, so a text's printed size is measured in the
  *  drawing's own units (1 for primitives already on paper). */
+/** A character twice as wide as a Latin one: Chinese, Japanese and Korean, and their full-width signs. */
+export const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/;
+
+/** A text's width in Latin characters. */
+export const textUnits = (s: string): number => [...s].reduce((n, c) => n + (WIDE.test(c) ? 1.8 : 1), 0);
+
 export function bounds(ps: readonly Primitive[], textScale = 1): { x0: number; y0: number; x1: number; y1: number } {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (p: P) => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); };
@@ -45,7 +53,7 @@ export function bounds(ps: readonly Primitive[], textScale = 1): { x0: number; y
     if (p.kind === 'line') { add(p.a); add(p.b); }
     else if (p.kind === 'polyline') p.points.forEach(add);
     else if (p.kind === 'circle' || p.kind === 'arc') { add({ x: p.c.x - p.r, y: p.c.y - p.r }); add({ x: p.c.x + p.r, y: p.c.y + p.r }); }
-    else if (p.kind === 'text') { add(p.at); add({ x: p.at.x + p.text.length * p.height * 0.6 * textScale, y: p.at.y + p.height * textScale }); }
+    else if (p.kind === 'text') { add(p.at); add({ x: p.at.x + textUnits(p.text) * p.height * 0.6 * textScale, y: p.at.y + p.height * textScale }); }
     else { const g = dimensionGeometry(p); add(p.a); add(p.b); add(g.line[0]); add(g.line[1]); }
   }
   return Number.isFinite(x0) ? { x0, y0, x1, y1 } : { x0: 0, y0: 0, x1: 0, y1: 0 };

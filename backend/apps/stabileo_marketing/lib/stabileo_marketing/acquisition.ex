@@ -4,16 +4,21 @@ defmodule StabileoMarketing.Acquisition do
   URL parameters in Settings → Advertising set them. Coming back counts only accounts whose
   first 7 days have all ended. `impressions` and `clicks` are the ads' own, from the platform,
   nil where no spend line carries them; `ads` in the totals counts only the accounts an ad
-  brought, against everything spent.
+  brought, against everything spent. An account's country is where its sign-up address was,
+  read from the in-memory database (no address leaves the server), or else the one its profile
+  names.
   """
 
   import Ecto.Query
 
+  alias StabileoAuth.Geo
   alias StabileoMarketing.{Days, Spend}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, AccountActiveDay, AccountMilestone, SignupSource}
 
   @top_campaigns 20
+  @top_countries 20
+  @top_per_country 5
 
   def report(%Date.Range{} = range, today) do
     {from, to} = Days.utc_bounds(range)
@@ -32,10 +37,21 @@ defmodule StabileoMarketing.Acquisition do
             trigger: s.trigger,
             campaign: s.utm_campaign,
             ad_set: s.utm_term,
-            ad: s.utm_content
+            ad: s.utm_content,
+            ip: a.signup_ip,
+            profile_country: a.country
           }
         )
       )
+
+    places = Geo.lookup_many(Enum.map(accounts, & &1.ip))
+
+    accounts =
+      Enum.map(accounts, fn account ->
+        {ip, account} = Map.pop(account, :ip)
+        {profile, account} = Map.pop(account, :profile_country)
+        Map.put(account, :country, country(Map.get(places, ip), profile))
+      end)
 
     ids = Enum.map(accounts, & &1.id)
 
@@ -91,8 +107,50 @@ defmodule StabileoMarketing.Acquisition do
         |> campaigns(spend)
         |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend), &1.campaign})
         |> Enum.take(@top_campaigns),
+      countries: countries(rows),
       daily: daily(range, rows)
     }
+  end
+
+  defp country(%{country: code}, _profile) when is_binary(code), do: code
+  defp country(_place, code) when is_binary(code) and code != "", do: code
+  defp country(_place, _profile), do: "unknown"
+
+  defp countries(rows) do
+    {unknown, known} =
+      rows
+      |> Enum.group_by(& &1.country)
+      |> Enum.map(fn {country, own} ->
+        named = Enum.filter(own, &(key(&1.campaign) != ""))
+
+        own
+        |> summary()
+        |> Map.merge(%{
+          country: country,
+          channels: own |> top(& &1.channel) |> Enum.map(fn {row, tally} -> Map.put(tally, :channel, row.channel) end),
+          campaigns:
+            named
+            |> top(&{&1.channel, key(&1.campaign)})
+            |> Enum.map(fn {row, tally} -> Map.merge(tally, %{channel: row.channel, campaign: row.campaign}) end)
+        })
+      end)
+      |> Enum.split_with(&(&1.country == "unknown"))
+
+    known
+    |> Enum.sort_by(&{-&1.accounts, &1.country})
+    |> Enum.take(@top_countries - length(unknown))
+    |> Enum.concat(unknown)
+  end
+
+  defp top(rows, by) do
+    rows
+    |> Enum.group_by(by)
+    |> Enum.map(fn {named, [first | _] = group} ->
+      {named, first, %{accounts: length(group), activated: Enum.count(group, & &1.activated)}}
+    end)
+    |> Enum.sort_by(fn {named, _first, tally} -> {-tally.accounts, -tally.activated, named} end)
+    |> Enum.take(@top_per_country)
+    |> Enum.map(fn {_named, first, tally} -> {first, tally} end)
   end
 
   defp key(nil), do: ""

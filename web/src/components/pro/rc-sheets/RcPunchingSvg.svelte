@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis } from '../../../lib/axes/plan-names';
   /**
    * A punching joint in plan: the column, the slab around it with its free edges, the code's
    * control perimeter (straight at d/2, or rounded at 2d in EN 1992-1-1) cut at the free edges,
@@ -58,7 +59,7 @@
   <ul class="rpu-notes">
     <li>{tp('rcSheets.punchFig.perimeter', { bo: fmt(fig.bo), d: cm(fig.d) })} — {fig.clause}</li>
     <li>{t(`rcSheets.punchFig.pos.${fig.position}`)}</li>
-    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (X) · ${fig.integrity.y} (Y)`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
+    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (${planAxis('x')}) · ${fig.integrity.y} (${planAxis('y')})`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
     {#if fig.reinforcement}
       <li class="warn">{tpn('rcSheets.punchFig.stirrups', fig.reinforcement.lines, { dia: fig.reinforcement.legDiameter, s: cm(fig.reinforcement.spacing), legs: fig.reinforcement.legs, ext: cm(fig.reinforcement.extent) })} — {fig.reinforcement.clause}</li>
       {#if fig.reinforcement.overCeiling}<li class="bad">{t('rcSheets.punchFig.overCeiling')}</li>{/if}

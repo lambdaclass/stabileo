@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303It from './c303-it';
+import s100It from './s100-it';
+import is801It from './is801-it';
+import ic103ivIt from './ic103iv-it';
+import c302It from './c302-it';
+import nbr88It from './nbr88-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1377,6 +1382,9 @@ const steelIt: Translations = {
   "c301.refuse.endsMissing": "manca il collegamento di estremità in {ends} (fori e coefficiente U di D.3)",
   "c301.refuse.endRefused": "estremo {end}: {reason}",
   "c301.refuse.firstOrderMoments": "i momenti sono del primo ordine e l’analisi avverte che potrebbero essere amplificati di oltre il 10 %: H.1 li assume del secondo ordine (C.1); esegui un’analisi P-Delta o del secondo ordine",
+  'c301.refuse.memberDeflection': 'la compressione raggiunge il carico critico di Eulero dell’asta tra i suoi appoggi: il momento aggiunto dalla sua stessa freccia non ha limite, quindi l’interazione resta non verificata',
+  'c301.refuse.unreadStation': 'la sezione a t = {t} non può essere letta come profilo in acciaio: l’asta non è verificata in quel tratto',
+  'c301.memberDeflection': 'Freccia propria dell’asta (P-δ): N/Ne = {ratio}, il momento sale da {first} a {second} kN·m',
   "c301.refuse.connectionRefused": "collegamento di estremità: {reason}",
   "c301.refuse.aeOutOfRange": "Ae = {Ae} mm² fuori da (0, Ag]",
   "c301.refuse.anOutOfRange": "An = {An} mm² fuori da (0, Ag]",
@@ -1627,12 +1635,14 @@ const steelIt: Translations = {
   'steelSheet.unevaluated': 'Non valutato: {what}',
   'steelSheet.reason.noCheck': 'L\'asta non è stata verificata.',
   'steelSheet.reason.held': 'Una verifica è stata trattenuta: vedi lo sviluppo.',
+  'steelSheet.reason.assumedStays': 'Un’ala è considerata trattenuta da puntoni che non sono nel modello. Dimensionali e poi indica in «Ritegno laterale» dove è trattenuta.',
   'steelSheet.check.tension': 'Trazione',
   'steelSheet.check.compression': 'Compressione',
   'steelSheet.check.flexureStrong': 'Flessione, asse forte',
   'steelSheet.check.flexureWeak': 'Flessione, asse debole',
   'steelSheet.check.flexure': 'Flessione',
   'steelSheet.check.shear': 'Taglio',
+  'steelSheet.check.slenderness': 'Snellezza',
   'steelSheet.check.interaction': 'Sforzo normale e flessione',
   'steelSheet.exportXlsx': 'Foglio intero in Excel',
   'steelSheet.fileName': 'foglio-acciaio',
@@ -1684,6 +1694,12 @@ const steelIt: Translations = {
   'steelSheet.aisc.lv': 'L’instabilità a taglio di un tubo tondo prende Lv pari alla lunghezza dell’asta se non è dato, la lettura più bassa.',
   'steelSheet.cmd': 'Schede acciaio',
   'steelSheet.cmdDesc': 'Verifica di ogni pezzo in acciaio per famiglia, con la distinta di taglio e l\'ordine delle barre',
+  "otherSheet.cmd": 'Altre schede',
+  "otherSheet.inGroup": 'Altre',
+  "otherSheet.cmdDesc": "Legno, alluminio, solai speciali e post-tesi, mensole, muratura, incendio e piani soffici, ciascuno con le sue verifiche",
+  "otherSheet.fileName": "schede-speciali",
+  "mat.note.timberNbr": "NBR 7190-1, con le proprietà caratteristiche della classe e kmod. Calcolo sperimentale.",
+  "mat.note.compositeNbr": "NBR 8800, appendici L e M. Calcolo sperimentale.",
   'steelSheet.open': 'Apri le schede',
   'steelSheet.close': 'Chiudi',
   'steelSheet.tab.cut': 'Distinta di taglio',
@@ -1717,6 +1733,7 @@ const steelIt: Translations = {
   'steelSheet.bracing.bottom': 'Ala inferiore',
   'steelSheet.bracing.joints': 'Ai nodi',
   'steelSheet.bracing.continuous': 'Continuo',
+  'steelSheet.bracing.stays': 'Con puntoni',
   'steelSheet.bracing.ends': 'Solo estremi',
   'steelSheet.bracing.every': 'Ogni (m)',
   'steelSheet.bracing.points': 'Punti (m dall’inizio)',
@@ -1726,6 +1743,7 @@ const steelIt: Translations = {
   'steelSheet.bracing.source.deduced': 'dedotta',
   'steelSheet.bracing.source.declared': 'dichiarata',
   'steelSheet.bracing.source.continuous': 'continua',
+  'steelSheet.bracing.source.assumed': 'con puntoni ipotizzati',
   'steelSheet.bracing.bottomNote': 'L’ala inferiore si considera trattenuta a ogni nodo in cui arriva un’asta. Se ciò che arriva (gli arcarecci, per esempio) trattiene solo l’ala superiore, dichiarare i punti dell’ala inferiore: con la depressione del vento è quella compressa.',
   'steelSheet.bracing.colHint': 'Lunghezza libera dell’ala superiore / inferiore',
   'steelSheet.piece.weight': '{kgm} kg/m · {kg} kg il pezzo',
@@ -1807,14 +1825,36 @@ const steelIt: Translations = {
   "steelSheet.unify.sets": "Mostra gruppi",
   "steelSheet.bracing.other": "Altra spaziatura e lunghezze di libera inflessione",
   "steelSheet.report.stale": "Il foglio acciaio non è aggiornato: ricalcolalo perché la relazione mostri le sue verifiche.",
-  "steelSheet.missing.firstOrderHint": "I momenti vengono da un'analisi lineare e la compressione li amplifica: CIRSOC 301 e AISC 360 chiedono momenti del secondo ordine. Un'analisi P-Δ conferma queste aste.",
+  "steelSheet.missing.firstOrderHint": "I momenti vengono da un'analisi lineare e la compressione li amplifica: le norme per l’acciaio chiedono momenti del secondo ordine. Un'analisi P-Δ conferma queste aste.",
   "steelSheet.missing.count": "{n} non dichiarate",
   "steelSheet.missing.badge": "Mancano dati",
   "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
   ...c303It,
+  ...s100It,
+  ...is801It,
+  ...ic103ivIt,
+  ...c302It,
+  ...nbr88It,
   "generator.cat.shells": "Gusci curvi e serbatoi",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acciaio',
+  'steelSheet.country.TR': 'Turchia',
+  'steelSheet.cythye.basis': '{clause}: la ÇYTHYE segue qui l’AISC 360-16; lo svolgimento è scritto con le espressioni e la numerazione dell’AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regolamento del 2016 nel testo di febbraio 2018, a fattori di carico e resistenza (YDKT). Le sezioni da 7 a 11 seguono l’AISC 360-16, quindi si applica il verificatore dell’AISC 360-22. Lc/i arriva a 200 in compressione e L/i a 300 in trazione. Due verifiche sono più severe del regolamento: le barre rettangolari si fermano a 1,5·My, dove esso ammette 1,6·My, e i tubi rettangolari ricevono anche l’instabilità flesso-torsionale di AISC F7.4, che esso non chiede. Non sono valutati il progetto a fattori di sicurezza (GKT) e i sistemi in acciaio della TBDY 2018. I tubi saldati si calcolano con 0,93 del loro spessore (5.4.2), salvo quelli finiti a caldo EN 10210 e quelli AISC, le cui tabelle danno già lo spessore di calcolo.',
+  'steelSheet.cythye.slenderness': '  Snellezza {klr}, al massimo {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acciaio',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: la SNI 1729 è qui l’AISC 360-16, con la stessa numerazione.',
+  'steelSheet.sni1729.scope': 'Adotta l’AISC 360-16 senza modifiche, quindi si applica il verificatore dell’AISC 360-22 con i punti della SNI 1729. Una verifica è più severa della norma: le barre rettangolari si fermano a 1,5·My, mentre la norma ammette 1,6·My. I tubi sono presi con 0,93 della parete (B4.2), tranne quelli AISC, le cui tabelle danno già lo spessore di calcolo. Non valutati: il progetto a resistenza ammissibile (DKI) e i requisiti sismici della SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acciaio',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acciaio',
+  'steelSheet.country.ES': 'Spagna',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: l’Anejo 22 è qui la EN 1993-1-1, con la stessa numerazione.',
+  'steelSheet.ce.scope': 'Aste secondo l’Anejo 22 del Código Estructural, cioè la EN 1993-1-1 con la stessa numerazione e i coefficienti parziali della Spagna: γM0 = γM1 = 1,05 e γM2 = 1,25. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: il fuoco (Anejo 23), i collegamenti (Anejo 26), la fatica (Anejo 27) e i requisiti sismici.',
+  'steelSheet.ntc2018.basis': '{clause}: letto dalla EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Aste secondo il 4.2 delle NTC 2018, con γM0 = γM1 = 1,05 e γM2 = 1,25. L’instabilità flesso-torsionale usa il caso generale (β = 1, λLT,0 = 0,2) e le curve della Tab. 4.2.IX(b). La presso-flessione segue la EN 1993-1-1, 6.3.3, come consente il 4.2.4.1.3.3. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: le unioni (4.2.8), la fatica e i requisiti sismici del capitolo 7.',
 };
 
 export default withA360(steelIt, 'it');

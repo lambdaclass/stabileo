@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { userVecParts } from '../lib/axes/user-names';
+  import { forceSymbol, planeForceSymbol } from '../lib/i18n/force-symbols';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import { t } from '../lib/i18n';
   import { inspectMember, inspectNode } from '../lib/canvas/draw-despiece';
@@ -46,7 +48,7 @@
   const nodeReaction = $derived.by(() => {
     if (!active || !inspect || inspect.type !== 'node' || !is3D || !resultsStore.showReactions) return null;
     const r = (resultsStore.results3D?.reactions ?? []).find(x => x.nodeId === inspect.id);
-    return r ? `Fx ${fmt(r.fx, 'force')}  Fy ${fmt(r.fy, 'force')}  Fz ${fmt(r.fz, 'force')} ${unitQ('force')}` : null;
+    return r ? `${userVecParts('F', [r.fx, r.fy, r.fz]).map((p) => `${p.name} ${fmt(p.value, 'force')}`).join('  ')} ${unitQ('force')}` : null;
   });
 
   /*
@@ -93,7 +95,7 @@
     {:else}
       <table class="dsp-table">
         <thead>
-          <tr><th>{t('despiece.colMember')}</th>{#each actions[0].components as c}<th>{c.label} ({unitQ(qtyOf(c.label))})</th>{/each}</tr>
+          <tr><th>{t('despiece.colMember')}</th>{#each actions[0].components as c}<th>{is3D ? forceSymbol(c.label) : planeForceSymbol(c.label)} ({unitQ(qtyOf(c.label))})</th>{/each}</tr>
         </thead>
         <tbody>
           {#each actions as a}

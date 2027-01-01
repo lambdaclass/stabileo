@@ -27,6 +27,9 @@ import { t, tp } from '../i18n';
 import { craneCode, craneLoadsOf } from './capabilities/crane-input';
 import { showGravityCases } from '../store/gravity-cases-view';
 import { uiStore } from '../store/ui.svelte';
+import { AiActionError } from './capabilities/limits';
+import { PLANE_PROTOCOL } from './capabilities/protocol';
+import { spaceSupportInPlane, type SpaceSupport } from '../geometry/plane-support';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -219,6 +222,30 @@ function roofLiveCase(): void {
   modelStore.updateLoadCase(live.id, t('autoLoad.roofLiveCase'));
 }
 
+/**
+ * A generated truss written as a plane model, x across and y up, for a plane workspace: its
+ * nodes without the depth they do not have, the supports by what they hold in its plane, and its
+ * loads as plane ones. Null when it does not lie in the X–Z plane or carries what a plane cannot.
+ */
+export function planeTruss<T extends { nodes: unknown[]; supports: unknown[]; loads: unknown[] }>(json: T): T | null {
+  type Row = Record<string, unknown>;
+  const nodes = json.nodes as Row[];
+  if (nodes.some((n) => Math.abs(Number(n.y ?? 0)) > 1e-9)) return null;
+  const supports: Row[] = [];
+  for (const s of json.supports as Row[]) {
+    const kind = spaceSupportInPlane('xz', s as unknown as SpaceSupport);
+    if (!kind) return null;
+    if (kind !== 'none') supports.push({ id: s.id, nodeId: s.nodeId, type: kind });
+  }
+  const loads: Row[] = [];
+  for (const l of json.loads as Array<{ type: string; data: Row }>) {
+    const d = l.data;
+    if (l.type !== 'nodal3d' || [d.fy, d.mx, d.my, d.mz].some((v) => Number(v ?? 0) !== 0)) return null;
+    loads.push({ type: 'nodal', data: { ...(d.id !== undefined ? { id: d.id } : {}), nodeId: d.nodeId, fx: d.fx ?? 0, fz: d.fz ?? 0, my: 0, ...(d.caseId !== undefined ? { caseId: d.caseId } : {}) } });
+  }
+  return { ...json, nodes: nodes.map((n) => ({ id: n.id, x: n.x, y: n.z ?? 0 })), supports, loads };
+}
+
 export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[]; notes: PlacedNotes } {
   const topology = topologyOf(spec);
   const built = buildGenerated(spec, topology, generatedName(spec));
@@ -229,15 +256,20 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
   const trussLoads = pro && spec.generator === 'truss' && spec.deadLoad !== null && (spec.suctionKnM2 !== undefined || !!spec.secondOrder);
   const byCode = shedLoads || footbridgeLoads || trussLoads;
-  const g = byCode ? { ...built, json: { ...built.json, loads: [] } } : built;
+  const drafted = byCode ? { ...built, json: { ...built.json, loads: [] } } : built;
+  const inPlane = !uiStore.is3DWorkspace && spec.generator === 'truss';
+  const flat = inPlane ? planeTruss(drafted.json) : drafted.json;
+  if (!flat) throw new AiActionError(t('ai.err.spaceInPlane'));
+  const g = { ...drafted, json: flat };
   const basis = byCode ? generatedLoadCodes() : null;
   let notes: PlacedNotes = { leftOut: byCode && !basis ? [msg('ai.codes.noBasis')] : [], toCheck: [] };
   const keep = projectChoices();
-  let rods = 0;
+  let assumptionKeys: string[] = [];
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
+    if (inPlane) uiStore.drawPlane2D = PLANE_PROTOCOL;
     keep();
-    rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
+    const rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads && basis) notes = placeShedLoads(spec, topology, basis);
@@ -245,6 +277,8 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     if (trussLoads && basis) notes = placeTrussLoads(spec, topology, built, basis);
     // A roof's live load drafted straight onto the default live case is the roof's: typed Lr, as the shed's is.
     if (!byCode && spec.liveLoad !== null && (spec.generator === 'truss' || spec.generator === 'shed')) roofLiveCase();
+    assumptionKeys = [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])];
+    if (modelStore.model.provenance) modelStore.model.provenance = { ...modelStore.model.provenance, assumptions: [...assumptionKeys] };
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
@@ -256,5 +290,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])], notes };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys, notes };
 }

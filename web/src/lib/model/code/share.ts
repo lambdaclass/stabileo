@@ -10,6 +10,7 @@
  * break it. A model above the ceiling is not offered a link at all; its code is shared instead,
  * which has no length.
  */
+import { readSetup, type ProjectSetup } from '../project-setup';
 import { deflateSync, strToU8, strFromU8 } from 'fflate';
 import { inflateBounded } from '../../utils/bounded-inflate';
 import { fromB64Url, toB64Url } from '../../utils/b64url';
@@ -51,15 +52,25 @@ export function decodeCode(payload: string): string | null {
   try { return strFromU8(inflateBounded(fromB64Url(payload))); } catch { return null; }
 }
 
+/** A comment to every reader of the code, older ones included; how the project is read to this one. */
+const SETUP_LINE = '# project-setup ';
+
 /** The link for a snapshot, and its length. */
-export function codeShareUrl(snapshot: ModelSnapshot, base: string): { url: string; length: number } {
-  const url = `${base}${CODE_HASH}${encodeCode(modelToCode(snapshot))}`;
+export function codeShareUrl(snapshot: ModelSnapshot, base: string, setup?: ProjectSetup): { url: string; length: number } {
+  const code = modelToCode(snapshot);
+  const url = `${base}${CODE_HASH}${encodeCode(setup ? `${code}\n${SETUP_LINE}${JSON.stringify(setup)}\n` : code)}`;
   return { url, length: url.length };
 }
 
+function setupIn(code: string): ProjectSetup | null {
+  const line = code.split(/\r?\n/).findLast((l) => l.startsWith(SETUP_LINE));
+  try { return line ? readSetup(JSON.parse(line.slice(SETUP_LINE.length))) : null; } catch { return null; }
+}
+
 /** A `#code=` fragment read back into covered snapshot fields, or its errors. */
-export function readCodeFragment(hash: string): { snapshot: Partial<ModelSnapshot> | null; errors: CodeError[] } {
+export function readCodeFragment(hash: string): { snapshot: Partial<ModelSnapshot> | null; errors: CodeError[]; setup?: ProjectSetup } {
   const code = decodeCode(hash.slice(CODE_HASH.length));
   if (code === null) return { snapshot: null, errors: [{ line: 0, message: 'the link is damaged' }] };
-  return codeToModel(code);
+  const setup = setupIn(code);
+  return { ...codeToModel(code), ...(setup ? { setup } : {}) };
 }

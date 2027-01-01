@@ -1,3 +1,5 @@
+import { ec2SetOf } from './ec2/basis';
+import { aci08SetOf } from './aci318-08/basis';
 import { t } from '../i18n';
 /**
  * Where a column's ties go along its storey, as its code places them: zones of one spacing each
@@ -26,7 +28,7 @@ export type TieZoneKind = 'end' | 'middle' | 'lap' | 'joint';
 export interface TieZone { kind: TieZoneKind; from: number; to: number; spacing: number; clause: string; confined?: true }
 
 /** Why the storey looks as it does, as i18n keys: one spacing by the code, ends asked by the project, the shear holding the middle. */
-export type TieNote = 'rcSheets.elev.n.oneSpacingAci' | 'rcSheets.elev.n.oneSpacingTs500' | 'rcSheets.elev.n.oneSpacingIs456' | 'rcSheets.elev.n.oneSpacingNbr6118' | 'rcSheets.elev.n.projectEnds' | 'rcSheets.elev.n.shearHolds' | 'rcSheets.elev.n.ruleHolds';
+export type TieNote = 'rcSheets.elev.n.oneSpacingAci' | 'rcSheets.elev.n.oneSpacingTs500' | 'rcSheets.elev.n.oneSpacingIs456' | 'rcSheets.elev.n.oneSpacingNbr6118' | 'rcSheets.elev.n.oneSpacingAci08' | 'rcSheets.elev.n.oneSpacingNtc2018' | 'rcSheets.elev.n.projectEnds' | 'rcSheets.elev.n.shearHolds' | 'rcSheets.elev.n.ruleHolds';
 
 export interface ColumnTieLayout {
   /** Clear height between the beam or slab below and the deepest beam above, m. */
@@ -47,7 +49,7 @@ export function columnEndZone(b: number, h: number, clear: number, spacing: numb
   return columnEndZoneGeometry(b, h, clear, spacing, floor, spacing);
 }
 
-const family = (code: SheetCode): 'aci' | 'ec2' | 'ts500' | 'is456' | 'nbr6118' => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? 'ec2' : code === 'ts500-2000' ? 'ts500' : code === 'is456-2000' ? 'is456' : code === 'nbr6118-2023' ? 'nbr6118' : 'aci');
+const family = (code: SheetCode): 'aci' | 'ec2' | 'ntc2018' | 'ts500' | 'is456' | 'nbr6118' | 'aci08' => (code === 'ntc2018-concrete' ? 'ntc2018' : aci08SetOf(code) ? 'aci08' : ec2SetOf(code) ? 'ec2' : code === 'ts500-2000' ? 'ts500' : code === 'is456-2000' ? 'is456' : code === 'nbr6118-2023' ? 'nbr6118' : 'aci');
 
 /** The clauses of the codes that ask one tie spacing over the height: the spacing, the ends the project makes denser, the lap and the joint. */
 const ONE_SPACING = {
@@ -55,6 +57,8 @@ const ONE_SPACING = {
   ts500: { middle: '7.4.1', ends: '7.4.1', note: 'rcSheets.elev.n.oneSpacingTs500', joint: '7.4.1' },
   is456: { middle: '26.5.3.2(c)', ends: '26.5.3.2', note: 'rcSheets.elev.n.oneSpacingIs456', joint: '26.5.3.2' },
   nbr6118: { middle: '18.4.3', ends: '18.4.3', note: 'rcSheets.elev.n.oneSpacingNbr6118', joint: '18.4.3' },
+  ntc2018: { middle: '4.1.6.1.2', ends: '4.1.6.1.2', note: 'rcSheets.elev.n.oneSpacingNtc2018', joint: '4.1.6.1.2' },
+  aci08: { middle: '7.10.5.2', ends: '7.10.5.2', note: 'rcSheets.elev.n.oneSpacingAci08', joint: '7.10.5.4' },
 } as const;
 
 /** The widest spacing between the ends the shear check allows, given its use at the zone spacing. */
@@ -88,19 +92,21 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
     notes.push('rcSheets.elev.n.projectEnds');
   };
 
-  if (fam === 'aci' && row.confinement) {
+  if (row.confinement && (fam === 'aci' || row.confinement.clauses)) {
     const lo = Math.min(row.confinement.lo, clear / 2);
-    middle(Math.min(0.006 * thinnest, 0.15, row.checks.tieMax), '§18.7.5.5', '§22.5');
-    zones.push({ kind: 'end', from: 0, to: lo, spacing: s, clause: '§18.7.5.1, §18.7.5.3', confined: true }, { kind: 'end', from: clear - lo, to: clear, spacing: s, clause: '§18.7.5.1, §18.7.5.3', confined: true });
+    const named = row.confinement.clauses, end = named?.end ?? '§18.7.5.1, §18.7.5.3';
+    if (row.confinement.middle !== undefined) middle(row.confinement.middle, named?.middle ?? '');
+    else middle(Math.min(0.006 * thinnest, 0.15, row.checks.tieMax), '§18.7.5.5', '§22.5');
+    zones.push({ kind: 'end', from: 0, to: lo, spacing: s, clause: end, confined: true }, { kind: 'end', from: clear - lo, to: clear, spacing: s, clause: end, confined: true });
     if (row.lap && row.confinement.lapAtFloor) {
       lap = { from: 0, to: Math.min(row.lap.length, clear), fits: row.lap.length <= clear + 1e-6 };
-      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: '§18.14.3' });
+      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: named?.lap ?? '§18.14.3' });
     } else if (row.lap) {
       const l = Math.min(row.lap.length, clear / 2);
       lap = { from: clear / 2 - l / 2, to: clear / 2 + l / 2, fits: row.lap.length <= clear / 2 + 1e-6 };
-      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: '§18.7.4.3' });
+      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: named?.lap ?? '§18.7.4.3' });
     }
-    if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: '§18.8.3.1', confined: true });
+    if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: named?.joint ?? '§18.8.3.1', confined: true });
   } else if (fam === 'ec2') {
     const scl = row.checks.tieMax / 0.6;
     const near = Math.min(Math.max(row.b, row.h), clear / 2);
@@ -112,13 +118,17 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: '9.5.3(4)' });
   } else {
-    const one = ONE_SPACING[fam];
+    const old = aci08SetOf(code), table = ONE_SPACING[fam], one = old ? { ...table, middle: old.ref(table.middle), ends: old.ref(table.ends), joint: old.ref(table.joint) } : table;
     middle(s, one.middle);
+    if (row.endHoops) {
+      const { so, clause } = row.endHoops, lo = Math.min(row.endHoops.lo, clear / 2), confined = row.checks.crossties.confined ? { confined: true as const } : {};
+      zones.push({ kind: 'end', from: 0, to: lo, spacing: so, clause, ...confined }, { kind: 'end', from: clear - lo, to: clear, spacing: so, clause, ...confined });
+    }
     if (opts.endZones) projectEnds(one.ends);
-    else notes.push(one.note);
+    else if (!row.endHoops) notes.push(one.note);
     if (row.lap) {
       lap = { from: 0, to: Math.min(row.lap.length, clear), fits: row.lap.length <= clear + 1e-6 };
-      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: fam === 'aci' ? (row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : '9.3' });
+      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: fam === 'aci' ? (row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'ntc2018' ? 'EN 1992-1-1 8.7.3' : old ? old.ref(row.lap.tension ? '12.15' : '12.16') : '9.3' });
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: one.joint });
   }
@@ -173,9 +183,9 @@ export function tieSegments(layout: Pick<ColumnTieLayout, 'clear' | 'jointTop' |
 export function lapFit(row: ColumnRow, code: SheetCode, fmt: Fmt): CheckLine | null {
   if (!row.lap) return null;
   const fam = family(code), clear = Math.max(0.1, row.demand.lu);
-  const middle = fam === 'aci' && !!row.confinement && !row.confinement.lapAtFloor;
+  const own = row.confinement?.clauses, middle = (fam === 'aci' || !!own) && !!row.confinement && !row.confinement.lapAtFloor;
   const room = middle ? clear / 2 : clear;
-  const clause = fam === 'aci' ? (middle ? '§18.7.4.3' : row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'ec2' ? '8.7.3' : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : '9.3';
+  const clause = own ? own.lap : fam === 'aci' ? (middle ? '§18.7.4.3' : row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'ec2' ? '8.7.3' : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : aci08SetOf(code)?.ref(row.lap.tension ? '12.15' : '12.16') ?? '9.3';
   return check('rcSheets.v.colLapFit', row.lap.length <= room + 1e-6, { clause, demand: `${fmt(row.lap.length * 100, 0)} cm`, capacity: `≤ ${fmt(room * 100, 0)} cm`, ratio: row.lap.length / room });
 }
 

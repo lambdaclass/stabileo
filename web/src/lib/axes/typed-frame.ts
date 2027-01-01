@@ -1,5 +1,6 @@
 import { userComponent, along, axisName, modelAxisOf, modelFlags, modelRot, modelVec, signedModelName, userFlags, userRot, userVec } from './display';
-import type { AxisName, Sign } from './frame';
+import { axisLettersIn, axisTokensIn, type AxisName, type Sign } from './frame';
+import { axesStore } from './axes.svelte';
 import type { ToModelFrame } from '../model/loads/write-load';
 
 export const typedFrame: ToModelFrame = {
@@ -7,7 +8,7 @@ export const typedFrame: ToModelFrame = {
   rot: (v) => modelRot(v[0], v[1], v[2]),
 };
 
-export const verticalNameIn = (s: string): string => s.replace(/\bZ\b/, axisName(2));
+export const verticalNameIn = (s: string): string => axisLettersIn(axesStore.frame, s);
 export const gravityNameIn = (s: string): string => s.replace('−Z', signedModelName(2, -1));
 export const gravityFactorIn = (s: string): string => verticalNameIn(s).replace('−1', along(2).sign > 0 ? '−1' : '+1');
 export const verticalCoordIn = (s: string): string => s.replace(/\(([^()]+) − z\)/, (_, level: string) => along(2).sign < 0 ? `(${axisName(2).toLowerCase()} − ${level})` : `(${level} − ${axisName(2).toLowerCase()})`);
@@ -65,16 +66,15 @@ export function signedAxisText(d: string): string {
 }
 
 export function planNamesIn(s: string): string {
-  return s
-    .replace(/\b[XY]\b/g, (m) => axisName(m === 'X' ? 0 : 1))
+  return axisLettersIn(axesStore.frame, s)
     .replace(/(?<=\()[xy]\b|\b[xy](?=\))/g, (m) => axisName(m === 'x' ? 0 : 1).toLowerCase());
 }
 
 export const modelAxisText = (k: 0 | 1 | 2): string => signedModelName(k, 1).replace('+', '');
 
-export const signedNamesIn = (s: string): string => s.replace(/[+−][XYZ]\b/g, (m) => signedAxisText(m));
+export const signedNamesIn = (s: string): string => axisTokensIn(axesStore.frame, s);
 
-export const axisNamesIn = (s: string): string => s.replace(/\b[XYZ]\b/g, (m) => axisName(XYZi(m)));
+export const axisNamesIn = (s: string): string => axisLettersIn(axesStore.frame, s);
 
 export function modelDofValue(name: string, value: number): number {
   const m = /^([ur])([xyz])$/.exec(name.trim());

@@ -10,6 +10,9 @@ import { regulationsStore } from './regulations.svelte';
 import { templateFrom, planTemplate, parseTemplate, type OfficeTemplate } from '../model/office-template';
 import { REGULATION_ROLES, type RegulationRole, type RoleBinding } from '../codes/roles';
 import { withProjectLateralOnly } from '../model/lateral-system';
+import { peopleOf, readStart, withPeople, type ProjectStart } from '../model/project-setup';
+import { projectSetup } from './project-setup.svelte';
+import { markGeneratedCases } from '../axes/case-names';
 
 const KEY = 'stabileo-office-templates';
 
@@ -25,6 +28,12 @@ function writeTemplates(list: OfficeTemplate[]): boolean {
   try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
 }
 
+/** What the open project would pass on to new ones: how it is read, and who signs it, undated. */
+export function startOfProject(): ProjectStart {
+  const people = peopleOf(modelStore.model.projectInfo), { units, axes } = projectSetup.capture();
+  return { units, ...(axes ? { axes } : {}), ...(Object.keys(people).length ? { people } : {}) };
+}
+
 /** The open project as a template. */
 export function templateFromProject(name: string): OfficeTemplate {
   const m = modelStore.model;
@@ -35,6 +44,7 @@ export function templateFromProject(name: string): OfficeTemplate {
     // A member's role in the lateral system names this project's members: the template keeps
     // only the beams' default (`model/lateral-system.ts`).
     deflectionLimits: m.deflectionLimits, designData: m.designData ? withProjectLateralOnly(m.designData) : m.designData,
+    start: startOfProject(),
   } as never, name);
 }
 
@@ -88,6 +98,7 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
     loadCases: m.loadCases, combinations: m.combinations,
     combinationRules: m.combinationRules, deflectionLimits: m.deflectionLimits, designData: m.designData,
   } as never);
+  const start = readStart(t.start);
   let regulationChanges: TemplateRegulations = { applied: [], review: [], refused: [] };
   modelStore.batch(() => {
     /*
@@ -115,7 +126,7 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
       modelStore.addSection(rest as never);
     }
     const caseId = new Map(plan.existingCase);
-    for (const c of plan.loadCases) caseId.set(c.id, modelStore.addLoadCase(c.name, c.type as never));
+    for (const c of plan.loadCases) caseId.set(c.id, modelStore.addLoadCase(c.name, c.type as never, { axisNamed: c.axisNamed }));
     for (const c of plan.combinations) {
       const factors = c.factors.map((f) => ({ caseId: caseId.get(f.caseId), factor: f.factor }));
       if (factors.some((f) => f.caseId === undefined)) continue;
@@ -123,12 +134,15 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
     }
     if (plan.combinationRules.length) modelStore.setCombinationRules([...(m.combinationRules ?? []), ...plan.combinationRules] as never);
     if (plan.regulations) regulationChanges = applyRegulations(plan.regulations);
+    if (start.people) modelStore.setProjectInfo(withPeople(m.projectInfo, start.people));
     if (plan.deflectionLimits) modelStore.setDeflectionLimits(plan.deflectionLimits);
     // The open project's own members keep the roles they declare; the template brings its default.
     if (plan.designData) {
       const next = migrateStoredDesignData(plan.designData) ?? { version: 1 as const }, own = designData().lateralSystem?.members;
       setDesignData(own ? { ...next, lateralSystem: { ...withProjectLateralOnly(next).lateralSystem, members: own } } : withProjectLateralOnly(next));
     }
-  });
+    if (start.units) projectSetup.setUnits(start.units);
+    if (start.axes) { markGeneratedCases(); projectSetup.setAxes(start.axes); }
+  }, { withSetup: true });
   return { ...plan, regulationChanges };
 }

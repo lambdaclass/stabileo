@@ -280,7 +280,7 @@ const stepsDe: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'Jeder Stab dreht sich als starrer Körper um ψ und nimmt die Arbeit (M_ij + M_ji)·ψ seiner Endmomente auf. Die Knoten verdrehen sich nicht, daher leisten die an ihnen angreifenden Momente keine Arbeit; ebenso wenig die Auflagerreaktionen, da die Figur die Auflager einhält. Das Tragwerk ist im Gleichgewicht, also ist die Gesamtarbeit null.',
   'steps.frames.kin.storyShear': 'Ist die Figur die Verschiebung eines Geschosses mit lotrechten Stützen, gilt ψ = −1/h in jeder Stütze, und die Gleichung der Figur ist die Gleichung der Geschossquerkraft: Die Querkräfte der Stützen ergeben zusammen die Horizontallast oberhalb des Geschosses.',
   'steps.frames.kin.jointLoads': 'Die Feldlasten gelangen als Auflagerreaktionen des Einfeldträgers mit umgekehrtem Vorzeichen zu den Knoten. Mit ihnen und den an den Knoten angreifenden Lasten ergibt sich die Arbeit jeder Figur.',
-  'steps.frames.kin.jointLoadsCaption': 'Lasten an den Knoten (global, z nach oben).',
+  'steps.frames.kin.jointLoadsCaption': 'Lasten an den Knoten (global, Z nach oben).',
   'steps.frames.kin.work': 'Arbeit der Lasten in der Verschiebungsfigur {k}',
   'steps.frames.fem.title': 'Volleinspannmomente',
   'steps.frames.fem.intro': 'Bei festgehaltenen Knoten wirkt jeder Stab unter seinen eigenen Lasten als beidseitig eingespannt.',

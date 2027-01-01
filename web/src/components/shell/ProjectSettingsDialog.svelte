@@ -7,14 +7,17 @@
   import ProProjectInfo from '../pro/ProProjectInfo.svelte';
   import ProOfficeTemplates from '../pro/ProOfficeTemplates.svelte';
   import ProjectRegulationsPanel from '../pro/design/ProjectRegulationsPanel.svelte';
+  import ProjectUnitsPanel from './ProjectUnitsPanel.svelte';
   import Icon from '../ribbon/Icon.svelte';
 
-  const PAGES: Array<{ id: ProjectSettingsPage; key: string; icon: string }> = [
+  const EVERY_PAGE: Array<{ id: ProjectSettingsPage; key: string; icon: string; pro?: boolean }> = [
     { id: 'data', key: 'projectInfo.title', icon: 'project' },
-    { id: 'regulations', key: 'regulations.title', icon: 'book' },
-    { id: 'templates', key: 'templates.title', icon: 'template' },
+    { id: 'units', key: 'config.units', icon: 'units' },
+    { id: 'regulations', key: 'regulations.title', icon: 'book', pro: true },
+    { id: 'templates', key: 'templates.title', icon: 'template', pro: true },
   ];
-  const page = $derived(projectSettings.page ?? 'data');
+  const PAGES = $derived(EVERY_PAGE.filter((p) => !p.pro || uiStore.appMode === 'pro'));
+  const page = $derived(PAGES.some((p) => p.id === projectSettings.page) ? projectSettings.page! : 'data');
   const current = $derived(PAGES.find((p) => p.id === page)!);
   const name = $derived(modelStore.model.name || t('viewer.untitled'));
 
@@ -56,6 +59,8 @@
         <h4 class="ps-page-title">{t(current.key)}</h4>
         {#if page === 'data'}
           <ProProjectInfo />
+        {:else if page === 'units'}
+          <ProjectUnitsPanel />
         {:else if page === 'regulations'}
           <ProjectRegulationsPanel />
         {:else}

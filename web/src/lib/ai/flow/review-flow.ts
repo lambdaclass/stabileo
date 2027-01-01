@@ -3,6 +3,7 @@ import { solveNow } from '../../actions/solve';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
+import { designBasis } from '../../store/design-basis';
 import { designFingerprint } from '../../store/design-fingerprint';
 import { plainDeepCopy } from '../../utils/plain-deep-copy';
 import { steelSheets } from '../../store/steel-sheets.svelte';
@@ -12,15 +13,16 @@ import type { FixRun } from '../../steel-sheets/fix';
 import type { AiChatSession, ChatMessage } from '../chat-session.svelte';
 import { aiTabs } from '../chat-tabs.svelte';
 import { buildArtifact, buildModelContext, reviewModel } from '../client';
-import { findingLine } from '../feedback';
-import { draftIssueLines, modelDigest } from '../model-digest';
+import { findingLine, type DigestInput } from '../feedback';
+import { draftIssueLines, modelDigest, resultsRead } from '../model-digest';
+import { artifactView, viewedResults } from '../results-view';
 import { checksContext } from '../review-risk';
 import { correctionSaid, correctSteelRun } from '../steel-run';
 import type { Asked } from './asked';
 import { readingsToFix, reviewFacts, type ReviewFacts } from './next-step';
 import type { Scope } from '../capabilities/choose-scope';
 import { goesOn, nextMove, repairLines, repairPrompt, repairSpec, signature, type Repair, type RepairMove } from './repair';
-import { changedSince, modelKey, type ReviewedModel } from './reviewed';
+import { changedSince, reviewKey, type ReviewedModel } from './reviewed';
 import { runReview, sliced, type ReviewNow } from './review-run';
 
 export interface FlowHost {
@@ -56,7 +58,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
   function facts(): ReviewFacts | null {
     const r = chat.reviewed, m = reviewedMessage();
     if (!r || !m?.review || m.review === 'running' || r.epoch !== chat.mark.epoch) return null;
-    return reviewFacts(m.review, { reading: reading(m), issues: r.issues.length, stale: modelKey(chat) !== r.on });
+    return reviewFacts(m.review, { reading: reading(m), issues: r.issues.length, stale: reviewKey(chat) !== r.on });
   }
 
   /** `words`: what the person typed in the Review mode, which the AI then reads the results for. `after`: the app's own change it follows, with no request of the person's to show. */
@@ -77,17 +79,23 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
         if (!solved.value.ok) return drop({ role: 'system', tone: 'error', text: t('ai.review.solveFailed'), detail: solved.value.error });
         if (cut.signal.aborted) return drop({ role: 'system', tone: 'info', text: t('ai.flow.cut') });
       }
-      const run = await chat.onScreen(() => {
+      const run = await chat.onScreen(async () => {
+        const started = asRead();
         const epoch = modelStore.loadEpoch, visit = chat.visit;
+        let moved = false;
+        const watch = () => { moved ||= designBasis() !== started.basis || designFingerprint() !== started.print; };
         const still = () => chat.shown && chat.visit === visit && modelStore.loadEpoch === epoch && chat.messages.includes(msg);
-        return runReview({ signal: cut.signal, still, tell, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
+        const read = await runReview({ signal: cut.signal, still: () => { watch(); return still(); }, tell: (now) => { watch(); tell(now); }, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
+        return read && { read, ...started, mixed: moved };
       });
       if (!run) return null;
       if (!run.value) return drop({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
-      msg.review = run.value;
+      const { read, results, ...model } = run.value;
+      msg.review = read;
       msg.reviewId = ++chat.reviewSeq;
-      msg.reviewedOn = modelKey(chat);
-      chat.reviewed = asReviewed(msg.reviewId, run.value);
+      const same = designBasis() === model.basis && designFingerprint() === model.print;
+      chat.reviewed = { ...model, id: msg.reviewId, on: model.mixed ? `${model.on}|mixed` : same ? reviewKey(chat) : model.on, digest: modelDigest(read, false, results) };
+      msg.reviewedOn = chat.reviewed.on;
       chat.toReview = false;
     } catch (e) {
       return drop({ role: 'system', tone: 'error', text: t('ai.review.failed'), detail: (e as Error)?.message });
@@ -102,11 +110,12 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
     return read;
   }
 
-  function asReviewed(id: number, r: SeniorReview): ReviewedModel {
+  /** The model as the review starts reading it: what is edited while it runs was not reviewed. */
+  function asRead(): Omit<ReviewedModel, 'id' | 'digest' | 'mixed'> & { results: DigestInput } {
     return {
-      id, epoch: chat.mark.epoch, on: modelKey(chat), print: designFingerprint(),
+      results: resultsRead(), epoch: chat.mark.epoch, on: reviewKey(chat), print: designFingerprint(), basis: designBasis(),
       snapshot: plainDeepCopy(modelStore.snapshot()) as unknown as Record<string, unknown>, context: buildModelContext(modelStore as never),
-      digest: modelDigest(r, false), issues: draftIssueLines().map(findingLine),
+      issues: draftIssueLines().map(findingLine),
     };
   }
 
@@ -124,7 +133,8 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
         if (!host.hasResults) await solveNow();
         const results = uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results;
         if (!results) throw new Error(t('ai.noResults'));
-        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), epoch: chat.mark.epoch };
+        const viewed = viewedResults();
+        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size, artifactView(viewed)), viewed, epoch: chat.mark.epoch };
       });
       if (!read) return;
       const other = aiTabs.askingElsewhere(chat);
@@ -135,6 +145,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       aiTabs.announce(chat);
       if (chat.mark.epoch !== read.value.epoch) throw new Error(t('ai.projectChanged'));
       msg.aiReview = answer;
+      if (read.value.viewed) msg.read = read.value.viewed;
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.name === 'AbortError' ? t('ai.requestCancelled') : (e as Error)?.message || t('ai.unknownError');

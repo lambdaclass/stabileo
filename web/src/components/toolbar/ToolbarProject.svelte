@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoTip from '../InfoTip.svelte';
+  import { projectSettings } from '../../lib/store/project-settings.svelte';
   import { exportRequest } from '../../lib/store/export-request.svelte';
   import LibraryButtons from '../library/LibraryButtons.svelte';
   import { askAboutOverlapsInModel } from '../../lib/model/edit/connection-questions';
@@ -288,7 +289,8 @@
       </div>
     </div>
   {/if}
-  {#if uiStore.isMobile}<div class="proj-lib"><LibraryButtons /></div>{/if}
+  {#if uiStore.isMobile}<div class="proj-lib"><LibraryButtons /></div>
+  {:else}<button class="file-btn proj-lib" onclick={() => projectSettings.show('data')} data-testid="project-settings-open">{t('appShell.projectSettings')}</button>{/if}
   <!--
     A heading, not a toggle. Below it opens on `flat ||` regardless, so in the
     right panel this chevron changed direction and did nothing else.

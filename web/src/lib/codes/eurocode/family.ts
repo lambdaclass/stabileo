@@ -1,5 +1,6 @@
 import type { AnyLoadCode, CombinationCode, ImposedLoadCode, SeismicCode, SnowCode, WindCode } from '../families/load-codes';
-import { actionCategories, serviceCombinations, strengthCombinations } from './basis';
+import { actionCategories, readToday, serviceCombinations, strengthCombinations } from './basis';
+import { annexCountry } from './annexes';
 import { categoryOfOccupancy, findEcOccupancy, occupancyTable, reduceImposed } from './imposed';
 import { planContextOf } from './context';
 import { planEcWind } from './wind';
@@ -31,7 +32,8 @@ function modules(f: EcFamily): AnyLoadCode[] {
   const basis: CombinationCode = {
     adapterId: ID[f].basis, role: 'basis', family: 'eurocode', edition: EDITION[f].basis, title: TITLES[f].basis,
     sections: { combinations: uk ? '6.4.3.2, NA.A1.2(B)' : '6.4.3.2, A1.2(B)', special: '6.4.3.4, 6.5.3' },
-    strength: (ci, input) => strengthCombinations(f, ci, input && planContextOf(f, input)),
+    strength: (ci, input) => strengthCombinations(f, ci, input && planContextOf(f, input), annexCountry(input)),
+    today: (rule, input) => readToday(rule, f, annexCountry(input)),
     service: (ci, input) => serviceCombinations(f, ci, input && planContextOf(f, input)),
     categoryOf: (symbol) => actionCategories()[symbol] ?? 'other',
   };

@@ -85,8 +85,8 @@ results versions: from the version of the result change that introduced the bug
 (`introducedBy`, or every earlier version when null) up to, not including, the version of the
 change that fixed it (`fixedBy`). The range is read from the registry, never written as numbers,
 and `advisories.test.ts` fails on an id it does not hold. A project opened with a stamp in that
-range, whose model uses the feature, lists the advisory in the re-check notice; once the notice
-is read, the stale banner names it until the model is solved again in this build. An advisory
+range, whose model uses the feature, lists the advisory in the re-check notice, and the
+stale strip names it until the model is solved again in this build. An advisory
 about one analysis (`analysis`) stays up until that analysis is run again, not on a static solve
 alone; when the stamp does not record that analysis, it says the results may be affected if the
 analysis was used (`ifUsed`).
@@ -279,16 +279,19 @@ On opening a project (`.ded`, tab, autosave, share link: `onProjectOpened` in `s
 `store/recheck.svelte.ts` lists the registered changes after its version that concern its features.
 If there are any:
 
-- a notice lists them (title, explanation in the reader's language, link to the write-up). It has
-  no close button, ignores Escape and outside clicks, and is dismissed only by ticking
-  "I have read these changes" and choosing "Continue" or "Re-run analysis and design";
-- the results are **stale** until the model is solved again in this build: a banner says so, and
+- a strip over the model says so, and nothing covers the project. "What changed" opens the list
+  (title, explanation in the reader's language, link to the write-up), which closes with its
+  button, Escape or a click outside. The strip can be closed for that project and session. After
+  a solve in this build it stays, as a note of what the project came through, until it is read or
+  closed;
+- the results are **stale** until the model is solved again in this build: the strip says so, and
   every report, workbook and CSV prints a STALE warning in its provenance;
 - "Re-run analysis and design" runs the manual solve, then (PRO) the RC code check over the
   provided reinforcement. It does not auto-design, which would overwrite reinforcement the
   engineer chose.
 
-Acknowledgement is per stamp and per session: reopening the file in a new session asks again.
+Closing the list, or the strip once solved again, acknowledges it: per stamp and set of changes,
+remembered in that browser. A stale project shows its strip again each time it is opened.
 A project solved with a newer version than the build opening it is flagged as `newer`.
 
 A change whose condition names `generatedLoads` concerns a project until its loads are generated

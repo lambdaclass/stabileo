@@ -99,7 +99,7 @@ describe('against the real catalogue', () => {
   /** Every catalogued profile, with the shape the catalogue gives it. */
   const shaped = ALL_PROFILES.map((p) => ({ name: p.name, shape: familyToShape(p.family) }));
 
-  it('warns on every catalogued angle, and there are 739 of them', () => {
+  it('warns on every catalogued angle, and there are 832 of them', () => {
     /*
      * The count is asserted, not just the predicate: this is the population the warning exists
      * for, and «it warns on angles» would still pass if the family were emptied to one row.
@@ -111,7 +111,7 @@ describe('against the real catalogue', () => {
      * `market-sections.ts`.
      */
     const angles = shaped.filter((p) => p.shape === 'L');
-    expect(angles).toHaveLength(739);
+    expect(angles).toHaveLength(832);
     for (const p of angles) expect(warnsAboutAxes(p.shape), p.name).toBe(true);
   });
 

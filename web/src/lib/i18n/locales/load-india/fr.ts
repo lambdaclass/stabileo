@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), états limites",
   "steelSheet.country.IN": "Inde",
   "steelSheet.is800.basis": "{clause} : l'IS 800:2007 suit ici l'EN 1993-1-1 ; le développement est écrit avec ses expressions et sa numérotation ({ec3}), avec γm0 = 1,10 et γm1 = 1,25 de l'IS 800 (tableau 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2 : Md ne dépasse pas 1,2·Ze·fy/γm0 dans une barre appuyée, afin qu’aucune déformation ne subsiste en service ; avec Ze = {Ze} mm³, W vaut {W} mm³ au lieu de Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2 : Md ne dépasse pas 1,5·Ze·fy/γm0 dans une console, afin qu’aucune déformation ne subsiste en service ; avec Ze = {Ze} mm³, W vaut {W} mm³ au lieu de Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "Le vérificateur de l'EN 1993-1-1 avec les coefficients partiels de l'IS 800 (γm0 = 1,10, γm1 = 1,25, tableau 5) et l'αLT de 8.2.2 : traction (6), compression avec les courbes du tableau 10 (7.1.2), flexion et déversement (8.2), cisaillement (8.4), sollicitations combinées (9.2, 9.3). Les classes de section et la limite de voilement de l'âme de l'EN 1993-1-1, plus strictes que le tableau 2 et 8.4.2, sont conservées.",
 };
 

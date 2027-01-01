@@ -183,6 +183,7 @@ for (const [entry, install] of [['sheet arrays', applyWorkbook], ['XLSX file', i
       }
 
       const base = { ...geometry, ...cases };
+      vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: false });
       const disabled = await install({ ...base, [alias]: rows });
       expect(disabled?.loaded.nodes).toBe(0);
       expect(disabled?.problems).toEqual([expect.objectContaining({ sheet, row: 2 })]);

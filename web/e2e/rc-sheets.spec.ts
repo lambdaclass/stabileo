@@ -3,6 +3,7 @@ import { test, expect, loadModel, releaseCore, solveModel } from './fixtures';
 import { setDesignOption } from './design-options';
 import { ENV_V } from '../src/lib/rc-sheets/line-chart-layout';
 import { decimalFor, makeFmt } from '../src/lib/rc-sheets/format';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -59,16 +60,16 @@ if (BUILD_FEATURES.proRcSheets) {
     await coverInput('beam').fill('15');
     await coverInput('beam').dispatchEvent('change');
     await expect(coverInput('beam')).toHaveValue('15');
-    const beamShort = page.getByTestId('rc-covers-item').and(page.locator('[data-kind="beam"]'));
+    const beamShort = (await sheetNotice(page, 'covers')).locator('[data-kind="beam"]');
     await expect(beamShort).toHaveAttribute('data-origin', 'stored');
     const target = Number(await beamShort.getAttribute('data-target'));
     expect(target).toBeGreaterThan(15);
     expect(target % 5).toBe(0);
     const before = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await coverInput(k).inputValue()] as const)));
-    const shortKinds = await page.getByTestId('rc-covers-item').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
+    const shortKinds = await page.locator('[data-notice="covers"]').getByTestId('sheet-notice-line').evaluateAll((items) => items.map((i) => i.getAttribute('data-kind')));
     await page.evaluate(() => { (window as unknown as { building: string[] }).building = []; });
     await page.getByTestId('rc-covers-apply').click();
-    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+    await expect(says(page, 'covers')).toHaveCount(0);
     await expect(coverInput('beam')).toHaveValue(String(target));
     for (const k of kinds) if (!shortKinds.includes(k)) await expect(coverInput(k)).toHaveValue(before[k]);
     await expect.poll(() => page.evaluate(() => (window as unknown as { building: string[] }).building.length), { message: 'applying the covers designs the sheets again' }).toBeGreaterThan(0);
@@ -78,12 +79,13 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(coverInput('beam')).toHaveValue(String(target));
     await page.getByTestId('rc-dd-edit').click();
     if (BUILD_FEATURES.proPlatesUnified) {
-      await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+      await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
     } else {
       await expect(page.getByTestId('rc-mesh-walls')).toHaveCount(0);
-      const unmeshed = Number(/^(\d+) tabiques? tienen? menos de dos elementos/.exec(await page.getByTestId('rc-walls-no-mesh').innerText())?.[1]);
+      const noMesh = await sheetNotice(page, 'wallsNoMesh');
+      const unmeshed = Number(/(\d+) tabiques? tienen? menos de dos elementos/.exec(await noMesh.innerText())?.[1]);
       expect(unmeshed).toBeGreaterThan(0);
-      await expect(page.getByTestId('rc-walls-no-mesh')).toContainText('esta versión no malla los tabiques');
+      await expect(noMesh).toContainText('esta versión no malla los tabiques');
       const failing = Number(/(\d+) no verifican?/.exec(await page.getByTestId('rc-open-vertical').innerText())?.[1]);
       expect(failing).toBeGreaterThanOrEqual(unmeshed);
     }
@@ -98,13 +100,13 @@ if (BUILD_FEATURES.proRcSheets) {
     for (const width of [1920, 1600, 1440, 1280, 1100, 900]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => ws.getByTestId('rc-head').evaluate((h) => h.scrollWidth - h.clientWidth), { message: `header overflow at ${width} px` }).toBeLessThanOrEqual(0);
+      // Everything on one row; under 1280 px the tabs take a second one, so that none is out of sight.
+      await expect.poll(async () => (await ws.locator('.rcw-head').boundingBox())!.height, { message: `header at ${width} px` }).toBeLessThan(width >= 1280 ? 52 : 84);
       const head = (await ws.locator('.rcw-head').boundingBox())!, close = (await ws.getByTestId('rc-close').boundingBox())!;
       expect(close.x + close.width, `close inside the window at ${width} px`).toBeLessThanOrEqual(width);
       await expect(ws.getByTestId('rc-plans-export')).toBeInViewport({ ratio: 1 });
       expect(close.y - head.y).toBeLessThan(14);
-      // Everything on one row: the header no taller than its tallest control.
-      expect(head.height, `header at ${width} px`).toBeLessThan(52);
-      for (const tab of ['beam', 'vertical', 'slab', 'punching']) await expect(ws.getByTestId(`rc-tab-${tab}`)).toBeInViewport();
+      for (const tab of ['beam', 'vertical', 'slab', 'punching', 'schedule']) await expect(ws.getByTestId(`rc-tab-${tab}`)).toBeInViewport({ ratio: 1 });
       expect(head.x + head.width - (close.x + close.width)).toBeLessThan(16);
     }
     await expect(ws).toHaveClass(/st-panel-scrollbars/);
@@ -208,6 +210,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(proposedStatus).toMatch(/^(Verifica|Holgada)$/);
     const editor = ws.getByTestId('rc-line-editor');
     await editor.getByRole('spinbutton', { name: 'Cantidad' }).first().fill('2');
+    await editor.getByRole('spinbutton', { name: 'Cantidad' }).first().press('Tab');
     await editor.getByRole('combobox', { name: 'Diámetro' }).first().selectOption('10');
     await expect(ws.getByTestId('rc-row').first()).toContainText('No verifica');
     const short = ws.getByTestId('rc-span-toggle').filter({ hasText: 'No verifica' }).first();
@@ -337,7 +340,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
     // The code is switched from the sheets themselves: every family is designed again to it at once; the choice is the project's.
     const picker = ws.getByTestId('rc-code').getByTestId('rc-code-select');
-    for (const [code, clause] of [['en1992-1-1', '9.2.1.3, 6.1'], ['bs-en1992-1-1', '9.2.1.3, 6.1'], ['ts500-2000', '7.1, 7.3'], ['is456-2000', '26.5.1.1'], ['nbr6118-2023', '17.3.5.2.1'], ['aci318-19', '§9.7.3, §22.2']] as const) {
+    for (const [code, clause] of [['en1992-1-1', '9.2.1.3, 6.1'], ['bs-en1992-1-1', '9.2.1.3, 6.1'], ['ts500-2000', '7.1, 7.3'], ['is456-2000', '26.5.1.1'], ['nbr6118-2023', '17.3.5.2.1'], ['nsr10-c-2010', 'C.10.5.1'], ['e060-2009', '10.5.1, 10.5.2'], ['aci318-19', '§9.7.3, §22.2']] as const) {
       await picker.selectOption(code);
       await expect(ws.getByTestId('rc-progress')).toHaveCount(0, { timeout: 60_000 });
       await expect(ws.getByTestId('rc-stale')).toHaveCount(0);
@@ -358,8 +361,8 @@ if (BUILD_FEATURES.proRcSheets) {
         const row = family === 'vertical' ? ws.locator('[data-testid="rc-row"][data-family="column"]').first() : ws.getByTestId('rc-row').first();
         await expect(row).toBeVisible();
         await row.click();
-        const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : code === 'is456-2000' ? '26.5.3.1(a)' : code === 'nbr6118-2023' ? '17.3.5.3' : '§10.6.1.1')
-          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : code === 'is456-2000' ? '26.5.2.1' : code === 'nbr6118-2023' ? '19.3.3.2' : '§8.7.2.2';
+        const criterion = family === 'vertical' ? (euro ? '9.5.3(3)' : code === 'ts500-2000' ? '7.4.1' : code === 'is456-2000' ? '26.5.3.1(a)' : code === 'nbr6118-2023' ? '17.3.5.3' : code === 'nsr10-c-2010' ? 'C.10.9.1' : code === 'e060-2009' ? '10.9.1' : '§10.6.1.1')
+          : euro ? '9.3.1.1(3)' : code === 'ts500-2000' ? 'TS 500' : code === 'is456-2000' ? '26.5.2.1' : code === 'nbr6118-2023' ? '19.3.3.2' : code === 'nsr10-c-2010' ? 'C.10.5.4' : code === 'e060-2009' ? '9.7.2' : '§8.7.2.2';
         await expect(ws.getByTestId('rc-checks').first()).toContainText(criterion);
         if (euro) {
           const material = ws.getByTestId('rc-step').filter({ hasText: 'fck · fyk → fcd · fyd' }).locator('.val').first();

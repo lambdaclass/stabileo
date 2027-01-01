@@ -1,6 +1,6 @@
 <script lang="ts">
   import { planeLettersShown } from '../../lib/axes/user-names';
-  import { modelIndexOfUser, twoD, XYZ } from '../../lib/axes/display';
+  import { modelIndexOfUser, planeSpring, twoD, XYZ } from '../../lib/axes/display';
   import { selectRow, frameRow, focusRow, rowSelected } from '../../lib/actions/table-row-select';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
@@ -105,8 +105,8 @@
           </td>
           <td class="load-values">
             {#if sup.type === 'spring'}
-              <span class="load-field">{__PUBLIC_FEATURES__.globalAxes ? `k${twoD.horizontal.toLowerCase()}` : 'kx'}<UnitInput value={sup.kx ?? 0} qty="springK" onchange={(v) => updateSupportSpring(sup.id, 'kx', String(v))} unit={false} /><span class="lf-unit">{unitQ('springK')}</span></span>
-              <span class="load-field">{__PUBLIC_FEATURES__.globalAxes ? `k${twoD.vertical.toLowerCase()}` : 'ky'}<UnitInput value={sup.ky ?? 0} qty="springK" onchange={(v) => updateSupportSpring(sup.id, 'ky', String(v))} unit={false} /><span class="lf-unit">{unitQ('springK')}</span></span>
+              <span class="load-field">{__PUBLIC_FEATURES__.globalAxes ? planeSpring(0, sup.isGlobal !== false) : 'kx'}<UnitInput value={sup.kx ?? 0} qty="springK" onchange={(v) => updateSupportSpring(sup.id, 'kx', String(v))} unit={false} /><span class="lf-unit">{unitQ('springK')}</span></span>
+              <span class="load-field">{__PUBLIC_FEATURES__.globalAxes ? planeSpring(1, sup.isGlobal !== false) : 'ky'}<UnitInput value={sup.ky ?? 0} qty="springK" onchange={(v) => updateSupportSpring(sup.id, 'ky', String(v))} unit={false} /><span class="lf-unit">{unitQ('springK')}</span></span>
               <span class="load-field">{__PUBLIC_FEATURES__.globalAxes ? `kr${twoD.normal.toLowerCase()}` : 'kz'}<UnitInput value={sup.kz ?? 0} qty="springKr" onchange={(v) => updateSupportSpring(sup.id, 'kz', String(v))} unit={false} /><span class="lf-unit">{unitQ('springKr')}</span></span>
             {:else}
               <span class="load-field">d{twoD.horizontal.toLowerCase()}<UnitInput value={twoD.x(sup.dx ?? 0)} qty="displacement" onchange={(v) => updateSupportSpring(sup.id, 'dx', String(twoD.fromX(v)))} unit={false} /><span class="lf-unit">{unitQ('displacement')}</span></span>

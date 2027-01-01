@@ -38,7 +38,7 @@ it('known wrong result: #2364 the older #2223 nodal project without structural s
   }
 });
 
-it.each(modes)('known wrong result: #2364 %s global-axes notices require saved global axes use', (analysisMode) => {
+it.each(modes)('known wrong result: #2364 the %s notices of the axes before they were published reach no saved project', (analysisMode) => {
   const snapshot: FeatureSnapshot = {
     analysisMode,
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
@@ -50,7 +50,6 @@ it.each(modes)('known wrong result: #2364 %s global-axes notices require saved g
   const marked = { ...snapshot, loadCases: [{ id: 1, type: 'D', axisNamed: true }] };
   vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('test'));
   const markedFeatures = modelFeatures(marked);
-  const expected = branchIds.filter(id => id !== 'exact-plane-self-weight');
   for (const analysis of histories) {
     const stamp = { ...stampSolve(analysis, null), resultsVersion: versionBefore };
     const relevant = (project: FeatureSnapshot, evidence?: ReadonlySet<string>) =>
@@ -58,10 +57,8 @@ it.each(modes)('known wrong result: #2364 %s global-axes notices require saved g
 
     vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('test'));
     expect(relevant(snapshot)).toEqual([]);
-    expect(relevant(marked)).toEqual(expected);
-    for (const notice of branchNotices) {
-      expect(assessProject(marked, { ...stamp, resultsVersion: notice.resultsVersion }, analysisMode).changes).not.toContainEqual(notice);
-    }
+    expect(markedFeatures).toContain('axisNamedLoads');
+    expect(relevant(marked)).toEqual([]);
 
     vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
     expect(relevant(marked)).toEqual([]);

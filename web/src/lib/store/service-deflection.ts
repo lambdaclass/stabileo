@@ -12,10 +12,9 @@
  *     Without that either, the active combinations, which are factored: the deflection is then
  *     conservative and the basis says so.
  *
- * Member offsets: the curve is taken between the nodes. With rigid offsets the flexible part is
- * shorter than the node-to-node length and its ends move with the offsets' rotation; the chord
- * deflection read here is then an approximation of that part's own.
+ * Member offsets: the curve is the flexible part's, between the ends the offsets give it.
  */
+import { caseNameShown, caseNames, combinationNameShown, combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activeCombinationIds, activePerCombo3D } from './active-results';
@@ -23,6 +22,8 @@ import { sumCases, type CaseSumRefusal } from './case-sum';
 import { gravityTerms, loadCarryingCaseIds, uncoveredLoadedCases } from './gravity-sum';
 import { casesToSolve } from '../engine/combination-methods';
 import { memberLocalCurve, chordDeflection, tangentDeflection, eiOf, type ChordDeflection, type LocalCurve } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
+import { hasMemberOffset, movedMemberEnds } from '../engine/member-offsets';
 import { deflectionSpans, type Span, type SpanModel } from '../engine/deflection-spans';
 import { constraintNodes } from '../engine/steel/unbraced-length';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
@@ -37,16 +38,16 @@ export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Ar
 const refused = (refusal: CaseSumRefusal): ServiceSets => ({ basis: 'refused', names: refusal.cases, sets: [], refusal });
 
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
-const GRAVITY_SUM_ID = -1e9;
+export const GRAVITY_SUM_ID = -1e9;
 
 /** The result sets the deflection check reads, and on what basis. */
 export function serviceSets(): ServiceSets {
   const envs = (modelStore.resultScopes?.envelopes ?? []).filter((e) => e.purpose === 'service');
-  const comboName = new Map(modelStore.combinations.map((c) => [c.id, c.name]));
-  const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
+  const comboName = combinationNames();
+  const caseName = caseNames();
   const carrying = loadCarryingCaseIds();
   const unsolvedCombos = (ids: readonly number[], have: ReadonlyMap<number, unknown>) => modelStore.combinations
-    .filter((c) => ids.includes(c.id) && !have.has(c.id) && c.factors.some((f) => f.factor !== 0 && carrying.has(f.caseId))).map((c) => c.name);
+    .filter((c) => ids.includes(c.id) && !have.has(c.id) && c.factors.some((f) => f.factor !== 0 && carrying.has(f.caseId))).map(combinationNameShown);
   if (envs.length > 0) {
     const comboIds = [...new Set(envs.flatMap((e) => e.comboIds))], caseIds = [...new Set(envs.flatMap((e) => e.caseIds ?? []))];
     const unsolved = [
@@ -69,7 +70,7 @@ export function serviceSets(): ServiceSets {
    */
   const perCase = resultsStore.perCase3D;
   if (perCase.size > 0) {
-    const unsolved = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => carrying.has(c.id) && !perCase.has(c.id)).map((c) => c.name);
+    const unsolved = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => carrying.has(c.id) && !perCase.has(c.id)).map(caseNameShown);
     if (unsolved.length) return refused({ kind: 'unsolved', cases: unsolved });
     const gravity = gravityTerms(['D', 'L', 'LR', 'S', 'R']);
     if (gravity.refusal) return refused(gravity.refusal);
@@ -219,12 +220,18 @@ function memberGeometry(id: number, embed: boolean) {
   const localY = elem.localYx !== undefined && elem.localYy !== undefined && elem.localYz !== undefined
     ? { x: elem.localYx, y: elem.localYy, z: elem.localYz } : undefined;
   return {
-    elem,
+    elem, embed, rotation: modelStore.sections.get(elem.sectionId)?.rotation,
     pI: projectNodeToScene(nI, embed), pJ: projectNodeToScene(nJ, embed),
-    ei: eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis),
+    ei: eiOf(modelStore.materials.get(elem.materialId), modelStore.sections.get(elem.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, elem.id)),
     localY,
     roll: (elem.rollAngle ?? 0) + (modelStore.sections.get(elem.sectionId)?.rotation ?? 0),
   };
+}
+
+/** The member's curve between its own ends, its rigid offsets taken off. */
+function curveOf(g: NonNullable<ReturnType<typeof memberGeometry>>, dI: Displacement3D, dJ: Displacement3D, ef: ElementForces3D, leftHand: boolean, segments: number | readonly number[]): LocalCurve | null {
+  const e = g.embed ? { pI: g.pI, pJ: g.pJ, dI, dJ } : movedMemberEnds(g.elem, g.pI, g.pJ, dI, dJ, g.rotation);
+  return memberLocalCurve(e.pI, e.pJ, e.dI, e.dJ, ef, g.ei, g.localY, g.roll, leftHand, segments);
 }
 
 /**
@@ -245,7 +252,7 @@ function spanCurve(
     const dI = set.disp.get(g.elem.nodeI), dJ = set.disp.get(g.elem.nodeJ), ef = set.forces.get(g.elem.id);
     if (!dI || !dJ || !ef) return null;
     const segments = parts.length === 1 ? SPAN_SAMPLES : Math.max(8, Math.round(SPAN_SAMPLES * (Math.hypot(g.pJ.x - g.pI.x, g.pJ.y - g.pI.y, g.pJ.z - g.pI.z) / span.length)));
-    const c = memberLocalCurve(g.pI, g.pJ, dI, dJ, ef, g.ei, g.localY, g.roll, leftHand, segments);
+    const c = curveOf(g, dI, dJ, ef, leftHand, segments);
     if (!c) return null;
     if (!axes) axes = c;
     const rev = span.reversed[k]!;
@@ -263,8 +270,10 @@ function spanCurve(
     s0 += c.L;
   }
   if (!axes) return null;
+  const offset = parts.some((g) => !g.embed && hasMemberOffset(g.elem));
+  if (offset) for (let i = 0; i < xi.length; i++) xi[i] = (xi[i]! * span.length) / s0;
   // The first element's axes may run against the span; x is measured from the span's start.
-  return { L: span.length, ex: axes.ex, ey: axes.ey, ez: axes.ez, xi, u, v, w };
+  return { L: offset ? s0 : span.length, ex: axes.ex, ey: axes.ey, ez: axes.ez, xi, u, v, w };
 }
 
 /** A member's deflection relative to the chord of its displaced ends, at one station. */
@@ -282,7 +291,7 @@ export function elementStationDeflections(
   const g = memberGeometry(elementId, embed);
   const dI = g && disp.get(g.elem.nodeI), dJ = g && disp.get(g.elem.nodeJ);
   if (!g || !dI || !dJ) return [];
-  const c = memberLocalCurve(g.pI, g.pJ, dI, dJ, ef, g.ei, g.localY, g.roll, false, ts);
+  const c = curveOf(g, dI, dJ, ef, false, ts);
   if (!c) return [];
   const n = c.xi.length;
   return c.xi.map((xi, k) => {

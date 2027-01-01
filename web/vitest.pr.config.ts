@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import { BaseSequencer, type TestSpecification } from 'vitest/node';
+import type { TestSpecification } from 'vitest/node';
 import config from './vite.config';
 import { prioritizeUnitTests } from './scripts/pr-unit-order';
+import { DurationSequencer } from './scripts/unit-shards';
 
-// Vitest assigns shards before sorting. Keep its selection and history-based
+// Shards are dealt before sorting. Keep that selection and Vitest's history-based
 // order within each priority group, including when the diff is unavailable.
-class PullRequestSequencer extends BaseSequencer {
+class PullRequestSequencer extends DurationSequencer {
   override async sort(files: TestSpecification[]) {
     const sorted = await super.sort(files);
     const base = process.env.STABILEO_UNIT_BASE;

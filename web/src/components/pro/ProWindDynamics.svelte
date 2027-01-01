@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { planAxis } from '../../lib/axes/plan-names';
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   /**
    * The wind's dynamics (CIRSOC 102-2025 §1.9): where each direction's fundamental frequency comes
@@ -70,7 +72,7 @@
     {#if dynamics.n1Source === 'typed'}
       <div class="wd-row">
         {#each ['x', 'y'] as a (a)}
-          <label>n₁ {a.toUpperCase()} <input type="text" class="wd-num" value={n1Of(a as 'x')} onchange={(e) => setN1(a as 'x', e.currentTarget)} data-testid="wind-n1-{a}" /> Hz</label>
+          <label>n₁ {planAxis(a as 'x')} <input type="text" class="wd-num" value={n1Of(a as 'x')} onchange={(e) => setN1(a as 'x', e.currentTarget)} data-testid="wind-n1-{a}" /> Hz</label>
         {/each}
       </div>
     {:else if dynamics.n1Source === 'approximate'}
@@ -95,7 +97,7 @@
   {#if anyFlexible}
     <div class="wd-row">
       <span>{t('autoLoad.windDyn.eR')}</span>
-      {#each ['x', 'y'] as a (a)}<label>{a.toUpperCase()} <QuantityInput value={dynamics.eR?.[a as 'x'] ?? 0} nullable quantity="length" cls="wd-num" onchange={(v) => setER(a as 'x', v)} testid="wind-er-{a}" /></label>{/each}
+      {#each ['x', 'y'] as a (a)}<label>{planAxis(a as 'x')} <QuantityInput value={dynamics.eR?.[a as 'x'] ?? 0} nullable quantity="length" cls="wd-num" onchange={(v) => setER(a as 'x', v)} testid="wind-er-{a}" /></label>{/each}
     </div>
   {/if}
 
@@ -107,16 +109,16 @@
           {@const m = modal?.[a as 'x']}
           <li data-testid="wind-gust-{a}">
             {tp(`autoLoad.windDyn.read.${g.kind}`, {
-              dir: a.toUpperCase(), n1: g.n1 !== undefined ? g.n1.toFixed(3) : '—', g: g.value.value.toFixed(3),
+              dir: planAxis(a as 'x'), n1: g.n1 !== undefined ? g.n1.toFixed(3) : '—', g: g.value.value.toFixed(3),
               mode: m ? tp('autoLoad.windDyn.read.mode', { mode: m.mode, mass: Math.round(m.mass * 100) }) : '',
             })}
             <details>
               <summary>{t('autoLoad.windDyn.steps')}</summary>
               <table class="wd-steps">
                 <tbody>
-                  <tr><td>z̄</td><td>{r3(g.steps.zBar)} m</td></tr>
+                  <tr><td>z̄</td><td>{lengthSaid(g.steps.zBar, 3)}</td></tr>
                   <tr><td>I<sub>z̄</sub> (1.9-7)</td><td>{r3(g.steps.iz)}</td></tr>
-                  <tr><td>L<sub>z̄</sub> (1.9-9)</td><td>{r3(g.steps.lz)} m</td></tr>
+                  <tr><td>L<sub>z̄</sub> (1.9-9)</td><td>{lengthSaid(g.steps.lz, 3)}</td></tr>
                   <tr><td>Q (1.9-8)</td><td>{r3(g.steps.q)}</td></tr>
                   <tr><td>G (1.9-6)</td><td>{r3(g.steps.gCalculated)}</td></tr>
                   {#if g.steps.resonant}

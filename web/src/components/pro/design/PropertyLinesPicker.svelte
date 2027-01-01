@@ -8,13 +8,13 @@
 </script>
 
 <script lang="ts">
+  import { planSide } from '../../../lib/axes/plan-names';
   /** The sides of the building that are property lines, as the design data holds them: the foundation tools and the sheets read the same option. */
   import { t } from '../../../lib/i18n';
   import { patchDesignData } from '../../../lib/store/design-data';
   import { PROPERTY_SIDES, type PropertySide } from '../../../lib/model/foundation/edges';
 
   let { testid = 'property-line' }: { testid?: string } = $props();
-  const LABEL: Record<PropertySide, string> = { minX: '−X', maxX: '+X', minY: '−Y', maxY: '+Y' };
   const lines = $derived(savedLines());
   function toggle(k: PropertySide) {
     const on = PROPERTY_SIDES.filter((s) => (s === k ? !lines[s] : lines[s]));
@@ -24,7 +24,7 @@
 
 <span class="plp" role="group" aria-label={t('fdn.propertyLines')}>
   {#each PROPERTY_SIDES as k (k)}
-    <label><input type="checkbox" checked={!!lines[k]} onchange={() => toggle(k)} data-testid="{testid}-{k}" /> {LABEL[k]}</label>
+    <label><input type="checkbox" checked={!!lines[k]} onchange={() => toggle(k)} data-testid="{testid}-{k}" /> {planSide(k)}</label>
   {/each}
 </span>
 

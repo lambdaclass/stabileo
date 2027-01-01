@@ -8,6 +8,7 @@ import { NSR_A, NSR_B } from './refs';
 import { invalidField } from '../families/code-input-guard';
 import { municipality } from './nsr-municipios';
 import { PERIOD, cu, distributionK, findSystem, nsrSpectrum, sa, storeyForces, systemRefusal, type NsrSpectrum, type SystemRow } from './nsr-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const STORAGE_SHARE = 0.25;
 export const ACCIDENTAL = 0.05;
@@ -141,7 +142,7 @@ export function planNsrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.nsr.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.nsr.seismic.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.e);
   const nsr: NsrDetail = { spectrum: spec, hn, phi, byAxis };
   const detail: NsrPlanDetail = { source: 'manual', stories: [], c: main.e / W, t: main.t, ta: main.ta, r: main.r, nsr };
   out.seismicWeight = derived(W, [NSR_A('A.4.3.1')], 'kN');

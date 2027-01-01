@@ -79,6 +79,14 @@ export function stripAtAxial(s: Strip, t: Is456Mat, n: number): StripState | nul
 
 export const stripCapacity = (s: Strip, t: Is456Mat, n = 0): number => Math.max(0, stripAtAxial(s, t, n)?.m ?? 0);
 
+/** Mu,r of a strip in equilibrium: past xu,max it stays at the limiting moment, whatever tension steel it has (Annex G-1.1(c), (d)). */
+export function momentWithinLimit(s: Strip, t: Is456Mat, st: StripState): number {
+  if (st.epsT >= t.epsLimit - 1e-9) return st.m;
+  const d = Math.max(...s.layers.map((l) => l.depth));
+  const held = stripState({ ...s, layers: s.layers.filter((l) => l.depth < d) }, t, xuMaxRatio(t) * d);
+  return Math.min(st.m, held.m + (held.n - st.n) * (d - s.h / 2));
+}
+
 /** The tension steel that puts the neutral axis at xu,max with no axial force: the most a singly reinforced section takes (38.1(f)), m². */
 export function limitingArea(s: Strip, t: Is456Mat, d: number): number {
   const xu = xuMaxRatio(t) * d;

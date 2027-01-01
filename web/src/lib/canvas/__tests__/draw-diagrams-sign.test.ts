@@ -27,6 +27,7 @@ function perpOffset(
   I: Pt, J: Pt,
   vals: { mStart: number; vStart: number; nStart: number },
   towardLocalAxes: boolean,
+  inverted = false,
 ): Pt {
   const pts: Pt[] = [];
   const L = Math.hypot(J.x - I.x, J.y - I.y);
@@ -47,7 +48,7 @@ function perpOffset(
     getElement: () => ({ nodeI: 1, nodeJ: 2 }),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any;
-  drawDiagrams(results, kind, dc, 1, false, undefined, undefined, towardLocalAxes);
+  drawDiagrams(results, kind, dc, 1, false, undefined, undefined, towardLocalAxes, inverted);
   // perp = (-dy, dx)/L; baseline points (on the I→J axis through I=origin) project
   // to ~0, diagram points project to the signed offset. Take the largest |proj|.
   const perp = { x: -(J.y - I.y) / L, y: (J.x - I.x) / L };
@@ -117,6 +118,58 @@ describe('2D diagram side convention', () => {
     expect(new Set(on).size).toBe(1);
     // …and the two modes are opposite sides.
     expect(def[0]).toBe(-on[0]);
+  });
+});
+
+describe('a diagram inverted on its own', () => {
+  const MEMBERS: [Pt, Pt][] = [
+    [{ x: 0, y: 0 }, { x: 4, y: 0 }], [{ x: 4, y: 0 }, { x: 0, y: 0 }], [{ x: 0, y: 0 }, { x: 0, y: 4 }],
+    [{ x: 0, y: 4 }, { x: 0, y: 0 }], [{ x: 1, y: 2 }, { x: 4, y: 6 }], [{ x: 4, y: 6 }, { x: 1, y: 2 }], [{ x: 0, y: 3 }, { x: 5, y: 1 }],
+  ];
+
+  it.each([false, true])('is drawn on the other side of every member, at the same distance (toward local axes: %s)', (toward) => {
+    for (const k of KINDS) for (const [I, J] of MEMBERS) for (const v of [POS, { mStart: 7, vStart: -3, nStart: -5 }]) {
+      const usual = perpOffset(k, { x: 0, y: 0 }, { x: J.x - I.x, y: J.y - I.y }, v, toward);
+      const inverted = perpOffset(k, { x: 0, y: 0 }, { x: J.x - I.x, y: J.y - I.y }, v, toward, true);
+      expect(Math.hypot(usual.x, usual.y)).toBeGreaterThan(1);
+      expect(inverted.x).toBeCloseTo(-usual.x, 9);
+      expect(inverted.y).toBeCloseTo(-usual.y, 9);
+    }
+  });
+
+  it('keeps every number written on it', () => {
+    const written = (inverted: boolean) => {
+      const texts: string[] = [];
+      const ctx = new Proxy({}, { get: (_, p) => (p === 'fillText' ? (s: string) => { texts.push(s); } : p === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
+      const f = { elementId: 1, mStart: 0, mEnd: -12, vStart: 5, vEnd: -7, nStart: 3, nEnd: 3, qI: -3, qJ: -3, length: 4, pointLoads: [] };
+      for (const k of KINDS) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const dc = { ctx, worldToScreen: (x: number, y: number) => ({ x: 100 * x, y: -100 * y }), getNode: (id: number) => (id === 1 ? { x: 0, y: 0 } : { x: 4, y: 0 }), getElement: () => ({ nodeI: 1, nodeJ: 2 }) } as any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        drawDiagrams({ elementForces: [f] } as any, k, dc, 1, true, undefined, undefined, false, inverted);
+      }
+      return texts;
+    };
+    expect(written(false).length).toBeGreaterThan(3);
+    expect(written(true)).toEqual(written(false));
+  });
+
+  it('mirrors both curves of an envelope', async () => {
+    const { drawEnvelopeDiagrams } = await import('../draw-diagrams');
+    const offsets = (kind: DiagramKind, inverted: boolean) => {
+      const pts: Pt[] = [];
+      const data = { kind, globalMax: 20, elements: [{ elementId: 1, tPositions: [0, 0.5, 1], posValues: [2, 20, 3], negValues: [-1, -10, -6] }] };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const dc = { ctx: fakeCtx(), worldToScreen: (x: number, y: number) => { pts.push({ x, y }); return { x, y }; }, getNode: (id: number) => (id === 1 ? { x: 0, y: 0 } : { x: 4, y: 0 }), getElement: () => ({ nodeI: 1, nodeJ: 2 }) } as any;
+      drawEnvelopeDiagrams(data, dc, 1, false, false, [], false, inverted);
+      return pts.map((p) => p.y);
+    };
+    for (const k of KINDS) {
+      const usual = offsets(k, false);
+      expect(Math.max(...usual)).toBeGreaterThan(0);
+      expect(Math.min(...usual)).toBeLessThan(0);
+      offsets(k, true).forEach((y, i) => expect(y).toBeCloseTo(-usual[i]!, 9));
+    }
   });
 });
 

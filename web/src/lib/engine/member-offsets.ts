@@ -11,6 +11,7 @@
 // Helpers live only in the solver input; results for them are pruned before
 // they reach the UI (see pruneHelperNodeResults).
 
+import { userVec } from '../axes/display';
 import { computeLocalAxes3D } from './local-axes-3d';
 import type { SolverInput3D, SolverNode3D, AnalysisResults3D } from './types-3d';
 import type { Element } from '../store/model.svelte';
@@ -181,6 +182,27 @@ export function resolveOffsetWorldVectors(
   };
 }
 
+type Pt3 = { x: number; y: number; z?: number };
+type Motion = { nodeId: number; ux: number; uy: number; uz: number; rx: number; ry: number; rz: number };
+
+/**
+ * Where a member's own ends are and how they move: its joints plus its rigid offsets, each end
+ * displaced u + θ × offset. The forces of an offset member are given along that length, so its
+ * curve has to be drawn on it. Without an offset, what was given.
+ */
+export function movedMemberEnds<P extends Pt3, D extends Motion>(
+  elem: Parameters<typeof resolveOffsetWorldVectors>[0], pI: P, pJ: P, dI: D, dJ: D, sectionRotation?: number,
+): { pI: P; pJ: P; dI: D; dJ: D } {
+  const off = resolveOffsetWorldVectors(elem, { ...pI, z: pI.z ?? 0 }, { ...pJ, z: pJ.z ?? 0 }, sectionRotation, false);
+  if (!off) return { pI, pJ, dI, dJ };
+  const place = (p: P, o: Vec3 | null): P => (o ? { ...p, x: p.x + o.x, y: p.y + o.y, z: (p.z ?? 0) + o.z } : p);
+  const move = (d: D, o: Vec3 | null): D => (o ? {
+    ...d,
+    ux: d.ux + d.ry * o.z - d.rz * o.y, uy: d.uy + d.rz * o.x - d.rx * o.z, uz: d.uz + d.rx * o.y - d.ry * o.x,
+  } : d);
+  return { pI: place(pI, off.i), pJ: place(pJ, off.j), dI: move(dI, off.i), dJ: move(dJ, off.j) };
+}
+
 // ─── The member's reference line, for everything downstream of the analysis ───
 //
 // The analysis puts an offset member's flexible length on node + offset (the helper nodes
@@ -261,7 +283,7 @@ export function referenceLineNote(line: Pick<MemberReferenceLine, 'datum' | 'off
     return 'Línea de referencia: el modelo no declara punto de inserción ni excentricidad para la barra; '
       + 'se toma su eje baricéntrico por los nodos (convención supuesta, no un dato).';
   }
-  const v = (o: Vec3) => `(${o.x.toFixed(3)}; ${o.y.toFixed(3)}; ${o.z.toFixed(3)}) m`;
+  const v = (o: Vec3) => `(${userVec(o.x, o.y, o.z).map((c) => c.toFixed(3)).join('; ')}) m`;
   return `Línea de referencia: eje baricéntrico a ${v(line.offsetI)} del nodo i y ${v(line.offsetJ)} `
     + 'del nodo j, según la inserción declarada en el modelo (la misma que recibe el análisis).';
 }

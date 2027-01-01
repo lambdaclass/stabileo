@@ -8,6 +8,7 @@
    */
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
+  import { heightValue } from '../../../../lib/axes/plan-names';
   import { adoptSuggestedRoles, concreteFrame, seismicRoleReadings, setSeismicRole, suggestedSeismicRoles } from '../../../../lib/store/seismic-design.svelte';
 
   const data = $derived.by(() => {
@@ -39,7 +40,7 @@
 
 <div class="rp" data-testid="seismic-roles-plan">
   <div class="rp-head">
-    <label>{t('desk.level')}<select bind:value={level}>{#each levels as l}<option value={l}>{l.toFixed(2)} m</option>{/each}</select></label>
+    <label>{t('desk.level')}<select bind:value={level}>{#each levels as l}<option value={l}>{heightValue(l).toFixed(2)} m</option>{/each}</select></label>
     <span class="rp-key prim">■ {tp('seisDes.primaryCount', { n: count.primary })}</span>
     <span class="rp-key sec">■ {tp('seisDes.secondaryCount', { n: count.secondary })}</span>
     {#if undeclared.length}<button onclick={adopt} data-testid="seismic-roles-adopt">{tp('lateral.adoptSuggestion', { n: undeclared.length })}</button>{/if}

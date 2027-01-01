@@ -11,7 +11,8 @@ export const PRO_TAB_TITLE: Record<string, string> = {
   // on the panel it opens, which is two names for one place.
   connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
   otherCodes: 'proRibbon.groupOtherCodes',
-  steelSheets: 'steelSheet.cmd',
+  steelSheets: 'steelSheet.cmd', otherSheets: 'otherSheet.cmd',
+  masonrySheets: 'masonrySheet.title',
   ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'proRibbon.cmdRcSheets' } : {}),
   // Same rule for the two metallic destinations: the heading repeats the ribbon command
   // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback

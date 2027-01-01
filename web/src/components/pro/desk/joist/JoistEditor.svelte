@@ -8,6 +8,7 @@
    */
   import { untrack } from 'svelte';
   import { t, tp, inSentence } from '../../../../lib/i18n';
+  import { planAxis } from '../../../../lib/axes/plan-names';
   import { modelStore } from '../../../../lib/store';
   import { equalizeJoists, joistLibrary, joistPanels, setJoistSystem } from '../../../../lib/store/joist-store';
   import { designJoistPanel, type JoistSystem } from '../../../../lib/engine/joists/joist-design';
@@ -89,7 +90,7 @@
           <label>{t('joist.type')}<select bind:value={draft.typeId}>{#each lib as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select></label>
           <label>{t('joist.multiplicity')}<select bind:value={draft.multiplicity}><option value={1}>{t('joist.single')}</option><option value={2}>{t('joist.double')}</option><option value={3}>{t('joist.triple')}</option></select></label>
           <label>{t('joist.spacing')} (cm)<input type="number" min="30" max="90" step="1" value={draft.spacing * 100} onchange={(e) => (draft!.spacing = Number(e.currentTarget.value) / 100)} data-testid="joist-spacing" /></label>
-          <label>{t('joist.direction')}<select bind:value={draft.direction}><option value="x">x</option><option value="y">y</option></select></label>
+          <label>{t('joist.direction')}<select bind:value={draft.direction}><option value="x">{planAxis('x').toLowerCase()}</option><option value="y">{planAxis('y').toLowerCase()}</option></select></label>
           <label>{t('joist.block')}<select value={draft.block.kind} onchange={(e) => (draft!.block = { ...BLOCK_DEFAULTS[e.currentTarget.value as BlockKind], height: draft!.block.height })}>{#each KINDS as k}<option value={k}>{t(`joist.blockKind.${k}`)}</option>{/each}</select></label>
           <label>{t('joist.blockHeight')} (cm)<input type="number" min="8" max="35" value={draft.block.height * 100} onchange={(e) => (draft!.block = { ...draft!.block, height: Number(e.currentTarget.value) / 100 })} /></label>
           <label>{t('joist.blockWeight')} (kN/m²)<input type="number" min="0" max="3" step="0.05" bind:value={draft.block.weight} /></label>

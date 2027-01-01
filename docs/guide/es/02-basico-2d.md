@@ -3,7 +3,8 @@
 El modo Básico resuelve **estructuras de barras**: vigas, pórticos, reticulados, arcos. En 2D la
 estructura vive en un plano vertical, el plano **XZ**: X es horizontal y Z es vertical, hacia
 arriba. Cada nodo tiene tres grados de libertad: dos desplazamientos (**ux**, **uz**) y un giro
-(**θy**).
+(**θy**). Los nombres de los ejes se pueden cambiar, por ejemplo a **XY** con Y hacia arriba: ver
+[los ejes](03-basico-3d.md#los-ejes).
 
 Este capítulo recorre la cinta de comandos de izquierda a derecha, que es el orden natural para
 armar un modelo.

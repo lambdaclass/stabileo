@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../pro/loads/QuantityInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp } from '../../lib/i18n';
   import { formatFloors, planOfFloor } from '../../lib/cad/floor-regions';
 
@@ -39,21 +41,21 @@
     <label>{t('cad.nFloors')}
       <input type="number" min="1" max="50" step="1" bind:value={nFloors} data-testid="cad-stories-n" />
     </label>
-    <label>{t('cad.storyHeight')}
-      <input type="number" min="0.1" step="0.1" bind:value={storyHeight} />
+    <label>{headed(t('cad.storyHeight'), unitQ('length'))}
+      <QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={storyHeight} />
     </label>
     <button class="btn mini" onclick={() => { heights = heights.map(() => storyHeight); }}>{t('cad.stories.applyAll')}</button>
   </div>
   <table class="stories-table" data-testid="cad-stories-table">
     <thead>
-      <tr><th>{t('cad.stories.floor')}</th><th>{t('cad.stories.height')}</th><th>{t('cad.stories.top')}</th><th>{t('cad.stories.plan')}</th></tr>
+      <tr><th>{t('cad.stories.floor')}</th><th>{headed(t('cad.stories.height'), unitQ('length'))}</th><th>{headed(t('cad.stories.top'), unitQ('length'))}</th><th>{t('cad.stories.plan')}</th></tr>
     </thead>
     <tbody>
       {#each floorsDesc as k (k)}
         <tr class:gap={plans.length > 0 && planOf[k - 1] === -1} data-testid="cad-story-row">
           <td class="num">{k}</td>
-          <td><input type="number" min="0.1" step="0.05" bind:value={heights[k - 1]} data-testid="cad-story-height" /></td>
-          <td class="num">{(tops[k - 1] ?? 0).toFixed(2)}</td>
+          <td><QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={heights[k - 1]} testid="cad-story-height" /></td>
+          <td class="num">{fmtAt(tops[k - 1] ?? 0, 'length', 2)}</td>
           <td>
             {#if plans.length}
               <select value={planOf[k - 1]} onchange={(e) => onassign(k, Number((e.currentTarget as HTMLSelectElement).value))} data-testid="cad-story-plan">
@@ -81,15 +83,15 @@
   .warn-text { font-size: 0.72rem; color: var(--st-warn); margin-top: 0.3rem; }
   .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; margin: 0.5rem 0 0.4rem; }
   .row label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.7rem; color: var(--st-text-3); }
-  input, select {
+  select, .row :global(input), .stories-table :global(input) {
     background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius); font-size: 0.74rem; padding: 0.2rem 0.35rem;
   }
-  .row input { width: 80px; }
+  .row :global(input) { width: 80px; }
   .stories-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .stories-table th { text-align: left; color: var(--st-text-3); font-weight: normal; padding: 0.2rem 0.3rem; border-bottom: 1px solid var(--st-hair-strong); }
   .stories-table td { padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--st-hair); }
-  .stories-table td input { width: 70px; }
+  .stories-table td :global(input) { width: 70px; }
   .stories-table .num { color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .stories-table tr.gap td { background: var(--st-warn-bg); }
   .same { color: var(--st-text-3); }

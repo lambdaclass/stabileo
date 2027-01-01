@@ -1,0 +1,53 @@
+{
+  "id": "masonry-wall-base-moment",
+  "date": "2026-12-28",
+  "prs": [
+    3114
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "masonryWallDesign"
+    ]
+  },
+  "title": {
+    "en": "Moment at the base of masonry walls, and reinforced walls longer than high",
+    "es": "Momento en la base de los muros de mampostería, y muros armados más largos que altos",
+    "pt": "Momento na base das paredes de alvenaria, e paredes armadas mais longas que altas",
+    "de": "Moment am Fuß von Mauerwerkswänden und bewehrte Wände, die länger als hoch sind",
+    "fr": "Moment à la base des murs en maçonnerie, et murs armés plus longs que hauts",
+    "hu": "Nyomaték a falazott falak alján, és a magasságuknál hosszabb vasalt falak",
+    "tr": "Yığma duvarların tabanındaki moment ve yüksekliğinden uzun donatılı duvarlar",
+    "it": "Momento alla base dei muri in muratura e muri armati più lunghi che alti",
+    "nl": "Moment aan de voet van metselwerkwanden, en gewapende wanden die langer dan hoog zijn",
+    "zh": "砌体墙底部弯矩，以及长度大于高度的配筋墙",
+    "ru": "Момент в основании каменных стен и армированные стены длиннее своей высоты",
+    "id": "Momen di dasar dinding pasangan bata, dan dinding bertulang yang lebih panjang daripada tingginya",
+    "ja": "組積壁の脚部モーメントと、高さより長い補強壁",
+    "vi": "Mô men tại chân tường xây, và tường có cốt thép dài hơn chiều cao",
+    "ko": "조적벽 하단의 모멘트와 높이보다 긴 보강벽",
+    "pl": "Moment u podstawy ścian murowych i ściany zbrojone dłuższe niż wysokie"
+  },
+  "explanation": {
+    "en": "The moment at the base of a masonry wall was read halfway up its first row of shells and left out what its tie columns carry, so it came out short. It is now read at the base, with the tie columns. The vertical steel of a reinforced wall longer than it is high was asked for above the most the code allows, so none could verify; the code's upper limit now bounds it. Check your masonry walls again.",
+    "es": "El momento en la base de un muro de mampostería se leía a media altura de su primera fila de placas y sin lo que llevan sus columnas de encadenado, así que quedaba por debajo del real. Ahora se lee en la base, con las columnas. A un muro armado más largo que alto se le pedía más acero vertical que el máximo del reglamento, y ninguno podía verificar; ahora ese máximo acota lo pedido. Volvé a verificar tus muros de mampostería.",
+    "pt": "O momento na base de uma parede de alvenaria era lido à meia altura da primeira fileira de placas e sem o que seus pilares de confinamento levam, e ficava abaixo do real. Agora é lido na base, com os pilares. De uma parede armada mais longa que alta pedia-se mais aço vertical que o máximo da norma, e nenhuma podia ser aprovada; agora esse máximo limita o pedido. Verifique novamente suas paredes de alvenaria.",
+    "de": "Das Moment am Fuß einer Mauerwerkswand wurde auf halber Höhe der ersten Schalenreihe und ohne den Anteil der Einfassungsstützen gelesen und fiel zu klein aus. Es wird jetzt am Fuß und mit den Stützen gelesen. Für bewehrte Wände, die länger als hoch sind, wurde mehr Vertikalstahl verlangt, als die Norm zulässt, sodass keine den Nachweis erfüllen konnte; jetzt begrenzt der Höchstwert der Norm die Forderung. Prüfen Sie Ihre Mauerwerkswände erneut.",
+    "fr": "Le moment à la base d’un mur en maçonnerie était lu à mi-hauteur de sa première rangée de coques et sans la part de ses chaînages verticaux ; il était donc trop faible. Il est maintenant lu à la base, avec les chaînages. Pour un mur armé plus long que haut, l’acier vertical demandé dépassait le maximum de la norme et aucun ne pouvait être vérifié ; ce maximum borne maintenant la demande. Vérifiez de nouveau vos murs en maçonnerie.",
+    "hu": "A falazott fal alján ébredő nyomatékot a program az első héjsor félmagasságában olvasta, a közrefogó pillérek része nélkül, ezért túl kicsi volt. Most a fal alján, a pillérekkel együtt olvassa. A magasságánál hosszabb vasalt faltól több függőleges acélt kért, mint amennyit a szabvány megenged, így egyik sem felelhetett meg; most a szabvány felső határa korlátozza. Ellenőrizze újra a falazott falakat.",
+    "tr": "Yığma duvarın tabanındaki moment, ilk kabuk sırasının orta yüksekliğinde ve düşey hatılların payı olmadan okunuyordu; bu yüzden küçük çıkıyordu. Artık tabanda, hatıllarla birlikte okunuyor. Yüksekliğinden uzun donatılı duvardan yönetmeliğin izin verdiğinden fazla düşey donatı isteniyordu ve hiçbiri sağlayamıyordu; artık yönetmeliğin üst sınırı bu isteği sınırlar. Yığma duvarlarınızı yeniden kontrol edin.",
+    "it": "Il momento alla base di un muro in muratura veniva letto a metà altezza della prima fila di gusci e senza la parte dei pilastrini di confinamento, quindi risultava troppo basso. Ora è letto alla base, con i pilastrini. A un muro armato più lungo che alto si chiedeva più acciaio verticale del massimo della norma e nessuno poteva essere verificato; ora quel massimo limita la richiesta. Verificare di nuovo i muri in muratura.",
+    "nl": "Het moment aan de voet van een metselwerkwand werd halverwege de eerste rij schalen gelezen, zonder het aandeel van de randkolommen, en viel te klein uit. Het wordt nu aan de voet gelezen, met de kolommen. Voor een gewapende wand die langer dan hoog is werd meer verticaal staal gevraagd dan de norm toestaat, zodat geen enkele kon voldoen; nu begrenst het maximum van de norm de vraag. Toets uw metselwerkwanden opnieuw.",
+    "zh": "砌体墙底部弯矩原先在第一排壳单元的半高处读取，且未计入构造柱承担的部分，因此偏小。现在在墙底读取，并计入构造柱。对于长度大于高度的配筋墙，原先要求的竖向钢筋超过规范允许的上限，因此任何墙都无法通过；现在以规范上限为界。请重新验算砌体墙。",
+    "ru": "Момент в основании каменной стены читался на половине высоты первого ряда оболочек и без доли стоек обвязки, поэтому был занижен. Теперь он читается в основании, вместе со стойками. Для армированной стены длиннее своей высоты требовалось больше вертикальной арматуры, чем допускают нормы, и ни одна не могла пройти проверку; теперь требование ограничено пределом норм. Проверьте каменные стены заново.",
+    "id": "Momen di dasar dinding pasangan bata dibaca pada setengah tinggi baris cangkang pertama dan tanpa bagian yang dipikul kolom praktis, sehingga terlalu kecil. Kini momen dibaca di dasar, bersama kolomnya. Dinding bertulang yang lebih panjang daripada tingginya diminta memiliki tulangan vertikal melebihi batas standar, sehingga tidak ada yang memenuhi; kini batas standar membatasi permintaan itu. Periksa kembali dinding pasangan bata Anda.",
+    "ja": "組積壁の脚部モーメントは、最初のシェル列の中間高さで、拘束柱の負担分を除いて読まれていたため、小さく出ていました。現在は脚部で、柱を含めて読みます。高さより長い補強壁には、規準の上限を超える縦筋が要求され、どの壁も満足できませんでした。現在は規準の上限で要求を抑えます。組積壁を再検定してください。",
+    "vi": "Mô men tại chân tường xây trước đây được đọc ở giữa chiều cao hàng phần tử vỏ đầu tiên và thiếu phần do cột giằng chịu, nên bị nhỏ. Nay mô men được đọc tại chân tường, gồm cả cột giằng. Tường có cốt thép dài hơn chiều cao bị yêu cầu thép đứng vượt mức tối đa của tiêu chuẩn nên không tường nào đạt; nay mức tối đa đó giới hạn yêu cầu. Hãy kiểm tra lại các tường xây.",
+    "ko": "조적벽 하단의 모멘트를 첫 번째 셸 열의 중간 높이에서, 구속 기둥이 부담하는 몫 없이 읽어 작게 나왔습니다. 이제 하단에서 기둥을 포함해 읽습니다. 높이보다 긴 보강벽에는 기준의 상한을 넘는 수직 철근을 요구하여 어떤 벽도 만족할 수 없었습니다. 이제 기준의 상한이 요구량을 제한합니다. 조적벽을 다시 검토하세요.",
+    "pl": "Moment u podstawy ściany murowej był odczytywany w połowie wysokości pierwszego rzędu powłok i bez udziału słupków krępujących, więc wychodził za mały. Teraz jest odczytywany u podstawy, razem ze słupkami. Od ściany zbrojonej dłuższej niż wysokiej wymagano więcej stali pionowej, niż dopuszcza norma, więc żadna nie mogła spełnić warunku; teraz ogranicza to górna granica normy. Sprawdź ponownie ściany murowe."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-masonry-wall-base-moment.md",
+    "heading": "Moment at the base of masonry walls, and reinforced walls longer than high"
+  }
+}

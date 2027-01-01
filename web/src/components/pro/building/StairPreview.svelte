@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { lengthSaid } from '../../../lib/store/display-units.svelte';
+  import { heightValue } from '../../../lib/axes/plan-names';
   /** A stair in section, unrolled along its walking line, with its levels at the foot and the head (`stair-section.ts`). */
   import { t } from '../../../lib/i18n';
   import type { CirculationLayout } from '../../../lib/model/building/circulation';
@@ -13,8 +15,8 @@
   <svg viewBox="0 0 {W} {H}" role="img" aria-label={t('building.stairs.preview')}>
     <line class="lv" x1="4" y1={s.sz(zFrom)} x2={W - 4} y2={s.sz(zFrom)} />
     <line class="lv" x1="4" y1={s.sz(zTo)} x2={W - 4} y2={s.sz(zTo)} />
-    <text class="lt" x="6" y={s.sz(zFrom) - 3}>{zFrom.toFixed(2)}</text>
-    <text class="lt" x="6" y={s.sz(zTo) - 3}>{zTo.toFixed(2)}</text>
+    <text class="lt" x="6" y={s.sz(zFrom) - 3}>{lengthSaid(heightValue(zFrom))}</text>
+    <text class="lt" x="6" y={s.sz(zTo) - 3}>{lengthSaid(heightValue(zTo))}</text>
     {#each s.paths as d, i (i)}<path class:ramp={s.kinds[i] === 'ramp'} class:landing={s.kinds[i] === 'landing'} {d} />{/each}
   </svg>
 </figure>

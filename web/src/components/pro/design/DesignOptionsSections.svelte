@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planSide } from '../../../lib/axes/plan-names';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The choices the design takes before it starts, in the design data: the analysis assumptions
@@ -23,6 +24,8 @@
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
   import { concreteClasses, DEFAULT_FC_MAX } from '../../../lib/rc-sheets/concrete-classes';
   import type { TorsionMode } from '../../../lib/rc-sheets/types';
+  import { patchSeismic } from '../../../lib/store/seismic-design.svelte';
+  import { DEFAULT_E060_SYSTEM, E060_SYSTEMS, type E060System } from '../../../lib/rc-sheets/e060-seismic/rules';
   import SeismicEditor from '../desk/seismic/SeismicEditor.svelte';
   import PropertyLinesPicker from './PropertyLinesPicker.svelte';
   import ProDeflectionLimits from '../ProDeflectionLimits.svelte';
@@ -40,7 +43,7 @@
   const set = (k: DesignOptionFlag | 'endZones', v: boolean) => (k === 'endZones' ? setColumnEndZones(v) : setRcOption(k, v));
   const live = (k: DesignOptionFlag | 'endZones') => on(k) && !rule(k).off;
   const summary = (keys: Array<DesignOptionFlag | 'endZones'>, extra: string[] = []) => {
-    const named = [...extra, ...keys.filter(live).map((k) => t(`designData.opt.short.${k}`))];
+    const named = [...extra, ...keys.filter(live).map((k) => t(`designData.opt.short.${k}${k === 'seismic' && e060 ? '21' : ''}`))];
     return named.length ? named.join(' · ') : t('designData.opt.none');
   };
   const defl = $derived(d.designOptions?.deflection ?? {});
@@ -53,6 +56,7 @@
   const ANALYSIS: DesignOptionFlag[] = ['faces', 'flange'];
   const DETAILING: Array<DesignOptionFlag | 'endZones'> = ['bentBars', 'slabBentBars', 'endZones'];
   const advice = $derived(seismicAdvice());
+  const e060 = $derived(code === 'e060-2009'), chapter = $derived(e060 ? '21' : '');
   const SEISMIC_RULES = ['capacity', 'hoops', 'confinement', 'joints', 'laps', 'walls'] as const;
   const alt = $derived(d.designOptions?.alternatives ?? {});
   const classes = $derived(concreteClasses(code));
@@ -68,7 +72,7 @@
 {#snippet option(k: DesignOptionFlag | 'endZones')}
   {@const r = rule(k)}
   <div class="do-opt" class:off={!!r.off}>
-    <label class="do-chk"><input type="checkbox" checked={on(k)} disabled={!!r.off} onchange={(e) => set(k, e.currentTarget.checked)} data-testid="dd-opt-{k}" /> <span>{t(`rcSheets.opt.${k}`)}</span>{#if k === 'flange'}<InfoTip text={t('designData.flange.hint')} testid="dd-flange-explain" />{/if}</label>
+    <label class="do-chk"><input type="checkbox" checked={on(k)} disabled={!!r.off} onchange={(e) => set(k, e.currentTarget.checked)} data-testid="dd-opt-{k}" /> <span>{t(`rcSheets.opt.${k}${k === 'seismic' ? chapter : ''}`)}</span>{#if k === 'flange'}<InfoTip text={t('designData.flange.hint')} testid="dd-flange-explain" />{/if}</label>
     <span class="do-cl" data-testid="dd-opt-{k}-clause">{r.clause}</span>
     {#if r.off}<span class="do-off" data-testid="dd-opt-{k}-off">{t(r.off)}</span>{/if}
   </div>
@@ -98,12 +102,21 @@
       <BeamsLateralSelect value={d.lateralSystem?.beams ?? ''} />
     </label>
   </div>
-  {#if advice}<p class="do-advice" class:warn={advice === 'recommend'} data-testid="dd-seismic-advice" data-advice={advice}>{t(`rcSheets.seismicAdvice.${advice}`)}</p>{/if}
+  {#if advice}<p class="do-advice" class:warn={advice === 'recommend'} data-testid="dd-seismic-advice" data-advice={advice}>{t(`rcSheets.seismicAdvice.${advice}${chapter}`)}</p>{/if}
   {@render option('seismic')}
   {#if live('seismic')}
+    {#if e060}
+      <div class="do-opt" data-testid="dd-e060-system">
+        <span class="do-inline do-label">{t('designData.e060System')}<InfoTip text={t('designData.e060System.hint')} /></span>
+        <select value={d.seismic?.e060System ?? DEFAULT_E060_SYSTEM} aria-label={t('designData.e060System')} onchange={(e) => patchSeismic({ e060System: e.currentTarget.value as E060System })} data-testid="dd-e060-system-select">
+          {#each E060_SYSTEMS as s (s)}<option value={s}>{t(`designData.e060System.${s}`)}</option>{/each}
+        </select>
+        <span class="do-cl">21.2.4, 21.2.5</span>
+      </div>
+    {/if}
     <div class="do-sub" data-testid="dd-seismic-rules">
-      <span class="do-inline">{t('designData.seismic.rules')}</span>
-      <ul class="do-rules">{#each SEISMIC_RULES as k (k)}<li>{t(`designData.seismic.rule.${k}`)}</li>{/each}</ul>
+      <span class="do-inline">{t(`designData.seismic.rules${chapter}`)}</span>
+      <ul class="do-rules">{#each SEISMIC_RULES as k (k)}<li>{t(`designData.seismic.rule${chapter}.${k}`)}</li>{/each}</ul>
     </div>
     <div class="do-sub" data-testid="rc-seismic-data">
       <SeismicEditor />
@@ -180,7 +193,7 @@
 </details>
 
 <details class="pk-card do" data-testid="design-options-foundations">
-  <summary><span class="do-h">{t('designData.foundations')}</span> <span class="do-sum" data-testid="design-options-foundations-summary">{tp('designData.presumedBearingSummary', { v: fmt(d.presumedBearingKPa, 0) })}{#if __PUBLIC_FEATURES__.proRcSheets && d.propertyLines} · {t('fdn.propertyLines')} {PROPERTY_SIDES.filter((k) => d.propertyLines?.[k]).map((k) => ({ minX: '−X', maxX: '+X', minY: '−Y', maxY: '+Y' })[k]).join(' ')}{/if}</span></summary>
+  <summary><span class="do-h">{t('designData.foundations')}</span> <span class="do-sum" data-testid="design-options-foundations-summary">{tp('designData.presumedBearingSummary', { v: fmt(d.presumedBearingKPa, 0) })}{#if __PUBLIC_FEATURES__.proRcSheets && d.propertyLines} · {t('fdn.propertyLines')} {PROPERTY_SIDES.filter((k) => d.propertyLines?.[k]).map(planSide).join(' ')}{/if}</span></summary>
   <div class="do-opt">
     <label class="do-inline">{t('designData.presumedBearing')}<InfoTip text={t('designData.presumedBearingHint')} />
       <input type="number" min={PRESUMED_BEARING_RANGE.min} max={PRESUMED_BEARING_RANGE.max} step="10" value={d.presumedBearingKPa} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= PRESUMED_BEARING_RANGE.min && v <= PRESUMED_BEARING_RANGE.max) patchDesignData({ presumedBearingKPa: v }); else e.currentTarget.value = String(d.presumedBearingKPa); }} data-testid="design-data-presumed-bearing" /> {'kPa'}

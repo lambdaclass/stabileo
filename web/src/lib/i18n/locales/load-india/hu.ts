@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), határállapotok",
   "steelSheet.country.IN": "India",
   "steelSheet.is800.basis": "{clause}: az IS 800:2007 itt az EN 1993-1-1-et követi; a levezetés annak kifejezéseivel és számozásával ({ec3}) készül, az IS 800 γm0 = 1,10 és γm1 = 1,25 értékével (5. táblázat).",
+  "steelSheet.is800.capSupported": "8.2.1.2: megtámasztott rúdnál Md nem haladja meg az 1,2·Ze·fy/γm0 értéket, hogy üzemi állapotban ne maradjon alakváltozás; Ze = {Ze} mm³ mellett W = {W} mm³ a Zp = {Zp} mm³ helyett.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: konzolnál Md nem haladja meg az 1,5·Ze·fy/γm0 értéket, hogy üzemi állapotban ne maradjon alakváltozás; Ze = {Ze} mm³ mellett W = {W} mm³ a Zp = {Zp} mm³ helyett.",
   "steelSheet.is800.scope": "Az EN 1993-1-1 ellenőrzője az IS 800 parciális tényezőivel (γm0 = 1,10, γm1 = 1,25, 5. táblázat) és a 8.2.2 αLT értékével: húzás (6), nyomás a 10. táblázat görbéivel (7.1.2), hajlítás és kifordulás (8.2), nyírás (8.4), összetett igénybevételek (9.2, 9.3). Az EN 1993-1-1 keresztmetszeti osztályai és gerinc-nyírási horpadási határa, amelyek szigorúbbak a 2. táblázatnál és a 8.4.2-nél, megmaradnak.",
 };
 

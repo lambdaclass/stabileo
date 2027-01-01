@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldWords } from '../../../lib/store/combination-gaps.svelte';
   import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { SHEET_COLUMNS, columnRatios } from '../../../lib/steel-sheets/columns';
@@ -6,6 +7,7 @@
   import type { SheetPiece, SteelSheet } from '../../../lib/steel-sheets/sheet';
   import type { MemberVerdict } from '../../../lib/steel-sheets/checkers';
   import type { Proposal } from '../../../lib/steel-sheets/proposals';
+  import { cardTable } from '../../../lib/ui/card-table';
   import SteelPieceDetail from './SteelPieceDetail.svelte';
   import Tip from './Tip.svelte';
   import { noProposalReason } from '../../../lib/steel-sheets/no-proposal';
@@ -26,13 +28,14 @@
 
   const f2 = (x: number) => num(x, 2);
   const tone = (r: number | null) => (r === null ? 'none' : r > 1 ? 'fail' : r > 0.95 ? 'warn' : validated ? 'ok' : 'prov');
+  const said = $derived(heldWords(t));
   const verdictKey = (v: MemberVerdict) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const COLS = 11 + SHEET_COLUMNS.length;
   let wrapW = $state(0);
 </script>
 
 <div class="spt-wrap" bind:clientWidth={wrapW}>
-  <table class="spt" data-testid="steel-piece-table">
+  <table class="spt st-cards" use:cardTable data-testid="steel-piece-table">
     <thead>
       <tr>
         <th class="ck"><input type="checkbox" checked={allOn} onchange={toggleAll} aria-label={t('steelSheet.bulk.selectAll')} data-testid="steel-select-all" /></th>
@@ -58,7 +61,7 @@
           <td class="n" data-testid="steel-piece-lb-{p.key}">{f2(p.flanges.top.Lb)} / {f2(p.flanges.bottom.Lb)}</td>
           {#each SHEET_COLUMNS as c (c)}<td class="n r {tone(cols[c])}" data-testid="steel-piece-{p.key}-{c}">{cols[c] === null ? '—' : f2(cols[c]!)}</td>{/each}
           <td class="n r {tone(p.ratio)} big" data-testid="steel-piece-ratio">{p.ratio === null ? '—' : f2(p.ratio)}</td>
-          <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{t(verdictKey(p.verdict))}</span>{/if}</td>
+          <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{said(verdictKey(p.verdict))}</span>{/if}</td>
           <td class="pr" data-testid="steel-piece-proposal" data-ratio={prop?.kind === 'change' ? prop.ratio : undefined} data-depth={prop?.kind === 'change' ? prop.profile.h : undefined}>
             {#if prop?.kind === 'change'}
               {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}
@@ -88,9 +91,9 @@
   .th-tip, .none-why { display: inline-flex; align-items: center; gap: 4px; }
   .row { cursor: pointer; }
   .row:hover { background: var(--st-surface-2); }
+  .row.fail { background: var(--st-danger-bg); }
+  .row.incomplete, .row.skipped { background: var(--st-warn-bg); }
   .row.open { background: var(--st-selected-bg); }
-  .row.fail { box-shadow: inset 3px 0 0 var(--st-danger); }
-  .row.incomplete, .row.skipped { box-shadow: inset 3px 0 0 var(--st-warn); }
   .nm button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--st-text); cursor: pointer; }
   .nm button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
   .pf { font-weight: 500; }
@@ -102,7 +105,7 @@
   .big { font-weight: 600; }
   .dim { color: var(--st-text-3); }
   .bad { color: var(--st-red-text); }
-  .tag { display: inline-block; font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .tag { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .detail > td { padding: 0; background: var(--st-surface-2); white-space: normal; }
   .detail-in { position: sticky; left: 0; box-sizing: border-box; }
   .spt-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--st-text-3); }

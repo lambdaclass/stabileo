@@ -17,7 +17,7 @@ import { parametricToolDefinitions } from '../../capabilities/parametric-tools';
 import type { OptionResult } from '../../../review/compare-run';
 import { parseBrief } from '../brief';
 import { knowledgeFor, plainAlternative, rankedDigest, rankResults, type Alternative } from '../alternatives';
-import { hasStays, hypothesisKeys } from '../option-facts';
+import { hasStays, hypothesisKeys, optionToUse } from '../option-facts';
 import { hypothesisLines } from '../card-text';
 
 const PLACED = '2026-12-28T00:00:00Z';
@@ -27,7 +27,7 @@ beforeAll(async () => { await initSolver(); await ensureLocale('en'); setLocale(
 beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); });
 
 const brief = (more: Record<string, unknown> = {}) => parseBrief({ kind: 'shed', span_m: 16, length_m: 12, clear_height_m: 6, spacing_m: 6, live_load: 0.5, dead_load: 0.25, ...more });
-const portalOf = (alternatives: readonly Alternative[]): Alternative => alternatives.find((a) => (a.spec.params as ShedParams).truss.kind === 'rolledPortal')!;
+const portalOf = (alternatives: readonly Alternative[], stays = true): Alternative => alternatives.find((a) => (a.spec.params as ShedParams).truss.kind === 'rolledPortal' && hasStays(a.spec) === stays)!;
 const withStays = (spec: GeneratedSpec, rafterStays: boolean, profiles = spec.profiles): GeneratedSpec => {
   const params = spec.params as ShedParams;
   return { ...spec, profiles, params: { ...params, truss: { ...params.truss, rafterStays } } };
@@ -53,13 +53,20 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
         for (const e of of) {
           expect(flanges.get(e.id)!.bottom.Lb).toBeCloseTo(stays ? slope / panels : slope, 6);
           expect(flanges.get(e.id)!.top.Lb).toBeCloseTo(slope / panels, 6);
-          const holds = e.bracing!.bottom as number[];
-          expect(holds).toHaveLength(stays ? 2 : 0);
-          if (stays) expect(holds[1]).toBeCloseTo(slope / panels, 6);
+          expect(flanges.get(e.id)!.bottom.source).toBe(stays ? 'assumed' : 'declared');
         }
       }
     }), { numRuns: Number(process.env.FC_RUNS ?? 12), seed });
   }, 60_000);
+
+  it('are told only where the generator stands them', () => {
+    for (const purlins of [true, false]) for (const panels of [1, 3]) for (const flange_stays of [true, false]) {
+      modelStore.clear();
+      const { spec } = parseShed({ span_m: 16, bay_m: 6, frames: 2, clear_height_m: 6, purlins, columns: { kind: 'solid' }, truss: { kind: 'rolledPortal', rise_m: 1, panels_per_half: panels, flange_stays }, interpretation: 'x' });
+      placeGenerated(spec, PLACED);
+      expect(hasStays(spec), JSON.stringify({ purlins, panels, flange_stays })).toBe([...modelStore.elements.values()].some((e) => e.bracing?.bottom === 'stays'));
+    }
+  });
 
   it('are what makes a light rafter hold: the same portal, the same forces, fails without them', async () => {
     const portal = portalOf(knowledgeFor(brief()).alternatives), profiles = { ...portal.spec.profiles, rafter: 'IPE 300', column: 'IPE 330' };
@@ -78,10 +85,16 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
     expect(free.moment).toBeCloseTo(held.moment, 2);
   }, 60_000);
 
-  it('come with the portal both when the study covers the request and when only the rules do', () => {
+  it('are one of two portals offered, the other without them, both when the study covers the request and when only the rules do', () => {
     const studied = knowledgeFor(brief({ span_m: 24, length_m: 36, live_load: 1, dead_load: 0.35 })), ruled = knowledgeFor(brief({ span_m: 24, roof_slope_deg: 45 }));
     expect([studied.atlas.inDomain, ruled.atlas.inDomain]).toEqual([true, false]);
-    for (const k of [studied, ruled]) expect(hasStays(portalOf(k.alternatives).spec)).toBe(true);
+    for (const k of [studied, ruled]) {
+      const free = portalOf(k.alternatives, false), stayed = portalOf(k.alternatives);
+      expect(k.alternatives.indexOf(stayed)).toBe(k.alternatives.indexOf(free) + 1);
+      expect(free.call.input).toMatchObject({ truss: { kind: 'rolledPortal' } });
+      expect((free.call.input.truss as Record<string, unknown>).flange_stays).toBeUndefined();
+      expect({ ...stayed.call.input, interpretation: '', truss: { ...(stayed.call.input.truss as object), flange_stays: undefined } }).toEqual({ ...free.call.input, interpretation: '', truss: { ...(free.call.input.truss as object), flange_stays: undefined } });
+    }
   });
 
   it('are said wherever the option is read, and a plain portal does not claim them', () => {
@@ -102,5 +115,37 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
     expect(hasStays(asked.spec)).toBe(false);
     const told = parametricToolDefinitions(true, {}).find((d) => d.name === portal.call.name)!.input_schema as unknown as { properties: { truss: { properties: Record<string, { description?: string }> } } };
     expect(told.properties.truss.properties.flange_stays!.description).toContain('to be detailed');
+  });
+
+  it('are never what the button builds: with the fewest joints asked for it takes the portal that stands without them', () => {
+    const b = brief({ objective: 'joints' }), k = knowledgeFor(b);
+    const taken = k.alternatives[optionToUse(k.alternatives, b.objective).index]!;
+    expect((taken.spec.params as ShedParams).truss.kind).toBe('rolledPortal');
+    expect(hasStays(taken.spec)).toBe(false);
+    expect(hypothesisLines(b, k)).not.toContain(t('generator.assume.rafterStays'));
+  });
+
+  it('go with the purlins: a joint nothing frames into holds neither flange, and a rafter without purlins has none', () => {
+    placeGenerated(portalOf(knowledgeFor(brief()).alternatives).spec, PLACED);
+    const read = () => memberFlanges(modelStore.model, memberLengths(modelStore.model));
+    const rafter = rafters()[1]!;
+    const along = new Set(rafters().map((e) => e.id)), before = read().get(rafter.id)!;
+    expect([before.bottom.source, before.bottom.Lb]).toEqual(['assumed', expect.closeTo(before.top.Lb, 6)]);
+    for (const e of [...modelStore.elements.values()]) if (!along.has(e.id) && (e.nodeI === rafter.nodeI || e.nodeJ === rafter.nodeI)) modelStore.removeElement(e.id);
+    const after = read().get(rafter.id)!;
+    expect(after.bottom.Lb).toBeCloseTo(after.top.Lb, 6);
+    expect(after.bottom.Lb).toBeGreaterThan(1.5 * before.bottom.Lb);
+
+    modelStore.clear();
+    const { spec } = parseShed({ span_m: 16, bay_m: 6, frames: 2, clear_height_m: 6, columns: { kind: 'solid' }, purlins: false, truss: { kind: 'rolledPortal', panels_per_half: 4, flange_stays: true }, interpretation: 'x' });
+    expect(placeGenerated(spec, PLACED).assumptionKeys).not.toContain('generator.assume.rafterStays');
+    const bare = read(), slope = Math.hypot(8, (spec.params as ShedParams).truss.riseM);
+    for (const e of rafters()) expect(bare.get(e.id)!.bottom).toMatchObject({ source: 'declared', Lb: expect.closeTo(slope, 6) });
+  });
+
+  it('stay in the model\'s own record with every other hypothesis it was built on', () => {
+    const { assumptionKeys } = placeGenerated(portalOf(knowledgeFor(brief()).alternatives).spec, PLACED);
+    expect(modelStore.model.provenance).toMatchObject({ assumptionsAreKeys: true, assumptions: assumptionKeys });
+    expect(assumptionKeys).toEqual(expect.arrayContaining(['generator.assume.rafterStays', 'knowledge.tubeJoints']));
   });
 });

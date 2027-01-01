@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { planShown } from '../../../lib/axes/plan-names';
+  import QuantityInput from '../loads/QuantityInput.svelte';
+  import { fmtAt, lengthSaid } from '../../../lib/store/display-units.svelte';
   import { portal } from '../../../lib/utils/portal';
   import { userComponent, axisName } from '../../../lib/axes/display';
   /**
@@ -18,7 +21,7 @@
   const guess = (re: RegExp) => layers.filter((l) => re.test(l));
   let memberLayers = $state<string[]>(guess(/VIG|BEAM|STB_BEAM/i));
   let columnLayers = $state<string[]>(guess(/COL|PIL|STB_COLUMN/i));
-  let tolMm = $state(20);
+  let tol = $state(0.02);
   let maxColumn = $state(1.0);
   const sections = $derived([...modelStore.sections.values()]);
   const materials = $derived([...modelStore.materials.values()]);
@@ -30,16 +33,16 @@
 
   const plan = $derived.by(() => {
     void modelStore.modelVersion;
-    return planConversion(u, { memberLayers, columnLayers, tol: tolMm / 1000, maxColumn, columnFootZ: below?.z ?? null }, modelStore.model as never);
+    return planConversion(u, { memberLayers, columnLayers, tol, maxColumn, columnFootZ: below?.z ?? null }, modelStore.model as never);
   });
   const toggle = (list: string[], l: string) => (list.includes(l) ? list.filter((x) => x !== l) : [...list, l]);
   const adds = $derived(plan.beams.length + plan.arcs.length + plan.columns.length);
 
   function apply() {
-    const r = applyConversion(u, plan, { beamSection, columnSection, materialId, tol: tolMm / 1000, columnFootZ: below?.z ?? null, memberLayers, columnLayers });
+    const r = applyConversion(u, plan, { beamSection, columnSection, materialId, tol, columnFootZ: below?.z ?? null, memberLayers, columnLayers });
     result = tp('convert.applied', { members: r.members, arcs: r.arcs, columns: r.columns });
   }
-  const pt = (p: [number, number]) => `(${p[0].toFixed(2)}; ${p[1].toFixed(2)})`;
+  const pt = (p: [number, number]) => { const [a, b] = planShown({ x: p[0], y: p[1] }); return `(${fmtAt(a, 'length', 2)}; ${lengthSaid(b)})`; };
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
@@ -47,7 +50,7 @@
 <div class="cv-overlay" use:portal onclick={onclose} role="presentation">
   <div class="cv" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('convert.title')} data-testid="underlay-convert-dialog">
     <h3>{tp('convert.titleOf', { name: u.name })}</h3>
-    <p class="cv-hint">{tp('convert.where', { level: levels.find((l) => l.id === u.levelId)?.name ?? `${axisName(2).toLowerCase()} = ${userComponent(2, u.z, 'vector')}`, below: below?.name ?? t('convert.noLevelBelow') })}</p>
+    <p class="cv-hint">{tp('convert.where', { level: levels.find((l) => l.id === u.levelId)?.name ?? `${axisName(2).toLowerCase()} = ${lengthSaid(userComponent(2, u.z, 'vector'))}`, below: below?.name ?? t('convert.noLevelBelow') })}</p>
     <div class="cv-cols">
       <fieldset><legend>{t('convert.memberLayers')}</legend>
         {#each layers as l (l)}<label><input type="checkbox" checked={memberLayers.includes(l)} onchange={() => (memberLayers = toggle(memberLayers, l))} data-testid="convert-member-{l}" /> {l}</label>{/each}
@@ -62,8 +65,8 @@
       <label>{t('pro.thMaterial')} <select bind:value={materialId}>{#each materials as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select></label>
     </div>
     <div class="cv-row">
-      <label>{t('convert.tolerance')} <input type="number" min="1" max="200" bind:value={tolMm} data-testid="convert-tol" /> mm</label>
-      <label>{t('convert.maxColumn')} <input type="number" min="0.1" max="3" step="0.1" bind:value={maxColumn} /> m</label>
+      <label>{t('convert.tolerance')} <QuantityInput fine bind:value={tol} quantity="sectionDim" min={0.001} max={0.2} testid="convert-tol" /></label>
+      <label>{t('convert.maxColumn')} <QuantityInput bind:value={maxColumn} quantity="length" min={0.1} max={3} /></label>
     </div>
 
     <table class="cv-plan" data-testid="convert-plan">
@@ -99,7 +102,7 @@
   fieldset { flex: 1 1 200px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); display: flex; flex-direction: column; gap: 2px; max-height: 9rem; overflow: auto; }
   legend { color: var(--st-text-2); }
   .cv-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .cv-row input[type='number'] { width: 4rem; }
+  .cv-row :global(input[type='text']) { width: 4rem; }
   .cv-plan { border-collapse: collapse; }
   .cv-plan td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--st-hair); }
   .cv-plan tr.warn td { color: var(--st-warn, #d9a441); }

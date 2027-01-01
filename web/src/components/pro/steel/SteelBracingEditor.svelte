@@ -3,15 +3,16 @@
   import { modelStore } from '../../../lib/store';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { FLANGES, type Flange } from '../../../lib/engine/steel/flange-bracing';
-  import { everyPoints, pieceRuns, presetOf, presetPoints, readFlange, type BracingPreset, type FlangeSpec } from '../../../lib/steel-sheets/bracing';
+  import { everyPoints, openFlanges, pieceRuns, presetOf, presetPoints, readFlange, type BracingPreset, type FlangeSpec } from '../../../lib/steel-sheets/bracing';
 
   /** `lb`: each flange's unbraced length as the last check read it, when there is one. */
   let { ids, lb }: { ids: readonly number[]; lb?: Record<Flange, { Lb: number; source: string }> } = $props();
 
   const runs = $derived(pieceRuns(modelStore.model as never, ids));
   const first = $derived(runs[0]);
+  const open = $derived(first ? openFlanges(modelStore.model as never, first) : undefined);
   const bracingOf = (id: number) => modelStore.elements.get(id)?.bracing;
-  const now = $derived(Object.fromEntries(FLANGES.map((f) => [f, first ? readFlange(first, bracingOf, f) : { kind: 'joints' }])) as Record<Flange, FlangeSpec>);
+  const now = $derived(Object.fromEntries(FLANGES.map((f) => [f, first ? readFlange(first, bracingOf, f, open) : { kind: 'joints' }])) as Record<Flange, FlangeSpec>);
   const fmt = (xs: readonly number[]) => xs.map((x) => +x.toFixed(3)).join('; ');
   let typed = $state<Record<Flange, string>>({ top: '', bottom: '' });
   let every = $state<Record<Flange, number | null>>({ top: null, bottom: null });
@@ -44,6 +45,7 @@
       <div class="sbe-chips" role="group" aria-label={t(`steelSheet.bracing.${f}`)}>
         <button type="button" class:on={active(f, 'joints')} onclick={() => write(f, () => ({ kind: 'joints' }))} data-testid="steel-bracing-{f}-joints">{t('steelSheet.bracing.joints')}</button>
         <button type="button" class:on={active(f, 'continuous')} onclick={() => write(f, () => ({ kind: 'continuous' }))} data-testid="steel-bracing-{f}-continuous">{t('steelSheet.bracing.continuous')}</button>
+        {#if now[f].kind === 'stays'}<button type="button" class="on" aria-pressed="true" data-testid="steel-bracing-{f}-stays">{t('steelSheet.bracing.stays')}</button>{/if}
         {#each PRESETS as p (p)}
           <button type="button" class:on={active(f, 'preset', p)} onclick={() => setPreset(f, p)} data-testid="steel-bracing-{f}-{p}">{presetLabel(p)}</button>
         {/each}

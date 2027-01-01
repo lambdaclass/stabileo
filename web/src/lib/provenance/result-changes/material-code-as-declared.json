@@ -1,0 +1,59 @@
+{
+  "id": "material-code-as-declared",
+  "date": "2026-12-30",
+  "prs": [
+    3219
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "concreteCodeAsDeclared",
+      "steelCodeFromConcrete"
+    ]
+  },
+  "quantities": [
+    "member",
+    "rc",
+    "steel"
+  ],
+  "title": {
+    "en": "Concrete and steel codes follow the ones you chose",
+    "es": "Las planillas usan la norma que elegiste para cada material",
+    "pt": "As planilhas usam a norma escolhida para cada material",
+    "de": "Beton- und Stahlnorm folgen Ihrer Auswahl",
+    "fr": "Les feuilles suivent la norme choisie pour chaque matériau",
+    "hu": "A lapok az anyagonként választott szabványt követik",
+    "tr": "Hesap tabloları her malzeme için seçtiğiniz yönetmeliği kullanır",
+    "it": "Le schede usano la norma scelta per ogni materiale",
+    "nl": "Beton- en staalnorm volgen uw keuze",
+    "zh": "计算表采用您为每种材料选择的规范",
+    "ru": "Таблицы используют норму, выбранную для каждого материала",
+    "id": "Lembar perhitungan memakai peraturan yang Anda pilih untuk tiap material",
+    "ja": "計算シートは材料ごとに選んだ規準を使います",
+    "vi": "Bảng tính dùng tiêu chuẩn bạn chọn cho từng vật liệu",
+    "ko": "시트는 재료마다 선택한 기준을 사용합니다",
+    "pl": "Arkusze używają normy wybranej dla każdego materiału"
+  },
+  "explanation": {
+    "en": "The reinforcement sheets designed to the code that goes with the project's loads even when another concrete code had been chosen in the project's regulations. They now use the chosen one. A project with a Spanish or Italian code for one material and none for the other now takes that country's code for both. Check the code at the top of each sheet and solve again.",
+    "es": "Las planillas de armado dimensionaban con la norma que acompaña a las cargas del proyecto aunque en las normas del proyecto hubiera otra elegida para el hormigón. Ahora usan la elegida. Un proyecto con una norma de España o de Italia en un material y ninguna en el otro toma ahora la de ese país en los dos. Revisá la norma que figura arriba de cada planilla y volvé a calcular.",
+    "pt": "As planilhas de armadura dimensionavam pela norma que acompanha as cargas do projeto, mesmo quando outra norma de concreto tinha sido escolhida nas normas do projeto. Agora usam a escolhida. Um projeto com uma norma da Espanha ou da Itália em um material e nenhuma no outro passa a usar a desse país nos dois. Confira a norma no alto de cada planilha e calcule de novo.",
+    "de": "Die Bewehrungsblätter bemaßen nach der Norm, die zu den Lasten des Projekts gehört, auch wenn in den Projektnormen eine andere Betonnorm gewählt war. Jetzt gilt die gewählte. Hat ein Projekt für einen Baustoff eine spanische oder italienische Norm und für den anderen keine, gilt nun für beide die Norm dieses Landes. Prüfen Sie die Norm oben auf jedem Blatt und berechnen Sie neu.",
+    "fr": "Les feuilles de ferraillage dimensionnaient selon la norme associée aux charges du projet, même si une autre norme de béton avait été choisie dans les normes du projet. Elles utilisent désormais la norme choisie. Un projet avec une norme espagnole ou italienne pour un matériau et aucune pour l’autre prend maintenant celle de ce pays pour les deux. Vérifiez la norme en haut de chaque feuille et relancez le calcul.",
+    "hu": "A vasalási lapok a projekt terheihez tartozó szabvánnyal méreteztek akkor is, ha a projekt szabványai között más betonszabványt választottak. Mostantól a választott érvényes. Ha egy projektben az egyik anyaghoz spanyol vagy olasz szabvány tartozik, a másikhoz pedig nincs, mostantól mindkettőre az adott ország szabványa érvényes. Ellenőrizze a szabványt az egyes lapok tetején, és számoljon újra.",
+    "tr": "Donatı tabloları, proje yönetmeliklerinde başka bir beton yönetmeliği seçilmiş olsa bile projenin yükleriyle gelen yönetmeliğe göre boyutlandırıyordu. Artık seçileni kullanıyor. Bir malzemede İspanya veya İtalya yönetmeliği olan, diğerinde yönetmelik seçilmemiş projelerde artık ikisi için de o ülkenin yönetmeliği geçerli. Her tablonun üstündeki yönetmeliği kontrol edin ve yeniden çözün.",
+    "it": "Le schede di armatura dimensionavano secondo la norma legata ai carichi del progetto anche quando nelle norme del progetto ne era stata scelta un’altra per il calcestruzzo. Ora usano quella scelta. Un progetto con una norma spagnola o italiana per un materiale e nessuna per l’altro prende ora quella dello stesso paese per entrambi. Controlla la norma in cima a ogni scheda e ricalcola.",
+    "nl": "De wapeningsbladen rekenden met de norm die bij de belastingen van het project hoort, ook als in de projectnormen een andere betonnorm was gekozen. Nu geldt de gekozen norm. Heeft een project voor één materiaal een Spaanse of Italiaanse norm en voor het andere geen, dan geldt nu voor beide de norm van dat land. Controleer de norm bovenaan elk blad en reken opnieuw.",
+    "zh": "即使在项目规范中为混凝土选择了其他规范，配筋计算表此前仍按与项目荷载配套的规范设计。现在采用所选规范。如果项目的一种材料采用西班牙或意大利规范，而另一种未选择规范，则两种材料现在都采用该国规范。请查看每张计算表顶部的规范并重新计算。",
+    "ru": "Таблицы армирования считали по норме, связанной с нагрузками проекта, даже если в нормах проекта для бетона была выбрана другая. Теперь применяется выбранная. Если для одного материала задана норма Испании или Италии, а для другого не задана никакая, теперь для обоих применяется норма этой страны. Проверьте норму в верхней части каждой таблицы и выполните расчёт заново.",
+    "id": "Lembar tulangan mendesain dengan peraturan yang menyertai beban proyek, meskipun peraturan beton lain telah dipilih dalam peraturan proyek. Kini yang dipakai adalah yang dipilih. Proyek dengan peraturan Spanyol atau Italia untuk satu material dan tanpa peraturan untuk yang lain kini memakai peraturan negara itu untuk keduanya. Periksa peraturan di bagian atas setiap lembar lalu hitung ulang.",
+    "ja": "プロジェクトの規準で別のコンクリート規準を選んでいても、配筋シートは荷重に対応する規準で設計していました。現在は選んだ規準を使います。一方の材料がスペインまたはイタリアの規準で、もう一方が未選択のプロジェクトでは、両方にその国の規準を使います。各シートの上部にある規準を確認し、もう一度計算してください。",
+    "vi": "Bảng tính cốt thép trước đây thiết kế theo tiêu chuẩn đi kèm tải trọng của dự án, dù trong phần tiêu chuẩn của dự án đã chọn tiêu chuẩn bê tông khác. Nay bảng tính dùng tiêu chuẩn đã chọn. Dự án có tiêu chuẩn Tây Ban Nha hoặc Ý cho một vật liệu và chưa chọn cho vật liệu kia nay dùng tiêu chuẩn của nước đó cho cả hai. Hãy kiểm tra tiêu chuẩn ở đầu mỗi bảng và tính lại.",
+    "ko": "프로젝트 기준에서 다른 콘크리트 기준을 선택했어도 배근 시트는 하중에 딸린 기준으로 설계했습니다. 이제 선택한 기준을 사용합니다. 한 재료에 스페인 또는 이탈리아 기준이 있고 다른 재료에는 선택한 기준이 없는 프로젝트는 이제 두 재료 모두 그 나라의 기준을 사용합니다. 각 시트 위쪽의 기준을 확인하고 다시 계산하세요.",
+    "pl": "Arkusze zbrojenia wymiarowały według normy związanej z obciążeniami projektu, nawet gdy w normach projektu wybrano inną normę dla betonu. Teraz używają wybranej. Projekt z normą hiszpańską lub włoską dla jednego materiału i bez normy dla drugiego przyjmuje teraz normę tego kraju dla obu. Sprawdź normę u góry każdego arkusza i oblicz ponownie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-material-code-as-declared.md",
+    "heading": "The code of each material is the one the project declares"
+  }
+}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import UnitInput from '../UnitInput.svelte';
+  import { headed, unitQ } from '../../lib/store/display-units.svelte';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import { computeElementStress } from '../../lib/store/results.svelte';
@@ -157,13 +159,12 @@
            deduced (engine/steel/unbraced-length.ts). -->
       {#if uiStore.analysisMode === 'pro' && (mat?.fy ?? 0) > 80 && elem.type === 'frame'}
         <div class="property-row" title={t('prop.lbHint')}>
-          <span>{t('prop.lb')}:</span>
-          <input
-            type="number" min="0" step="0.1" placeholder={t('prop.lbDeduced')} value={elem.unbracedLength ?? ''}
-            data-testid="elem-lb"
-            onchange={(e) => {
-              const v = Number(e.currentTarget.value);
-              const lb = e.currentTarget.value === '' || !(v > 0) ? undefined : v;
+          <span>{headed(t('prop.lb'), unitQ('length'))}:</span>
+          <UnitInput
+            value={elem.unbracedLength ?? NaN} qty="length" unit={false} min={0} placeholder={t('prop.lbDeduced')} testid="elem-lb"
+            onempty={() => modelStore.batch(() => modelStore.updateElement(elemId, { unbracedLength: undefined }))}
+            onchange={(v) => {
+              const lb = v > 0 ? v : undefined;
               // `onchange` fires once, when the value is committed (blur/Enter) — no
               // per-keystroke flood — so the batch is exactly one undo step, like the
               // same edit through ProSteelLbEditor.
@@ -338,7 +339,7 @@
               <h4>{t('prop.stresses')}</h4>
               <div class="property-row">
                 <span>σ_max:</span>
-                <span>{dv(Math.max(stress.sigmaStart, stress.sigmaEnd), 'stress').toFixed(1)} {ul('stress')}</span>
+                <span>{stress.sigmaStart !== null && stress.sigmaEnd !== null ? `${dv(Math.max(stress.sigmaStart, stress.sigmaEnd), 'stress').toFixed(1)} ${ul('stress')}` : '—'}</span>
               </div>
               <div class="property-row">
                 <span>τ_max:</span>
@@ -346,8 +347,9 @@
               </div>
               <div class="property-row">
                 <span>σ_vm:</span>
-                <span>{dv(Math.max(stress.vonMisesStart, stress.vonMisesEnd), 'stress').toFixed(1)} {ul('stress')}</span>
+                <span>{stress.vonMisesStart !== null && stress.vonMisesEnd !== null ? `${dv(Math.max(stress.vonMisesStart, stress.vonMisesEnd), 'stress').toFixed(1)} ${ul('stress')}` : '—'}</span>
               </div>
+              {#if stress.sigmaStart === null}<p class="env-note">{t('mstress.noOutline')}</p>{/if}
               {#if stress.ratio !== null}
                 <div class="property-row">
                   <span>Ratio:</span>

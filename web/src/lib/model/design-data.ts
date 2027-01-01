@@ -1,3 +1,4 @@
+import { floorVibrationOf } from './floor-vibration';
 import { typicalValue } from '../engine/steel/typical-ends';
 import type { WeldLayout } from '../engine/steel/tension-connection';
 import { REBAR_BARS } from '../data/reinforcing-steels';
@@ -21,6 +22,7 @@ import type { PresumedPile } from './sheet-design-assumptions';
 import { migrateSeismicDesign } from './seismic-design';
 import { readSheetOptions, readSheetRecord, readSheetAssumptions } from './sheet-option-reader';
 import { migrateLateralSystem } from './lateral-system';
+import { steelSeismicOf } from './steel-seismic';
 import { REBAR_DB } from '../engine/codes/argentina/cirsoc201';
 import { specifiedCoverMm } from '../codes/cirsoc201/cover';
 import { PROPERTY_SIDES, type PropertyLines } from './foundation/support-axes';
@@ -104,7 +106,9 @@ export interface ProjectDesignData {
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
   /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
-  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> } & import('../engine/steel/typical-ends').SteelTypicals;
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria>; seismic?: import('./steel-seismic').SteelSeismicSystem; vibration?: Record<string, import('./floor-vibration').FloorVibrationSettings>; /** Its members were checked with the stability analysis of NBR 8800 (4.10), whose result is not saved. */ stability?: true } & import('../engine/steel/typical-ends').SteelTypicals;
+  /** The basis code and the wind factor the person confirmed their hand-typed wind for (`store/combination-gaps.svelte.ts`). */
+  windByHand?: string;
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -117,6 +121,8 @@ export interface ProjectDesignData {
   architecture?: { constructions: import('../engine/architecture/architecture').Construction[]; walls: import('../engine/architecture/architecture').ArchWall[]; rooms: import('../engine/architecture/architecture').Room[] };
   /** Service condition and temperature of the timber members (CIRSOC 601 CM and Ct). */
   timber?: import('../engine/design/materials/timber').TimberSettings;
+  /** The load cases that act on unshored composite beams before their concrete hardens. */
+  composite?: { beforeHardening: number[] };
   /**
    * How the project goes to other programs. `ifcColumnTop`: where a column's body ends in the IFC
    * against the slab it meets: the slab's top (the whole joint in the column, the default), the
@@ -330,6 +336,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.sheets && typeof e.sheets === 'object' ? { sheets: e.sheets as ProjectDesignData['sheets'] } : {}),
     ...(e.loadBasis && typeof e.loadBasis === 'object' ? { loadBasis: e.loadBasis as LoadBasis } : {}),
     ...(e.timber && typeof e.timber === 'object' ? { timber: e.timber as ProjectDesignData['timber'] } : {}),
+    ...((ids) => (Array.isArray(ids) ? { composite: { beforeHardening: ids.filter((id): id is number => typeof id === 'number') } } : {}))((e.composite as { beforeHardening?: unknown } | undefined)?.beforeHardening),
     ...(e.specialFloors && typeof e.specialFloors === 'object' ? { specialFloors: e.specialFloors as ProjectDesignData['specialFloors'] } : {}),
     ...(Array.isArray(e.stairs) ? { stairs: (e.stairs as Array<{ id?: unknown }>).filter((x) => typeof x?.id === 'string') as ProjectDesignData['stairs'] } : {}),
     ...(e.postTension && typeof e.postTension === 'object' ? { postTension: e.postTension as ProjectDesignData['postTension'] } : {}),
@@ -344,6 +351,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...((x) => (x && typeof x === 'object' && ['slabTop', 'slabSoffit', 'axis'].includes(String((x as { ifcColumnTop?: unknown }).ifcColumnTop))
       ? { exchange: { ifcColumnTop: (x as { ifcColumnTop: 'slabTop' | 'slabSoffit' | 'axis' }).ifcColumnTop } } : {}))(e.exchange),
     ...(e.listings && typeof e.listings === 'object' && !Array.isArray(e.listings) ? { listings: e.listings as ProjectDesignData['listings'] } : {}),
+    ...(typeof e.windByHand === 'string' ? { windByHand: e.windByHand } : {}),
     ...(typeof e.frameToleranceMm === 'number' && Number.isFinite(e.frameToleranceMm) && e.frameToleranceMm > 0 ? { frameToleranceMm: Math.min(e.frameToleranceMm, 500) } : {}),
     ...((c) => (Object.keys(c).length ? { coverByElement: c } : {}))(
       e.coverByElement && typeof e.coverByElement === 'object' && !Array.isArray(e.coverByElement)
@@ -369,7 +377,7 @@ export function concreteFc(m: { fc?: number; fy?: number } | undefined): number 
 
 function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
   const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown; round?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown; builtUp?: unknown; gapMm?: unknown }; unify?: Record<string, unknown>; connections?: Record<string, unknown>; angles?: Record<string, unknown> };
-  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1', 'nsr10-f2', 'is800-2007', 'nbr8800-2008'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1', 'nsr10-f2', 'is800-2007', 'nbr8800-2024', 'nbr8800-2008', 'e090-2006', 'nch427-2016', 'ntc-acero-2023', 'bnbc2020-steel', 'nec15-steel', 'cythye-2018', 'sni1729-2020', 'ce2021-steel', 'ntc2018-steel'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
   const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
   const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
   const round = typeof r.cut?.round === 'number' && r.cut.round >= 0 && r.cut.round <= 5000 ? r.cut.round : undefined;
@@ -386,9 +394,13 @@ function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
   };
   const connections = typicalConnectionsOf(r.connections);
   const angles = typicalAnglesOf(r.angles);
+  const seismic = steelSeismicOf((r as { seismic?: unknown }).seismic);
+  const vibration = floorVibrationOf((r as { vibration?: unknown }).vibration);
   const out = {
+    ...(vibration ? { vibration } : {}),
     ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}),
-    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}),
+    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}), ...(seismic ? { seismic } : {}),
+    ...((r as { stability?: unknown }).stability === true ? { stability: true as const } : {}),
   };
   return Object.keys(out).length ? { steelSheets: out } : {};
 }

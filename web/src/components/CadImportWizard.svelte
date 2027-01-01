@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from './pro/loads/QuantityInput.svelte';
+  import { fmtBare, headed, unitQ } from '../lib/store/display-units.svelte';
   import { canvasToken, themedContext } from '../lib/theme/ink';
   import { saveFile } from '../lib/export/save-file';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
@@ -842,11 +844,7 @@
                   </div>
                   {#if unitWarning}
                     <div class="unit-warn" role="alert">
-                      ⚠ {t('cad.unitSanity')
-                        .replace('{cur}', unit)
-                        .replace('{curM}', unitWarning.currentExtentM.toFixed(2))
-                        .replace('{sug}', unitWarning.suggested)
-                        .replace('{sugM}', unitWarning.suggestedExtentM.toFixed(2))}
+                      ⚠ {tp('cad.unitSanity', { cur: unit, curM: unitWarning.currentExtentM.toFixed(2), sug: unitWarning.suggested, sugM: unitWarning.suggestedExtentM.toFixed(2) })}
                       <button class="btn mini" onclick={applySuggestedUnit}>
                         {t('cad.unitUseSuggested').replace('{u}', unitWarning.suggested)}
                       </button>
@@ -855,9 +853,7 @@
                   {#if flatDoc?.bbox}
                     {@const k = CAD_UNIT_SCALE[unit]}
                     <div class="row hint">
-                      {t('cad.extents')
-                        .replace('{w}', ((flatDoc.bbox.maxX - flatDoc.bbox.minX) * k).toFixed(2))
-                        .replace('{h}', ((flatDoc.bbox.maxY - flatDoc.bbox.minY) * k).toFixed(2))}
+                      {tp('cad.extents', { w: ((flatDoc.bbox.maxX - flatDoc.bbox.minX) * k).toFixed(2), h: ((flatDoc.bbox.maxY - flatDoc.bbox.minY) * k).toFixed(2) })}
                     </div>
                   {/if}
                   <details class="panel crop-panel">
@@ -1109,25 +1105,25 @@
                     {/each}
                   </select>
                 </label>
-                <label>{t('cad.colSection')}
+                <label>{headed(t('cad.colSection'), unitQ('length'))}
                   <span class="pair">
-                    <input type="number" min="0.05" step="0.05" bind:value={colB} />
+                    <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={colB} />
                     ×
-                    <input type="number" min="0.05" step="0.05" bind:value={colH} />
+                    <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={colH} />
                   </span>
                 </label>
-                <label>{t('cad.beamSection')}
+                <label>{headed(t('cad.beamSection'), unitQ('length'))}
                   <span class="pair">
-                    <input type="number" min="0.05" step="0.05" bind:value={beamB} />
+                    <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={beamB} />
                     ×
-                    <input type="number" min="0.05" step="0.05" bind:value={beamH} />
+                    <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={beamH} />
                   </span>
                 </label>
-                <label>{t('cad.slabThickness')}
-                  <input type="number" min="0.05" step="0.01" bind:value={slabThickness} />
+                <label>{headed(t('cad.slabThickness'), unitQ('length'))}
+                  <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={slabThickness} />
                 </label>
-                <label>{t('cad.wallThickness')}
-                  <input type="number" min="0.05" step="0.01" bind:value={wallThickness} />
+                <label>{headed(t('cad.wallThickness'), unitQ('length'))}
+                  <QuantityInput quantity="length" min={0.05} showUnit={false} bind:value={wallThickness} />
                 </label>
               </details>
               <details class="panel" open>
@@ -1138,18 +1134,18 @@
                     <option value="pinned3d">{t('cad.pinned')}</option>
                   </select>
                 </label>
-                <label>{t('cad.deadLoad')}
-                  <input type="number" min="0" step="0.5" bind:value={deadLoad} />
+                <label>{headed(t('cad.deadLoad'), unitQ('areaLoad'))}
+                  <QuantityInput quantity="areaLoad" min={0} showUnit={false} bind:value={deadLoad} />
                 </label>
-                <label>{t('cad.liveLoad')}
-                  <input type="number" min="0" step="0.5" bind:value={liveLoad} />
+                <label>{headed(t('cad.liveLoad'), unitQ('areaLoad'))}
+                  <QuantityInput quantity="areaLoad" min={0} showUnit={false} bind:value={liveLoad} />
                 </label>
                 <label class="check">
                   <input type="checkbox" bind:checked={useRoofLr} />
                   {t('cad.useRoofLr')}
                 </label>
-                <label>{t('cad.roofLiveLoad')}
-                  <input type="number" min="0" step="0.5" bind:value={roofLiveLoad} disabled={!useRoofLr} />
+                <label>{headed(t('cad.roofLiveLoad'), unitQ('areaLoad'))}
+                  <QuantityInput quantity="areaLoad" min={0} showUnit={false} bind:value={roofLiveLoad} disabled={!useRoofLr} />
                 </label>
                 <div class="hint">{t('cad.loadsHint')}</div>
                 <label class="check">
@@ -1161,7 +1157,7 @@
                   {#if roomBasedLiveLoads}
                     <div class="room-map">
                       {#each [...new Map(plan.roomLabels.map((r) => [r.category, r.q]))] as [cat, q]}
-                        <span>{t(`cad.roomCat.${cat}`)} → {q} kN/m²</span>
+                        <span>{t(`cad.roomCat.${cat}`)} → {fmtBare(q, 'areaLoad', 3)} {unitQ('areaLoad')}</span>
                       {/each}
                     </div>
                   {/if}
@@ -1186,8 +1182,8 @@
                   </select>
                 </label>
                 {#if meshMode === 'targetSize'}
-                  <label>{t('cad.meshTargetSize')}
-                    <input type="number" min="0.25" max="5" step="0.25" bind:value={meshTargetSize} disabled={!meshSlabs} />
+                  <label>{headed(t('cad.meshTargetSize'), unitQ('length'))}
+                    <QuantityInput quantity="length" min={0.25} showUnit={false} bind:value={meshTargetSize} max={5} disabled={!meshSlabs} />
                   </label>
                   <div class="hint">{t('cad.meshTargetHint')}</div>
                 {:else}
@@ -1199,8 +1195,8 @@
                   <input type="checkbox" bind:checked={splitBeams} />
                   {t('cad.splitBeams')}
                 </label>
-                <label>{t('cad.snapTolerance')}
-                  <input type="number" min="0.001" max="0.1" step="0.001" bind:value={snapTolerance} />
+                <label>{headed(t('cad.snapTolerance'), unitQ('length'))}
+                  <QuantityInput quantity="length" min={0.001} showUnit={false} bind:value={snapTolerance} max={0.1} />
                 </label>
               </details>
               <details class="panel">
@@ -1233,8 +1229,8 @@
                   <input type="checkbox" bind:checked={detectOffsets} />
                   {t('cad.detectOffsets')}
                 </label>
-                <label>{t('cad.offsetTol')}
-                  <input type="number" min="0.01" max="0.2" step="0.01" bind:value={offsetTolerance} disabled={!detectOffsets} />
+                <label>{headed(t('cad.offsetTol'), unitQ('length'))}
+                  <QuantityInput quantity="length" min={0.01} showUnit={false} bind:value={offsetTolerance} max={0.2} disabled={!detectOffsets} />
                 </label>
                 <div class="hint">{t('cad.offsetsHint')}</div>
               </details>
@@ -1515,12 +1511,12 @@
   .btn.mini { padding: 0.15rem 0.5rem; font-size: 0.7rem; }
   .warn-text { color: var(--st-warn); }
   .form-grid label { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.76rem; margin: 0.3rem 0; }
-  .form-grid input[type='number'], .form-grid input[type='text'] {
+  .form-grid :global(input[type='number']), .form-grid :global(input[type='text']) {
     width: 110px; padding: 0.25rem 0.4rem; background: var(--st-surface-3); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-size: 0.76rem;
   }
   .pair { display: flex; align-items: center; gap: 0.25rem; }
-  .pair input { width: 60px !important; }
+  .pair :global(input) { width: 60px !important; }
   .check { justify-content: flex-start !important; }
   select {
     padding: 0.25rem 0.4rem; background: var(--st-surface-3); color: var(--st-text);

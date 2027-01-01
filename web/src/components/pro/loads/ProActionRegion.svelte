@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { AXIS_NAMES } from '../../../lib/axes/frame';
+  import { boxBound, withBoxBound, type BoxBounds } from '../../../lib/axes/box-bounds';
   import InfoTip from '../../InfoTip.svelte';
   import { isInternalZone } from '../../../lib/model/use-zones';
   /**
@@ -17,7 +19,7 @@
   const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   const groups = $derived([...modelStore.model.groups.values()].filter((g) => g.kind !== 'loadZone' && g.kind !== 'floorLoad'));
   /** SI; an empty field leaves its axis unbounded. */
-  let box = $state<Record<'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1', number | null>>({ x0: null, x1: null, y0: null, y1: null, z0: null, z1: null });
+  let box = $state<BoxBounds>({ x0: null, x1: null, y0: null, y1: null, z0: null, z1: null });
   const pair = (x: number | null, y: number | null): [number, number] | undefined => (x !== null && y !== null ? [x, y] : undefined);
   function setBox() {
     const x = pair(box.x0, box.x1), y = pair(box.y0, box.y1), z = pair(box.z0, box.z1);
@@ -48,8 +50,8 @@
   </label>
   {#if region.kind === 'box'}
     <span class="ar-box">
-      {#each ['x', 'y', 'z'] as a (a)}
-        <span>{a.toUpperCase()} <QuantityInput bind:value={box[`${a}0` as 'x0']} nullable quantity="length" showUnit={false} cls="ar-num" onchange={setBox} /> … <QuantityInput bind:value={box[`${a}1` as 'x1']} nullable quantity="length" showUnit={false} cls="ar-num" onchange={setBox} /></span>
+      {#each AXIS_NAMES as a (a)}
+        <span>{a} <QuantityInput bind:value={() => boxBound(box, a, 0), (v) => (box = withBoxBound(box, a, 0, v))} testid="{testid}-{a}0" nullable quantity="length" showUnit={false} cls="ar-num" onchange={setBox} /> … <QuantityInput bind:value={() => boxBound(box, a, 1), (v) => (box = withBoxBound(box, a, 1, v))} testid="{testid}-{a}1" nullable quantity="length" showUnit={false} cls="ar-num" onchange={setBox} /></span>
       {/each}
       <span class="ar-unit">{unitQ('length')}</span>
     </span>

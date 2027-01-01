@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303De from './c303-de';
+import s100De from './s100-de';
+import is801De from './is801-de';
+import ic103ivDe from './ic103iv-de';
+import c302De from './c302-de';
+import nbr88De from './nbr88-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -327,7 +332,7 @@ const steelDe: Translations = {
 
   // ─── PRO grade picker (M1) ───
   'steel.grades.title': 'Werkstoffgüten',
-  'steel.grades.subtitle': 'Die Wahl einer Güte konfiguriert das Modell. Sie ist kein Bemessungsnachweis: In dieser Version ist keine Stahlbaunorm implementiert.',
+  'steel.grades.subtitle': "Die Wahl einer Sorte legt das Material des Modells fest. Die Stäbe werden in den Stahlblättern nach der dort gewählten Norm nachgewiesen.",
   'steel.grades.search': 'Güte, Norm suchen…',
   'steel.grades.close': 'Schließen',
   'steel.grades.families': 'Profilreihen',
@@ -832,7 +837,7 @@ const steelDe: Translations = {
   'material.modal.category': 'Kategorie',
   'material.modal.region': 'Herkunft',
   'material.modal.noResults': 'Kein Material entspricht diesen Filtern.',
-  'material.modal.noAuthority': 'Die Wahl einer Güte konfiguriert das Modell. Sie aktiviert keine Nachweise: Diese App hat keine Befugnis zur Stahlbemessung.',
+  'material.modal.noAuthority': "Die Wahl einer Sorte legt das Material des Modells fest. Die Stäbe werden in den Stahlblättern nach der dort gewählten Norm nachgewiesen.",
   'material.modal.divisions': 'Material definieren',
   'material.modal.catalogue': 'Aus dem Katalog wählen',
   'material.modal.custom': 'Benutzerdefiniertes Material',
@@ -1499,6 +1504,9 @@ const steelDe: Translations = {
   'c301.refuse.endsMissing': 'der Endanschluss fehlt an {ends} (Löcher und Beiwert U nach D.3)',
   'c301.refuse.endRefused': 'Ende {end}: {reason}',
   'c301.refuse.firstOrderMoments': 'die Momente sind nach Theorie erster Ordnung und die Berechnung warnt, dass sie um mehr als 10 % vergrößert sein können: H.1 nimmt sie als Momente zweiter Ordnung (C.1); führen Sie eine P-Delta- oder Berechnung nach Theorie zweiter Ordnung durch',
+  'c301.refuse.memberDeflection': 'die Druckkraft erreicht die Eulersche Knicklast des Stabs zwischen seinen Auflagern: Das Moment aus der eigenen Durchbiegung ist nicht begrenzt, daher bleibt die Interaktion ungeprüft',
+  'c301.refuse.unreadStation': 'der Querschnitt bei t = {t} lässt sich nicht als Stahlprofil lesen: der Stab ist in diesem Abschnitt nicht nachgewiesen',
+  'c301.memberDeflection': 'Eigene Durchbiegung des Stabs (P-δ): N/Ne = {ratio}, das Moment steigt von {first} auf {second} kN·m',
   'c301.refuse.connectionRefused': 'Endanschluss: {reason}',
   'c301.refuse.aeOutOfRange': 'Ae = {Ae} mm² außerhalb von (0, Ag]',
   'c301.refuse.anOutOfRange': 'An = {An} mm² außerhalb von (0, Ag]',
@@ -1682,12 +1690,14 @@ const steelDe: Translations = {
   'steelSheet.unevaluated': 'Nicht ausgewertet: {what}',
   'steelSheet.reason.noCheck': 'Der Stab wurde nicht nachgewiesen.',
   'steelSheet.reason.held': 'Ein Nachweis wurde zurückgehalten: siehe Herleitung.',
+  'steelSheet.reason.assumedStays': 'Ein Flansch gilt durch Streben als gehalten, die nicht im Modell sind. Bemessen Sie die Streben und geben Sie danach unter „Seitliche Halterung“ an, wo er gehalten ist.',
   'steelSheet.check.tension': 'Zug',
   'steelSheet.check.compression': 'Druck',
   'steelSheet.check.flexureStrong': 'Biegung, starke Achse',
   'steelSheet.check.flexureWeak': 'Biegung, schwache Achse',
   'steelSheet.check.flexure': 'Biegung',
   'steelSheet.check.shear': 'Querkraft',
+  'steelSheet.check.slenderness': 'Schlankheit',
   'steelSheet.check.interaction': 'Normalkraft und Biegung',
   'steelSheet.exportXlsx': 'Ganzes Blatt als Excel',
   'steelSheet.fileName': 'stahlblatt',
@@ -1739,6 +1749,12 @@ const steelDe: Translations = {
   'steelSheet.aisc.lv': 'Das Schubbeulen eines Rundrohrs nimmt Lv gleich der Stablänge, wenn es nicht angegeben ist, die ungünstigere Lesart.',
   'steelSheet.cmd': 'Stahl-Nachweisblätter',
   'steelSheet.cmdDesc': 'Nachweis jedes Stahlbauteils nach Familien, mit Zuschnittliste und Stabbestellung',
+  "otherSheet.cmd": 'Weitere Blätter',
+  "otherSheet.inGroup": 'Weitere',
+  "otherSheet.cmdDesc": "Holz, Aluminium, Sonder- und Spanndecken, Konsolen, Mauerwerk, Brand und weiche Geschosse, jeweils mit ihren Nachweisen",
+  "otherSheet.fileName": "sonderblaetter",
+  "mat.note.timberNbr": "NBR 7190-1 mit den charakteristischen Eigenschaften der Klasse und kmod. Experimentelle Berechnung.",
+  "mat.note.compositeNbr": "NBR 8800, Anhänge L und M. Experimentelle Berechnung.",
   'steelSheet.open': 'Blätter öffnen',
   'steelSheet.close': 'Schließen',
   'steelSheet.tab.cut': 'Zuschnittliste',
@@ -1772,6 +1788,7 @@ const steelDe: Translations = {
   'steelSheet.bracing.bottom': 'Untergurt',
   'steelSheet.bracing.joints': 'An den Knoten',
   'steelSheet.bracing.continuous': 'Durchgehend',
+  'steelSheet.bracing.stays': 'Mit Streben',
   'steelSheet.bracing.ends': 'Nur Enden',
   'steelSheet.bracing.every': 'Alle (m)',
   'steelSheet.bracing.points': 'Punkte (m ab Anfang)',
@@ -1781,6 +1798,7 @@ const steelDe: Translations = {
   'steelSheet.bracing.source.deduced': 'abgeleitet',
   'steelSheet.bracing.source.declared': 'angegeben',
   'steelSheet.bracing.source.continuous': 'durchgehend',
+  'steelSheet.bracing.source.assumed': 'mit angenommenen Streben',
   'steelSheet.bracing.bottomNote': 'Der Untergurt gilt an jedem Knoten als gehalten, an dem ein Bauteil anschließt. Halten die anschließenden Bauteile (etwa Pfetten) nur den Obergurt, geben Sie die Punkte des Untergurts an: Bei Windsog ist er der gedrückte.',
   'steelSheet.bracing.colHint': 'Ungehaltene Länge des Ober- / Untergurts',
   'steelSheet.piece.weight': '{kgm} kg/m · {kg} kg das Bauteil',
@@ -1862,14 +1880,36 @@ const steelDe: Translations = {
   'steelSheet.unify.sets': 'Gruppen anzeigen',
   'steelSheet.bracing.other': 'Anderer Abstand und Knicklängen',
   'steelSheet.report.stale': 'Das Stahlblatt ist nicht aktuell: neu berechnen, damit der Bericht seine Nachweise zeigt.',
-  'steelSheet.missing.firstOrderHint': 'Die Momente stammen aus einer linearen Berechnung, und die Druckkraft vergrößert sie: CIRSOC 301 und AISC 360 verlangen Momente nach Theorie II. Ordnung. Eine P-Δ-Berechnung bestätigt diese Stäbe.',
+  'steelSheet.missing.firstOrderHint': 'Die Momente stammen aus einer linearen Berechnung, und die Druckkraft vergrößert sie: die Stahlnormen verlangen Momente nach Theorie II. Ordnung. Eine P-Δ-Berechnung bestätigt diese Stäbe.',
   'steelSheet.missing.count': '{n} nicht festgelegt',
   'steelSheet.missing.badge': 'Angaben fehlen',
   'steelSheet.missing.firstOrderShort': '{n} Stäbe mit Theorie II. Ordnung zu bestätigen',
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
   ...c303De,
+  ...s100De,
+  ...is801De,
+  ...ic103ivDe,
+  ...c302De,
+  ...nbr88De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
+  'steelSheet.country.TR': 'Türkei',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE folgt hier AISC 360-16; die Rechnung ist mit den Ausdrücken und Nummern der AISC 360 ({aisc}) geschrieben.',
+  'steelSheet.cythye.scope': 'Verordnung von 2016 in der Fassung vom Februar 2018, mit Last- und Widerstandsbeiwerten (YDKT). Ihre Abschnitte 7 bis 11 folgen AISC 360-16, daher gilt der Nachweis der AISC 360-22. Lc/i endet bei 200 unter Druck und L/i bei 300 unter Zug. Zwei Nachweise sind strenger als die Verordnung: Rechteckstäbe enden bei 1,5·My, wo sie 1,6·My zulässt, und Rechteckrohre erhalten zusätzlich das Biegedrillknicken nach AISC F7.4, das sie nicht verlangt. Nicht geführt werden die Bemessung mit Sicherheitsbeiwerten (GKT) und die Stahlsysteme der TBDY 2018. Geschweißte Rohre gehen mit dem 0,93-fachen ihrer Wanddicke ein (5.4.2), außer warmgefertigten nach EN 10210 und denen des AISC, deren Tabellen schon die Bemessungswanddicke angeben.',
+  'steelSheet.cythye.slenderness': '  Schlankheit {klr}, höchstens {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), Stahl',
+  'steelSheet.country.ID': 'Indonesien',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 entspricht hier AISC 360-16, mit derselben Nummerierung.',
+  'steelSheet.sni1729.scope': 'Übernimmt AISC 360-16 unverändert, daher gilt der Nachweis der AISC 360-22 mit den Abschnitten der SNI 1729. Ein Nachweis ist strenger als die Norm: Rechteckstäbe enden bei 1,5·My, die Norm erlaubt 1,6·My. Hohlprofile werden mit 0,93 ihrer Wanddicke angesetzt (B4.2), außer denen der AISC, deren Tabellen bereits die Bemessungswanddicke angeben. Nicht nachgewiesen: die Bemessung mit zulässigen Festigkeiten (DKI) und die Erdbebenregeln der SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), Stahl',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), Stahl',
+  'steelSheet.country.ES': 'Spanien',
+  'steelSheet.country.IT': 'Italien',
+  'steelSheet.ce.basis': '{clause}: Der Anejo 22 ist hier die EN 1993-1-1 mit derselben Nummerierung.',
+  'steelSheet.ce.scope': 'Stäbe nach Anejo 22 des Código Estructural, also der EN 1993-1-1 mit derselben Nummerierung und den spanischen Teilsicherheitsbeiwerten: γM0 = γM1 = 1,05 und γM2 = 1,25. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Brand (Anejo 23), Anschlüsse (Anejo 26), Ermüdung (Anejo 27) und die Erdbebenregeln.',
+  'steelSheet.ntc2018.basis': '{clause}: aus EN 1993-1-1, {ec3}, gelesen.',
+  'steelSheet.ntc2018.scope': 'Stäbe nach 4.2 der NTC 2018 mit γM0 = γM1 = 1,05 und γM2 = 1,25. Das Biegedrillknicken folgt dem allgemeinen Fall (β = 1, λLT,0 = 0,2) mit den Kurven der Tab. 4.2.IX(b). Biegung mit Druck folgt EN 1993-1-1, 6.3.3, wie 4.2.4.1.3.3 es zulässt. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Verbindungen (4.2.8), Ermüdung und die Erdbebenregeln des Kapitels 7.',
 };
 
 export default withA360(steelDe, 'de');

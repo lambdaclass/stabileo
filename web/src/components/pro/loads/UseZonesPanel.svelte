@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { heightName, heightValue } from '../../../lib/axes/plan-names';
+  import QuantityInput from './QuantityInput.svelte';
+  import { areaSaid, fmtAt, fmtBare, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { editorActivity } from '../../../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -39,7 +42,7 @@
     for (const r of rows) (out.get(r.z) ?? out.set(r.z, []).get(r.z)!).push(r);
     return [...out].sort((a, b) => b[0] - a[0]);
   });
-  const levelName = (z: number) => levels.find((l) => Math.abs(l.z - z) < 1e-6)?.name ?? `z = ${z}`;
+  const levelName = (z: number) => levels.find((l) => Math.abs(l.z - z) < 1e-6)?.name ?? `${heightName()} = ${lengthSaid(heightValue(z))}`;
   /** Pairs of zones of one level that share area: two uses on one place. */
   const overlaps = $derived.by(() => {
     const out: Array<[number, number]> = [];
@@ -72,9 +75,8 @@
   }
   /** The table of the project's loads code: a zone's use is one of its rows, never another family's. */
   const table = $derived(occupancyTableFor(regulationsStore.binding('loads')?.adapterId));
-  const label = (key: string) => { const row = findOccupancy(key); return row ? `${t(row.labelKey)}${row.uniformKNm2 !== null ? ` · ${row.uniformKNm2}` : ` · ${t('useZones.seeArticle')}`}` : key; };
+  const label = (key: string) => { const row = findOccupancy(key); return row ? `${t(row.labelKey)}${row.uniformKNm2 !== null ? ` · ${fmtBare(row.uniformKNm2, 'areaLoad', 3)} ${unitQ('areaLoad')}` : ` · ${t('useZones.seeArticle')}`}` : key; };
   const statusLabel = (s: ZoneStatus) => t(`useZones.status.${s}`);
-  const fmt = (v: number | null, d = 2) => (v === null ? '—' : v.toFixed(d));
 </script>
 
 <svelte:window onkeydown={(e) => {
@@ -141,7 +143,7 @@
     {/if}
 
     <table class="uz-table" data-testid="lz-list">
-      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}<InfoTip text={t('useZones.ref')} /></th><th>{t('useZones.state')}</th><th>m²</th><th>kN/m²</th><th>kN</th><th>{t('finishes.column')}</th></tr></thead>
+      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}<InfoTip text={t('useZones.ref')} /></th><th>{t('useZones.state')}</th><th>{unitQ('planArea')}</th><th>{unitQ('areaLoad')}</th><th>{unitQ('force')}</th><th>{t('finishes.column')}</th></tr></thead>
       {#each byLevel as [z, list] (z)}
         <tbody>
           <tr class="uz-level"><td colspan="8">{levelName(z)} · {tp('useZones.levelTotal', { area: list.reduce((s, r) => s + r.area, 0).toFixed(2), kN: list.reduce((s, r) => s + (r.kN ?? 0), 0).toFixed(1), pending: list.filter((r) => r.status !== 'assigned' && r.status !== 'none').length })}</td></tr>
@@ -160,10 +162,10 @@
                   <option value="__none">{t('useZones.none')}</option>
                 </select>
               </td>
-              <td><span class="chip chip-{r.status}" title={r.use?.manualNote ?? ''}>{statusLabel(r.status)}</span>{#if r.off > 1e-3}<span class="uz-warn" title={t('useZones.offSlab')}> ⚠ {r.off.toFixed(2)}</span>{/if}</td>
-              <td class="num">{r.area.toFixed(2)} m²</td>
-              <td class="num">{fmt(r.q)}</td>
-              <td class="num">{fmt(r.kN, 1)}</td>
+              <td><span class="chip chip-{r.status}" title={r.use?.manualNote ?? ''}>{statusLabel(r.status)}</span>{#if r.off > 1e-3}<span class="uz-warn" title={t('useZones.offSlab')}> ⚠ {areaSaid(r.off)}</span>{/if}</td>
+              <td class="num">{areaSaid(r.area)}</td>
+              <td class="num">{fmtAt(r.q, 'areaLoad', 2)}</td>
+              <td class="num">{fmtAt(r.kN, 'force', 1)}</td>
               <td>
                 <select value={r.use?.finish ?? ''} onchange={(e) => setZoneUse([r.id], { finish: e.currentTarget.value || undefined })} data-testid="use-zone-finish-{r.name}">
                   <option value="">—</option>
@@ -184,7 +186,7 @@
   <FinishPackages />
   {#if manual}
     <div class="uz-manual" data-testid="use-zone-manual">
-      <label>{t('useZones.manualValue')} <input type="number" step="0.1" bind:value={manual.q} /> kN/m²</label>
+      <label>{t('useZones.manualValue')} <QuantityInput bind:value={manual.q} quantity="areaLoad" testid="use-zone-manual-q" /></label>
       <input class="uz-name" placeholder={t('useZones.manualNote')} bind:value={manual.note} />
       <button class="pk-btn" disabled={!manual.note.trim()} onclick={() => { setZoneUse([manual!.id], { manualQ: manual!.q, manualNote: manual!.note.trim(), provenance: 'confirmed' }); manual = null; }}>{t('useZones.assign')}</button>
       <button class="pk-btn" onclick={() => (manual = null)}>{t('plates.close')}</button>

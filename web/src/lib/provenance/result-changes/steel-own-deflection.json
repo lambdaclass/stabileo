@@ -1,0 +1,57 @@
+{
+  "id": "steel-own-deflection",
+  "date": "2026-12-30",
+  "prs": [
+    3215
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "steelOnItsOwnDeflection"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel: the moment a compressed member adds with its own deflection",
+    "es": "Acero: el momento que suma la flecha propia de una barra comprimida",
+    "pt": "Aço: o momento que a flecha própria de uma barra comprimida acrescenta",
+    "de": "Stahl: das Moment aus der eigenen Durchbiegung eines Druckstabs",
+    "fr": "Acier : le moment ajouté par la flèche propre d’une barre comprimée",
+    "hu": "Acél: a nyomott rúd saját lehajlásából származó nyomaték",
+    "tr": "Çelik: basınç altındaki elemanın kendi sehiminin eklediği moment",
+    "it": "Acciaio: il momento aggiunto dalla freccia propria di un’asta compressa",
+    "nl": "Staal: het moment uit de eigen doorbuiging van een gedrukte staaf",
+    "zh": "钢结构：受压构件自身挠度附加的弯矩",
+    "id": "Baja: momen tambahan dari lendutan batang tekan itu sendiri",
+    "ja": "鋼構造：圧縮材自身のたわみによる付加曲げモーメント",
+    "ko": "강구조: 압축 부재 자체의 처짐이 더하는 모멘트",
+    "pl": "Stal: moment od własnego ugięcia ściskanego pręta",
+    "ru": "Сталь: момент от собственного прогиба сжатого стержня",
+    "vi": "Thép: mô men do độ võng của chính thanh chịu nén gây thêm"
+  },
+  "explanation": {
+    "en": "In a compressed and bent member drawn as one element, P-Δ analysis does not include the moment its own deflection adds between nodes, and the steel sheet checked it without that moment: an 8 m, 200 × 200 × 10 mm tube at 33 % of its critical load read 0.92 and now reads 1.17. The moment is now in bending and in the interaction, for cold-formed members and composite columns too. If the compression reaches the critical load between supports, the member stays pending. Check your steel members again.",
+    "es": "En una barra comprimida y flexionada dibujada como un solo elemento, el análisis P-Δ no agrega el momento que suma su propia flecha entre nudos, y la planilla de acero la verificaba sin él: un tubo de 200 × 200 × 10 mm y 8 m, con un 33 % de su carga crítica, daba 0,92 y ahora da 1,17. Ese momento entra ahora en la flexión y en la interacción, también en perfiles conformados en frío y en columnas mixtas. Si la compresión llega a la carga crítica entre apoyos, la barra queda pendiente. Verificá de nuevo las barras de acero.",
+    "pt": "Em uma barra comprimida e fletida desenhada como um só elemento, a análise P-Δ não inclui o momento que a própria flecha acrescenta entre nós, e a planilha de aço a verificava sem ele: um tubo de 200 × 200 × 10 mm e 8 m, com 33 % da sua carga crítica, dava 0,92 e agora dá 1,17. Esse momento agora entra na flexão e na interação, também em perfis formados a frio e em pilares mistos. Se a compressão chega à carga crítica entre apoios, a barra fica pendente. Verifique novamente as barras de aço.",
+    "de": "Bei einem gedrückten und gebogenen Stab, der als ein Element gezeichnet ist, enthält die P-Δ-Berechnung das Moment aus der eigenen Durchbiegung zwischen den Knoten nicht, und das Stahlblatt wies ihn ohne dieses Moment nach: Ein 8 m langes Rohr 200 × 200 × 10 mm mit 33 % seiner Knicklast ergab 0,92 und ergibt jetzt 1,17. Das Moment geht nun in die Biegung und in die Interaktion ein, auch bei kaltgeformten Profilen und Verbundstützen. Erreicht die Druckkraft die Knicklast zwischen den Auflagern, bleibt der Stab offen. Weisen Sie die Stahlstäbe erneut nach.",
+    "fr": "Dans une barre comprimée et fléchie dessinée comme un seul élément, l’analyse P-Δ n’inclut pas le moment que sa propre flèche ajoute entre les nœuds, et la feuille d’acier la vérifiait sans lui : un tube de 200 × 200 × 10 mm et 8 m, à 33 % de sa charge critique, donnait 0,92 et donne maintenant 1,17. Ce moment entre désormais dans la flexion et dans l’interaction, y compris pour les profilés formés à froid et les poteaux mixtes. Si la compression atteint la charge critique entre appuis, la barre reste en attente. Vérifiez de nouveau les barres en acier.",
+    "hu": "Egyetlen elemként rajzolt, nyomott és hajlított rúdnál a P-Δ számítás nem tartalmazza a rúd saját lehajlásából a csomópontok között keletkező nyomatékot, és az acéllap enélkül ellenőrizte: egy 8 m-es, 200 × 200 × 10 mm-es zártszelvény a kritikus erő 33 %-ánál 0,92-t adott, most 1,17-et ad. Ez a nyomaték mostantól szerepel a hajlításban és az interakcióban, hidegen alakított szelvényeknél és öszvéroszlopoknál is. Ha a nyomóerő eléri a megtámasztások közötti kritikus erőt, a rúd függőben marad. Ellenőrizze újra az acélrudakat.",
+    "tr": "Tek eleman olarak çizilmiş, basınç ve eğilme altındaki bir elemanda P-Δ analizi, elemanın düğümler arasındaki kendi sehiminin eklediği momenti içermez; çelik föyü elemanı bu moment olmadan denetliyordu: kritik yükünün %33’ü altındaki 8 m’lik 200 × 200 × 10 mm kutu profil 0,92 veriyordu, şimdi 1,17 veriyor. Bu moment artık eğilmeye ve etkileşime giriyor; soğuk şekillendirilmiş profiller ve kompozit kolonlar da buna dahil. Basınç mesnetler arasındaki kritik yüke ulaşırsa eleman beklemede kalır. Çelik elemanları yeniden denetleyin.",
+    "it": "In un’asta compressa e inflessa disegnata come un solo elemento, l’analisi P-Δ non comprende il momento che la sua stessa freccia aggiunge tra i nodi, e la scheda acciaio la verificava senza: un tubo da 200 × 200 × 10 mm lungo 8 m, al 33 % del suo carico critico, dava 0,92 e ora dà 1,17. Questo momento entra ora nella flessione e nell’interazione, anche per i profili formati a freddo e le colonne composte. Se la compressione raggiunge il carico critico tra gli appoggi, l’asta resta in sospeso. Verifica di nuovo le aste in acciaio.",
+    "nl": "Bij een gedrukte en gebogen staaf die als één element is getekend, bevat de P-Δ-berekening het moment uit de eigen doorbuiging tussen de knopen niet, en het staalblad toetste de staaf zonder dat moment: een koker van 200 × 200 × 10 mm en 8 m, bij 33 % van zijn kritieke last, gaf 0,92 en geeft nu 1,17. Dat moment telt nu mee in de buiging en in de interactie, ook bij koudgevormde profielen en staal-betonkolommen. Bereikt de druk de kritieke last tussen de steunpunten, dan blijft de staaf in behandeling. Toets de stalen staven opnieuw.",
+    "zh": "对于按单个单元绘制的压弯构件，P-Δ 分析不包含构件在节点之间因自身挠度而附加的弯矩，钢结构验算表此前未计入该弯矩：一根长 8 m、200 × 200 × 10 mm 的方管，在 33 % 临界荷载下原为 0.92，现为 1.17。该弯矩现已计入受弯和压弯组合，冷弯构件和组合柱同样适用。若轴压达到支点之间的临界荷载，构件保持待定。请重新验算钢构件。",
+    "id": "Pada batang tekan dan lentur yang digambar sebagai satu elemen, analisis P-Δ tidak memuat momen yang ditambahkan oleh lendutannya sendiri di antara titik simpul, dan lembar baja memeriksanya tanpa momen itu: tabung 200 × 200 × 10 mm sepanjang 8 m pada 33 % beban kritisnya memberi 0,92 dan sekarang 1,17. Momen itu kini masuk ke lentur dan interaksi, juga untuk profil canai dingin dan kolom komposit. Jika gaya tekan mencapai beban kritis di antara tumpuan, batang tetap tertunda. Periksa kembali batang baja Anda.",
+    "ja": "1つの要素として描かれた圧縮と曲げを受ける部材では、P-Δ 解析は節点間の部材自身のたわみによる付加モーメントを含みません。鋼構造シートはこのモーメントなしで検定していました。長さ 8 m、200 × 200 × 10 mm の角形鋼管は、座屈荷重の 33 % で 0.92 でしたが、現在は 1.17 です。このモーメントは曲げと組合せの検定に含まれるようになり、冷間成形材と合成柱にも適用されます。圧縮力が支点間の座屈荷重に達する場合、部材は保留のままです。鋼部材をもう一度検定してください。",
+    "ko": "하나의 요소로 그린 압축·휨 부재에서 P-Δ 해석은 절점 사이에서 부재 자체의 처짐이 더하는 모멘트를 포함하지 않으며, 강구조 시트는 이 모멘트 없이 검토했습니다. 길이 8 m, 200 × 200 × 10 mm 각형 강관은 임계 하중의 33 %에서 0.92였고 이제 1.17입니다. 이 모멘트는 이제 휨과 조합력 검토에 들어가며 냉간 성형 부재와 합성 기둥에도 적용됩니다. 압축력이 지점 사이의 임계 하중에 도달하면 부재는 보류 상태로 남습니다. 강재 부재를 다시 검토하십시오.",
+    "pl": "W pręcie ściskanym i zginanym, narysowanym jako jeden element, analiza P-Δ nie obejmuje momentu od własnego ugięcia między węzłami, a arkusz stali sprawdzał go bez tego momentu: rura 200 × 200 × 10 mm o długości 8 m przy 33 % siły krytycznej dawała 0,92, a teraz daje 1,17. Ten moment wchodzi teraz do zginania i do interakcji, także dla kształtowników giętych na zimno i słupów zespolonych. Jeśli ściskanie osiąga siłę krytyczną między podporami, pręt pozostaje oczekujący. Sprawdź ponownie pręty stalowe.",
+    "ru": "В сжато-изогнутом стержне, начерченном одним элементом, расчёт P-Δ не содержит момента, который добавляет собственный прогиб стержня между узлами, и лист стали проверял его без этого момента: труба 200 × 200 × 10 мм длиной 8 м при 33 % критической силы давала 0,92, а теперь даёт 1,17. Этот момент теперь входит в изгиб и во взаимодействие, в том числе для холодногнутых профилей и сталежелезобетонных колонн. Если сжатие достигает критической силы между опорами, стержень остаётся без заключения. Проверьте стальные стержни ещё раз.",
+    "vi": "Với thanh chịu nén uốn được vẽ thành một phần tử, phân tích P-Δ không bao gồm mô men do độ võng của chính thanh gây thêm giữa các nút, và bảng tính thép đã kiểm tra thanh mà không có mô men đó: ống 200 × 200 × 10 mm dài 8 m, ở 33 % tải trọng tới hạn, cho 0,92 và nay cho 1,17. Mô men này nay được đưa vào uốn và tương tác, kể cả với thanh tạo hình nguội và cột liên hợp. Nếu lực nén đạt tải trọng tới hạn giữa các gối, thanh vẫn ở trạng thái chờ. Hãy kiểm tra lại các thanh thép."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-second-order-along-members.md",
+    "heading": "The moment a compressed steel member adds with its own deflection"
+  }
+}

@@ -381,9 +381,20 @@ fn flexure_at<T: Real>(m: &Cirsoc201MemberData, b1: T, c: T, nu: T) -> (T, T, T,
     (cc + cs - t - nu, mn, a, eps_t, fst, fsc)
 }
 
+/// The axial force the nominal section balances at the neutral axis depth `c`.
+fn nominal_axial<T: Real>(m: &Cirsoc201MemberData, c: T, nu: T) -> T {
+    let zero = T::exact(0.0);
+    let epsilon_t = T::lit(EPSILON_CU) * (T::exact(m.d).dv(c) - T::exact(1.0));
+    let phi = phi_flexure_r::<T>(m.edition, epsilon_t, m.fy, m.es.unwrap_or(200e9));
+    nu.max(zero) + nu.min(zero).dv(phi)
+}
+
 /// Nominal flexural strength with an axial force `nu` (N, compression positive) acting at the
 /// gross centroid, about which the moment is taken (22.2; 22.4 for the axial force). `nu_f64`
 /// is the f64 value of `nu`, used to place the root (the interval version certifies it).
+///
+/// A tension acts as Pn = Pu/φ, so that φPn ≥ Pu and φMn ≥ Mu (9.5.1.1) hold in one state of
+/// the section. A compression stays at Pn = Pu: less moment where the tension steel governs.
 ///
 /// None when the section cannot equilibrate the axial force at all (more tension than the
 /// tension steel yields to, more compression than the section carries): such a member is not a
@@ -398,11 +409,12 @@ pub(crate) fn nominal_flexure_axial_r<T: Real>(m: &Cirsoc201MemberData, nu: T, n
     // leave the section; every strain saturates within a few depths, so a wide bracket is safe.
     let hi = if nu_f64 > 0.0 { 1e3 * (m.h / b1_f + m.d) } else { m.h / b1_f + m.d };
     let c = T::increasing_root(
-        |c| flexure_at::<f64>(m, b1_f, c, nu_f64).0,
-        |c| flexure_at::<T>(m, b1, c, nu).0,
+        |c| flexure_at::<f64>(m, b1_f, c, nominal_axial(m, c, nu_f64)).0,
+        |c| flexure_at::<T>(m, b1, c, nominal_axial(m, c, nu)).0,
         1e-9,
         hi,
     );
+    let nu = nominal_axial(m, c, nu);
     // A root that is not bracketed (f64) or not certified (interval) is NaN, and so is
     // everything computed from it: the callers refuse non-finite results.
     let (_, mn, a, epsilon_t, fs_tension, fs_compression) = flexure_at::<T>(m, b1, c, nu);
@@ -781,6 +793,28 @@ mod tests {
         assert_eq!(out[13], r.phi_vn);
         assert_eq!(out[14], 1.0);
         assert_eq!(out[15], 1.0);
+    }
+
+    #[test]
+    fn a_pull_reaches_the_section_divided_by_phi() {
+        let area = |n: f64, dia: f64| n * std::f64::consts::PI * dia * dia / 4.0 * 1e-6;
+        let row = |fc: f64, b: f64, h: f64, d: f64, bottom: f64, top: f64, dp: f64, nu: f64| {
+            [2025.0, fc, 420e6, 0.0, b, h, d, bottom, top, dp, 0.0, 0.0, 0.0, 0.0, nu, 0.0, 0.0]
+        };
+        // φMn about mid-depth at φPn = Pu, by strain compatibility written apart from the engine
+        // (the top bars, pulled too, are left out); Pn = Pu would give 144.2 kN·m.
+        let out = beam_batch(&row(30e6, 0.3, 0.5, 0.452, area(4.0, 20.0), area(4.0, 20.0), 0.048, -300e3)).unwrap();
+        assert!((out[0] / 137.480e3 - 1.0).abs() < 1e-5, "{}", out[0]);
+        for nu in [-300e3, -150e3, -40e3] {
+            let r = row(30e6, 0.3, 0.5, 0.452, area(4.0, 20.0), area(2.0, 12.0), 0.044, nu);
+            let out = beam_batch(&r).unwrap();
+            let (a, phi, fst, fsc) = (out[1], out[4], out[5], out[6]);
+            let k = 0.85 * 30e6;
+            let pn = k * a * 0.3 + r[8] * (fsc - k).max(0.0) - r[7] * fst;
+            assert!((phi * pn / nu - 1.0).abs() < 1e-9, "phi Pn = {} for Pu = {nu}", phi * pn);
+        }
+        let none = beam_batch(&row(30e6, 0.3, 0.5, 0.452, area(4.0, 20.0), 0.0, 0.0, -600e3)).unwrap();
+        assert_eq!(none[14], 0.0, "more pull than the tension steel yields to");
     }
 
     #[test]

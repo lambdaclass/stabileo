@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { MohrCircle } from '../../lib/engine/section-stress';
   import { t } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fmtS } from './fmt';
+  import { unitQ } from '../../lib/store/display-units.svelte';
   import { tools } from '../../lib/features';
   import { openMohrFromFibre } from '../../lib/mohr/panel.svelte';
 
@@ -120,12 +121,12 @@
   <div class="ssp-mohr-values">
     <div class="ssp-mohr-row">
       <span class="ssp-mohr-label">&sigma;<sub>1</sub></span>
-      <span class="ssp-mohr-val">{fmt(mohrData.sigma1)} MPa</span>
+      <span class="ssp-mohr-val">{fmtS(mohrData.sigma1)} {unitQ('stress')}</span>
       <span class="ssp-help" title={t('stress.sigma1Help')}>?</span>
     </div>
     <div class="ssp-mohr-row">
       <span class="ssp-mohr-label">&sigma;<sub>2</sub></span>
-      <span class="ssp-mohr-val">{fmt(mohrData.sigma2)} MPa</span>
+      <span class="ssp-mohr-val">{fmtS(mohrData.sigma2)} {unitQ('stress')}</span>
     </div>
     <div class="ssp-mohr-row">
       <span class="ssp-mohr-label">&theta;<sub>p</sub></span>

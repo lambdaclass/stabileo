@@ -6,10 +6,6 @@
 import { pairOfSection } from './built-up';
 import { modelStore } from '../store/model.svelte';
 import { catalogueProfileOf } from '../store/steel-optimise.svelte';
-import { isDesignedMember } from '../engine/design/behaviour-demands';
-import { materialFamilyOf } from '../engine/steel/material-family';
-import { catalogueGradeFamily } from '../engine/steel/grade-family';
-import { isVariableMember } from '../section/variable';
 import type { SteelProfile } from '../data/steel-profiles';
 import { steelLengths, type Flange, type FlangeLength, type MemberFlanges } from '../engine/steel/flange-bracing';
 import { steelFunctions, type SteelFunction } from './functions';
@@ -18,6 +14,8 @@ import { sheetDeflections } from './deflection';
 import { steelGroups, type SteelGroup, type SteelRole } from './groups';
 import { paintPerMetre, steelPieces, type SteelPiece } from './pieces';
 import type { SteelSheetCode } from './codes';
+import { steelMemberIds } from './members';
+export { steelLeftOut, steelMemberIds, type SteelLeftOutReason } from './members';
 
 export interface SheetGroup extends SteelGroup {
   members: SheetMember[];
@@ -69,34 +67,6 @@ export function roleCounts(pieces: readonly SheetPiece[], role: SteelRole): { n:
 }
 
 
-/** Why a steel member is not on the sheet. */
-export type SteelLeftOutReason = 'composite' | 'variable' | 'notDesigned';
-
-/** Every hot-rolled steel member: on the sheet (`reason` null), or left out and why. */
-function steelMembers(): Array<{ elementId: number; reason: SteelLeftOutReason | null }> {
-  const out: Array<{ elementId: number; reason: SteelLeftOutReason | null }> = [];
-  for (const e of modelStore.elements.values()) {
-    const m = modelStore.materials.get(e.materialId);
-    if (!m?.fy || m.fy <= 80) continue;
-    if (materialFamilyOf(m as never, catalogueGradeFamily).family !== 'steel') continue;
-    const reason = (e as { composite?: unknown }).composite ? 'composite'
-      : isVariableMember(modelStore.sections, e) ? 'variable'
-      : !isDesignedMember(e, modelStore.sections) ? 'notDesigned' : null;
-    out.push({ elementId: e.id, reason });
-  }
-  return out.sort((a, b) => a.elementId - b.elementId);
-}
-
-/** The steel members a sheet checks: hot-rolled steel, designed, of one section along their length. */
-export function steelMemberIds(): number[] {
-  return steelMembers().filter((m) => m.reason === null).map((m) => m.elementId);
-}
-
-/** The steel members the sheet leaves out, each with why. */
-export function steelLeftOut(): Array<{ elementId: number; reason: SteelLeftOutReason }> {
-  return steelMembers().filter((m): m is { elementId: number; reason: SteelLeftOutReason } => m.reason !== null);
-}
-
 /** A group read by its members: the worst verdict, the largest ratio. */
 export function groupOf(g: SteelGroup, members: SheetMember[]): SheetGroup {
   const governing = worst(members);
@@ -126,7 +96,7 @@ export function kgPerMetre(sectionId: number, materialId: number): number {
 
 function flangeOf(p: SteelPiece, f: Flange, lengths: ReadonlyMap<number, { flanges: MemberFlanges }>): { Lb: number; source: FlangeLength['source'] } {
   const each = p.elementIds.map((id) => lengths.get(id)?.flanges[f]).filter((x): x is FlangeLength => !!x);
-  const source = each.some((x) => x.source === 'declared') ? 'declared' : each.length && each.every((x) => x.source === 'continuous') ? 'continuous' : each.some((x) => x.source === 'continuous') ? 'declared' : 'deduced';
+  const source = each.some((x) => x.source === 'assumed') ? 'assumed' : each.some((x) => x.source === 'declared') ? 'declared' : each.length && each.every((x) => x.source === 'continuous') ? 'continuous' : each.some((x) => x.source === 'continuous') ? 'declared' : 'deduced';
   return { Lb: Math.max(0, ...each.map((x) => x.Lb)), source };
 }
 

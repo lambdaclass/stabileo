@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuPlace } from '../../lib/ui/menu-place';
   /**
    * The phone bar's pointer: one button that switches between moving the view and selecting, and
    * shows the one you are in. Arming selection calls `onSelect`, where the shell shows what a
@@ -13,7 +14,7 @@
   let { onSelect, moveNodes = false, testid = 'pmt' }: { onSelect?: () => void; moveNodes?: boolean; testid?: string } = $props();
 
   let open = $state(false);
-  let top = $state(0);
+  let place = $state('');
   let left = $state(0);
   const tool = $derived(uiStore.currentTool);
   const icon = $derived(tool === 'select' ? 'select' : tool === 'moveNodes' ? 'moveNode' : 'pan');
@@ -43,7 +44,7 @@
   function toggleMenu(e: MouseEvent) {
     if (open) { open = false; return; }
     const box = (e.currentTarget as HTMLElement).closest('.ppb')!.getBoundingClientRect();
-    top = Math.round(box.bottom + 4);
+    place = menuPlace(box, window.innerHeight);
     left = Math.round(Math.max(4, Math.min(box.left, window.innerWidth - 284)));
     open = true;
   }
@@ -76,7 +77,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="ppb-backdrop" onclick={() => (open = false)}></div>
-  <div class="ppb-menu" style:top="{top}px" style:left="{left}px" data-testid="{testid}-pointer-menu">
+  <div class="ppb-menu" style="{place};left:{left}px" data-testid="{testid}-pointer-menu">
     <button class="ppb-item" class:active={tool === 'pan'} onclick={() => pick('pan')} data-testid="{testid}-pointer-pan">
       <Icon name="pan" size={17} /><span>{t('move.view')}</span>
     </button>

@@ -146,6 +146,8 @@ function classify(p: Pair, f: { Nu: number; Muz: number; Muy: number }, shape?: 
   }
   if (p.o && !p.e) return `${p.name}: only the oracle runs it`;
   const o = p.o!, e = p.e!;
+  // Rectangular tubes and seamed round ones, by CIRSOC 302's own numbering (engine/tests/cirsoc302_check.rs).
+  if (/^\d/.test(e.clause)) return 'oracle: no CIRSOC 302';
   // The oracle stops at F.6; the engine reads F.7–F.11 (benchmarked in engine/tests/aisc360_examples.rs
   // and the chapter F tests), and the interaction that combines them.
   if (o.notEvaluated?.includes('F.7–F.11') && !e.notEvaluated) return 'oracle: no F.7–F.11';

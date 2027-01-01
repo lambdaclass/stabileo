@@ -22,7 +22,7 @@ const handed = (g: Ghost3d) => {
   return (x[1] * y[2] - x[2] * y[1]) * z[0] + (x[2] * y[0] - x[0] * y[2]) * z[1] + (x[0] * y[1] - x[1] * y[0]) * z[2] >= 0;
 };
 
-export function buildGhostGroup(ghosts: readonly Ghost3d[], background: unknown = null): THREE.Group {
+export function buildGhostGroup(ghosts: readonly Ghost3d[], background: unknown = null, clippingPlanes: THREE.Plane[] | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'sheetRebarGhost';
   const fill = new Float32Array(ghosts.length * 36 * 3), edges = new Float32Array(ghosts.length * 24 * 3);
@@ -39,10 +39,10 @@ export function buildGhostGroup(ghosts: readonly Ghost3d[], background: unknown 
   const fillGeo = new THREE.BufferGeometry();
   fillGeo.setAttribute('position', new THREE.BufferAttribute(fill, 3));
   fillGeo.computeVertexNormals();
-  const solid = new THREE.Mesh(fillGeo, new THREE.MeshLambertMaterial({ color: colour, transparent: true, opacity: GHOST_FILL_OPACITY, depthWrite: false }));
+  const solid = new THREE.Mesh(fillGeo, new THREE.MeshLambertMaterial({ color: colour, transparent: true, opacity: GHOST_FILL_OPACITY, depthWrite: false, clippingPlanes }));
   const edgeGeo = new THREE.BufferGeometry();
   edgeGeo.setAttribute('position', new THREE.BufferAttribute(edges, 3));
-  const lines = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: GHOST_EDGE_OPACITY, depthWrite: false }));
+  const lines = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: GHOST_EDGE_OPACITY, depthWrite: false, clippingPlanes }));
   for (const o of [solid, lines]) {
     o.renderOrder = 1;
     o.userData.noPick = true;
@@ -52,4 +52,4 @@ export function buildGhostGroup(ghosts: readonly Ghost3d[], background: unknown 
   return group;
 }
 
-export const createGhostLayer = () => createSoloLayer<Ghost3d>((ghosts, host: Host) => buildGhostGroup(ghosts, host.scene.background));
+export const createGhostLayer = (planes: () => THREE.Plane[] | null = () => null) => createSoloLayer<Ghost3d>((ghosts, host: Host) => buildGhostGroup(ghosts, host.scene.background, planes()));

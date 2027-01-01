@@ -13,12 +13,13 @@
  * Pure: `planTemplate` says what applying would do; the store carries it out.
  */
 import type { DeflectionLimits } from '../engine/deflection-limits';
+import type { ProjectStart } from './project-setup';
 
 export const OFFICE_TEMPLATE_KIND = 'stabileo-office-template';
 
 interface MaterialLike { id: number; name: string; [k: string]: unknown }
 interface SectionLike { id: number; name: string; [k: string]: unknown }
-interface CaseLike { id: number; name: string; type: string }
+interface CaseLike { id: number; name: string; type: string; axisNamed?: boolean }
 interface ComboLike { id: number; name: string; factors: Array<{ caseId: number; factor: number }> }
 
 export interface OfficeTemplate {
@@ -35,6 +36,8 @@ export interface OfficeTemplate {
   deflectionLimits?: DeflectionLimits;
   /** The project's design data (`model/design-data.ts`): steel, covers, bar sets. */
   designData?: unknown;
+  /** Units, global axes and who signs: what a new project can start with (`store/project-start.ts`). */
+  start?: ProjectStart;
 }
 
 export interface TemplateSource {
@@ -47,6 +50,8 @@ export interface TemplateSource {
   deflectionLimits?: DeflectionLimits;
   /** The project's design data (`model/design-data.ts`): steel, covers, bar sets. */
   designData?: unknown;
+  /** Units, global axes and who signs: what a new project can start with (`store/project-start.ts`). */
+  start?: ProjectStart;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -65,6 +70,7 @@ export function templateFrom(src: TemplateSource, name: string, savedAt = new Da
     ...(src.regulations ? { regulations: clone(src.regulations) } : {}),
     ...(kindRules.length ? { deflectionLimits: { rules: clone(kindRules) } } : {}),
     ...(src.designData ? { designData: clone(src.designData) } : {}),
+    ...(src.start && Object.keys(src.start).length ? { start: clone(src.start) } : {}),
   };
 }
 

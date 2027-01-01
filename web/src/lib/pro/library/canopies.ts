@@ -41,7 +41,7 @@ export function freeCanopy(c: FreeCanopy) {
     const span = Math.max(...c.primary.lines.slice(1).map((v, k) => v - c.primary.lines[k]!), 0) || across;
     const lr = roofLiveLoad({ weight: 'light', atM2: c.secondary.spacing * span, slopePercent: 0 }).lr;
     const qh = velocityPressure(c.z, { ...SITE, enclosure: 'open', meanRoofHeight: c.z, L: c.width, B: c.depth }) / 1000;
-    const winds = (['x', 'y'] as const).flatMap((axis) => (['A', 'B'] as const).map((k) => ({ axis, k, id: b.loadCase('W', `${o.names.wind ?? 'W'} ${axis} ${k}`) })));
+    const winds = (['x', 'y'] as const).flatMap((axis) => (['A', 'B'] as const).map((k) => ({ axis, k, id: b.loadCase('W', `${o.names.wind ?? 'W'} ${axis.toUpperCase()} ${k}`) })));
     for (const [i, u] of lines.entries()) {
       const trib = ((lines[i + 1] ?? u) - (lines[i - 1] ?? u)) / 2;
       const pts = c.secondary.stations.map((v) => at(u, v));

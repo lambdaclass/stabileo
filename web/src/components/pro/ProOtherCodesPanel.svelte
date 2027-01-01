@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { namedCombinations } from '../../lib/axes/case-names';
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
@@ -25,6 +27,7 @@
     OTHER_CODES, otherCode, memberContexts, runOtherCode, certifyOtherCode,
     type OtherCodeId, type OtherCodeRow, type MemberCertificate,
   } from '../../lib/engine/design/other-codes';
+  import { stiffnessShare } from '../../lib/engine/direct-analysis';
   import { certificateStore } from '../../lib/store/certificate.svelte';
   import { runCertify, hasCertify } from '../../lib/engine/certify-jobs';
   import { formatEnclosure } from '../../lib/utils/certificate-format';
@@ -62,11 +65,11 @@
     try {
       const forces = direct ? directAnalysis.forces() : activePerCombo3D();
       if (!forces) { otherCodesRun.fail(); return; }
-      const active = activeCombinations();
+      const active = namedCombinations(activeCombinations());
       const combos = active;
       const missingNow = direct ? [] : active.filter((c) => !forces.has(c.id)).map((c) => c.id);
       // The concrete is read with the project's cover and bar steel, as the CIRSOC design reads it.
-      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, designData: otherCodesDesignData() });
+      const ctxs = memberContexts(modelStore.model as never, forces, combos, undefined, { unitK: direct, ...(direct && directAnalysis.result ? { stiffness: stiffnessShare(directAnalysis.result) } : {}), designData: otherCodesDesignData() });
       otherCodesRun.record({
         run: runOtherCode(code, ctxs), contexts: ctxs, missing: missingNow, ranDirect: direct,
         runOf: direct ? directAnalysis.result : resultsStore.perCombo3D,
@@ -257,7 +260,7 @@
                 <td class="num">{ratioText(r.reading.ratio)}</td>
                 <td><span class="oc-state {v}">{v === 'pass' ? '✓' : v === 'fail' ? '✗' : '◐'} {t(v === 'pass' ? 'verdict.otherCodes.pass' : `otherCodes.status.${v}`)}</span></td>
                 <td>{t(r.reading.governing)}{r.reading.clause ? ` · ${r.reading.clause}` : ''}</td>
-                <td>{r.comboName} · x = {r.stationX.toFixed(2)} m</td>
+                <td>{r.comboName} · x = {lengthSaid(r.stationX)}</td>
                 {#if certRows}
                   {@const cr = certRows.get(r.elementId)}
                   <td class="oc-cert-cell {cr?.status ?? 'none'}" title={certTitle(cr)} data-testid="other-codes-cert-{r.elementId}">{certText(cr)}</td>
@@ -303,7 +306,7 @@
   .oc-state.pass { color: var(--st-ok); }
   .oc-state.fail { color: var(--st-danger); }
   .oc-state.incomplete { color: var(--st-warn); }
-  .oc-missing td { font-size: 0.6rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .oc-missing td { font-size: 0.62rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
   .oc-skipped { margin-top: 8px; font-size: 0.64rem; color: var(--st-text-2); }
   .oc-cert { margin: 0 0 6px; padding: 2px 6px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.64rem; color: var(--st-text-2); cursor: help; }
   .oc-cert.ok { border-color: var(--st-ok); }

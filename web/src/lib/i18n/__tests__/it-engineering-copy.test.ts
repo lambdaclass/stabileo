@@ -42,7 +42,7 @@ it.each([
   ['steel.tc.calc.u', /min\(1 − x̄\/L; 0,9\)/],
   ['stress.sigmaBiaxHelp', /Mz·y\/Iz − My·z\/Iy/],
   ['stress.fiberYZ3dHelp', /altezza.*z locale.*larghezza.*y locale/s],
-  ['teach.unitsNote', /y in cm[, ]/],
+  ['teach.unitsNote', /y in \{y\}[, ]/],
   ['account.researchHint', /disattivata per impostazione predefinita/i],
   ['course.dynamics.mdof.orth.tableCaption', /K_i\/M_i = ω_i²/],
   ['course.kinematics.dm.introStates', /EA·\(ΔL\/L − αΔT\)/],

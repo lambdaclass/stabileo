@@ -7,6 +7,7 @@
  * belongs to none is its own member. Its elements are ordered along it and each carries its
  * distance from the member's start, so a spreadsheet can plot the member's diagrams whole.
  */
+import { caseNames, combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
@@ -14,6 +15,8 @@ import { memoriaInput } from './memoria-inputs';
 import { CAUTIOUS_FAMILIES, memoElementState } from '../report/memoria/types';
 import { toCsv } from '../engine/result-tables';
 import { safeText, type WorkbookSheet } from '../export/workbook-cells';
+import { rowsInUnits } from '../export/table-units';
+import { uiStore } from './ui.svelte';
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -70,11 +73,10 @@ export function physicalMembers(): Array<{ name: string; kind: string; elements:
   return out;
 }
 
-/** The forces of every physical member, element by element, under every solved case and combination. */
+/** The forces of every physical member, element by element, under every solved case and combination, in the project's units. */
 export function physicalForceRows(): WorkbookSheet['rows'] {
-  const m = modelStore.model;
-  const caseName = new Map(m.loadCases.map((c) => [c.id, c.name]));
-  const comboName = new Map(modelStore.combinations.map((c) => [c.id, c.name]));
+  const caseName = caseNames();
+  const comboName = combinationNames();
   const sources = [
     ...[...resultsStore.perCase3D].map(([id, r]) => ({ kind: 'case', name: caseName.get(id) ?? String(id), r })),
     ...[...resultsStore.perCombo3D].map(([id, r]) => ({ kind: 'combination', name: comboName.get(id) ?? String(id), r })),
@@ -92,7 +94,7 @@ export function physicalForceRows(): WorkbookSheet['rows'] {
         r4(f.nStart), r4(f.vyStart), r4(f.vzStart), r4(f.mxStart), r4(f.myStart), r4(f.mzStart), r4(f.nEnd), r4(f.vyEnd), r4(f.vzEnd), r4(f.mxEnd), r4(f.myEnd), r4(f.mzEnd)]);
     }
   }
-  return rows;
+  return rowsInUnits(rows, uiStore.unitSystem);
 }
 
 export const physicalForcesCsv = () => { const rows = physicalForceRows(); return toCsv(rows[0]!.map(String), rows.slice(1)); };

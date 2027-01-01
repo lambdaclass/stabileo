@@ -522,3 +522,75 @@ fn pdelta_2d_sparse_with_a_constraint_agrees_too() {
     assert!(diff < 1e-9 * scale.max(1.0), "constrained, dense vs sparse max Δ = {diff}");
     assert!(!sparse.results.constraint_forces.is_empty(), "constraint forces travel the sparse path");
 }
+
+/// A fixed column with a push of 12 kN and 300 kN of compression at its free top. Its members run from
+/// the base upwards or from the top downwards.
+fn swaying_column(n: usize, down: bool) -> dedaliano_engine::types::SolverInput {
+    use dedaliano_engine::types::*;
+    let nodes = (0..=n).map(|i| (i + 1, 0.0, 5.0 * i as f64 / n as f64)).collect();
+    let elems = (0..n)
+        .map(|i| if down { (i + 1, "frame", i + 2, i + 1, 1, 1, false, false) } else { (i + 1, "frame", i + 1, i + 2, 1, 1, false, false) })
+        .collect();
+    make_input(
+        nodes, vec![(1, E, 0.3)], vec![(1, 7.81e-3, 5.696e-5)], elems, vec![(1, 1, "fixed")],
+        vec![SolverLoad::Nodal(SolverNodalLoad { node_id: n + 1, fx: 12.0, fz: -300.0, my: 0.0 })],
+    )
+}
+
+#[test]
+fn the_moment_along_a_swaying_member_ends_where_the_analysis_does() {
+    use dedaliano_engine::postprocess::diagrams::checked_diagram_value_2d;
+    for n in [1, 4] {
+        for down in [false, true] {
+            let run = pdelta::solve_pdelta_2d(&swaying_column(n, down), 50, 1e-10).unwrap();
+            assert!(run.converged);
+            let base = run.results.reactions[0].my.abs();
+            assert!(base > 1.2 * 60.0, "the second order has to weigh here: {base}");
+            for ef in &run.results.element_forces {
+                for (t, end) in [(0.0, ef.m_start), (1.0, ef.m_end)] {
+                    let read = checked_diagram_value_2d("moment", t, ef).unwrap();
+                    assert!((read - end).abs() < 1e-9 * base, "{n} members, down {down}, member {}, t = {t}: {read} against {end}", ef.element_id);
+                }
+            }
+            let foot = run.results.element_forces.iter().find(|ef| ef.element_id == 1).unwrap();
+            let read = checked_diagram_value_2d("moment", if down { 1.0 } else { 0.0 }, foot).unwrap();
+            assert!((read.abs() - base).abs() < 1e-6 * base, "base read {read}, reaction {base}");
+        }
+    }
+}
+
+#[test]
+fn the_moment_along_a_swaying_member_ends_where_the_analysis_does_in_space() {
+    use dedaliano_engine::postprocess::diagrams_3d::checked_diagram_value_3d;
+    use dedaliano_engine::types::*;
+    for down in [false, true] {
+        let input = make_3d_input(
+            vec![(1, 0.0, 0.0, 0.0), (2, 0.0, 0.0, 5.0)], vec![(1, E, 0.3)], vec![(1, 7.81e-3, 5.696e-5, 2.003e-5, 5.9e-7)],
+            vec![if down { (1, "frame", 2, 1, 1, 1) } else { (1, "frame", 1, 2, 1, 1) }], vec![(1, vec![true; 6])],
+            vec![SolverLoad3D::Nodal(SolverNodalLoad3D { node_id: 2, fx: 12.0, fy: 3.0, fz: -300.0, mx: 0.0, my: 0.0, mz: 0.0, bw: None })],
+        );
+        let run = pdelta::solve_pdelta_3d(&input, 50, 1e-10).unwrap();
+        assert!(run.converged);
+        let ef = &run.results.element_forces[0];
+        for (kind, start, end, straight) in [("momentY", ef.my_start, ef.my_end, ef.vz_start), ("momentZ", ef.mz_start, ef.mz_end, ef.vy_start)] {
+            let scale = start.abs().max(end.abs());
+            assert!((start - end).abs() > 1.05 * straight.abs() * ef.length, "{kind}: the second order has to weigh here");
+            for (t, want) in [(0.0, start), (1.0, end), (0.5, (start + end) / 2.0)] {
+                let read = checked_diagram_value_3d(ef, kind, t).unwrap();
+                assert!((read - want).abs() < 1e-9 * scale, "down {down}, {kind} at t = {t}: {read} against {want}");
+            }
+        }
+    }
+}
+
+#[test]
+fn round_off_at_the_far_end_leaves_a_moment_diagram_as_it_was() {
+    use dedaliano_engine::postprocess::diagrams::checked_diagram_value_2d;
+    let linear = dedaliano_engine::solver::linear::solve_2d(&make_portal_frame(4.0, 6.0, E, A, IZ, 20.0, -100.0)).unwrap();
+    for ef in &linear.element_forces {
+        assert_ne!(ef.n_start, 0.0);
+        let straight = ef.m_start - ef.v_start * ef.length;
+        assert!((ef.m_end - straight).abs() < 1e-7 * (ef.m_start.abs() + ef.m_end.abs()));
+        assert_eq!(checked_diagram_value_2d("moment", 1.0, ef).unwrap().to_bits(), straight.to_bits());
+    }
+}

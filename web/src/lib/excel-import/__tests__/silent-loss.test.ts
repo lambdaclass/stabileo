@@ -120,7 +120,7 @@ for (const [entry, install] of [['arrays', applyWorkbook], ['XLSX', importFile]]
   });
 
   it(`#2370 ${entry} refuses unsupported member point load fields and direction`, async () => {
-    vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+    vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: false });
     for (const [mode, geometry] of [['2d', plane], ['3d', space], ['pro', space]] as const) {
       for (const declaration of [{}, axes]) {
         const before = priorModel(mode);
@@ -147,8 +147,8 @@ for (const [entry, install] of [['arrays', applyWorkbook], ['XLSX', importFile]]
   });
 
   it(`#2370 ${entry} refuses member point couples the active workbook convention cannot represent`, async () => {
-    for (const build of ['production', 'development']) {
-      vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode(build));
+    for (const build of ['off', 'production']) {
+      vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: build !== 'off' });
       const before = priorModel('2d');
       const workbook = (...moments: unknown[]) => ({
         ...plane, ...member, ...axes,
@@ -157,9 +157,9 @@ for (const [entry, install] of [['arrays', applyWorkbook], ['XLSX', importFile]]
       for (const sign of [-1, 1]) {
         expectRefusal(await install(workbook(sign, 0, 0)), before, 'Loads', 'mx');
         expectRefusal(await install(workbook(0, 0, sign)), before, 'Loads', 'mz');
-        if (build === 'production') expectRefusal(await install(workbook(0, sign, 0)), before, 'Loads', 'my');
+        if (build === 'off') expectRefusal(await install(workbook(0, sign, 0)), before, 'Loads', 'my');
       }
-      const my = build === 'production' ? 0 : 7;
+      const my = build === 'off' ? 0 : 7;
       const out = await install(workbook(0, my, ''));
       expect(out?.problems).toEqual([]);
       expect(modelStore.loads).toEqual([{ type: 'pointOnElement', data: expect.objectContaining({ p: -7, a: 2, ...(my ? { my } : {}) }) }]);

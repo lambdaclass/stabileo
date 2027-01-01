@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtPeak, smallUnit } from '../../lib/store/display-units.svelte';
   import { onMount } from 'svelte';
   import { offerStudy } from '../../lib/store/study-runs';
   import { peakOf } from '../../lib/engine/study-facts';
@@ -6,7 +7,6 @@
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
-  import { formatAmplitudeMm } from '../../lib/engine/pro-report';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
   import { errorText } from '../../lib/utils/error-text';
   import { centerlineInput } from '../../lib/store/dynamic-input';
@@ -31,7 +31,7 @@
   const quadIds = $derived([...modelStore.quads.keys()]);
   const hasPhases = $derived(siteData().phases.length > 0);
 
-  const peak = (ds: any[]) => formatAmplitudeMm(Math.max(...ds.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))));
+  const peak = (ds: any[]) => fmtPeak(Math.max(...ds.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))));
 
   const drafts = $derived(proAnalyses.stageDrafts);
   const setDrafts = (next: StageDrafts) => { proAnalyses.stageDrafts = next; };
@@ -149,9 +149,9 @@
 {#if result && !knownIssueResultDisposition(result).refused}
   <div class="adv-inline" data-testid="staged-summary">
     {#each result.stages ?? [] as sr, i}
-      <div>{t('pro.stageN').replace('{n}', String(i + 1))}: {sr.stageName}{#if sr.results?.displacements?.length} — δmax={peak(sr.results.displacements)} mm{/if}</div>
+      <div>{t('pro.stageN').replace('{n}', String(i + 1))}: {sr.stageName}{#if sr.results?.displacements?.length} — δmax={peak(sr.results.displacements)} {smallUnit()}{/if}</div>
     {/each}
-    {#if result.finalResults?.displacements?.length}<span>{t('pro.totalMaxDisp')}: {peak(result.finalResults.displacements)} mm</span>{/if}
+    {#if result.finalResults?.displacements?.length}<span>{t('pro.totalMaxDisp')}: {peak(result.finalResults.displacements)} {smallUnit()}</span>{/if}
   </div>
 {/if}
 {/if}

@@ -3,6 +3,11 @@ import { ruptureForce, yieldForce } from '../../../codes/cirsoc301/resistance-tr
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301En from './c301-en';
 import c303En from './c303-en';
+import s100En from './s100-en';
+import is801En from './is801-en';
+import ic103ivEn from './ic103iv-en';
+import c302En from './c302-en';
+import nbr88En from './nbr88-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -335,7 +340,7 @@ const steelEn: Record<string, string> = {
   'steel.props.note.rootRadiusInverted': 'Radius solved from the published clear web depth (hw = d \u2212 2(tf + r)), not transcribed from a column. It is an inversion of published data.',
   // ─── PRO grade picker (M1) ───
   'steel.grades.title': 'Material grades',
-  'steel.grades.subtitle': 'Choosing a grade configures the model. It is not a design check: no steel design authority is implemented in this version.',
+  'steel.grades.subtitle': "Choosing a grade sets the model's material. The members are checked in the steel sheets, to the code chosen there.",
   'steel.grades.search': 'Search grade, standard…',
   'steel.grades.close': 'Close',
   'steel.grades.families': 'Families',
@@ -836,7 +841,7 @@ const steelEn: Record<string, string> = {
   'material.modal.category': 'Category',
   'material.modal.region': 'Origin',
   'material.modal.noResults': 'No material matches these filters.',
-  'material.modal.noAuthority': 'Choosing a grade configures the model. It does not enable any checks: this app has no steel design authority.',
+  'material.modal.noAuthority': "Choosing a grade sets the model's material. The members are checked in the steel sheets, to the code chosen there.",
   'material.modal.divisions': 'How to define the material',
   'material.modal.catalogue': 'Choose from the catalog',
   'material.modal.custom': 'Custom material',
@@ -1326,6 +1331,11 @@ const steelEn: Record<string, string> = {
   // The CIRSOC 301 calculation the engine emits (c301-en.ts).
   ...c301En,
   ...c303En,
+  ...s100En,
+  ...is801En,
+  ...ic103ivEn,
+  ...c302En,
+  ...nbr88En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',
@@ -1502,12 +1512,14 @@ const steelEn: Record<string, string> = {
   'steelSheet.unevaluated': 'Not evaluated: {what}',
   'steelSheet.reason.noCheck': 'The member was not checked.',
   'steelSheet.reason.held': 'A check was held: see the working.',
+  'steelSheet.reason.assumedStays': 'A flange is taken as held by stays that are not in the model. Design them, then state under “Lateral bracing” where it is held.',
   'steelSheet.check.tension': 'Tension',
   'steelSheet.check.compression': 'Compression',
   'steelSheet.check.flexureStrong': 'Flexure, strong axis',
   'steelSheet.check.flexureWeak': 'Flexure, weak axis',
   'steelSheet.check.flexure': 'Flexure',
   'steelSheet.check.shear': 'Shear',
+  'steelSheet.check.slenderness': 'Slenderness',
   'steelSheet.check.interaction': 'Axial and flexure',
   'steelSheet.exportXlsx': 'Whole sheet as Excel',
   'steelSheet.fileName': 'steel-sheet',
@@ -1559,6 +1571,12 @@ const steelEn: Record<string, string> = {
   'steelSheet.aisc.lv': 'A round tube\'s shear buckling reads Lv as the member\'s length unless it is given, the lower of the readings.',
   'steelSheet.cmd': 'Steel sheets',
   'steelSheet.cmdDesc': 'Each steel piece checked by family, with the cut list and the bars to order',
+  "otherSheet.cmd": 'Other sheets',
+  "otherSheet.inGroup": 'Other',
+  "otherSheet.cmdDesc": "Timber, aluminum, special and post-tensioned slabs, corbels, masonry, fire and soft stories, each with its checks",
+  "otherSheet.fileName": "special-sheets",
+  "mat.note.timberNbr": "NBR 7190-1, with the class's characteristic properties and kmod. Experimental calculation.",
+  "mat.note.compositeNbr": "NBR 8800, Annexes L and M. Experimental calculation.",
   'steelSheet.open': 'Open the sheets',
   'steelSheet.close': 'Close',
   'steelSheet.tab.cut': 'Cut list',
@@ -1592,6 +1610,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.bracing.bottom': 'Bottom flange',
   'steelSheet.bracing.joints': 'At the joints',
   'steelSheet.bracing.continuous': 'Continuous',
+  'steelSheet.bracing.stays': 'With stays',
   'steelSheet.bracing.ends': 'Ends only',
   'steelSheet.bracing.every': 'Every (m)',
   'steelSheet.bracing.points': 'Points (m from the start)',
@@ -1601,6 +1620,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.bracing.source.deduced': 'deduced',
   'steelSheet.bracing.source.declared': 'stated',
   'steelSheet.bracing.source.continuous': 'continuous',
+  'steelSheet.bracing.source.assumed': 'with assumed stays',
   'steelSheet.bracing.bottomNote': 'The bottom flange is taken as held at every joint a member frames into. If what frames in (purlins, say) holds only the top flange, state the bottom flange’s points: under wind uplift it is the one in compression.',
   'steelSheet.bracing.colHint': 'Unbraced length of the top / bottom flange',
   'steelSheet.piece.weight': '{kgm} kg/m · {kg} kg the piece',
@@ -1682,12 +1702,29 @@ const steelEn: Record<string, string> = {
   'steelSheet.unify.sets': 'Show groups',
   'steelSheet.bracing.other': 'Other spacing and buckling lengths',
   'steelSheet.report.stale': 'The steel sheet is out of date: recalculate it for the report to show its checks.',
-  'steelSheet.missing.firstOrderHint': 'The moments come from a linear analysis and compression amplifies them: CIRSOC 301 and AISC 360 ask for second-order moments. A P-Δ analysis confirms these members.',
+  'steelSheet.missing.firstOrderHint': 'The moments come from a linear analysis and compression amplifies them: the steel codes ask for second-order moments. A P-Δ analysis confirms these members.',
   'steelSheet.missing.count': '{n} not declared',
   'steelSheet.missing.badge': 'Data missing',
   'steelSheet.missing.firstOrderShort': '{n} members to confirm with second-order moments',
   'steelSheet.proposal.noneSlender': 'No profile of the family meets the slenderness: KL/r = {klr} against a limit of {limit} ({clause}). A shorter buckling length changes it (brace an intermediate point, join crossed braces where they cross), as does a member working in tension only, a family with a larger radius of gyration (tubes) or pairs of angles with their fillers declared.',
   'steelSheet.proposal.noneStrength': 'No profile of the family passes what governs ({clause}). Try another family, pairs of angles with their fillers declared, or a different geometry: more supports, a shorter span or the member braced.',
   "generator.cat.shells": "Curved shells and vessels",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), steel',
+  'steelSheet.country.TR': 'Türkiye',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE follows AISC 360-16 here; the working is written with the expressions and numbering of AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regulation of 2016 in its text of February 2018, by load and resistance factors (YDKT). Its sections 7 to 11 follow AISC 360-16, so the AISC 360-22 checker applies. Lc/i stops at 200 in compression and L/i at 300 in tension. Two checks are stricter than the regulation: rectangular bars stop at 1.5·My, where it allows 1.6·My, and rectangular tubes also take the lateral-torsional buckling of AISC F7.4, which it does not ask for. Not evaluated: design by safety factors (GKT) and the steel systems of TBDY 2018. Welded tubes are taken with 0.93 of their wall (5.4.2), except hot-finished EN 10210 ones and AISC ones, whose tables already give the design wall.',
+  'steelSheet.cythye.slenderness': '  Slenderness {klr}, at most {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), steel',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 is AISC 360-16 here, with the same numbering.',
+  'steelSheet.sni1729.scope': 'Adopts AISC 360-16 without changes, so the AISC 360-22 checker applies with the clauses of SNI 1729. One check is stricter than the standard: rectangular bars stop at 1.5·My, where it allows 1.6·My. Tubes are taken with 0.93 of their wall (B4.2), except AISC ones, whose tables already give the design wall. Not evaluated: allowable strength design (DKI) and the seismic provisions of SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), steel',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), steel',
+  'steelSheet.country.ES': 'Spain',
+  'steelSheet.country.IT': 'Italy',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 is EN 1993-1-1 here, with the same numbering.',
+  'steelSheet.ce.scope': 'Members to Anejo 22 of the Código Estructural, which is EN 1993-1-1 with the same clause numbers and Spain’s partial factors: γM0 = γM1 = 1.05 and γM2 = 1.25. The combinations come from the project’s load codes. Not evaluated: fire (Anejo 23), joints (Anejo 26), fatigue (Anejo 27) and the seismic provisions.',
+  'steelSheet.ntc2018.basis': '{clause}: read from EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Members to 4.2 of the NTC 2018, with γM0 = γM1 = 1.05 and γM2 = 1.25. Lateral-torsional buckling uses the general case (β = 1, λLT,0 = 0.2) and the curves of Tab. 4.2.IX(b). Bending with compression follows EN 1993-1-1, 6.3.3, as 4.2.4.1.3.3 allows. The combinations come from the project’s load codes. Not evaluated: connections (4.2.8), fatigue and the seismic provisions of chapter 7.',
 };
 export default withA360(steelEn, 'en');

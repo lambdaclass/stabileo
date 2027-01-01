@@ -433,14 +433,13 @@ it('identifies the node and the member load components in the current units', ()
   modelStore.addNodalLoad3D(n2, 2, 0, 0, 0, 0, 0);
   modelStore.addDistributedLoad3D(m1, 3, 4, 5, 6);
   expect(loadLabel(modelStore.loads[0], 0)).toContain(`(N${n2})`);
-  const before = uiStore.unitSystem;
   try {
     uiStore.unitSystem = 'SI';
     expect(loadLabel(modelStore.loads[1], 1)).toBe(`qy=3.00→4.00 kN/m, qz=5.00→6.00 kN/m (B${m1})`);
     uiStore.unitSystem = 'Imperial';
     expect(loadLabel(modelStore.loads[1], 1)).toBe(`qy=0.2056→0.2741 kip/ft, qz=0.3426→0.4111 kip/ft (B${m1})`);
   } finally {
-    uiStore.unitSystem = before;
+    uiStore.unitSystem = 'SI';
   }
 });
 
@@ -670,14 +669,13 @@ it('requires the plane and self weight of the original solve', () => {
 });
 
 it('reports temperature differences in the selected unit system', () => {
-  const units = uiStore.unitSystem;
   try {
     uiStore.unitSystem = 'Imperial';
     modelStore.addThermalLoad(m1, 10, -5);
     expect(loadLabel(modelStore.loads[0], 0)).toMatch(/18(?:\.0+)? °F/);
     expect(loadLabel(modelStore.loads[0], 0)).toMatch(/-9(?:\.0+)? °F/);
   } finally {
-    uiStore.unitSystem = units;
+    uiStore.unitSystem = 'SI';
   }
 });
 

@@ -58,7 +58,7 @@ export const es: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'Cada barra, como cuerpo rígido que rota ψ, recibe el trabajo (M_ij + M_ji)·ψ de sus momentos de extremo. Los nudos no giran, así que los pares aplicados en ellos no trabajan; las reacciones tampoco, porque el modo respeta los apoyos. Como la estructura está en equilibrio, la suma de todos los trabajos es cero.',
   'steps.frames.kin.storyShear': 'Cuando el modo es el desplazamiento de un piso con columnas verticales, ψ = −1/h en cada columna y la ecuación del modo es la ecuación de corte del piso: la suma de los cortes de las columnas iguala la carga horizontal que está por encima del piso.',
   'steps.frames.kin.jointLoads': 'Las cargas de los tramos pasan a los nudos como las reacciones de viga simplemente apoyada, cambiadas de signo. Con ellas y con las cargas aplicadas en los nudos se calcula el trabajo de cada modo.',
-  'steps.frames.kin.jointLoadsCaption': 'Cargas sobre los nudos (globales, z hacia arriba).',
+  'steps.frames.kin.jointLoadsCaption': 'Cargas sobre los nudos (globales, Z hacia arriba).',
   'steps.frames.kin.work': 'Trabajo de las cargas en el modo {k}',
 
   'steps.frames.fem.title': 'Momentos de empotramiento',
@@ -223,7 +223,7 @@ export const en: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'Each member, a rigid body rotating by ψ, takes the work (M_ij + M_ji)·ψ of its end moments. The joints do not rotate, so the couples applied on them do no work; nor do the reactions, since the mode respects the supports. The structure is in equilibrium, so the total work is zero.',
   'steps.frames.kin.storyShear': 'When the mode is the drift of a story with vertical columns, ψ = −1/h in every column and the equation of the mode is the story shear equation: the column shears add up to the horizontal load above the story.',
   'steps.frames.kin.jointLoads': 'The span loads reach the joints as the simple-beam reactions with their sign reversed. With them and the loads applied at the joints, the work of each mode follows.',
-  'steps.frames.kin.jointLoadsCaption': 'Loads on the joints (global, z up).',
+  'steps.frames.kin.jointLoadsCaption': 'Loads on the joints (global, Z up).',
   'steps.frames.kin.work': 'Work of the loads in mode {k}',
 
   'steps.frames.fem.title': 'Fixed-end moments',
@@ -388,7 +388,7 @@ export const pt: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'Cada barra, como corpo rígido que gira ψ, recebe o trabalho (M_ij + M_ji)·ψ dos seus momentos de extremidade. Os nós não giram, então os binários aplicados neles não trabalham; as reações também não, porque o modo respeita os apoios. Como a estrutura está em equilíbrio, a soma de todos os trabalhos é zero.',
   'steps.frames.kin.storyShear': 'Quando o modo é o deslocamento de um andar com pilares verticais, ψ = −1/h em cada pilar e a equação do modo é a equação de cortante do andar: a soma das cortantes dos pilares iguala a carga horizontal acima do andar.',
   'steps.frames.kin.jointLoads': 'As cargas dos vãos chegam aos nós como as reações de viga simplesmente apoiada, com o sinal trocado. Com elas e com as cargas aplicadas nos nós se calcula o trabalho de cada modo.',
-  'steps.frames.kin.jointLoadsCaption': 'Cargas sobre os nós (globais, z para cima).',
+  'steps.frames.kin.jointLoadsCaption': 'Cargas sobre os nós (globais, Z para cima).',
   'steps.frames.kin.work': 'Trabalho das cargas no modo {k}',
 
   'steps.frames.fem.title': 'Momentos de engastamento perfeito',

@@ -12,7 +12,7 @@ const words: Translations = {
   'course.kinematics.req.coupleAtPin': '{n} düğümüne bütün çubuklar mafsallı bağlanıyor ve orada bir moment etkiyor: onu hiçbir şey dengelemiyor. Momenti kaldırın veya bağlantılardan birini rijit yapın.',
   'course.kinematics.req.imposedRigid': "Dayatılan yer değiştirmeler eksenel rijit çubukların (u_j − u_i)·n = αΔTL koşuluyla uyumsuzdur. Eksenel rijitliği hesaba katın.",
   'course.kinematics.req.mechanism': 'Bu varsayımlarla yapı bir mekanizmadır: düğümlerin öyle bir yer değiştirmesi var ki ona hiçbir çubuk, pandül çubuk veya yay karşı koymuyor. Eksenel rijitliği dahil et seçeneğini deneyin veya mesnetleri kontrol edin.',
-  'course.kinematics.req.inclined': '{n} düğümündeki mesnet eğik; bu yöntem x ve z doğrultusundaki mesnetlerle çalışır.',
+  'course.kinematics.req.inclined': '{n} düğümündeki mesnet eğik; bu yöntem X ve Z doğrultusundaki mesnetlerle çalışır.',
   'course.kinematics.req.noUnknowns': 'İndirgenmiş sistemde bağımsız kinematik bilinmeyen yok: tuttuğu her dönme ve öteleme tutulmuştur. O zaman 0 durumu (mafsallı uçlar zaten serbest bırakılmış ankastrelik kuvvetleri) zaten çözümdür, iki ucu ankastre bir kirişte olduğu gibi, ve bu yöntemin kuracağı denklem yoktur. Mafsallı uçların dönmeleri sıfır değildir: serbest bırakılan her çubuğun kendi çözümünden bulunur. Onları adım adım çözülmüş görmek için Mafsallı uçların dönmeleri bilinmeyen olsun seçeneğini açın.',
   'course.kinematics.req.tooMany': '{n} kinematik bilinmeyeni var ve çözüm adımları en çok {max} bilinmeyene kadar gösteriliyor. Ötelemeleri azaltan eksenel rijit çubuklarla deneyin.',
 
