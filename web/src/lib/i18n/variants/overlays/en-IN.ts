@@ -313,7 +313,7 @@ const overlay: Record<string, string> = {
   "flex.in.favourable": "Favorable — a bar at the extreme fibre",
   "floorLoad.problem.eccentricZone": "This floor zone would need eccentric member loads. Use a shell load or a one-way zone centred across the span.",
   "floors.assumed.storeyM": "storey height",
-  "floors.brief": "{x} × {y} m, {n} storeys of {h} m, D {d} + L {l} kN/m²",
+  "floors.brief": "{x} × {y} {u}, {n} storeys of {h} {u}, D {d} + L {l} {q}",
   "floors.need.wetJoints": "wet joints that give the continuity modelled",
   "floors.none": "No floor of the catalogue suits this grid. The reason for each is below.",
   "floors.out.storeys": "the catalogue goes up to {max} storeys; taller needs a lateral system of its own",

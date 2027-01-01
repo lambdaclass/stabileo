@@ -1,6 +1,8 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
   import { te } from '../../lib/i18n/engine-text';
+  import { planAxis, planOrder, type PlanDir } from '../../lib/axes/plan-names';
+  import { dimText, fmtAt, toQ, toVolume, unitQ, volumeUnit } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { FLOOR_OBJECTIVES, type FloorBrief, type FloorObjective } from '../../lib/ai/knowledge/floors/brief';
   import { floorOptions, rankFloors, type FloorOption } from '../../lib/ai/knowledge/floors/options';
@@ -18,20 +20,24 @@
   } = $props();
 
   const num = (v: number, d: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, minimumFractionDigits: d });
-  const list = (v: readonly number[]) => v.map((x) => x.toLocaleString(i18n.locale)).join(' + ');
+  const list = (v: readonly number[]) => v.map((x) => toQ(x, 'length').toLocaleString(i18n.locale, { maximumFractionDigits: 2 })).join(' + ');
+  const dim = (m: number) => Number(dimText(m)).toLocaleString(i18n.locale);
+  const load = (v: number, d: number) => { const said = fmtAt(v, 'areaLoad', d); return num(Number(said), said.split('.')[1]?.length ?? 0); };
+  const spans = (d: PlanDir) => list(d === 'x' ? brief.spansX : brief.spansY);
+  const perArea = (m3: number) => toVolume(m3) / toQ(1, 'planArea');
   const answer = $derived(floorOptions(brief, code));
   const ranked = $derived(rankFloors(answer.options, objective));
-  const nameOf = (s: FloorSystem, along?: 'x' | 'y') => (along ? tp('floors.along', { system: t(`floors.name.${s.id}`), axis: along.toUpperCase() }) : t(`floors.name.${s.id}`));
+  const nameOf = (s: FloorSystem, along?: 'x' | 'y') => (along ? tp('floors.along', { system: t(`floors.name.${s.id}`), axis: planAxis(along) }) : t(`floors.name.${s.id}`));
   const left = (s: FloorSystem) => tp('floors.left', { list: s.needs.map((n) => t(`floors.need.${n}`)).join(', ') });
   const sizes = (o: FloorOption) => {
-    const columns = [...new Set(Object.values(o.columnsM).filter((v) => v > 0))].sort((a, b) => a - b).map((v) => num(v, 2)).join(' / ');
-    const beams = o.beams && [...new Set([o.beams.x, o.beams.y].map((b) => `${num(b.b, 2)} × ${num(b.h, 2)}`))].join(' / ');
-    return beams ? tp('floors.sizes.beams', { slab: num(o.slabM, 2), beams, columns }) : tp('floors.sizes.flat', { slab: num(o.slabM, 2), columns });
+    const columns = [...new Set(Object.values(o.columnsM).filter((v) => v > 0))].sort((a, b) => a - b).map(dim).join(' / ');
+    const beams = o.beams && [...new Set([o.beams.x, o.beams.y].map((b) => `${dim(b.b)} × ${dim(b.h)}`))].join(' / ');
+    return beams ? tp('floors.sizes.beams', { slab: dim(o.slabM), beams, columns, u: unitQ('sectionDim') }) : tp('floors.sizes.flat', { slab: dim(o.slabM), columns, u: unitQ('sectionDim') });
   };
 </script>
 
 <div class="floors" data-testid="ai-floors">
-  <p class="line" data-testid="ai-floors-brief">{tp('floors.brief', { x: list(brief.spansX), y: list(brief.spansY), n: brief.storeys, h: num(brief.storeyM, 2), d: num(brief.deadKnM2, 2), l: num(brief.liveKnM2, 2) })}</p>
+  <p class="line" data-testid="ai-floors-brief">{tp('floors.brief', { x: spans(planOrder()[0]), y: spans(planOrder()[1]), n: brief.storeys, h: num(toQ(brief.storeyM, 'length'), 2), d: load(brief.deadKnM2, 2), l: load(brief.liveKnM2, 2), u: unitQ('length'), q: unitQ('areaLoad') })}</p>
   {#if brief.assumed.length}<p class="line warn" data-testid="ai-floors-assumed">{tp('floors.assumed', { list: brief.assumed.map((a) => t(`floors.assumed.${a}`)).join(', ') })}</p>{/if}
   {#if ranked.length}
     <label class="rank">{t('compare.rankBy')}
@@ -41,7 +47,7 @@
       <InfoTip text={t('floors.hint')} />
     </label>
     <table>
-      <thead><tr><th>{t('compare.option')}</th><th class="n">{t('floors.col.depth')}</th><th class="n">m³/m²</th><th class="n">kN/m²</th><th></th></tr></thead>
+      <thead><tr><th>{t('compare.option')}</th><th class="n">{t('floors.col.depth')}</th><th class="n">{volumeUnit()}/{unitQ('planArea')}</th><th class="n">{unitQ('areaLoad')}</th><th></th></tr></thead>
       <tbody>
         {#each ranked as o, k (o.id)}
           <tr class:first={k === 0} data-testid="ai-floors-row-{k}">
@@ -52,9 +58,9 @@
               {#if o.punching !== undefined}<span class="note">{tp('floors.punching', { r: num(100 * o.punching, 0) })}</span>{/if}
               <span class="note warn">{left(o.system)}</span>
             </td>
-            <td class="n">{num(o.floorM, 2)} m</td>
-            <td class="n">{num(o.concreteM, 3)}</td>
-            <td class="n">{num(o.ownKnM2, 1)}</td>
+            <td class="n">{dim(o.floorM)} {unitQ('sectionDim')}</td>
+            <td class="n">{num(perArea(o.concreteM), 3)}</td>
+            <td class="n">{load(o.ownKnM2, 1)}</td>
             <td class="act">
               {#if taken === o.id}<span class="taken">{t('compare.taken')}</span>
               {:else}<button type="button" class="take" disabled={busy || taken !== null} onclick={() => onTake(o.id)} aria-label="{t('compare.take')}: {nameOf(o.system, o.along)}" data-testid="ai-floors-take-{k}">{t('compare.take')}</button>{/if}
@@ -70,7 +76,7 @@
     <details data-testid="ai-floors-conceptual">
       <summary>{t('floors.conceptual')}</summary>
       {#each answer.conceptual as c (c.system.id)}
-        <p class="line"><b>{nameOf(c.system)}</b>{c.depthM ? ` · ${tp('floors.conceptual.depth', { a: num(c.depthM[0], 2), b: num(c.depthM[1], 2) })}` : ''}. {left(c.system)}</p>
+        <p class="line"><b>{nameOf(c.system)}</b>{c.depthM ? ` · ${tp('floors.conceptual.depth', { a: dim(c.depthM[0]), b: dim(c.depthM[1]), u: unitQ('sectionDim') })}` : ''}. {left(c.system)}</p>
       {/each}
     </details>
   {/if}
