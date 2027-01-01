@@ -1,11 +1,11 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { PressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, LIFTS, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { hookOver, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
-import { LIFTS, liftedHolds, liftedRatios, liftedTop, proposeTops, topDepth } from './footing-lifted';
+import { liftedHolds, liftedRatios, liftedTop, proposeTops, topDepth } from './footing-lifted';
 import { ratioOf } from './types';
 import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingDowels, FootingLayers, FootingMesh, LayerAnchorage, LiftedTop } from './footing-types';
 import { columnDowelSet } from './footing-types';
