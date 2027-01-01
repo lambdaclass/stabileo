@@ -110,6 +110,29 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke samples of the two modes', () => {
+    test('the sample house opens finished and is solved', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await expect(page.getByTestId('building-space')).toHaveAttribute('data-solids', /^[1-9]\d/);
+      expect((await project(page)).designData.architecture.rooms).toHaveLength(9);
+      await page.getByTestId('mode-pro').click();
+      await solveModel(page);
+      const cases = await page.evaluate(() => window.__stabileo.caseReactions());
+      // The live load of the stair, 3 kN/m² on 1 m by 4.5 m, is the only one the sample states.
+      expect(cases.find((c) => c.type === 'L')!.fz).toBeCloseTo(13.5, 3);
+      expect(cases.find((c) => c.type === 'D')!.fz).toBeGreaterThan(200);
+    });
+    test('the sample site opens half built, with its low sample and its query', async ({ pro: page }) => {
+      await page.getByTestId('ws-works').click();
+      await page.getByTestId('works-example').click();
+      await expect(page.getByTestId('works-progress')).toContainText('50 %');
+      await expect(page.getByTestId('issue-row')).toHaveCount(1);
+      await page.getByTestId('works-view-measures').click();
+      await expect(page.getByTestId('measure-row')).toHaveCount(1);
+    });
+  });
+
   test.describe('@smoke site mode', () => {
     test('two columns are released, poured and tested, and a low result opens the copy to solve', async ({ pro: page }) => {
       await loadModel(page, 'pro-edificio-7p');

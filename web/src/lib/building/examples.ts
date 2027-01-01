@@ -47,8 +47,8 @@ export function exampleHouse(tr: Tr): void {
   const W = 10, D = 7, [l0, l1, l2] = levels() as [ReturnType<typeof levels>[number], ReturnType<typeof levels>[number], ReturnType<typeof levels>[number]];
   for (const l of [l0, l1]) for (const x of [0, 6, W]) for (const y of [0, D]) addColumn(at(x, y), l.id, 0.25, 0.25);
   for (const l of [l1, l2]) for (const [ax, ay, bx, by] of [[0, 0, 6, 0], [6, 0, W, 0], [0, D, 6, D], [6, D, W, D], [0, 0, 0, D], [W, 0, W, D], [6, 0, 6, D]] as Line[]) addBeam(at(ax, ay), at(bx, by), l.id, 0.2, ax === 6 && bx === 6 ? 0.6 : 0.45);
-  addBeam(at(1.5, 0), at(1.5, D), l1.id, 0.2, 0.6);
-  addSlab([at(1.5, 0), at(6, 0), at(6, D), at(1.5, D)], l1.id, 0.15); addSlab([at(6, 0), at(W, 0), at(W, D), at(6, D)], l1.id, 0.15);
+  addBeam(at(1.5, 0), at(1.5, D), l1.id, 0.2, 0.45); addBeam(at(0, 5.5), at(1.5, 5.5), l1.id, 0.2, 0.45);
+  addSlab([at(1.5, 0), at(6, 0), at(6, D), at(1.5, D)], l1.id, 0.15); addSlab([at(0, 5.5), at(1.5, 5.5), at(1.5, D), at(0, D)], l1.id, 0.15); addSlab([at(6, 0), at(W, 0), at(W, D), at(6, D)], l1.id, 0.15);
 
   const shell: Line[] = [[0, 0, W, 0], [W, 0, W, D], [W, D, 0, D], [0, D, 0, 0]];
   const [f0, e0, b0, w0] = wallsOn(0, shell, 'bim-w20', true) as [string, string, string, string];
@@ -62,11 +62,11 @@ export function exampleHouse(tr: Tr): void {
   const [n1, , , p1] = wallsOn(1, [[1.5, 3, W, 3], [1.5, 0, 1.5, 3], [5.5, 0, 5.5, 3], [2.8, 4.2, W, 4.2], [2.8, 4.2, 2.8, D], [6, 4.2, 6, D]], 'bim-w10') as [string, string, string, string];
   addOpening(f1, 'bim-v180', 3.5); addOpening(f1, 'bim-v180', 7.8); addOpening(e1, 'bim-v120', 1.5); addOpening(e1, 'bim-v60', 3.6); addOpening(e1, 'bim-v120', 5.6); addOpening(b1, 'bim-v120', 2); addOpening(b1, 'bim-v60', 5.6); addOpening(w1, 'bim-v120', 5.5);
   addOpening(n1, 'bim-d80', 3.2); addOpening(n1, 'bim-d80', 4.8); addOpening(p1, 'bim-d80', 1.2); addOpening(p1, 'bim-d80', 4.2);
-  addSeparator(l1.id, at(1.5, 3), at(1.5, 5.6)); addSeparator(l1.id, at(1.5, 5.6), at(0, 5.6));
+  addSeparator(l1.id, at(1.5, 3), at(1.5, 5.5)); addSeparator(l1.id, at(1.5, 5.5), at(0, 5.5));
   roomsOn(1, [[3.5, 1.5, 'bedroom'], [8, 1.5, 'bedroom'], [8, 5.6, 'bedroom'], [4.4, 5.6, 'bathroom'], [5, 3.6, 'hall']], tr);
 
   const o = 0.5, slope = 22;
-  addRoof({ levelId: l2.id, outline: [at(-o, -o), at(W + o, -o), at(W + o, D + o), at(-o, D + o)], slopes: [slope, slope, slope, slope], offset: -o * Math.tan((slope * Math.PI) / 180), constructionId: 'bim-r1' });
+  addRoof({ levelId: l2.id, outline: [at(-o, -o), at(W + o, -o), at(W + o, D + o), at(-o, D + o)], slopes: [slope, slope, slope, slope], offset: -(o - 0.125) * Math.tan((slope * Math.PI) / 180), constructionId: 'bim-r1' });
   addSection(at(0.75, -1), at(0.75, D + 1), W + 1); addSection(at(-1, 3.5), at(W + 1, 3.5), D);
   sendWeights((mark) => tr('bim.weightOf', { mark }));
   historyStore.clear();
@@ -84,9 +84,10 @@ export function exampleWorks(tr: Tr): void {
   for (const s of [2.5, 7.5, 12.5]) { addOpening(front, 'bim-v180', s); addOpening(back, 'bim-v180', s); }
   for (const s of [2.5, 7.5]) { addOpening(right, 'bim-v120', s); addOpening(left, 'bim-v120', s); }
   copyStorey(lv[0]!.id, lv.slice(1, 4).map((l) => l.id));
+  sendWeights((mark) => tr('bim.weightOf', { mark }));
 
   const day = (n: number) => addDays(today(), n), who: By = { name: 'L. Paz', role: tr('works.role.director') }, lab: By = { name: 'D. Ríos', role: tr('works.role.lab') }, builder: By = { name: 'M. Sosa', role: tr('works.role.builder') };
-  const done = <T extends object>(r: T | { problem: string }): T => { if ('problem' in r) throw new Error(`example works: ${(r as { problem: string }).problem}`); return r as T; };
+  const done = (r: { id: string } | { problem: string }): { id: string } => { if ('problem' in r) throw new Error(`example works: ${r.problem}`); return r; };
   const b = currentBuilding(), on = (kinds: string[], level: number) => b.elements.filter((e) => e.source === 'structure' && !e.opening && kinds.includes(e.kind) && e.levelId === lv[level]!.id);
   proposePhases(day(-66), 9, tr); setBaseline(who);
 

@@ -122,7 +122,7 @@ export function cutSolid(s: Solid, pl: ViewPlane): PlanPolygon[] {
   return pieces.length > 1 ? planUnion(pieces) : pieces;
 }
 
-export interface SeenFace { ring: XY[]; holes: XY[][]; near: number; far: number }
+export interface SeenFace { ring: XY[]; holes: XY[][]; near: number; far: number; /** How far beyond the plane it is at a point of the view. */ depth: (p: XY) => number }
 
 export interface SolidFace { r: Vec3[]; holes: Vec3[][]; /** Outward. */ n: Vec3 }
 
@@ -149,11 +149,19 @@ export function facesOf(s: Solid): SolidFace[] {
   return rings;
 }
 
+/** The faces where a body's solids touch, which nobody sees: two of the same place turned to each other. */
+export function contactFaces(solids: readonly Solid[]): Set<string> {
+  const seen = new Map<string, number>(), all = solids.length > 1 ? solids.flatMap(facesOf) : [];
+  for (const f of all) { const k = faceKey(f); seen.set(k, (seen.get(k) ?? 0) + 1); }
+  return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+}
+const faceKey = (f: SolidFace): string => f.r.map((p) => p.map((v) => Math.round(v * 1e3) + 0).join(',')).sort().join(' ');
+
 /** The solid's faces turned to the viewer and lying wholly or partly beyond the plane, within `reach`. */
-export function seenFaces(s: Solid, pl: ViewPlane, reach: number): SeenFace[] {
+export function seenFaces(s: Solid, pl: ViewPlane, reach: number, hidden?: ReadonlySet<string>): SeenFace[] {
   const out: SeenFace[] = [];
   for (const f of facesOf(s)) {
-    if (dot(f.n, pl.n) > -1e-6) continue;
+    if (dot(f.n, pl.n) > -1e-6 || hidden?.has(faceKey(f))) continue;
     const clipped = clipBeyond(f.r, pl);
     if (clipped.length < 3) continue;
     const d = clipped.map((p) => dot(sub(p, pl.o), pl.n));
@@ -161,9 +169,14 @@ export function seenFaces(s: Solid, pl: ViewPlane, reach: number): SeenFace[] {
     if (near > reach) continue;
     const ring = clipped.map((p) => inPlane(pl, p));
     if (Math.abs(ringArea2(ring)) < 1e-9) continue;
-    out.push({ ring, holes: f.holes.map((h) => clipBeyond(h, pl).map((p) => inPlane(pl, p))).filter((h) => h.length >= 3), near, far });
+    out.push({ ring, holes: f.holes.map((h) => clipBeyond(h, pl).map((p) => inPlane(pl, p))).filter((h) => h.length >= 3), near, far, depth: depthOf(f, pl) });
   }
   return out;
+}
+
+function depthOf(f: SolidFace, pl: ViewPlane): (p: XY) => number {
+  const k = dot(f.n, pl.n), c = dot(f.n, sub(f.r[0]!, pl.o)), cu = dot(f.n, pl.u), cv = dot(f.n, pl.v);
+  return ([x, y]) => (c - x * cu - y * cv) / k;
 }
 
 function clipBeyond(r: readonly Vec3[], pl: ViewPlane): Vec3[] {
