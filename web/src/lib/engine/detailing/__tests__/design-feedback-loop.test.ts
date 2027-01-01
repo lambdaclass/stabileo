@@ -687,7 +687,7 @@ describe('the record is pure data', () => {
       h.outcomes.get(7)!.accepted!);
     const out = structuredFailures(verdict);
     expect(out.length).toBeGreaterThan(0);
-    expect(out.every((c) => c.status !== 'ok')).toBe(true);
+    expect(out.map((c) => c.status as string)).not.toContain('ok');
     expect(out.some((c) => c.status === 'fail')).toBe(true);
     // Every entry keeps the verifier's own category string, because that is what the
     // candidate generator escalates on. A second vocabulary here could drift from it.
