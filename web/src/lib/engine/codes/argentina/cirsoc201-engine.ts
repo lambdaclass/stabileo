@@ -40,6 +40,19 @@ export interface Cirsoc201Engine {
 
 let engine: Partial<Cirsoc201Engine> | null = null;
 
+/** A hash selects candidates only. Compare all packed words before reusing an answer. */
+export function numericInputHash(words: Uint32Array): number {
+  let hash = 2166136261;
+  for (let i = 0; i < words.length; i++) hash = Math.imul(hash ^ words[i]!, 16777619);
+  return hash;
+}
+
+export function sameNumericInput(a: Uint32Array, b: Uint32Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export function memoizeNumericInput<T>(design: (input: Float64Array) => T, width: number, copy: (answer: T) => T): (input: Float64Array) => T {
   type Entry = { words: Uint32Array; answer: T };
   const buckets = new Map<number, Entry[]>();
@@ -47,12 +60,8 @@ export function memoizeNumericInput<T>(design: (input: Float64Array) => T, width
   return input => {
     if (input.length !== width) return design(input);
     const words = new Uint32Array(input.buffer, input.byteOffset, input.byteLength / Uint32Array.BYTES_PER_ELEMENT);
-    let hash = 2166136261;
-    for (let i = 0; i < words.length; i++) hash = Math.imul(hash ^ words[i]!, 16777619);
-    const previous = buckets.get(hash)?.find(entry => {
-      for (let i = 0; i < words.length; i++) if (entry.words[i] !== words[i]) return false;
-      return true;
-    });
+    const hash = numericInputHash(words);
+    const previous = buckets.get(hash)?.find(entry => sameNumericInput(entry.words, words));
     if (previous) return copy(previous.answer);
     const answer = design(input);
     if (order.size === 4096) {
