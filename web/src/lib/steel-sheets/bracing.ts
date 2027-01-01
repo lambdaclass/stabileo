@@ -5,7 +5,7 @@
 import { steelRuns, type Flange, type FlangeHold, type RunModel, type SteelBracing, type SteelRun } from '../engine/steel/flange-bracing';
 
 /** How a flange of a piece is held: at the joints as deduced, along its whole length, or at points (its two ends always). */
-export type FlangeSpec = { kind: 'joints' } | { kind: 'continuous' } | { kind: 'points'; at: number[] };
+export type FlangeSpec = { kind: 'joints' } | { kind: 'continuous' } | { kind: 'points'; at: number[]; /** An end of the piece holds nothing: the flange is read on past it. */ open?: true };
 
 export type BracingPreset = 'ends' | 2 | 3 | 4;
 
@@ -60,8 +60,23 @@ export function flangeHolds(run: SteelRun, spec: FlangeSpec): Array<FlangeHold |
   });
 }
 
-/** How a flange of `run` is held now, as the piece reads it. */
-export function readFlange(run: SteelRun, bracingOf: (id: number) => SteelBracing | undefined, f: Flange): FlangeSpec {
+/** The flanges of a piece the check reads on past one of its ends, where nothing stated holds them. */
+export function openFlanges(model: RunModel, run: SteelRun): Set<Flange> {
+  const whole = steelRuns(model).get(run.ids[0]!), out = new Set<Flange>();
+  if (!whole || whole.ids.length === run.ids.length) return out;
+  const holds = (f: Flange, k: number, end: 'from' | 'to') => {
+    const h = model.elements.get(whole.ids[k]!)?.bracing?.[f], x = (end === 'from') === whole.reversed[k] ? whole.lengths[k]! : 0;
+    return h === 'continuous' || (Array.isArray(h) && h.some((p) => Math.abs(p - x) < 1e-3));
+  };
+  for (const n of [run.nodes[0]!, run.nodes[run.nodes.length - 1]!]) {
+    const k = whole.nodes.indexOf(n);
+    if (k > 0 && k < whole.ids.length) for (const f of ['top', 'bottom'] as const) if (!holds(f, k - 1, 'to') && !holds(f, k, 'from')) out.add(f);
+  }
+  return out;
+}
+
+/** How a flange of `run` is held now, as the piece reads it; `open`, from `openFlanges`. */
+export function readFlange(run: SteelRun, bracingOf: (id: number) => SteelBracing | undefined, f: Flange, open?: ReadonlySet<Flange>): FlangeSpec {
   const holds = run.ids.map((id) => bracingOf(id)?.[f]);
   if (holds.every((h) => h === undefined)) return { kind: 'joints' };
   if (holds.every((h) => h === 'continuous')) return { kind: 'continuous' };
@@ -74,12 +89,12 @@ export function readFlange(run: SteelRun, bracingOf: (id: number) => SteelBracin
       if (s > 1e-6 && s < run.total - 1e-6) at.add(s);
     }
   });
-  return { kind: 'points', at: [...at].sort((a, b) => a - b) };
+  return { kind: 'points', at: [...at].sort((a, b) => a - b), ...(open?.has(f) ? { open: true as const } : {}) };
 }
 
 /** The preset `spec` matches on a piece of length `total`, if any. */
 export function presetOf(total: number, spec: FlangeSpec): BracingPreset | null {
-  if (spec.kind !== 'points') return null;
+  if (spec.kind !== 'points' || spec.open) return null;
   for (const p of ['ends', 2, 3, 4] as const) {
     const want = presetPoints(total, p);
     if (want.length === spec.at.length && want.every((x, k) => Math.abs(x - spec.at[k]!) < 2e-3)) return p;

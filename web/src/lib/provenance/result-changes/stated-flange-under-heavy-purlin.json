@@ -1,0 +1,57 @@
+{
+  "id": "stated-flange-under-heavy-purlin",
+  "date": "2027-01-01",
+  "prs": [
+    3239
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "bracedFlangeAtHeavierMember"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel: a flange stated free is not held by a heavier purlin",
+    "es": "Acero: una correa más pesada no sujeta un ala declarada libre",
+    "pt": "Aço: uma terça mais pesada não trava uma mesa declarada livre",
+    "de": "Stahl: Eine schwerere Pfette hält keinen als frei angegebenen Flansch",
+    "fr": "Acier : une panne plus lourde ne maintient pas une semelle déclarée libre",
+    "hu": "Acél: a nehezebb szelemen nem tart meg szabadnak megadott övet",
+    "tr": "Çelik: daha ağır bir aşık, serbest belirtilen başlığı tutmaz",
+    "it": "Acciaio: un arcareccio più pesante non trattiene un’ala dichiarata libera",
+    "nl": "Staal: een zwaardere gording houdt geen vrij opgegeven flens",
+    "zh": "钢结构：较重的檩条不会约束声明为自由的翼缘",
+    "id": "Baja: gording yang lebih berat tidak menahan sayap yang dinyatakan bebas",
+    "ja": "鋼構造：重い母屋は、自由と指定したフランジを拘束しません",
+    "ko": "강구조: 더 무거운 중도리는 자유로 지정한 플랜지를 구속하지 않습니다",
+    "pl": "Stal: cięższa płatew nie podpiera pasa podanego jako swobodny",
+    "ru": "Сталь: более тяжёлый прогон не закрепляет полку, указанную свободной",
+    "vi": "Thép: xà gồ nặng hơn không giữ cánh được khai báo là tự do"
+  },
+  "explanation": {
+    "en": "Where a level member as heavy as the beam framed into it, such as a purlin on a light portal beam, a flange with its lateral bracing stated was read as held there even if nobody said so. Lateral-torsional buckling was checked over a shorter length: in a 16 m portal with IPE 300 beams and purlins, the ratio goes from 0.64 to 2.00. Verify again and check where each flange is held.",
+    "es": "Donde a una viga llegaba una barra horizontal tan pesada como ella, como una correa sobre la viga liviana de un pórtico, el ala con arriostramiento lateral declarado se leía sujeta ahí aunque nadie lo hubiera dicho. El pandeo lateral se verificaba con una longitud menor: en un pórtico de 16 m con vigas y correas IPE 300, el aprovechamiento pasa de 0,64 a 2,00. Volvé a verificar y revisá dónde está sujeta cada ala.",
+    "pt": "Onde chegava à viga uma barra horizontal tão pesada quanto ela, como uma terça sobre a viga leve de um pórtico, a mesa com contraventamento lateral declarado era lida como travada ali mesmo sem ninguém ter dito isso. A flambagem lateral com torção era verificada com um comprimento menor: em um pórtico de 16 m com vigas e terças IPE 300, o aproveitamento passa de 0,64 a 2,00. Verifique de novo e confira onde cada mesa está travada.",
+    "de": "Schloss an einen Träger ein waagerechter Stab an, der so schwer war wie er selbst, etwa eine Pfette an einen leichten Rahmenriegel, galt ein Flansch mit angegebener seitlicher Halterung dort als gehalten, auch wenn das niemand angegeben hatte. Biegedrillknicken wurde mit einer kürzeren Länge nachgewiesen: Bei einem 16-m-Rahmen mit Riegeln und Pfetten IPE 300 steigt die Ausnutzung von 0,64 auf 2,00. Weisen Sie erneut nach und prüfen Sie, wo jeder Flansch gehalten ist.",
+    "fr": "Là où arrivait sur la poutre une barre horizontale aussi lourde qu’elle, comme une panne sur la traverse légère d’un portique, une semelle au maintien latéral déclaré était lue comme tenue à cet endroit sans que personne l’ait dit. Le déversement était vérifié sur une longueur plus courte : dans un portique de 16 m à traverses et pannes IPE 300, le taux passe de 0,64 à 2,00. Revérifiez et contrôlez où chaque semelle est tenue.",
+    "hu": "Ahol a gerendához vele azonos súlyú vagy nehezebb vízszintes rúd csatlakozott, például szelemen egy könnyű keretgerendához, a megadott oldalirányú megtámasztású öv ott megtámasztottnak számított, pedig ezt senki nem adta meg. A kifordulást rövidebb hosszon ellenőrizte: egy 16 m-es, IPE 300 gerendás és szelemenes keretnél a kihasználtság 0,64-ről 2,00-ra változik. Ellenőrizze újra, és nézze meg, hol van megtámasztva az egyes öv.",
+    "tr": "Kirişe onun kadar ağır bir yatay eleman bağlandığında, örneğin hafif bir çerçeve kirişine gelen aşıkta, yanal desteği belirtilmiş başlık kimse öyle demediği hâlde orada tutulmuş sayılıyordu. Yanal burulmalı burkulma daha kısa bir boyla kontrol ediliyordu: kirişleri ve aşıkları IPE 300 olan 16 m’lik bir çerçevede oran 0,64’ten 2,00’ye çıkıyor. Yeniden doğrulayın ve her başlığın nerede tutulduğunu kontrol edin.",
+    "it": "Dove alla trave arrivava un’asta orizzontale pesante quanto lei, come un arcareccio sulla trave leggera di un portale, l’ala con ritegno laterale dichiarato era letta come trattenuta in quel punto anche se nessuno lo aveva detto. L’instabilità flesso-torsionale era verificata su una lunghezza minore: in un portale di 16 m con travi e arcarecci IPE 300 il tasso passa da 0,64 a 2,00. Verifica di nuovo e controlla dove è trattenuta ogni ala.",
+    "nl": "Waar op de ligger een horizontale staaf aansloot die even zwaar was, zoals een gording op een lichte portaalligger, gold een flens met opgegeven zijdelingse steun daar als gehouden, ook als niemand dat had opgegeven. Kip werd over een kortere lengte getoetst: bij een portaal van 16 m met liggers en gordingen IPE 300 gaat de benuttingsgraad van 0,64 naar 2,00. Toets opnieuw en controleer waar elke flens gehouden is.",
+    "zh": "当有与梁同样重或更重的水平杆件连接到梁上时（例如轻型门式刚架梁上的檩条），已声明侧向支撑的翼缘会被视为在该处受约束，即使没有人这样声明。侧向扭转屈曲因此按较短的长度验算：在 16 m 跨、梁和檩条均为 IPE 300 的门式刚架中，利用率由 0.64 变为 2.00。请重新验算，并检查每个翼缘的约束位置。",
+    "id": "Bila batang horizontal seberat balok bertemu dengannya, seperti gording pada balok portal yang ringan, sayap dengan pengekang lateral yang dinyatakan dibaca tertahan di sana walaupun tidak ada yang menyatakannya. Tekuk torsi lateral diperiksa dengan panjang yang lebih pendek: pada portal 16 m dengan balok dan gording IPE 300, rasionya berubah dari 0,64 menjadi 2,00. Verifikasi kembali dan periksa di mana setiap sayap tertahan.",
+    "ja": "梁と同じかそれより重い水平部材が取り付く箇所（軽い門形ラーメン梁に載る母屋など）では、横補剛を指定したフランジが、誰も指定していないのにそこで拘束されていると読まれていました。横座屈は短い長さで検定されていました。梁と母屋が IPE 300 の 16 m の門形ラーメンでは、検定比が 0.64 から 2.00 になります。もう一度検定し、各フランジの拘束位置を確認してください。",
+    "ko": "보와 무게가 같거나 더 무거운 수평 부재가 보에 접합된 곳(가벼운 포털 보 위의 중도리 등)에서는, 횡지지를 지정한 플랜지가 아무도 그렇게 지정하지 않았는데도 그 지점에서 구속된 것으로 읽혔습니다. 횡비틀림좌굴을 더 짧은 길이로 검토했습니다. 보와 중도리가 IPE 300인 16 m 포털에서 비율이 0.64에서 2.00으로 바뀝니다. 다시 검토하고 각 플랜지가 어디에서 구속되는지 확인하세요.",
+    "pl": "Tam, gdzie do belki dochodził poziomy pręt równie ciężki jak ona, na przykład płatew do lekkiego rygla ramy, pas z podanym stężeniem bocznym był odczytywany jako podparty w tym miejscu, choć nikt tego nie podał. Zwichrzenie sprawdzano na krótszej długości: w ramie 16 m z ryglami i płatwiami IPE 300 wykorzystanie zmienia się z 0,64 na 2,00. Sprawdź ponownie i zobacz, gdzie podparty jest każdy pas.",
+    "ru": "Там, где к балке примыкал горизонтальный стержень не легче её самой, например прогон к лёгкому ригелю рамы, полка с заданным боковым раскреплением считалась закреплённой в этом месте, хотя этого никто не указывал. Потеря устойчивости плоской формы изгиба проверялась на меньшей длине: в раме 16 м с ригелями и прогонами IPE 300 коэффициент использования меняется с 0,64 на 2,00. Проверьте ещё раз и посмотрите, где закреплена каждая полка.",
+    "vi": "Ở nơi có thanh nằm ngang nặng bằng dầm nối vào dầm, như xà gồ trên dầm nhẹ của khung cổng, cánh có giằng bên đã khai báo bị xem là được giữ tại đó dù không ai khai báo như vậy. Mất ổn định xoắn bên được kiểm tra với chiều dài ngắn hơn: ở khung cổng 16 m có dầm và xà gồ IPE 300, tỷ số đổi từ 0,64 thành 2,00. Hãy kiểm tra lại và xem từng cánh được giữ ở đâu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/stated-flange-under-heavy-purlin.md",
+    "heading": "A stated flange under a purlin as heavy as the beam"
+  }
+}

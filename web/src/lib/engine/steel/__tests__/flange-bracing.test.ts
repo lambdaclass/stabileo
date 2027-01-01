@@ -75,6 +75,41 @@ describe('each flange of a member', () => {
     }
   });
 
+  const all = (b: SteelBracing) => ({ 2: b, 3: b, 4: b });
+  const read = (m: RunModel) => { const f = memberFlanges(m, memberLengths(m)); return [2, 3, 4].map((id) => [+f.get(id)!.bottom.Lb.toFixed(6), f.get(id)!.bottom.source]); };
+
+  it('is not held by a purlin for being heavier than the rafter, unless it is stated there', () => {
+    for (const reverse of [false, true]) for (const heavy of [false, true]) {
+      expect(read(rafter({ heavy, reverse, bracing: all({ bottom: [] }) }))).toEqual([[12, 'declared'], [12, 'declared'], [12, 'declared']]);
+      expect(read(rafter({ heavy, reverse, bracing: all({ bottom: [0, 4] }) }))).toEqual([[4, 'declared'], [4, 'declared'], [4, 'declared']]);
+    }
+    expect(read(rafter({ heavy: true }))).toEqual([[4, 'deduced'], [4, 'deduced'], [4, 'deduced']]);
+  });
+
+  it('is one piece past a heavier purlin where its bracing says so, and ends at one that holds it', () => {
+    const piece = (bracing: SteelBracing) => steelRuns(rafter({ heavy: true, bracing: all(bracing) }), { piece: true }).get(3)!.ids;
+    expect(piece({ bottom: [], Lx: 12 })).toEqual([2, 3, 4]);
+    expect(piece({ top: 'continuous', bottom: [2], Lx: 12 })).toEqual([2, 3, 4]);
+    for (const b of [{ bottom: [] }, { bottom: [], Lx: 4 }, { bottom: [0, 4], Lx: 12 }, { bottom: [0, 3.9995], Lx: 12 }, { bottom: 'continuous' as const, Lx: 12 }, { Lx: 12 }]) expect(piece(b), JSON.stringify(b)).toEqual([3]);
+  });
+
+  it('is held where a purlin rests on a heavier frame, its points being those between frames', () => {
+    const purlin: SteelBracing = { top: 'continuous', bottom: [2], Ly: 2 }, m = rafter({ heavy: true, bracing: all(purlin) });
+    expect(read(m)).toEqual([[2, 'declared'], [2, 'declared'], [2, 'declared']]);
+    expect(steelRuns(m, { piece: true }).get(3)!.ids).toEqual([3]);
+    expect(read(rafter({ heavy: true, bracing: all({ top: [], bottom: [2] }) })), 'the upper flange runs past, the lower one rests').toEqual([[2, 'declared'], [2, 'declared'], [2, 'declared']]);
+    const upper = rafter({ heavy: true, bracing: all({ top: [], bottom: [2] }) });
+    expect(memberFlanges(upper, memberLengths(upper)).get(3)!.top.Lb).toBeCloseTo(12, 9);
+    expect(read(rafter({ heavy: true, bracing: all({ ...purlin, Lx: 12 }) }))).toEqual([[4, 'declared'], [4, 'declared'], [4, 'declared']]);
+  });
+
+  it('is held over a column it passes, heavier than itself', () => {
+    const m = rafter({ bracing: all({ bottom: [] }) });
+    (m.nodes as Map<number, { x: number; y: number; z: number }>).set(7, { x: 4, y: 0, z: 0 });
+    (m.elements as Map<number, El>).set(6, { id: 6, nodeI: 7, nodeJ: 3, type: 'frame', sectionId: 2, materialId: 1 });
+    expect(read(m)).toEqual([[4, 'declared'], [8, 'declared'], [8, 'declared']]);
+  });
+
   it('held by sheeting along its length has no unbraced length', () => {
     const f = memberFlanges(rafter({ bracing: { 2: { top: 'continuous' }, 3: { top: 'continuous' }, 4: { top: 'continuous' } } }), memberLengths(rafter()));
     expect(f.get(3)!.top).toMatchObject({ Lb: 0, source: 'continuous' });
