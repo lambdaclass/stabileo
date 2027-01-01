@@ -1,7 +1,8 @@
 import type { Level } from '../../model/grid';
 import type { P2 } from '../../model/building/draw-on-plan';
 import { placeSlabOnPlan } from '../../model/building/slab-on-plan';
-import { DEFAULT_RIBS, seatSlabSystem } from '../../model/building/slab-systems';
+import { seatSlabSystem } from '../../model/building/slab-systems';
+import { drawnRibs } from '../../model/building/slab-weight';
 import { patchGroupData } from '../../model/building/declare';
 import { HOLLOW_CORE_WIDTH } from '../../model/building/slab-catalogue';
 import type { CirculationLayout, CirculationSpec } from '../../model/building/circulation';
@@ -48,7 +49,7 @@ export function placeSlab(sl: PlanSlab, level: Level, corners: P2[], materialId:
   const r = placeSlabOnPlan({ corners: ccw(corners), level, thickness: sl.thickness, materialId, typology: sl.type, ...(holes.length ? { holes } : {}) });
   if (r.refused || r.groupId === undefined) return r.refused ?? 'shape';
   if (sl.type === 'hollowCore') patchGroupData(r.groupId, { precast: { depth: sl.thickness, width: HOLLOW_CORE_WIDTH } });
-  if (sl.type !== 'solid') seatSlabSystem(r.groupId, sl.type, { ...DEFAULT_RIBS, h: Math.max(sl.thickness, 0.15) }, sl.direction ?? 0);
+  if (sl.type !== 'solid') seatSlabSystem(r.groupId, sl.type, drawnRibs(sl.thickness), sl.direction ?? 0);
   return null;
 }
 
