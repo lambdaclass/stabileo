@@ -1,5 +1,5 @@
 import type { Fmt } from '../format';
-import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { rootFc, type Aci08Set } from './basis';
@@ -24,7 +24,7 @@ export const punchingRowForSet = (set: Aci08Set) => (d: PunchingDemand, c: Punch
   const unsupported = !per || !gov || !(per.d > 0) || usable.length < r.contributions.length || r.unsupported.length > 0;
   const u = gov?.u ?? 0, ok = !unsupported && u <= 1 + 1e-6;
   const verifications: CheckLine[] = [
-    check(unsupported ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.v.punching', ok, { clause: ref('11.11.2.1, 11.11.7'), demand: `vu = ${fmt(gov?.v ?? 0, 3)} MPa`, capacity: `φvc = ${fmt(allowed, 3)} MPa`, ...(unsupported ? {} : { ratio: u }) }),
+    check(unsupported ? uncoveredLabel(position) : 'rcSheets.v.punching', ok, { clause: ref('11.11.2.1, 11.11.7'), demand: `vu = ${fmt(gov?.v ?? 0, 3)} MPa`, capacity: `φvc = ${fmt(allowed, 3)} MPa`, ...(unsupported ? {} : { ratio: u }) }),
   ];
   const combos: ComboTable = {
     headers: ['ΔN', 'Mu', 'Vu'],

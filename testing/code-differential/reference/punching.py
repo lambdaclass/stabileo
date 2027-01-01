@@ -68,25 +68,45 @@ def rounded(c1, c2, off, slab):
     return best
 
 
-def eccentric_stress(segments, d, v, ex, ey):
-    """The largest of v/(bo·d) plus the share γv of each moment about the section's centroid, at the ends of its sides, MPa. v acts at (ex, ey) from the column's centre."""
-    bo = length(segments)
-    pieces = []
-    for a, b in segments:
-        n = PIECES
+def solve(rows):
+    """The unknowns of a square system given as rows with their right-hand side last, by elimination."""
+    rows, n = [list(r) for r in rows], len(rows)
+    for k in range(n):
+        top = max(range(k, n), key=lambda i: abs(rows[i][k]))
+        rows[k], rows[top] = rows[top], rows[k]
         for i in range(n):
-            t = (i + 0.5) / n
-            pieces.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.dist(a, b) / n))
-    cx = sum(x * l for x, _, l in pieces) / bo
-    cy = sum(y * l for _, y, l in pieces) / bo
+            if i != k:
+                f = rows[i][k] / rows[k][k]
+                rows[i] = [x - f * y for x, y in zip(rows[i], rows[k])]
+    return [rows[k][n] / rows[k][k] for k in range(n)]
+
+
+def eccentric_stress(segments, d, v, ex, ey):
+    """The largest stress at the ends of the section's sides, MPa, of v acting at (ex, ey) from the column's centre.
+
+    The stress is a plane over the fibres of the section's faces, and its three unknowns come from equilibrium written about
+    the column's centre, both directions at once: the fibres add up to v, and to v at the centroid plus the share γv of its
+    moment about it. A face along a direction also takes that moment through its depth.
+    """
+    fibres = []
+    for a, b in segments:
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES
+            for z in (-d / math.sqrt(12), d / math.sqrt(12)):
+                fibres.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z if abs(a[1] - b[1]) < 1e-12 else 0, z if abs(a[0] - b[0]) < 1e-12 else 0, math.dist(a, b) * d / PIECES / 2))
+    total = lambda f: sum(f(x, y, zx, zy) * area for x, y, zx, zy, area in fibres)
+    area = total(lambda x, y, zx, zy: 1)
+    cx, cy = total(lambda x, y, zx, zy: x) / area, total(lambda x, y, zx, zy: y) / area
     xs = [p[0] for s in segments for p in s]
     ys = [p[1] for s in segments for p in s]
     b_x, b_y = max(xs) - min(xs), max(ys) - min(ys)
-    jy = d * sum((x - cx) ** 2 * l for x, _, l in pieces) + sum(math.dist(a, b) * d ** 3 / 12 for a, b in segments if abs(a[1] - b[1]) < 1e-12)
-    jx = d * sum((y - cy) ** 2 * l for _, y, l in pieces) + sum(math.dist(a, b) * d ** 3 / 12 for a, b in segments if abs(a[0] - b[0]) < 1e-12)
     share = lambda along, across: 1 - 1 / (1 + 2 / 3 * math.sqrt(along / across))
-    at = lambda x, y: v / (bo * d) + share(b_x, b_y) * v * (ex - cx) * (x - cx) / jy + share(b_y, b_x) * v * (ey - cy) * (y - cy) / jx
-    return max(abs(at(x, y)) for s in segments for x, y in s) / 1000
+    a, by_x, by_y = solve([
+        (area, total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: y), v),
+        (total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: x * x + zx * zx), total(lambda x, y, zx, zy: x * y), v * (cx + share(b_x, b_y) * (ex - cx))),
+        (total(lambda x, y, zx, zy: y), total(lambda x, y, zx, zy: x * y), total(lambda x, y, zx, zy: y * y + zy * zy), v * (cy + share(b_y, b_x) * (ey - cy))),
+    ])
+    return max(abs(a + by_x * x + by_y * y) for s in segments for x, y in s) / 1000
 
 
 def allowed(law, c1, c2, d, bo, edges, fck):

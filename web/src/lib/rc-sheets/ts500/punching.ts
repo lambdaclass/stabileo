@@ -1,7 +1,7 @@
 import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import { criticalSection } from '../../engine/detailing/punching-shear';
 import type { Fmt } from '../format';
-import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { toConfirm as U, ts500Mat } from './basis';
 
@@ -31,7 +31,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const u = gov?.u ?? 0;
   const ok = !unsupported && u <= 1 + 1e-6;
   const verifications: CheckLine[] = [
-    check(unsupported ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.v.punching', ok, { clause: '8.3.1', demand: `Vpd + 0.6·(|Mx| + |My|)/√(bx·by) = ${fmt(gov?.veq ?? 0)} kN`, capacity: `fctd·up·d = ${fmt(gov?.vpr0 ?? 0)} kN`, ...(unsupported ? {} : { ratio: u }) }),
+    check(unsupported ? uncoveredLabel(position) : 'rcSheets.v.punching', ok, { clause: '8.3.1', demand: `Vpd + 0.6·(|Mx| + |My|)/√(bx·by) = ${fmt(gov?.veq ?? 0)} kN`, capacity: `fctd·up·d = ${fmt(gov?.vpr0 ?? 0)} kN`, ...(unsupported ? {} : { ratio: u }) }),
     ...(!unsupported && u > 1 + 1e-6 ? [check(U('rcSheets.v.punchingSteel'), u <= 1.5 + 1e-6, { clause: '8.3', demand: `${fmt(gov!.veq)} kN`, capacity: `1.5·fctd·up·d = ${fmt(1.5 * gov!.vpr0)} kN`, ratio: u / 1.5 })] : []),
   ];
   const combos: ComboTable = {

@@ -1,6 +1,6 @@
 import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import type { Fmt } from '../format';
-import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 
 /**
@@ -27,7 +27,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const u = gov?.u ?? 0;
   const ok = !unsupported && u <= 1 + 1e-6;
   const verifications: CheckLine[] = [
-    check(unsupported ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.v.punching', ok, { clause: '31.6.3.1', demand: `τv = ${fmt(gov?.tau ?? 0, 3)} MPa`, capacity: `ks·0.25·√fck = ${fmt(allowed, 3)} MPa`, ...(unsupported ? {} : { ratio: u }) }),
+    check(unsupported ? uncoveredLabel(position) : 'rcSheets.v.punching', ok, { clause: '31.6.3.1', demand: `τv = ${fmt(gov?.tau ?? 0, 3)} MPa`, capacity: `ks·0.25·√fck = ${fmt(allowed, 3)} MPa`, ...(unsupported ? {} : { ratio: u }) }),
     ...(!unsupported && u > 1 + 1e-6 ? [check('rcSheets.is456.v.punchingSteel', u <= 1.5 + 1e-6, { clause: '31.6.3.2', demand: `${fmt(gov!.tau, 3)} MPa`, capacity: `1.5·ks·τc = ${fmt(1.5 * allowed, 3)} MPa`, ratio: u / 1.5 })] : []),
   ];
   const combos: ComboTable = {

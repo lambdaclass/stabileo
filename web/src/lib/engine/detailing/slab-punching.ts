@@ -71,7 +71,7 @@ import {
   type ColumnPosition,
 } from './punching-shear';
 import type { CheckStatus } from './foundation-check';
-import { freeEdgesAt, openSides, positionOf, withEdgeBeams, type ContourEdge, type EdgeBeam, type EdgeDistances, type FreeEdge } from './slab-free-edge';
+import { askewEnds, cutAskew, freeEdgesAt, openSides, positionOf, withEdgeBeams, type AskewEnds, type ContourEdge, type EdgeBeam, type EdgeDistances, type FreeEdge } from './slab-free-edge';
 
 // ─── What the store collects ─────────────────────────────────────
 
@@ -156,12 +156,15 @@ export type JointPattern =
   /** No slab meets the joint at all — nothing to punch. */
   | 'noSlab'
   /** A coverage angle that is none of 90 / 180 / 270 / 360 within tolerance. */
-  | 'skewed';
+  | 'skewed'
+  /** The slab's edge runs askew of the column. */
+  | 'askewEdge';
 
 export interface JointPositionResult {
   position: ColumnPosition | null;
   /** The sides the control perimeter runs out to the slab's edge on, m from the column's centre. */
   open?: EdgeDistances;
+  ends?: AskewEnds;
   /** Total interior angle of slab meeting the joint, degrees. */
   coverageDeg: number;
   /** How many contiguous angular runs the slab arrives in. */
@@ -342,8 +345,10 @@ export function withSlabEdges<T extends SlabColumnJoint>(joint: T, contour: read
 export function jointPosition(joint: SlabColumnJoint, adjoining: readonly AdjoiningShell[], off: number, rounded = false): JointPositionResult {
   const p = slabJointPosition(joint.nodeId, adjoining);
   if (!p.position || !joint.edges?.length || !(off > 0)) return p;
-  const open = openSides(joint.edges, joint.b, joint.h, off, rounded), position = positionOf(open);
-  return { ...p, position, open, truncatedSides: Object.keys(open).length, ...(position ? {} : { pattern: 'oppositeRuns' as const }) };
+  const open = openSides(joint.edges, joint.b, joint.h, off, rounded);
+  if (cutAskew(joint.edges, open, joint.b, joint.h, off)) return { ...p, position: null, open, truncatedSides: 0, pattern: 'askewEdge' };
+  const position = positionOf(open), ends = askewEnds(joint.edges, open, joint.b, joint.h, off);
+  return { ...p, position, open, ...(ends ? { ends } : {}), truncatedSides: Object.keys(open).length, ...(position ? {} : { pattern: 'oppositeRuns' as const }) };
 }
 
 // ─── The check ───────────────────────────────────────────────────
@@ -494,7 +499,9 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
           ? 'detailing.slabPunching.noSlab'
           : position.pattern === 'disjointRuns'
             ? 'detailing.slabPunching.disjointRuns'
-            : 'detailing.slabPunching.skewed';
+            : position.pattern === 'askewEdge'
+              ? 'detailing.slabPunching.askewEdge'
+              : 'detailing.slabPunching.skewed';
     return unsupportedResult(input, [msg(key, {
       panel: panelId, node: joint.nodeId, column: joint.columnElementId,
       coverage: position.coverageDeg,
@@ -650,7 +657,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     return checkPunchingShear({
       fc: input.fc,
       columnB: joint.b, columnH: joint.h,
-      d, position: position.position!, ...(position.open ? { open: position.open } : {}),
+      d, position: position.position!, ...(position.open ? { open: position.open } : {}), ...(position.ends ? { ends: position.ends } : {}),
       ...(input.fy ? { fyt: input.fy } : {}),
       demand: {
         axialBelow: c.axialBelow ?? 0,

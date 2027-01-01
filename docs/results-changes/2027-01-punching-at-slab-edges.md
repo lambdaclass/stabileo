@@ -32,6 +32,23 @@ The two corrections go opposite ways. For a 35 × 35 cm edge column of a 20 cm s
 
 So a joint that verified can fail, mostly with columns that take little moment, and many that failed now verify.
 
+## Corner columns
+
+The section of a corner column is an L, and it bends about both axes at once. The stress is now the linear one in equilibrium with the shear and both moments, its product of inertia included. Where the sense of the moments is not known, the worst of their four combinations is taken. The check used to add each direction's share as if the other were not there.
+
+Stress for a shear of 100 kN at a 35 × 35 cm corner column with d = 16.5 cm and the same moment about each axis:
+
+| Moment over shear, each way | Before | Slab to the axis | Slab to the outer faces |
+|---|---|---|---|
+| 0 (a pinned column) | 2.02 MPa | 4.18 MPa | 1.71 MPa |
+| 0.10 m | 2.90 MPa | 2.63 MPa | 1.04 MPa |
+| 0.20 m | 3.78 MPa | 1.28 MPa | 1.04 MPa |
+| 0.30 m | 4.66 MPa | 2.84 MPa | 1.72 MPa |
+
+## Edges askew of the column
+
+Up to 2° the section is cut where the askew edge crosses each of its sides. Past 2° the joint is reported as not verified, with that reason: turn the column to follow the edge, or check the joint apart. Before, an edge of any direction was read as if it were square to the column.
+
 ## Rectangular columns
 
 With no roll, a column's depth h runs along global X. The check took its width b along X, so at an edge the two sides of a rectangular column were exchanged. The sides, the moments about them, the figure, the stirrups in plan and the 3D view now follow the column as it stands, turned columns included.

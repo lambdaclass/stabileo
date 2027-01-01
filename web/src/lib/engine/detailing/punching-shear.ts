@@ -47,7 +47,7 @@
  * Pure: no store, no runes. All lengths in metres, forces in kN, stresses in MPa.
  */
 
-import { perimeterAt, positionOf, type EdgeDistances } from './slab-free-edge';
+import { perimeterAt, positionOf, type AskewEnds, type EdgeDistances } from './slab-free-edge';
 import { criticalGeometry, designPunchingReinforcement, eccentricShear, openingReduction, type SlabResultant } from './punching-moment';
 import { clause, type ClauseRef } from '../../codes/regulation';
 
@@ -448,6 +448,7 @@ export function checkPunchingShear(opts: {
   edgeAxis?: 'x' | 'y';
   /** Where the slab ends round the column, from its centre; absent, at the faces of the sides `position` frees. */
   open?: EdgeDistances;
+  ends?: AskewEnds;
   /** Where the slab alone brings the load, and so the sense of its moment is known (`eccentricShear`). */
   resultant?: SlabResultant;
   /** Openings in plan about the column centre, m (§22.6.4.3), and the slab's thickness. */
@@ -544,7 +545,7 @@ export function checkPunchingShear(opts: {
   // A circular column as the square of equal area (22.6.4.1.2), as the section above.
   const eq = opts.shape === 'circular' ? Math.sqrt(Math.PI * (opts.columnB / 2) ** 2) : 0;
   const gB = eq || opts.columnB, gH = eq || opts.columnH;
-  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis, opts.open);
+  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis, opts.open, opts.ends);
   const openingLoss = opts.openings?.length ? openingReduction(geom, opts.openings, opts.slabH ?? opts.d / 0.85, Math.min(opts.columnB, opts.columnH) / 2) : 0;
   if (openingLoss > 0) memo.push(`Aberturas a menos de 4h de la columna: el perímetro efectivo pierde ${openingLoss.toFixed(3)} m (22.6.4.3).`);
 
@@ -554,7 +555,7 @@ export function checkPunchingShear(opts: {
     // An edge column whose free edge is not said: both orientations, the worse kept.
     const axes: Array<'x' | 'y'> = opts.position === 'edge' && !opts.edgeAxis && !opts.open ? ['x', 'y'] : [opts.edgeAxis ?? 'x'];
     const ecc = axes.map((edgeAxis) => eccentricShear({
-      b: gB, h: gH, d: opts.d, position: opts.position, edgeAxis, ...(opts.open ? { open: opts.open } : {}),
+      b: gB, h: gH, d: opts.d, position: opts.position, edgeAxis, ...(opts.open ? { open: opts.open } : {}), ...(opts.ends ? { ends: opts.ends } : {}),
       Vu: demand.Vu, Mx: opts.demand.unbalancedMomentX ?? 0, My: opts.demand.unbalancedMomentY ?? 0, ...(opts.resultant ? { resultant: opts.resultant } : {}), boReduction: openingLoss,
     })).reduce((p, q) => (q.vu > p.vu ? q : p));
     const util = phiVc > 0 ? ecc.vu / phiVc : Infinity;

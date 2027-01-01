@@ -6,10 +6,12 @@ export type ColumnSide = 'px' | 'nx' | 'py' | 'ny';
 /** From the column's centre to where the slab ends on a side, m; a side left out has slab all the way. */
 export type EdgeDistances = Partial<Record<ColumnSide, number>>;
 
+/** Where the slab ends at the two ends of an open side's stretch, lower coordinate first, where its edge runs askew. */
+export type AskewEnds = Partial<Record<ColumnSide, readonly [number, number]>>;
 /** A stretch of the slab's contour, its outward normal, and whether it is the rim rather than a hole's. */
 export interface ContourEdge { a: P2; b: P2; out: V2; rim: boolean }
 /** A contour stretch a column sees: the side it closes, how far, and from where to where across that side, m. */
-export interface FreeEdge { side: ColumnSide; at: number; from: number; to: number }
+export interface FreeEdge { side: ColumnSide; at: number; from: number; to: number; /** Where it runs askew of the column: how far the slab ends at `from` and at `to`, m. */ askew?: readonly [number, number] }
 
 const SIDES: readonly ColumnSide[] = ['px', 'nx', 'py', 'ny'];
 const OPPOSITE: Record<ColumnSide, ColumnSide> = { px: 'nx', nx: 'px', py: 'ny', ny: 'py' };
@@ -117,8 +119,8 @@ export function freeEdgesAt(contour: readonly ContourEdge[], column: { node: P2;
     const alongB = Math.abs(n[0]) >= Math.abs(n[1]), side: ColumnSide = alongB ? (n[0] > 0 ? 'px' : 'nx') : n[1] > 0 ? 'py' : 'ny';
     const at = (e.a.x - centre.x) * e.out[0] + (e.a.y - centre.y) * e.out[1];
     if (at > half[alongB ? 0 : 1] + reach || (!touches && at <= -half[alongB ? 0 : 1])) return [];
-    const ends = [local(e.a)[alongB ? 1 : 0], local(e.b)[alongB ? 1 : 0]];
-    return [{ side, at: at === 0 ? 0 : at, from: Math.min(...ends), to: Math.max(...ends) }];
+    const s = side[0] === 'n' ? -1 : 1, [p, q] = [local(e.a), local(e.b)].map((k): V2 => (alongB ? [k[1], s * k[0]] : [k[0], s * k[1]])).sort((u, v) => u[0] - v[0]) as [V2, V2];
+    return [{ side, at: at === 0 ? 0 : at, from: p[0], to: q[0], ...(Math.abs(p[1] - q[1]) > 1e-6 * (q[0] - p[0]) ? { askew: [p[1], q[1]] as const } : {}) }];
   });
 }
 
@@ -139,7 +141,8 @@ export function withEdgeBeams(edges: readonly FreeEdge[], beams: readonly EdgeBe
       const line = s * ((k.at.x - column.centre.x) * n[0] + (k.at.y - column.centre.y) * n[1]);
       return way * (k.way[0] * t[0] + k.way[1] * t[1]) >= ALONG && Math.abs(line - e.at) <= k.width / 2 + TOUCH ? line + k.width / 2 : -Infinity;
     })));
-    return faces.length ? { ...e, at: Math.max(e.at, Math.min(...faces)) } : e;
+    const out = faces.length ? Math.max(0, Math.min(...faces) - e.at) : 0;
+    return out > 0 ? { ...e, at: e.at + out, ...(e.askew ? { askew: [e.askew[0] + out, e.askew[1] + out] as const } : {}) } : e;
   });
 }
 
@@ -153,6 +156,26 @@ export function perimeterAt(b: number, h: number, off: number, open: EdgeDistanc
   return straight + (rounded ? ((closed('px') + closed('nx')) * (closed('py') + closed('ny')) * Math.PI * off) / 2 : 0);
 }
 
+const acrossOf = (side: ColumnSide, b: number, h: number, off: number) => (side === 'px' || side === 'nx' ? h : b) / 2 + off;
+const reachAt = (e: FreeEdge, t: number) => (e.askew ? e.askew[0] + ((e.askew[1] - e.askew[0]) * (t - e.from)) / (e.to - e.from) : e.at);
+
+/** How far the slab reaches all along the stretch of a side's perimeter an edge crosses, the least of it where the edge runs askew; null where it crosses none. */
+function reachAcross(e: FreeEdge, b: number, h: number, off: number): number | null {
+  const across = acrossOf(e.side, b, h, off), from = Math.max(e.from, -across), to = Math.min(e.to, across);
+  return to - from <= 1e-6 ? null : Math.min(reachAt(e, from), reachAt(e, to));
+}
+
+/** How far each of the two sides of the perimeter that run out to an askew edge goes. */
+export function askewEnds(edges: readonly FreeEdge[], open: EdgeDistances, b: number, h: number, off: number): AskewEnds | undefined {
+  const ends = SIDES.flatMap((s) => {
+    const crossing = edges.filter((e) => e.side === s && reachAcross(e, b, h, off) !== null), across = acrossOf(s, b, h, off);
+    if (open[s] === undefined || !crossing.some((e) => e.askew)) return [];
+    const at = (t: number) => { const met = crossing.filter((e) => e.from <= t + 1e-9 && e.to >= t - 1e-9); return met.length ? Math.min(...met.map((e) => reachAt(e, t))) : open[s]!; };
+    return [[s, [at(-across), at(across)]] as const];
+  });
+  return ends.length ? Object.fromEntries(ends) : undefined;
+}
+
 /**
  * The sides the perimeter `off` from a column runs out to the slab's edge on, and how far: of every
  * way of closing it or taking it to an edge, the shortest (ACI 318 §22.6.4.1, EN 1992-1-1 §6.4.2(4)).
@@ -160,8 +183,8 @@ export function perimeterAt(b: number, h: number, off: number, open: EdgeDistanc
 export function openSides(edges: readonly FreeEdge[], b: number, h: number, off: number, rounded = false): EdgeDistances {
   const near: EdgeDistances = {};
   for (const e of edges) {
-    const across = (e.side === 'px' || e.side === 'nx' ? h : b) / 2 + off;
-    if (Math.min(e.to, across) - Math.max(e.from, -across) > 1e-6) near[e.side] = Math.min(near[e.side] ?? Infinity, e.at);
+    const at = reachAcross(e, b, h, off);
+    if (at !== null) near[e.side] = Math.min(near[e.side] ?? Infinity, at);
   }
   const present = SIDES.filter((s) => near[s] !== undefined);
   let best: EdgeDistances = {}, least = perimeterAt(b, h, off, best, rounded);
@@ -171,6 +194,18 @@ export function openSides(edges: readonly FreeEdge[], b: number, h: number, off:
     if (length < least - 1e-9) { best = open; least = length; }
   }
   return best;
+}
+
+/** Up to 2° a code's section, its sides square to the column, is the one the slab leaves. */
+const ASKEW = Math.tan(Math.PI / 90) + 1e-6;
+
+/** Whether an edge that ends or cuts the perimeter `off` from a column runs too far askew of it for its section to be read as an edge's or a corner's. */
+export function cutAskew(edges: readonly FreeEdge[], open: EdgeDistances, b: number, h: number, off: number): boolean {
+  return edges.some((e) => {
+    if (!e.askew || Math.abs(e.askew[1] - e.askew[0]) <= ASKEW * (e.to - e.from)) return false;
+    const at = reachAcross(e, b, h, off), closed = (e.side === 'px' || e.side === 'nx' ? b : h) / 2 + off;
+    return at !== null && at < Math.max(closed, (open[e.side] ?? -Infinity) + TOUCH);
+  });
 }
 
 /** Interior, edge or corner by the sides left open; null where the slab is a strip or a tongue no code tabulates. */

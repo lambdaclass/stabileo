@@ -1,5 +1,5 @@
 import { planAxis } from '../axes/plan-names';
-import { checkSlabJointPunching, jointPosition, type AdjoiningShell, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
+import { checkSlabJointPunching, jointPosition, type AdjoiningShell, type JointPositionResult, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
 import type { EdgeDistances } from '../engine/detailing/slab-free-edge';
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine, type ComboTable, type RowStatus, type StepGroup } from './types';
@@ -67,9 +67,13 @@ export function unsupportedLabel(keys: readonly string[]): string {
   const has = (k: string) => keys.includes(`detailing.slabPunching.${k}`);
   if (has('missingGeometry')) return 'rcSheets.v.punchingNoDimensions';
   if (has('noColumnForces')) return 'rcSheets.v.punchingNoForces';
+  if (has('askewEdge')) return 'rcSheets.v.punchingAskew';
   if (has('upliftNotEstablished') || has('residualNotEstablished')) return 'rcSheets.v.punchingNotEstablished';
   return 'rcSheets.v.punchingUnsupported';
 }
+
+/** Why a joint whose section is none the check covers is not verified. */
+export const uncoveredLabel = (position: Pick<JointPositionResult, 'pattern'>): string => (position.pattern === 'askewEdge' ? 'rcSheets.v.punchingAskew' : 'rcSheets.v.punchingUnsupported');
 
 /** How far from the column's centre the slab ends on the sides the perimeter runs out on. */
 export function edgeStep(open: EdgeDistances | undefined, fmt: Fmt): StepGroup['steps'] {

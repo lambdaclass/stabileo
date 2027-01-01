@@ -1,6 +1,6 @@
 import { checkSlabJointPunching, jointPosition, type JointPositionResult } from '../slab-punching';
 import type { Fmt } from '../format';
-import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { matOf, type Ec2Set } from './basis';
 import { perimeterAt } from '../../engine/detailing/slab-free-edge';
@@ -60,7 +60,7 @@ export function makePunchingRow(set: Ec2Set) {
     if (unsupported || !contributions.length || r.unsupported.length > 0 || contributions.length < r.contributions.length) {
       return {
         family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: position.position ?? '—', vu: 0, phiVc: 0, utilization: 0,
-        verifications: [check('rcSheets.v.punchingUnsupported', false, { clause: '6.4' })], combos: { headers: ['ΔN', 'MEd', 'VEd'], rows: [] },
+        verifications: [check(uncoveredLabel(position), false, { clause: '6.4' })], combos: { headers: ['ΔN', 'MEd', 'VEd'], rows: [] },
         status: 'none', steps: [{ title: 'rcSheets.g.punching', steps: [position.position ? { label: `rcSheets.punchPos.${position.position}`, formula: '', value: `${fmt(position.coverageDeg, 0)}°` } : { label: 'rcSheets.s.punchPosition', formula: '', value: '—' }] }], isAdopted: true,
       };
     }
