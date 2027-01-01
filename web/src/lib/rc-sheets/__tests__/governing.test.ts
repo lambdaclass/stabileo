@@ -11,13 +11,13 @@ const v = (name: string, ratio?: number, ok = (ratio ?? 0) <= 1): CheckLine => c
 const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUplift capSecondary capStmAngle capTie capTieOnPiles capTop colBarMin colCornerLargest colCrank colLap colLapFit
   colMaxPitch colMinBar colMinSide colNoLayout colOffset colPatternDowels colSize colSpacing colSpliceC colSpliceT columnInPier columnTieLimit concurrentBeamStations crack
   crackNoService crossties deflLong deflNoTable deflection deflectionDepth deflectionNoService deflectionRoofService ductility everyCombo fitBottom fitTop flange
-  flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnTie
+  flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnShape footColumnTie
   footContact footDowelAnchor footDowelArea footDowelCover footGroup footGroupAnchor footMin footMinD footNeedsSoil footNoColumn footNoCompression footNoService footNoSoil
   footOut footOverlap footPier footPresumedSoil footPunchDetail footPunchSection footRigid footRigidUnknown footSpacing footSpacingTop footStrapNoPartner footStripPlaced
   footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing heldDia heldSpacing legs
   lintelMesh lineBottomRun lineEndAnchor lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices
   lineStations linkMin longList mainCover minBottom minTop noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing
-  pileStrata pileUplift punchEdgeMoment punchingAskew punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho
+  pileStrata pileUplift punchEdgeMoment punchingAskew punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho punchingShape
   punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims
   seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho seisColAsh seisColDim seisColHx seisColRho seisColSo seisJointDepth sideBars skin skinNotDrawn slabDia
   slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses

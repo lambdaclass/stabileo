@@ -13,6 +13,7 @@
  * The systems, plank types, deck profiles and heads live in the design data.
  */
 import { combinationNames } from '../axes/case-names';
+import { notRectangular } from './column-shape';
 import { modelStore } from './model.svelte';
 import { physicalGroups } from './physical';
 import { designData, patchOwnDesignData } from './design-data';
@@ -126,8 +127,12 @@ export function headChecks(): Array<{ nodeId: number; head: HeadChoice; rows: Ch
     if (head.drop && node) rows.push(...dropPanelRules(head.drop, h, { x: bay(axesX, node.x) || head.drop.bx * 3, y: bay(axesY, node.y) || head.drop.by * 3 }));
     if (j && sec?.b && sec.h) {
       const pos = j.position === 'edge' || j.position === 'corner' ? j.position : 'interior';
-      rows.push(...headPunching({ Vu: j.Vu, qu: 0, slabH: h, cover: dd.covers.slab, barDia: 12, fc: (mat ? concreteFc(mat) : undefined) ?? 25,
-        column: { b: sec.b, h: sec.h, ...(head.capital ? { capital: head.capital } : {}) }, ...(head.drop ? { drop: head.drop } : {}), position: pos, ...(j.comboName ? { comboName: j.comboName } : {}) }));
+      const punching = headPunching({ Vu: j.Vu, qu: 0, slabH: h, cover: dd.covers.slab, barDia: 12, fc: (mat ? concreteFc(mat) : undefined) ?? 25,
+        column: { b: sec.b, h: sec.h, ...(head.capital ? { capital: head.capital } : {}) }, ...(head.drop ? { drop: head.drop } : {}), position: pos, ...(j.comboName ? { comboName: j.comboName } : {}) });
+      if (!head.capital && notRectangular(j.columnElementId)) {
+        rows.push({ code: 'cirsoc-201', edition: '2025', clause: '22.6.4.1(a)', title: 'Punching: the column is not a rectangle', titleKey: 'rcSheets.v.punchingShape', formula: 'vu ≤ φ·vc (22.6.5.2)', inputs: [], ratio: null, status: 'notVerified' },
+          ...punching.filter((r) => r.titleKey === 'check.drop.outer'));
+      } else rows.push(...punching);
     } else rows.push({ code: 'cirsoc-201', edition: '2025', clause: '22.6', title: 'Punching', titleKey: 'check.drop.noJoint', formula: 'run the floor design for the joint\'s Vu', inputs: [], ratio: null, status: 'notVerified' });
     return { nodeId, head, rows, status: statusOf(rows) };
   });

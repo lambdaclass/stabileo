@@ -14,6 +14,8 @@ import { adoptAll, buildSheetRows, rcSheetsData, setSheetCode } from '../rc-shee
 import { SHEET_CODE_LIST } from '../../rc-sheets/types';
 import { sectionForShape } from '../column-stack-store';
 import { collectSlabColumns } from '../detailing-footing-inputs';
+import { sheetsRun } from '../rc-sheets-view.svelte';
+import { headChecks, setHead } from '../special-floors';
 import { computeSectionProperties } from '../../data/section-shapes';
 
 const D = 0.5;
@@ -201,5 +203,17 @@ describe('slab joints at columns that are not rectangles', () => {
     const marks = (section: object) => { plate(section); return [...collectSlabColumns().values()].filter((j) => modelStore.nodes.get(j.nodeId)!.z === 3).map((j) => j.notRectangular ?? false); };
     for (const section of [ROUND, TEE, INV_L]) expect(marks(section)).toEqual(Array(9).fill(true));
     expect(marks(RECT)).toEqual(Array(9).fill(false));
+  });  it('a drop panel over a round one is checked outside the drop and not at the column, unless a capital stands between them', () => {
+    const punchingOf = (section: object, capital?: number) => {
+      plate(section);
+      sheetsRun.rows = buildSheetRows();
+      const node = [...modelStore.nodes.values()].find((n) => n.x === 4 && n.y === 4 && n.z === 3)!.id;
+      setHead(node, { drop: { bx: 1.6, by: 1.6, depth: 0.1 }, ...(capital && { capital }) });
+      const rows = headChecks()[0]!.rows.filter((r) => /unching/.test(r.title));
+      sheetsRun.rows = null;
+      return rows.map((r) => [r.titleKey, r.status === 'notVerified', r.ratio !== null && r.ratio > 0]);
+    };
+    expect(punchingOf(ROUND)).toEqual([['rcSheets.v.punchingShape', true, false], ['check.drop.outer', false, true]]);
+    for (const rows of [punchingOf(RECT), punchingOf(ROUND, 0.9)]) expect(rows).toEqual([['check.drop.inner', false, true], ['check.drop.outer', false, true]]);
   });
 });
