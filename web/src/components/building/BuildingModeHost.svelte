@@ -1,11 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { i18n, t } from '../../lib/i18n';
-  import { uiStore } from '../../lib/store';
+  import { i18n, t, tp } from '../../lib/i18n';
+  import { modelStore, uiStore } from '../../lib/store';
+  import { architecture } from '../../lib/store/architecture';
+  import { nameWeights, ownTheWeights, syncWeights, weightsOn } from '../../lib/building/weights';
   import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
   import { modeName } from '../../lib/building/mode-names';
 
   let top = $state(0);
+
+  ownTheWeights();
+  // The dictionary of the two modes loads with them, and a calculation may come first.
+  nameWeights((mark) => { const s = tp('bim.weightOf', { mark }); return s.startsWith('bim.') ? mark : s; });
+  // The calculation brings the weight up to date by itself; this only shows it as the drawing changes.
+  $effect(() => { void modelStore.modelVersion; void architecture(); if (!weightsOn()) return; const wait = setTimeout(syncWeights, 200); return () => clearTimeout(wait); });
 
   onMount(() => {
     const asked = new URLSearchParams(location.search).get('building');

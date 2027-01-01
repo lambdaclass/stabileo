@@ -8,8 +8,9 @@
   import { sayForce, saySize } from '../../../lib/building/format';
   import { buildingStarted, currentBuilding, startBuilding, storeysOfModel } from '../../../lib/building/project';
   import { addRoomsEverywhere, removeArchitecture } from '../../../lib/building/edit-architecture';
-  import { removeStructure, sendWeights } from '../../../lib/building/edit-structure';
+  import { removeStructure } from '../../../lib/building/edit-structure';
   import { FACADES, facadeLine, sectionDrawing, type Facade } from '../../../lib/building/views';
+  import { weightReport, weightsOn } from '../../../lib/building/weights';
   import { bimUi, type BimTool, type BimView } from '../../../lib/building/ui.svelte';
   import { buildingMode } from '../../../lib/building/mode.svelte';
   import UnitInput from '../../UnitInput.svelte';
@@ -86,12 +87,8 @@
       report = { text: tp('bim.ifcRead', { w: n.walls, o: n.openings, r: n.rooms, f: n.floors + n.roofs }), left: r.unread.map((u) => `${u.type} ${u.name}: ${t(`bim.unread.${u.reason}`)}`) };
     } catch (x) { uiStore.toast((x as Error).message === 'IFC' ? t('bim.notIfc') : (x as Error).message, 'error'); } finally { busy = ''; input.value = ''; }
   }
-  function weigh() {
-    menu = false;
-    const r = sendWeights((mark) => tp('bim.weightOf', { mark }));
-    if ('problem' in r) { uiStore.toast(t('bim.refused.noDeadCase'), 'error'); return; }
-    report = { text: tp('bim.weightSent', { n: r.sent.filter((s) => s.on !== 'ground').length, w: sayForce(r.total) }), left: r.left.map((l) => `${l.mark}: ${t(`bim.left.${l.why}`)}`) };
-  }
+  const weight = $derived(started && a.walls.length + (a.floors?.length ?? 0) > 0 ? { on: weightsOn(), total: weightReport().total } : null);
+  const openSide = (side: typeof bimUi.side) => { menu = false; bimUi.view = 'plan'; bimUi.pick([]); bimUi.side = side; };
   function rooms() { const n = addRoomsEverywhere(bimUi.levelId, t('bim.roomName')); uiStore.toast(tp('bim.roomsAdded', { n }), n ? 'success' : 'info'); }
 
   function removeSelected() {
@@ -125,6 +122,7 @@
   {#if started}
     <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={bimUi.view === v} class:on={bimUi.view === v} onclick={() => { bimUi.view = v; if (uiStore.isMobile) bimUi.inspectorOpen = false; }} data-testid="bim-view-{v}">{t(`bim.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
+    {#if weight && !uiStore.isMobile}<button class="weight" class:off={!weight.on} onclick={() => openSide('weights')} title={t('bim.weightsTip')} data-testid="weight-chip">{t('bim.weights')}: <b>{weight.on ? sayForce(weight.total) : t('bim.weightsOff')}</b></button>{/if}
     {#if uiStore.isMobile}<button class="ic" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} aria-label={t('toolbar.undo')} title={t('toolbar.undo')}>↶</button>
     <button class="ic" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} aria-label={t('toolbar.redo')} title={t('toolbar.redo')}>↷</button>{/if}
     <div class="menu">
@@ -134,11 +132,11 @@
           <button role="menuitem" onclick={exportIfc} data-testid="bim-export-ifc">{t('bim.exportIfc')}</button>
           <label class="item">{t('bim.importIfc')}<input type="file" accept=".ifc" onchange={importIfc} data-testid="bim-import-ifc" /></label>
           <hr />
-          <button role="menuitem" onclick={weigh} data-testid="bim-weights">{t('bim.sendWeights')}</button>
+          <button role="menuitem" onclick={() => openSide('weights')} data-testid="bim-weights">{t('bim.weights')}</button>
           <button role="menuitem" onclick={() => buildingMode.leave('pro')} data-testid="bim-to-pro">{t('bim.toPro')}</button>
           <hr />
-          {#if b.levels.length > 1}<button role="menuitem" onclick={() => { menu = false; bimUi.view = 'plan'; bimUi.pick([]); bimUi.side = 'copy'; }} data-testid="bim-copy">{t('bim.copyStorey')}</button>{/if}
-          <button role="menuitem" onclick={() => { menu = false; bimUi.view = 'plan'; bimUi.pick([]); bimUi.side = 'background'; }} data-testid="bim-background">{t('bim.background')}</button>
+          {#if b.levels.length > 1}<button role="menuitem" onclick={() => openSide('copy')} data-testid="bim-copy">{t('bim.copyStorey')}</button>{/if}
+          <button role="menuitem" onclick={() => openSide('background')} data-testid="bim-background">{t('bim.background')}</button>
         </div>
       {/if}
     </div>

@@ -26,7 +26,7 @@ class BimUi {
   stair = $state({ width: 1.1, waist: 0.15, live: 3 });
   sectionDepth = $state(8);
   dimensions = $state(false);
-  side = $state<'' | 'background' | 'copy'>('');
+  side = $state<'' | 'background' | 'copy' | 'weights'>('');
   sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0 });
   inspectorOpen = $state(false);
 

@@ -3,6 +3,7 @@ import { modelStore } from '../store/model.svelte';
 import type { HostedOpenings } from '../engine/architecture/architecture';
 import { architectureCopied } from './edit-architecture';
 import { commitArchitecture, commitStructure, currentBuilding, levelAbove, newId } from './project';
+import { copyStairs } from './stairs';
 import { architecture } from '../store/architecture';
 import type { BuildingElement } from './building';
 
@@ -24,7 +25,8 @@ export function copyStorey(from: string, to: readonly string[]): StoreyCopy {
   const tops = has ? targets.map(fits).filter((x): x is string => !!x) : [], other = has ? targets.filter((id) => !fits(id)).map((id) => levels.find((l) => l.id === id)!.name) : [];
   if (!tops.length) { const { next, n } = architectureCopied(architecture(), from, targets); commitArchitecture(next); return { architecture: n, structure: 0, other }; }
   let made = 0;
-  const structure = commitStructure(() => copyToLevels(modelStore.grid!, { from: up!.id, to: tops, kinds: ['column', 'wall', 'beam', 'brace', 'slab'] }).copied, (_n, before) => {
+  const z = (id: string) => levels.find((l) => l.id === id)!.z, below = (top: string) => levels.filter((l) => l.z < z(top) - 1e-6).at(-1)!.z;
+  const structure = commitStructure(() => copyToLevels(modelStore.grid!, { from: up!.id, to: tops, kinds: ['column', 'wall', 'beam', 'brace', 'slab'] }).copied + copyStairs({ z0: base.z, z1: up!.z }, tops.map((t) => ({ z0: below(t), z1: z(t) }))), (_n, before) => {
     const { next, n } = architectureCopied(before, from, targets);
     made = n;
     return { ...next, hosted: hostedCopied(before.hosted ?? {}, from, targets) };

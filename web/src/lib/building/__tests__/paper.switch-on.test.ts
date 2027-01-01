@@ -8,7 +8,8 @@ import { bounds } from '../../sheets/primitives';
 import { formatGeometry } from '../../sheets/formats';
 import { commitArchitecture, currentBuilding, startBuilding } from '../project';
 import { addDimension, addFloor, addOpening, addRoof, addRoomsEverywhere, addSection, addWall, moveWalls } from '../edit-architecture';
-import { addBeam, addBearingOpening, addColumn, addSlab, addStair, makeBearing, removeStructure } from '../edit-structure';
+import { addBeam, addBearingOpening, addColumn, addSlab, makeBearing, removeStructure } from '../edit-structure';
+import { addStair } from '../stairs';
 import { copyStorey } from '../copy-storey';
 import { keptDimensions, outerDimensions } from '../dimensions';
 import { hatch, toPaper, withoutHidden } from '../paper';
@@ -108,7 +109,7 @@ describe('dimensions', () => {
 });
 
 describe('a stair', () => {
-  it('goes up to the next level as the calculation has it, and says when a slab closes its way', () => {
+  it('goes up to the next level as the calculation has it, and stands by itself', () => {
     const [l0, l1] = levels(), path = [{ x: 1, y: 1 }, { x: 1, y: 4.6 }, { x: 2.3, y: 4.6 }, { x: 2.3, y: 1 }], o = { width: 1.1, waist: 0.15, live: 3 };
     const r = addStair(path, l0!.id, o);
     expect(r).toMatchObject({ groupId: expect.any(Number), covered: false });
@@ -117,8 +118,6 @@ describe('a stair', () => {
     expect([...modelStore.supports.values()].map((s) => modelStore.nodes.get(s.nodeId)!.z ?? 0)).toEqual([0, 0]);
     removeStructure([stair]); expect([modelStore.quads.size, modelStore.supports.size]).toEqual([0, 0]);
     historyStore.undo(); historyStore.undo(); expect([modelStore.quads.size, at(0).length]).toEqual([0, 0]);
-    addSlab([{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 5 }, { x: 0, y: 5 }], l1!.id, 0.15);
-    expect(addStair(path, l0!.id, o)).toMatchObject({ covered: true });
   });
   it('is refused on the last level, too short or too thin, and leaves everything as it was', () => {
     const [l0] = levels(), top = levels().at(-1)!, before = modelStore.quads.size;

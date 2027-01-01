@@ -1,9 +1,14 @@
 import { constructionProps } from '../engine/architecture/architecture';
 import { architecture } from '../store/architecture';
 import { historyStore, modelStore, tabManager, uiStore } from '../store';
+import { slabOutlines } from '../model/building/slab-outlines';
+import { addPlateLoad } from '../store/physical-plates';
+import { liveCaseId } from '../store/use-zones';
 import { copyStorey } from './copy-storey';
 import { addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, wallWasAdded } from './edit-architecture';
-import { addBeam, addColumn, addSlab, addStair, sendWeights } from './edit-structure';
+import { addBeam, addColumn, addSlab } from './edit-structure';
+import { addStair } from './stairs';
+import { applyWeights } from './weights';
 import { concreteFor, currentBuilding, levelAbove, startBuilding } from './project';
 import type { P2 } from './wall-bodies';
 import { periodTo, recordMeasure } from './works/measure';
@@ -14,6 +19,13 @@ import { REBAR_ITEMS, type Pour } from './works/types';
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 type Line = [number, number, number, number];
 const at = (x: number, y: number): P2 => ({ x, y });
+
+/** A home's live load, kN/m², on every slab there is. */
+const HOME = 2;
+function liveOnSlabs(name: string): void {
+  const live = liveCaseId();
+  if (live !== null) for (const s of slabOutlines()) addPlateLoad(s.id, live, HOME, name);
+}
 
 /** An empty project to put the example in: this one while nothing is in it, else a tab of its own. */
 function fresh(name: string, tr: Tr, storeys: number, height: number): void {
@@ -47,8 +59,7 @@ export function exampleHouse(tr: Tr): void {
   const W = 10, D = 7, [l0, l1, l2] = levels() as [ReturnType<typeof levels>[number], ReturnType<typeof levels>[number], ReturnType<typeof levels>[number]];
   for (const l of [l0, l1]) for (const x of [0, 6, W]) for (const y of [0, D]) addColumn(at(x, y), l.id, 0.25, 0.25);
   for (const l of [l1, l2]) for (const [ax, ay, bx, by] of [[0, 0, 6, 0], [6, 0, W, 0], [0, D, 6, D], [6, D, W, D], [0, 0, 0, D], [W, 0, W, D], [6, 0, 6, D]] as Line[]) addBeam(at(ax, ay), at(bx, by), l.id, 0.2, ax === 6 && bx === 6 ? 0.6 : 0.45);
-  addBeam(at(1.5, 0), at(1.5, D), l1.id, 0.2, 0.45); addBeam(at(0, 5.5), at(1.5, 5.5), l1.id, 0.2, 0.45);
-  addSlab([at(1.5, 0), at(6, 0), at(6, D), at(1.5, D)], l1.id, 0.15); addSlab([at(0, 5.5), at(1.5, 5.5), at(1.5, D), at(0, D)], l1.id, 0.15); addSlab([at(6, 0), at(W, 0), at(W, D), at(6, D)], l1.id, 0.15);
+  addSlab([at(0, 0), at(6, 0), at(6, D), at(0, D)], l1.id, 0.18); addSlab([at(6, 0), at(W, 0), at(W, D), at(6, D)], l1.id, 0.18);
 
   const shell: Line[] = [[0, 0, W, 0], [W, 0, W, D], [W, D, 0, D], [0, D, 0, 0]];
   const [f0, e0, b0, w0] = wallsOn(0, shell, 'bim-w20', true) as [string, string, string, string];
@@ -56,19 +67,19 @@ export function exampleHouse(tr: Tr): void {
   addOpening(f0, 'bim-d90', 2.6); addOpening(f0, 'bim-v180', 4.6); addOpening(f0, 'bim-v120', 8); addOpening(e0, 'bim-v120', 1.8); addOpening(e0, 'bim-v60', 5.3); addOpening(b0, 'bim-v60', 3); addOpening(b0, 'bim-d160', 7); addOpening(w0, 'bim-v120', 5.9);
   addOpening(s0, 'bim-d90', 2.4); addOpening(s0, 'bim-d80', 5.4); addOpening(t0, 'bim-d80', 3);
   roomsOn(0, [[3.5, 3, 'living'], [8, 1.5, 'kitchen'], [7, 5.5, 'toilet'], [9, 5.5, 'laundry']], tr);
-  addStair([at(0.75, 1), at(0.75, 5.5)], l0.id, { width: 1, waist: 0.15, live: 3 });
+  addStair([at(0.75, 1.2), at(0.75, 5.4)], l0.id, { width: 1, waist: 0.26, live: 3 });
 
   const [f1, e1, b1, w1] = wallsOn(1, shell, 'bim-w20', true) as [string, string, string, string];
   const [n1, , , p1] = wallsOn(1, [[1.5, 3, W, 3], [1.5, 0, 1.5, 3], [5.5, 0, 5.5, 3], [2.8, 4.2, W, 4.2], [2.8, 4.2, 2.8, D], [6, 4.2, 6, D]], 'bim-w10') as [string, string, string, string];
   addOpening(f1, 'bim-v180', 3.5); addOpening(f1, 'bim-v180', 7.8); addOpening(e1, 'bim-v120', 1.5); addOpening(e1, 'bim-v60', 3.6); addOpening(e1, 'bim-v120', 5.6); addOpening(b1, 'bim-v120', 2); addOpening(b1, 'bim-v60', 5.6); addOpening(w1, 'bim-v120', 5.5);
   addOpening(n1, 'bim-d80', 3.2); addOpening(n1, 'bim-d80', 4.8); addOpening(p1, 'bim-d80', 1.2); addOpening(p1, 'bim-d80', 4.2);
-  addSeparator(l1.id, at(1.5, 3), at(1.5, 5.5)); addSeparator(l1.id, at(1.5, 5.5), at(0, 5.5));
+  addSeparator(l1.id, at(1.5, 3), at(1.5, 5.4)); addSeparator(l1.id, at(1.5, 5.4), at(0, 5.4));
   roomsOn(1, [[3.5, 1.5, 'bedroom'], [8, 1.5, 'bedroom'], [8, 5.6, 'bedroom'], [4.4, 5.6, 'bathroom'], [5, 3.6, 'hall']], tr);
 
   const o = 0.5, slope = 22;
   addRoof({ levelId: l2.id, outline: [at(-o, -o), at(W + o, -o), at(W + o, D + o), at(-o, D + o)], slopes: [slope, slope, slope, slope], offset: -(o - 0.125) * Math.tan((slope * Math.PI) / 180), constructionId: 'bim-r1' });
   addSection(at(0.75, -1), at(0.75, D + 1), W + 1); addSection(at(-1, 3.5), at(W + 1, 3.5), D);
-  sendWeights((mark) => tr('bim.weightOf', { mark }));
+  liveOnSlabs(tr('bim.example.live')); applyWeights();
   historyStore.clear();
 }
 
@@ -84,7 +95,7 @@ export function exampleWorks(tr: Tr): void {
   for (const s of [2.5, 7.5, 12.5]) { addOpening(front, 'bim-v180', s); addOpening(back, 'bim-v180', s); }
   for (const s of [2.5, 7.5]) { addOpening(right, 'bim-v120', s); addOpening(left, 'bim-v120', s); }
   copyStorey(lv[0]!.id, lv.slice(1, 4).map((l) => l.id));
-  sendWeights((mark) => tr('bim.weightOf', { mark }));
+  liveOnSlabs(tr('bim.example.live')); applyWeights();
 
   const day = (n: number) => addDays(today(), n), who: By = { name: 'L. Paz', role: tr('works.role.director') }, lab: By = { name: 'D. Ríos', role: tr('works.role.lab') }, builder: By = { name: 'M. Sosa', role: tr('works.role.builder') };
   const done = (r: { id: string } | { problem: string }): { id: string } => { if ('problem' in r) throw new Error(`example works: ${r.problem}`); return r; };

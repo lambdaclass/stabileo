@@ -113,8 +113,13 @@ function replaceTagged(tag: string, add: () => void): void {
   });
 }
 
+let wallLoads: (() => number) | null = null;
+/** Hands the walls' weight to one owner, whoever asks for it (`building/weights.ts`). */
+export const ownWallLoads = (apply: () => number): void => { wallLoads = apply; };
+
 /** Each wall's weight on the beams it runs along and, elsewhere, on the shells it crosses. How many loads. */
 export function applyWallLoads(): number {
+  if (__PUBLIC_FEATURES__.buildingModes && wallLoads) return wallLoads();
   const a = architecture(), dead = firstCase(['D', '']) ?? 1;
   let n = 0;
   replaceTagged(independentLoadMark('arch', 'walls'), () => {

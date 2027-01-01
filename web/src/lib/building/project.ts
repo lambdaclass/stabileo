@@ -32,7 +32,7 @@ export function currentBuilding(): Building {
   return whole.value;
 }
 
-const putArchitecture = (next: ArchitectureData) => {
+export const putArchitecture = (next: ArchitectureData): void => {
   patchOwnDesignData({ architecture: next });
   syncArchUnderlays();
 };
@@ -137,6 +137,7 @@ export function startBuilding(o: StartOptions, say: Say): void {
       ...a,
       constructions: [...a.constructions, ...types.constructions.filter((t) => !a.constructions.some((c) => c.id === t.id || (c.kind === t.kind && c.layers.length > 0)))],
       openingTypes: a.openingTypes?.length ? a.openingTypes : types.openingTypes,
+      ...(a.walls.length || a.weights ? {} : { weights: { on: true } }),
     });
   });
 }
