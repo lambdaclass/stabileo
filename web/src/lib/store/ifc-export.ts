@@ -6,7 +6,8 @@
  *  · the concrete of a reinforced-concrete frame is the concrete as built (`ifc-physical.ts`):
  *    members cut at their joints, each joint in the body of the member it is attributed to, and
  *    slabs net of the frame, with the column's top against the slab as the project chose;
- *  · a slab that geometry does not cover (an inclined one) is the hull of its shells;
+ *  · any other slab is the outline of its shells with its openings, one for each piece apart; an
+ *    inclined one and a stair's flight, at their slope;
  *  · a wall is its base line swept up its height, at its shells' thickness;
  *  · a section the IFC profiles cannot name is written as the rectangle b × h, or as the square of
  *    its area when it has no b and h.
@@ -28,6 +29,8 @@ import { gridFromModel, sortedLevels } from '../model/grid';
 import { columnShapeOf } from '../engine/design/shaped-column';
 import { samplePath } from '../codes/cirsoc201/bar-geometry';
 import { writeIfc, type IfcExportInput, type ProfileSpec, type V3 } from '../ifc/ifc-writer';
+import { planePatches, turned, type PlanePatch } from '../ifc/plane-patches';
+import { storedCirculations } from '../model/building/circulation-on-plan';
 import { verificationStore } from './verification.svelte';
 import type { SpanRef } from '../engine/design/design-spans';
 import { memberOffsetAt } from '../engine/member-offsets';
@@ -67,6 +70,10 @@ function stateOfMemo(e: MemoriaElement): { u: number | null; fail: boolean; fami
 }
 
 const TOL = 0.05;
+/** The height of the unit normal under which a shell stands upright: 1° off the vertical. */
+const UPRIGHT = Math.sin(Math.PI / 180);
+/** The height of the unit normal under which an inclined piece is a wall: steeper than 60°. */
+const STEEP = 0.5;
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 
 export function profileOfSection(s: { shape?: string; a: number; b?: number; h?: number; tw?: number; tf?: number; t?: number } | undefined): ProfileSpec {
@@ -184,7 +191,7 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
   }
 
   // Slabs and walls: physical groups first, the shells left over by level (slabs) or plane (walls).
-  const slabs: IfcExportInput['slabs'] = [], walls: IfcExportInput['walls'] = [];
+  const slabs: IfcExportInput['slabs'] = [], walls: IfcExportInput['walls'] = [], sloped: NonNullable<IfcExportInput['sloped']> = [];
   const used = new Set<string>();
   const shells = [...[...m.quads.values()].map((q) => ({ key: `q${q.id}`, nodes: [...q.nodes], t: q.thickness, mat: q.materialId })), ...[...m.plates.values()].map((q) => ({ key: `p${q.id}`, nodes: [...q.nodes], t: q.thickness, mat: q.materialId }))];
   const groups: Array<{ name: string; kind: 'slab' | 'wall'; keys: string[]; t?: number; plate?: ReturnType<typeof physicalGroups>[number] }> = [];
@@ -195,39 +202,58 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
     const surf = plateSurfaceOf(gr);
     groups.push({ name: gr.name, kind: gr.physical.kind === 'slab' ? 'slab' : 'wall', keys, t: surf?.thickness ?? physicalThickness(gr) ?? undefined, ...(surf ? { plate: gr } : {}) });
   }
-  const loose = new Map<string, { kind: 'slab' | 'wall'; keys: string[] }>();
-  for (const sh of shells) {
-    if (used.has(sh.key)) continue;
-    const pts = sh.nodes.map(P).filter((p): p is V3 => !!p);
-    const zs = pts.map((p) => p[2]), flat = Math.max(...zs) - Math.min(...zs) < TOL;
-    let key: string;
-    if (flat) key = `slab|${zs[0]!.toFixed(2)}`;
-    else {
-      const d = [pts[1]![0] - pts[0]![0], pts[1]![1] - pts[0]![1]], L = Math.hypot(d[0]!, d[1]!) || 1, nx = -d[1]! / L, ny = d[0]! / L;
-      key = `wall|${Math.abs(nx).toFixed(2)}|${Math.abs(ny).toFixed(2)}|${(Math.abs(nx * pts[0]![0] + ny * pts[0]![1])).toFixed(2)}`;
+  const loose = new Map<string, { kind: 'slab' | 'wall'; keys: string[] }>(), leaning: PlanePatch[] = [];
+  const shellBy = new Map(shells.map((s) => [s.key, s]));
+  for (const patch of patchesOf(shells.filter((s) => !used.has(s.key)), P)) {
+    const upright = patch.normal[2] <= UPRIGHT;
+    if (!upright && heightOf(patch.outer) >= TOL) { leaning.push(patch); continue; }
+    for (const k of patch.keys) {
+      const pts = shellBy.get(k)!.nodes.map(P).filter((p): p is V3 => !!p);
+      let key: string;
+      if (!upright) key = `slab|${pts[0]![2].toFixed(2)}`;
+      else {
+        const d = [pts[1]![0] - pts[0]![0], pts[1]![1] - pts[0]![1]], L = Math.hypot(d[0]!, d[1]!) || 1, nx = -d[1]! / L, ny = d[0]! / L;
+        key = `wall|${Math.abs(nx).toFixed(2)}|${Math.abs(ny).toFixed(2)}|${(Math.abs(nx * pts[0]![0] + ny * pts[0]![1])).toFixed(2)}`;
+      }
+      const gr = loose.get(key) ?? { kind: upright ? 'wall' as const : 'slab' as const, keys: [] };
+      gr.keys.push(k); loose.set(key, gr);
     }
-    const gr = loose.get(key) ?? { kind: flat ? 'slab' as const : 'wall' as const, keys: [] };
-    gr.keys.push(sh.key); loose.set(key, gr);
   }
   let ns = 0, nw = 0;
   for (const gr of loose.values()) groups.push({ name: gr.kind === 'slab' ? `L${++ns}` : `T${++nw}`, ...gr });
-  const shellBy = new Map(shells.map((s) => [s.key, s]));
+  const lean = (as: 'plate' | 'flight', id: string, name: string, patches: readonly PlanePatch[], t: number, mat: number, props: Record<string, string | number> = {}) => patches.forEach((p, k) => {
+    const nth = patches.length > 1 ? k + 1 : 0, material = m.materials.get(mat)?.name;
+    sloped.push({ id: nth ? `${id}-${nth}` : id, name: nth ? `${name}.${nth}` : name, kind: as === 'flight' ? as : p.normal[2] < STEEP ? 'wall' : 'slab', outer: p.outer, holes: p.holes, normal: p.normal, thickness: t, ...(material ? { material } : {}), props });
+  });
+  const stairs = storedCirculations().filter((c) => c.kind === 'stair').map((c) => ({ c, name: m.groups.get(c.id)?.name ?? '', quads: new Set(c.quads.map((q) => `q${q}`)) }));
+  for (const { c, name, quads } of stairs) {
+    const own = leaning.filter((p) => quads.has(p.keys[0]!)), first = own.length ? shellBy.get(own[0]!.keys[0]!)! : null;
+    if (first) lean('flight', `stair-${c.id}`, name, own, first.t, first.mat, c.layout.flights[0]?.riser ? { RiserHeight: c.layout.flights[0].riser } : {});
+  }
+  for (const p of leaning.filter((q) => !stairs.some((x) => x.quads.has(q.keys[0]!)))) { const s = shellBy.get(p.keys[0]!)!, name = `L${++ns}`; lean('plate', `slab-${name}`, name, [p], s.t, s.mat); }
   for (const gr of groups) {
+    const ss = gr.keys.map((k) => shellBy.get(k)).filter((x): x is NonNullable<typeof x> => !!x);
+    const surf = gr.plate ? plateSurfaceOf(gr.plate) : null, geo = surf ? plateGeometry(modelStore, gr.plate!) : null;
+    const patches = geo ? [drawnPatch(geo)] : patchesOf(ss, P);
+    if (patches.some((p) => p.normal[2] > UPRIGHT && heightOf(p.outer) > TOL)) {
+      lean('plate', `${gr.kind}-${gr.name}`, gr.name, patches, gr.t ?? ss[0]!.t, surf?.materialId ?? ss[0]!.mat, sheets?.surfaceProps(gr.kind, gr.name));
+      continue;
+    }
     // A physical plate lying flat: its own outline and holes, curved sides drawn in 5° steps, mesh
     // or not; net of the frame when its mesh gives that body.
     const flatPlate = gr.plate && gr.kind === 'slab' ? plateIfcSlab(gr.plate, gr.keys.map((k) => bodies.slab(k))) : null;
     if (flatPlate) { slabs.push({ ...flatPlate, id: `slab-${gr.name}`, name: gr.name, ...(sheets ? { props: { ...flatPlate.props, ...sheets.surfaceProps('slab', gr.name) } } : {}) }); continue; }
-    const ss = gr.keys.map((k) => shellBy.get(k)).filter((x): x is NonNullable<typeof x> => !!x);
     if (!ss.length) continue;
     const pts = ss.flatMap((s) => s.nodes.map(P)).filter((p): p is V3 => !!p);
     const t = gr.t ?? ss[0]!.t, material = m.materials.get(ss[0]!.mat)?.name;
     if (gr.kind === 'slab') {
       const z = pts.reduce((a, p) => a + p[2], 0) / pts.length;
-      const net = gr.keys.map((k) => bodies.slab(k));
-      slabs.push({
-        id: `slab-${gr.name}`, name: gr.name, outline: hull(pts).map((p) => [p[0], p[1], z] as V3), thickness: t, ...(material ? { material } : {}),
-        ...(sheets && Object.keys(sheets.surfaceProps('slab', gr.name)).length ? { props: sheets.surfaceProps('slab', gr.name) } : {}),
-        ...(net.every((x) => x) ? { prisms: net.flatMap((x) => x!) } : {}),
+      const net = gr.keys.map((k) => bodies.slab(k)), rest = { thickness: t, ...(material ? { material } : {}), ...(sheets && Object.keys(sheets.surfaceProps('slab', gr.name)).length ? { props: sheets.surfaceProps('slab', gr.name) } : {}) };
+      if (net.every((x) => x)) { slabs.push({ id: `slab-${gr.name}`, name: gr.name, outline: hull(pts).map((p) => [p[0], p[1], z] as V3), ...rest, prisms: net.flatMap((x) => x!) }); continue; }
+      const flat = (r: V3[]) => r.map((p) => [p[0], p[1]] as [number, number]);
+      patches.forEach((p, k) => {
+        const nth = patches.length > 1 ? `-${k + 1}` : '', depth = gr.t ?? shellBy.get(p.keys[0] ?? '')?.t ?? t;
+        slabs.push({ id: `slab-${gr.name}${nth}`, name: gr.name + nth.replace('-', '.'), outline: p.outer.map((q) => [q[0], q[1], z] as V3), ...rest, thickness: depth, prisms: [{ z0: z - depth / 2, depth, outer: flat(p.outer), ...(p.holes.length ? { holes: p.holes.map(flat) } : {}) }] });
       });
     } else {
       const z0 = Math.min(...pts.map((p) => p[2])), z1 = Math.max(...pts.map((p) => p[2]));
@@ -266,7 +292,16 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
     ...(pv.state === 'held' ? { ProjectHeldBy: projectVerdictLines(pv, (k, p) => IFC_VERDICT[k]?.replace(/\{n\}/g, String(p?.n ?? '')) ?? k).reasons.join('; ') } : {}),
   };
   if (startOf) sheetDocuments?.columnFixedPoints(members, startOf);
-  return { project: { name: projectName, time: new Date().toISOString().slice(0, 19), app: 'Stabileo' }, buildingProps, storeys, members, slabs, walls, footings, bars, parts };
+  return { project: { name: projectName, time: new Date().toISOString().slice(0, 19), app: 'Stabileo' }, buildingProps, storeys, members, slabs, walls, ...(sloped.length ? { sloped } : {}), footings, bars, parts };
+}
+
+const heightOf = (ring: readonly V3[]) => Math.max(...ring.map((p) => p[2])) - Math.min(...ring.map((p) => p[2]));
+const patchesOf = (shells: ReadonlyArray<{ key: string; nodes: number[]; t: number; mat: number }>, at: (node: number) => V3 | null) => planePatches(shells.map((s) => ({ key: s.key, nodes: s.nodes, body: `${s.t}|${s.mat}` })), at);
+
+/** A plate's own outline and openings, turned about its upward normal. */
+function drawnPatch(geo: NonNullable<ReturnType<typeof plateGeometry>>): PlanePatch {
+  const n = geo.frame.n as V3, normal: V3 = n[2] < 0 ? [-n[0], -n[1], -n[2]] : [...n];
+  return { keys: [], normal, outer: turned(geo.outer as V3[], normal, 1), holes: (geo.holes as V3[][]).map((h) => turned(h, normal, -1)) };
 }
 
 /** What the building covers in plan, a metre past it, for the axes to cross it. */
