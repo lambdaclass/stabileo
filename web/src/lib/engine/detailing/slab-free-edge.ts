@@ -22,10 +22,6 @@ const SAME_FLOOR = 0.6;
 const keyOf = (p: P2) => `${Math.round(p.x * 1e4)},${Math.round(p.y * 1e4)},${Math.round((p.z ?? 0) * 1e4)}`;
 const areaOf = (poly: readonly P2[]) => poly.reduce((s, p, i) => { const q = poly[(i + 1) % poly.length]!; return s + p.x * q.y - q.x * p.y; }, 0) / 2;
 
-function inside(poly: readonly P2[], p: P2): boolean {
-  return poly.every((a, i) => { const b = poly[(i + 1) % poly.length]!; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= -1e-9; });
-}
-
 /** Height of a shell at a point in plan, by its mean plane. */
 function heightAt(poly: readonly P2[], p: P2): number {
   const n = poly.reduce(([x, y, z], a, i) => {
@@ -36,25 +32,64 @@ function heightAt(poly: readonly P2[], p: P2): number {
   return mean((q) => q.z ?? 0) - (n[0] * (p.x - mean((q) => q.x)) + n[1] * (p.y - mean((q) => q.y))) / n[2];
 }
 
+type Side = { a: P2; b: P2 };
+/** A stretch of a side shorter than this is the sliver two meshes leave where they meet, m. */
+const SLIVER = 0.01;
+
+/** The stretches of a shell's side no other shell carries on past: whole, in part where a mesh hangs on it, or none. */
+function bareStretches({ a, b }: Side, others: ReadonlyArray<readonly P2[]>): Side[] {
+  const l = Math.hypot(b.x - a.x, b.y - a.y), nx = ((b.y - a.y) / l) * TOUCH, ny = -((b.x - a.x) / l) * TOUCH;
+  const p = { x: a.x + nx, y: a.y + ny }, q = { x: b.x + nx, y: b.y + ny };
+  const covered: Array<readonly [number, number]> = [];
+  for (const poly of others) {
+    let from = 0, to = 1;
+    const keep = (f0: number, f1: number) => {
+      if (f0 < 0 && f1 < 0) to = -1;
+      else if (f0 < 0) from = Math.max(from, f0 / (f0 - f1));
+      else if (f1 < 0) to = Math.min(to, f0 / (f0 - f1));
+    };
+    poly.forEach((u, i) => { const v = poly[(i + 1) % poly.length]!, side = (k: P2) => (v.x - u.x) * (k.y - u.y) - (v.y - u.y) * (k.x - u.x) + 1e-9; keep(side(p), side(q)); });
+    if (to <= from) continue;
+    const up0 = heightAt(poly, p) - (a.z ?? 0), up1 = heightAt(poly, q) - (b.z ?? 0);
+    keep(STEP - up0, STEP - up1);
+    keep(STEP + up0, STEP + up1);
+    if (to > from) covered.push([from, to]);
+  }
+  const at = (t: number): P2 => {
+    if (t * l < SLIVER) return a;
+    if ((1 - t) * l < SLIVER) return b;
+    const c = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: (a.z ?? 0) + t * ((b.z ?? 0) - (a.z ?? 0)) };
+    return others.flat().find((k) => Math.hypot(k.x - c.x, k.y - c.y) < SLIVER && Math.abs((k.z ?? 0) - c.z) <= STEP) ?? c;
+  };
+  const bare: Side[] = [];
+  let reached = 0;
+  for (const [from, to] of [...covered.sort((x, y) => x[0] - y[0]), [1, 1] as const]) {
+    if ((from - reached) * l > SLIVER || (reached === 0 && from === 1)) bare.push({ a: at(reached), b: at(from) });
+    reached = Math.max(reached, to);
+  }
+  return bare.filter((k) => keyOf(k.a) !== keyOf(k.b));
+}
+
 /** The contour of a slab given as its shells in plan: what no other shell continues, a mesh's hanging nodes included. */
 export function slabContour(shells: ReadonlyArray<readonly P2[]>): ContourEdge[] {
   const polys = shells.filter((s) => s.length >= 3 && Math.abs(areaOf(s)) > 1e-9).map((s) => (areaOf(s) < 0 ? [...s].reverse() : [...s]));
   const boxes = polys.map((s) => ({ x0: Math.min(...s.map((p) => p.x)), x1: Math.max(...s.map((p) => p.x)), y0: Math.min(...s.map((p) => p.y)), y1: Math.max(...s.map((p) => p.y)) }));
-  const half = new Map<string, { a: P2; b: P2; of: number }>();
+  const half = new Map<string, Side & { of: number }>();
   polys.forEach((s, of) => s.forEach((a, i) => { const b = s[(i + 1) % s.length]!; if (keyOf(a) !== keyOf(b)) half.set(`${keyOf(a)}>${keyOf(b)}`, { a, b, of }); }));
-  const open = [...half].filter(([k, e]) => {
+  const open = [...half].flatMap(([k, e]) => {
     const [from, to] = k.split('>');
-    if (half.has(`${to}>${from}`)) return false;
-    const l = Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y), z = ((e.a.z ?? 0) + (e.b.z ?? 0)) / 2, p = { x: (e.a.x + e.b.x) / 2 + ((e.b.y - e.a.y) / l) * TOUCH, y: (e.a.y + e.b.y) / 2 - ((e.b.x - e.a.x) / l) * TOUCH };
-    return !boxes.some((q, i) => i !== e.of && p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1 && inside(polys[i]!, p) && Math.abs(heightAt(polys[i]!, p) - z) <= STEP);
-  }).map(([, e]) => e);
-  const from = new Map<string, typeof open>();
+    if (half.has(`${to}>${from}`)) return [];
+    const x0 = Math.min(e.a.x, e.b.x) - TOUCH, x1 = Math.max(e.a.x, e.b.x) + TOUCH, y0 = Math.min(e.a.y, e.b.y) - TOUCH, y1 = Math.max(e.a.y, e.b.y) + TOUCH;
+    return bareStretches(e, polys.filter((_, i) => i !== e.of && boxes[i]!.x0 <= x1 && boxes[i]!.x1 >= x0 && boxes[i]!.y0 <= y1 && boxes[i]!.y1 >= y0));
+  });
+  const from = new Map<string, Side[]>();
   for (const e of open) from.set(keyOf(e.a), [...(from.get(keyOf(e.a)) ?? []), e]);
-  const seen = new Set<(typeof open)[number]>(), out: ContourEdge[] = [];
+  const seen = new Set<Side>(), out: ContourEdge[] = [];
+  const meets = (p: P2) => (n: Side) => !seen.has(n) && Math.hypot(n.a.x - p.x, n.a.y - p.y) < SLIVER && Math.abs((n.a.z ?? 0) - (p.z ?? 0)) <= STEP;
   for (const start of open) {
     if (seen.has(start)) continue;
-    const loop: typeof open = [];
-    for (let e: (typeof open)[number] | undefined = start; e && !seen.has(e); e = from.get(keyOf(e.b))?.find((n) => !seen.has(n))) { seen.add(e); loop.push(e); }
+    const loop: Side[] = [];
+    for (let e: Side | undefined = start; e && !seen.has(e); e = from.get(keyOf(e.b))?.find((n) => !seen.has(n)) ?? open.find(meets(e.b))) { seen.add(e); loop.push(e); }
     const rim = areaOf(loop.map((e) => e.a)) > 0;
     for (const { a, b } of loop) { const l = Math.hypot(b.x - a.x, b.y - a.y); out.push({ a, b, out: [(b.y - a.y) / l, -(b.x - a.x) / l], rim }); }
   }

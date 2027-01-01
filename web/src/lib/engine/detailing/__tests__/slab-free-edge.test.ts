@@ -39,6 +39,43 @@ describe('slabContour', () => {
     expect(c.reduce((s, e) => s + Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y), 0)).toBeCloseTo(10, 9);
   });
 
+  it('keeps the part of a side another shell leaves bare: the corner a coarse shell still makes', () => {
+    const shells = [rect(0, 0, 2, 2), rect(2, 0, 3, 1.2)], node = { x: 2, y: 2 };
+    expect(slabContour(shells).reduce((s, e) => s + Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y), 0)).toBeCloseTo(10, 9);
+    const open = sidesAt(shells, node, 0.35, 0.35, 0.165 / 2);
+    expect(open).toEqual({ px: 0, py: 0 });
+    expect(perimeterAt(0.35, 0.35, 0.165 / 2, open)).toBeCloseTo(0.515, 9);
+    expect(perimeterAt(0.35, 0.35, 0.165 / 2, open)).toBeCloseTo(walked(shells, node, 0.35, 0.35, 0.165 / 2), 3);
+  });
+
+  it('is the same contour however the slab is meshed and turned, nodes hanging or not', () => {
+    const N = 5;
+    fc.assert(fc.property(
+      fc.array(fc.boolean(), { minLength: N * N, maxLength: N * N }), fc.array(fc.tuple(fc.integer({ min: 1, max: N }), fc.integer({ min: 1, max: N })), { minLength: N * N, maxLength: N * N }), fc.double({ min: 0, max: 6.28, noNaN: true }),
+      (holes, sizes, turn) => {
+        const on = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N && (!holes[y * N + x] || (x + y) % 2 === 0);
+        const pinched = Array.from({ length: (N + 1) ** 2 }, (_, k) => [k % (N + 1), Math.floor(k / (N + 1))] as const).some(([x, y]) => on(x - 1, y - 1) === on(x, y) && on(x - 1, y) === on(x, y - 1) && on(x, y) !== on(x - 1, y));
+        fc.pre(!pinched);
+        const fine: P[][] = [], coarse: P[][] = [], taken = new Set<number>();
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          if (!on(x, y)) continue;
+          fine.push(rect(x, y, x + 1, y + 1));
+          if (taken.has(y * N + x)) continue;
+          const fits = (w: number, h: number) => Array.from({ length: w * h }, (_, k) => [x + (k % w), y + Math.floor(k / w)] as const).every(([i, j]) => on(i, j) && !taken.has(j * N + i));
+          let [w, h] = sizes[y * N + x]!;
+          while (!fits(w, h)) if (w > 1) w--; else h--;
+          for (let k = 0; k < w * h; k++) taken.add((y + Math.floor(k / w)) * N + x + (k % w));
+          coarse.push(rect(x, y, x + w, y + h));
+        }
+        const c = Math.cos(turn), s = Math.sin(turn), turned = (shells: P[][]) => shells.map((q) => q.map((p) => ({ x: c * p.x - s * p.y, y: s * p.x + c * p.y })));
+        const steps = (shells: P[][]) => slabContour(turned(shells)).flatMap((e) => {
+          const back = (p: P) => ({ x: c * p.x + s * p.y, y: -s * p.x + c * p.y }), a = back(e.a), b = back(e.b), n = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+          return Array.from({ length: n }, (_, k) => [a.x + ((b.x - a.x) * (k + 0.5)) / n, a.y + ((b.y - a.y) * (k + 0.5)) / n].map((v) => Math.round(v * 100) / 100).join() + `,${e.rim}`);
+        }).sort();
+        expect(steps(coarse)).toEqual(steps(fine));
+      }), { numRuns: 400, seed: 3248 });
+  });
+
   it('keeps each floor its own rim where a ramp joins them into one slab', () => {
     const at = (z: number) => mesh(0, 0, 6, 6, 3).map((s) => s.map((p) => ({ ...p, z })));
     const floors = [...at(0), ...at(3), [{ x: 6, y: 0, z: 0 }, { x: 10, y: 0, z: 1.5 }, { x: 10, y: 2, z: 1.5 }, { x: 6, y: 2, z: 0 }], [{ x: 10, y: 2, z: 1.5 }, { x: 10, y: 0, z: 1.5 }, { x: 6, y: 0, z: 3 }, { x: 6, y: 2, z: 3 }]];

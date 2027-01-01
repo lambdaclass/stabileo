@@ -1,5 +1,5 @@
 import { modelStore } from './model.svelte';
-import { momentNodes } from './moment-nodes';
+import { actedNodes } from './acted-nodes';
 import { concreteFc } from '../model/design-data';
 import type { EdgeBeam } from '../engine/detailing/slab-free-edge';
 import { computeLocalAxes3D, memberRoll, statedLocalY } from '../engine/local-axes-3d';
@@ -10,9 +10,9 @@ import type { ElementForces3D } from '../engine/types-3d';
 /** A member by the end of it that meets a joint. */
 export interface MemberEnd { elementId: number; end: 'start' | 'end' }
 
-/** The nodes where something other than a member or a level shell can take a moment. */
+/** The nodes where something other than a member or a level shell can take a vertical force or a moment. */
 export function nodesHeldOtherwise(): Set<number> {
-  const out = momentNodes();
+  const out = actedNodes();
   for (const s of modelStore.model.supports.values()) out.add(s.nodeId);
   for (const shells of [modelStore.model.quads, modelStore.model.plates]) {
     for (const sh of shells.values()) {

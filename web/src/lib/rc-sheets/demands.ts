@@ -69,7 +69,7 @@ export interface DemandInput {
   sections: ReadonlyMap<number, { id: number; b?: number; h?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
   supportNodes: ReadonlySet<number>;
   /** Nodes something other than a member or a shell gives a moment to. */
-  momentNodes?: ReadonlySet<number>;
+  actedNodes?: ReadonlySet<number>;
   shells: ShellModel;
   groups: readonly DemandGroup[];
   sets: readonly DemandSet[];
@@ -1387,7 +1387,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         return width ? [{ way: [k * u[0], k * u[1]] as const, at: standingAt(m, o, node, p), width }] : [];
       });
       const upper = above ? standingAt(m, above.e, node, p) : centre;
-      const alone = Math.hypot(upper.x - centre.x, upper.y - centre.y) < 1e-3 && !walled.has(node) && !m.supportNodes.has(node) && !m.momentNodes?.has(node) && (inc.get(node) ?? []).every((o) => o === r.e || o === above?.e || o.type === 'truss');
+      const alone = Math.hypot(upper.x - centre.x, upper.y - centre.y) < 1e-3 && !walled.has(node) && !m.supportNodes.has(node) && !m.actedNodes?.has(node) && (inc.get(node) ?? []).every((o) => o === r.e || o === above?.e);
       const transfer = slabTransfer(m, r, above, plan);
       const forces: SlabJointForce[] = !transfer ? [] : m.sets.map((set, k) => {
         const by = forcesOf(set);

@@ -5,13 +5,13 @@ import { punchingDemands } from '../../rc-sheets/demands';
 import type { SlabColumnJoint } from '../../rc-sheets/slab-punching';
 import { publishCombinations3D } from '../active-results';
 import { collectSlabColumns } from '../detailing-footing-inputs';
-import { momentNodes } from '../moment-nodes';
+import { actedNodes } from '../acted-nodes';
 import { modelStore, resultsStore, uiStore } from '..';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
 /** A slab 3 m × 2 m cantilevered from one column standing at the middle of its short edge: statics alone says what the joint takes. */
-function cantilever(o: { way: readonly [number, number]; reversed?: boolean; roll?: number; storey?: boolean; momentAtHead?: boolean }) {
+function cantilever(o: { way: readonly [number, number]; reversed?: boolean; roll?: number; storey?: boolean; at?: (head: number, member: (other: number) => number) => void }) {
   modelStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   const material = modelStore.addMaterial({ name: 'H-30', e: 25740, nu: 0.2, rho: 0, fy: 420, fc: 30 });
   const section = modelStore.addSection({ name: '30×50', a: 0.15, iz: 0.003125, iy: 0.001125, j: 0.0028, b: 0.3, h: 0.5 });
@@ -27,17 +27,23 @@ function cantilever(o: { way: readonly [number, number]; reversed?: boolean; rol
   if (o.storey) column(head, modelStore.addNode(0, 0, 6));
   const [ux, uy] = o.way, grid = [0, 1, 2, 3].map((a) => [-1, 0, 1].map((b) => (a === 0 && b === 0 ? head : modelStore.addNode(a * ux - b * uy, a * uy + b * ux, 3))));
   for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) modelStore.addSurfaceLoad3D(modelStore.addQuad([grid[a]![b]!, grid[a + 1]![b]!, grid[a + 1]![b + 1]!, grid[a]![b + 1]!], material, 0.3), 10, 1);
-  if (o.momentAtHead) modelStore.addNodalLoad3D(head, 0, 0, 0, 5, 0, 0, 1);
+  o.at?.(head, (other) => {
+    modelStore.addSupport(other, 'fixed3d');
+    const id = modelStore.addElement(head, other, 'truss');
+    modelStore.updateElementSection(id, section); modelStore.updateElementMaterial(id, material);
+    return id;
+  });
   resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
   const combos = modelStore.solveCombinations3D(false, false, true) as { perCombo: Map<number, unknown> };
   publishCombinations3D(combos as never);
   const floor = collectSlabColumns().get(head)!;
   const sheet = punchingDemands({
-    nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, supportNodes: new Set([base]), momentNodes: momentNodes(), shells: { nodes: modelStore.nodes, quads: modelStore.quads },
+    nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, supportNodes: new Set([base]), actedNodes: actedNodes(), shells: { nodes: modelStore.nodes, quads: modelStore.quads },
     groups: [{ id: 1, name: 'C1', kind: 'column', elements: columns, quads: [], plates: [] }], sets: [...combos.perCombo].map(([id, result]) => ({ name: String(id), result })),
   } as never)[0]!.joint;
   return { floor, sheet };
 }
+const floorNode = (head: number) => [...modelStore.nodes.values()].find((n) => n.z === 3 && n.id !== head)!.id;
 const resultantOf = (j: SlabColumnJoint) => j.forces.map((f) => { const v = f.axialBelow! - (f.axialAbove ?? 0); return { v, x: -f.unbalancedMomentY / v, y: f.unbalancedMomentX / v }; }).filter((r) => r.v > 1);
 
 describe('the slab acts on the column from where its load is', () => {
@@ -53,10 +59,23 @@ describe('the slab acts on the column from where its load is', () => {
     }
   });
 
-  it('does not take the sense for known where something else gives the joint a moment', () => {
-    const { floor, sheet } = cantilever({ way: [1, 0], momentAtHead: true });
+  it.each<[string, (head: number, truss: (other: number) => number) => void]>([
+    ['a moment applied there', (head) => modelStore.addNodalLoad3D(head, 0, 0, 0, 5, 0, 0, 1)],
+    ['a vertical load applied there', (head) => modelStore.addNodalLoad3D(head, 0, 0, -20, 0, 0, 0, 1)],
+    ['a diagonal', (_, truss) => truss(modelStore.addNode(-3, 0, 0))],
+    ['a tie', (_, truss) => truss(modelStore.addNode(-3, 0, 3))],
+    ['an upright diaphragm it drags', (head) => modelStore.addConstraint({ type: 'diaphragm', masterNode: floorNode(head), slaveNodes: [head], plane: 'XZ' })],
+    ['a connector', (head) => { const far = modelStore.addNode(-3, 0, 3); modelStore.addSupport(far, 'fixed3d'); modelStore.addConnector({ nodeI: far, nodeJ: head, kShear: 100 }); }],
+  ])('does not take the sense for known with %s', (_, at) => {
+    const { floor, sheet } = cantilever({ way: [1, 0], at });
     expect(floor.alone).toBeUndefined();
     expect(sheet.alone).toBeUndefined();
+  });
+
+  it('still takes it for known on a floor held as a level diaphragm', () => {
+    const { floor, sheet } = cantilever({ way: [1, 0], at: (head) => modelStore.addConstraint({ type: 'diaphragm', masterNode: head, slaveNodes: [floorNode(head)] }) });
+    expect(floor.alone).toBe(true);
+    expect(sheet.alone).toBe(true);
   });
 });
 

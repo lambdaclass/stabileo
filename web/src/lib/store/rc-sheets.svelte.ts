@@ -63,7 +63,7 @@ import { currentFootingDemands, designFootingStraps, footingContext, footingSizi
 import { withOverlaps } from '../rc-sheets/footing-overlaps';
 import { withStrapBeams } from '../rc-sheets/footing-strap';
 import { sheetStoreys, swayParts } from './rc-sheets-sway';
-import { momentNodes } from './moment-nodes';
+import { actedNodes } from './acted-nodes';
 import { setBeamAggregate } from '../rc-sheets/bars';
 import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
@@ -471,7 +471,7 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
-    supportNodes: new Set(supportsByNode.keys()), momentNodes: momentNodes(),
+    supportNodes: new Set(supportsByNode.keys()), actedNodes: actedNodes(),
     storeyOf: (id) => storeys.get(id),
     ...(soft.levels.length ? { softStorey: (kind, zTop) => (storeyOf(soft.levels, zTop) === null ? null : softFactor(soft, kind)) } : {}),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },

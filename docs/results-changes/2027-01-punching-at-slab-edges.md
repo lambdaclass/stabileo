@@ -19,7 +19,7 @@ Where the slab stops short of the column's outer face, the sheet's figure says a
 
 ACI 318 §8.4.4.2.3 takes the moment about the centroid of the critical section. At an edge that centroid lies towards the slab, and so does the load the slab brings, so the moment of the column and the one of the shear about the centroid subtract. The check added them, whichever way they went, because it did not know where the edge was.
 
-It now uses their sense where only the slab and the columns meet at the joint. Where a beam, a wall, a support, a rigid link or a nodal moment reaches the joint too, part of the moment is not the slab's and the two are still added, which is on the safe side.
+It now uses their sense where only the slab and the columns meet at the joint. Where a beam, a tie, a diagonal, a wall, a support, a link, a connector or a load on the node reaches the joint too, part of the shear or the moment is not the slab's and the two are still added, which is on the safe side.
 
 The two corrections go opposite ways. For a 35 × 35 cm edge column of a 20 cm slab on 5 m spans, with H-30, 1.5 kN/m² of finishes and 2 kN/m² of live load, and the slab ending at the axis:
 
