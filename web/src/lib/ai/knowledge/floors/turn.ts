@@ -1,12 +1,14 @@
 /** What the chat holds of a building's floors: under which code they are proposed, and the draft of the one the person takes. */
 import { te } from '../../../i18n/engine-text';
 import { planBuildingSummary, type PlanBuildingSpec } from '../../../pro/ai-building/plan-spec';
-import { CREATE_BUILDING_ON_PLAN_TOOL } from '../../capabilities/registry';
+import type { CREATE_BUILDING_ON_PLAN_TOOL } from '../../capabilities/registry';
 import type { ToolCall } from '../../conversation';
 import { concreteRules } from '../project-basis';
 import type { KnowledgeCode } from '../rules';
 import type { FloorBrief, FloorObjective } from './brief';
 import { floorOptions } from './options';
+
+const PLAN_TOOL: typeof CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
 export interface FloorTurn { brief: FloorBrief; code: KnowledgeCode; objective: FloorObjective }
 /** The option a draft was made from, by the turn it was proposed in. */
@@ -30,7 +32,7 @@ function onLevels<T extends { level: string }>(items: readonly T[]): Array<Omit<
 /** The building tool's call that gives the same building, for the AI to correct it from. */
 function callOf(s: PlanBuildingSpec): ToolCall {
   return {
-    name: CREATE_BUILDING_ON_PLAN_TOOL,
+    name: PLAN_TOOL,
     input: {
       levels: s.levels.map((l) => ({ name: l.name, elevation: l.z })),
       columns: s.columns.map(({ at, b, h, from, to }) => ({ at, b, h, from, to })),
