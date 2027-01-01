@@ -511,12 +511,13 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
         const extract = prepareStationReader();
         const at = (x: number) => forcesAt(m, span, set, x, bending, extract)!;
+        const torqueOf = torsionReader(list, sec.h);
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
           if (-f[flex] > e.neg || axialAtZero(e.neg, f[flex], -f.n, e.nNeg, 1)) { e.neg = Math.max(0, -f[flex]); e.nNeg = -f.n; }
           if (Math.abs(f[shear]) > e.v) { e.v = Math.abs(f[shear]); e.nV = -f.n; }
-          e.vPos = Math.max(e.vPos, f[shear]); e.vNeg = Math.max(e.vNeg, -f[shear]); e.t = Math.max(e.t, Math.abs(f.torsion));
+          e.vPos = Math.max(e.vPos, f[shear]); e.vNeg = Math.max(e.vNeg, -f[shear]); e.t = Math.max(e.t, torqueOf(f));
         });
         const s0 = at(x0), sm = at(xStar), s1 = at(x1);
         const extra = m.faces ? [{ x: v0, s: at(v0) }, { x: v1, s: at(v1) }] : [];
@@ -532,12 +533,12 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           if (x < v0 - 1e-9 || x > v1 + 1e-9) continue;
           if (Math.abs(s[shear]) > v) { v = Math.abs(s[shear]); nv = -s.n; }
           if (Math.abs(s[shear]) > vu.value) { vu = { value: Math.abs(s[shear]), source: { combo: set.name, x } }; nV = -s.n; }
-          t = Math.max(t, Math.abs(s.torsion));
-          if (Math.abs(s.torsion) > tu.value) tu = { value: Math.abs(s.torsion), source: { combo: set.name, x } };
+          t = Math.max(t, torqueOf(s));
+          if (torqueOf(s) > tu.value) tu = { value: torqueOf(s), source: { combo: set.name, x } };
         }
         const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
           .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
-          .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
+          .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: torqueOf(s), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
         combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       const raisedShear = amplifiedShears(m, (set) => {
@@ -564,6 +565,14 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
     });
   }
   return out;
+}
+
+/** Torsion that is the solution's rounding, as a share of the largest moment (or N·h) the span carries in that combination: solved buildings leave it under 1e-12, and a beam something twists is over 1e-7. */
+const TORSION_RESIDUE = 1e-9;
+/** A span's torsion under one combination, kN·m, its rounding read as none: axial tension brings a code's threshold to zero, and any torsion at all then asks for its minimum steel. */
+function torsionReader(stations: ReadonlyArray<{ s: StationForces }>, h: number): (s: StationForces) => number {
+  const residue = TORSION_RESIDUE * Math.max(0, ...stations.map(({ s }) => Math.max(Math.abs(s.my), Math.abs(s.mz), Math.abs(s.n) * h)));
+  return (s) => (Math.abs(s.torsion) > residue ? Math.abs(s.torsion) : 0);
 }
 
 /** The slabs beside a span, sides read along the line: those of its middle element, else its first with any. */
