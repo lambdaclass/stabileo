@@ -47,11 +47,13 @@ export interface ArchFloor { id: string; name: string; role: 'floor' | 'ceiling'
 export interface ArchRoof { id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; slopes: number[]; offset: number; constructionId: string; ifcGuid?: string }
 export interface RoomSeparator { id: string; levelId: string; a: { x: number; y: number }; b: { x: number; y: number } }
 export interface SectionLine { id: string; name: string; a: { x: number; y: number }; b: { x: number; y: number }; depth: number }
+/** A dimension kept on a level's plan; `offset` is how far its line stands to the left of `a → b`, and `held` which ends were on a corner, a jamb or a column when it was drawn. */
+export interface DimensionLine { id: string; levelId: string; a: { x: number; y: number }; b: { x: number; y: number }; offset: number; held: [boolean, boolean] }
 /** Doors and windows filling the openings of a wall of the structure, by the wall's identity. */
 export type HostedOpenings = Record<string, ArchOpening[]>;
 export interface ArchitectureData {
   constructions: Construction[]; walls: ArchWall[]; rooms: Room[];
-  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[];
+  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[];
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
 }
 

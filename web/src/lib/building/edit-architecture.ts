@@ -1,5 +1,6 @@
+import { measurePoints, onPoint } from './dimensions';
 import { architecture } from '../store/architecture';
-import type { ArchFloor, ArchOpening, ArchRoof, ArchWall, Construction, OpeningType, Room } from '../engine/architecture/architecture';
+import type { ArchFloor, ArchOpening, ArchRoof, ArchWall, ArchitectureData, Construction, OpeningType, Room } from '../engine/architecture/architecture';
 import { polygonArea } from '../engine/physical/physical-frame';
 import { roomObstacles, wallLines, type Building } from './building';
 import { findRooms, innerPoint, roomAt } from './rooms';
@@ -209,8 +210,8 @@ export function removeArchitecture(uids: readonly string[]): number {
   const a = architecture(), set = new Set(uids);
   const keep = <T extends { id: string }>(l: readonly T[] | undefined) => (l ?? []).filter((x) => !set.has(x.id));
   const walls = keep(a.walls).map((w) => (w.openings?.some((o) => set.has(o.id)) ? { ...w, openings: w.openings.filter((o) => !set.has(o.id)) } : w));
-  const next = { walls, rooms: keep(a.rooms), floors: keep(a.floors), roofs: keep(a.roofs), separators: keep(a.separators), sections: keep(a.sections) };
-  const count = (x: { walls: ArchWall[]; rooms: unknown[]; floors?: unknown[]; roofs?: unknown[]; separators?: unknown[]; sections?: unknown[] }) => x.walls.length + x.walls.reduce((s, w) => s + (w.openings?.length ?? 0), 0) + x.rooms.length + (x.floors?.length ?? 0) + (x.roofs?.length ?? 0) + (x.separators?.length ?? 0) + (x.sections?.length ?? 0);
+  const next = { walls, rooms: keep(a.rooms), floors: keep(a.floors), roofs: keep(a.roofs), separators: keep(a.separators), sections: keep(a.sections), dimensions: keep(a.dimensions) };
+  const count = (x: { walls: ArchWall[]; rooms: unknown[]; floors?: unknown[]; roofs?: unknown[]; separators?: unknown[]; sections?: unknown[]; dimensions?: unknown[] }) => x.walls.length + x.walls.reduce((s, w) => s + (w.openings?.length ?? 0), 0) + x.rooms.length + (x.floors?.length ?? 0) + (x.roofs?.length ?? 0) + (x.separators?.length ?? 0) + (x.sections?.length ?? 0) + (x.dimensions?.length ?? 0);
   const removed = count(a) - count(next);
   if (removed) commitArchitecture(next);
   return removed;
@@ -237,13 +238,13 @@ export function saveOpeningType(t: OpeningType): { problem: OpeningProblem; wall
 export const openingTypeInUse = (id: string): number => architecture().walls.flatMap((w) => w.openings ?? []).concat(Object.values(architecture().hosted ?? {}).flat()).filter((o) => o.typeId === id).length;
 export const removeOpeningType = (id: string): boolean => { if (openingTypeInUse(id)) return false; commitArchitecture({ openingTypes: (architecture().openingTypes ?? []).filter((t) => t.id !== id) }); return true; };
 
-/** Copies a level's architecture to others, replacing what they had; walls that reached the next level reach theirs. */
-export function copyArchitecture(from: string, to: readonly string[]): number {
-  const a = architecture(), lv = levels(), up = levelAbove(from, lv);
-  const targets = to.filter((id) => id !== from && lv.some((l) => l.id === id));
-  if (!targets.length) return 0;
+type Copied = Pick<ArchitectureData, 'walls' | 'rooms'> & Required<Pick<ArchitectureData, 'floors' | 'separators' | 'dimensions'>>;
+
+/** A level's architecture as it stands on others, in place of what they had; walls that reached the next level reach theirs. */
+export function architectureCopied(a: ArchitectureData, from: string, targets: readonly string[]): { next: Copied; n: number } {
+  const lv = levels(), up = levelAbove(from, lv);
   const kept = <T extends { levelId: string }>(l: readonly T[] | undefined) => (l ?? []).filter((x) => !targets.includes(x.levelId));
-  const next = { walls: kept(a.walls), rooms: kept(a.rooms), floors: kept(a.floors), separators: kept(a.separators) };
+  const next: Copied = { walls: kept(a.walls), rooms: kept(a.rooms), floors: kept(a.floors), separators: kept(a.separators), dimensions: kept(a.dimensions) };
   let n = 0;
   for (const levelId of targets) {
     const z = levelZ(levelId), above = levelAbove(levelId, lv), index = lv.findIndex((l) => l.id === levelId);
@@ -255,7 +256,14 @@ export function copyArchitecture(from: string, to: readonly string[]): number {
     for (const r of a.rooms.filter((x) => x.levelId === from)) { const { ifcGuid: _g, ...rest } = r; next.rooms.push({ ...rest, id: newId('r'), levelId, z, ...(r.number ? { number: `${index}${r.number.slice(1)}` } : {}) }); n++; }
     for (const f of (a.floors ?? []).filter((x) => x.levelId === from)) { const { ifcGuid: _g, roomId: _r, ...rest } = f; next.floors.push({ ...rest, id: newId('f'), levelId, z }); n++; }
     for (const s of (a.separators ?? []).filter((x) => x.levelId === from)) { next.separators.push({ ...s, id: newId('x'), levelId }); n++; }
+    for (const s of (a.dimensions ?? []).filter((x) => x.levelId === from)) next.dimensions.push({ ...s, id: newId('q'), levelId });
   }
-  commitArchitecture(next);
-  return n;
+  return { next, n };
+}
+
+export function addDimension(levelId: string, a: P2, b: P2, offset: number): string | null {
+  if (near(a, b, 0.02)) return null;
+  const id = newId('q'), points = measurePoints(currentBuilding(), levelId);
+  commitArchitecture({ dimensions: [...(architecture().dimensions ?? []), { id, levelId, a: round(a), b: round(b), offset: Math.round(offset * 1000) / 1000, held: [onPoint(a, points), onPoint(b, points)] }] });
+  return id;
 }

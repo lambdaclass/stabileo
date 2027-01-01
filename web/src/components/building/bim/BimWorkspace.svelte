@@ -7,9 +7,9 @@
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
   import { sayForce, saySize } from '../../../lib/building/format';
   import { buildingStarted, currentBuilding, startBuilding, storeysOfModel } from '../../../lib/building/project';
-  import { addRoomsEverywhere, copyArchitecture, removeArchitecture } from '../../../lib/building/edit-architecture';
+  import { addRoomsEverywhere, removeArchitecture } from '../../../lib/building/edit-architecture';
   import { removeStructure, sendWeights } from '../../../lib/building/edit-structure';
-  import { sectionDrawing } from '../../../lib/building/views';
+  import { FACADES, facadeLine, sectionDrawing, type Facade } from '../../../lib/building/views';
   import { bimUi, type BimTool, type BimView } from '../../../lib/building/ui.svelte';
   import { buildingMode } from '../../../lib/building/mode.svelte';
   import UnitInput from '../../UnitInput.svelte';
@@ -18,6 +18,8 @@
   import ModeBar from '../ModeBar.svelte';
   import BimInspector from './BimInspector.svelte';
   import BimPlanEditor from './BimPlanEditor.svelte';
+  import BimSheets from './BimSheets.svelte';
+  import BimSide from './BimSide.svelte';
   import BimTables from './BimTables.svelte';
   import BimTypes from './BimTypes.svelte';
   import BimToolIcon from './BimToolIcon.svelte';
@@ -35,9 +37,9 @@
 
   const TOOLS: Array<{ id: BimTool; key: string; group: number }> = [
     { id: 'select', key: 'V', group: 0 }, { id: 'wall', key: 'W', group: 1 }, { id: 'door', key: 'D', group: 1 }, { id: 'window', key: 'N', group: 1 }, { id: 'room', key: 'R', group: 1 }, { id: 'floor', key: 'F', group: 1 }, { id: 'roof', key: 'T', group: 1 },
-    { id: 'column', key: 'C', group: 2 }, { id: 'beam', key: 'B', group: 2 }, { id: 'slab', key: 'L', group: 2 }, { id: 'separator', key: 'P', group: 3 }, { id: 'section', key: 'S', group: 3 }, { id: 'measure', key: 'M', group: 3 },
+    { id: 'column', key: 'C', group: 2 }, { id: 'beam', key: 'B', group: 2 }, { id: 'slab', key: 'L', group: 2 }, { id: 'stair', key: 'E', group: 2 }, { id: 'separator', key: 'P', group: 3 }, { id: 'section', key: 'S', group: 3 }, { id: 'measure', key: 'M', group: 3 }, { id: 'dimension', key: 'K', group: 3 },
   ];
-  const VIEWS: BimView[] = ['plan', 'section', 'space', 'tables', 'types'];
+  const VIEWS: BimView[] = ['plan', 'section', 'space', 'tables', 'sheets', 'types'];
 
   $effect(() => { if (started && !b.levels.some((l) => l.id === bimUi.levelId)) bimUi.levelId = b.levels[0]?.id ?? ''; });
   $effect(() => {
@@ -46,13 +48,13 @@
     if (!has(bimUi.floor.type)) bimUi.floor.type = first('floor');
     if (!has(bimUi.roof.type)) bimUi.roof.type = first('roof');
     for (const k of ['door', 'window'] as const) if (!a.openingTypes?.some((o) => o.id === bimUi[k])) bimUi[k] = a.openingTypes?.find((o) => o.kind === k && (k === 'window' || o.width >= 0.85))?.id ?? a.openingTypes?.find((o) => o.kind === k)?.id ?? '';
-    if (!a.sections?.some((s) => s.id === bimUi.sectionId)) bimUi.sectionId = a.sections?.[0]?.id ?? '';
+    if (!bimUi.sectionId.startsWith('facade:') && !a.sections?.some((s) => s.id === bimUi.sectionId)) bimUi.sectionId = a.sections?.[0]?.id ?? 'facade:front';
   });
-  $effect(() => { void b; const gone = [...bimUi.selected].filter((id) => !b.byUid.has(id) && !a.separators?.some((s) => s.id === id) && !a.sections?.some((s) => s.id === id)); if (gone.length) bimUi.pick([...bimUi.selected].filter((id) => !gone.includes(id))); });
+  $effect(() => { void b; const gone = [...bimUi.selected].filter((id) => !b.byUid.has(id) && !a.separators?.some((s) => s.id === id) && !a.sections?.some((s) => s.id === id) && !a.dimensions?.some((s) => s.id === id)); if (gone.length) bimUi.pick([...bimUi.selected].filter((id) => !gone.includes(id))); });
 
   const index = $derived(b.levels.findIndex((l) => l.id === bimUi.levelId));
   const go = (d: 1 | -1) => { const l = b.levels[index + d]; if (l) bimUi.levelId = l.id; };
-  const section = $derived(a.sections?.find((s) => s.id === bimUi.sectionId));
+  const section = $derived(bimUi.sectionId.startsWith('facade:') ? facadeLine(b, bimUi.sectionId.slice(7) as Facade) : a.sections?.find((s) => s.id === bimUi.sectionId));
   const cut = $derived(bimUi.view === 'section' && section ? sectionDrawing(b, section) : null);
   const shown = $derived.by(() => { const z = b.levels.find((l) => l.id === upTo)?.z; return b.elements.filter((e) => e.kind !== 'room' && (z === undefined || (b.levels.find((l) => l.id === e.levelId)?.z ?? 0) <= z + 1e-6)); });
   const toolName = (id: BimTool) => t(`bim.tool.${id}`);
@@ -86,7 +88,6 @@
     report = { text: tp('bim.weightSent', { n: r.sent.filter((s) => s.on !== 'ground').length, w: sayForce(r.total) }), left: r.left.map((l) => `${l.mark}: ${t(`bim.left.${l.why}`)}`) };
   }
   function rooms() { const n = addRoomsEverywhere(bimUi.levelId, t('bim.roomName')); uiStore.toast(tp('bim.roomsAdded', { n }), n ? 'success' : 'info'); }
-  function copyUp(to: string) { menu = false; const n = copyArchitecture(bimUi.levelId, [to]); if (n) { uiStore.toast(tp('bim.copied', { n }), 'success'); bimUi.levelId = to; } }
 
   function removeSelected() {
     const chosen = [...bimUi.selected], built = chosen.map((id) => b.byUid.get(id)).filter((x): x is NonNullable<typeof x> => !!x?.piece);
@@ -130,7 +131,9 @@
           <hr />
           <button role="menuitem" onclick={weigh} data-testid="bim-weights">{t('bim.sendWeights')}</button>
           <button role="menuitem" onclick={() => buildingMode.leave('pro')} data-testid="bim-to-pro">{t('bim.toPro')}</button>
-          {#if b.levels.length > 1}<hr /><span class="cap">{t('bim.copyLevel')}</span>{#each b.levels.filter((l) => l.id !== bimUi.levelId) as l (l.id)}<button role="menuitem" onclick={() => copyUp(l.id)}>{l.name}</button>{/each}{/if}
+          <hr />
+          {#if b.levels.length > 1}<button role="menuitem" onclick={() => { menu = false; bimUi.view = 'plan'; bimUi.pick([]); bimUi.side = 'copy'; }} data-testid="bim-copy">{t('bim.copyStorey')}</button>{/if}
+          <button role="menuitem" onclick={() => { menu = false; bimUi.view = 'plan'; bimUi.pick([]); bimUi.side = 'background'; }} data-testid="bim-background">{t('bim.background')}</button>
         </div>
       {/if}
     </div>
@@ -183,12 +186,16 @@
               {@const s = bimUi[bimUi.tool]}
               <label class="nf">{t('bim.width')}<UnitInput value={s.b} qty="sectionDim" onchange={(v) => { if (v > 0) s.b = v; }} /></label><label class="nf">{t('bim.depthOf')}<UnitInput value={s.h} qty="sectionDim" onchange={(v) => { if (v > 0) s.h = v; }} /></label>
             {:else if bimUi.tool === 'slab'}<label class="nf">{t('bim.thickness')}<UnitInput value={bimUi.slab.t} qty="sectionDim" onchange={(v) => { if (v > 0) bimUi.slab.t = v; }} /></label>
+            {:else if bimUi.tool === 'stair'}
+              <label class="nf">{t('bim.width')}<UnitInput value={bimUi.stair.width} qty="length" onchange={(v) => { if (v >= 0.5) bimUi.stair.width = v; }} /></label><label class="nf">{t('bim.waist')}<UnitInput value={bimUi.stair.waist} qty="sectionDim" onchange={(v) => { if (v > 0) bimUi.stair.waist = v; }} /></label><label class="nf">{t('bim.stairLive')}<UnitInput value={bimUi.stair.live} qty="areaLoad" onchange={(v) => { if (v >= 0) bimUi.stair.live = v; }} /></label>
+              <button onclick={() => editor?.finish()} data-testid="stair-finish">{t('bim.finishStair')}</button>
             {/if}
             <div class="grow"></div>
+            <label class="ck"><input type="checkbox" bind:checked={bimUi.dimensions} data-testid="opt-dimensions" />{t('bim.showDimensions')}</label>
             <label class="ck"><input type="checkbox" bind:checked={bimUi.ortho} />{t('bim.ortho')}</label>
             <label class="ck"><input type="checkbox" bind:checked={bimUi.beams} />{t('bim.showBeams')}</label>
           {:else if bimUi.view === 'section'}
-            {#if a.sections?.length}<select bind:value={bimUi.sectionId} aria-label={t('bim.kind.section')}>{#each a.sections as s (s.id)}<option value={s.id}>{t('bim.kind.section')} {s.name}</option>{/each}</select>{/if}
+            <select bind:value={bimUi.sectionId} aria-label={t('bim.kind.section')} data-testid="bim-section">{#each a.sections ?? [] as s (s.id)}<option value={s.id}>{t('bim.kind.section')} {s.name}</option>{/each}{#each FACADES as f (f)}<option value="facade:{f}">{t(`bim.facade.${f}`)}</option>{/each}</select>
             <button onclick={() => { bimUi.view = 'plan'; bimUi.use('section'); }}>{t('bim.newSection')}</button>
           {:else}
             <label class="nf">{t('bim.upTo')}<select bind:value={upTo}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
@@ -204,11 +211,13 @@
           {:else}<p class="empty">{t('bim.noSection')}</p>{/if}
         {:else if bimUi.view === 'space'}<BuildingSpace elements={shown} selected={bimUi.selected} frame="bim" label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
         {:else if bimUi.view === 'tables'}<BimTables />
+        {:else if bimUi.view === 'sheets'}<BimSheets />
         {:else}<BimTypes />{/if}
       </div>
     </div>
     {#if (bimUi.view === 'plan' || bimUi.view === 'section' || bimUi.view === 'space') && bimUi.selected.size && bimUi.inspectorOpen}
       <BimInspector onremove={removeSelected} onclose={() => bimUi.pick([])} />
+    {:else if bimUi.view === 'plan' && bimUi.side}<BimSide which={bimUi.side} onclose={() => (bimUi.side = '')} />
     {/if}
   </div>
 {/if}

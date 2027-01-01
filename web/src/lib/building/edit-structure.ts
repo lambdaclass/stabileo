@@ -6,12 +6,14 @@ import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../model/buildi
 import { placeSlabOnPlan } from '../model/building/slab-on-plan';
 import { placeWallOnPlan, setWallOpenings } from '../model/building/wall-on-plan';
 import { deleteElements, moveElements, type Picked } from '../model/building/edit-physical';
-import { beamCover, loadOnBeam } from '../model/building/circulation-on-plan';
+import { beamCover, loadOnBeam, placeCirculation } from '../model/building/circulation-on-plan';
+import { flightCorners3, layoutCirculation, type CirculationIssue, type CirculationSpec } from '../model/building/circulation';
 import { placePlanLoad } from '../model/building/load-on-plan';
 import { removeFloorLoadDef, removeLoadZone } from '../store/defined-loads';
 import { deadCaseId } from '../store/use-zones';
 import { commitStructure, concreteFor, currentBuilding, levelAbove, newId, tryStructure } from './project';
 import { directionOf, openingBox, type P2 } from './wall-bodies';
+import { planIntersection, planUnion, polygonArea } from '../engine/physical/physical-frame';
 import { asPrism } from './solids';
 import type { BuildingElement } from './building';
 import type { RegisterEntry } from './register';
@@ -48,6 +50,25 @@ export function addSlab(corners: P2[], levelId: string, thickness: number): { gr
   if (materialId === null) return { problem: 'material' };
   if (!level) return { problem: 'level' };
   return attempt(() => placeSlabOnPlan({ corners, level, thickness, materialId, typology: 'solid' }));
+}
+
+export const stairSpec = (path: P2[], levelId: string, width: number): CirculationSpec | null => {
+  const from = levels().find((l) => l.id === levelId), to = levelAbove(levelId, levels());
+  return from && to && path.length > 1 ? { path, width, zFrom: from.z, zTo: to.z, riserTarget: 0.175, maxSlope: 0.08 } : null;
+};
+/** A stair up to the next level along its walking line, as PRO builds it: plates that are calculated, with their live load. */
+export function addStair(path: P2[], levelId: string, o: { width: number; waist: number; live: number }): { groupId: number; issues: CirculationIssue[]; /** A slab closes the way up. */ covered: boolean } | { problem: StructureProblem } {
+  const materialId = concreteFor('slab'), spec = stairSpec(path, levelId, o.width);
+  if (materialId === null) return { problem: 'material' };
+  if (!spec) return { problem: 'level' };
+  if (!(o.width >= 0.5 && o.waist >= 0.08)) return { problem: 'size' };
+  const layout = layoutCirculation(spec);
+  if (!layout.flights.length || layout.issues.some((i) => i.kind === 'tooShort' || i.kind === 'noRise')) return { problem: 'shape' };
+  const r = attempt(() => { const s = placeCirculation(spec, layout, { materialId, waist: o.waist, live: o.live }); return s.groupId === undefined ? { refused: 'shape' } : { groupId: s.groupId }; });
+  if ('problem' in r) return r;
+  const top = levelAbove(levelId, levels())!.id, steps = layout.flights.map((f) => ({ outer: flightCorners3(f, o.width).map((c): [number, number] => [c.x, c.y]), holes: [] }));
+  const slabs = currentBuilding().elements.filter((e) => e.kind === 'slab' && e.levelId === top).flatMap((e) => e.solids.flatMap((s) => { const p = asPrism(s); return p ? [p.polygon] : []; }));
+  return { ...r, issues: layout.issues, covered: slabs.length > 0 && planIntersection(planUnion(steps), slabs).reduce((s, p) => s + polygonArea(p), 0) > 0.3 };
 }
 
 export function removeStructure(elements: readonly BuildingElement[]): number {

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { OFFERED_LOCALES } from '../../i18n/offered';
 import { REBAR_ITEMS } from '../works/types';
 import { LISTINGS } from '../works/listings';
+import { FACADES } from '../views';
 import { STATES } from '../works/state';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -31,8 +32,8 @@ describe('the texts of the building modes', () => {
     const family = (prefix: string, values: readonly string[]) => values.map((v) => `${prefix}.${v}`).filter((k) => !(k in en));
     expect([
       ...family('bim.kind', ['wall', 'column', 'beam', 'brace', 'slab', 'stair', 'ramp', 'footing', 'floor', 'ceiling', 'roof', 'room', 'door', 'window']),
-      ...['tool', 'hint'].flatMap((p) => family(`bim.${p}`, ['select', 'wall', 'door', 'window', 'room', 'floor', 'roof', 'column', 'beam', 'slab', 'separator', 'section', 'measure'])),
-      ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase']),
+      ...['tool', 'hint'].flatMap((p) => family(`bim.${p}`, ['select', 'wall', 'door', 'window', 'room', 'floor', 'roof', 'column', 'beam', 'slab', 'separator', 'section', 'measure', 'stair', 'dimension'])),
+      ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase', 'stairTop', 'stairHole']), ...family('bim.facade', FACADES), ...family('bim.sheet', ['plan', 'section', 'facade', 'table']), ...family('bim.view', ['plan', 'section', 'space', 'tables', 'sheets', 'types']),
       ...family('bim.unread', ['bearing', 'shape', 'noShape', 'level', 'opening']), ...family('bim.left', ['noWeight', 'noSupport']),
       ...family('works.state', STATES), ...family('works.rebar', REBAR_ITEMS), ...family('works.item', ['tickets', 'sector', 'fresh', 'temperature', 'samples', 'represents', 'results', 'steel']),
       ...family('works.refused', ['by', 'elements', 'date', 'future', 'fc', 'volume', 'ticket', 'text', 'order', 'strength', 'notFound', 'reason', 'faulty', 'beforePour', 'unknownConcrete', 'dayTaken', 'crew', 'period', 'later']),

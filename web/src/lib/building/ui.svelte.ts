@@ -1,7 +1,8 @@
+import type { SheetFormat } from '../sheets/formats';
 import type { P2 } from './wall-bodies';
 
-export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'separator' | 'section' | 'measure';
-export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'types';
+export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'stair' | 'separator' | 'section' | 'measure' | 'dimension';
+export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'sheets' | 'types';
 export type WallSide = 'centre' | 'left' | 'right';
 export type RoofShape = 'flat' | 'shed' | 'gable' | 'hip';
 
@@ -22,7 +23,11 @@ class BimUi {
   slab = $state({ t: 0.15 });
   floor = $state<{ type: string; role: 'floor' | 'ceiling' }>({ type: '', role: 'floor' });
   roof = $state<{ type: string; shape: RoofShape; slope: number; overhang: number }>({ type: '', shape: 'gable', slope: 25, overhang: 0.4 });
+  stair = $state({ width: 1.1, waist: 0.15, live: 3 });
   sectionDepth = $state(8);
+  dimensions = $state(false);
+  side = $state<'' | 'background' | 'copy'>('');
+  sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0 });
   inspectorOpen = $state(false);
 
   pick(uids: Iterable<string>): void { this.selected = new Set(uids); this.inspectorOpen = this.selected.size > 0; }
