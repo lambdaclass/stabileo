@@ -6,12 +6,16 @@
     DEFAULT_AXES, gravityLabel, plane2D, signedLabel, makeFrame, sameChoice,
     type AxesChoice, type Handedness, type SignedAxis,
   } from '../../lib/axes/frame';
+  import { markGeneratedCases } from '../../lib/axes/case-names';
   import AxesFigure from './AxesFigure.svelte';
   import { portal } from '../../lib/utils/portal';
   import { uiStore } from '../../lib/store';
   import { diagramSides } from '../../lib/store/diagram-sides.svelte';
   import DiagramSideChips from '../results/DiagramSideChips.svelte';
   import DiagramConventionFigure from './DiagramConventionFigure.svelte';
+  import NewProjectsCard from '../shell/NewProjectsCard.svelte';
+  import { newProjects } from '../../lib/store/new-projects.svelte';
+  import { axesInWords } from '../../lib/axes/in-words';
 
   const SIGNED: SignedAxis[] = ['+X', '-X', '+Y', '-Y', '+Z', '-Z'];
   const PRESETS: Array<{ key: string; choice: AxesChoice }> = [
@@ -31,6 +35,7 @@
   const set = (patch: Partial<AxesChoice>) => {
     const next = { ...choice, ...patch };
     if (next.right[1] === next.up[1]) next.right = SIGNED.find((s) => s[1] !== next.up[1])!;
+    markGeneratedCases();
     axesStore.choice = next;
   };
   const samePreset = (c: AxesChoice) => sameChoice(c, choice);
@@ -138,12 +143,14 @@
             </div>
           </div>
         </div>
+        <NewProjectsCard testid="axes-new" now={axesInWords(newProjects.axes)} same={sameChoice(choice, newProjects.axes)}
+          action={t('projectUnits.useAxes')} onuse={() => newProjects.set({ axes: { ...choice } })} />
       </div>
 
       <footer class="ax-foot">
         <p class="ax-note">{t('axes.note')}</p>
         <div class="ax-actions">
-          <button type="button" class="ax-btn" onclick={() => axesStore.reset()} data-testid="axes-reset">{t('axes.reset')}</button>
+          <button type="button" class="ax-btn" onclick={() => set(DEFAULT_AXES)} data-testid="axes-reset">{t('axes.reset')}</button>
           <button type="button" class="ax-btn primary" onclick={close} data-testid="axes-done">{t('axes.done')}</button>
         </div>
       </footer>

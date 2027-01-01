@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+  import { caseNameOf, combinationNameOf } from '../../lib/axes/case-names';
   import InfoTip from '../InfoTip.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultCaseName } from '../../lib/engine/settlement-case';
@@ -50,8 +51,8 @@
   let stations = $state(2);
   let byEntity = $state(false);
 
-  const caseName = (id: number) => modelStore.loadCases.find((c) => c.id === id)?.name ?? resultCaseName(id, [], t('svc.settlementCase'), t('pro.caseN'));
-  const comboName = (id: number) => modelStore.combinations.find((c) => c.id === id)?.name ?? `${t('pro.comboN')}${id}`;
+  const caseName = (id: number) => caseNameOf(id) ?? resultCaseName(id, [], t('svc.settlementCase'), t('pro.caseN'));
+  const comboName = (id: number) => combinationNameOf(id) ?? `${t('pro.comboN')}${id}`;
   const caseSources = () => [...resultsStore.perCase3D].map(([id, results]) => ({ id, name: caseName(id), results }));
 
   const hasCombos = $derived(activePerCombo3D().size > 0);

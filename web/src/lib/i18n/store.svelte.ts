@@ -6,6 +6,7 @@ import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
 import { baseVariant, detectVariant, findVariant } from './variants/registry';
 import { browserLanguages } from './browser-languages';
+import { inProjectAxes, placesInProjectAxes } from './text-axes';
 import { inProjectUnits } from './text-units';
 
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
@@ -183,7 +184,7 @@ export function setVariant(id: string): void {
 }
 
 export function t(key: string): string {
-	return lookup(key, _locale);
+	return inProjectAxes(key, lookup(key, _locale));
 }
 
 function lookup(key: string, locale: string): string {
@@ -215,7 +216,7 @@ export function textsIn(namespaces: ReadonlySet<string>): Array<[key: string, te
  */
 export function tAt(key: string, locale: string): string {
 	if (locale !== _locale && appDictionaries && !pendingLoads.has(locale)) void import('./export-locale').then((m) => m.ensureExportLocale(locale));
-	return lookup(key, locale);
+	return inProjectAxes(key, lookup(key, locale));
 }
 
 /**
@@ -245,10 +246,10 @@ export function tp(key: string, params?: Record<string, string | number>): strin
 	const own = t(key);
 	if (!params) return own;
 	const { raw, params: values } = inProjectUnits(key, own, params);
-	return raw.replace(/\{(\w+)\}/g, (m, name) => {
+	return placesInProjectAxes(key, raw.replace(/\{(\w+)\}/g, (m, name) => {
 		const v = values[name];
 		return v === undefined || v === null ? m : String(v);
-	});
+	}));
 }
 
 /** `key.one` for one, `key.other` for any other count, with `{n}` filled in. */

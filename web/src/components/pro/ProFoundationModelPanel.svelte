@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planSide } from '../../lib/axes/plan-names';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { fmtAt, headed, lengthSaid, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
@@ -205,8 +206,8 @@
         {#if __PUBLIC_FEATURES__.proRcSheets}
           <SheetLines.default testid="foundation-line" />
         {:else}
-        {#each [['minX', '−X'], ['maxX', '+X'], ['minY', '−Y'], ['maxY', '+Y']] as const as [k, label]}
-          <label><input type="checkbox" checked={!!lines[k]} onchange={() => (lines = { ...lines, [k]: !lines[k] })} data-testid="foundation-line-{k}" /> {label}</label>
+        {#each ['minX', 'maxX', 'minY', 'maxY'] as const as k (k)}
+          <label><input type="checkbox" checked={!!lines[k]} onchange={() => (lines = { ...lines, [k]: !lines[k] })} data-testid="foundation-line-{k}" /> {planSide(k)}</label>
         {/each}
         {/if}
       </div>

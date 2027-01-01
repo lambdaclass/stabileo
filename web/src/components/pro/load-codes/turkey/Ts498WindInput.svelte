@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import { fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
@@ -31,8 +32,8 @@
   </table>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

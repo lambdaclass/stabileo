@@ -1,4 +1,5 @@
 /** The elements with a design of their own beside the members' (special floors, particular elements, fire, post-tensioning, stairs), each with its check rows, as the report, the sheets and the assistant read them. */
+import { planAxis } from '../axes/plan-names';
 import { headChecks, matChecks, pileChecks, specialPanels, type SpecialPanel, type SpecialTypology } from './special-floors';
 import { ptPanels, stairChecks } from './stairs-pt';
 import { fireChecks } from './fire';
@@ -13,7 +14,7 @@ type Tr = (key: string, params?: Record<string, string | number>) => string;
 type N2 = (v: number) => string;
 
 export function panelElements(tr: Tr, n2: N2, only: readonly SpecialTypology[] = ['waffle', 'hollowCore', 'composite'], panels: readonly SpecialPanel[] = specialPanels()): MemoriaElement[] {
-  return panels.filter((p) => only.includes(p.typology)).map((p) => ({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] }));
+  return panels.filter((p) => only.includes(p.typology)).map((p) => ({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${planAxis(p.reading.dir)})`]], rows: p.rows, notes: [] }));
 }
 
 export function floorElements(tr: Tr, n2: N2): MemoriaElement[] {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -87,8 +88,8 @@
 <div class="pk-card">
   <span class="pk-heading">{t('loads.asce7.ui.directions')}</span>
   <div class="pk-row">
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} />X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} />{axisName(1)}</label>
   </div>
   <label class="pk-check"><input type="checkbox" checked={v.torsion ?? SEISMIC_DEFAULTS.torsion} onchange={(e) => set({ torsion: e.currentTarget.checked })} />{t('loads.asce7.ui.torsion')}</label>
   <label class="pk-check"><input type="checkbox" checked={v.orthogonal ?? SEISMIC_DEFAULTS.orthogonal} onchange={(e) => set({ orthogonal: e.currentTarget.checked })} />{t('loads.asce7.ui.orthogonal')}</label>

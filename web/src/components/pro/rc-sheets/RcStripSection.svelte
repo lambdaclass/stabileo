@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis, planValue } from '../../../lib/axes/plan-names';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { packageLabel } from '../../../lib/rc-sheets/slab-plan';
@@ -7,6 +8,7 @@
 
   let { section: s, onclose }: { section: StripSection; onclose: () => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
+  const across = $derived(s.dir === 'x' ? 'y' as const : 'x' as const);
   let w = $state(0);
   const PAD = 34, SLAB_Y = 34, SLAB = 13, AXIS = 118, ROOM = 42, H = 178;
   const k = $derived(Math.max(1, w - 2 * PAD) / Math.max(s.to - s.from, 0.1));
@@ -23,7 +25,7 @@
 
 <section class="strip" data-testid="rc-strip-section" data-at={s.at} data-spans={s.spans.length} data-ratio={s.ratio}>
   <header>
-    <b>{tp('rcSheets.strip.title', { dir: s.dir.toUpperCase(), at: `${s.dir === 'x' ? 'Y' : 'X'} = ${fmt(s.at, 2)} m` })}</b>
+    <b>{tp('rcSheets.strip.title', { dir: planAxis(s.dir), at: `${planAxis(across)} = ${fmt(planValue(across, s.at), 2)} m` })}</b>
     <span class="key"><i class="bottom"></i>{t('rcSheets.col.bottom')}</span><span class="key"><i class="top"></i>{t('rcSheets.col.top')}</span><span class="key"><i class="cap"></i>φMn</span>
     <span class="unit">kN·m/m</span>
     <button type="button" onclick={onclose} title={t('rcSheets.pane.close')} aria-label={t('rcSheets.pane.close')} data-testid="rc-strip-close">✕</button>

@@ -2,6 +2,7 @@
  * Pre-solve model diagnostics — analyzes model data for quality issues
  * without running the solver. Returns SolverDiagnostic[] with source 'model'.
  */
+import { caseNameShown, combinationNameShown } from '../axes/case-names';
 import { dofRestraintsOfType3D } from '../model/support-3d';
 import { imposedUnsupported } from './case-displacements';
 import type { SolverDiagnostic } from './types';
@@ -434,7 +435,7 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   for (const lc of m.loadCases) {
     if (!casesWithLoads.has(lc.id)) {
       out.push(diag('info', 'MODEL_EMPTY_CASE', 'diag.model.emptyCase', {
-        details: { caseName: lc.name, caseId: lc.id },
+        details: { caseName: caseNameShown(lc), caseId: lc.id },
       }));
     }
   }
@@ -444,7 +445,7 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
   const looped = caseOrder(m.loadCases as never).looped;
   if (looped.size) {
     out.push(diag('warning', 'MODEL_CASE_LOOP', 'diag.model.caseLoop', {
-      details: { cases: m.loadCases.filter((c) => looped.has(c.id)).map((c) => c.name).join(', ') },
+      details: { cases: m.loadCases.filter((c) => looped.has(c.id)).map((c) => caseNameShown(c)).join(', ') },
     }));
   }
 
@@ -460,7 +461,7 @@ export function checkModel(m: ModelData): SolverDiagnostic[] {
     const caseIds = new Set(m.loadCases.map((c) => c.id));
     const empty = m.combinations.filter((c) => !c.factors.some((f) => f.factor !== 0 && caseIds.has(f.caseId)));
     for (const c of empty) {
-      out.push(diag('warning', 'MODEL_COMBO_EMPTY', 'diag.model.comboEmpty', { details: { combination: c.name } }));
+      out.push(diag('warning', 'MODEL_COMBO_EMPTY', 'diag.model.comboEmpty', { details: { combination: combinationNameShown(c) } }));
     }
     const permanent = new Set([
       ...m.loadCases.filter((c) => (c.type || '').toUpperCase() === 'D').map((c) => c.id),

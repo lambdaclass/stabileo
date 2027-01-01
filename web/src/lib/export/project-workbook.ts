@@ -17,6 +17,7 @@ import { globalAxes } from '../features';
 import type { AxesChoice } from '../axes/frame';
 import { axesStatement } from '../axes/statement';
 import { workbookFrame } from './workbook-frame';
+import { caseNamesIn } from '../axes/names-in';
 import { partInUnits } from './table-units';
 import { unitLabel, type UnitSystem } from '../utils/units';
 
@@ -44,7 +45,8 @@ export interface ProjectWorkbookInput {
   axes?: AxesChoice | null;
 }
 
-function coverSheet(input: ProjectWorkbookInput): WorkbookSheet {
+function coverSheet(input: ProjectWorkbookInput, axes: AxesChoice | null | undefined): WorkbookSheet {
+  const user = workbookFrame(axes);
   const { tr } = input;
   const info = input.projectInfo ?? {};
   const rev = currentRevision(info);
@@ -69,7 +71,8 @@ function coverSheet(input: ProjectWorkbookInput): WorkbookSheet {
   add('stations', input.results.stations === 'critical' ? tr('wb.cover.stationsCritical') : tr('wb.cover.stationsEqual').replace('{n}', String(input.results.stations)));
   add('cases', input.model.loadCases.length);
   add('combinations', combos);
-  for (const c of input.model.loadCases) rows.push([`${tr('wb.cover.case')} ${c.id}`, safeText(`${c.name} (${c.type})`)]);
+  const caseNames = user && caseNamesIn(user, input.model.loadCases);
+  for (const c of input.model.loadCases) rows.push([`${tr('wb.cover.case')} ${c.id}`, safeText(`${caseNames?.get(c.id) ?? c.name} (${c.type})`)]);
   const refs = (input.model.massSource?.weights ?? []).filter((w) => w.region.kind === 'zone' || w.region.kind === 'group').length;
   if (refs > 0) add('massRefs', tr('wb.cover.massRefsValue').replace('{n}', String(refs)));
   // Which build produced the results from which model and settings (`provenance/result-provenance.ts`).
@@ -97,7 +100,7 @@ export function projectWorkbookParts(input: ProjectWorkbookInput): WorkbookPart[
   const shown = (parts: WorkbookPart[]) => parts.map((p) => partInUnits(p, us));
   const want = (name: string) => !only || only.has(name);
   return [
-    coverSheet(input), conventionsSheet(input.tr, axes, us),
+    coverSheet(input, axes), conventionsSheet(input.tr, axes, us),
     ...(warnings.length ? [{ name: 'Warnings', rows: warnings.map(message => [safeText(message)]) }] : []),
     ...(input.include?.model === false ? [] : shown(modelSheets(input.model, input.solved, want, axes))),
     ...(input.include?.results === false ? [] : shown(resultSheetParts({ ...input.results, axes }, want))),

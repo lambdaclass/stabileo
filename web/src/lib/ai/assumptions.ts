@@ -1,3 +1,5 @@
+import { planAxis, planValue } from '../axes/plan-names';
+import { supportNameShown } from '../axes/user-names';
 import { i18n, t, tp } from '../i18n';
 import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
@@ -125,7 +127,7 @@ export function buildingAssumptions(s: AnyBuildingSpec, text: string, concrete: 
     {
       key: 'grid',
       label: t('ai.as.grid'),
-      value: `X ${s.axesX.map(along).join('; ')} · Y ${s.axesY.map(along).join('; ')} ${saidIn(0, 'm').unit}`,
+      value: `${planAxis('x')} ${s.axesX.map((v) => along(planValue('x', v))).join('; ')} · ${planAxis('y')} ${s.axesY.map((v) => along(planValue('y', v))).join('; ')} ${saidIn(0, 'm').unit}`,
       source: lengthMentioned(text, ...spacings(s.axesX), ...spacings(s.axesY)) ? 'message' : 'assistant',
     },
     storeys(s.levels, text),
@@ -195,7 +197,7 @@ export function snapshotAssumptions(snap: Record<string, unknown>, text: string,
   const held = (from: Record<string, unknown> | null | undefined) => {
     const byType = new Map<string, number>();
     for (const sp of entries<{ type: string }>(from, 'supports')) byType.set(sp.type, (byType.get(sp.type) ?? 0) + 1);
-    return [...byType].map(([type, k]) => `${k} × ${SUPPORT_NAME[type] ? t(SUPPORT_NAME[type]) : type}`).join(', ');
+    return [...byType].map(([type, k]) => `${k} × ${SUPPORT_NAME[type] ? supportNameShown(type, t(SUPPORT_NAME[type]), true) : type}`).join(', ');
   };
   const supports = held(snap);
   if (supports && supports !== held(before)) out.push({ key: 'supports', label: t('ai.as.supports'), value: supports, source: 'assistant' });

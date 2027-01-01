@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { combinationNameShown } from '../../lib/axes/case-names';
   import { onDestroy, untrack } from 'svelte';
   import { t, tp } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
@@ -272,7 +273,7 @@
         <label class="cx-check">
           <input type="checkbox" bind:checked={sendForces} onchange={preview} disabled={combination === null} data-testid="connect-send-forces" /> {t('interop.connect.sendForces')}
           <select bind:value={combination} onchange={preview} disabled={!sendForces} data-testid="connect-send-combination">
-            {#each combos as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+            {#each combos as c (c.id)}<option value={c.id}>{combinationNameShown(c)}</option>{/each}
           </select>
         </label>
         {#if combination === null}<p class="cx-note">{t('interop.connect.sendNoResults')}</p>{/if}

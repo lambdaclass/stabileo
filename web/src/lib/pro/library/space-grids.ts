@@ -176,7 +176,7 @@ export function spaceGrid(g: SpaceGrid) {
       for (const [axis, sign] of [['x', 1], ['x', -1], ['y', 1]] as const) {
         const res = computeWindPressures({ ...site, enclosure: 'enclosed', L: axis === 'x' ? W : Lw, B: axis === 'x' ? Lw : W });
         const plan = axis === 'x' ? W : Lw, q = res.qhNm2 / 1000, gcpi = res.factors.gcpi.value * q;
-        const id = b.loadCase('W', name(`${axis}${sign < 0 ? ' (−GCpi)' : ''}`));
+        const id = b.loadCase('W', name(`${axis.toUpperCase()}${sign < 0 ? ' (−GCpi)' : ''}`));
         const wall = (surface: string) => { const rows = res.pressures.filter((x) => x.surface === surface && x.gcpiSign === sign); const at = rows.find((x) => x.zM >= z / 2) ?? rows[rows.length - 1]!; return at.pNm2 / 1000; };
         const across = (c: { x: number; y: number }) => (axis === 'x' ? c.x : c.y), along = (c: { x: number; y: number }) => (axis === 'x' ? c.y : c.x);
         const far = axis === 'x' ? W : Lw;
@@ -199,7 +199,7 @@ export function spaceGrid(g: SpaceGrid) {
     } else {
       const qh = velocityPressure(z, { ...site, enclosure: 'open', L: W, B: Lw }) / 1000;
       for (const axis of ['x', 'y'] as const) for (const c of ['A', 'B'] as const) {
-        winds.push({ id: b.loadCase('W', name(`${axis} ${c}`)), up: (p) => -qh * G_RIGID * freeRoofCnByDistance(axis === 'x' ? p[0] : p[1], z, c, false).cn });
+        winds.push({ id: b.loadCase('W', name(`${axis.toUpperCase()} ${c}`)), up: (p) => -qh * G_RIGID * freeRoofCnByDistance(axis === 'x' ? p[0] : p[1], z, c, false).cn });
       }
     }
     for (const { p, area } of geo.tops) {

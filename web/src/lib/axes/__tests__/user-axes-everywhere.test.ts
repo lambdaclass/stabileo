@@ -31,7 +31,7 @@ describe('generated case names', () => {
     axesStore.choice = Y_UP;
     expect(caseNameShown({ name: 'Viento +Y, caso 1', axisNamed: true })).toBe('Viento −Z, caso 1');
     expect(caseNameShown({ name: 'Sismo X (+5 % excentricidad)', axisNamed: true })).toBe('Sismo X (+5 % excentricidad)');
-    expect(caseNameShown({ name: 'Sismo Y', axisNamed: true })).toBe('Sismo Z');
+    expect(caseNameShown({ name: 'Sismo Y', axisNamed: true })).toBe('Sismo −Z');
     expect(caseNameShown({ name: 'N -X · D', axisNamed: true })).toBe('N -X · D');
     expect(caseNameShown({ name: 'Viento +Y' })).toBe('Viento +Y');
     axesStore.choice = MIRRORED;
@@ -89,7 +89,7 @@ describe('generated case names', () => {
   it('the generators name their cases through the flag, and the lists show them', () => {
     expect(read('lib/store/apply-load-plan.ts')).toContain('if (!existingCases.has(id)) modelStore.markLoadCaseAxisNamed(id)');
     for (const f of ['components/pro/ProLoadCases.svelte', 'components/toolbar/ResultsViewPicker.svelte', 'components/tables/LoadsTable.svelte', 'components/pro/ProCombinationsList.svelte', 'lib/pro/export-results.ts', 'lib/engine/pro-report-inputs.ts', 'lib/store/project-workbook.ts', 'lib/pro/dxf-export.ts']) {
-      expect(read(f), f).toMatch(/caseNameShown|caseNameIn|combinationNameShown/);
+      expect(read(f), f).toMatch(/caseNameShown|caseNames|combinationNameShown/);
     }
   });
 });

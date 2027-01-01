@@ -5,6 +5,7 @@
  * its name without the level the plan is of (a wall's bars are in its detail, its label its thickness).
  * Model millimetres in the level's own coordinates.
  */
+import { planShown } from '../../axes/plan-names';
 import { fixedSymbol, type SettingOut } from '../fixed-points';
 import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
@@ -105,6 +106,6 @@ export function structurePlanDrawing(plan: StructurePlan, o: StructurePlanOption
 export function settingOutDrawing(plan: StructurePlan, so: readonly SettingOut[], o: StructurePlanOptions): DrawingInput {
   const ps = structurePlanPrimitives({ ...plan, items: plan.items.filter((it) => it.kind === 'column'), slabs: [] }, o).filter((p) => p.kind !== 'text' || !plan.items.some((it) => p.text.startsWith(`${it.name} ·`)));
   const half = (r: SettingOut) => { const it = plan.items.find((q) => q.kind === 'column' && q.fixed?.stack === r.stack); return it ? Math.max(...itemPoints(it).map(([x, y]) => Math.max(x - r.x, y - r.y))) * K : 0; };
-  for (const r of so) ps.push(label(pt(r.x * K + half(r) + o.scale, r.y * K + half(r) + o.scale), `${r.name} (${o.fmt(r.x, 3)}; ${o.fmt(r.y, 3)})`, TEXT_MM));
+  for (const r of so) ps.push(label(pt(r.x * K + half(r) + o.scale, r.y * K + half(r) + o.scale), `${r.name} (${planShown(r).map((v) => o.fmt(v, 3)).join('; ')})`, TEXT_MM));
   return framed(`setting:${plan.level}`, `${o.tr('rcSheets.setting.title')} · ${plan.level || '—'}`, ps, o.scale, o.group);
 }

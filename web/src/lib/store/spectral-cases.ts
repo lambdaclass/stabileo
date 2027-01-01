@@ -1,4 +1,6 @@
 import { te } from '../i18n/engine-text';
+import { caseNameShown } from '../axes/case-names';
+import { relabelAxes } from '../axes/user-names';
 import { errorText } from '../utils/error-text';
 /**
  * The results of the model's spectral load cases (`engine/spectral-case.ts`): the modes under the
@@ -134,7 +136,7 @@ export function spectralCaseResults(): SpectralCases | string {
     // Not reached (no more modes, or the most asked for): the case is worked out on the mass that
     // moves, and the reader is told how much that is.
     for (const d of dirs as Direction[]) {
-      if (r[d] < PARTICIPATION_TARGET) warnings.push(tp('spectralCase.participationShort', { dir: d.toUpperCase(), got: (100 * r[d]).toFixed(1), target: String(100 * PARTICIPATION_TARGET), modes: r.modes }));
+      if (r[d] < PARTICIPATION_TARGET) warnings.push(tp('spectralCase.participationShort', { dir: relabelAxes(d.toUpperCase()), got: (100 * r[d]).toFixed(1), target: String(100 * PARTICIPATION_TARGET), modes: r.modes }));
     }
   } catch (e) {
     return errorText(e, t('spectralCase.noModes'));
@@ -169,7 +171,7 @@ export function spectralCaseResults(): SpectralCases | string {
       if (typeof code === 'string') return code;
       saOf = code;
       const now = staleCodeScale(def);
-      if (now !== null) warnings.push(tp('spectralCase.scaleStale', { name: c.name, scale: def.scale, code: now }));
+      if (now !== null) warnings.push(tp('spectralCase.scaleStale', { name: caseNameShown(c), scale: def.scale, code: now }));
     } else {
       const id = def.source.spectrumId;
       const spec = modelStore.model.dynamics?.spectra?.find((s) => s.id === id);

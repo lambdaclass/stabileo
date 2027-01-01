@@ -1,3 +1,4 @@
+import { planAxis } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { groupsLabel, meshLabel, stirrupsLabel } from './bars';
 import type { LineAdopted } from './beam-line';
@@ -31,7 +32,7 @@ export function typeParts(x: Pick<UnifyType, 'family' | 'adopted'>, fmt: Fmt): A
       }
       case 'footing': {
         const a = x.adopted as FootingAdopted;
-        return [{ label: 'B × L × h (m)', text: [a.B, a.L, a.h].map((v) => fmt(v, 2)).join(' × ') }, { label: 'X', text: meshText(a.x) }, { label: 'Y', text: meshText(a.y) }];
+        return [{ label: 'B × L × h (m)', text: [a.B, a.L, a.h].map((v) => fmt(v, 2)).join(' × ') }, { label: planAxis('x'), text: meshText(a.x) }, { label: planAxis('y'), text: meshText(a.y) }];
       }
     }
   })();

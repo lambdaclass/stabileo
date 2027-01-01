@@ -1,4 +1,5 @@
 /** What a plan says of the element under the pointer: its size, its bars and the check that decides it. */
+import { planAxis } from '../axes/plan-names';
 import { footingLabel } from './footing-row';
 import { readLine, readRow, type RowReading } from './governing';
 import { meshLabel } from './bars';
@@ -39,6 +40,6 @@ export function levelCard(rows: CardRows, items: ReadonlyArray<Pick<PlanItem, 'k
   }
   const r = family === 'slab' ? rows.slab.find((x) => x.key === key) : undefined;
   if (!r) return null;
-  const bars = SLAB_FACES.flatMap((f) => (r.adopted[f].dia > 0 ? [`${f.endsWith('X') ? 'X' : 'Y'}${f.startsWith('top') ? '′' : ''} ${meshLabel(r.adopted[f])}`] : [])).join(' · ');
+  const bars = SLAB_FACES.flatMap((f) => (r.adopted[f].dia > 0 ? [`${planAxis(f.endsWith('X') ? 'x' : 'y')}${f.startsWith('top') ? '′' : ''} ${meshLabel(r.adopted[f])}`] : [])).join(' · ');
   return { name: r.name, status: r.status, size: `h ${centimetres(r.h)} cm`, bars, reading: readRow(r) };
 }

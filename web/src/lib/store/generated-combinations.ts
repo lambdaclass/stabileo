@@ -89,7 +89,7 @@ export function addCompositeCases(list: readonly CaseCombination[], prefix: (c: 
     const combos: CaseCombination[] = [];
     for (const c of resolved) {
       const name = `${prefix(c)}${c.name}`;
-      const id = modelStore.addLoadCase(name, '', { generated: true });
+      const id = modelStore.addLoadCase(name, '', { generated: true, axisNamed: true });
       modelStore.updateLoadCaseFields(id, { includes: c.factors });
       ids.push(id);
       combos.push({ ...c, name, factors: [{ caseId: id, factor: 1 }] });

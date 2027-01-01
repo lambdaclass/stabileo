@@ -12,7 +12,7 @@
  */
 import { modelStore } from './model.svelte';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
-import { combinationNameShown } from '../axes/case-names';
+import { combinationNames } from '../axes/case-names';
 import { envelopeAt, specialElements, statusOf } from './special-elements';
 import { steelSheetCode } from './steel-sheet-code';
 import { gradeById } from '../data/structural-grades';
@@ -135,7 +135,7 @@ export function worstRows(runs: ReadonlyArray<{ name?: string; rows: CheckRow[] 
 
 export function hssJointChecks(): HssJointCheck[] {
   const argentine = steelSheetCode() === 'cirsoc301-2018';
-  const names = new Map(modelStore.model.combinations.map((c) => [c.id, combinationNameShown(c)]));
+  const names = combinationNames();
   let sets: Array<{ name?: string; r: ResultSet }> = [...activePerCombo3D()].map(([id, r]) => ({ name: names.get(id) ?? String(id), r }));
   const single = sets.length === 0 ? activeResultSet3D() : null;
   if (single) sets = [{ r: single }];

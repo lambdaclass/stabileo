@@ -93,6 +93,9 @@ export function modelIndexOfUser(userIndex: 0 | 1 | 2 | number): 0 | 1 | 2 {
   return modelAxisOf((['X', 'Y', 'Z'] as const)[userIndex]).index;
 }
 
+/** The stiffness of a plane support along its first or its second direction: the global axes, or its own `i` and `j`. */
+export const planeSpring = (k: 0 | 1, global: boolean): string => (global ? `k${(k ? twoD.vertical : twoD.horizontal).toLowerCase()}` : k ? 'kj' : 'ki');
+
 export const planeGlobalValue = (v: number): number => twoD.z(v);
 export const planeGlobalAngle = (a: number): number => (planeFlipped() ? -a : a);
 

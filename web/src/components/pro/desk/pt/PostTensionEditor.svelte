@@ -5,6 +5,7 @@
   and the order to stress it.
 -->
 <script lang="ts">
+  import { planAxis } from '../../../../lib/axes/plan-names';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { ptData, ptPanels, setPtPanel, setTendonSystem, stressingPlan } from '../../../../lib/store/stairs-pt';
@@ -85,7 +86,7 @@
     {#if panel}
       {#each ['x', 'y'] as const as d (d)}
         <div class="sf-form" data-testid="pt-layout-{d}">
-          <strong class="dir">{d}</strong>
+          <strong class="dir">{planAxis(d).toLowerCase()}</strong>
           <label>{t('pt.lay.count')} <input inputmode="numeric" bind:value={lay[d].count} data-testid="pt-{d}-count" /></label>
           <label>{t('pt.lay.yLeft')} <input inputmode="decimal" bind:value={lay[d].yLeft} data-testid="pt-{d}-yLeft" /></label>
           <label>{t('pt.lay.yLow')} <input inputmode="decimal" bind:value={lay[d].yLow} data-testid="pt-{d}-yLow" /></label>
@@ -106,7 +107,7 @@
 
   <details class="sf-sec" data-testid="pt-order">
     <summary>{t('pt.ui.order')}<InfoTip text={t('pt.ui.orderNote')} /> <span class="muted">· {tp('sfl.count', { n: plan.length })}</span></summary>
-    {#each plan as s (s.key + s.dir)}<p class="muted">{s.name} · {s.dir}: {s.order.join(' → ')}</p>{/each}
+    {#each plan as s (s.key + s.dir)}<p class="muted">{s.name} · {planAxis(s.dir).toLowerCase()}: {s.order.join(' → ')}</p>{/each}
   </details>
 </div>
 

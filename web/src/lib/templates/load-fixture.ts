@@ -65,8 +65,8 @@ export interface JSONModel {
   plates: Array<{ id: number; nodes: number[]; materialId: number; thickness: number }>;
   quads: Array<{ id: number; nodes: number[]; materialId: number; thickness: number }>;
   constraints: Array<Record<string, unknown>>;
-  loadCases: Array<{ id: number; type: string; name: string }>;
-  combinations: Array<{ id: number; name: string; factors: Array<{ caseId: number; factor: number }>; origin?: unknown }>;
+  loadCases: Array<{ id: number; type: string; name: string; axisNamed?: boolean }>;
+  combinations: Array<{ id: number; name: string; factors: Array<{ caseId: number; factor: number }>; origin?: unknown; axisNamed?: boolean }>;
   /** Optional model provenance (CAD-derived draft examples carry their source
    *  DXF, assumptions, and review status). Passed through to the model. */
   provenance?: Record<string, unknown>;

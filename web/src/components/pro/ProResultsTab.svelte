@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameOf, combinationNameOf, namedCases } from '../../lib/axes/case-names';
   import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
@@ -278,11 +279,11 @@
     if (view === 'envelope') return { kind: 'envelope', id: null, name: t('pro.viewEnvelope') };
     if (view === 'combo' && resultsStore.activeComboId !== null) {
       const id = resultsStore.activeComboId;
-      return { kind: 'combo', id, name: modelStore.combinations.find((c) => c.id === id)?.name ?? `${t('pro.comboN')}${id}` };
+      return { kind: 'combo', id, name: combinationNameOf(id) ?? `${t('pro.comboN')}${id}` };
     }
     if (view === 'single' && resultsStore.activeCaseId !== null) {
       const id = resultsStore.activeCaseId;
-      return { kind: 'case', id, name: modelStore.loadCases.find((c) => c.id === id)?.name ?? `${t('pro.caseN')}${id}` };
+      return { kind: 'case', id, name: caseNameOf(id) ?? `${t('pro.caseN')}${id}` };
     }
     // The all-loads single solve (no case selected): label it as such instead
     // of pretending it's a per-case result with a blank id.
@@ -451,8 +452,8 @@
   {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
     <div class="rp-field"><span>{t('proResults.loads')}</span>
       <LoadPicker value={loadValue} hasAll={!!resultsStore.singleResults3D} hasEnvelope={envelopeShown} onpick={pickLoad}
-        cases={caseKeys.map((cid) => ({ id: cid, name: resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN')), type: modelStore.loadCases.find((c) => c.id === cid)?.type ?? '' }))}
-        combos={comboKeys.map((cid) => { const cb = modelStore.combinations.find((c) => c.id === cid); return { id: cid, name: cb ? cb.name : `${t('pro.comboN')}${cid}` }; })} />
+        cases={caseKeys.map((cid) => ({ id: cid, name: resultCaseName(cid, namedCases(modelStore.loadCases), t('svc.settlementCase'), t('pro.caseN')), type: modelStore.loadCases.find((c) => c.id === cid)?.type ?? '' }))}
+        combos={comboKeys.map((cid) => ({ id: cid, name: combinationNameOf(cid) ?? `${t('pro.comboN')}${cid}` }))} />
     </div>
   {/if}
 {/snippet}

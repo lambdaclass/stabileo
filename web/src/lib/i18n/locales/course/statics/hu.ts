@@ -76,7 +76,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "A(z) {n} csomópont elmozdulása a vízszintessel {a}°-ot bezáró irányban, az egységteher értelmében mérve.",
   "course.statics.vw.target.rot": "A(z) {n} csomópont elfordulása, az óramutató járásával ellentétes irány pozitív.",
   "course.statics.vw.target.relDispLine": "Relatív elmozdulás {n} és {m} között az őket összekötő egyenes mentén: pozitív, ha távolodnak egymástól.",
-  "course.statics.vw.err.coincident": "{n} és {m} ugyanabban a pontban van: nincs köztük egyenes. Válasszon irányt (x, z vagy szög).",
+  "course.statics.vw.err.coincident": "{n} és {m} ugyanabban a pontban van: nincs köztük egyenes. Válasszon irányt (X, Z vagy szög).",
   "course.statics.vw.err.angle": "Az irányszögnek számnak kell lennie.",
   "course.statics.vw.target.relDispX": "Relatív vízszintes elmozdulás {n} és {m} között: {m} elmozdulása mínusz {n} elmozdulása, jobbra pozitív.",
   "course.statics.vw.target.relDispZ": "Relatív függőleges elmozdulás {n} és {m} között: {m} elmozdulása mínusz {n} elmozdulása, lefelé pozitív.",

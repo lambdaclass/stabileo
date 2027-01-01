@@ -19,7 +19,7 @@ export const OFFICE_TEMPLATE_KIND = 'stabileo-office-template';
 
 interface MaterialLike { id: number; name: string; [k: string]: unknown }
 interface SectionLike { id: number; name: string; [k: string]: unknown }
-interface CaseLike { id: number; name: string; type: string }
+interface CaseLike { id: number; name: string; type: string; axisNamed?: boolean }
 interface ComboLike { id: number; name: string; factors: Array<{ caseId: number; factor: number }> }
 
 export interface OfficeTemplate {

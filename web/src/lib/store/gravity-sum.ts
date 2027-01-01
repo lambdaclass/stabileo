@@ -1,3 +1,4 @@
+import { caseNameShown } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { casesToSolve } from '../engine/combination-methods';
@@ -48,7 +49,7 @@ export function uncoveredLoadedCases(read: Iterable<number> | 'all'): string[] {
   const own = loadedCaseIds();
   const applied = reach(casesToSolve(modelStore.loadCases, modelStore.combinations).map((c) => c.id));
   const covered = reach(read);
-  return modelStore.loadCases.filter((c) => own.has(c.id) && applied.has(c.id) && !covered.has(c.id)).map((c) => c.name);
+  return modelStore.loadCases.filter((c) => own.has(c.id) && applied.has(c.id) && !covered.has(c.id)).map(caseNameShown);
 }
 
 /**
@@ -73,9 +74,9 @@ export function gravityTerms(types: readonly string[], opts: { unloaded?: boolea
     return !!r && !solved.has(r.id) && !isCompositeCase(r) && f === 1 && inTypes(r);
   }) && (!loaded.has(comp.id) || inTypes(comp));
   const join = (comp: LoadCase, name: string) => {
-    if (!solved.has(comp.id)) unsolved.push(comp.name);
+    if (!solved.has(comp.id)) unsolved.push(caseNameShown(comp));
     else if (pure(comp)) composites.add(comp);
-    else if (loaded.has(comp.id)) ownLoads.push(comp.name);
+    else if (loaded.has(comp.id)) ownLoads.push(caseNameShown(comp));
     else tangled.push(name);
   };
   const coverage = (comp: LoadCase) => loaded.has(comp.id) || !pure(comp) ? null
@@ -86,19 +87,19 @@ export function gravityTerms(types: readonly string[], opts: { unloaded?: boolea
   };
   for (const c of cases) {
     if (!inTypes(c)) continue;
-    if (isCompositeCase(c)) { if (loaded.has(c.id)) join(c, c.name); continue; }
+    if (isCompositeCase(c)) { if (loaded.has(c.id)) join(c, caseNameShown(c)); continue; }
     if (solved.has(c.id)) { if (loaded.has(c.id) || opts.unloaded) picked.push(c); continue; }
     if (!loaded.has(c.id)) continue;
     const by = cases.filter((k) => isCompositeCase(k) && takes(k, c.id));
     const used = by.filter((k) => solved.has(k.id));
-    if (used.length === 1 || (used.length > 1 && equivalent(used))) join(used[0]!, c.name);
-    else if (used.length > 1) tangled.push(c.name);
-    else if (by.length) unsolved.push(...by.map((k) => k.name));
-    else if (!c.reference && c.snowBasis !== 'flatRoof') unsolved.push(c.name);
+    if (used.length === 1 || (used.length > 1 && equivalent(used))) join(used[0]!, caseNameShown(c));
+    else if (used.length > 1) tangled.push(caseNameShown(c));
+    else if (by.length) unsolved.push(...by.map(caseNameShown));
+    else if (!c.reference && c.snowBasis !== 'flatRoof') unsolved.push(caseNameShown(c));
   }
   if (unsolved.length) return { refusal: { kind: 'unsolved', cases: [...new Set(unsolved)] } };
   if (ownLoads.length) return { refusal: { kind: 'compositeLoads', cases: [...new Set(ownLoads)] } };
   if (tangled.length) return { refusal: { kind: 'composite', cases: [...new Set(tangled)] } };
   const all = [...picked, ...cases.filter((c) => composites.has(c))];
-  return { terms: all.map((c) => ({ caseId: c.id, factor: 1 as const })), names: all.map((c) => c.name) };
+  return { terms: all.map((c) => ({ caseId: c.id, factor: 1 as const })), names: all.map(caseNameShown) };
 }

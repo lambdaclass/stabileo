@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "Przemieszczenie węzła {n} w kierunku nachylonym pod kątem {a}° do poziomu, mierzone ze zwrotem obciążenia jednostkowego.",
   "course.statics.vw.target.rot": "Obrót węzła {n}, dodatni przeciwnie do ruchu wskazówek zegara.",
   "course.statics.vw.target.relDispLine": "Względne przemieszczenie między {n} a {m} wzdłuż łączącej je prostej: dodatnie, gdy się oddalają.",
-  "course.statics.vw.err.coincident": "{n} i {m} leżą w tym samym punkcie: nie ma między nimi prostej. Wybierz kierunek (x, z lub kąt).",
+  "course.statics.vw.err.coincident": "{n} i {m} leżą w tym samym punkcie: nie ma między nimi prostej. Wybierz kierunek (X, Z lub kąt).",
   "course.statics.vw.err.angle": "Kąt kierunku musi być liczbą.",
   "course.statics.vw.target.relDispX": "Względne przemieszczenie poziome między {n} a {m}: przemieszczenie {m} minus przemieszczenie {n}, dodatnie w prawo.",
   "course.statics.vw.target.relDispZ": "Względne przemieszczenie pionowe między {n} a {m}: przemieszczenie {m} minus przemieszczenie {n}, dodatnie w dół.",

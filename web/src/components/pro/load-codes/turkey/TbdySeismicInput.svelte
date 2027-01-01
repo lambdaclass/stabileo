@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -76,7 +77,7 @@
   <label class="pk-check"><input type="checkbox" checked={v.regular} onchange={(e) => set({ regular: e.currentTarget.checked })} data-testid="tr-regular" />{t('loads.tr.seismic.regular')}</label>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}<InfoTip text={`${t('loads.tr.seismic.eccentricity')}. ${t('loads.tr.seismic.orthogonal')}`} /></span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-seismic-x" />X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-seismic-y" />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-seismic-x" />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="tr-seismic-y" />{axisName(1)}</label>
   </div>
 </div>

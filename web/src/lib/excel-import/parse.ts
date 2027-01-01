@@ -9,6 +9,7 @@ import { resolveSelfWeightScope, selfWeightFor, selfWeightScopeRefusal } from '.
 const modelVector = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'vector', values });
 const modelRotation = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'pseudovector', values });
 import { quantityTransform } from '../axes/quantity-transform';
+import { caseNameIn, caseNamesIn, combinationNameIn, followAxes } from '../axes/names-in';
 /**
  * A workbook becomes a `JSONModel`, and nothing else.
  *
@@ -916,7 +917,7 @@ export function parseWorkbookSheets(
   }
 
   // ── Load cases ───────────────────────────────────────────────────
-  const firstCase = idGuard('LoadCases', problems);
+  const firstCase = idGuard('LoadCases', problems), keptCaseNames = new Map<number, string>();
   for (const row of readSheet(grab('LoadCases'), 'LoadCases', problems)) {
     const id = reqNum(row, 'id', 'LoadCases', problems);
     const name = reqStr(row, 'name', 'LoadCases', problems);
@@ -924,7 +925,10 @@ export function parseWorkbookSheets(
     if (!firstCase(id, row)) continue;
     const alternatives = unguardText(str(row.cells.alternatives));
     model.loadCases.push({ id, name, type: str(row.cells.type) || 'D', ...(alternatives ? { alternatives } : {}) });
+    const kept = unguardText(str(row.cells.modelname));
+    if (kept) keptCaseNames.set(id, kept);
   }
+  if (framedImport) followAxes(model.loadCases, keptCaseNames, (c) => caseNameIn(frame, c));
   counts.LoadCases = model.loadCases.length;
 
   // ── Combinations ─────────────────────────────────────────────────
@@ -935,7 +939,7 @@ export function parseWorkbookSheets(
    * what the reader typed and the only thing tying two rows together.
    */
   const caseIds = new Set(model.loadCases.map((c) => c.id));
-  const byName = new Map<string, Array<{ caseId: number; factor: number }>>();
+  const byName = new Map<string, Array<{ caseId: number; factor: number }>>(), keptNames = new Map<string, string>();
   const order: string[] = [];
   for (const row of readSheet(grab('Combinations'), 'Combinations', problems)) {
     const name = reqStr(row, 'combination', 'Combinations', problems);
@@ -948,10 +952,16 @@ export function parseWorkbookSheets(
     }
     if (!byName.has(name)) { byName.set(name, []); order.push(name); }
     byName.get(name)!.push({ caseId, factor });
+    const kept = unguardText(str(row.cells.modelname));
+    if (kept) keptNames.set(name, kept);
   }
   order.forEach((name, i) => {
     model.combinations.push({ id: i + 1, name, factors: byName.get(name)! });
   });
+  if (framedImport) {
+    const cases = model.loadCases, caseNames = caseNamesIn(frame, cases);
+    followAxes(model.combinations, new Map(model.combinations.flatMap((c) => (keptNames.has(c.name) ? [[c.id, keptNames.get(c.name)!]] : []))), (c) => combinationNameIn(frame, c, cases, (x) => caseNames.get(x.id)!));
+  }
   counts.Combinations = model.combinations.length;
 
   // ── Shells ───────────────────────────────────────────────────────

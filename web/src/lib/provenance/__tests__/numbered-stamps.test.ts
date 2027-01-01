@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RESULT_CHANGES } from '../full-registry';
-import { assessProject } from '../applicability';
+import { assessProject, BEFORE_PUBLISHED_AXES } from '../applicability';
 import type { FeatureSnapshot } from '../model-features';
 import type { SolveStamp } from '../solve-stamp';
 import type { ResultChangeRegistry } from '../registry';
@@ -44,9 +44,10 @@ describe('saved projects stamped before the registry became one file per change'
     expect(notices).toBeGreaterThan(0);
   });
 
-  it('are told about every change registered after the frozen versions that concerns them, and never about a change to bundled examples only', () => {
+  it('are told about every change registered after the frozen versions that concerns them, and never about a change to bundled examples only or to axes no build had published', () => {
     const frozen = BEFORE.currentResultsVersion;
-    const later = RESULT_CHANGES.changes.filter((c) => c.resultsVersion > frozen && c.scope !== 'examples').map((c) => c.id);
+    expect([...BEFORE_PUBLISHED_AXES].sort()).toEqual(['fixture-replay-and-framed-import', 'global-axes-inputs', 'workbook-support-rotations']);
+    const later = RESULT_CHANGES.changes.filter((c) => c.resultsVersion > frozen && c.scope !== 'examples' && !BEFORE_PUBLISHED_AXES.has(c.id)).map((c) => c.id);
     for (const { project } of projects) {
       const stamp = { id: 'saved', resultsVersion: frozen, analyses: ['linear'] } as unknown as SolveStamp;
       const all = { ...RESULT_CHANGES, changes: RESULT_CHANGES.changes.map((c) => ({ ...c, when: {} })) };

@@ -6,6 +6,8 @@
  * specification, so a reader sees at once which members are cables, which ends are released,
  * which supports lift.
  */
+import { XYZ, userFlags, userVec } from '../axes/display';
+import { supportIsLocal } from '../model/support-3d';
 import { forceSymbol } from '../i18n/force-symbols';
 import type { Element, LiveStructureModel, StructureModel } from '../store/model.svelte';
 
@@ -67,7 +69,10 @@ export function shellSpecifications(
   const out: Array<{ what: string; value: string }> = [];
   if (sh.curved) out.push({ what: t('pro.shellCurvature'), value: t('pro.curvedShell') });
   const off = sh.offset;
-  if (off) out.push({ what: t('pro.shellOffset'), value: `${off.frame === 'local' ? 'x, y, n' : 'X, Y, Z'} = ${[off.x, off.y].map((v) => said(v, 'length').split(' ')[0]).join(', ')}, ${said(off.z, 'length')}` });
+  if (off) {
+    const [x, y, z] = off.frame === 'local' ? [off.x, off.y, off.z] : userVec(off.x, off.y, off.z);
+    out.push({ what: t('pro.shellOffset'), value: `${off.frame === 'local' ? 'x, y, n' : 'X, Y, Z'} = ${[x, y].map((v) => said(v, 'length').split(' ')[0]).join(', ')}, ${said(z, 'length')}` });
+  }
   return out;
 }
 
@@ -88,10 +93,11 @@ export function specificationRows(m: LiveStructureModel, t: T, said: Said = inSi
   for (const s of m.supports.values()) {
     if (s.uplift) add('support', t('support.uplift'), t('spec.list.lifts'), s.id);
     if (s.isInclined) add('support', t('spec.list.inclined'), '', s.id);
-    const springs = (['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const).filter((k) => (s[k] ?? 0) > 0);
-    if (springs.length) add('support', t('spec.list.springs'), springs.join(' · '), s.id);
+    const own = supportIsLocal(s), along = <T>(x: T, y: T, z: T) => (own ? [x, y, z] : userFlags(x, y, z));
+    const springs = [...along(s.kx, s.ky, s.kz).map((k, i) => ({ k, name: `k${XYZ[i]}` })), ...along(s.krx, s.kry, s.krz).map((k, i) => ({ k, name: `kr${XYZ[i]}` }))].filter(({ k }) => (k ?? 0) > 0);
+    if (springs.length) add('support', t('spec.list.springs'), springs.map((x) => x.name).join(' · '), s.id);
     const curves = (s as { curves?: Record<string, unknown> }).curves;
-    if (curves) add('support', t('spec.list.curves'), Object.keys(curves).filter((k) => curves[k]).join(' · '), s.id);
+    if (curves) add('support', t('spec.list.curves'), XYZ.filter((_, i) => along(curves.x, curves.y, curves.z)[i]).join(' · '), s.id);
   }
 
   const shells: Array<[string, { id: number; curved?: boolean; offset?: { frame: 'global' | 'local'; x: number; y: number; z: number } }]> = [
