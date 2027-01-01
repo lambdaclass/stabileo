@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 120 options of 19 jurisdictions: 84 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 3301 rows for the fast tier: 3287 are compared and 14 are kept for the record only. Of the 3015 comparisons of loads, steel and concrete, 2821 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 141 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 192 checks of the code a project designs to: 192 agree. 80 checks along whole routes: 67 agree.
+The reference writes 3389 rows for the fast tier: 3375 are compared and 14 are kept for the record only. Of the 3103 comparisons of loads, steel and concrete, 2909 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 141 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 192 checks of the code a project designs to: 192 agree. 80 checks along whole routes: 67 agree.
 
 Sources: 20 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 642 |
+| fail → fail | 672 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 945 |
+| ok → ok | 975 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -166,22 +166,22 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 18 | 75 of 78 |  | 1 | 2 |
-| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 11 of 18 | 81 of 87 |  | 1 | 5 |
-| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 18 | 69 of 76 |  | 1 | 6 |
-| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
+| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 18 | 81 of 84 |  | 1 | 2 |
+| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 11 of 18 | 87 of 93 |  | 1 | 5 |
+| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 18 | 75 of 82 |  | 1 | 6 |
+| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
 | `ntc-acero-2023` | MX | ntc-acero | 2023 | experimental | yes | 1 of 1 | 7 of 18 | 38 of 48 |  | 1 | 9 |
-| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 10 of 18 | 73 of 76 |  | 1 | 2 |
-| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 65 of 76 |  | 1 | 10 |
-| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 9 of 18 | 39 of 58 | 4 | 5 | 10 |
-| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 9 of 18 | 35 of 58 | 4 | 5 | 14 |
-| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 9 of 18 | 35 of 58 | 4 | 5 | 14 |
-| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 9 of 18 | 35 of 58 | 4 | 5 | 14 |
+| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 10 of 18 | 79 of 82 |  | 1 | 2 |
+| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 71 of 82 |  | 1 | 10 |
+| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 9 of 18 | 45 of 64 | 4 | 5 | 10 |
+| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 9 of 18 | 41 of 64 | 4 | 5 | 14 |
+| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 9 of 18 | 41 of 64 | 4 | 5 | 14 |
+| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 9 of 18 | 39 of 62 | 4 | 5 | 14 |
 
 ## masonry
 

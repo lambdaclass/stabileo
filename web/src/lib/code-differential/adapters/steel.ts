@@ -6,7 +6,7 @@ import type { SteelSheetCode } from '../../steel-sheets/codes';
 import { verdictOf, type BankCase, type Observed } from '../compare';
 import { runComposite } from './composite';
 
-interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
+interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number; compression_flange_held?: 'none' | 'midspan' | 'quarters'; crossing?: string }
 
 const ROLE: Array<[RegExp, string]> = [
   [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
@@ -41,10 +41,17 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   const a = nodes[0]!, b = nodes[parts]!;
   modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: false, rz: false } } as never);
   modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } } as never);
+  const held = input.compression_flange_held, half = input.length_m / 2;
+  const bracing = (i: number) => (held ? { top: [], bottom: held === 'midspan' ? [i === 0 ? half : 0] : held === 'quarters' ? [i % 2 ? 0 : half / 2] : [] } : undefined);
+  if (held) {
+    const purlin = modelStore.addElement(nodes[parts / 2]!, modelStore.addNode(half, 1, 0), 'frame');
+    const small = profileByName(input.crossing ?? 'IPE 160')!;
+    modelStore.updateElementMaterial(purlin, mat); modelStore.updateElementSection(purlin, modelStore.addSection({ name: small.name, profileFamily: small.family, ...profileToSectionFull(small) } as never));
+  }
   const elements = nodes.slice(0, -1).map((n, i) => {
     const e = modelStore.addElement(n, nodes[i + 1]!, 'frame');
     modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
-    modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}), ...(secEnd !== undefined ? { variableSection: { sectionJ: secEnd } } : {}) } as never);
+    modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : held ? { bracing: bracing(i) } : {}), ...(secEnd !== undefined ? { variableSection: { sectionJ: secEnd } } : {}) } as never);
     if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
     if (c.load.qy_kN_m) modelStore.addDistributedLoad3D(e, -c.load.qy_kN_m, -c.load.qy_kN_m, 0, 0, undefined, undefined, 1);
     return e;

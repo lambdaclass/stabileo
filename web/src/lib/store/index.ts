@@ -1,5 +1,7 @@
 // Side effect: ribbed and one-way slabs put their ribs in the model before every analysis.
 import '../model/building/slab-ribs';
+// Side effect: what the ribs placed weigh more or less than their slab says is made up before every analysis.
+import '../model/building/slab-rib-weight';
 // Side effect: walls meet the nodes the slabs' meshes put on them before every analysis.
 import '../model/building/wall-on-plan';
 // Side effect: a stair joined to its slab meets the slab's mesh before every analysis.

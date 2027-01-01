@@ -24,6 +24,7 @@ import { setPlateHoles } from '../../store/physical-plates';
 import type { WallOpening } from './build-on-grid';
 import type { WallMasonry } from './masonry-units';
 import type { Ribs } from './slab-systems';
+import { slabDataCopied } from './slab-data-copy';
 
 export interface CopyLevelsResult { copied: number; levels: number; refused?: 'nothing' | 'levels' }
 
@@ -71,6 +72,8 @@ export function copyToLevels(g: StructuralGrid, o: { from: string; to: string[];
       if (!grp) continue;
       if (grp.kind !== PHYSICAL_GROUP_KIND || others.includes(id)) { modelStore.removeGroup(id); continue; }
       const m = {
+        // A plate's outline is its nodes.
+        ...(grp.members.nodes?.length ? { nodes: grp.members.nodes.filter((x) => modelStore.nodes.has(x)) } : {}),
         elements: (grp.members.elements ?? []).filter((x) => modelStore.elements.has(x)),
         quads: (grp.members.quads ?? []).filter((x) => modelStore.quads.has(x)),
         plates: (grp.members.plates ?? []).filter((x) => modelStore.plates.has(x)),
@@ -82,7 +85,8 @@ export function copyToLevels(g: StructuralGrid, o: { from: string; to: string[];
       ].map((n) => modelStore.nodes.get(n)?.z ?? 0);
       const d = grp.data as unknown as PhysicalData;
       modelStore.setGroupMembers(id, m);
-      modelStore.setGroupData(id, { ...d, levelFrom: levelAt(Math.min(...zs), levels), levelTo: levelAt(Math.max(...zs), levels) } as unknown as Record<string, unknown>);
+      // The copy's area loads were left out with the rest of the loads: the slab's next analysis makes its weight up again.
+      modelStore.setGroupData(id, { ...slabDataCopied(grp.data ?? {}, () => undefined), levelFrom: levelAt(Math.min(...zs), levels), levelTo: levelAt(Math.max(...zs), levels) } as unknown as Record<string, unknown>);
       modelStore.renameGroup(id, names[d.kind]());
       n++;
     }
