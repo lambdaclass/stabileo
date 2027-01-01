@@ -203,17 +203,20 @@ describe('slab joints at columns that are not rectangles', () => {
     const marks = (section: object) => { plate(section); return [...collectSlabColumns().values()].filter((j) => modelStore.nodes.get(j.nodeId)!.z === 3).map((j) => j.notRectangular ?? false); };
     for (const section of [ROUND, TEE, INV_L]) expect(marks(section)).toEqual(Array(9).fill(true));
     expect(marks(RECT)).toEqual(Array(9).fill(false));
-  });  it('a drop panel over a round one is checked outside the drop and not at the column, unless a capital stands between them', () => {
-    const punchingOf = (section: object, capital?: number) => {
+  });  it('a drop panel or a capital over a joint with no shear established is not verified, and never passes on a shear of zero', () => {
+    const punchingOf = (section: object, capital?: number, lost = false) => {
       plate(section);
-      sheetsRun.rows = buildSheetRows();
-      const node = [...modelStore.nodes.values()].find((n) => n.x === 4 && n.y === 4 && n.z === 3)!.id;
+      const rows = buildSheetRows(), node = [...modelStore.nodes.values()].find((n) => n.x === 4 && n.y === 4 && n.z === 3)!.id;
+      sheetsRun.rows = lost ? { ...rows, punching: rows.punching.map((r) => ({ ...r, position: '—', vu: 0 })) } : rows;
       setHead(node, { drop: { bx: 1.6, by: 1.6, depth: 0.1 }, ...(capital && { capital }) });
-      const rows = headChecks()[0]!.rows.filter((r) => /unching/.test(r.title));
+      const [head] = headChecks();
       sheetsRun.rows = null;
-      return rows.map((r) => [r.titleKey, r.status === 'notVerified', r.ratio !== null && r.ratio > 0]);
+      return { status: head!.status, rows: head!.rows.filter((r) => /unching/.test(r.title)).map((r) => [r.titleKey, r.status === 'notVerified', r.ratio !== null && r.ratio > 0]) };
     };
-    expect(punchingOf(ROUND)).toEqual([['rcSheets.v.punchingShape', true, false], ['check.drop.outer', false, true]]);
-    for (const rows of [punchingOf(RECT), punchingOf(ROUND, 0.9)]) expect(rows).toEqual([['check.drop.inner', false, true], ['check.drop.outer', false, true]]);
+    for (const capital of [undefined, 0.9]) {
+      expect(punchingOf(ROUND, capital)).toMatchObject({ status: 'notVerified', rows: [['rcSheets.v.punchingShape', true, false]] });
+      expect(punchingOf(RECT, capital, true)).toMatchObject({ status: 'notVerified', rows: [['rcSheets.v.punchingUnsupported', true, false]] });
+      expect(punchingOf(RECT, capital).rows).toEqual([['check.drop.inner', false, true], ['check.drop.outer', false, true]]);
+    }
   });
 });

@@ -125,14 +125,12 @@ export function headChecks(): Array<{ nodeId: number; head: HeadChoice; rows: Ch
     const col = j ? m.elements.get(j.columnElementId) : undefined, sec = col ? m.sections.get(col.sectionId) : undefined;
     const rows: CheckRow[] = [];
     if (head.drop && node) rows.push(...dropPanelRules(head.drop, h, { x: bay(axesX, node.x) || head.drop.bx * 3, y: bay(axesY, node.y) || head.drop.by * 3 }));
-    if (j && sec?.b && sec.h) {
-      const pos = j.position === 'edge' || j.position === 'corner' ? j.position : 'interior';
-      const punching = headPunching({ Vu: j.Vu, qu: 0, slabH: h, cover: dd.covers.slab, barDia: 12, fc: (mat ? concreteFc(mat) : undefined) ?? 25,
-        column: { b: sec.b, h: sec.h, ...(head.capital ? { capital: head.capital } : {}) }, ...(head.drop ? { drop: head.drop } : {}), position: pos, ...(j.comboName ? { comboName: j.comboName } : {}) });
-      if (!head.capital && notRectangular(j.columnElementId)) {
-        rows.push({ code: 'cirsoc-201', edition: '2025', clause: '22.6.4.1(a)', title: 'Punching: the column is not a rectangle', titleKey: 'rcSheets.v.punchingShape', formula: 'vu ≤ φ·vc (22.6.5.2)', inputs: [], ratio: null, status: 'notVerified' },
-          ...punching.filter((r) => r.titleKey === 'check.drop.outer'));
-      } else rows.push(...punching);
+    const pos = j?.position === 'interior' || j?.position === 'edge' || j?.position === 'corner' ? j.position : null;
+    if (j && pos && sec?.b && sec.h) {
+      rows.push(...headPunching({ Vu: j.Vu, qu: 0, slabH: h, cover: dd.covers.slab, barDia: 12, fc: (mat ? concreteFc(mat) : undefined) ?? 25,
+        column: { b: sec.b, h: sec.h, ...(head.capital ? { capital: head.capital } : {}) }, ...(head.drop ? { drop: head.drop } : {}), position: pos, ...(j.comboName ? { comboName: j.comboName } : {}) }));
+    } else if (j) {
+      rows.push({ code: 'cirsoc-201', edition: '2025', clause: '22.6.4.1', title: 'Punching not established at the joint', titleKey: notRectangular(j.columnElementId) ? 'rcSheets.v.punchingShape' : 'rcSheets.v.punchingUnsupported', formula: 'vu ≤ φ·vc (22.6.5.2)', inputs: [], ratio: null, status: 'notVerified' });
     } else rows.push({ code: 'cirsoc-201', edition: '2025', clause: '22.6', title: 'Punching', titleKey: 'check.drop.noJoint', formula: 'run the floor design for the joint\'s Vu', inputs: [], ratio: null, status: 'notVerified' });
     return { nodeId, head, rows, status: statusOf(rows) };
   });
