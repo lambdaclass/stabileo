@@ -118,7 +118,7 @@ export interface ProjectDesignData {
   /** Constructions, walls and partitions, rooms (`store/architecture.ts`). */
   /** Construction phases and what each builds (`store/site.svelte.ts`). */
   site?: import('../engine/site/phases').SiteData;
-  architecture?: { constructions: import('../engine/architecture/architecture').Construction[]; walls: import('../engine/architecture/architecture').ArchWall[]; rooms: import('../engine/architecture/architecture').Room[] };
+  architecture?: import('../engine/architecture/architecture').ArchitectureData;
   /** Service condition and temperature of the timber members (CIRSOC 601 CM and Ct). */
   timber?: import('../engine/design/materials/timber').TimberSettings;
   /** The load cases that act on unshored composite beams before their concrete hardens. */
