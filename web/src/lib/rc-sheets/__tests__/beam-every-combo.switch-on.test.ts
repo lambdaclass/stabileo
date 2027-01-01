@@ -17,6 +17,24 @@ const beam = (combos: BeamDemand['combos'], code?: string): BeamDemand => ({
 const bars: BeamAdopted = { bottom: [{ count: 3, dia: 16 }], top: [{ count: 2, dia: 12 }], stirrups: { dia: 8, legs: 2, spacing: 0.15 } };
 const everyCombo = (r: { verifications: Array<{ label: string; ok: boolean; demand?: string }> }) => r.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')!;
 
+it.each(['cirsoc201-2025', 'aci318-19'] as const)('%s keeps each summary aligned with its own capacities among station checks and refusals', (code) => {
+  const row = (combos: BeamDemand['combos']) => rulesFor(code).beamRow(beam(combos), ctx, bars, f);
+  const station = { x: 2.5, m: 60, n: 0, v: 0, t: 0, shear: false };
+  const mixed = [
+    { ...combo('station', 60, 0), stations: [station] },
+    combo('ordinary', 80, 0),
+    { ...combo('ambiguous', 70, 0), nEnd: -20 },
+    { ...combo('empty', 70, 0), stations: [] },
+    combo('tension', 70, -900),
+    { ...combo('station with tension', 60, -900), stations: [{ ...station, n: -900 }] },
+  ];
+  const result = row(mixed);
+  expect(result.combos.rows).toStrictEqual(mixed.map((k) => row([k]).combos.rows[0]));
+  expect(result.combos.rows.map((r) => r.ok)).toEqual([true, true, false, false, false, false]);
+  expect(result.combos.rows.slice(2, 4).map((r) => r.ratio)).toEqual([Infinity, Infinity]);
+  expect(result.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.concurrentBeamStations', ok: false }));
+});
+
 describe.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1'] as const)('a %s beam', (code) => {
   const beamRow = rulesFor(code).beamRow;
 
