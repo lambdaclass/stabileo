@@ -46,6 +46,7 @@ const GUARDED_PATHS = [
   // PRO's Specifications and drawn-section editors, written clean.
   'src/components/pro/spec/',
   'src/components/pro/section/',
+  'src/components/building/',
 ];
 
 const isGuarded = (file) => GUARDED_PATHS.some((p) => file.startsWith(p));
