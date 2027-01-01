@@ -196,10 +196,6 @@ function createResultsStore() {
   let showDiagramValues = $state<boolean>(true);
   /** The displacements written on the deformed shape: asked for, not shown by default. */
   let showDeformedValues = $state<boolean>(false);
-  // 2D diagram side convention. OFF (default): positive N/V/M drawn on the
-  // "structural" side (sagging/tension — down for horizontal, right for vertical).
-  // ON: positive values drawn toward the member's local positive axis (local +z).
-  let drawPositiveTowardLocalAxes = $state<boolean>(false);
   let animSpeed = $state<number>(1.0); // animation speed multiplier (0.25 - 3x)
 
   // Combination results
@@ -711,8 +707,6 @@ function createResultsStore() {
     set showDiagramValues(v: boolean) { showDiagramValues = v; },
     get showDeformedValues() { return showDeformedValues; },
     set showDeformedValues(v: boolean) { showDeformedValues = v; },
-    get drawPositiveTowardLocalAxes() { return drawPositiveTowardLocalAxes; },
-    set drawPositiveTowardLocalAxes(v: boolean) { drawPositiveTowardLocalAxes = v; },
     get animSpeed() { return animSpeed; },
     set animSpeed(v: number) { animSpeed = Math.max(0.25, Math.min(3, v)); },
 

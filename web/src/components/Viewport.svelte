@@ -20,6 +20,7 @@
   import Icon from './ribbon/Icon.svelte';
   import { t } from '../lib/i18n';
   import { modelStore, uiStore, resultsStore, historyStore, dsmStepsStore } from '../lib/store';
+  import { diagramSides } from '../lib/store/diagram-sides.svelte';
   import { viewVisibility, isLoadHidden } from '../lib/store/view-state.svelte';
   import { scaleCanvasText } from '../lib/canvas/text-scale';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
@@ -355,7 +356,7 @@
     }
   });
   $effect(() => { resultsStore.deformedScale; resultsStore.diagramScale; invalidate(); });
-  $effect(() => { resultsStore.showDiagramValues; resultsStore.showDeformedValues; resultsStore.drawPositiveTowardLocalAxes; invalidate(); });
+  $effect(() => { resultsStore.showDiagramValues; resultsStore.showDeformedValues; diagramSides.towardLocal; diagramSides.inverted; invalidate(); });
   $effect(() => { resultsStore.colorMapKind; invalidate(); });
   $effect(() => { resultsStore.showReactions; resultsStore.showConstraintForces; invalidate(); });
   // Despiece controls must redraw the canvas immediately (no mouse-move needed).
@@ -1395,7 +1396,7 @@
           const envData = dkind === 'moment' ? envSrc.moment
                         : dkind === 'shear'  ? envSrc.shear
                         :                       envSrc.axial;
-          drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(), resultsStore.drawPositiveTowardLocalAxes);
+          drawEnvelopeDiagrams(envData, makeDrawContext(), resultsStore.diagramScale, valuesNow(), diagramSides.towardLocal, [], false, diagramSides.isInverted(dkind));
           // Draw envelope legend
           if (!exportFrame) {
           ctx.save();
@@ -1425,13 +1426,13 @@
                 computeDiagramGlobalMax(resultsStore.overlayResults, dkind),
               );
               const overlayColors = { fill: 'rgba(255, 165, 0, 0.12)', stroke: 'rgba(255, 165, 0, 0.5)', text: 'rgba(255, 165, 0, 0.6)' };
-              const overlayPeak = drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              const overlayPeak = drawDiagrams(resultsStore.overlayResults, dkind, makeDrawContext(), resultsStore.diagramScale, false, overlayColors, sharedMax, diagramSides.towardLocal, diagramSides.isInverted(dkind));
               if (import.meta.env.VITE_E2E === '1') canvas.dataset.overlayPeak = String(overlayPeak);
-              peak = drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, resultsStore.drawPositiveTowardLocalAxes);
+              peak = drawDiagrams(shown, dkind, { ...makeDrawContext(), extremeBound }, resultsStore.diagramScale, valuesNow(), undefined, sharedMax, diagramSides.towardLocal, diagramSides.isInverted(dkind));
             } else {
               // The certified ± beside the max label on screen only; a figure export stays as it was.
               const dc = exportFrame ? makeDrawContext() : { ...makeDrawContext(), extremeBound };
-              peak = drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, resultsStore.drawPositiveTowardLocalAxes);
+              peak = drawDiagrams(shown, dkind, dc, resultsStore.diagramScale, valuesNow(), undefined, undefined, diagramSides.towardLocal, diagramSides.isInverted(dkind));
             }
             if (import.meta.env.VITE_E2E === '1' && !exportFrame && peak !== null) {
               canvas.dataset.paintedDiagram = dkind;
@@ -1447,7 +1448,7 @@
         drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
       } else if (dt === 'plasticHinges' && resultsStore.plasticResult
         && !drawPlasticCourseLayer({ ctx, worldToScreen: (wx, wy) => uiStore.worldToScreen(wx, wy) }, makeDrawContext(),
-          { scale: resultsStore.diagramScale, values: valuesNow(), towardLocal: resultsStore.drawPositiveTowardLocalAxes })) {
+          { scale: resultsStore.diagramScale, values: valuesNow(), towardLocal: diagramSides.towardLocal, inverted: diagramSides.isInverted('moment') })) {
         /*
          * The step's accumulated moment diagram, on one scale for every step so
          * it visibly grows toward collapse, then the hinges formed so far.
@@ -1456,7 +1457,7 @@
         const stepRes = pr.steps[resultsStore.plasticStep]?.results;
         if (stepRes) {
           const scaleAll = Math.max(...pr.steps.map((st) => computeDiagramGlobalMax(st.results, 'moment')));
-          drawDiagrams(stepRes, 'moment', makeDrawContext(), resultsStore.diagramScale, valuesNow(), undefined, scaleAll, resultsStore.drawPositiveTowardLocalAxes);
+          drawDiagrams(stepRes, 'moment', makeDrawContext(), resultsStore.diagramScale, valuesNow(), undefined, scaleAll, diagramSides.towardLocal, diagramSides.isInverted('moment'));
         }
         const mdc = {
           ctx,
