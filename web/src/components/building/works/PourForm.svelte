@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
-  import { fmtAt, toVolume, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { toVolume, volumeUnit } from '../../../lib/store/display-units.svelte';
   import { currentBuilding } from '../../../lib/building/project';
   import { recordPour, today, works } from '../../../lib/building/works/records';
   import { isPour, statusOf } from '../../../lib/building/works/state';

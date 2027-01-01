@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
-  import { historyStore, modelStore, uiStore } from '../../../lib/store';
+  import { historyStore, modelStore } from '../../../lib/store';
   import { downloadText } from '../../../lib/store/file';
   import { dimSaid, fmtAt, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
   import { csv } from '../../../lib/building/quantities';
@@ -9,7 +9,7 @@
   import { storeyDrawing } from '../../../lib/building/views';
   import { buildingMode } from '../../../lib/building/mode.svelte';
   import { today, works } from '../../../lib/building/works/records';
-  import { STATES, inForce, isPour, statusOf, type ElementState } from '../../../lib/building/works/state';
+  import { STATES, inForce, statusOf, type ElementState } from '../../../lib/building/works/state';
   import { concretingReport } from '../../../lib/building/works/report';
   import { STATE_COLOUR, worksUi, type Panel, type WorksView } from '../../../lib/building/works/ui.svelte';
   import BuildingPlan from '../BuildingPlan.svelte';
