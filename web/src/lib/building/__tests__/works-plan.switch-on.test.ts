@@ -7,7 +7,8 @@ import { addBeam, addColumn } from '../edit-structure';
 import { recordDay, recordIssue, recordPour, recordProgress, recordTest, reply, today, withdraw, works, type By } from '../works/records';
 import { addDays, assignTo, currentSchedule, dropPhase, phaseIdOf, proposePhases, putPhase, scheduleOf, setBaseline } from '../works/schedule';
 import { linesOf, periodTo, recordMeasure } from '../works/measure';
-import { LISTINGS, folded, pdfPages, worksListing } from '../works/listings';
+import { LISTINGS, gist, inLocale, withContent, worksListing } from '../works/listings';
+import { paperPages } from '../works/paper';
 import { listingsWorkbook } from '../../listings/listing-xlsx';
 import { sheetsToPdf } from '../../sheets/to-pdf';
 import texts from '../i18n/en';
@@ -64,9 +65,10 @@ describe('the schedule', () => {
     expect(s0.planned).toBeCloseTo(2 / 3, 9); expect(s0.done).toBe(0);
     pour([uid('C1')], day(-12));
     let s = currentSchedule()!;
-    expect(s.rows[0]).toMatchObject({ built: 1, done: expect.closeTo(0.5, 6), started: day(-12), finished: null, state: 'late', lateDays: 10, end: day(-10), expected: day(5) });
+    expect(s.rows[0]).toMatchObject({ built: 1, done: expect.closeTo(0.5, 6), started: day(-12), finished: null, state: 'late', lateDays: 10, end: day(-10), expected: day(5), slip: 15 });
     expect(s.done).toBeCloseTo(1 / 6, 6);
-    expect(s.expected).toBe(day(10 + 15));
+    expect(s.rows.slice(1).map((r) => [r.expected, r.slip])).toEqual([[day(15), 15], [day(25), 15]]);
+    expect(s.expected).toBe(day(25));
     pour([uid('C2')], day(-9)); pour([uid('V1')], day(-1));
     s = currentSchedule()!;
     expect(s.rows.map((r) => [r.state, r.finished])).toEqual([['done', day(-9)], ['done', day(-1)], ['waiting', null]]);
@@ -75,6 +77,16 @@ describe('the schedule', () => {
     expect(on(day(-10)).done).toBeCloseTo(1 / 6, 6); expect(on(day(0)).done).toBeCloseTo(2 / 3, 9); expect(on(day(5))).toEqual({ date: day(5), planned: expect.closeTo(5 / 6, 9), done: null });
     for (const k of ['planned', 'done'] as const) s.curve.reduce((a, p) => { if (p[k] !== null) expect(p[k]!).toBeGreaterThanOrEqual(a - 1e-12); return p[k] ?? a; }, 0);
     expect(s.curve.at(-1)!.planned).toBe(1);
+  });
+  it('a delay goes on to the phases that wait for it, takes up the slack there is, and not to one already begun', () => {
+    const at = (name: string, start: number, days: number) => id(putPhase({ name, start: day(start), days }));
+    at('A', -20, 10); const b = at('B', -10, 5), c = at('C', 4, 5), e = at('E', -12, 20);
+    const row = (p: string) => currentSchedule()!.rows.find((r) => r.phase.id === p)!;
+    expect([row(b).expected, row(c).expected, row(c).slip]).toEqual([day(15), day(20), 11]);
+    expect([row(e).expected, row(e).slip]).toEqual([day(20), 12]);
+    id(recordProgress({ elements: [], date: day(-3), state: 'started', phaseId: b }, by));
+    expect([row(b).expected, row(c).expected]).toEqual([day(5), day(15)]);
+    expect(currentSchedule()!.expected).toBe(day(20));
   });
   it('a phase the model has nothing of is marked by itself, and a withdrawn mark no longer counts', () => {
     const p = id(putPhase({ name: 'Obrador', start: day(-5), days: 4 }));
@@ -195,19 +207,31 @@ describe('the listings', () => {
     expect(wb.SheetNames).toHaveLength(LISTINGS.length);
     const sheet = X.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['Measurements']!);
     expect(sheet.every((r) => typeof r['This period'] === 'number')).toBe(true);
-    const days = all().find((l) => l.id === 'days')!, paper = folded(days, 'es'), joined = days.columns.map((c) => paper.rows.map((r) => r[c.key]).filter(Boolean).join(' ')).join(' | ');
-    expect(joined).toContain(long); expect(joined).toContain('a partir de las catorce horas');
-    for (const l of all()) { const f = folded(l, 'es'), width = f.columns.reduce((s, c) => s + Math.max(c.label.length + (c.unit ? c.unit.length + 3 : 0), ...f.rows.map((r) => String(r[c.key] ?? '').length)), 0); expect(width, l.id).toBeLessThanOrEqual(150); }
-    const pages = pdfPages(all(), 'es', 'Casa');
-    expect(pages.length).toBeGreaterThanOrEqual(LISTINGS.length);
-    for (const p of pages) for (const q of p.primitives) if (q.kind === 'text') { expect(q.at.y).toBeGreaterThan(4); expect(q.at.x).toBeLessThan(297); }
+    const pages = paperPages(all(), 'es', 'Casa'), printed = pages.flatMap((p) => p.primitives.flatMap((q) => (q.kind === 'text' ? [q.text] : []))).join(' ');
+    for (const word of `${long} a partir de las catorce horas`.split(' ')) expect(printed).toContain(word);
+    for (const p of pages) for (const q of p.primitives) if (q.kind === 'text') { expect(q.at.y).toBeGreaterThan(4); expect(q.at.y).toBeLessThan(206); expect(q.at.x).toBeLessThanOrEqual(284); expect(q.height).toBeGreaterThan(2.7); }
     expect(new TextDecoder('latin1').decode(sheetsToPdf(pages, 'x').slice(0, 5))).toBe('%PDF-');
   });
-  it('the notes that do not fit under a full table go on a page of their own', () => {
-    const notes = Array.from({ length: 50 }, (_, i) => `nota ${i}`), pages = pdfPages([{ id: 'x', title: 'T', columns: [{ key: 'a', label: 'A' }], rows: Array.from({ length: 26 }, (_, i) => ({ a: String(i) })), notes }], 'es', '');
-    const texts = pages.flatMap((p) => p.primitives).flatMap((q) => (q.kind === 'text' ? [q] : []));
-    for (const n of notes) expect(texts.filter((q) => q.text === n)).toHaveLength(1);
-    expect(Math.min(...texts.map((q) => q.at.y))).toBeGreaterThan(8); expect(pages).toHaveLength(3);
+  it('a long record is one row: one rule under it however many lines it takes, and nothing of it is lost over pages', () => {
+    const words = Array.from({ length: 900 }, (_, i) => `palabra${i}`), one = (text: string) => ({ id: 'x', title: 'T', columns: [{ key: 'n', label: 'N' }, { key: 'a', label: 'Detalle' }], rows: [{ n: '1', a: text }, { n: '2', a: 'corto' }] });
+    const rules = (ps: ReturnType<typeof paperPages>) => ps.flatMap((p) => p.primitives).filter((q) => q.kind === 'line' && Math.abs(q.a.y - q.b.y) < 1e-9).length;
+    expect(rules(paperPages([one('corto')], 'es', ''))).toBe(rules(paperPages([one(words.slice(0, 120).join(' '))], 'es', '')));
+    const pages = paperPages([one(words.join(' '))], 'es', ''), text = pages.flatMap((p) => p.primitives).flatMap((q) => (q.kind === 'text' ? q.text.split(' ') : []));
+    for (const w of words) expect(text.filter((x) => x === w)).toHaveLength(1);
+    expect(pages.length).toBeGreaterThan(1);
+  });
+  it('the summary counts records and not the rows of their tables, and what is empty takes no page', () => {
+    proposePhases(day(-20), 10, tr); pour([uid('C1')], day(-12)); pour([uid('V1')], day(-12)); measure({ to: day(-1), held: new Map() });
+    const count = (k: string) => all()[0]!.rows.find((r) => r.what === en(`works.list.${k}`))!.value;
+    expect([count('measures'), count('pours'), count('days'), count('log'), count('rebar')]).toEqual(['1', '2', '0', '3', '0']);
+    expect(worksListing('measures', works(), currentBuilding(), null, words).rows.length).toBeGreaterThan(1);
+    expect(withContent(all()).map((l) => l.id)).toEqual(['summary', 'log', 'schedule', 'pours', 'measures', 'elements']);
+  });
+  it('a document has one decimal sign, and a ticket keeps its own', () => {
+    const c = id(recordPour({ elements: [uid('C1')], date: day(-2), fc: 30, age: 28, deliveries: [{ ticket: '0004-11.5', volume: 7.25 }], samples: [] }, by)), r = works().records.find((x) => x.id === c)!;
+    const es = { ...words, figures: inLocale('es') };
+    expect(gist(r, works(), es)).toContain('7,25 m³, 30,0 MPa'); expect(gist(r, works(), words)).toContain('7.25 m³, 30.0 MPa');
+    expect(worksListing('pours', works(), currentBuilding(), null, es).rows[0]).toMatchObject({ ticket: '0004-11.5' });
   });
   it('an empty site still gives every listing', () => { expect(all().map((l) => l.columns.length > 0 && l.title !== `works.list.${l.id}`)).toEqual(LISTINGS.map(() => true)); });
 });

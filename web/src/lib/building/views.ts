@@ -1,4 +1,4 @@
-import { planIntersection, planUnion, polygonArea, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
+import { planDifference, planIntersection, planUnion, polygonArea, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
 import type { OpeningType, SectionLine } from '../engine/architecture/architecture';
 import type { Building, BuildingElement } from './building';
 import { asPrism, boundsOf, contactFaces, cutSolid, seenFaces, type ViewPlane } from './solids';
@@ -31,7 +31,7 @@ export function toneOf(e: BuildingElement): Tone {
 const DRAWN_FIRST: readonly string[] = ['room', 'floor', 'slab', 'ceiling', 'wall', 'column'];
 const order = (e: BuildingElement) => { const i = DRAWN_FIRST.indexOf(e.kind); return i < 0 ? DRAWN_FIRST.length : i; };
 
-export interface PlanOptions { cut?: number; types?: readonly OpeningType[]; stairs?: ReadonlyArray<{ uid: string; plan: StairPlan }>; beams?: boolean }
+export interface PlanOptions { cut?: number; types?: readonly OpeningType[]; stairs?: ReadonlyArray<{ uid: string; plan: StairPlan }>; /** The stairs that come up to this level, seen down through their opening. */ below?: ReadonlyArray<{ uid: string; plan: StairPlan }>; beams?: boolean }
 
 /** A level's plan: what stands on it cut at a height over its floor, and the beams of its ceiling dashed. */
 export function planDrawing(b: Building, levelId: string, o: PlanOptions = {}): Drawing {
@@ -39,14 +39,14 @@ export function planDrawing(b: Building, levelId: string, o: PlanOptions = {}): 
   if (!level) return out;
   const next = b.levels.find((l) => l.z > level.z + 1e-6), z = level.z + (o.cut ?? CUT_HEIGHT);
   const plane: ViewPlane = { o: [0, 0, z], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] };
-  const here = [...b.elements].sort((p, q) => order(p) - order(q));
+  const here = [...b.elements].sort((p, q) => order(p) - order(q)), slabs: PlanPolygon[] = [];
   for (const e of here) {
     if (e.kind === 'door' || e.kind === 'window') { if (e.levelId === levelId && e.opening && e.opening.z0 < z && e.opening.z1 > z) drawFilling(out, e, o.types ?? []); continue; }
     if (e.kind === 'room') {
       if (e.levelId !== levelId) continue;
       const plan = e.solids.map(asPrism).filter((p): p is NonNullable<typeof p> => !!p).map((p) => p.polygon);
       if (!plan.length) continue;
-      const at = e.room!.seed && e.space ? e.room!.seed : innerPoint(plan[0]!);
+      const at = labelSpot(plan, [...(o.stairs ?? []), ...(o.below ?? [])].flatMap((x) => x.plan.footprint.map(ofPlan)), here.filter((d) => d.kind === 'door' && d.levelId === levelId && d.opening && d.line).map(swept)) ?? e.room!.seed ?? innerPoint(plan[0]!);
       out.areas.push({ uid: e.uid, tone: 'room', polygons: plan });
       out.labels.push({ uid: e.uid, kind: 'room', at: [at.x, at.y], text: e.room!.number ? `${e.room!.number} ${e.room!.name}` : e.room!.name, area: e.area ?? 0 });
       continue;
@@ -54,8 +54,9 @@ export function planDrawing(b: Building, levelId: string, o: PlanOptions = {}): 
     if (e.kind === 'floor' || (e.kind === 'slab' && e.levelId === levelId)) {
       if (e.levelId !== levelId) continue;
       const plan = e.solids.map(asPrism).filter((p): p is NonNullable<typeof p> => !!p).map((p) => p.polygon);
+      if (e.kind === 'slab') { slabs.push(...plan); continue; }
       const whole = plan.length > 1 ? planUnion(plan) : plan;
-      if (e.kind === 'floor') out.areas.push({ uid: e.uid, tone: 'finish', polygons: whole });
+      out.areas.push({ uid: e.uid, tone: 'finish', polygons: whole });
       for (const p of whole) for (const r of [p.outer, ...p.holes]) out.lines.push({ uid: e.uid, stroke: 'thin', points: r, closed: true });
       continue;
     }
@@ -71,7 +72,11 @@ export function planDrawing(b: Building, levelId: string, o: PlanOptions = {}): 
     out.areas.push({ uid: e.uid, tone: toneOf(e), polygons: cut.length > 1 ? planUnion(cut) : cut, outlined: 'cut' });
   }
   mergeOutlines(out);
+  // The slabs of a level read as one floor: its edge and its openings, not where one panel meets the next.
+  const beams = slabs.length ? here.filter((e) => e.kind === 'beam' && e.levelId === levelId).flatMap((e) => e.solids.flatMap((s) => { const q = asPrism(s); return q ? [q.polygon] : []; })) : [], floor = slabs.length + beams.length > 1 ? planUnion([...slabs, ...beams]) : slabs;
+  for (const p of floor) { out.lines.push({ stroke: 'thin', points: p.outer, closed: true }); for (const h of p.holes) out.lines.push({ stroke: 'symbol', points: h, closed: true }); }
   for (const s of o.stairs ?? []) drawStair(out, s.uid, s.plan);
+  for (const s of o.below ?? []) drawStairBelow(out, s.uid, s.plan, floor);
   return out;
 }
 
@@ -112,6 +117,60 @@ function drawFilling(out: Drawing, e: BuildingElement, types: readonly OpeningTy
   if (type?.leaves === 2) { leaf(box.s0, 1, width / 2); leaf(box.s1, -1, width / 2); }
   else if (o.hand > 0) leaf(box.s0, 1, width); else leaf(box.s1, -1, width);
 }
+
+const ofPlan = (f: readonly P2[]): PlanPolygon => ({ outer: f.map((q): XY => [q.x, q.y]), holes: [] });
+/** Where a room's name is read best: the roomiest place clear of its stairs. */
+function labelSpot(room: PlanPolygon[], stairs: PlanPolygon[], doors: PlanPolygon[] = []): P2 | null {
+  const clear = doors.length ? labelSpot(room, [...stairs, ...doors]) : null;
+  if (clear) return clear;
+  const free = stairs.length ? planDifference(room, stairs) : room, best = [...free].sort((p, q) => polygonArea(q) - polygonArea(p))[0];
+  return best && polygonArea(best) > 1.5 ? roomiest(best) : null;
+}
+/** The floor a door's leaf goes over, either way. */
+function swept(e: BuildingElement): PlanPolygon {
+  const w = e.line!, { u, n } = directionOf(w), { s0, s1 } = e.opening!, r = s1 - s0 + w.thickness / 2, at = (s: number, k: number): XY => [w.a.x + u.x * s + n.x * k, w.a.y + u.y * s + n.y * k];
+  return { outer: [at(s0, -r), at(s1, -r), at(s1, r), at(s0, r)], holes: [] };
+}
+function roomiest(p: PlanPolygon): P2 {
+  const xs = p.outer.map((q) => q[0]), ys = p.outer.map((q) => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], sides = [p.outer, ...p.holes].flatMap((r) => r.map((a, i) => [a, r[(i + 1) % r.length]!] as const));
+  let best = innerPoint(p), far = -1;
+  // A name is wider than it is high: what is beside it counts half.
+  for (let i = 1; i < 24; i++) for (let j = 1; j < 24; j++) {
+    const x = x0 + ((x1 - x0) * i) / 24, y = y0 + ((y1 - y0) * j) / 24;
+    if (!inRings(x, y, [p.outer, ...p.holes])) continue;
+    const d = Math.min(...sides.map(([a, b]) => { const ax = (a[0] - x) / 2, ay = a[1] - y, bx = (b[0] - x) / 2, by = b[1] - y, L = (bx - ax) ** 2 + (by - ay) ** 2 || 1e-12, k = Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / L)); return Math.hypot(ax + (bx - ax) * k, ay + (by - ay) * k); }));
+    if (d > far + 1e-6) { far = d; best = { x, y }; }
+  }
+  return best;
+}
+const inRings = (x: number, y: number, rings: readonly XY[][]): boolean => { let odd = false; for (const r of rings) r.forEach((a, i) => { const b = r[(i + 1) % r.length]!; if (a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) odd = !odd; }); return odd; };
+
+/** The steps that go down from a level, as far as the slab lets them be seen. */
+function drawStairBelow(out: Drawing, uid: string, p: StairPlan, floor: PlanPolygon[]): void {
+  const shape = p.footprint.map(ofPlan), seen = floor.length ? planDifference(shape, floor) : shape;
+  if (!seen.length) return;
+  out.areas.push({ uid, tone: 'finish', polygons: seen });
+  const draw = (a: P2, b: P2) => { for (const [s, t] of insideOf([a.x, a.y], [b.x, b.y], seen)) out.lines.push({ uid, stroke: 'symbol', points: [s, t] }); };
+  for (const [a, b] of [...p.solid, ...p.cut, ...p.over]) draw(a, b);
+  for (const l of p.landings) l.outline.forEach((a, i) => draw(a, l.outline[(i + 1) % l.outline.length]!));
+  p.walk.slice(1).forEach((q, i) => draw(p.walk[i]!, q));
+  // The arrow points the way down, at the foot of what is seen.
+  const walk = p.walk.slice(1).flatMap((q, i) => insideOf([p.walk[i]!.x, p.walk[i]!.y], [q.x, q.y], seen)), first = walk[0];
+  if (!first) return;
+  const [tip, from] = first, L = Math.hypot(from[0] - tip[0], from[1] - tip[1]) || 1, u = [(from[0] - tip[0]) / L, (from[1] - tip[1]) / L] as const;
+  for (const k of [1, -1]) out.lines.push({ uid, stroke: 'symbol', points: [tip, [tip[0] + u[0] * 0.2 - u[1] * 0.1 * k, tip[1] + u[1] * 0.2 + u[0] * 0.1 * k]] });
+}
+
+/** The stretches of a segment that lie inside some polygons. */
+function insideOf(a: XY, b: XY, polygons: readonly PlanPolygon[]): Array<[XY, XY]> {
+  const rings = polygons.flatMap((p) => [p.outer, ...p.holes]), d: XY = [b[0] - a[0], b[1] - a[1]], ks = [0, 1];
+  for (const r of rings) r.forEach((p, i) => { const q = r[(i + 1) % r.length]!, e: XY = [q[0] - p[0], q[1] - p[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-12) return; const k = ((p[0] - a[0]) * e[1] - (p[1] - a[1]) * e[0]) / den, t = ((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) / den; if (k > 0 && k < 1 && t >= -1e-9 && t <= 1 + 1e-9) ks.push(k); });
+  ks.sort((x, y) => x - y);
+  const at = (k: number): XY => [a[0] + d[0] * k, a[1] + d[1] * k], out: Array<[XY, XY]> = [];
+  for (let i = 0; i + 1 < ks.length; i++) { const m = at((ks[i]! + ks[i + 1]!) / 2); if (ks[i + 1]! - ks[i]! > 1e-6 && (inRings(m[0], m[1], rings) || rings.some((r) => r.some((p, j) => onSide(m, p, r[(j + 1) % r.length]!))))) out.push([at(ks[i]!), at(ks[i + 1]!)]); }
+  return out;
+}
+const onSide = (m: XY, p: XY, q: XY): boolean => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, off = Math.abs((m[0] - p[0]) * (q[1] - p[1]) - (m[1] - p[1]) * (q[0] - p[0])) / L, s = ((m[0] - p[0]) * (q[0] - p[0]) + (m[1] - p[1]) * (q[1] - p[1])) / L; return off < 1e-3 && s > -1e-3 && s < L + 1e-3; };
 
 function drawStair(out: Drawing, uid: string, p: StairPlan): void {
   const xy = (q: P2): XY => [q.x, q.y];
@@ -216,8 +275,8 @@ export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'de
     if (e.kind !== 'room' || !e.solids.length) continue;
     const [space] = clip(e.solids.flatMap((q) => cutSolid(q, plane)));
     if (!space) continue;
-    const xs = space.outer.map((p) => p[0]), zs = space.outer.map((p) => p[1]);
-    out.labels.push({ uid: e.uid, kind: 'room', at: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], text: e.room!.name });
+    const spot = labelSpot([space], cuts.filter((c) => c.uid !== e.uid).flatMap((c) => c.polygons)) ?? innerPoint(space);
+    out.labels.push({ uid: e.uid, kind: 'room', at: [spot.x, spot.y], text: e.room!.name });
   }
   const box = boundsOf(b.elements.filter((e) => e.kind !== 'room').flatMap((e) => e.solids));
   const zs = b.levels.map((l) => l.z);

@@ -11,6 +11,7 @@ import { createSectionShapes, OUTLINE_CURVE_SEGMENTS } from '../three/section-pr
 import { sortedLevels, type Level } from '../model/grid';
 import { familyOfMaterial } from '../model/building/typology-defaults';
 import type { ElementKind } from './register';
+import { stairSolids } from './stair-solids';
 import { add, asPrism, cross, prism, prismsOf, sub, tidySolids, unit, withoutPrisms, type Solid, type Vec3 } from './solids';
 import { wallFootprints, wallLayers, type OpeningBox, type WallLine } from './wall-bodies';
 
@@ -145,7 +146,7 @@ export function structurePieces(): StructurePiece[] {
       if (stair.id !== g.id) continue;
       const all = stair.groups.flatMap((id) => { const m = modelStore.model.groups.get(id)?.members; return [...(m?.quads ?? []).map((q) => `q${q}`), ...(m?.plates ?? []).map((p) => `p${p}`)]; });
       const c = stair.circulation;
-      const solids = all.map(shellSolid).filter((s): s is Solid => !!s);
+      const thick = Math.max(0, ...all.map((k) => (k[0] === 'q' ? modelStore.quads : modelStore.plates).get(Number(k.slice(1)))?.thickness ?? 0)), solids = stairSolids(stair.layout, c.width, thick);
       const top = levelNear(c.zTo, levels)?.id;
       out.push({ ref: `g${g.id}`, kind: stair.kind, mark: g.name, levelId: levelAt(c.zFrom), ...(top ? { topLevelId: top } : {}), ...base, concrete: cast(modelStore.quads.get(Number(all[0]?.slice(1)))?.materialId), elements: [], shells: all, solids, ifcIds: [] });
       continue;

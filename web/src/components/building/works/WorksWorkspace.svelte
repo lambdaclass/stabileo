@@ -17,7 +17,7 @@
   import BuildingSpace from '../BuildingSpace.svelte';
   import ModeBar from '../ModeBar.svelte';
   import { saveListings } from '../../../lib/building/works/export-listings';
-  import { LISTINGS, gist, measureListing, worksListing, type WorksListing } from '../../../lib/building/works/listings';
+  import { LISTINGS, gist, inLocale, measureListing, worksListing, type WorksListing } from '../../../lib/building/works/listings';
   import { currentSchedule } from '../../../lib/building/works/schedule';
   import type { Measure } from '../../../lib/building/works/types';
   import AgreeForm from './AgreeForm.svelte';
@@ -82,13 +82,14 @@
     finally { busy = false; }
   }
   const words = { tr: tp, date, get today() { return today(); } };
+  const printed = { ...words, get today() { return today(); }, figures: (s: string) => inLocale(i18n.locale)(s) };
   const project = () => modelStore.model.name || t('tabBar.newStructure');
   function write(ids: readonly WorksListing[], file: string, format: 'pdf' | 'xlsx') {
     menu = false;
     const plan = currentSchedule();
-    void saveListings(`${fileName()}-${t(`works.file.${file}`)}`, ids.map((id) => worksListing(id, d, b, plan, words)), format, { title: t(`works.list.${ids[0]!}`), project: project(), locale: i18n.locale });
+    void saveListings(`${fileName()}-${t(`works.file.${file}`)}`, ids.map((id) => worksListing(id, d, b, plan, printed)), format, { title: t(`works.list.${ids[0]!}`), project: project(), locale: i18n.locale });
   }
-  const writeMeasure = (m: Measure, format: 'pdf' | 'xlsx') => void saveListings(`${fileName()}-${t('works.file.measure')}-${m.number}`, [measureListing(m, words)], format, { title: tp('works.recordN.measure', { n: m.number }), project: project(), locale: i18n.locale });
+  const writeMeasure = (m: Measure, format: 'pdf' | 'xlsx') => void saveListings(`${fileName()}-${t('works.file.measure')}-${m.number}`, [measureListing(m, printed)], format, { title: tp('works.recordN.measure', { n: m.number }), project: project(), locale: i18n.locale });
 
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {

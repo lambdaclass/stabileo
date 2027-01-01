@@ -14,6 +14,8 @@ const STROKE: Record<Stroke, string> = { cut: 'A-CUT', seen: 'A-SEEN', over: 'A-
 /** How close a cut material's hatch is drawn, mm on paper; none for what is left blank. */
 const HATCH: Partial<Record<Tone, number>> = { concrete: 0.9, masonry: 2.2, steel: 0.5 };
 const MM = 1000;
+/** Font heights, mm. Printed capitals are 0.72 of them: 2.5 mm the texts and 2.2 the dimensions. */
+export const LETTERS = { name: 4.2, text: 3.5, dimension: 3.1, axis: 4, section: 4.6 };
 
 /** Lines at 45° over an area, `gap` apart, interrupted by its holes. */
 export function hatch(polygons: readonly PlanPolygon[], gap: number): Array<[XY, XY]> {
@@ -70,13 +72,13 @@ export function toPaper(d: Drawing, o: PaperOptions): DrawingInput {
   }
   for (const a of d.arcs) out.push({ kind: 'arc', layer: STROKE[a.stroke], c: mm(a.c), r: a.r * MM, start: (a.from * 180) / Math.PI, end: (a.to * 180) / Math.PI });
   for (const l of d.labels) {
-    if (l.kind === 'level') text(l.at, `${l.text}  ${o.length(heightValue(l.area ?? 0))}`, 2, 'left');
-    else { text(l.at, l.text, 2.5); if (l.kind === 'room' && l.area !== undefined) text([l.at[0], l.at[1] - onPaper(3.6)], o.area(l.area), 2); }
+    if (l.kind === 'level') text(l.at, `${l.text}  ${o.length(heightValue(l.area ?? 0))}`, LETTERS.text, 'left');
+    else { text(l.at, l.text, l.kind === 'room' ? LETTERS.name : LETTERS.text); if (l.kind === 'room' && l.area !== undefined) text([l.at[0], l.at[1] - onPaper(5)], o.area(l.area), LETTERS.text); }
   }
   for (const x of o.dimensions ?? []) {
     if (x.loose) continue;
     const p = x.offset >= 0 ? x : { ...x, a: x.b, b: x.a };
-    out.push({ kind: 'dimension', layer: 'A-DIM', a: mm(p.a), b: mm(p.b), offset: (Math.abs(x.offset) * MM) / o.scale, text: (o.figure ?? o.length)(Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y)), height: 1.8 });
+    out.push({ kind: 'dimension', layer: 'A-DIM', a: mm(p.a), b: mm(p.b), offset: (Math.abs(x.offset) * MM) / o.scale, text: (o.figure ?? o.length)(Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y)), height: LETTERS.dimension });
   }
   const box = bounds(out.filter((p) => p.kind !== 'dimension' && p.kind !== 'text'), o.scale);
   const far = Math.max(0, ...(o.dimensions ?? []).filter((x) => !x.loose).map((x) => Math.abs(x.offset) * MM)) + 4 * o.scale;
@@ -84,14 +86,17 @@ export function toPaper(d: Drawing, o: PaperOptions): DrawingInput {
     const r = 4 * o.scale, at = a.at * MM, edge = a.axis === 'x' ? box.y1 : box.x0, head = a.axis === 'x' ? edge + far + r : edge - far - r;
     if (a.axis === 'x') out.push({ kind: 'line', layer: 'A-AXIS', a: { x: at, y: box.y0 - 2 * o.scale }, b: { x: at, y: head - r } }); else out.push({ kind: 'line', layer: 'A-AXIS', a: { x: box.x1 + 2 * o.scale, y: at }, b: { x: head + r, y: at } });
     const c = a.axis === 'x' ? { x: at, y: head } : { x: head, y: at };
-    out.push({ kind: 'circle', layer: 'A-AXIS', c, r }, { kind: 'text', layer: 'A-TEXT', at: { x: c.x, y: c.y - 1.2 * o.scale }, text: a.name, height: 3, align: 'center' });
+    out.push({ kind: 'circle', layer: 'A-AXIS', c, r }, { kind: 'text', layer: 'A-TEXT', at: { x: c.x, y: c.y - 1.2 * o.scale }, text: a.name, height: LETTERS.axis, align: 'center' });
   }
   for (const s of o.sections ?? []) {
-    const { u, n } = directionOf(s), k = 5 * o.scale / MM;
-    for (const [q, way] of [[s.a, -1], [s.b, 1]] as const) {
+    const { u, n } = directionOf(s), k = (3.5 * o.scale) / MM, out0 = far + 4.5 * o.scale;
+    for (const [end, way] of [[s.a, -1], [s.b, 1]] as const) {
+      // The mark stands outside the dimensions, wherever the line was drawn to.
+      let q = end;
+      for (let i = 0; i < 400 && q.x * MM > box.x0 - out0 && q.x * MM < box.x1 + out0 && q.y * MM > box.y0 - out0 && q.y * MM < box.y1 + out0; i++) q = { x: q.x + way * u.x * k * 0.2, y: q.y + way * u.y * k * 0.2 };
       const tip = { x: q.x + n.x * k, y: q.y + n.y * k };
-      out.push({ kind: 'line', layer: 'A-SECTION', a: mm(q), b: mm({ x: q.x - way * u.x * k * 1.6, y: q.y - way * u.y * k * 1.6 }) }, { kind: 'line', layer: 'A-SECTION', a: mm(q), b: mm(tip) });
-      out.push({ kind: 'text', layer: 'A-TEXT', at: mm({ x: q.x + way * u.x * k * 0.7, y: q.y + way * u.y * k * 0.7 - (1.5 * o.scale) / MM }), text: s.name, height: 3.5, align: 'center' });
+      out.push({ kind: 'line', layer: 'A-SECTION', a: mm(q), b: mm({ x: q.x - way * u.x * k * 1.2, y: q.y - way * u.y * k * 1.2 }) }, { kind: 'line', layer: 'A-SECTION', a: mm(q), b: mm(tip) });
+      out.push({ kind: 'text', layer: 'A-TEXT', at: mm({ x: q.x + way * u.x * k * 0.7, y: q.y + way * u.y * k * 0.7 - (1.5 * o.scale) / MM }), text: s.name, height: LETTERS.section, align: 'center' });
     }
   }
   const all = sized(out, o.scale);

@@ -5,12 +5,14 @@
   import { today, works } from '../../../lib/building/works/records';
   import { concreteToBuild, inForce, isPour, statusOf, summaryOf } from '../../../lib/building/works/state';
   import { SAMPLES_PER_LOT, lotOf } from '../../../lib/building/works/strength';
+  import { currentSchedule } from '../../../lib/building/works/schedule';
   import { isQuiet, pourWatch } from '../../../lib/building/works/watch';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
 
   let { go }: { go: (p: Panel) => void } = $props();
   const b = $derived(currentBuilding()), d = $derived(works()), s = $derived(summaryOf(d, b, today()));
   const live = $derived(inForce(d.records, d.withdrawn).filter(isPour));
+  const plan = $derived(currentSchedule());
   const odd = $derived(live.flatMap((p) => { const w = pourWatch(p, d); return isQuiet(w) ? [] : [{ p, why: [...(w.volume ? [t(`works.watch.short.${w.volume.sense}`)] : []), ...(w.noSteel.length ? [t('works.watch.short.noSteel')] : []), ...(w.lateSteel.length ? [t('works.watch.short.lateSteel')] : [])].join(', ') }]; }));
   const lots = $derived(lotOf(live, inForce(d.tests, []), d.criterion).filter((l) => l.state !== 'none'));
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short' });
@@ -29,6 +31,7 @@
     <p class="big" data-testid="works-progress">{pct(share)} %<small>{tp('works.ofConcrete', { a: volumeFigure(s.poured), b: sayVolume(s.concrete) })}</small></p>
     {#each byLevel as x (x.l.id)}<div class="lv"><span>{x.l.name}</span><div class="bar"><i style:width="{(x.done / x.all) * 100}%"></i></div><span class="n">{pct(x.done / x.all)} %</span></div>{/each}
     {#if !byLevel.length}<p class="sub">{t('works.noConcrete')}</p>{/if}
+    {#if plan}<button class="line" onclick={() => (worksUi.view = 'schedule')} data-testid="board-plan"><span>{t('works.plan.donePhases')}<small>{t('works.board.planTip')}</small></span><em class:late={plan.done < plan.planned - 0.005}>{tp('works.board.planVs', { a: pct(plan.done), b: pct(plan.planned) })}</em></button>{/if}
   </section>
 
   {#if s.changed.length}

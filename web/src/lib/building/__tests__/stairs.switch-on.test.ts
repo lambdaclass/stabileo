@@ -9,6 +9,8 @@ import { polygonArea } from '../../engine/physical/physical-frame';
 import { currentBuilding, startBuilding } from '../project';
 import { addBeam, addColumn, addSlab, removeStructure } from '../edit-structure';
 import { copyStorey } from '../copy-storey';
+import { stairSolids } from '../stair-solids';
+import { boundsOf, volumeOf } from '../solids';
 import { HEADROOM, addStair, stairSpec, wayUp } from '../stairs';
 
 const levels = () => currentBuilding().levels, slab = () => currentBuilding().elements.find((e) => e.kind === 'slab')!;
@@ -29,6 +31,17 @@ beforeEach(() => {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   modelStore.addMaterial({ name: 'H-30', e: 27000, nu: 0.2, rho: 25, fy: 30, fc: 30 });
   startBuilding({ storeys: 2, height: 3, baseName: 'PB', storeyName: (n) => `P${n}` }, (k) => k);
+});
+
+describe('the body of a stair', () => {
+  it('is its slab and its steps, each step once, in either sense', () => {
+    for (const up of [true, false]) {
+      const spec = { ...stairSpec(U, levels()[0]!.id, 1.1)!, ...(up ? {} : { zFrom: 3, zTo: 0 }) }, l = layoutCirculation(spec), body = stairSolids(l, 1.1, 0.15);
+      const flights = l.flights.reduce((t, f) => { const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y), H = Math.abs(f.zB - f.zA); return t + 1.1 * (0.15 * Math.hypot(L, H) + (L * H) / 2 / f.risers!); }, 0);
+      expect(volumeOf(body)).toBeCloseTo(flights + l.landings.reduce((t, x) => t + polygonArea({ outer: x.corners.map((c) => [c.x, c.y] as [number, number]), holes: [] }) * 0.15, 0), 6);
+      const b = boundsOf(body)!; expect(b.max[2]).toBeCloseTo(3, 9); expect(body.length).toBe(l.risers + l.flights.length + l.landings.length);
+    }
+  });
 });
 
 describe('the slab over a stair', () => {
