@@ -20,6 +20,7 @@
   import { layoutCirculation } from '../../../lib/model/building/circulation';
   import { addDimension, addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, moveCorner, moveWalls, updateOpening, wallWasAdded } from '../../../lib/building/edit-architecture';
   import { addBeam, addBearingOpening, addColumn, addSlab, moveStructure } from '../../../lib/building/edit-structure';
+  import { movePicture } from '../../../lib/building/pictures';
   import { addStair, stairSpec, stairsOnPlan } from '../../../lib/building/stairs';
   import BuildingPlan from '../BuildingPlan.svelte';
 
@@ -40,6 +41,7 @@
     }
     return d;
   });
+  const pictures = $derived(bimUi.underlays ? (a.pictures ?? []).filter((p) => p.levelId === bimUi.levelId && !p.hidden).map((p) => ({ id: p.id, image: p.image, x: p.x, y: p.y, width: p.width * p.scale, height: p.height * p.scale })) : []);
   const extent = $derived(axes.length ? { x0: Math.min(0, ...axes.filter((x) => x.axis === 'x').map((x) => x.at)), x1: Math.max(1, ...axes.filter((x) => x.axis === 'x').map((x) => x.at)), y0: Math.min(0, ...axes.filter((x) => x.axis === 'y').map((x) => x.at)), y1: Math.max(1, ...axes.filter((x) => x.axis === 'y').map((x) => x.at)) } : null);
 
   const DRAWN = new Set<OsnapMode>(['endpoint', 'intersection']);
@@ -93,6 +95,7 @@
     if (drag) { drag = { ...drag, to: snap(p, targets, reach, drag.kind === 'move' ? drag.from : null, { ortho: bimUi.ortho || (drag.kind === 'move' && e.shiftKey), step, off: e.altKey }).p }; return; }
     if (tool === 'door' || tool === 'window') { spot = spotOn(p, reach); at = null; return; }
     if (tool === 'room' || tool === 'floor') { space = roomAt(spaces, p) ?? null; at = { p, kind: 'free' }; return; }
+    if (bimUi.lay) { at = { p, kind: 'free' }; return; }
     at = tool === 'select' ? null : snap(p, targets, reach, last, { ortho: bimUi.ortho || e.shiftKey, step, off: e.altKey });
   }
   const spaces = $derived(tool === 'room' || tool === 'floor' ? findRooms(roomObstacles(a, b.levels, pieces, bimUi.levelId)) : []);
@@ -106,7 +109,7 @@
   function press(p: P2, uid: string | null, e: PointerEvent, reach: number) {
     if (e.button !== 0 || !level) return;
     if (e.pointerType === 'touch') hover(p, uid, e, reach);
-    if (tool !== 'select') return;
+    if (tool !== 'select' || bimUi.lay) return;
     const corner = corners.find((c) => Math.hypot(c.x - p.x, c.y - p.y) < reach * 1.3);
     if (corner) { drag = { kind: 'corner', from: corner, to: corner }; return; }
     if (uid && bimUi.selected.has(uid)) {
@@ -118,6 +121,14 @@
 
   function release(p: P2, uid: string | null, e: PointerEvent, moved: boolean) {
     if (e.button !== 0 || !level) return;
+    if (bimUi.lay) {
+      if (moved) return;
+      const l = bimUi.lay;
+      if (!l.a || l.b) bimUi.lay = { ...l, a: p, b: null };
+      else if (l.what === 'move') { movePicture(l.id, l.a, snap(p, targets, 12 / 60, null, { ortho: false, step, off: e.altKey }).p); bimUi.lay = null; }
+      else bimUi.lay = { ...l, b: p };
+      return;
+    }
     if (drag) { const d = drag; drag = null; if (moved) finishDrag(d); else if (d.kind !== 'corner') pick(uid, e); return; }
     if (tool === 'select') { if (!moved) pick(uid, e); return; }
     place(p, e);
@@ -206,6 +217,7 @@
   }
 
   export function key(e: KeyboardEvent): boolean {
+    if (e.key === 'Escape' && bimUi.lay) { bimUi.lay = null; return true; }
     if (e.key === 'Escape') { if (drag) drag = null; else if (last) stop(); else if (tool !== 'select') bimUi.use('select'); else if (bimUi.selected.size) bimUi.pick([]); else return false; return true; }
     if (two && e.key === 'Enter') { if (typed) commitTyped(); else finish(); return true; }
     if (two && e.key === 'Backspace' && typed) { typed = typed.slice(0, -1); return true; }
@@ -247,8 +259,8 @@
   const wallLengths = $derived.by(() => { if (tool !== 'select' || bimUi.selected.size !== 1) return null; const e = b.byUid.get([...bimUi.selected][0]!); return e?.line && e.kind === 'wall' ? e.line : null; });
 </script>
 
-<BuildingPlan {drawing} selected={bimUi.selected} frame={bimUi.levelId} {axes} {background} {extent} margin={bimUi.dimensions ? 2 : 0} label={t('bim.view.plan')}
-  cursor={tool === 'select' ? (hovered ? 'pointer' : 'default') : 'crosshair'} panOnDrag={tool === 'select' && !drag && !corners.length}
+<BuildingPlan {drawing} selected={bimUi.selected} frame={`${bimUi.levelId}${pictures.map((p) => `|${p.id}:${p.width}`).join('')}`} {axes} {background} {pictures} {extent} margin={bimUi.dimensions ? 2 : 0} label={t('bim.view.plan')}
+  cursor={bimUi.lay ? 'crosshair' : tool === 'select' ? (hovered ? 'pointer' : 'default') : 'crosshair'} panOnDrag={tool === 'select' && !drag && !corners.length}
   onpress={press} onhover={hover} onrelease={release} ondouble={() => { if (two) finish(); }}>
   {#snippet over(px: number)}
     {#each a.separators?.filter((s) => s.levelId === bimUi.levelId) ?? [] as s (s.id)}
@@ -270,6 +282,7 @@
         <text transform="translate({(pa.x + pb.x) / 2} {-(pa.y + pb.y) / 2}) rotate({(-Math.atan2(u.y, u.x) * 180) / Math.PI + flip})" y={-8 * px} font-size={11 * px}>{sayLength(Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y))}</text>
       </g>
     {/each}
+    {#if bimUi.lay?.a}{@const l = bimUi.lay}{@const q = l.b ?? at?.p ?? l.a!}<path class="ghost-l" d="M{l.a!.x} {-l.a!.y}L{q.x} {-q.y}" />{#each l.b ? [l.a!, l.b] : [l.a!] as m, i (i)}<circle class="corner" cx={m.x} cy={-m.y} r={5 * px} />{/each}{/if}
     {#if space}<path class="space" d={areaPath([space.polygon])} />{/if}
     {#if wallLengths && !drag}
       {@const { n } = directionOf(wallLengths)}

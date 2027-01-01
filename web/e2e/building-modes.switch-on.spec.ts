@@ -53,6 +53,43 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  /** A PDF of one page, 400 by 200 points, with a black line of 200 points across its middle. */
+  function pdfPlan(): Buffer {
+    const draw = '4 w 100 100 m 300 100 l S', parts = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 200] /Contents 4 0 R /Resources << >> >>', `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`];
+    let out = '%PDF-1.4\n'; const starts: number[] = [];
+    parts.forEach((p, i) => { starts.push(out.length); out += `${i + 1} 0 obj\n${p}\nendobj\n`; });
+    const xref = out.length;
+    return Buffer.from(`${out}xref\n0 5\n0000000000 65535 f \n${starts.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`, 'latin1');
+  }
+
+  test.describe('@smoke BIM background', () => {
+    test('a PDF lies under the plan, takes its scale from a known length and is kept with the project', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-begin').click();
+      await page.getByTestId('bim-menu').click(); await page.getByTestId('bim-background').click();
+      await page.getByTestId('picture-file').setInputFiles({ name: 'planta.pdf', mimeType: 'application/pdf', buffer: pdfPlan() });
+      await expect(page.getByTestId('plan-picture')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId('picture-row')).toContainText('planta');
+      // It comes in 20 m wide: the line goes from 5 to 15, at half its height.
+      await click(page, 5, 5); await click(page, 15, 5);
+      await page.getByTestId('picture-real').fill('8'); await page.getByTestId('picture-real').press('Enter');
+      await page.getByTestId('picture-apply').click();
+      const [p] = (await project(page)).designData.architecture.pictures;
+      expect(p.scaled).toBe(true);
+      expect(p.width * p.scale).toBeCloseTo(16, 0); expect(p.height * p.scale).toBeCloseTo(8, 0);
+      const dark = await page.evaluate(async (src: string) => {
+        const img = new Image(); img.src = src; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d')!; x.drawImage(img, 0, 0);
+        const at = (u: number, v: number) => x.getImageData(Math.round(u * c.width), Math.round(v * c.height), 1, 1).data[0]!;
+        return [at(0.5, 0.5), at(0.1, 0.5), at(0.5, 0.25)];
+      }, p.image);
+      expect(dark[0]).toBeLessThan(80); expect(dark[1]).toBeGreaterThan(200); expect(dark[2]).toBeGreaterThan(200);
+      await page.getByTestId('tool-wall').click();
+      await expect(page.getByTestId('plan-picture')).toBeVisible();
+    });
+  });
+
   test.describe('@smoke BIM weights', () => {
     test('the walls\' weight is solved with the structure: the reactions are the two together', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();

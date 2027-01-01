@@ -49,11 +49,13 @@ export interface RoomSeparator { id: string; levelId: string; a: { x: number; y:
 export interface SectionLine { id: string; name: string; a: { x: number; y: number }; b: { x: number; y: number }; depth: number }
 /** A dimension kept on a level's plan; `offset` is how far its line stands to the left of `a → b`, and `held` which ends were on a corner, a jamb or a column when it was drawn. */
 export interface DimensionLine { id: string; levelId: string; a: { x: number; y: number }; b: { x: number; y: number }; offset: number; held: [boolean, boolean] }
+/** A page of a PDF or a picture lying under a level's plan: its upper left corner, m, and how many metres a pixel is. */
+export interface PlanPicture { id: string; levelId: string; name: string; image: string; width: number; height: number; x: number; y: number; scale: number; /** Scaled by a distance somebody measured on it. */ scaled?: true; hidden?: true }
 /** Doors and windows filling the openings of a wall of the structure, by the wall's identity. */
 export type HostedOpenings = Record<string, ArchOpening[]>;
 export interface ArchitectureData {
   constructions: Construction[]; walls: ArchWall[]; rooms: Room[];
-  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[];
+  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[]; pictures?: PlanPicture[];
   /** The weight of all this on the structure: whether it follows the drawing, and what it was when it was last put there. */
   weights?: { on: boolean; sign?: string; force?: number; defs?: number };
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];

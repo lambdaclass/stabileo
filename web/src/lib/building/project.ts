@@ -67,7 +67,7 @@ export function tryStructure<T>(edit: () => T, refused: (result: T) => boolean, 
 let seq = 0;
 export function newId(prefix: string): string {
   const a = architecture();
-  const taken = new Set([...a.walls, ...a.rooms, ...a.constructions, ...(a.floors ?? []), ...(a.roofs ?? []), ...(a.openingTypes ?? []), ...(a.separators ?? []), ...(a.sections ?? []), ...(a.dimensions ?? []), ...a.walls.flatMap((w) => w.openings ?? []), ...Object.values(a.hosted ?? {}).flat()].map((x) => x.id));
+  const taken = new Set([...a.walls, ...a.rooms, ...a.constructions, ...(a.floors ?? []), ...(a.roofs ?? []), ...(a.openingTypes ?? []), ...(a.separators ?? []), ...(a.sections ?? []), ...(a.dimensions ?? []), ...(a.pictures ?? []), ...a.walls.flatMap((w) => w.openings ?? []), ...Object.values(a.hosted ?? {}).flat()].map((x) => x.id));
   let id: string;
   do id = `${prefix}-${Date.now().toString(36)}${(++seq).toString(36)}`; while (taken.has(id));
   return id;

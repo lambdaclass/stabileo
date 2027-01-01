@@ -209,7 +209,7 @@
       <div class="stage">
         {#if bimUi.view === 'plan'}
           <BimPlanEditor bind:this={editor} />
-          <p class="hint" aria-live="polite">{t(`bim.hint.${bimUi.tool}`)}</p>
+          <p class="hint" aria-live="polite">{bimUi.lay ? t(`bim.picture.${bimUi.lay.what}.${!bimUi.lay.a ? 1 : !bimUi.lay.b ? 2 : 3}`) : t(`bim.hint.${bimUi.tool}`)}</p>
         {:else if bimUi.view === 'section'}
           {#if cut}<BuildingPlan drawing={cut} selected={bimUi.selected} frame={bimUi.sectionId} label={t('bim.view.section')} onrelease={(_p, uid, e, moved) => { if (!moved) { if (uid) { if (e.shiftKey) bimUi.toggle(uid); else bimUi.pick([uid]); } else bimUi.pick([]); } }} />
           {:else}<p class="empty">{t('bim.noSection')}</p>{/if}
