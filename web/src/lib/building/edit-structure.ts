@@ -11,6 +11,7 @@ import { flightCorners3, layoutCirculation, type CirculationIssue, type Circulat
 import { placePlanLoad } from '../model/building/load-on-plan';
 import { removeFloorLoadDef, removeLoadZone } from '../store/defined-loads';
 import { deadCaseId } from '../store/use-zones';
+import { independentLoadMark } from '../model/loads/generation-owner';
 import { commitStructure, concreteFor, currentBuilding, levelAbove, newId, tryStructure } from './project';
 import { directionOf, openingBox, type P2 } from './wall-bodies';
 import { planIntersection, planUnion, polygonArea } from '../engine/physical/physical-frame';
@@ -140,6 +141,9 @@ export function addBearingOpening(uid: string, typeId: string, at: number): { id
 
 const MARK = 'bimWeight';
 type Marked = { [MARK]?: string };
+/** PRO's own mark for the weight of the architecture's walls: either command takes out what the other put on the beams, and a cut of the bar keeps it. */
+const ON_BEAMS = independentLoadMark('arch', 'walls');
+const isOnBeams = (l: { data: object }) => (l.data as { generatedBy?: string }).generatedBy === ON_BEAMS;
 
 /** The weight of a type, kN per m³ of what is drawn. */
 const unitWeight = (c: Construction | undefined): number => { const p = c ? constructionProps(c) : null; return p && p.thickness > 0 ? p.weight / p.thickness : 0; };
@@ -172,13 +176,11 @@ export function sendWeights(caseName: (mark: string) => string): WeightReport | 
   return out;
 }
 
-const marked = <T extends { data: object }>(l: T, uid: string): T => ({ ...l, data: { ...l.data, [MARK]: uid } });
-
 function weighLine(e: BuildingElement, weight: number, z: number, caseId: number, name: string): 'beam' | 'slab' | null {
   const line = e.line!, { length } = directionOf(line), edge = { a: line.a, b: line.b };
   if (beamCover(edge, z) >= 1 - 1e-3) {
     const ids = new Set(loadOnBeam(edge, z, [[caseId, weight / length]]));
-    modelStore.replaceLoads(modelStore.loads.map((l) => (ids.has(l.data.id) ? marked(l, e.uid) : l)));
+    modelStore.replaceLoads(modelStore.loads.map((l) => (ids.has(l.data.id) ? ({ ...l, data: { ...l.data, generatedBy: ON_BEAMS } } as typeof l) : l)));
     return 'beam';
   }
   return mark(placePlanLoad({ kind: 'line', points: [line.a, line.b], value: weight / length, caseId, z, width: line.thickness, size: 0 }, name), e.uid);
@@ -199,12 +201,12 @@ function mark(r: ReturnType<typeof placePlanLoad>, uid: string): 'slab' | null {
 
 export function clearWeights(): number {
   const defs = [...modelStore.model.groups.values()].filter((g) => (g.data as Marked | undefined)?.[MARK]);
-  const loads = modelStore.loads.filter((l) => (l.data as Marked)[MARK]);
+  const loads = modelStore.loads.filter(isOnBeams);
   if (!defs.length && !loads.length) return 0;
   modelStore.batch(() => {
     for (const g of defs) if (g.kind === 'floorLoad') removeFloorLoadDef(g.id);
     for (const g of defs) if (g.kind === 'loadZone') removeLoadZone(g.id);
-    if (loads.length) modelStore.replaceLoads(modelStore.loads.filter((l) => !(l.data as Marked)[MARK]));
+    if (loads.length) modelStore.replaceLoads(modelStore.loads.filter((l) => !isOnBeams(l)));
   });
   return defs.length + loads.length;
 }
