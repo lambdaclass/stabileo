@@ -2,7 +2,9 @@
 
 Stabileo MCP Local runs as a program on your computer that your assistant starts and talks to over standard input and output (the MCP "stdio" transport). It needs Node.js 20 or later.
 
+<!-- until-published -->
 > **Before publication.** The package is not on npm yet and the extension is not in any directory. Until it is, install from the two candidate files of a candidate folder (see [PUBLISHING.md](PUBLISHING.md)), after `node verify.mjs <folder>` approves it: `stabileo-mcp-<version>.mcpb` for Claude Desktop, and `stabileo-mcp-<version>.tgz` for the rest (`npm install -g ./stabileo-mcp-<version>.tgz`, then use `stabileo-mcp` where the examples below say `npx -y @stabileo/mcp`).
+<!-- /until-published -->
 
 ## 1. Node.js
 
@@ -28,24 +30,28 @@ Update: open the new `.mcpb`; it replaces the old one. Remove: Settings → Exte
 ### Claude Code
 
 ```bash
-claude mcp add --scope user -e STABILEO_MCP_DIR="$HOME/Documents/Stabileo MCP" stabileo -- npx -y @stabileo/mcp
+claude mcp add --scope user stabileo -- npx -y @stabileo/mcp
 claude mcp list
 ```
 
 `claude mcp list` should show `stabileo` as connected. Remove with `claude mcp remove stabileo`.
 
-### Codex (CLI and IDE extension)
+### Codex (CLI, app and IDE extension)
 
-Add to `~/.codex/config.toml`:
+```bash
+codex mcp add stabileo -- npx -y @stabileo/mcp
+codex mcp list
+```
+
+Or write it in `~/.codex/config.toml`, which all three read:
 
 ```toml
 [mcp_servers.stabileo]
 command = "npx"
 args = ["-y", "@stabileo/mcp"]
-env = { STABILEO_MCP_DIR = "/Users/you/Documents/Stabileo MCP" }
 ```
 
-Remove the block to uninstall.
+Remove with `codex mcp remove stabileo`.
 
 ### Cursor
 
@@ -54,19 +60,21 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 ```json
 {
   "mcpServers": {
-    "stabileo": {
-      "command": "npx",
-      "args": ["-y", "@stabileo/mcp"],
-      "env": { "STABILEO_MCP_DIR": "/Users/you/Documents/Stabileo MCP" }
-    }
+    "stabileo": { "command": "npx", "args": ["-y", "@stabileo/mcp"] }
   }
 }
+```
+
+### VS Code
+
+```bash
+code --add-mcp '{"name":"stabileo","command":"npx","args":["-y","@stabileo/mcp"]}'
 ```
 
 ### Gemini CLI
 
 ```bash
-gemini mcp add -s user -e STABILEO_MCP_DIR="$HOME/Documents/Stabileo MCP" stabileo npx -y @stabileo/mcp
+gemini mcp add -s user stabileo npx -y @stabileo/mcp
 gemini mcp list
 ```
 
@@ -76,7 +84,11 @@ Clients that show no viewer in the chat (Claude Code, Codex, Gemini CLI, Cursor)
 
 ### Any other MCP client
 
-Command `npx`, arguments `-y @stabileo/mcp`, transport stdio. Optional environment: `STABILEO_MCP_DIR` (the folder) and `STABILEO_LOCALE` (`en`, `es` or `pt`, for messages that come from the app; the computer's language when unset).
+Command `npx`, arguments `-y @stabileo/mcp`, transport stdio.
+
+### Another folder or language
+
+The server keeps its files in `Stabileo MCP` inside Documents and uses the computer's language. Two environment variables change that, in the `env` of the client's configuration: `STABILEO_MCP_DIR` (the full path of the folder) and `STABILEO_LOCALE` (`en`, `es` or `pt`, for the messages that come from the app). In Claude Code they go after the name: `claude mcp add --scope user stabileo -e STABILEO_MCP_DIR="$HOME/projects" -- npx -y @stabileo/mcp`.
 
 ## 3. Check the installation
 
@@ -109,6 +121,7 @@ Remove the server from the assistant's configuration as shown above. With a glob
 | What you see | What to do |
 |---|---|
 | The assistant does not list Stabileo's tools | Run `--doctor`; restart the assistant after changing its configuration |
+| On Windows, the assistant cannot start `npx` | `npm install -g @stabileo/mcp`, then use `stabileo-mcp` as the command, with no arguments |
 | `Stabileo MCP needs Node.js 20 or later` | Install Node.js from nodejs.org and restart the assistant |
 | `… is outside the folder this server works in` | Move the file into the folder, or set `STABILEO_MCP_DIR` |
 | `… already exists` | Give another name, or ask to overwrite it |

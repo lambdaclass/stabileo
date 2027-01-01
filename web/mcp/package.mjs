@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
+import { extensionUrl } from './release.mjs';
+import { writePlugin } from './plugin.mjs';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(web, '..');
@@ -37,7 +39,7 @@ chmodSync(join(pkgDir, 'remote.mjs'), 0o755);
 copyFileSync(join(repo, 'LICENSE'), join(pkgDir, 'LICENSE'));
 copyFileSync(join(web, 'mcp/README.md'), join(pkgDir, 'README.md'));
 mkdirSync(join(pkgDir, 'docs'));
-for (const d of ['INSTALL', 'REMOTE', 'PRIVATE-BETA', 'BETA-PRIVADA', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
+for (const d of ['INSTALL', 'REMOTE', 'TOOLS', 'TRUST', 'LIMITATIONS', 'PRIVACY', 'SECURITY', 'ISOLATION', 'ARCHITECTURE', 'COMPATIBILITY', 'CHANGELOG', 'DEPENDENCIES']) copyFileSync(join(web, `mcp/docs/${d}.md`), join(pkgDir, `docs/${d}.md`));
 
 // Third-party notices: the app's own (its runtime closure, already generated and checked), and the
 // licence text of every other package the bundle carries, read from that package.
@@ -66,11 +68,11 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   description: DESCRIPTION,
   mcpName: REGISTRY_NAME,
   type: 'module',
-  bin: { 'stabileo-mcp': 'supervisor.mjs', 'stabileo-mcp-remote': 'remote.mjs' },
+  bin: { 'stabileo-mcp': 'supervisor.mjs' },
   files: ['supervisor.mjs', 'remote.mjs', 'server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',
-  homepage: 'https://stabileo.com',
+  homepage: 'https://stabileo.com/mcp',
   repository: { type: 'git', url: 'git+https://github.com/lambdaclass/stabileo.git', directory: 'web/mcp' },
   bugs: { url: 'https://github.com/lambdaclass/stabileo/issues' },
   keywords: ['mcp', 'model-context-protocol', 'structural-analysis', 'structural-engineering', 'finite-element', 'civil-engineering'],
@@ -92,7 +94,8 @@ const manifest = {
   description: DESCRIPTION,
   long_description: 'Build 3D frame and truss models (with Stabileo\'s generators or member by member), load and combine them, and analyse them with Stabileo\'s engine on your machine: linear static, modal, linear buckling and P-Delta under a named load case or combination. Each result says whether the engine proved a bound on its error. Writes reproducibility bundles and PDF reports to one folder, and opens the model in the Stabileo web app. No account, no credits, no telemetry. Design code checks are not included.',
   author: { name: 'Stabileo', url: 'https://stabileo.com' },
-  homepage: 'https://stabileo.com',
+  homepage: 'https://stabileo.com/mcp',
+  documentation: 'https://github.com/lambdaclass/stabileo/tree/main/web/mcp',
   repository: { type: 'git', url: 'https://github.com/lambdaclass/stabileo.git' },
   support: 'https://github.com/lambdaclass/stabileo/issues',
   license: 'AGPL-3.0-only',
@@ -118,7 +121,7 @@ const manifest = {
 };
 files['manifest.json'] = new TextEncoder().encode(JSON.stringify(manifest, null, 2));
 files['icon.png'] = new Uint8Array(readFileSync(join(repo, 'Logo.png')));
-const zip = zipSync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))), { level: 9, mtime: new Date('2026-01-01T00:00:00Z') });
+const zip = zipSync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1))), { level: 9, mtime: new Date(2026, 0, 1) });
 const mcpb = join(dist, `stabileo-mcp-${VERSION}.mcpb`);
 writeFileSync(mcpb, zip);
 writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2));
@@ -131,11 +134,21 @@ writeFileSync(join(dist, 'server.json'), `${JSON.stringify({
   name: REGISTRY_NAME,
   title: 'Stabileo MCP Local',
   description: 'Structural analysis of 3D frames and trusses with Stabileo\'s open-source engine, on your machine.',
-  websiteUrl: 'https://stabileo.com',
+  websiteUrl: 'https://stabileo.com/en/mcp/',
   repository: { url: 'https://github.com/lambdaclass/stabileo', source: 'github', subfolder: 'web/mcp' },
   version: VERSION,
-  packages: [{ registryType: 'npm', registryBaseUrl: 'https://registry.npmjs.org', identifier: NAME, version: VERSION, transport: { type: 'stdio' } }],
+  packages: [
+    {
+      registryType: 'npm', registryBaseUrl: 'https://registry.npmjs.org', identifier: NAME, version: VERSION, runtimeHint: 'npx', transport: { type: 'stdio' },
+      environmentVariables: [
+        { name: 'STABILEO_MCP_DIR', description: 'The only folder the server reads and writes. Default: "Stabileo MCP" in Documents', format: 'filepath' },
+        { name: 'STABILEO_LOCALE', description: 'Language of the messages that come from the app. Default: the language of the computer', choices: ['en', 'es', 'pt'] },
+      ],
+    },
+    { registryType: 'mcpb', identifier: extensionUrl(VERSION), version: VERSION, fileSha256: sums.mcpb.sha256, transport: { type: 'stdio' } },
+  ],
 }, null, 2)}\n`);
 
+writePlugin(join(dist, 'plugin'), { name: NAME, version: VERSION, description: DESCRIPTION, licence: join(repo, 'LICENSE') });
 writeFileSync(join(dist, 'checksums.json'), `${JSON.stringify(sums, null, 1)}\n`);
 console.log(JSON.stringify(sums, null, 1));

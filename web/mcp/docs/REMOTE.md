@@ -9,7 +9,7 @@ No public address exists yet. Whether Stabileo SAS runs one is not decided.
 On your own computer, for yourself:
 
 ```bash
-npx -y -p @stabileo/mcp stabileo-mcp-remote
+npx -y @stabileo/mcp remote
 ```
 
 It listens on `http://127.0.0.1:8931/mcp` and refuses other host names.

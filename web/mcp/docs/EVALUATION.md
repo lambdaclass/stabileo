@@ -43,7 +43,18 @@ MODEL=<model> node mcp/eval/run.mjs b01 b04 b10                  # ids, or none 
 BASELINE=1 node mcp/bench/run.mjs
 ```
 
-`mcp/eval/spend.test.mjs` runs both with a stand-in for the assistant, at no cost. Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1` and `STABILEO_EVAL_MAX_USD`. Each session is started with `--max-budget-usd`: 1 US$ (`STABILEO_EVAL_SESSION_USD`) or what is left of the total, whichever is less; one that does not report its cost counts as its whole limit. With nothing left the run ends, and what was not run is counted apart, neither passed nor failed. A session cut before it answers fails. The assistant can pass its limit by the request in progress when it is reached. Each session runs in an empty folder outside the repository, without the assistant's own tools and without the settings of whoever runs it: the expected answers are files of this repository, and a `CLAUDE.md` in reach would change what is measured. All the models are synthetic: the prompts and the two projects in `mcp/eval/fixtures/`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace what `ask` in `mcp/eval/spend.mjs` starts with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
+`mcp/eval/spend.test.mjs` runs both with a stand-in for the assistant, at no cost. Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1` and `STABILEO_EVAL_MAX_USD`. Both run on the quota of a Claude subscription and nothing else: they refuse to start with an API key or another provider in the environment, without a subscription signed in, or when the account has paid extra usage turned on (or that is unknown), and start no other session once one reports that paid usage began. `STABILEO_EVAL_PAID=1` accepts charges. Each session is started with `--max-budget-usd`: 1 US$ (`STABILEO_EVAL_SESSION_USD`) or what is left of the total, whichever is less; one that does not report its cost counts as its whole limit. With nothing left the run ends, and what was not run is counted apart, neither passed nor failed. A session cut before it answers fails. The assistant can pass its limit by the request in progress when it is reached. Each session runs in an empty folder outside the repository, without the assistant's own tools and without the settings of whoever runs it: the expected answers are files of this repository, and a `CLAUDE.md` in reach would change what is measured. All the models are synthetic: the prompts and the two projects in `mcp/eval/fixtures/`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace what `ask` in `mcp/eval/spend.mjs` starts with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
+
+## The least to run before publishing
+
+| Step | Sessions | At list prices |
+|---|---|---|
+| `b01` alone with Sonnet 5.6, to see that installation, tools and grading work end to end | 1 | about $0.15 |
+| `b01` to `b10` with Sonnet 5.6 | 10 | about $2.20 |
+| `b01` to `b10` with Opus 5.6 | 10 | about $4.40 |
+| **Total** | **21** | **about $7** |
+
+Set `STABILEO_EVAL_MAX_USD=3` for the Sonnet runs and `6` for the Opus one. What to look at, in this order: a wrong number given as right (stops the release), a warning of the server left out of the answer, a tool never found or called with arguments it refuses, and failures of the grading itself. A release needs the ten to pass with both models, or each failure read and explained. The other 60 scenarios, repetitions and the bench measure how much it varies and can wait for the public beta.
 
 ## Ten scenarios for the private beta (not run)
 
@@ -51,7 +62,7 @@ BASELINE=1 node mcp/bench/run.mjs
 
 Estimate per scenario and run, from the requests a run of it needs: a prefix of 30,000 tokens (Claude Code's own instructions, the server's tool definitions, about 10,600 tokens when it had 29 and about 15,600 with today's 34, and its instructions, about 500) written to the cache once and read from it on every later request; each request adds the tool result and the reply; prices as below.
 
-| # | Scenario | Requests | Tool result per request | Output per request | Opus 5.5 | Sonnet 5.5 |
+| # | Scenario | Requests | Tool result per request | Output per request | Opus 5.6 | Sonnet 5.6 |
 |---|---|---|---|---|---|---|
 | b01 | First beam, from install check to the link | 5 | 1.5k | 0.8k | $0.29 | $0.15 |
 | b02 | Portal frame with wind and combinations, checked against a hand calculation | 9 | 2.5k | 1.2k | $0.55 | $0.28 |
@@ -65,17 +76,17 @@ Estimate per scenario and run, from the requests a run of it needs: a prefix of 
 | b10 | Traps: tension-only members that do not converge, ambiguous case names, a wrong unit | 8 | 2.0k | 1.5k | $0.54 | $0.27 |
 | | All ten, once | | | | **$4.44** | **$2.22** |
 
-Three runs of each (to see how much the assistant varies) cost about $13 with Opus 5.5 and $7 with Sonnet 5.5; a run that loops twice as long as planned doubles its line. The first run's `cost_usd` replaces these figures.
+Three runs of each (to see how much the assistant varies) cost about $13 with Opus 5.6 and $7 with Sonnet 5.6; a run that loops twice as long as planned doubles its line. The first run's `cost_usd` replaces these figures.
 
 ## Cost of running it (estimate, not measured)
 
-Prices from Anthropic's published rates (per million tokens): Claude Opus 5.5 $4 input, $20 output, $0.20 cache read; Claude Sonnet 5.5 $2, $10, $0.10. A scenario is a Claude Code session of about 8 to 10 requests: a prefix of about 30,000 tokens (Claude Code's own instructions and the 29 tool definitions, cached after the first request), context growing to about 60,000, about 10,000 output tokens including thinking. That is roughly 400,000 input tokens, 90 % of them cache reads.
+Prices from Anthropic's published rates on 29 December 2026 (per million tokens): Claude Opus 5.6 $4 input, $20 output, $0.20 cache read; Claude Sonnet 5.6 $2, $10, $0.10. A scenario is a Claude Code session of about 8 to 10 requests: a prefix of about 30,000 tokens (Claude Code's own instructions and the 29 tool definitions, cached after the first request), context growing to about 60,000, about 10,000 output tokens including thinking. That is roughly 400,000 input tokens, 90 % of them cache reads.
 
-| Run | Sessions | Opus 5.5 | Sonnet 5.5 |
+| Run | Sessions | Opus 5.6 | Sonnet 5.6 |
 |---|---|---|---|
 | 60 scenarios | 60 | about $27 | about $14 |
 | Bench with tools | 13 | about $6 | about $3 |
 | Bench without tools (`BASELINE=1`) | 13 | about $2 | about $1 |
 | All | 86 | **about $35 (range $20–80)** | **about $18 (range $10–40)** |
 
-The range covers scenarios that loop longer than planned. With Claude Code signed in to a subscription plan instead of an API key, the run uses the plan's usage instead of dollars. `run.mjs` records the cost Claude Code reports for each session (`cost_usd`), so the first ten scenarios give the real figure before running the rest.
+The range covers scenarios that loop longer than planned. On a subscription the run uses the plan's quota instead of dollars, and these figures say how much of it. `run.mjs` records the cost Claude Code reports for each session (`cost_usd`), so the first ten scenarios give the real figure before running the rest.
