@@ -77,6 +77,39 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke BIM documents', () => {
+    test('a storey is copied whole, and the sheets carry its plans, its elevations and its dimensions as PDF and DXF', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-storeys').fill('2');
+      await page.getByTestId('bim-begin').click();
+      for (const [x, y] of [[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]] as const) await click(page, x, y);
+      await page.getByTestId('tool-column').click();
+      for (const [x, y] of [[0, 0], [8, 0], [8, 5], [0, 5]] as const) await click(page, x, y);
+      await page.getByTestId('tool-stair').click();
+      for (const [x, y] of [[2, 0.9], [2, 3.9], [3.4, 3.9], [3.4, 0.9]] as const) await click(page, x, y);
+      await page.getByTestId('stair-finish').click();
+      await page.getByTestId('tool-dimension').click();
+      for (const [x, y] of [[0, 0], [8, 0], [4, 1.5]] as const) await click(page, x, y);
+      let s = await project(page);
+      expect(s.designData.architecture.dimensions).toHaveLength(1);
+      expect(s.quads.length).toBeGreaterThan(0);
+
+      await page.getByTestId('bim-menu').click(); await page.getByTestId('bim-copy').click();
+      await page.getByTestId('copy-to').first().check(); await page.getByTestId('copy-run').click();
+      s = await project(page);
+      expect(s.designData.architecture.walls).toHaveLength(8);
+      expect(s.elements).toHaveLength(8);
+
+      await page.getByTestId('bim-view-sheets').click();
+      await expect(page.getByTestId('sheet-item-plan')).toHaveCount(2);
+      await expect(page.getByTestId('sheet-item-facade')).toHaveCount(4);
+      await expect(page.getByTestId('sheet-paper').locator('svg')).toContainText('1:50');
+      const save = async (id: string) => { const [f] = await Promise.all([page.waitForEvent('download'), page.getByTestId(id).click()]); return readFileSync(await f.path()); };
+      expect((await save('sheets-pdf')).subarray(0, 5).toString()).toBe('%PDF-');
+      expect((await save('sheets-dxf')).subarray(0, 2).toString()).toBe('PK');
+    });
+  });
+
   test.describe('@smoke site mode', () => {
     test('two columns are released, poured and tested, and a low result opens the copy to solve', async ({ pro: page }) => {
       await loadModel(page, 'pro-edificio-7p');

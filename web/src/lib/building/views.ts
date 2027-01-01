@@ -168,13 +168,25 @@ export function sectionPlane(s: Pick<SectionLine, 'a' | 'b'>): ViewPlane {
   return { o: [s.a.x, s.a.y, 0], u: [u.x, u.y, 0], v: [0, 0, 1], n: [n.x, n.y, 0] };
 }
 
+export const FACADES = ['front', 'right', 'back', 'left'] as const;
+export type Facade = (typeof FACADES)[number];
+/** The line a façade is seen from: outside the whole building, which it looks across. The front is the side of the lowest y. */
+export function facadeLine(b: Building, f: Facade): (Pick<SectionLine, 'a' | 'b' | 'depth'> & { ground: number }) | null {
+  const box = boundsOf(b.elements.filter((e) => e.kind !== 'room' && e.kind !== 'footing').flatMap((e) => e.solids));
+  if (!box) return null;
+  const [x0, y0] = box.min, [x1, y1] = box.max, m = 0.5, at = (x: number, y: number) => ({ x, y });
+  const [a, z] = f === 'front' ? [at(x0, y0 - m), at(x1, y0 - m)] : f === 'back' ? [at(x1, y1 + m), at(x0, y1 + m)] : f === 'right' ? [at(x1 + m, y0), at(x1 + m, y1)] : [at(x0 - m, y1), at(x0 - m, y0)];
+  return { a, b: z, ground: b.levels[0]?.z ?? 0, depth: (f === 'front' || f === 'back' ? y1 - y0 : x1 - x0) + 2 * m };
+}
+
 export interface SectionDrawing extends Drawing { length: number; low: number; high: number }
 
 /** A section: what the line cuts, in front of what is seen beyond it within its depth, far things first. */
-export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'depth'>): SectionDrawing {
+export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'depth'> & { /** What is under it is in the ground, and is not seen. */ ground?: number }): SectionDrawing {
   const plane = sectionPlane(s), { length } = directionOf(s), out = empty();
   const within = (r: readonly XY[]) => r.some((p) => p[0] >= -1e-6) && r.some((p) => p[0] <= length + 1e-6);
-  const clip = (ps: PlanPolygon[]) => ps.map((p) => ({ outer: clampX(p.outer, length), holes: p.holes.map((h) => clampX(h, length)).filter((h) => h.length >= 3) })).filter((p) => p.outer.length >= 3);
+  const inside = (r: readonly XY[]) => { const x = clampX(r, length); return s.ground === undefined ? x : over(x, s.ground); };
+  const clip = (ps: PlanPolygon[]) => ps.map((p) => ({ outer: inside(p.outer), holes: p.holes.map(inside).filter((h) => h.length >= 3) })).filter((p) => p.outer.length >= 3);
   const faces: Array<{ uid: string; tone: Tone; near: number; far: number; polygon: PlanPolygon }> = [];
   const cuts: Drawing['areas'] = [];
   for (const e of b.elements) {
@@ -209,10 +221,14 @@ export function sectionDrawing(b: Building, s: Pick<SectionLine, 'a' | 'b' | 'de
   }
   const box = boundsOf(b.elements.filter((e) => e.kind !== 'room').flatMap((e) => e.solids));
   const zs = b.levels.map((l) => l.z);
-  const low = Math.min(box?.min[2] ?? 0, ...zs), high = Math.max(box?.max[2] ?? 3, ...zs);
+  const low = s.ground ?? Math.min(box?.min[2] ?? 0, ...zs), high = Math.max(box?.max[2] ?? 3, ...zs);
   for (const l of b.levels) { out.lines.push({ stroke: 'axis', points: [[-0.8, l.z], [length + 0.8, l.z]] }); out.labels.push({ kind: 'level', at: [length + 0.9, l.z], text: l.name, area: l.z }); }
+  if (s.ground !== undefined) out.lines.push({ stroke: 'cut', points: [[-0.8, s.ground], [length + 0.8, s.ground]] });
   return { ...out, length, low, high };
 }
+
+/** The part of a ring from a height up. */
+function over(r: readonly XY[], z: number): XY[] { return clampX(r.map(([x, y]): XY => [y - z, x]), Infinity).map(([y, x]): XY => [x, y + z]); }
 
 function clampX(r: readonly XY[], length: number): XY[] {
   let out = [...r];

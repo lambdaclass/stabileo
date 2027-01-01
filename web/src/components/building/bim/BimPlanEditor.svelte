@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '../../../lib/i18n';
+  import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
   import { laidPoint, segmentShown } from '../../../lib/model/underlay';
@@ -16,9 +16,12 @@
   import { CUT_HEIGHT, areaPath, pathOf, planDrawing } from '../../../lib/building/views';
   import { directionOf, openingBox, type P2, type WallLine } from '../../../lib/building/wall-bodies';
   import { bimUi, centreLine, slopesFor } from '../../../lib/building/ui.svelte';
-  import { snap, snapTargets, type Snapped } from '../../../lib/building/snap';
-  import { addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, moveCorner, moveWalls, updateOpening, wallWasAdded } from '../../../lib/building/edit-architecture';
-  import { addBeam, addBearingOpening, addColumn, addSlab, moveStructure } from '../../../lib/building/edit-structure';
+  import { snap as snapTo, snapTargets, type Snapped } from '../../../lib/building/snap';
+  import { keptDimensions, outerDimensions, type Dimension } from '../../../lib/building/dimensions';
+  import { osnapUnderlays, type OsnapMode } from '../../../lib/model/osnap';
+  import { layoutCirculation } from '../../../lib/model/building/circulation';
+  import { addDimension, addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, moveCorner, moveWalls, updateOpening, wallWasAdded } from '../../../lib/building/edit-architecture';
+  import { addBeam, addBearingOpening, addColumn, addSlab, addStair, moveStructure, stairSpec } from '../../../lib/building/edit-structure';
   import BuildingPlan from '../BuildingPlan.svelte';
 
   const b = $derived(currentBuilding());
@@ -40,6 +43,17 @@
   });
   const extent = $derived(axes.length ? { x0: Math.min(0, ...axes.filter((x) => x.axis === 'x').map((x) => x.at)), x1: Math.max(1, ...axes.filter((x) => x.axis === 'x').map((x) => x.at)), y0: Math.min(0, ...axes.filter((x) => x.axis === 'y').map((x) => x.at)), y1: Math.max(1, ...axes.filter((x) => x.axis === 'y').map((x) => x.at)) } : null);
 
+  const DRAWN = new Set<OsnapMode>(['endpoint', 'intersection']);
+  function snap(p: P2, set: typeof targets, reach: number, from: P2 | null, o: Parameters<typeof snapTo>[4]): Snapped {
+    const s = snapTo(p, set, reach, from, o);
+    if (o.off || !background || !level || ['end', 'column', 'axis'].includes(s.kind)) return s;
+    const u = osnapUnderlays(modelStore.underlays.filter((x) => !x.id.startsWith('arch-')), p.x, p.y, reach, level.z, DRAWN, from);
+    return u ? { p: { x: u.x, y: u.y }, kind: 'end' } : s;
+  }
+  const dimensions = $derived<Dimension[]>([...(bimUi.dimensions ? outerDimensions(b, bimUi.levelId) : []), ...keptDimensions(a.dimensions ?? [], b, bimUi.levelId)]);
+
+  let path = $state<P2[]>([]);
+  let second = $state<P2 | null>(null);
   let last = $state<P2 | null>(null);
   let first = $state<P2 | null>(null);
   let at = $state<Snapped | null>(null);
@@ -50,9 +64,9 @@
   let space = $state.raw<FoundRoom | null>(null);
 
   const tool = $derived(bimUi.tool);
-  const TWO = ['wall', 'beam', 'slab', 'roof', 'separator', 'section', 'measure'] as const;
+  const TWO = ['wall', 'beam', 'slab', 'roof', 'separator', 'section', 'measure', 'stair', 'dimension'] as const;
   const two = $derived((TWO as readonly string[]).includes(tool));
-  $effect(() => { void tool; void bimUi.levelId; last = null; first = null; typed = ''; drag = null; space = null; if (tool !== 'measure') measured = null; });
+  $effect(() => { void tool; void bimUi.levelId; last = null; first = null; typed = ''; drag = null; space = null; path = []; second = null; if (tool !== 'measure') measured = null; });
 
   const wallType = $derived(a.constructions.find((c) => c.id === bimUi.wall.type));
   const wallThickness = $derived(wallType ? constructionProps(wallType).thickness : 0.15);
@@ -152,7 +166,10 @@
     if (two) point(q);
   }
 
+  const along = (p: { a: P2; b: P2 }, q: P2) => { const { n } = directionOf(p); return (q.x - p.a.x) * n.x + (q.y - p.a.y) * n.y; };
   function point(q: P2) {
+    if (tool === 'stair') { if (last && Math.hypot(q.x - last.x, q.y - last.y) < 1e-6) { finish(); return; } path = [...path, q]; last = q; return; }
+    if (tool === 'dimension' && second) { addDimension(bimUi.levelId, last!, second, along({ a: last!, b: second }, q)); stop(); return; }
     if (!last) { last = q; first = q; measured = null; return; }
     const from = last;
     if (Math.hypot(q.x - from.x, q.y - from.y) < 1e-6) { stop(); return; }
@@ -165,7 +182,8 @@
       const r = addBeam(from, q, bimUi.levelId, bimUi.beam.b, bimUi.beam.h);
       if ('problem' in r) say(r.problem);
       last = q;
-    } else if (tool === 'separator') { addSeparator(bimUi.levelId, from, q); stop(); }
+    } else if (tool === 'dimension') second = q;
+    else if (tool === 'separator') { addSeparator(bimUi.levelId, from, q); stop(); }
     else if (tool === 'measure') { measured = { a: from, b: q }; stop(); }
     else if (tool === 'section') { const id = addSection(from, q, bimUi.sectionDepth); stop(); if (id) { bimUi.sectionId = id; bimUi.view = 'section'; bimUi.use('select'); } }
     else {
@@ -177,11 +195,20 @@
       if (['shape', 'notConvex', 'slope'].includes(r)) say('shape');
     }
   }
-  const stop = () => { last = null; first = null; typed = ''; };
+  const stop = () => { last = null; first = null; typed = ''; path = []; second = null; };
+  /** Ends what is drawn corner by corner: the stair, or the walls. */
+  export function finish(): void {
+    if (tool !== 'stair' || path.length < 2) { stop(); return; }
+    const r = addStair($state.snapshot(path) as P2[], bimUi.levelId, bimUi.stair);
+    if ('problem' in r) { say(r.problem === 'level' ? 'stairTop' : r.problem); if (r.problem !== 'shape') stop(); return; }
+    stop();
+    if (r.covered) uiStore.toast(t('bim.refused.stairHole'), 'info');
+    for (const i of r.issues) if ('flight' in i && 'value' in i) uiStore.toast(tp(`building.stairs.issue.${i.kind}`, { n: i.flight + 1, v: i.kind === 'slopeSteep' ? `${Math.round(i.value * 100)} %` : sayLength(i.value) }), 'info');
+  }
 
   export function key(e: KeyboardEvent): boolean {
     if (e.key === 'Escape') { if (drag) drag = null; else if (last) stop(); else if (tool !== 'select') bimUi.use('select'); else if (bimUi.selected.size) bimUi.pick([]); else return false; return true; }
-    if (two && e.key === 'Enter') { if (typed) commitTyped(); else stop(); return true; }
+    if (two && e.key === 'Enter') { if (typed) commitTyped(); else finish(); return true; }
     if (two && e.key === 'Backspace' && typed) { typed = typed.slice(0, -1); return true; }
     if (two && !e.metaKey && !e.ctrlKey && TYPED_KEY.test(e.key)) { typed += e.key; return true; }
         return false;
@@ -195,10 +222,16 @@
   const ghost = $derived.by(() => {
     if (!two || !last || !at) return null;
     const q = at.p, L = Math.hypot(q.x - last.x, q.y - last.y);
+    if (tool === 'dimension' && second) return { dimension: { a: last, b: second, offset: along({ a: last, b: second }, q) }, text: sayLength(Math.hypot(second.x - last.x, second.y - last.y)) };
+    if (tool === 'stair') {
+      const spec = L > 1e-6 ? stairSpec([...path, q], bimUi.levelId, bimUi.stair.width) : null, lay = spec && layoutCirculation(spec), f = lay?.flights.find((x) => x.riser);
+      return { stair: lay ? lay.flights.map((x) => quad({ a: x.a, b: x.b }, bimUi.stair.width)).join('') + lay.landings.map((x) => areaPath([{ outer: x.corners.map((c) => [c.x, c.y] as [number, number]), holes: [] }])).join('') : '', text: f ? tp('bim.stairSteps', { n: lay!.risers, r: sayLength(f.riser!), t: sayLength(f.tread ?? 0) }) : sayLength(L) };
+    }
     if (tool === 'slab' || tool === 'roof') return { box: [last, q] as const, text: [q.x - last.x, q.y - last.y].map((v) => sayLength(Math.abs(v))).join(' × ') };
     const t2 = tool === 'wall' ? wallThickness : tool === 'beam' ? bimUi.beam.b : 0, line = tool === 'wall' ? centreLine(last, q, t2, bimUi.wall.side) : { a: last, b: q };
     return { line, thick: t2, text: sayLength(L), angle: (Math.atan2(q.y - last.y, q.x - last.x) * 180) / Math.PI };
   });
+  const drawnDimensions = $derived<Dimension[]>(ghost && 'dimension' in ghost && ghost.dimension ? [...dimensions, ghost.dimension] : dimensions);
   const quad = (l: { a: P2; b: P2 }, w: number) => { const { n } = directionOf(l), h = w / 2; return `M${l.a.x + n.x * h} ${-(l.a.y + n.y * h)}L${l.b.x + n.x * h} ${-(l.b.y + n.y * h)}L${l.b.x - n.x * h} ${-(l.b.y - n.y * h)}L${l.a.x - n.x * h} ${-(l.a.y - n.y * h)}Z`; };
   const openingGhost = $derived.by(() => {
     if (!spot || !openingType) return null;
@@ -215,9 +248,9 @@
   const wallLengths = $derived.by(() => { if (tool !== 'select' || bimUi.selected.size !== 1) return null; const e = b.byUid.get([...bimUi.selected][0]!); return e?.line && e.kind === 'wall' ? e.line : null; });
 </script>
 
-<BuildingPlan {drawing} selected={bimUi.selected} frame={bimUi.levelId} {axes} {background} {extent} label={t('bim.view.plan')}
+<BuildingPlan {drawing} selected={bimUi.selected} frame={bimUi.levelId} {axes} {background} {extent} margin={bimUi.dimensions ? 2 : 0} label={t('bim.view.plan')}
   cursor={tool === 'select' ? (hovered ? 'pointer' : 'default') : 'crosshair'} panOnDrag={tool === 'select' && !drag && !corners.length}
-  onpress={press} onhover={hover} onrelease={release} ondouble={() => { if (two) stop(); }}>
+  onpress={press} onhover={hover} onrelease={release} ondouble={() => { if (two) finish(); }}>
   {#snippet over(px: number)}
     {#each a.separators?.filter((s) => s.levelId === bimUi.levelId) ?? [] as s (s.id)}
       <path class="sep" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}L{s.b.x} {-s.b.y}" data-uid={s.id} />
@@ -227,6 +260,17 @@
       <path class="sect" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}L{s.b.x} {-s.b.y}M{s.a.x} {-s.a.y}l{n.x * 14 * px} {-n.y * 14 * px}M{s.b.x} {-s.b.y}l{n.x * 14 * px} {-n.y * 14 * px}" data-uid={s.id} />
       {#each [s.a, s.b] as q, i (i)}<text class="sect-t" x={q.x + (i ? 1 : -1) * u.x * 12 * px} y={-(q.y + (i ? 1 : -1) * u.y * 12 * px)} font-size={13 * px}>{s.name}</text>{/each}
     {/each}
+    {#each drawnDimensions as x, i (i)}
+      {@const { u, n } = directionOf(x)}
+      {@const pa = { x: x.a.x + n.x * x.offset, y: x.a.y + n.y * x.offset }}
+      {@const pb = { x: x.b.x + n.x * x.offset, y: x.b.y + n.y * x.offset }}
+      {@const flip = u.x < -1e-6 || (Math.abs(u.x) <= 1e-6 && u.y < 0) ? 180 : 0}
+      <g class="dimension" class:loose={x.loose} class:on={!!x.uid && bimUi.selected.has(x.uid)} data-uid={x.uid}>
+        <path class="hit" d="M{pa.x} {-pa.y}L{pb.x} {-pb.y}" />
+        <path d="M{x.a.x + n.x * Math.sign(x.offset) * 5 * px} {-(x.a.y + n.y * Math.sign(x.offset) * 5 * px)}L{pa.x + n.x * Math.sign(x.offset) * 5 * px} {-(pa.y + n.y * Math.sign(x.offset) * 5 * px)}M{x.b.x + n.x * Math.sign(x.offset) * 5 * px} {-(x.b.y + n.y * Math.sign(x.offset) * 5 * px)}L{pb.x + n.x * Math.sign(x.offset) * 5 * px} {-(pb.y + n.y * Math.sign(x.offset) * 5 * px)}M{pa.x} {-pa.y}L{pb.x} {-pb.y}M{pa.x - (u.x + n.x) * 4 * px} {-(pa.y - (u.y + n.y) * 4 * px)}l{(u.x + n.x) * 8 * px} {-(u.y + n.y) * 8 * px}M{pb.x - (u.x + n.x) * 4 * px} {-(pb.y - (u.y + n.y) * 4 * px)}l{(u.x + n.x) * 8 * px} {-(u.y + n.y) * 8 * px}" />
+        <text transform="translate({(pa.x + pb.x) / 2} {-(pa.y + pb.y) / 2}) rotate({(-Math.atan2(u.y, u.x) * 180) / Math.PI + flip})" y={-8 * px} font-size={11 * px}>{sayLength(Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y))}</text>
+      </g>
+    {/each}
     {#if space}<path class="space" d={areaPath([space.polygon])} />{/if}
     {#if wallLengths && !drag}
       {@const { n } = directionOf(wallLengths)}
@@ -235,6 +279,8 @@
     {/if}
     {#each corners as c, i (i)}<circle class="corner" cx={c.x} cy={-c.y} r={6 * px} />{/each}
     {#if moving}<path class="ghost" d={moving} />{/if}
+    {#if ghost && 'stair' in ghost && ghost.stair}<path class="ghost" d={ghost.stair} />{/if}
+    {#if path.length > 1}<path class="ghost-l" d={path.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${-p.y}`).join('')} />{/if}
     {#if ghost?.box}<rect class="ghost" x={Math.min(ghost.box[0].x, ghost.box[1].x)} y={-Math.max(ghost.box[0].y, ghost.box[1].y)} width={Math.abs(ghost.box[1].x - ghost.box[0].x)} height={Math.abs(ghost.box[1].y - ghost.box[0].y)} />{/if}
     {#if ghost?.line}{#if ghost.thick}<path class="ghost" d={quad(ghost.line, ghost.thick)} />{/if}<path class="ghost-l" d="M{last!.x} {-last!.y}L{at!.p.x} {-at!.p.y}" />{/if}
     {#if ghost && at}<text class="dim big" x={at.p.x + 14 * px} y={-at.p.y - 16 * px} font-size={13 * px} data-testid="plan-length">{typed || ghost.text}{ghost.angle !== undefined && !typed ? `  ${Math.round(ghost.angle * 10) / 10}°` : ''}</text>{/if}
@@ -260,6 +306,7 @@
   .space { fill: color-mix(in srgb, var(--st-ok) 22%, transparent); stroke: var(--st-ok); stroke-width: 1.5; fill-rule: evenodd; pointer-events: none; }
   .snap { fill: none; stroke: var(--st-ok); stroke-width: 1.8; pointer-events: none; }
   .corner { fill: var(--st-bg); stroke: var(--st-selected); stroke-width: 2; cursor: move; pointer-events: none; }
+  .dimension path { stroke: var(--st-text-2); stroke-width: 1; fill: none; } .dimension .hit { stroke: transparent; stroke-width: 12; } .dimension text { fill: var(--st-text); text-anchor: middle; font-family: var(--st-sans); paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; vector-effect: non-scaling-stroke; } .dimension.on path:not(.hit) { stroke: var(--st-selected); stroke-width: 2; } .dimension.loose path:not(.hit) { stroke: var(--st-warn); stroke-dasharray: 4 3; } .dimension.loose text { fill: var(--st-warn); }
   .sep { stroke: var(--st-info); stroke-width: 1.4; stroke-dasharray: 8 5; fill: none; }
   .sect { stroke: var(--st-accent); stroke-width: 1.6; stroke-dasharray: 16 4 3 4; fill: none; }
   .sep.on, .sect.on { stroke-width: 3.5; }

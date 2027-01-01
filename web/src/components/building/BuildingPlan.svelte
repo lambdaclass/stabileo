@@ -15,6 +15,8 @@
     axes?: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>;
     background?: string;
     extent?: Box2 | null;
+    /** Room to leave around the drawing for what is drawn over it, m. */
+    margin?: number;
     cursor?: string;
     panOnDrag?: boolean;
     over?: Snippet<[number]>;
@@ -24,7 +26,7 @@
     ondouble?: (p: P2) => void;
     label: string;
   }
-  let { drawing, selected, frame, paint, axes = [], background = '', extent = null, cursor = 'default', panOnDrag = true, over, onpress, onhover, onrelease, ondouble, label }: Props = $props();
+  let { drawing, selected, frame, paint, axes = [], background = '', extent = null, margin = 0, cursor = 'default', panOnDrag = true, over, onpress, onhover, onrelease, ondouble, label }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let size = $state({ w: 800, h: 600 });
@@ -34,7 +36,7 @@
 
   export function fit(): void {
     const b = drawingBox(drawing) ?? extent ?? { x0: -1, y0: -1, x1: 11, y1: 9 };
-    const w = Math.max(b.x1 - b.x0, 1), h = Math.max(b.y1 - b.y0, 1), edge = size.w < 600 ? 44 : 150;
+    const w = Math.max(b.x1 - b.x0, 1) + 2 * margin, h = Math.max(b.y1 - b.y0, 1) + 2 * margin, edge = size.w < 600 ? 44 : 150;
     scale = Math.max(4, Math.min(400, Math.min((size.w - edge) / w, (size.h - edge) / h)));
     centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   }
