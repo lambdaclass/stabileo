@@ -66,14 +66,14 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
   };
 }
 
-const FLOOR_FIELDS = {
+const floorFields = (aids: ProjectAids) => ({
   spans_x: { type: 'array', items: { type: 'number' }, description: 'A building, along X, m' },
   spans_y: { type: 'array', items: { type: 'number' }, description: 'Along Y, m' },
   storeys: { type: 'integer', description: 'Above the base' },
   storey_height_m: { type: 'number' },
-  seismic_zone: { type: 'integer', description: 'INPRES-CIRSOC 103, 0 to 4' },
-  seismic_design: { type: 'boolean', description: 'The place asks for ductile concrete' },
-};
+  ...(aids.inpresZones ? { seismic_zone: { type: 'integer', description: 'INPRES-CIRSOC 103, 0 to 4' } }
+    : aids.site.titles.seismic ? { seismic_design: { type: 'boolean', description: `${aids.site.titles.seismic} asks there for ductile concrete` } } : {}),
+});
 
 export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {
   return {
@@ -83,7 +83,7 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, aid
       type: 'object',
       properties: {
         kind: { type: 'string', enum: ['shed', 'truss', ...(__PUBLIC_FEATURES__.aiFloors ? ['building'] : [])] },
-        ...(__PUBLIC_FEATURES__.aiFloors ? FLOOR_FIELDS : {}),
+        ...(__PUBLIC_FEATURES__.aiFloors ? floorFields(aids) : {}),
         span_m: { type: 'number', description: 'Span, m' },
         length_m: { type: 'number', description: 'A shed\'s length, m' },
         clear_height_m: { type: 'number', description: 'A shed\'s clear height, m. Default 6' },
