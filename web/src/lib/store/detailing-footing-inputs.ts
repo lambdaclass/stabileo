@@ -34,12 +34,7 @@ import { resultsStore } from './results.svelte';
 // The app's own member classifier, shared with `member-context.ts`. Punching applicability
 // must not depend on the design run having populated `verificationStore.contexts`.
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
-import { computeLocalAxes3D, memberRoll, statedLocalY } from '../engine/local-axes-3d';
-import { memberOffsetAt } from '../engine/member-offsets';
-import { concreteFc } from '../model/design-data';
-import { planAxes, planSection, type PlanSection } from '../engine/section-in-plan';
-import { momentNodes } from './moment-nodes';
-import type { EdgeBeam } from '../engine/detailing/slab-free-edge';
+import { columnInPlan, concreteBeamsAt, momentStep, nodesHeldOtherwise } from './slab-joint-members';
 import { withCaseEffects, singleSolveModel } from '../engine/case-effects';
 import type { ModelData } from '../engine/solver-service';
 // A store is a locale boundary, and these readings cross it where the store did.
@@ -385,59 +380,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
     return sum + deliveredAt((setId === 0 ? singleLoads : solvedLoads).get(nodeId) ?? [], factorsBySet.get(setId), setId);
   };
 
-  /** Step in the column end moments across the joint, kN·m, about the supporting column's axes in plan. */
-  const momentStep = (
-    legsHere: readonly Leg[], forces: ReadonlyMap<number, ElementForces3D>, plan: PlanSection,
-  ): { x: number; y: number } => {
-    let mx = 0;
-    let my = 0;
-    for (const leg of legsHere) {
-      const f = forces.get(leg.elementId);
-      const el = modelStore.model.elements.get(leg.elementId);
-      if (!f || !el) continue;
-      const ni = modelStore.model.nodes.get(el.nodeI);
-      const nj = modelStore.model.nodes.get(el.nodeJ);
-      if (!ni || !nj) continue;
-      // Moment the ELEMENT exerts on the JOINT: the I-end fields are NOT inverted
-      // (m_start = f_i), the J-end fields ARE (m_end = −f_j), so element→joint is
-      // −reported at I and +reported at J. The local components must then be
-      // projected to global with the element's OWN frame — a column modelled
-      // top→base has ey flipped relative to the same column modelled base→top,
-      // so reading local my/mz without projecting gives the moment of a
-      // different building depending on how each member was drawn.
-      const axes = computeLocalAxes3D(
-        { id: ni.id, x: ni.x, y: ni.y, z: ni.z ?? 0 },
-        { id: nj.id, x: nj.x, y: nj.y, z: nj.z ?? 0 },
-        statedLocalY(el), memberRoll(el, modelStore.model.sections),
-      );
-      const [mmx, mmy, mmz] = leg.end === 'start'
-        ? [-f.mxStart, -f.myStart, -f.mzStart]
-        : [f.mxEnd, f.myEnd, f.mzEnd];
-      // M = mmx·ex + mmy·ey + mmz·ez — keep the two horizontal (joint-transfer)
-      // components. For a vertical column ex is vertical and drops out here.
-      mx += mmx * axes.ex[0] + mmy * axes.ey[0] + mmz * axes.ez[0];
-      my += mmx * axes.ex[1] + mmy * axes.ey[1] + mmz * axes.ez[1];
-    }
-    return { x: mx * plan.x[0] + my * plan.x[1], y: mx * plan.y[0] + my * plan.y[1] };
-  };
-
-  const concreteBeamsAt = (nodeId: number): EdgeBeam[] => (others.get(nodeId) ?? []).flatMap(({ elementId, end }) => {
-    const el = modelStore.model.elements.get(elementId)!, width = modelStore.model.sections.get(el.sectionId)?.b;
-    const here = modelStore.model.nodes.get(nodeId)!, there = modelStore.model.nodes.get(end === 'start' ? el.nodeJ : el.nodeI)!;
-    const L = Math.hypot(there.x - here.x, there.y - here.y, (there.z ?? 0) - (here.z ?? 0));
-    if (!width || !(L > 0) || concreteFc(modelStore.model.materials.get(el.materialId)) === undefined) return [];
-    const off = memberOffsetAt(el, nodeId, modelStore.model.nodes, modelStore.model.sections);
-    return [{ way: [(there.x - here.x) / L, (there.y - here.y) / L], at: { x: here.x + off.x, y: here.y + off.y }, width }];
-  });
-
-  const given = momentNodes(), held = new Set([...modelStore.model.supports.values()].map((s) => s.nodeId));
-  for (const shells of [modelStore.model.quads, modelStore.model.plates]) {
-    for (const sh of shells.values()) {
-      const z = sh.nodes.map(zOf);
-      if (Math.max(...z) - Math.min(...z) > 1e-3) for (const n of sh.nodes) given.add(n);
-    }
-  }
-
+  const held = nodesHeldOtherwise();
   const out = new Map<number, SlabColumnJoint>();
   for (const [nodeId, legsHere] of legs) {
     // Deterministic under any element iteration order.
@@ -449,12 +392,9 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
     // is.
     const perimeterLeg = below ?? above;
     if (!perimeterLeg) continue;
-    const column = modelStore.model.elements.get(perimeterLeg.elementId)!, node = modelStore.model.nodes.get(nodeId)!;
-    const [ci, cj] = [column.nodeI, column.nodeJ].map((n) => modelStore.model.nodes.get(n)!);
-    const plan = planSection(planAxes(column, ci!, cj!, modelStore.model.sections), perimeterLeg.b, perimeterLeg.h);
-    const offsets = ordered.map((l) => memberOffsetAt(modelStore.model.elements.get(l.elementId)!, nodeId, modelStore.model.nodes, modelStore.model.sections));
-    const off = offsets[ordered.indexOf(perimeterLeg)]!;
-    const alone = !others.has(nodeId) && !given.has(nodeId) && !held.has(nodeId) && ordered.length === (below ? 1 : 0) + (above ? 1 : 0) && offsets.every((o) => Math.hypot(o.x - off.x, o.y - off.y) < 1e-3);
+    const node = modelStore.model.nodes.get(nodeId)!;
+    const { plan, off, aligned } = columnInPlan(nodeId, ordered, perimeterLeg);
+    const alone = !others.has(nodeId) && !held.has(nodeId) && ordered.length === (below ? 1 : 0) + (above ? 1 : 0) && aligned;
 
     const forces: SlabJointForce[] = [];
     for (const set of sets) {
@@ -484,7 +424,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
       b: plan.b,
       h: plan.h,
       ...(alone ? { alone } : {}),
-      edgeBeams: concreteBeamsAt(nodeId),
+      edgeBeams: concreteBeamsAt(nodeId, others.get(nodeId) ?? []),
       elementBelow: below?.elementId ?? null,
       elementAbove: above?.elementId ?? null,
       forces,
