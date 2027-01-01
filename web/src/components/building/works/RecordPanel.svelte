@@ -4,7 +4,7 @@
   import { figure, saySize, sayStress, sayVolume } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { reply, today, withdraw, works } from '../../../lib/building/works/records';
-  import { inForce, isIssue, isOpen, isPour, isRebar, recordState, type RecordItem } from '../../../lib/building/works/state';
+  import { inForce, isDay, isIssue, isMeasure, isOpen, isPour, isRebar, recordState, type RecordItem } from '../../../lib/building/works/state';
   import { sampleStatus, testResult } from '../../../lib/building/works/strength';
   import { REBAR_ITEMS } from '../../../lib/building/works/types';
   import { checkedLate, pourWatch } from '../../../lib/building/works/watch';
@@ -23,7 +23,7 @@
   let text = $state(''), reason = $state(''), undoing = $state(false);
   function answer(closes: boolean) { const p = reply(id, text, worksUi.who, closes); if (p) { uiStore.toast(t(`works.refused.${p}`), 'error'); return; } text = ''; worksUi.remember(); }
   function take() { const p = withdraw(id, reason, worksUi.who); if (p) uiStore.toast(t(`works.refused.${p}`), 'error'); else { undoing = false; reason = ''; } }
-  function fix() { if (!r) return; worksUi.pick(r.elements.map((e) => e.uid).filter((u) => b.byUid.has(u))); go({ kind: 'pour', replaces: id }); }
+  function fix() { if (!r) return; worksUi.pick(r.elements.map((e) => e.uid).filter((u) => b.byUid.has(u))); go({ kind: r.kind === 'day' ? 'day' : 'pour', replaces: id }); }
 </script>
 
 {#if r}
@@ -56,6 +56,13 @@
   {:else if isRebar(r)}
     <p class="res {r.result}">{t(`works.result.${r.result}`)}</p>
     <ul>{#each REBAR_ITEMS.filter((k) => r.items[k]) as k (k)}<li class:yes={r.items[k]!.result === 'ok'} class:no={r.items[k]!.result === 'bad'}>{r.items[k]!.result === 'ok' ? '✓' : r.items[k]!.result === 'bad' ? '✗' : '–'} {t(`works.rebar.${k}`)}{r.items[k]!.note ? `: ${r.items[k]!.note}` : ''}</li>{/each}</ul>
+  {:else if isDay(r)}
+    {#if r.weather || r.lostHours}<p class="sub">{[r.weather, r.lostHours ? `${t('works.day.lost')}: ${r.lostHours} h` : ''].filter(Boolean).join(' · ')}</p>{/if}
+    {#if r.crew.length}<dl>{#each r.crew as c (c.trade)}<dt>{c.trade}</dt><dd>{c.count}</dd>{/each}<dt><b>{t('works.day.people')}</b></dt><dd><b>{r.crew.reduce((s, c) => s + c.count, 0)}</b></dd></dl>{/if}
+    {#each [['work', r.work], ['equipment', r.equipment], ['incidents', r.incidents]] as [k, v] (k)}{#if v}<p class="lb">{t(`works.day.${k}`)}</p><p class="body">{v}</p>{/if}{/each}
+  {:else if isMeasure(r)}
+    <p>{date(r.from)} → {date(r.to)}</p>
+    <button onclick={() => { worksUi.measure = r.id; worksUi.view = 'measures'; worksUi.panel = null; }}>{t('works.measure.open')}</button>
   {:else if isIssue(r)}
     <h4>{r.title}</h4>{#if r.text}<p class="body">{r.text}</p>{/if}
     <dl>{#if r.to}<dt>{t('works.to')}</dt><dd>{r.to}</dd>{/if}{#if r.due}<dt>{t('works.due')}</dt><dd>{date(r.due)}</dd>{/if}<dt>{t('works.state')}</dt><dd data-testid="issue-state">{t(isOpen(d, r) ? 'works.open' : 'works.closed')}</dd></dl>
@@ -64,7 +71,7 @@
   {/if}
   {#if r.note}<p class="body">{r.note}</p>{/if}
   {#if live}
-    <div class="foot">{#if isPour(r)}<button class="link" onclick={fix}>{t('works.correct')}</button>{/if}<button class="link" onclick={() => (undoing = !undoing)}>{t('works.withdraw')}</button></div>
+    <div class="foot">{#if isPour(r) || isDay(r)}<button class="link" onclick={fix}>{t('works.correct')}</button>{/if}<button class="link" onclick={() => (undoing = !undoing)}>{t('works.withdraw')}</button></div>
     {#if undoing}<label>{t('works.reason')}<input bind:value={reason} /></label><WhoField /><button class="no" onclick={take} disabled={!reason.trim()}>{t('works.withdraw')}</button>{/if}
   {/if}
 {/if}

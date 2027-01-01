@@ -1,6 +1,6 @@
 import type { Building, BuildingElement } from '../building';
 import { limitsFor, sampleStatus, type SampleStatus } from './strength';
-import type { Issue, Pour, Progress, RebarCheck, SeenElement, WorksData, WorksRecord } from './types';
+import type { Day, Issue, Measure, Pour, Progress, RebarCheck, SeenElement, WorksData, WorksRecord } from './types';
 
 export type ElementState = 'pending' | 'released' | 'rejected' | 'started' | 'poured' | 'accepted' | 'low' | 'done';
 export const STATES: readonly ElementState[] = ['pending', 'started', 'rejected', 'released', 'poured', 'low', 'accepted', 'done'];
@@ -14,6 +14,8 @@ export function inForce<T extends { id: string; replaces?: string }>(list: reado
 export const isPour = (r: WorksRecord): r is Pour => r.kind === 'pour';
 export const isRebar = (r: WorksRecord): r is RebarCheck => r.kind === 'rebar';
 export const isProgress = (r: WorksRecord): r is Progress => r.kind === 'progress';
+export const isDay = (r: WorksRecord): r is Day => r.kind === 'day';
+export const isMeasure = (r: WorksRecord): r is Measure => r.kind === 'measure';
 export const isIssue = (r: WorksRecord): r is Issue => r.kind === 'query' || r.kind === 'order' || r.kind === 'request';
 
 const num = (v: number) => (Math.round(v * 1000) / 1000).toString();
@@ -39,9 +41,21 @@ export const isOpen = (d: WorksData, i: Issue): boolean => !(d.replies[i.id] ?? 
 
 export const covers = (r: WorksRecord, uid: string) => r.elements.some((e) => e.uid === uid);
 
+interface Index { of: Map<string, WorksRecord[]>; tests: WorksData['tests'] }
+const indexes = new WeakMap<WorksRecord[], { d: WorksData; index: Index }>();
+/** The records in force by element. Every edit makes a new list, so the list is the key. */
+function indexOf(d: WorksData): Index {
+  const had = indexes.get(d.records);
+  if (had && had.d.withdrawn === d.withdrawn && had.d.tests === d.tests) return had.index;
+  const index: Index = { of: new Map(), tests: inForce(d.tests, []) };
+  for (const r of inForce(d.records, d.withdrawn)) for (const u of new Set(r.elements.map((e) => e.uid))) { const l = index.of.get(u); if (l) l.push(r); else index.of.set(u, [r]); }
+  indexes.set(d.records, { d, index });
+  return index;
+}
+
 /** Everything the records say about one element, as of a day. */
 export function statusOf(uid: string, d: WorksData, b: Building, today: string): ElementStatus {
-  const live = inForce(d.records, d.withdrawn).filter((r) => covers(r, uid)), tests = inForce(d.tests, []);
+  const index = indexOf(d), live = index.of.get(uid) ?? [], { tests } = index;
   const byDate = <T extends { date: string; number: number }>(l: T[]) => l.sort((x, y) => x.date.localeCompare(y.date) || x.number - y.number);
   const pours = byDate(live.filter(isPour)), rebar = byDate(live.filter(isRebar)), progress = byDate(live.filter(isProgress)), issues = live.filter(isIssue);
   const samples = pours.flatMap((p) => p.samples.filter((s) => !s.elements || s.elements.includes(uid)).map((s) => ({ pour: p, sampleId: s.id, mark: s.mark, status: sampleStatus(p, s.id, tests, d.criterion, today) })));
@@ -52,6 +66,13 @@ export function statusOf(uid: string, d: WorksData, b: Building, today: string):
   else if (step) state = step.state === 'done' ? 'done' : 'started';
   return { state, pours, rebar, progress, issues, openIssues: open.length, blocked: open.some((i) => i.blocks), samples, changed: changeOf(uid, [...pours, ...(last?.result === 'released' && !pours.length ? [last] : []), ...(step?.state === 'done' ? [step] : [])], d, b) };
 }
+
+/** The day an element was built: that of its last pour, or the one it was marked done. */
+export function builtOn(s: Pick<ElementStatus, 'pours' | 'progress'>): string | null {
+  const last = s.progress[s.progress.length - 1];
+  return s.pours[s.pours.length - 1]?.date ?? (last?.state === 'done' ? last.date : null);
+}
+export const startedOn = (s: Pick<ElementStatus, 'pours' | 'progress' | 'rebar'>): string | null => [...s.pours, ...s.progress, ...s.rebar].map((r) => r.date).sort()[0] ?? null;
 
 function changeOf(uid: string, built: readonly WorksRecord[], d: WorksData, b: Building): ElementStatus['changed'] {
   if (!built.length) return null;

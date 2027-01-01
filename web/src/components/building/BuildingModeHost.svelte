@@ -42,5 +42,6 @@
   :global(html[data-building-mode] .msm-face) { font-size: 0 !important; }
   :global(html[data-building-mode] .mts-trigger .mts-badge), :global(html[data-building-mode] .mts-row.active .mts-badge) { font-size: 0 !important; }
   :global(html[data-building-mode] .mts-trigger .mts-badge::after), :global(html[data-building-mode] .mts-row.active .mts-badge::after) { content: var(--building-mode); font-size: 0.6rem; }
+  @media (min-width: 768px) { :global(html[data-building-mode] .toast-container) { right: auto; left: 16px; bottom: 16px; } }
   :global(html[data-building-mode] .msm-face::after) { content: var(--building-mode); font-size: 0.8rem; }
 </style>

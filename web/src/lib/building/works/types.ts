@@ -1,3 +1,4 @@
+import type { Phase } from '../../engine/site/phases';
 import type { ElementKind } from '../register';
 
 /** An element as it was when a record was made about it, which the project may have changed since. */
@@ -42,10 +43,25 @@ export interface Reply { id: string; at: string; by: string; text: string; close
 /** A query to the designer, an order of the site's direction or a request of the builder. */
 export interface Issue extends RecordBase { kind: IssueKind; title: string; text: string; to?: string; due?: string; elements: SeenElement[]; blocks?: boolean }
 
-/** An element with no concrete to test, built and seen. */
-export interface Progress extends RecordBase { kind: 'progress'; date: string; elements: SeenElement[]; state: 'started' | 'done' }
+/** An element with no concrete to test, built and seen; or, with `phaseId` and no elements, a phase the model has nothing of. */
+export interface Progress extends RecordBase { kind: 'progress'; date: string; elements: SeenElement[]; state: 'started' | 'done'; phaseId?: string }
 
-export type WorksRecord = Pour | RebarCheck | Issue | Progress;
+/** The day's report. Its date has one in force. */
+export interface Day extends RecordBase {
+  kind: 'day'; date: string; elements: SeenElement[];
+  weather?: string; crew: Array<{ trade: string; count: number }>; equipment?: string; work: string; incidents?: string; /** Hours the site stood still. */ lostHours?: number;
+}
+
+/** m³, m² and kN, as the model holds them. */
+export type MeasureUnit = 'volume' | 'area' | 'force';
+export interface MeasureLine { key: string; kind: ElementKind; type: string; unit: MeasureUnit; /** In the whole project, before this period and in it. */ total: number; before: number; now: number }
+/** What was built in a period, measured and agreed: its lines stay as they were signed whatever the project does later. */
+export interface Measure extends RecordBase { kind: 'measure'; from: string; to: string; date: string; elements: SeenElement[]; lines: MeasureLine[]; held: Array<{ uid: string; mark: string; kind: ElementKind; reason: string }> }
+
+export type WorksRecord = Pour | RebarCheck | Issue | Progress | Day | Measure;
+
+/** The phases as they were agreed, which the ones in use are compared with. */
+export interface Baseline { at: string; by: string; phases: Phase[] }
 
 export interface Person { name: string; role: string }
 export type ControlMode = 'mode1' | 'mode2' | 'own';
@@ -59,6 +75,7 @@ export interface WorksData {
   withdrawn: Withdrawal[];
   people: Person[];
   criterion: StrengthCriterion;
+  baseline?: Baseline;
   /** Changes of the project seen and accepted for an element already built: its sign by then. */
   settled?: Record<string, { sign: string; at: string; by: string; note?: string }>;
 }

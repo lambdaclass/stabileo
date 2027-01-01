@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OFFERED_LOCALES } from '../../i18n/offered';
 import { REBAR_ITEMS } from '../works/types';
+import { LISTINGS } from '../works/listings';
 import { STATES } from '../works/state';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -34,10 +35,12 @@ describe('the texts of the building modes', () => {
       ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase']),
       ...family('bim.unread', ['bearing', 'shape', 'noShape', 'level', 'opening']), ...family('bim.left', ['noWeight', 'noSupport']),
       ...family('works.state', STATES), ...family('works.rebar', REBAR_ITEMS), ...family('works.item', ['tickets', 'sector', 'fresh', 'temperature', 'samples', 'represents', 'results', 'steel']),
-      ...family('works.refused', ['by', 'elements', 'date', 'future', 'fc', 'volume', 'ticket', 'text', 'order', 'strength', 'notFound', 'reason', 'faulty', 'beforePour', 'unknownConcrete']),
+      ...family('works.refused', ['by', 'elements', 'date', 'future', 'fc', 'volume', 'ticket', 'text', 'order', 'strength', 'notFound', 'reason', 'faulty', 'beforePour', 'unknownConcrete', 'dayTaken', 'crew', 'period', 'later']),
       ...family('works.sample', ['waiting', 'due', 'late', 'void', 'low', 'ok']), ...family('works.test', ['valid', 'few', 'spread', 'early', 'low', 'ok'].slice(1)), ...family('works.lot', ['early', 'meets', 'fails']),
-      ...['kind', 'kindTip'].flatMap((p) => family(`works.${p}`, ['query', 'order', 'request'])), ...['kinds', 'recordN'].flatMap((p) => family(`works.${p}`, ['pour', 'rebar', 'query', 'order', 'request', 'progress'])),
-      ...['mode', 'modeTip'].flatMap((p) => family(`works.${p}`, ['mode1', 'mode2', 'own'])), ...family('works.panel', ['pour', 'rebar', 'progress', 'issue', 'test', 'criterion']), ...family('works.change', ['changed', 'removed']),
+      ...['kind', 'kindTip'].flatMap((p) => family(`works.${p}`, ['query', 'order', 'request'])), ...['kinds', 'recordN'].flatMap((p) => family(`works.${p}`, ['pour', 'rebar', 'query', 'order', 'request', 'progress', 'day', 'measure'])),
+      ...family('works.list', LISTINGS), ...family('works.view', ['board', 'schedule', 'plan', 'space', 'measures', 'records']), ...family('works.file', ['log', 'dossier', 'schedule', 'measure']), ...family('works.plan.state', ['waiting', 'running', 'done', 'late']), ...family('works.plan.refused', ['text', 'date', 'days']), ...family('works.measure.hold', ['low', 'void', 'blocked', 'other']), ...family('works.day', ['work', 'equipment', 'incidents']),
+      ...['', '.short'].flatMap((x) => family(`works.watch${x}`, ['over', 'under', 'noSteel', 'lateSteel'])),
+      ...['mode', 'modeTip'].flatMap((p) => family(`works.${p}`, ['mode1', 'mode2', 'own'])), ...family('works.panel', ['pour', 'rebar', 'progress', 'issue', 'test', 'criterion', 'day', 'phase', 'assign', 'agree']), ...family('works.change', ['changed', 'removed']),
     ]).toEqual([]);
   });
   it.each(OFFERED_LOCALES.filter((l) => l !== 'en' && !PENDING.has(l)))('%s has every text, with the same blanks to fill', (locale) => {
