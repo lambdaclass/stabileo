@@ -1,0 +1,129 @@
+import { BUILD_FEATURES } from './build-features';
+/**
+ * The two modes over the building, each through one whole piece of work: BIM draws a house, sends
+ * its weight to the calculation and writes it as IFC; the site releases, pours and tests columns of
+ * a building calculated in PRO, and opens the copy to solve with the strength it measured.
+ */
+import { readFileSync } from 'node:fs';
+import { test, expect, loadModel, solveModel } from './fixtures';
+import type { Page } from '@playwright/test';
+
+if (BUILD_FEATURES.buildingModes) {
+  const project = (page: Page) => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
+
+  /** Where a point of the plan is on screen. */
+  async function at(page: Page, x: number, y: number): Promise<[number, number]> {
+    const plan = page.getByTestId('building-plan'), box = (await plan.boundingBox())!;
+    const [vx, vy, vw, vh] = (await plan.locator('svg').first().getAttribute('viewBox'))!.split(' ').map(Number) as [number, number, number, number];
+    return [box.x + ((x - vx) / vw) * box.width, box.y + ((-y - vy) / vh) * box.height];
+  }
+  async function click(page: Page, x: number, y: number): Promise<void> { const p = await at(page, x, y); await page.mouse.move(...p); await page.mouse.click(...p); }
+
+  test.describe('@smoke BIM mode', () => {
+    test('a house is drawn by its measures, its column is the calculation\'s, and it leaves as IFC', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-begin').click();
+      await page.getByTestId('opt-exterior').check();
+      await click(page, 0, 0);
+      await page.mouse.move(...await at(page, 3, 0)); await page.keyboard.type('8'); await page.keyboard.press('Enter');
+      await page.mouse.move(...await at(page, 8, 2)); await page.keyboard.type('5'); await page.keyboard.press('Enter');
+      await click(page, 0, 5); await click(page, 0, 0);
+      await page.getByTestId('tool-door').click(); await click(page, 2, 0);
+      await page.getByTestId('tool-room').click(); await page.getByTestId('rooms-all').click();
+      await page.getByTestId('tool-column').click(); await click(page, 8, 5);
+      const s = await project(page), a = s.designData.architecture;
+      expect(a.walls.map((w: { a: object; b: object }) => [w.a, w.b])).toEqual([[{ x: 0, y: 0 }, { x: 8, y: 0 }], [{ x: 8, y: 0 }, { x: 8, y: 5 }], [{ x: 8, y: 5 }, { x: 0, y: 5 }], [{ x: 0, y: 5 }, { x: 0, y: 0 }]]);
+      expect(a.walls[0].openings).toHaveLength(1);
+      expect(a.rooms).toHaveLength(1);
+      expect(s.elements).toHaveLength(1);
+
+      await page.getByTestId('bim-view-tables').click();
+      await expect(page.getByTestId('takeoff-row')).toHaveCount(3);
+      await page.getByTestId('bim-view-space').click();
+      await expect(page.getByTestId('building-space')).toHaveAttribute('data-solids', /^[1-9]/);
+      await page.getByTestId('bim-menu').click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bim-export-ifc').click()]);
+      const ifc = readFileSync(await file.path(), 'utf8');
+      expect(ifc.match(/=IFCWALL\(/g)).toHaveLength(4);
+      for (const kind of ['IFCDOOR', 'IFCSPACE', 'IFCCOLUMN']) expect(ifc.match(new RegExp(`=${kind}\\(`, 'g')), kind).toHaveLength(1);
+
+      await page.getByTestId('mode-pro').click();
+      await expect(page.getByTestId('building-mode-bim')).toHaveCount(0);
+      expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(1);
+    });
+  });
+
+  test.describe('@smoke BIM weights', () => {
+    test('the walls\' weight is solved with the structure: the reactions are the two together', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-storeys').fill('2');
+      await page.getByTestId('bim-begin').click();
+      const corners = [[0, 0], [6, 0], [6, 4], [0, 4]] as const;
+      await page.getByTestId('tool-column').click();
+      for (const c of corners) await click(page, ...c);
+      await page.getByTestId('bim-level').selectOption({ index: 1 });
+      await page.getByTestId('tool-beam').click();
+      for (const c of [...corners, corners[0]]) await click(page, ...c);
+      await page.getByTestId('tool-slab').click();
+      await click(page, 0, 0); await click(page, 6, 4);
+      await page.getByTestId('tool-wall').click();
+      for (const c of [...corners, corners[0]]) await click(page, ...c);
+      const reaction = async () => { await page.getByTestId('mode-pro').click(); await solveModel(page); const r = await page.evaluate(() => window.__stabileo.caseReactions()); await page.getByTestId('ws-bim').click(); return r.find((c) => c.type === 'D')!.fz; };
+      const bare = await reaction();
+      await page.getByTestId('bim-menu').click(); await page.getByTestId('bim-weights').click();
+      await expect(page.getByTestId('bim-report')).toBeVisible();
+      const walls = ((1900 * 0.015 + 900 * 0.18 + 1000 * 0.015) * 9.81 / 1000) * 20 * 3;
+      expect(await reaction() - bare).toBeCloseTo(walls, 1);
+    });
+  });
+
+  test.describe('@smoke site mode', () => {
+    test('two columns are released, poured and tested, and a low result opens the copy to solve', async ({ pro: page }) => {
+      await loadModel(page, 'pro-edificio-7p');
+      await page.getByTestId('ws-works').click();
+      await page.getByTestId('works-begin').click();
+      await page.getByTestId('works-view-plan').click();
+      const mark = async (m: string) => {
+        const label = page.getByTestId('building-plan').locator('text.mark-t').filter({ hasText: new RegExp(`^${m}$`) });
+        await click(page, Number(await label.getAttribute('x')), -Number(await label.getAttribute('y')));
+      };
+      await page.getByTestId('works-many').check();
+      await mark('C1'); await mark('C2');
+      await expect(page.getByTestId('works-actions')).toContainText('2');
+      await page.getByTestId('many-rebar').click();
+      await expect(page.getByTestId('rebar-form')).toContainText(/Column C1[\s\S]*Column C2/);
+      await page.getByTestId('rebar-all-ok').click();
+      await page.getByTestId('who-name').fill('Ana');
+      await page.getByTestId('rebar-release').click();
+      await page.getByTestId('works-panel').locator('.x').click();
+      await page.getByTestId('many-pour').click();
+      await page.getByTestId('pour-date').fill(new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByTestId('pour-ticket-0').fill('0001'); await page.getByTestId('pour-volume-0').fill('2');
+      await page.getByTestId('pour-add-sample').click();
+      await page.getByTestId('pour-save').click();
+      await page.getByTestId('add-test-M1').click();
+      await page.getByTestId('test-strength-0').fill('25'); await page.getByTestId('test-strength-1').fill('26');
+      await expect(page.getByTestId('test-result')).toContainText('25.5');
+      await page.getByTestId('test-save').click();
+      await page.getByTestId('works-panel').locator('.x').click();
+      await page.getByTestId('works-many').uncheck();
+      await mark('C2');
+      await expect(page.getByTestId('element-state')).toHaveText('Low strength');
+      const works = (await project(page)).designData.site.works;
+      expect(works.records.map((r: { kind: string }) => r.kind)).toEqual(['rebar', 'pour']);
+      expect(works.tests).toHaveLength(1);
+
+      const before = await page.evaluate(() => window.__stabileo.elementIds().length);
+      await page.getByTestId('try-strength').click();
+      await expect(page.getByTestId('building-mode-works')).toHaveCount(0);
+      const copy = await project(page), measured = copy.materials.filter(([, m]: [number, { fc?: number; fy?: number }]) => (m.fc ?? m.fy) === 25.5);
+      expect(measured).toHaveLength(1);
+      const at = new Map<number, { x: number; y: number; z?: number }>(copy.nodes);
+      const bars = copy.elements.filter(([, e]: [number, { materialId: number }]) => e.materialId === measured[0][0]).map(([, e]: [number, { nodeI: number; nodeJ: number }]) => [at.get(e.nodeI)!, at.get(e.nodeJ)!]);
+      // A wall's mesh may have cut a column in several bars: what counts is that the two columns changed, whole and alone.
+      expect(new Set(bars.flat().map((n: { x: number; y: number }) => `${n.x};${n.y}`)).size).toBe(2);
+      expect(bars.reduce((h: number, [a, b]: [{ z?: number }, { z?: number }]) => h + Math.abs((a.z ?? 0) - (b.z ?? 0)), 0)).toBeCloseTo(7, 6);
+      expect(copy.elements).toHaveLength(before);
+    });
+  });
+}

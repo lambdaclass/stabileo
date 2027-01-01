@@ -1,0 +1,20 @@
+import { displayUnits, fmtAt, toQ, toVolume, unitQ, volumeUnit } from '../store/display-units.svelte';
+import type { Quantity } from '../utils/units';
+
+/** A figure in the project's units with the decimals the project set for it, else `usual` of them in SI. */
+export function figure(v: number, q: Quantity, usual: number): string {
+  if (!Number.isFinite(v)) return '—';
+  const set = displayUnits.decimals[q];
+  return set === undefined || set === null ? fmtAt(v, q, usual) : toQ(v, q).toFixed(set);
+}
+const said = (q: Quantity, usual: number) => (v: number) => `${figure(v, q, usual)} ${unitQ(q)}`;
+
+export const sayLength = said('length', 2);
+export const sayArea = said('planArea', 2);
+export const saySize = said('sectionDim', 1);
+export const sayStress = said('stress', 1);
+export const sayForce = said('force', 1);
+export const volumeFigure = (v: number): string => toVolume(v).toFixed(2);
+export const sayVolume = (v: number): string => `${volumeFigure(v)} ${volumeUnit()}`;
+/** A column's heading with its unit, which its cells then leave out. */
+export const inUnit = (title: string, q: Quantity | 'volume'): string => `${title} (${q === 'volume' ? volumeUnit() : unitQ(q)})`;

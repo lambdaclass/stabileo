@@ -28,8 +28,32 @@ export interface Construction {
   rw?: number;
 }
 
-export interface ArchWall { id: string; name: string; levelId: string; z: number; a: { x: number; y: number }; b: { x: number; y: number }; height: number; constructionId: string }
-export interface Room { id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; height: number; use?: string }
+/** `at` is the opening's centre along the wall from `a`, m; `sill` replaces its type's. */
+export interface ArchOpening { id: string; typeId: string; at: number; sill?: number; mark?: string; flipSide?: boolean; flipHand?: boolean }
+export interface OpeningType { id: string; name: string; kind: 'door' | 'window'; width: number; height: number; sill: number; leaves: 1 | 2; operation: 'swing' | 'sliding' | 'fixed' }
+
+/** `a` to `b` is always the wall's centre line. With `topLevelId` the height follows that level; `toRoof` carries it up to the roof resting on it (an exterior wall unless it says no). */
+export interface ArchWall {
+  id: string; name: string; levelId: string; z: number; a: { x: number; y: number }; b: { x: number; y: number }; height: number; constructionId: string;
+  baseOffset?: number; topLevelId?: string; topOffset?: number; toRoof?: boolean; exterior?: boolean; openings?: ArchOpening[]; ifcGuid?: string;
+}
+export interface Room {
+  id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; height: number; use?: string;
+  number?: string; holes?: Array<Array<{ x: number; y: number }>>; seed?: { x: number; y: number }; finishes?: { floor?: string; walls?: string; ceiling?: string }; ifcGuid?: string;
+}
+/** `offset` is the height of its top over the level, m; a ceiling's is the height of its underside. */
+export interface ArchFloor { id: string; name: string; role: 'floor' | 'ceiling'; levelId: string; z: number; outline: Array<{ x: number; y: number }>; holes?: Array<Array<{ x: number; y: number }>>; constructionId: string; offset: number; roomId?: string; ifcGuid?: string }
+/** `slopes[i]` is the slope of the plane rising from the side `i → i+1`, degrees; 0 is a gable or a free side. */
+export interface ArchRoof { id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; slopes: number[]; offset: number; constructionId: string; ifcGuid?: string }
+export interface RoomSeparator { id: string; levelId: string; a: { x: number; y: number }; b: { x: number; y: number } }
+export interface SectionLine { id: string; name: string; a: { x: number; y: number }; b: { x: number; y: number }; depth: number }
+/** Doors and windows filling the openings of a wall of the structure, by the wall's identity. */
+export type HostedOpenings = Record<string, ArchOpening[]>;
+export interface ArchitectureData {
+  constructions: Construction[]; walls: ArchWall[]; rooms: Room[];
+  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[];
+  hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
+}
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const inp = (symbol: string, value: number, unit?: string): CheckInput => ({ symbol, value: r3(value), ...(unit ? { unit } : {}) });

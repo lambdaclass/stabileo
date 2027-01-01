@@ -13,7 +13,7 @@
  *  · `stagesFromPhases` turns the phases into the stages of the staged construction analysis.
  */
 export interface Phase { id: string; name: string; start: string; days: number }
-export interface SiteData { phases: Phase[]; assign: Record<string, string> }
+export interface SiteData { phases: Phase[]; assign: Record<string, string>; works?: import('../../building/works/types').WorksData }
 
 export interface SiteMember { key: string; kind: 'vertical' | 'horizontal' | 'foundation'; zBottom: number; zTop: number }
 
