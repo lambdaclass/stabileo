@@ -12,6 +12,13 @@ libertad a tener **seis**: tres desplazamientos (**ux**, **uy**, **uz**) y tres 
 El eje **Z es vertical, hacia arriba**; **X** e **Y** son horizontales. La gravedad apunta hacia
 −Z. Un modelo 2D, que vive en el plano XZ, aparece parado en ese mismo plano al pasar a 3D.
 
+Para trabajar con otros ejes, por ejemplo con **Y hacia arriba**, tocá los ejes dibujados abajo a la
+izquierda del modelo. Se abre un panel donde se elige qué eje apunta hacia arriba, cuál va hacia la
+derecha y si la terna es derecha o izquierda. Desde ahí, coordenadas, cargas, apoyos, reacciones,
+tablas y reportes se escriben y se leen en esos ejes; el modelo y los resultados son los mismos.
+Los ejes se guardan con el proyecto, y **Usar estos ejes** hace que los proyectos nuevos arranquen
+con ellos. Esta guía usa los ejes de fábrica, con Z hacia arriba.
+
 Además de los ejes globales, **cada barra tiene sus ejes locales**:
 
 - **x local** va a lo largo de la barra, del nodo I al nodo J.

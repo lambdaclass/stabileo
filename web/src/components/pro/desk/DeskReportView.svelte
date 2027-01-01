@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planDirection } from '../../../lib/axes/plan-names';
   /** The final report of a «Design»: by level, how members stand, and those that do not verify with their notice codes. */
   import { t, tp } from '../../../lib/i18n';
   import { deskUi } from '../../../lib/store/design-desk-ui.svelte';
@@ -65,11 +66,11 @@
       <h5>{t('desk.joints')}</h5>
       <p class="dr-counts">{tp('desk.jointCounts2', { n: jChecked, fail: jFail.length, na: jUnsupported.length })}</p>
       {#if jFail.length}
-        <ul>{#each jFail as j (`${j.nodeId}${j.direction}`)}<li><button onclick={() => openJoint(j.columnId)}>#{j.columnId}</button> {j.direction} <span class="st-fail">{j.check.utilization.toFixed(2)}</span></li>{/each}</ul>
+        <ul>{#each jFail as j (`${j.nodeId}${j.direction}`)}<li><button onclick={() => openJoint(j.columnId)}>#{j.columnId}</button> {planDirection(j.direction)} <span class="st-fail">{j.check.utilization.toFixed(2)}</span></li>{/each}</ul>
       {/if}
       {#if jUnsupported.length}
         <p class="dr-sub">{t('desk.jointsUnsupported')}</p>
-        <ul data-testid="desk-report-joints-unsupported">{#each jUnsupported as j (`${j.nodeId}${j.direction}`)}<li><button onclick={() => openJoint(j.columnId)}>#{j.columnId}</button> {j.direction} <span class="st-unavailable">—</span></li>{/each}</ul>
+        <ul data-testid="desk-report-joints-unsupported">{#each jUnsupported as j (`${j.nodeId}${j.direction}`)}<li><button onclick={() => openJoint(j.columnId)}>#{j.columnId}</button> {planDirection(j.direction)} <span class="st-unavailable">—</span></li>{/each}</ul>
       {/if}
     </section>
   {/if}

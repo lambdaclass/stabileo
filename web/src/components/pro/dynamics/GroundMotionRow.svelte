@@ -109,7 +109,7 @@
     </div>
   {/if}
   {#if series}
-    <TimeSeriesChart times={times} values={series} cursor={-1} unitLabel="m/s²" scale={1} label={tp('pro.th.groundChart', { dir: dir.toUpperCase() })} />
+    <TimeSeriesChart times={times} values={series} cursor={-1} unitLabel="m/s²" scale={1} label={tp('pro.th.groundChart', { dir: modelAxisText(dir === 'x' ? 0 : dir === 'y' ? 1 : 2) })} />
   {/if}
 </div>
 

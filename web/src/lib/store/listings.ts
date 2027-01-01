@@ -5,6 +5,7 @@
  * check with the article it stands on, quantities with indices per m² of floor, and surfaces and
  * volumes. Read from the same stores the screens read; written by `lib/listings/listing.ts`.
  */
+import { caseNameOf, namedCases, namedCombinations } from '../axes/case-names';
 import { listingInUnits } from '../listings/in-units';
 import { columnUnit } from '../utils/column-units';
 import { uiStore } from './ui.svelte';
@@ -83,11 +84,11 @@ export function buildListing(id: ListingId, locale: string): Listing {
       break;
     }
     case 'combinations': {
-      const cases = m.loadCases;
+      const cases = namedCases(m.loadCases);
       l = {
         id, title,
         columns: [col('combo'), col('method'), ...cases.map((c) => ({ key: `c${c.id}`, label: c.name, align: 'right' as const, digits: 2 }))],
-        rows: m.combinations.map((c) => ({ combo: c.name, method: tr(`list.method.${c.method ?? 'linear'}`), ...Object.fromEntries(cases.map((lc) => [`c${lc.id}`, c.factors.find((f) => f.caseId === lc.id)?.factor ?? null])) })),
+        rows: namedCombinations(m.combinations).map((c) => ({ combo: c.name, method: tr(`list.method.${c.method ?? 'linear'}`), ...Object.fromEntries(cases.map((lc) => [`c${lc.id}`, c.factors.find((f) => f.caseId === lc.id)?.factor ?? null])) })),
       };
       break;
     }
@@ -150,7 +151,7 @@ export function buildListing(id: ListingId, locale: string): Listing {
     }
     case 'columnForces': {
       const rows: Listing['rows'] = [];
-      const caseName = (cid: number) => m.loadCases.find((c) => c.id === cid)?.name ?? `#${cid}`;
+      const caseName = (cid: number) => caseNameOf(cid) ?? `#${cid}`;
       for (const [eid, ctx] of verificationStore.contexts) {
         if (ctx.elementType !== 'column') continue;
         for (const [cid, r] of resultsStore.perCase3D) {

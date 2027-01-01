@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planAxis, heightName, heightValue } from '../../../lib/axes/plan-names';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { rcSheetsData, setAdopted } from '../../../lib/store/rc-sheets.svelte';
@@ -61,7 +62,7 @@
           </select>
         </label>
         {#if row.group}<span class="hint" data-testid="rc-footing-group-why">{t(`rcSheets.footWhy.${row.group.reason}`)}</span>{/if}
-        <span class="hint">{t('rcSheets.foot.founding')} z = {(Math.round(row.founding * 100) / 100).toString()} m{#if row.pedestal > 1e-3} · {t('rcSheets.foot.pedestal')} {cmOf(row.pedestal)} cm{/if}</span>
+        <span class="hint">{t('rcSheets.foot.founding')} {heightName()} = {(Math.round(heightValue(row.founding) * 100) / 100).toString()} m{#if row.pedestal > 1e-3} · {t('rcSheets.foot.pedestal')} {cmOf(row.pedestal)} cm{/if}</span>
       </fieldset>
     </div>
   {/if}
@@ -85,13 +86,13 @@
       </fieldset>
       {#each row.edge?.ties ?? [] as ti (ti.axis)}
         <fieldset data-testid="rc-footing-tie">
-          <legend>{t('rcSheets.footFig.tie')} {ti.axis.toUpperCase()}{ti.partner ? ` → ${ti.partner.name}` : ''}</legend>
+          <legend>{t('rcSheets.footFig.tie')} {planAxis(ti.axis)}{ti.partner ? ` → ${ti.partner.name}` : ''}</legend>
           <span class="hint">{tp('rcSheets.foot.tieSummary', { b: cmOf(ti.b), h: cmOf(ti.h), n: ti.count, dia: ti.dia, tu: Math.round(ti.Tu), H: (Math.round(ti.H * 100) / 100).toString() })}</span>
         </fieldset>
       {/each}
       {#each row.edge?.straps ?? [] as st (st.axis)}
         <fieldset data-testid="rc-footing-strap-editor">
-          <legend>{t('rcSheets.footFig.strap')} {st.axis.toUpperCase()} → {st.partner}</legend>
+          <legend>{t('rcSheets.footFig.strap')} {planAxis(st.axis)} → {st.partner}</legend>
           {#if st.group === undefined}
             <label><span>b · h</span>
               <input type="number" min="15" max="100" step="5" value={cmOf(st.b)} onchange={(e) => commitNumber(e.currentTarget, cmOf(st.b), value => strapSize(st.axis, { b: value / 100 }))} />
@@ -158,7 +159,7 @@
           {@const tm = row.adopted.tops?.[dir] ?? (lifts(dir) ? { dia: 0, spacing: 0.2 } : null)}
           {#if tm}
             <fieldset>
-              <legend>{t('rcSheets.foot.top')} {dir.toUpperCase()}</legend>
+              <legend>{t('rcSheets.foot.top')} {planAxis(dir)}</legend>
               <label>
                 <select value={tm.dia} aria-label={t('rcSheets.ed.dia')} data-testid="rc-footing-top-{dir}" onchange={(e) => patch({ tops: { ...(row.adopted.tops ?? {}), [dir]: { ...tm, dia: num(e) } } })}>
                   {#if !(tm.dia > 0)}<option value={0}>—</option>{/if}
@@ -176,7 +177,7 @@
         {#if row.adopted.extra?.length}
           <fieldset data-testid="rc-footing-extra">
             <legend>{t('rcSheets.foot.extra')}</legend>
-            {#each row.adopted.extra as e, i (i)}<span class="hint">{e.dir.toUpperCase()} {t(`rcSheets.foot.face.${e.face}`)} · {meshText(e.mesh)} · {cmOf(e.hi - e.lo)} cm</span>{/each}
+            {#each row.adopted.extra as e, i (i)}<span class="hint">{planAxis(e.dir)} {t(`rcSheets.foot.face.${e.face}`)} · {meshText(e.mesh)} · {cmOf(e.hi - e.lo)} cm</span>{/each}
           </fieldset>
         {/if}
       {/if}

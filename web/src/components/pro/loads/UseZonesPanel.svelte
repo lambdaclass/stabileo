@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heightName, heightValue } from '../../../lib/axes/plan-names';
   import QuantityInput from './QuantityInput.svelte';
   import { areaSaid, fmtAt, fmtBare, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
@@ -41,7 +42,7 @@
     for (const r of rows) (out.get(r.z) ?? out.set(r.z, []).get(r.z)!).push(r);
     return [...out].sort((a, b) => b[0] - a[0]);
   });
-  const levelName = (z: number) => levels.find((l) => Math.abs(l.z - z) < 1e-6)?.name ?? `z = ${lengthSaid(z)}`;
+  const levelName = (z: number) => levels.find((l) => Math.abs(l.z - z) < 1e-6)?.name ?? `${heightName()} = ${lengthSaid(heightValue(z))}`;
   /** Pairs of zones of one level that share area: two uses on one place. */
   const overlaps = $derived.by(() => {
     const out: Array<[number, number]> = [];

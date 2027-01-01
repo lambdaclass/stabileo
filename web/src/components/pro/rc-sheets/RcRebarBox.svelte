@@ -1,27 +1,32 @@
 <script lang="ts">
+  import { modelAxisOf } from '../../../lib/axes/display';
   import { t, tp } from '../../../lib/i18n';
   import { WHOLE, type BoxShare } from '../../../lib/rc-sheets/rebar-view';
 
   let { share = $bindable<BoxShare | null>(null) }: { share?: BoxShare | null } = $props();
   const GAP = 0.02;
-  function set(axis: number, end: 0 | 1, e: Event) {
-    const el = e.currentTarget as HTMLInputElement, side = share![axis]!;
+  const AXES = ['X', 'Y', 'Z'] as const;
+  const shown = (side: readonly [number, number], sign: number): [number, number] => (sign > 0 ? [side[0], side[1]] : [1 - side[1], 1 - side[0]]);
+  function set(axis: number, sign: number, end: 0 | 1, e: Event) {
+    const el = e.currentTarget as HTMLInputElement, side = shown(share![axis]!, sign);
     const v = end === 0 ? Math.min(el.valueAsNumber, side[1] - GAP) : Math.max(el.valueAsNumber, side[0] + GAP);
     el.value = String(v);
-    share = share!.map((s, i) => (i === axis ? (end === 0 ? [v, s[1]] : [s[0], v]) : s)) as BoxShare;
+    share = share!.map((s, i) => (i === axis ? shown(end === 0 ? [v, side[1]] : [side[0], v], sign) : s)) as BoxShare;
   }
 </script>
 
 <div class="box" data-testid="rc-rebar-box">
   <label class="tick"><input type="checkbox" checked={!!share} onchange={(e) => (share = e.currentTarget.checked ? WHOLE.map((s) => [...s]) as BoxShare : null)} data-testid="rc-rebar-box-on" /> <span>{t('rcSheets.r3d.box')}</span></label>
   {#if share}
-    {#each ['X', 'Y', 'Z'] as axis, i (axis)}
+    {#each AXES as axis (axis)}
+      {@const m = modelAxisOf(axis)}
+      {@const at = shown(share[m.index]!, m.sign)}
       <div class="side">
         <span>{axis}</span>
         <div class="track">
-          <span class="fill" style="left: {share[i]![0] * 100}%; right: {(1 - share[i]![1]) * 100}%"></span>
-          <input type="range" min="0" max="1" step="0.005" value={share[i]![0]} oninput={(e) => set(i, 0, e)} aria-label={tp('rcSheets.r3d.boxFrom', { axis })} data-testid="rc-rebar-box-{axis}-0" />
-          <input type="range" min="0" max="1" step="0.005" value={share[i]![1]} oninput={(e) => set(i, 1, e)} aria-label={tp('rcSheets.r3d.boxTo', { axis })} data-testid="rc-rebar-box-{axis}-1" />
+          <span class="fill" style="left: {at[0] * 100}%; right: {(1 - at[1]) * 100}%"></span>
+          <input type="range" min="0" max="1" step="0.005" value={at[0]} oninput={(e) => set(m.index, m.sign, 0, e)} aria-label={tp('rcSheets.r3d.boxFrom', { axis })} data-testid="rc-rebar-box-{axis}-0" />
+          <input type="range" min="0" max="1" step="0.005" value={at[1]} oninput={(e) => set(m.index, m.sign, 1, e)} aria-label={tp('rcSheets.r3d.boxTo', { axis })} data-testid="rc-rebar-box-{axis}-1" />
         </div>
       </div>
     {/each}

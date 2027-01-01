@@ -1,3 +1,4 @@
+import { heightValue } from '../axes/plan-names';
 import type { Level } from './grid';
 
 /**
@@ -24,7 +25,7 @@ export const ceilingZ = (levels: readonly Level[], z: number): number => storeyA
 /** How a level's height is written: the number, and its unit. */
 export interface HeightText { n: (z: number) => string; unit: string }
 const METRES: HeightText = { n: (z) => z.toFixed(2), unit: 'm' };
-const elevation = (z: number, say: HeightText) => `${z < 0 ? '−' : '+'}${say.n(Math.abs(z))}`;
+const elevation = (z: number, say: HeightText) => { const h = heightValue(z); return `${h < 0 ? '−' : '+'}${say.n(Math.abs(h))}`; };
 
 /** «PB (+0.00 → +3.00 m)», or «Techo (+6.00 m)» on the top level. */
 export function storeyLabel(levels: readonly Level[], l: Level, say: HeightText = METRES): string {

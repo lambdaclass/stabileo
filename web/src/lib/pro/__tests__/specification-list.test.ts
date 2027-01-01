@@ -3,10 +3,12 @@
  * specification, naming every entity that holds it. And the tab that used to be Constraints opens
  * Specifications at its Links section, so a link or a saved layout that names it still lands.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { specificationRows } from '../specification-list';
 import type { StructureModel } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
+import { axesStore } from '../../axes/axes.svelte';
+import { allChoices, makeFrame, userAxisAlong } from '../../axes/frame';
 
 const t = (k: string) => k;
 
@@ -54,6 +56,29 @@ describe('specificationRows', () => {
     }), t);
     expect(rows.find((r) => r.kind === 'support')).toMatchObject({ value: 'spec.list.lifts', ids: [1] });
     expect(rows.find((r) => r.kind === 'shell')).toMatchObject({ ids: [7], shellKeys: ['q7'] });
+  });
+});
+
+describe('the springs of a support, by the axes of the project', () => {
+  const stiff = { ky: 500, krz: 20, curves: { x: {}, y: null, z: {} } };
+  const springs = (over: Record<string, unknown>) => {
+    const rows = specificationRows(model({ supports: new Map([[1, { id: 1, nodeId: 1, type: 'spring3d', ...stiff, ...over }]]) as never }), t);
+    return [rows.find((r) => r.what === 'spec.list.springs')?.value, rows.find((r) => r.what === 'spec.list.curves')?.value];
+  };
+  afterEach(() => axesStore.reset());
+
+  it('names each by the axis it holds, in every choice', () => {
+    for (const c of allChoices()) {
+      axesStore.choice = c;
+      const name = (i: 0 | 1 | 2) => userAxisAlong(makeFrame(c), i).name.toLowerCase();
+      expect(springs({}), JSON.stringify(c)).toEqual([`k${name(1)} · kr${name(2)}`, [name(0), name(2)].sort().join(' · ')]);
+    }
+  });
+
+  it('leaves the axes of a support turned with a member as they are', () => {
+    axesStore.choice = { right: '+X', up: '+Y', hand: 'right' };
+    expect(springs({ dofFrame: 'local' })).toEqual(['ky · krz', 'x · z']);
+    expect(springs({ dofLocalElementId: 3 })).toEqual(['ky · krz', 'x · z']);
   });
 });
 

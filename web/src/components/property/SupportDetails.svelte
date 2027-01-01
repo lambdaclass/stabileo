@@ -1,11 +1,11 @@
 <script lang="ts">
   import { supportIsLocal } from '../../lib/model/support-3d';
-  import { planeLettersShown } from '../../lib/axes/user-names';
+  import { planeLettersShown, senseText } from '../../lib/axes/user-names';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import type { SupportType } from '../../lib/store/model.svelte.ts';
   import UnitInput from '../UnitInput.svelte';
-  import { XYZ, modelIndexOfUser, planeGlobalAngle, twoD } from '../../lib/axes/display';
+  import { XYZ, modelIndexOfUser, planeGlobalAngle, planeSpring, twoD } from '../../lib/axes/display';
 
   let { supId, sup }: { supId: number; sup: any } = $props();
 
@@ -115,15 +115,15 @@
     </div>
   {:else if sup.type === 'spring'}
     <div class="property-row">
-      <span>kx:</span>
+      <span>{planeSpring(0, sup.isGlobal !== false)}:</span>
       <UnitInput value={sup.kx ?? 0} qty="springK" inputClass="prop-input" onchange={setField('kx')} testid="sup-kx" />
     </div>
     <div class="property-row">
-      <span>ky:</span>
+      <span>{planeSpring(1, sup.isGlobal !== false)}:</span>
       <UnitInput value={sup.ky ?? 0} qty="springK" inputClass="prop-input" onchange={setField('ky')} testid="sup-ky" />
     </div>
     <div class="property-row">
-      <span>kz:</span>
+      <span>kr{sup.isGlobal !== false ? twoD.normal.toLowerCase() : ''}:</span>
       <UnitInput value={sup.kz ?? 0} qty="springKr" inputClass="prop-input" onchange={setField('kz')} testid="sup-kz" />
     </div>
     <div class="property-row">
@@ -141,17 +141,17 @@
   {:else}
     <h4>{t('prop.imposedDisp')}</h4>
     {#if sup.type === 'fixed' || sup.type === 'pinned'}
-      <div class="property-row" title={t('prop.imposedDxTitle')}>
+      <div class="property-row" title={senseText(t, t('prop.imposedDxTitle'), twoD.x(1))}>
         <span>d{twoD.horizontal.toLowerCase()}:</span>
         <UnitInput value={twoD.x(sup.dx ?? 0)} qty="displacement" inputClass="prop-input" onchange={(v) => setField('dx')(twoD.fromX(v))} testid="sup-dx" />
       </div>
-      <div class="property-row" title={t('prop.imposedDyTitle')}>
+      <div class="property-row" title={senseText(t, t('prop.imposedDyTitle'), twoD.z(1))}>
         <span>d{twoD.vertical.toLowerCase()}:</span>
         <UnitInput value={twoD.z(sup.dz ?? sup.dy ?? 0)} qty="displacement" inputClass="prop-input" onchange={(v) => setField('dz')(twoD.fromZ(v))} testid="sup-dz" />
       </div>
     {/if}
     {#if sup.type === 'fixed'}
-      <div class="property-row" title={t('prop.imposedDrzTitle')}>
+      <div class="property-row" title={senseText(t, t('prop.imposedDrzTitle'), twoD.rot(1))}>
         <span>dθ{twoD.normal.toLowerCase()}:</span>
         <input type="number" step="0.001" value={twoD.rot(sup.dry ?? sup.drz ?? 0)} class="prop-input" onchange={(e) => updateSpringField(supId, 'dry', String(twoD.fromRot(parseFloat(e.currentTarget.value))))} />
         <span>rad</span>

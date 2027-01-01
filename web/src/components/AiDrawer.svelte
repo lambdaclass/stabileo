@@ -106,6 +106,7 @@
   import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
+  import { draftCases } from '../lib/axes/case-names';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
 
   /**
@@ -1240,7 +1241,7 @@
     drawnOn ??= canvas();
     // Clear results and restore model atomically (preserves materialId/sectionId on elements)
     resultsStore.clear();
-    try { modelStore.restore(snapshot); } catch (err) { drawnOn = null; throw err; }
+    try { modelStore.restore(draftCases(snapshot, drawnOn)); } catch (err) { drawnOn = null; throw err; }
     revealDraft(canvas(), edits);
   }
 

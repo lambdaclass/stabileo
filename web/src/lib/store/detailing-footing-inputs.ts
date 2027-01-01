@@ -25,6 +25,7 @@
  * Nothing was rewritten. The bodies are the ones that were in the store, moved verbatim.
  */
 
+import { combinationNames } from '../axes/case-names';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { modelStore, type ProvidedReinforcement } from './model.svelte';
@@ -62,7 +63,7 @@ export function collectNodeReactions(nodeIds: Iterable<number>): Map<number, Nod
   if (wanted.size === 0) return out;
 
   const caseTypeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type ?? 'D']));
-  const comboNameOf = new Map(modelStore.model.combinations.map((c) => [c.id, c.name]));
+  const comboNameOf = combinationNames();
 
   const factored = new Map<number, CombinationReaction[]>();
   for (const [comboId, res] of activePerCombo3D()) {
@@ -276,7 +277,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
   }
   if (legs.size === 0) return new Map();
 
-  const comboNameOf = new Map(modelStore.model.combinations.map((c) => [c.id, c.name]));
+  const comboNameOf = combinationNames();
 
   /**
    * The combination result sets to read, as (id, name, results) triples.

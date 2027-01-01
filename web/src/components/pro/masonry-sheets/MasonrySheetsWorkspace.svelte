@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planDirection } from '../../../lib/axes/plan-names';
   import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
@@ -53,7 +54,7 @@
           <tbody>
             {#each reading.sheet.storeys as s (`${s.storey}${s.direction}`)}
               {@const shear = s.rows[0]}{@const density = s.rows[1]}
-              <tr><td>{s.storey}</td><td>{s.direction.toUpperCase()}</td>
+              <tr><td>{s.storey}</td><td>{planDirection(s.direction.toUpperCase())}</td>
                 <td class="n" class:fail={shear?.status === 'fail'}>{fmt(shear?.capacity ?? 0, 0)} kN</td><td class="n">{fmt(shear?.demand ?? 0, 0)} kN</td>
                 <td class="n" class:fail={density?.status === 'fail'}>{density ? fmt(density.capacity ?? 0, 4) : '—'}</td><td class="n">{density ? fmt(density.demand ?? 0, 4) : '—'}</td></tr>
             {/each}

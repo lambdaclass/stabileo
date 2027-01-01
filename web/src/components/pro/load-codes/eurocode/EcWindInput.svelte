@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import UnitInput from '../../../UnitInput.svelte';
   import { fmtAt, headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t } from '../../../../lib/i18n';
@@ -46,8 +47,8 @@
   </div>
   <div class="pk-row">
     <span class="pk-label">{t('loads.ec.ui.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={v.directions?.x} onchange={(e) => dir('x', e.currentTarget.checked)} data-testid="ec-wind-dir-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-wind-dir-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={v.directions?.x} onchange={(e) => dir('x', e.currentTarget.checked)} data-testid="ec-wind-dir-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-wind-dir-y" />±{axisName(1)}</label>
   </div>
   {#if basic}
     <p class="pk-hint">v<sub>b,0</sub> = {fmtAt(basic.vb0, 'speed', 2)} {unitQ('speed')} · v<sub>b</sub> = {fmtAt(basic.vb, 'speed', 2)} {unitQ('speed')}</p>

@@ -59,8 +59,8 @@
 <div class="sa" data-testid="storey-axes">
   {#if grid.axes.length === 0}
     <div class="sa-row" data-testid="grid-outline-row">
-      <label class="sa-f">{planNamesIn(t('building.storeys.width'))} <QuantityInput bind:value={width} quantity="length" testid="grid-outline-width" /></label>
-      <label class="sa-f">{planNamesIn(t('building.storeys.depth'))} <QuantityInput bind:value={depth} quantity="length" testid="grid-outline-depth" /></label>
+      <label class="sa-f">{t('building.storeys.width')} <QuantityInput bind:value={width} quantity="length" testid="grid-outline-width" /></label>
+      <label class="sa-f">{t('building.storeys.depth')} <QuantityInput bind:value={depth} quantity="length" testid="grid-outline-depth" /></label>
       <label class="sa-f">{t('building.storeys.origin')} <span class="sa-pair"><QuantityInput bind:value={ox} quantity="length" showUnit={false} /><QuantityInput bind:value={oy} quantity="length" showUnit={false} /></span></label>
       <button class="pk-btn pk-btn-primary" onclick={outline} data-testid="grid-outline">{t('building.storeys.makeOutline')}</button>
       <InfoTip text={t('building.storeys.orBays')} />

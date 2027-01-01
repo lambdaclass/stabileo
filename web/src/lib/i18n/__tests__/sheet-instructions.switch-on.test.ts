@@ -76,7 +76,7 @@ it.each([
   ["hu", "rcSheets.order.wasteNote", "vezetékében maradó betont"],
   ["tr", "rcSheets.order.wasteNote", "pompa hattında kalan beton"],
   ["zh", "rcSheets.order.wasteNote", "泵管内的残留量"],
-  ["en", "loads.tr.seismic.orthogonal", "±0.3EX ± EY"],
+  ["en", "loads.tr.seismic.orthogonal", "±0.3E(X) ± E(Y)"],
   ["en", "rcSheets.slabKind.twoWay.long", "support on all four edges"],
   ["en", "rcSheets.v.footCapital", "recalculate"],
   ["es", "rcSheets.s.nonSway", "Confirmá el arriostramiento"],

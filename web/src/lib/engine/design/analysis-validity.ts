@@ -78,6 +78,7 @@
  *
  * Pure: no store access.
  */
+import { heightValue } from '../../axes/plan-names';
 import type { ElementStationResult } from '../station-design-forces';
 
 
@@ -237,7 +238,7 @@ function floorVerdict(f: FloorPath): SlabColumnJoint {
   const pct = (v: number) => Math.round(v * 1000) / 10;
   return {
     verdict: 'pointJoint', reasonKey: 'slabColumnJoint.point',
-    params: { share: pct(f.share), level: Math.round(f.z * 100) / 100 },
+    params: { share: pct(f.share), level: Math.round(heightValue(f.z) * 100) / 100 },
   };
 }
 

@@ -20,6 +20,7 @@
  * named (`spectral`). Checked, the case read a relative residual of 1 and the combination the
  * spectral part as its residual.
  */
+import { caseNameShown, caseNames, combinationNameShown, namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { uiStore } from './ui.svelte';
@@ -70,7 +71,7 @@ export function staticsRows(): StaticsRows | null {
     reactionsByCase: reactions,
     includeSelfWeight: uiStore.includeSelfWeight,
     caseTypes: new Map(loadCases.map((c) => [c.id, c.type])),
-    caseNames: new Map(loadCases.map((c) => [c.id, c.name])),
+    caseNames: caseNames(),
     forcesOnly: onReference,
   });
   const cases = check(checked);
@@ -80,12 +81,12 @@ export function staticsRows(): StaticsRows | null {
   // The applied side of the cases a combination takes but the results do not list.
   const unlisted = [...new Set(linear.flatMap((c) => c.factors.map((f) => f.caseId)))].filter((id) => !perCase.has(id) && loadCases.some((c) => c.id === id));
   const applied = unlisted.length ? [...cases, ...check(new Map(unlisted.map((id) => [id, [] as never])))] : cases;
-  const combos = combinationStatics(applied, linear, new Map([...resultsStore.perCombo3D].map(([id, r]) => [id, r.reactions])), modelStore.nodes);
+  const combos = combinationStatics(applied, namedCombinations(linear), new Map([...resultsStore.perCombo3D].map(([id, r]) => [id, r.reactions])), modelStore.nodes);
   const magnitude = modelStore.combinations.filter((c) => isMagnitudeCombination(c) && resultsStore.perCombo3D.has(c.id))
-    .map((c) => ({ comboId: c.id, name: c.name, method: c.method as 'srss' | 'abs' }));
+    .map((c) => ({ comboId: c.id, name: combinationNameShown(c), method: c.method as 'srss' | 'abs' }));
   const spectral = [
-    ...loadCases.filter((c) => spectralIds.has(c.id) && perCase.has(c.id)).map((c) => c.name),
-    ...modelStore.combinations.filter((c) => !isMagnitudeCombination(c) && takesSpectral(c) && resultsStore.perCombo3D.has(c.id)).map((c) => c.name),
+    ...loadCases.filter((c) => spectralIds.has(c.id) && perCase.has(c.id)).map(caseNameShown),
+    ...modelStore.combinations.filter((c) => !isMagnitudeCombination(c) && takesSpectral(c) && resultsStore.perCombo3D.has(c.id)).map(combinationNameShown),
   ];
   return { cases, combos, ...(magnitude.length ? { magnitude } : {}), ...(spectral.length ? { spectral } : {}) };
 }

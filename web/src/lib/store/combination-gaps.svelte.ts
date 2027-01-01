@@ -4,6 +4,7 @@
  * user wrote or edited is theirs: it is never reported. One only renamed keeps the code's factors,
  * so what those stand for under the project's annex is still asked, beside it.
  */
+import { caseNameShown, combinationNameShown } from '../axes/case-names';
 import { loadCodeFor, withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { factorText as formulaFactor, type CombinationInputs, type LoadCombinationSpec } from '../codes/cirsoc101/combinations';
@@ -252,10 +253,10 @@ function codeGaps(active: readonly LoadCombination[], loaded: ReadonlySet<number
   const missing = new Map<string, string>();
   for (const c of asked) {
     const key = factorsKey(c.factors, loaded);
-    if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, c.name);
+    if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, combinationNameShown({ ...c, origin: c.origin ?? code.adapterId }));
   }
   const annexed = again.some((c) => missing.has(factorsKey(c.factors, loaded)));
-  const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => a.factors.some((f) => f.caseId === c.id && f.factor !== 0))).map((c) => c.name);
+  const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => a.factors.some((f) => f.caseId === c.id && f.factor !== 0))).map(caseNameShown);
   return [
     ...(missing.size ? [{ kind: 'missing' as const, code: code.title, names: [...missing.values()], ...(annexed ? { annex: annexCountry(basisInput(code)) } : {}) }] : []),
     ...(cases.length ? [{ kind: 'uncombined' as const, cases }] : []),

@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "Spostamento del nodo {n} nella direzione a {a}° dall’orizzontale, misurato nel verso del carico unitario.",
   "course.statics.vw.target.rot": "Rotazione del nodo {n}, positiva in senso antiorario.",
   "course.statics.vw.target.relDispLine": "Spostamento relativo tra {n} e {m} lungo la retta che li unisce: positivo quando si allontanano.",
-  "course.statics.vw.err.coincident": "{n} e {m} sono nello stesso punto: non c’è una retta tra loro. Scegli una direzione (x, z o un angolo).",
+  "course.statics.vw.err.coincident": "{n} e {m} sono nello stesso punto: non c’è una retta tra loro. Scegli una direzione (X, Z o un angolo).",
   "course.statics.vw.err.angle": "L’angolo della direzione deve essere un numero.",
   "course.statics.vw.target.relDispX": "Spostamento orizzontale relativo tra {n} e {m}: quello di {m} meno quello di {n}, positivo verso destra.",
   "course.statics.vw.target.relDispZ": "Spostamento verticale relativo tra {n} e {m}: quello di {m} meno quello di {n}, positivo verso il basso.",

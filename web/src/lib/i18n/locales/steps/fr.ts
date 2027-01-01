@@ -280,7 +280,7 @@ const stepsFr: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'Chaque barre, corps rigide tournant de ψ, reçoit le travail (M_ij + M_ji)·ψ de ses moments d\'extrémité. Les nœuds ne tournent pas, donc les couples qui y sont appliqués ne travaillent pas ; les réactions non plus, puisque le mode respecte les appuis. La structure est en équilibre, donc le travail total est nul.',
   'steps.frames.kin.storyShear': 'Quand le mode est le déplacement relatif d\'un étage à poteaux verticaux, ψ = −1/h dans chaque poteau et l\'équation du mode est l\'équation de l\'effort tranchant d\'étage : la somme des efforts tranchants des poteaux égale la charge horizontale au-dessus de l\'étage.',
   'steps.frames.kin.jointLoads': 'Les charges en travée arrivent aux nœuds sous forme des réactions de poutre sur appuis simples, de signe inversé. Avec elles et les charges appliquées aux nœuds, on obtient le travail de chaque mode.',
-  'steps.frames.kin.jointLoadsCaption': 'Charges sur les nœuds (repère global, z vers le haut).',
+  'steps.frames.kin.jointLoadsCaption': 'Charges sur les nœuds (repère global, Z vers le haut).',
   'steps.frames.kin.work': 'Travail des charges dans le mode {k}',
   'steps.frames.fem.title': 'Moments d\'encastrement parfait',
   'steps.frames.fem.intro': 'Avec tous les nœuds bloqués, chaque barre se comporte comme encastrée à ses deux extrémités sous ses propres charges.',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { combinationNameShown } from '../../../../lib/axes/case-names';
   /**
    * The frame editor: the beam line the selected member is on, its bars and stirrups as a draft
    * along the line. Each edit is checked at once (the members' regions projected from the draft,
@@ -187,7 +188,7 @@
       <label>{t('frameEd.view.combo')}
         <select value={comboId ?? ''} onchange={(e) => (comboId = e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value))} data-testid="frame-view-combo">
           <option value="">{t('frameEd.view.envelope')}</option>
-          {#each combos as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+          {#each combos as c (c.id)}<option value={c.id}>{combinationNameShown(c)}</option>{/each}
         </select>
       </label>
       <label><input type="checkbox" bind:checked={showShift} data-testid="frame-view-shift" /> {t('frameEd.view.shift')}</label>

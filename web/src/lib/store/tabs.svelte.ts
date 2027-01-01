@@ -2,6 +2,7 @@
 
 import { projectSetup, statedSetup } from './project-setup.svelte';
 import type { ProjectSetup } from '../model/project-setup';
+import { markCasesOfEarlierProject } from '../axes/case-names';
 import { ask } from './ask.svelte';
 import { skipNextAnalysis } from '../tracking/activity.svelte';
 import { adoptLoadCases } from './load-cases-mode';
@@ -299,6 +300,7 @@ function createTabManager() {
 
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
+      markCasesOfEarlierProject(state.setup);
       modelStore.announceNewProject();
       if (unreadCountry.delete(state.id)) correctMisreportedCountry();
       // Each tab is its own project, so its emission list and hand-edit set travel with it.

@@ -9,6 +9,8 @@
  * faces and a footing on its sides. Steel members weigh A·L·ρ; bars weigh what their marks weigh,
  * shared equally among the elements a mark belongs to.
  */
+import { planDirection, planPlace } from '../axes/plan-names';
+import { caseNames, namedCases, namedCombinations } from '../axes/case-names';
 import { combinationsHold } from './combination-gaps.svelte';
 import { timberRegulation } from './timber-check';
 import { compositeRegulation } from './composite-check';
@@ -327,11 +329,12 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
    * from (`floor-readings.ts`). Not the session's last run: it outlived a reload's purpose (a
    * reopened project lost its slab rows) and a project switch (another project's slabs).
    */
+  const placed = (r: CheckRow): CheckRow => (r.location ? { ...r, location: planPlace(r.location) } : r);
   const kept = currentFloorReadings();
   const slabs = kept?.slabs ?? [];
   const walls = kept?.walls ?? [];
   for (const s of slabs) {
-    elements.push({ id: `slab-${s.panelId}`, family: 'slab', name: `${tr('memo.kind.slab')} ${s.panelId}`, data: [[tr('memo.el.behaviour'), s.behaviour], [tr('memo.el.aspect'), n2(s.aspect)]], rows: [...s.rows, ...(punchingBy.get(s.panelId) ?? [])], notes: s.notes });
+    elements.push({ id: `slab-${s.panelId}`, family: 'slab', name: `${tr('memo.kind.slab')} ${s.panelId}`, data: [[tr('memo.el.behaviour'), s.behaviour], [tr('memo.el.aspect'), n2(s.aspect)]], rows: [...s.rows.map(placed), ...(punchingBy.get(s.panelId) ?? [])], notes: s.notes });
   }
   for (const w of walls) {
     elements.push({ id: `wall-${w.wallId}`, family: 'wall', name: `${tr('memo.kind.wall')} ${w.wallId}`, data: [[tr('memo.el.spacing'), `${(w.verticalSpacing * 100).toFixed(0)} / ${(w.horizontalSpacing * 100).toFixed(0)} cm`]], rows: w.rows, notes: w.notes });
@@ -342,7 +345,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     elements.push({
       id: `f${o.footingId}`, family: 'footing', name: o.name,
       data: f ? [[tr('memo.el.size'), `${n2(f.B)} × ${n2(f.L)} × ${n2(f.thickness)} m`], [tr('memo.el.founding'), `${n2(f.foundingElevation)} m`]] : [],
-      rows: o.rows, notes: o.notes.map((x) => teAt(x, locale)),
+      rows: o.rows.map(placed), notes: o.notes.map((x) => teAt(x, locale)),
     });
   }
   const joints = jointChecks();
@@ -350,7 +353,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   for (const j of joints) byNode.set(j.nodeId, [...(byNode.get(j.nodeId) ?? []), j]);
   for (const [nodeId, js] of byNode) {
     const held = jointAtNode.get(nodeId);
-    elements.push({ id: `j${nodeId}`, family: 'joint', name: `${tr('memo.el.node')} ${nodeId}`, data: [], rows: [...js.flatMap((j) => jointShearCheckRows(j)), ...(held ? [jointRow(held.reasonKey, held.params)] : [])], notes: [] });
+    elements.push({ id: `j${nodeId}`, family: 'joint', name: `${tr('memo.el.node')} ${nodeId}`, data: [], rows: [...js.flatMap((j) => jointShearCheckRows(j).map(placed)), ...(held ? [jointRow(held.reasonKey, held.params)] : [])], notes: [] });
   }
   for (const j of steelJoints()) {
     const d = jointDesignStore.designFor(j.nodeId, j.elementIds).typology;
@@ -396,7 +399,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const rows = seismicMemberCheckRows(sm);
     if (rows.length) elements.push({ id: `q${sm.id}`, family: 'seismic', name: elName(sm.id, sm.kind), data: [[tr('memo.el.role'), sm.assumed ? tr('lateral.seismicAssumed', { role: sm.role }) : sm.role]], rows, notes: [tr('seisDes.substitute'), ...sm.issues.map((k) => tr(k))] });
   }
-  for (const sj of seis?.joints ?? []) elements.push({ id: `qj${sj.nodeId}${sj.direction}`, family: 'seismic', name: `${tr('memo.el.node')} ${sj.nodeId} (${sj.direction})`, data: [], rows: seismicJointCheckRows(sj), notes: [tr('seisDes.substitute')] });
+  for (const sj of seis?.joints ?? []) elements.push({ id: `qj${sj.nodeId}${sj.direction}`, family: 'seismic', name: `${tr('memo.el.node')} ${sj.nodeId} (${planDirection(sj.direction)})`, data: [], rows: seismicJointCheckRows(sj).map(placed), notes: [tr('seisDes.substitute')] });
 
   // Deflection, on the member's own entry or on one of its own.
   for (const [id, row] of deflectionCheckRows()) {
@@ -474,7 +477,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   // ── Actions
   const loadCount = new Map<number, number>();
   for (const l of m.loads) { const c = (l.data as { caseId?: number }).caseId; if (c !== undefined) loadCount.set(c, (loadCount.get(c) ?? 0) + 1); }
-  const caseName = new Map(m.loadCases.map((c) => [c.id, c.name]));
+  const caseName = caseNames();
   const fmt2 = (v: number) => (Math.round(v * 100) / 100).toString();
 
   // ── Global analysis
@@ -531,8 +534,8 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     hypotheses: { analysis, stiffness: [...stiffBy.values()], diaphragms, shells: [...shellBy.values()], supports: [...supBy.entries()].map(([kind, count]) => ({ kind: tr(`pro.${kind}`) === `pro.${kind}` ? kind : tr(`pro.${kind}`), count })) },
     actions: {
       ...(unproven ? { unproven } : {}),
-      cases: m.loadCases.map((c) => ({ name: c.name, type: c.type ?? '', loads: loadCount.get(c.id) ?? 0 })),
-      combinations: m.combinations.map((c) => ({ name: c.name, expression: c.factors.map((f) => `${fmt2(f.factor)}·${caseName.get(f.caseId) ?? f.caseId}`).join(c.method === 'srss' ? ' ⊕ ' : ' + ') })),
+      cases: namedCases(m.loadCases).map((c) => ({ name: c.name, type: c.type ?? '', loads: loadCount.get(c.id) ?? 0 })),
+      combinations: namedCombinations(m.combinations).map((c) => ({ name: c.name, expression: c.factors.map((f) => `${fmt2(f.factor)}·${caseName.get(f.caseId) ?? f.caseId}`).join(c.method === 'srss' ? ' ⊕ ' : ' + ') })),
       ...(designData().loadBasis ? { basis: designData().loadBasis! } : {}),
     },
     global: {

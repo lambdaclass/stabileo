@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "节点 {n} 沿与水平方向成 {a}° 的方向的位移，按单位荷载的指向度量。",
   "course.statics.vw.target.rot": "节点 {n} 的转角，逆时针为正。",
   "course.statics.vw.target.relDispLine": "{n} 与 {m} 之间沿其连线方向的相对位移：两点分离时为正。",
-  "course.statics.vw.err.coincident": "{n} 和 {m} 位于同一点：它们之间没有连线。请选择一个方向（x、z 或某个角度）。",
+  "course.statics.vw.err.coincident": "{n} 和 {m} 位于同一点：它们之间没有连线。请选择一个方向（X、Z 或某个角度）。",
   "course.statics.vw.err.angle": "方向角必须是数字。",
   "course.statics.vw.target.relDispX": "{n} 与 {m} 之间的水平相对位移：{m} 的位移减去 {n} 的位移，向右为正。",
   "course.statics.vw.target.relDispZ": "{n} 与 {m} 之间的竖向相对位移：{m} 的位移减去 {n} 的位移，向下为正。",

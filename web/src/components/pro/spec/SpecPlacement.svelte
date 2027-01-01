@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planValue } from '../../../lib/axes/plan-names';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Fixed points: the plane the beams' and slabs' nodes lie in and each column
@@ -73,9 +74,9 @@
             {@const own = placement && columnPointIsOwn(s.key)}
             <tr data-testid="placement-stack">
               <th scope="row">{s.name}</th>
-              <td class="pl-xy">{tp('rcSheets.placement.at', { x: fmt(s.xy[0] ?? 0), y: fmt(s.xy[1] ?? 0) })}</td>
+              <td class="pl-xy">{tp('rcSheets.placement.at', { x: fmt(planValue('x', s.xy[0] ?? 0)), y: fmt(planValue('y', s.xy[1] ?? 0)) })}</td>
               <td>
-                <select value={own || !placement.edges ? kindOf(s.key) : ''} onchange={(e) => setColumnFixedPoint(s.key, e.currentTarget.value === '' ? null : e.currentTarget.value as FixedPointKind)} aria-label={tp('rcSheets.placement.stackOf', { name: s.name || tp('rcSheets.placement.at', { x: fmt(s.xy[0] ?? 0), y: fmt(s.xy[1] ?? 0) }) })}>
+                <select value={own || !placement.edges ? kindOf(s.key) : ''} onchange={(e) => setColumnFixedPoint(s.key, e.currentTarget.value === '' ? null : e.currentTarget.value as FixedPointKind)} aria-label={tp('rcSheets.placement.stackOf', { name: s.name || tp('rcSheets.placement.at', { x: fmt(planValue('x', s.xy[0] ?? 0)), y: fmt(planValue('y', s.xy[1] ?? 0)) }) })}>
                   {#if placement.edges}<option value="">{tp('rcSheets.placement.byEdge', { kind: t(`rcSheets.fixed.kind.${kindOf(s.key)}`) })}</option>{/if}
                   {#each FIXED_POINT_KINDS as k (k)}<option value={k}>{t(`rcSheets.fixed.kind.${k}`)}</option>{/each}
                 </select>

@@ -11,7 +11,7 @@ const words: Translations = {
   "course.kinematics.req.coupleAtPin": "Mọi thanh đến nút {n} đều qua khớp và có một ngẫu lực đặt ở đó: không có gì cân bằng nó. Hãy bỏ ngẫu lực hoặc làm một trong các liên kết thành liên kết cứng.",
   "course.kinematics.req.imposedRigid": "Các chuyển động cưỡng bức không tương thích với ràng buộc thanh cứng dọc trục (u_j − u_i)·n = αΔTL. Hãy tính đến độ cứng dọc trục.",
   "course.kinematics.req.mechanism": "Với các giả thiết này kết cấu là một cơ cấu: có chuyển vị nút nào đó không bị thanh, thanh hai lực hay lò xo nào cản. Hãy thử Tính đến độ cứng dọc trục hoặc kiểm tra các gối tựa.",
-  "course.kinematics.req.inclined": "Gối tại nút {n} bị nghiêng; phương pháp này làm việc với các gối theo phương x và z.",
+  "course.kinematics.req.inclined": "Gối tại nút {n} bị nghiêng; phương pháp này làm việc với các gối theo phương X và Z.",
   "course.kinematics.req.noUnknowns": "Hệ rút gọn không có ẩn số động học độc lập nào: mọi góc xoay và chuyển vị tịnh tiến còn giữ lại đều bị ngăn. Trạng thái 0 (các lực ngàm, với các đầu khớp đã được giải phóng) khi đó đã là lời giải, như trong dầm ngàm hai đầu, và phương pháp này không có phương trình nào để lập. Góc xoay tại các đầu khớp không bằng không: chúng được khôi phục từ lời giải riêng của từng thanh đã giải phóng. Để xem chúng được giải từng bước, hãy bật Góc xoay của các đầu khớp là ẩn số.",
   "course.kinematics.req.tooMany": "Có {n} ẩn số động học và phần trình bày lời giải hiển thị tối đa {max}. Hãy thử các thanh cứng dọc trục, làm giảm số chuyển vị tịnh tiến.",
   "course.kinematics.gic.title": "Ẩn số động học (bậc bất định động học)",

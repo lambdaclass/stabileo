@@ -6,6 +6,7 @@
    * take (§6.6.4.6).
    */
   import { t } from '../../../lib/i18n';
+  import { heightName, heightValue, planAxis, planPattern, planShown } from '../../../lib/axes/plan-names';
   import { verificationStore } from '../../../lib/store/verification.svelte';
   import { resultsStore } from '../../../lib/store';
   import { modelStoreyStability } from '../../../lib/store/storey-sway';
@@ -17,18 +18,19 @@
     return cols.length && resultsStore.hasCombinations3D ? modelStoreyStability(cols) : [];
   });
   const f = (v: number | null | undefined, d = 2) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(d));
+  const pair = (p: { x: number; y: number }) => planShown(p).map((v) => f(v)).join(' · ');
 </script>
 
 <div class="dl" data-testid="desk-levels">
   <table>
-    <thead><tr><th>{t('desk.level')}<InfoTip text={t('desk.centresHint')} /></th><th>{t('desk.weight')}</th><th>CM x · y</th><th>CR x · y</th><th>ex · ey</th></tr></thead>
+    <thead><tr><th>{t('desk.level')}<InfoTip text={t('desk.centresHint')} /></th><th>{t('desk.weight')}</th><th>CM {planPattern(' · ')}</th><th>CR {planPattern(' · ')}</th><th>{planPattern(' · ').replace(/[xyz]/g, 'e$&')}</th></tr></thead>
     <tbody>
       {#each centres as c (c.levelId)}
         <tr data-testid="desk-level-row-{c.name}">
           <td>{c.name}</td><td class="num">{f(c.weight, 0)} kN</td>
-          <td class="num">{c.cm ? `${f(c.cm.x)} · ${f(c.cm.y)}` : '—'}</td>
-          <td class="num">{c.cr ? `${f(c.cr.x)} · ${f(c.cr.y)}` : '—'}</td>
-          <td class="num">{f(c.ex)} · {f(c.ey)} m</td>
+          <td class="num">{c.cm ? pair(c.cm) : '—'}</td>
+          <td class="num">{c.cr ? pair(c.cr) : '—'}</td>
+          <td class="num">{c.ex === null || c.ey === null ? '— · —' : pair({ x: c.ex, y: c.ey })} m</td>
         </tr>
       {/each}
     </tbody>
@@ -40,8 +42,8 @@
       <tbody>
         {#each storeys as s (s.zLo)}
           <tr class:dl-sway={s.sway}>
-            <td>z = {f(s.zLo)}–{f(s.zHi)} m</td><td class="num">{f(s.Q, 3)}</td>
-            <td>{s.combo ?? '—'}{s.direction ? ` · ${s.direction}` : ''}</td>
+            <td>{heightName()} = {f(heightValue(s.zLo))}–{f(heightValue(s.zHi))} m</td><td class="num">{f(s.Q, 3)}</td>
+            <td>{s.combo ?? '—'}{s.direction ? ` · ${planAxis(s.direction === 'X' ? 'x' : 'y')}` : ''}</td>
             <td>{s.sway ? t('desk.sway') : t('desk.nonSway')}</td>
             <td class="num">{s.method === 'unstable' ? t('desk.unstable') : f(s.deltaS, 3)}</td>
           </tr>

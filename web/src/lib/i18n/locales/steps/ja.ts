@@ -283,7 +283,7 @@ const stepsJa: Translations = {
   "steps.frames.kin.virtualWorkWhy": "各部材は ψ だけ回転する剛体として、材端モーメントによる仕事 (M_ij + M_ji)·ψ を受けます。節点は回転しないので、そこに作用する偶力は仕事をしません。モードは支点を満たすので、反力も仕事をしません。構造は釣合っているので、仕事の総和はゼロです。",
   "steps.frames.kin.storyShear": "モードが鉛直な柱をもつ層のずれである場合、すべての柱で ψ = −1/h となり、そのモードの方程式は層せん断力の式になります。柱のせん断力の和は、その層より上の水平荷重に等しくなります。",
   "steps.frames.kin.jointLoads": "スパン荷重は、単純梁の反力の符号を反転したものとして節点に伝わります。それと節点に作用する荷重から、各モードの仕事が求まります。",
-  "steps.frames.kin.jointLoadsCaption": "節点にかかる荷重（全体座標、z 上向き）。",
+  "steps.frames.kin.jointLoadsCaption": "節点にかかる荷重（全体座標、Z 上向き）。",
   "steps.frames.kin.work": "モード {k} での荷重の仕事",
   "steps.frames.fem.title": "固定端モーメント",
   "steps.frames.fem.intro": "すべての節点を固定すると、各部材は自身の荷重を受ける両端固定の部材として働きます。",

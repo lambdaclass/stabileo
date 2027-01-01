@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   import { untrack } from 'svelte';
   import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
@@ -89,7 +90,7 @@
       reversible: (id) => windCaseReversible(modelStore.model, id),
     });
     const alreadyExists = generatedCombinationMatcher(combinations, asComposite ? modelStore.model : undefined, (combo, error) => {
-      uiStore.toast(`${combo.name} — ${errorText(error)}`, 'error');
+      uiStore.toast(`${combinationNameShown(combo)} — ${errorText(error)}`, 'error');
     });
     // The notional cases, each with its source's factor, in the combinations without lateral load.
     const out = (addNotionals ? withNotionalVariants(expanded, cases) : expanded).map((c) => {
@@ -303,11 +304,11 @@
           })}
           <label class="combo-cand-row" class:combo-exists={cand.exists}>
             <input type="checkbox" bind:checked={candidateCombos[i].selected} />
-            <span class="combo-cand-name">{cand.name}</span>
+            <span class="combo-cand-name">{combinationNameShown({ ...cand, origin: true })}</span>
             <span class="combo-cand-factors">
               {#each nonZero as f}
                 {@const lc3 = loadCases.find(c => c.id === f.caseId)}
-                <span class="cand-factor-row"><span class="cand-f-val">{f.factor}</span> <span class="cand-f-type">{lc3?.type || '?'}</span> <span class="cand-f-name">{lc3?.name ?? f.caseId}</span></span>
+                <span class="cand-factor-row"><span class="cand-f-val">{f.factor}</span> <span class="cand-f-type">{lc3?.type || '?'}</span> <span class="cand-f-name">{lc3 ? caseNameShown(lc3) : f.caseId}</span></span>
               {/each}
             </span>
             {#if cand.exists}

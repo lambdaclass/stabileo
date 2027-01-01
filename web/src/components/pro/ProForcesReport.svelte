@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { combinationNameShown, combinationNames } from '../../lib/axes/case-names';
   import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { accountGate } from '../../lib/store/account-gate.svelte';
   import { saveFile } from '../../lib/export/save-file';
@@ -114,7 +115,7 @@
     const doc = buildForcesReport(cfg, {
       results,
       perCombo: activePerCombo3D(),
-      comboNames: new Map(combinations.map((c) => [c.id, c.name])),
+      comboNames: combinationNames(),
       elementNodes: elementNodes(),
     }, t, uiStore.unitSystem);
 
@@ -262,7 +263,7 @@
             <input type="checkbox" data-testid={`fr-combo-${c.id}`}
                    checked={comboPicks.includes(c.id)}
                    onchange={() => (comboPicks = toggle(comboPicks, c.id))} />
-            {c.name}
+            {combinationNameShown(c)}
           </label>
         {/each}
       {/if}

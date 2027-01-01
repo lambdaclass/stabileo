@@ -280,7 +280,7 @@ const stepsTr: Translations = {
   'steps.frames.kin.virtualWorkWhy': 'ψ kadar dönen rijit bir cisim olan her çubuk, uç momentlerinin (M_ij + M_ji)·ψ işini alır. Düğümler dönmediğinden üzerlerine uygulanan kuvvet çiftleri iş yapmaz; mod mesnetlere uyduğundan mesnet tepkileri de iş yapmaz. Yapı dengede olduğundan toplam iş sıfırdır.',
   'steps.frames.kin.storyShear': 'Mod, düşey kolonlu bir katın ötelemesi olduğunda her kolonda ψ = −1/h olur ve modun denklemi kat kesme kuvveti denklemidir: kolon kesme kuvvetlerinin toplamı, katın üstündeki yatay yüke eşittir.',
   'steps.frames.kin.jointLoads': 'Açıklık yükleri düğümlere, işareti ters çevrilmiş basit kiriş tepkileri olarak ulaşır. Bunlar ve düğümlere uygulanan yüklerle her modun işi bulunur.',
-  'steps.frames.kin.jointLoadsCaption': 'Düğümlerdeki yükler (global, z yukarı).',
+  'steps.frames.kin.jointLoadsCaption': 'Düğümlerdeki yükler (global, Z yukarı).',
   'steps.frames.kin.work': 'Mod {k} içinde yüklerin işi',
   'steps.frames.fem.title': 'Ankastrelik uç momentleri',
   'steps.frames.fem.intro': 'Tüm düğümler kilitliyken her çubuk, kendi yükleri altında iki ucu ankastre gibi davranır.',
