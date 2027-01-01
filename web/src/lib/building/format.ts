@@ -18,3 +18,6 @@ export const volumeFigure = (v: number): string => toVolume(v).toFixed(2);
 export const sayVolume = (v: number): string => `${volumeFigure(v)} ${volumeUnit()}`;
 /** A column's heading with its unit, which its cells then leave out. */
 export const inUnit = (title: string, q: Quantity | 'volume'): string => `${title} (${q === 'volume' ? volumeUnit() : unitQ(q)})`;
+/** Bars are weighed in kilograms, and in pounds where plans are read in feet. */
+export const massUnit = (): string => (unitQ('planArea') === 'ft²' ? 'lb' : 'kg');
+export const toMass = (kg: number): number => (massUnit() === 'lb' ? kg / 0.45359237 : kg);

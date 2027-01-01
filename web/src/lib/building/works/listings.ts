@@ -1,7 +1,7 @@
 import type { Listing, ListingColumn, ListingValue } from '../../listings/listing';
 import { toQ, toVolume, unitQ, volumeUnit } from '../../store/display-units.svelte';
 import type { Building } from '../building';
-import { figure, saySize, sayStress, sayVolume, volumeFigure } from '../format';
+import { figure, massUnit, saySize, sayStress, sayVolume, toMass, volumeFigure } from '../format';
 import { toBuild, type Schedule } from './schedule';
 import { inForce, isDay, isIssue, isMeasure, isOpen, isPour, isRebar, statusOf } from './state';
 import { limitsFor, testResult } from './strength';
@@ -14,10 +14,10 @@ export interface Words { tr: Tr; date: (iso: string) => string; today: string; /
 export const LISTINGS = ['summary', 'log', 'schedule', 'days', 'pours', 'tests', 'rebar', 'issues', 'measures', 'elements'] as const;
 export type WorksListing = (typeof LISTINGS)[number];
 
-const quantity = (u: MeasureUnit): string => (u === 'volume' ? volumeUnit() : unitQ(u === 'area' ? 'planArea' : 'force'));
-export const measured = (v: number, u: MeasureUnit): string => (u === 'volume' ? volumeFigure(v) : figure(v, u === 'area' ? 'planArea' : 'force', 2));
+const quantity = (u: MeasureUnit): string => (u === 'mass' ? massUnit() : u === 'volume' ? volumeUnit() : unitQ(u === 'area' ? 'planArea' : 'force'));
+export const measured = (v: number, u: MeasureUnit): string => (u === 'mass' ? toMass(v).toFixed(0) : u === 'volume' ? volumeFigure(v) : figure(v, u === 'area' ? 'planArea' : 'force', 2));
 export const measureUnit = quantity;
-const exact = (v: number, u: MeasureUnit): number => (u === 'volume' ? toVolume(v) : toQ(v, u === 'area' ? 'planArea' : 'force'));
+const exact = (v: number, u: MeasureUnit): number => (u === 'mass' ? toMass(v) : u === 'volume' ? toVolume(v) : toQ(v, u === 'area' ? 'planArea' : 'force'));
 
 const col = (key: string, label: string, o: Partial<ListingColumn> = {}): ListingColumn => ({ key, label, ...o });
 const right = { align: 'right' as const };
@@ -77,7 +77,8 @@ export function worksListing(id: WorksListing, d: WorksData, b: Building, plan: 
 }
 
 const itemColumns = (tr: Tr): ListingColumn[] => [col('item', tr('works.measure.item')), col('type', tr('bim.type')), col('unit', tr('works.measure.unit')), col('total', tr('works.measure.total'), right), col('before', tr('works.measure.before'), right), col('now', tr('works.measure.now'), right), col('sum', tr('works.measure.sum'), right), col('part', '%', { ...right, digits: 1 })];
-const itemRow = (l: Measure['lines'][number], tr: Tr): Record<string, ListingValue> => ({ item: tr(`bim.kind.${l.kind}`), type: l.type, unit: quantity(l.unit), total: exact(l.total, l.unit), before: exact(l.before, l.unit), now: exact(l.now, l.unit), sum: exact(l.before + l.now, l.unit), part: l.total > 1e-9 ? Math.round(((l.before + l.now) / l.total) * 1000) / 10 : null });
+export const itemName = (l: Pick<Measure['lines'][number], 'kind' | 'type'>, tr: Tr): [string, string] => (l.kind === 'bars' ? [tr('works.measure.bars'), tr(`bim.kind.${l.type}`)] : [tr(`bim.kind.${l.kind}`), l.type]);
+const itemRow = (l: Measure['lines'][number], tr: Tr): Record<string, ListingValue> => ({ item: itemName(l, tr)[0], type: itemName(l, tr)[1], unit: quantity(l.unit), total: exact(l.total, l.unit), before: exact(l.before, l.unit), now: exact(l.now, l.unit), sum: exact(l.before + l.now, l.unit), part: l.total > 1e-9 ? Math.round(((l.before + l.now) / l.total) * 1000) / 10 : null });
 
 /** One period's sheet to be signed. */
 export function measureListing(m: Measure, { tr, date }: Words): Listing {

@@ -52,11 +52,14 @@ export interface Day extends RecordBase {
   weather?: string; crew: Array<{ trade: string; count: number }>; equipment?: string; work: string; incidents?: string; /** Hours the site stood still. */ lostHours?: number;
 }
 
-/** m³, m² and kN, as the model holds them. */
-export type MeasureUnit = 'volume' | 'area' | 'force';
+/** The bars of each element as PRO's sheets had them: kg by identity, and those of what the building does not show. */
+export interface SteelTaken { from: string; at: string; code: string; kg: Record<string, number>; other?: number }
+
+/** m³, m² and kN, as the model holds them, and kg of bars. */
+export type MeasureUnit = 'volume' | 'area' | 'force' | 'mass';
 export interface MeasureLine { key: string; kind: ElementKind; type: string; unit: MeasureUnit; /** In the whole project, before this period and in it. */ total: number; before: number; now: number }
 /** What was built in a period, measured and agreed: its lines stay as they were signed whatever the project does later. */
-export interface Measure extends RecordBase { kind: 'measure'; from: string; to: string; date: string; elements: SeenElement[]; lines: MeasureLine[]; held: Array<{ uid: string; mark: string; kind: ElementKind; reason: string }> }
+export interface Measure extends RecordBase { kind: 'measure'; from: string; to: string; date: string; elements: SeenElement[]; lines: MeasureLine[]; held: Array<{ uid: string; mark: string; kind: ElementKind; reason: string }>; /** The elements whose bars this one counts. */ bars?: string[] }
 
 export type WorksRecord = Pour | RebarCheck | Issue | Progress | Day | Measure;
 
@@ -76,6 +79,7 @@ export interface WorksData {
   people: Person[];
   criterion: StrengthCriterion;
   baseline?: Baseline;
+  steel?: SteelTaken;
   /** Changes of the project seen and accepted for an element already built: its sign by then. */
   settled?: Record<string, { sign: string; at: string; by: string; note?: string }>;
 }

@@ -3,11 +3,12 @@ import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
 import { assignSelection, generatePhases, phaseScopes, siteData } from '../../store/site.svelte';
 import { currentBuilding, startBuilding } from '../project';
 import { addOpening, addWall } from '../edit-architecture';
-import { addBeam, addColumn } from '../edit-structure';
-import { recordDay, recordIssue, recordPour, recordProgress, recordTest, reply, today, withdraw, works, type By } from '../works/records';
+import { addBeam, addColumn, addSlab } from '../edit-structure';
+import { commitWorks, recordDay, recordIssue, recordPour, recordProgress, recordTest, reply, today, withdraw, works, type By } from '../works/records';
 import { addDays, assignTo, currentSchedule, dropPhase, phaseIdOf, proposePhases, putPhase, scheduleOf, setBaseline } from '../works/schedule';
-import { linesOf, periodTo, recordMeasure } from '../works/measure';
+import { linesOf, periodTo, recordMeasure, withoutBars } from '../works/measure';
 import { LISTINGS, gist, inLocale, withContent, worksListing } from '../works/listings';
+import { steelByElement } from '../works/steel';
 import { paperPages } from '../works/paper';
 import { listingsWorkbook } from '../../listings/listing-xlsx';
 import { sheetsToPdf } from '../../sheets/to-pdf';
@@ -186,6 +187,39 @@ describe('the measure of a period', () => {
     const beam = currentBuilding().elements.find((x) => x.source === 'structure')!, [l] = linesOf([beam], new Map(), currentBuilding());
     expect(l).toMatchObject({ unit: 'force', now: expect.closeTo(beam.volume * 78.5, 6) });
     expect(l!.now).toBeGreaterThan(1); expect(l!.now).toBeLessThan(1.6);
+  });
+});
+
+describe('the bars of a measurement', () => {
+  const taken = (kg: Record<string, number>) => commitWorks({ steel: { from: 'x', at: '', code: 'CIRSOC 201-2025', kg } });
+  const bars = (m: Measure) => Object.fromEntries(m.lines.filter((l) => l.kind === 'bars').map((l) => [l.type, [l.total, l.before, l.now]]));
+  it('each goes to the element its schedule names: a column by its storey, and what has no element is told', () => {
+    const [l0, l1, l2] = currentBuilding().levels; addColumn({ x: 0, y: 0 }, l1!.id, 0.3, 0.3);
+    const b = currentBuilding(), el = (mark: string) => b.elements.find((e) => e.mark === mark)!, group = (mark: string) => el(mark).piece!.groupId!;
+    const marked = [{ key: `column:${group('C1')}:0`, name: 'C1', level: l0!.name }, { key: `line:${group('V1')}`, name: 'V1', level: l1!.name }];
+    const r = steelByElement({ marked, rows: [{ elements: [marked[0]!.key, marked[1]!.key], kg: 30 }, { elements: [marked[1]!.key], kg: 12 }, { elements: ['footing:999'], kg: 7 }] }, b);
+    expect(r).toEqual({ byUid: { [el('C1').uid]: expect.closeTo(15, 9), [el('V1').uid]: expect.closeTo(27, 9) }, other: 7 }); expect(l2).toBeTruthy();
+  });
+  it('the bars of a floor go to its slabs by their concrete', () => {
+    const l1 = currentBuilding().levels[1]!;
+    for (const [x0, x1] of [[0, 2], [2, 6]] as const) addSlab([{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 4 }, { x: x0, y: 4 }], l1.id, 0.15);
+    const b = currentBuilding(), slabs = b.elements.filter((e) => e.kind === 'slab'), r = steelByElement({ marked: [{ key: `slabplan:${l1.name}`, name: l1.name, level: l1.name }], rows: [{ elements: [`slabplan:${l1.name}`], kg: 300 }] }, b);
+    for (const e of slabs) expect(r.byUid[e.uid]! / e.volume).toBeCloseTo(300 / slabs.reduce((s, x) => s + x.volume, 0), 9);
+    expect(r.other).toBe(0); expect(Object.values(r.byUid).reduce((s, x) => s + x, 0)).toBeCloseTo(300, 9);
+  });
+  it('are measured once with their element, and those owed by an earlier measurement go in the next', () => {
+    pour([uid('C1')], day(-20)); expect(bars(measure({ to: day(-15), held: new Map() }))).toEqual({});
+    taken({ [uid('C1')]: 40, [uid('C2')]: 42, [uid('V1')]: 90 }); pour([uid('V1')], day(-10));
+    expect(periodTo(day(-5), works(), currentBuilding()).owed.map((e) => e.mark)).toEqual(['C1']);
+    const second = measure({ to: day(-5), held: new Map() });
+    expect(bars(second)).toEqual({ column: [82, 0, 40], beam: [90, 0, 90] }); expect(second.bars!.sort()).toEqual([uid('C1'), uid('V1')].sort());
+    pour([uid('C2')], day(-1)); const third = measure({ to: today(), held: new Map() });
+    expect(bars(third)).toEqual({ column: [82, 40, 42], beam: [90, 90, 0] });
+    for (const l of third.lines.filter((x) => x.kind === 'bars')) expect(l.before + l.now).toBe(l.total);
+  });
+  it('says which concrete goes without them', () => {
+    taken({ [uid('C1')]: 40 });
+    expect(withoutBars(currentBuilding().elements.filter((e) => e.piece)).map((e) => e.mark).sort()).toEqual(['C2', 'V1']);
   });
 });
 

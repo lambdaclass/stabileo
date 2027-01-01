@@ -137,6 +137,20 @@ if (BUILD_FEATURES.buildingModes) {
       await expect(page.getByTestId('issue-row')).toHaveCount(1);
       await page.getByTestId('works-view-measures').click();
       await expect(page.getByTestId('measure-row')).toHaveCount(1);
+      await expect(page.getByTestId('measure-bare')).toContainText('without reinforcement');
+
+      await page.getByTestId('mode-pro').click();
+      await solveModel(page);
+      await page.getByTestId('pr-stage-analyse').click(); await page.getByTestId('pr-cmd-rcSheets').click(); await page.getByTestId('rc-design').click();
+      await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
+      await expect(page.getByTestId(/^failures-rc-/)).toHaveCount(0);
+      await page.getByTestId('ws-works').click();
+      await expect(page.getByTestId('measure-owed')).toBeVisible();
+      await expect(page.getByTestId('measure-sheet')).toContainText('Reinforcement');
+      const { steel } = (await project(page)).designData.site.works, kg = Object.values(steel.kg as Record<string, number>).reduce((s, x) => s + x, 0);
+      expect(Object.keys(steel.kg)).toHaveLength(140);
+      expect(steel.other).toBeUndefined();
+      expect(kg / 132).toBeGreaterThan(60); expect(kg / 132).toBeLessThan(130);
     });
   });
 
