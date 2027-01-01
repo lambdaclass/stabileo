@@ -90,6 +90,25 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke BIM on a phone', () => {
+    test('tables, types and sheets open at their start and scroll to their end', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      await page.setViewportSize({ width: 390, height: 720 });
+      await page.getByTestId('bim-view-tables').click();
+      const rows = page.getByTestId('takeoff-row'), bar = (await page.getByTestId('bim-view-tables').boundingBox())!;
+      const first = (await rows.first().boundingBox())!;
+      expect(first.y).toBeGreaterThan(bar.y + bar.height); expect(first.y).toBeLessThan(400);
+      await expect(rows.first().locator('td.nm')).toBeVisible();
+      await rows.last().scrollIntoViewIfNeeded();
+      await expect(rows.last()).toBeInViewport();
+      expect((await rows.last().boundingBox())!.width).toBeLessThanOrEqual(390);
+      await page.getByTestId('bim-view-types').click();
+      await expect(page.getByTestId('bim-types').getByRole('heading').first()).toBeInViewport();
+    });
+  });
+
   test.describe('@smoke BIM weights', () => {
     test('the walls\' weight is solved with the structure: the reactions are the two together', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();

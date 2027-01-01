@@ -254,7 +254,7 @@
   .rail button { height: auto; padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-color: transparent; background: none; color: var(--st-text-2); }
   .rail button span { font-size: 0.63rem; max-width: 62px; overflow: hidden; text-overflow: ellipsis; }
   .rail .on { background: var(--st-selected-bg); color: var(--st-accent); } .rail i { height: 1px; background: var(--st-hair); margin: 4px 6px; flex: none; }
-  .centre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .centre { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .strip { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--st-hair); background: var(--st-surface); overflow-x: auto; flex: none; }
   .level { display: flex; } .level select { border-radius: 0; border-left: none; border-right: none; min-width: 110px; } .level .ic:first-child { border-radius: var(--st-radius) 0 0 var(--st-radius); } .level .ic:last-child { border-radius: 0 var(--st-radius) var(--st-radius) 0; }
   .ck, .nf { display: flex; align-items: center; gap: 6px; font-size: 0.77rem; color: var(--st-text-2); white-space: nowrap; } .nf :global(input) { width: 66px; cursor: text; } .nf :global(.unit-label) { margin: 0; }

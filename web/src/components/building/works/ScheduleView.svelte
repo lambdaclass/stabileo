@@ -13,7 +13,7 @@
   const d = $derived(works()), plan = $derived(currentSchedule()), now = $derived(today());
   let start = $state(today()), days = $state(10), again = $state(false);
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short', ...(iso.slice(0, 4) === now.slice(0, 4) ? {} : { year: '2-digit' }) });
-  const pct = (v: number) => `${(v * 100).toFixed(0)} %`;
+  const pct = (v: number) => `${Math.floor(v * 100 + 1e-9)} %`;
   const first = $derived(plan?.curve[0]?.date ?? now), span = $derived(Math.max(1, daysBetween(first, plan?.curve.at(-1)?.date ?? now)));
   const at = (iso: string) => (daysBetween(first, iso) / span) * 100;
   const slip = $derived(plan ? daysBetween(plan.end, plan.expected) : 0), off = $derived(plan?.agreedEnd ? daysBetween(plan.agreedEnd, plan.end) : 0);
