@@ -5,6 +5,8 @@ import { codeShareUrl } from '../model/code/share';
 import { modelToCode } from '../model/code/format';
 import { applyCode } from '../model/code/apply';
 import { serializeProject, deserializeProjectOrThrow } from '../store/file';
+import { asStated, setupNote } from './project-reading';
+import type { ProjectSetup } from '../model/project-setup';
 import { ToolRefusal } from './refusal';
 import { built } from './answers';
 import { listRoot, readInRoot, writeInRoot } from './files';
@@ -18,8 +20,8 @@ import { MODEL_ARG, type McpTool } from './tool';
 export const appUrl = () => (typeof process !== 'undefined' && process.env?.STABILEO_APP_URL) || 'https://stabileo.com/app/pro';
 
 /** The link that opens the loaded model in the app: the whole model rides in the link's fragment. */
-export function linkFor(): { url: string; length: number } {
-  return codeShareUrl(modelStore.snapshot(), appUrl());
+export function linkFor(m: { setup?: ProjectSetup }): { url: string; length: number } {
+  return codeShareUrl(modelStore.snapshot(), appUrl(), m.setup);
 }
 
 const openInStabileo: McpTool = {
@@ -31,7 +33,7 @@ const openInStabileo: McpTool = {
   annotations: { readOnlyHint: true },
   run: async (args, ws) => {
     const m = ws.use(args.model);
-    const { url, length } = linkFor();
+    const { url, length } = linkFor(m);
     return {
       data: {
         model: m.id, revision: m.revision, url, length,
@@ -61,7 +63,7 @@ const exportModel: McpTool = {
     switch (args.format) {
       case 'ded': {
         if (!args.file) throw new ToolRefusal('A .ded file needs a file name.');
-        const out = await writeInRoot(args.file, ['.ded'], serializeProject(), args.overwrite);
+        const out = await writeInRoot(args.file, ['.ded'], asStated(m, serializeProject), args.overwrite);
         return { data: { model: m.id, revision: m.revision, saved: out.saved, bytes: out.bytes, open: 'In Stabileo: File → Open, and pick this file.' } };
       }
       case 'stabileo_code': {
@@ -150,7 +152,7 @@ const importModel: McpTool = {
     const analysable = refused.length ? 'no: it cannot be analysed here (see differences)'
       : simplified.length && !(m.acceptedSimplifications ?? []).length ? 'not yet: its assumptions would change; import it again with accept_simplifications: true to analyse it with the simplifications listed'
         : simplified.length ? 'yes, with the simplifications listed, which every answer repeats' : 'yes, as the project';
-    return built(m, { ...(other ? { read_from: other.format.label, not_carried: notCarried } : {}), analysable });
+    return built(m, { ...(other ? { read_from: other.format.label, not_carried: notCarried } : {}), ...(m.setup ? { project_setup: setupNote(m.setup) } : {}), analysable });
   },
 };
 

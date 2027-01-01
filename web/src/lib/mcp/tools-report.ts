@@ -235,7 +235,7 @@ const report: McpTool = {
     ], [1.2, 4], 8);
     if (args.include_link === true) {
       ws.use(m.id);
-      const link = linkFor();
+      const link = linkFor(m);
       if (link.length < 2500) pdf.paragraph(`${t.open}: ${link.url}`, 7.5, { color: [0.2, 0.3, 0.6] });
     }
     pdf.heading(t.limits);

@@ -436,7 +436,8 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         const written = (kind: Diagram3DKind, dg: ElementDiagram3D, pI: P3, pJ: P3) => {
           const at = dg.points.find((p) => p.value === dg.maxAbsValue) ?? dg.points[0]!;
           const where = toScreen({ x: pI.x + (pJ.x - pI.x) * at.t, y: pI.y + (pJ.y - pI.y) * at.t, z: (pI.z ?? 0) + ((pJ.z ?? 0) - (pI.z ?? 0)) * at.t });
-          const key = `${kind}:${dg.maxAbsValue.toPrecision(4)}@${Math.round(where.x / 4)},${Math.round(where.y / 4)}`;
+          const cell = [where.x, where.y].map((px) => Math.round(px / 4)).join();
+          const key = `${kind}:${dg.maxAbsValue.toPrecision(4)}@${cell}`;
           if (placed.has(key)) return true;
           placed.add(key);
           return false;
