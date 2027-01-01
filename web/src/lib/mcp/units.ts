@@ -4,11 +4,13 @@
  * dimension is not stored alike everywhere (E in MPa, area loads in kN/m²). Plain numbers pass
  * as they are; only strings are read.
  */
+import { FOOT_M as FT, INCH_M as IN, LBF_KN as LBF, TF_KN } from '../utils/unit-atoms';
+import { MPH } from '../code-profiles/units';
 import { ToolRefusal } from './refusal';
 
 type Dim = 'length' | 'force' | 'moment' | 'line' | 'area_load' | 'stress' | 'density' | 'area' | 'inertia' | 'speed' | 'angle' | 'rotation' | 'stiffness' | 'rotational_stiffness' | 'temperature';
 
-const LBF = 4.4482216152605e-3, FT = 0.3048, IN = 0.0254, KGF = 9.80665e-3;
+const KGF = TF_KN / 1000;
 
 /** Each unit as a factor to the field's base: m, kN, kN·m, kN/m, kN/m², MPa, kN/m³, m², m⁴, m/s, degrees, rad, kN/m, kN·m/rad, °C. */
 const UNITS: Record<Dim, Record<string, number>> = {
@@ -17,11 +19,11 @@ const UNITS: Record<Dim, Record<string, number>> = {
   moment: { knm: 1, nm: 1e-3, mnm: 1e3, knmm: 1e-3, kncm: 1e-2, tfm: 1e3 * KGF, tm: 1e3 * KGF, kgfm: KGF, kipft: 1e3 * LBF * FT, kft: 1e3 * LBF * FT, kipin: 1e3 * LBF * IN, lbft: LBF * FT, lbfft: LBF * FT, lbin: LBF * IN, lbfin: LBF * IN },
   line: { 'kn/m': 1, 'n/m': 1e-3, 'n/mm': 1, 'mn/m': 1e3, 'kgf/m': KGF, 'kg/m': KGF, 'tf/m': 1e3 * KGF, 't/m': 1e3 * KGF, 'kip/ft': 1e3 * LBF / FT, klf: 1e3 * LBF / FT, 'lb/ft': LBF / FT, 'lbf/ft': LBF / FT, plf: LBF / FT },
   area_load: { 'kn/m2': 1, kpa: 1, pa: 1e-3, 'n/m2': 1e-3, 'kgf/m2': KGF, 'kg/m2': KGF, 'tf/m2': 1e3 * KGF, 't/m2': 1e3 * KGF, psf: LBF / FT ** 2, ksf: 1e3 * LBF / FT ** 2 },
-  stress: { mpa: 1, gpa: 1e3, kpa: 1e-3, pa: 1e-6, 'n/mm2': 1, 'kn/mm2': 1e3, 'kn/cm2': 10, 'kn/m2': 1e-3, 'kgf/cm2': 0.0980665, 'kg/cm2': 0.0980665, ksi: 1e-3 * 1e3 * LBF / IN ** 2, psi: 1e-3 * LBF / IN ** 2 },
+  stress: { mpa: 1, gpa: 1e3, kpa: 1e-3, pa: 1e-6, 'n/mm2': 1, 'kn/mm2': 1e3, 'kn/cm2': 10, 'kn/m2': 1e-3, 'kgf/cm2': 10 * KGF, 'kg/cm2': 10 * KGF, ksi: 1e-3 * 1e3 * LBF / IN ** 2, psi: 1e-3 * LBF / IN ** 2 },
   density: { 'kn/m3': 1, 'kgf/m3': KGF, 'kg/m3': KGF, 't/m3': 1e3 * KGF, 'g/cm3': 1e3 * KGF, pcf: LBF / FT ** 3, 'lb/ft3': LBF / FT ** 3 },
   area: { m2: 1, cm2: 1e-4, mm2: 1e-6, in2: IN ** 2, ft2: FT ** 2 },
   inertia: { m4: 1, cm4: 1e-8, mm4: 1e-12, in4: IN ** 4, ft4: FT ** 4 },
-  speed: { 'm/s': 1, 'km/h': 1 / 3.6, mph: 0.44704, 'ft/s': FT },
+  speed: { 'm/s': 1, 'km/h': 1 / 3.6, mph: MPH, 'ft/s': FT },
   angle: { deg: 1, '°': 1, degrees: 1, rad: 180 / Math.PI },
   rotation: { rad: 1, mrad: 1e-3, deg: Math.PI / 180, '°': Math.PI / 180 },
   stiffness: { 'kn/m': 1, 'n/m': 1e-3, 'kn/mm': 1e3, 'n/mm': 1, 'mn/m': 1e3, 'kn/cm': 100, 'tf/m': 1e3 * KGF, 't/m': 1e3 * KGF, 'kgf/cm': 100 * KGF, 'kip/in': 1e3 * LBF / IN, 'kip/ft': 1e3 * LBF / FT, 'lb/in': LBF / IN },
