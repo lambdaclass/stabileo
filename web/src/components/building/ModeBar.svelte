@@ -18,7 +18,7 @@
 </div>
 
 <style>
-  .bar { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); flex: none; position: relative; z-index: 10; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); flex: none; position: relative; z-index: 13; }
   .modes { display: flex; flex: none; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   button { height: 30px; padding: 0 10px; border: none; background: var(--st-surface-2); color: var(--st-text-2); font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
   button + button { border-left: 1px solid var(--st-hair); }

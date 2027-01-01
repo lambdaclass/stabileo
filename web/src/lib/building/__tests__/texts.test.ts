@@ -20,7 +20,7 @@ function sources(dir: string): string[] {
 const code = [...sources(join(ROOT, 'components/building')), ...sources(join(ROOT, 'lib/building'))].join('\n');
 
 /** Languages still read in English inside the two modes, which are off in production. */
-const PENDING = new Set(['pt', 'de', 'fr', 'tr', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl', 'hu']);
+const PENDING = new Set<string>();
 
 describe('the texts of the building modes', () => {
   it('every text the screens ask for by name exists in English', () => {

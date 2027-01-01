@@ -6,6 +6,7 @@
   import { nameWeights, ownTheWeights, syncWeights, weightsOn } from '../../lib/building/weights';
   import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
   import { modeName } from '../../lib/building/mode-names';
+  import { deskUi } from '../../lib/store/design-desk-ui.svelte';
 
   let top = $state(0);
 
@@ -29,6 +30,12 @@
 
   $effect(() => { if (buildingMode.current) void ensureBuildingTexts(i18n.locale); });
   $effect(() => { if (buildingMode.current && uiStore.appMode !== 'pro') buildingMode.leave(); });
+  // On a phone PRO's panel and its design desk cover the whole screen: turning the device would put them in front of the mode.
+  $effect(() => {
+    if (!buildingMode.current || !uiStore.isMobile) return;
+    if (deskUi.open) deskUi.open = false;
+    if (uiStore.rightDrawerOpen && uiStore.proActiveTab !== 'ai' && uiStore.proActiveTab !== 'settings') uiStore.rightDrawerOpen = false;
+  });
   $effect(() => { if (buildingMode.failed) uiStore.toast(t('landing.loadFailed'), 'error'); });
   $effect(() => {
     const name = buildingMode.current ? modeName(buildingMode.current, i18n.locale) : '';

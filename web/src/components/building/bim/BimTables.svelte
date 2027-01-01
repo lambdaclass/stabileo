@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardTable } from '../../../lib/ui/card-table';
   import { i18n, t } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
@@ -40,32 +41,32 @@
   </div>
   <div class="scroll">
     {#if table === 'takeoff'}
-      <table>
+      <table class="st-cards" use:cardTable>
         <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{t('bim.count')}</th><th class="n">{inUnit(t('bim.length'), 'length')}</th><th class="n">{inUnit(t('bim.area'), 'planArea')}</th><th class="n">{inUnit(t('bim.volume'), 'volume')}</th><th class="n">{inUnit(t('bim.weight'), 'force')}</th></tr></thead>
         {#each ['architecture', 'structure'] as const as g (g)}
           {@const list = rows.filter((r) => r.group === g)}
           {#if list.length}
             <tbody>
               <tr class="g"><th colspan="7">{t(`bim.${g}`)}</th></tr>
-              {#each list as r (r.key)}<tr onclick={() => show(r.uids)} data-testid="takeoff-row"><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{r.count}</td><td class="n">{r.length ? figure(r.length, 'length', 2) : '—'}</td><td class="n">{r.area ? figure(r.area, 'planArea', 2) : '—'}</td><td class="n">{r.volume ? volumeFigure(r.volume) : '—'}</td><td class="n">{r.weight ? figure(r.weight, 'force', 1) : '—'}</td></tr>{/each}
+              {#each list as r (r.key)}<tr onclick={() => show(r.uids)} data-testid="takeoff-row"><td>{t(`bim.kind.${r.kind}`)}</td><td class="nm">{r.type}</td><td class="n">{r.count}</td><td class="n" data-empty={r.length ? undefined : ''}>{r.length ? figure(r.length, 'length', 2) : '—'}</td><td class="n" data-empty={r.area ? undefined : ''}>{r.area ? figure(r.area, 'planArea', 2) : '—'}</td><td class="n" data-empty={r.volume ? undefined : ''}>{r.volume ? volumeFigure(r.volume) : '—'}</td><td class="n" data-empty={r.weight ? undefined : ''}>{r.weight ? figure(r.weight, 'force', 1) : '—'}</td></tr>{/each}
             </tbody>
           {/if}
         {/each}
       </table>
       {#if !rows.length}<p>{t('bim.emptyTable')}</p>{/if}
     {:else if table === 'rooms'}
-      <table>
+      <table class="st-cards" use:cardTable>
         <thead><tr><th>{t('bim.number')}</th><th>{t('bim.name')}</th><th>{t('bim.level')}</th><th class="n">{inUnit(t('bim.area'), 'planArea')}</th><th class="n">{inUnit(t('bim.perimeter'), 'length')}</th><th class="n">{inUnit(t('bim.height'), 'length')}</th><th>{t('bim.finish.floor')}</th><th>{t('bim.finish.walls')}</th><th>{t('bim.finish.ceiling')}</th></tr></thead>
         <tbody>
-          {#each rooms as r (r.uid)}<tr onclick={() => show([r.uid])} data-testid="room-row"><td>{r.number}</td><td>{r.name}{#if !r.closed}<span class="open">{t('bim.roomOpenShort')}</span>{/if}</td><td>{levelName(r.levelId)}</td><td class="n">{figure(r.area, 'planArea', 2)}</td><td class="n">{figure(r.perimeter, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td>{r.finishes.floor ?? ''}</td><td>{r.finishes.walls ?? ''}</td><td>{r.finishes.ceiling ?? ''}</td></tr>{/each}
+          {#each rooms as r (r.uid)}<tr onclick={() => show([r.uid])} data-testid="room-row"><td>{r.number}</td><td class="nm">{r.name}{#if !r.closed}<span class="open">{t('bim.roomOpenShort')}</span>{/if}</td><td>{levelName(r.levelId)}</td><td class="n">{figure(r.area, 'planArea', 2)}</td><td class="n">{figure(r.perimeter, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td>{r.finishes.floor ?? ''}</td><td>{r.finishes.walls ?? ''}</td><td>{r.finishes.ceiling ?? ''}</td></tr>{/each}
         </tbody>
         {#if rooms.length > 1}<tfoot><tr><th colspan="3">{t('bim.total')}</th><th class="n">{figure(total, 'planArea', 2)}</th><th colspan="5"></th></tr></tfoot>{/if}
       </table>
       {#if !rooms.length}<p>{t('bim.emptyRooms')}</p>{/if}
     {:else}
-      <table>
+      <table class="st-cards" use:cardTable>
         <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{inUnit(t('bim.width'), 'length')}</th><th class="n">{inUnit(t('bim.height'), 'length')}</th><th class="n">{inUnit(t('bim.sill'), 'length')}</th><th class="n">{t('bim.count')}</th><th>{t('bim.mark')}</th></tr></thead>
-        <tbody>{#each openings as r, i (i)}<tr onclick={() => show(r.uids)}><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{figure(r.width, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td class="n">{figure(r.sill, 'length', 2)}</td><td class="n">{r.count}</td><td>{r.marks.join(', ')}</td></tr>{/each}</tbody>
+        <tbody>{#each openings as r, i (i)}<tr onclick={() => show(r.uids)}><td>{t(`bim.kind.${r.kind}`)}</td><td class="nm">{r.type}</td><td class="n">{figure(r.width, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td class="n">{figure(r.sill, 'length', 2)}</td><td class="n">{r.count}</td><td>{r.marks.join(', ')}</td></tr>{/each}</tbody>
       </table>
       {#if !openings.length}<p>{t('bim.emptyTable')}</p>{/if}
     {/if}
@@ -73,7 +74,7 @@
 </div>
 
 <style>
-  .tables { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .tables { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .bar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; flex-wrap: wrap; }
   .seg { display: flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   button, select { height: 30px; padding: 0 11px; font: inherit; font-size: 0.78rem; color: var(--st-text-2); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }
@@ -89,5 +90,5 @@
   .g th { padding-top: 16px; color: var(--st-text); font-family: var(--st-display); }
   .open { margin-left: 8px; color: var(--st-warn); font-size: 0.72rem; }
   p { color: var(--st-text-2); font-size: 0.82rem; }
-  @media (max-width: 767px) { button, select { height: 40px; } .bar { padding: 8px 10px; } .scroll { padding: 0 10px 16px; } }
+  @media (max-width: 767px) { .n { text-align: left; } .g { margin: 6px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; } .g th { padding: 8px 0 4px; border: 0; } tfoot th:empty { display: none; } tfoot th { border: 0; padding: 0; } button, select { height: 40px; } .bar { padding: 8px 10px; } .scroll { padding: 0 10px 16px; } }
 </style>

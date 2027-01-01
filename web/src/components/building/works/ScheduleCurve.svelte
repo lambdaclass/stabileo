@@ -12,7 +12,7 @@
   const last = $derived([...plan.curve].reverse().find((p) => p.done !== null));
   const count = $derived(Math.max(2, Math.min(6, Math.floor(width / 120))));
   const ticks = $derived([...Array(count).keys()].map((i) => plan.curve[Math.round((i / (count - 1)) * (plan.curve.length - 1))]!));
-  const pct = (v: number) => `${(v * 100).toFixed(0)} %`;
+  const pct = (v: number) => `${Math.floor(v * 100 + 1e-9)} %`;
   const shown = $derived(over === null ? null : plan.curve[over]!);
   function near(clientX: number, box: DOMRect) { const at = clientX - box.left; let k = 0; plan.curve.forEach((p, i) => { if (Math.abs(x(p.date) - at) < Math.abs(x(plan.curve[k]!.date) - at)) k = i; }); over = k; }
   function onkey(e: KeyboardEvent) { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return; e.preventDefault(); over = Math.min(plan.curve.length - 1, Math.max(0, (over ?? plan.curve.findIndex((p) => p.date === now)) + k)); }

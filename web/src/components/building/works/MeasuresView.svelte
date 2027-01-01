@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardTable } from '../../../lib/ui/card-table';
   import { untrack } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
@@ -34,8 +35,8 @@
 </script>
 
 {#snippet sheet(ls: readonly MeasureLine[])}
-  <div class="wrap"><table data-testid="measure-sheet"><thead><tr><th>{t('works.measure.item')}</th><th>{t('bim.type')}</th><th>{t('works.measure.unit')}</th><th class="n">{t('works.measure.total')}</th><th class="n">{t('works.measure.before')}</th><th class="n">{t('works.measure.now')}</th><th class="n">{t('works.measure.sum')}</th><th class="n">%</th></tr></thead>
-    <tbody>{#each ls as l (l.key)}<tr class:quiet={l.now < 1e-9}>{#each itemName(l, tp) as x, i (i)}<td>{x}</td>{/each}<td>{measureUnit(l.unit)}</td><td class="n">{measured(l.total, l.unit)}</td><td class="n">{measured(l.before, l.unit)}</td><td class="n"><b>{measured(l.now, l.unit)}</b></td><td class="n">{measured(l.before + l.now, l.unit)}</td><td class="n">{l.total > 1e-9 ? (((l.before + l.now) / l.total) * 100).toFixed(1) : '—'}</td></tr>{/each}</tbody></table></div>
+  <div class="wrap"><table class="st-cards" use:cardTable data-testid="measure-sheet"><thead><tr><th>{t('works.measure.item')}</th><th>{t('bim.type')}</th><th>{t('works.measure.unit')}</th><th class="n">{t('works.measure.total')}</th><th class="n">{t('works.measure.before')}</th><th class="n">{t('works.measure.now')}</th><th class="n">{t('works.measure.sum')}</th><th class="n">%</th></tr></thead>
+    <tbody>{#each ls as l (l.key)}<tr class:quiet={l.now < 1e-9}>{#each itemName(l, tp) as x, i (i)}<td class:nm={i === 0}>{x}</td>{/each}<td>{measureUnit(l.unit)}</td><td class="n">{measured(l.total, l.unit)}</td><td class="n">{measured(l.before, l.unit)}</td><td class="n"><b>{measured(l.now, l.unit)}</b></td><td class="n">{measured(l.before + l.now, l.unit)}</td><td class="n">{l.total > 1e-9 ? (((l.before + l.now) / l.total) * 100).toFixed(1) : '—'}</td></tr>{/each}</tbody></table></div>
 {/snippet}
 
 <div class="view" data-testid="works-measures">
@@ -75,5 +76,5 @@
   section { background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: var(--st-radius-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; } h3 { margin: 0; font-family: var(--st-display); font-size: 0.95rem; } .head { display: flex; justify-content: flex-start !important; flex-wrap: wrap; align-items: center; gap: 8px; } .btns { margin-left: auto; display: flex; gap: 6px; } .to { max-width: 200px; }
   ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); } li { display: grid; grid-template-columns: 1fr auto minmax(0, 1.4fr); align-items: center; gap: 10px; padding: 5px 10px; border-bottom: 1px solid var(--st-hair); } li.out .ck { color: var(--st-text-2); }
   .wrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 0.79rem; } th { text-align: left; font-weight: 500; color: var(--st-text-2); } th, td { padding: 6px 9px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; } .n { text-align: right; font-variant-numeric: tabular-nums; } .quiet { color: var(--st-text-2); }
-  @media (max-width: 767px) { .view { grid-template-columns: 1fr; padding: 10px; } li { grid-template-columns: 1fr auto; } li > input { grid-column: 1 / -1; } .btns { margin-left: 0; } }
+  @media (max-width: 767px) { .n { text-align: left; } .view { grid-template-columns: 1fr; padding: 10px; } li { grid-template-columns: 1fr auto; } li > input { grid-column: 1 / -1; } .btns { margin-left: 0; } }
 </style>
