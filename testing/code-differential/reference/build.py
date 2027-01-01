@@ -53,7 +53,7 @@ CHECKS = {
 QUANTITY_CHECK = {
     'composite.sagging.capacity': 'composite-beams', 'composite.hogging.capacity': 'composite-beams', 'composite.interaction': 'composite-beams',
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
-    'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
+    'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'torsion.neglect-verdict': 'beam.torsion', 'torsion.longitudinal': 'beam.torsion', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
@@ -497,6 +497,24 @@ def concrete_cases(seed=None, count=0):
                                               clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
                                   hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
+        if law == 'aci19':
+            b, h, fck = 250, 500, 30
+            limit = 0.33 * math.sqrt(fck) * b * h / 1e3
+            free, half, past = concrete.torsion_threshold(b, h, fck), concrete.torsion_threshold(b, h, fck, -0.5 * limit), -1.2 * limit
+            band = VERDICT_BAND * TOL['rc.shear'][0]
+            for label, n, t, rounding in (('free-below', 0.0, (1 - band) * free, 0.0), ('free-above', 0.0, (1 + band) * free, 0.0), ('free-minimum', 0.0, 8.0, 0.0), ('free-strength', 0.0, 14.0, 0.0),
+                                          ('half-pulled-below', -0.5 * limit, (1 - band) * half, 0.0), ('half-pulled-above', -0.5 * limit, (1 + band) * half, 0.0),
+                                          ('pulled-past-small', past, 0.05, 0.0), ('pulled-past-none', past, 0.0, 5e-13)):
+                neglected = t == 0 or t < concrete.torsion_threshold(b, h, fck, n)
+                expect = [verdict('torsion.neglect-verdict', 'ok' if neglected else 'fail', concrete.clause(code, 'threshold'), src)]
+                if not neglected:
+                    expect.append(row('torsion.longitudinal', 'resistance', 'mm²', concrete.torsion_bars(b, h, cover, stirrup, fck, fy, t), 'rc.shear', concrete.clause(code, 'torsion'), src, note='struts at 45 degrees, Ao = 0,85 Aoh'))
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-torsion/b%dx%d-fc%d/%s/%s' % (b, h, fck, label, code), group='beam.torsion',
+                                  inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=3, dia_mm=20)], top=[dict(count=3, dia_mm=16)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100),
+                                              clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=5.0),
+                                  hypotheses=['the same torsion and the same axial force all along the span', 'the verdict is ok where the standard lets the torsion be neglected and fail where it asks steel for it, whatever bars give it',
+                                              'rounding_kNm is what the solution leaves in the member forces of a beam that statics gives no torsion'],
+                                  load=dict(N_kN=round(n, 4), T_kNm=round(t, 6), rounding_kNm=rounding, w_kN_m=16.0), expect=expect, required=['torsion']))
         if law not in ('ntcmx', 'tcvn'):
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10

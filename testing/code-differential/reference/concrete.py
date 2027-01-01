@@ -28,7 +28,7 @@ LAW = {
 ALL_CODES = list(LAW)
 
 CLAUSE = {
-    'aci19': dict(flexure='22.2, 21.2.2', shear='22.5.5.1, 22.5.8.5', pm='22.4, 21.2.2', pmax='22.4.2.1', slab='22.2, 21.2.2'),
+    'aci19': dict(flexure='22.2, 21.2.2', shear='22.5.5.1, 22.5.8.5', threshold='22.7.1.1, 22.7.4.1 (a)', torsion='22.7.6.1, 9.6.4.3', pm='22.4, 21.2.2', pmax='22.4.2.1', slab='22.2, 21.2.2'),
     'aci08': dict(flexure='10.2, 9.3.2', shear='11.2.1.1, 11.4.7.2', pm='10.3, 9.3.2', pmax='10.3.6.2', slab='10.2, 9.3.2'),
     'e060': dict(flexure='10.2, 9.3.2.1', shear='11.3.1.1, 11.5.7.2, 9.3.2.3', pm='10.3, 9.3.2.2', pmax='10.3.6.2', slab='10.2, 9.3.2.1'),
     'ntcmx': dict(flexure='5.1, 3.6', shear='5.3', pm='5.2, 3.6', pmax='5.2', slab='5.1, 3.6'),
@@ -267,6 +267,22 @@ def shear(code, bw, d, fck, fyk, legs, dia, spacing):
         worst = min(max(0.5, min(2.5, 1.5 / k)) * whole + 0.75 * qsw * min(k, 2.0) * d for k in (1 + i / 1000 for i in range(2001)))
         return min(worst, 0.3 * TCVN_LONG_TERM * rb * bw * d) / 1e3, None
     return None, None
+
+
+def torsion_threshold(b, h, fck, axial_kn=0.0):
+    """Torsion a solid section may neglect, kN·m, with a design axial force in kN, compression positive."""
+    root = math.sqrt(fck)
+    relief = 1 + axial_kn * 1e3 / (0.33 * b * h * root)
+    return 0.75 * 0.083 * root * (b * h) ** 2 / (2 * (b + h)) * math.sqrt(max(0.0, relief)) / 1e6
+
+
+def torsion_bars(b, h, cover, stirrup, fck, fyk, torsion_knm):
+    """Longitudinal steel for a design torsion that is not neglected, mm²: the strength at 45 degrees and the minimum."""
+    x, y = b - 2 * cover - stirrup, h - 2 * cover - stirrup
+    ph, a_o = 2 * (x + y), 0.85 * x * y
+    at_s = torsion_knm * 1e6 / (0.75 * 2 * a_o * fyk)
+    cracking = 0.42 * math.sqrt(fck) * b * h / fyk
+    return max(at_s * ph, min(cracking - at_s * ph, cracking - 0.175 * b / fyk * ph))
 
 
 def slab_moment(code, h, cover, dia, spacing, fck, fyk):
