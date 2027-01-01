@@ -14,7 +14,7 @@ import { linesAcross } from './slab-lines';
 import { nodeFinder, type P2 } from './draw-on-plan';
 import { hollowCore, deckOf } from './slab-catalogue';
 import { spanAngleOf } from './slab-span';
-import { onBeforePlateAnalysis, plateEntry, plateFaceShift } from '../../store/physical-plates';
+import { onBeforePlateAnalysis, outdatePlateMesh, plateEntry, plateFaceShift } from '../../store/physical-plates';
 
 export const RIB_GROUP_KIND = 'slabRibs';
 /** Deck ribs closer than this are lumped into one member every so many, m. */
@@ -116,17 +116,18 @@ function ribChanges(): { stale: number[]; missing: Array<[number, Want]>; strays
     const sig = JSON.stringify([s, materialId, o.z, o.rise, o.pts.map((p) => [r6(p.x), r6(p.y)]), (o.holes ?? []).map((h) => h.map((p) => [r6(p.x), r6(p.y)])), zones.map((z) => z.map((p) => [r6(p.x), r6(p.y)]))]);
     want.set(o.id, { o, s, sig, zones });
   }
-  const have = new Map<number, { groupId: number; sig: string }>();
+  const have = new Map<number, { groupIds: number[]; sig: string }>();
   const grouped = new Set<number>();
   for (const g of modelStore.model.groups.values()) {
     if (g.kind !== RIB_GROUP_KIND) continue;
     for (const id of g.members.elements ?? []) grouped.add(id);
     const d = g.data as { slab?: number; sig?: string } | undefined;
-    if (d?.slab !== undefined) have.set(d.slab, { groupId: g.id, sig: d.sig ?? '' });
+    if (d?.slab !== undefined) have.set(d.slab, { groupIds: [...(have.get(d.slab)?.groupIds ?? []), g.id], sig: d.sig ?? '' });
   }
-  const stale = [...have].filter(([slab, h]) => want.get(slab)?.sig !== h.sig);
+  // Two sets under one slab: it was copied with its ribs, and the copy's still name it.
+  const stale = [...have].filter(([slab, h]) => h.groupIds.length > 1 || want.get(slab)?.sig !== h.sig);
   return {
-    stale: stale.map(([, h]) => h.groupId),
+    stale: stale.flatMap(([, h]) => h.groupIds),
     missing: [...want].filter(([slab]) => !have.has(slab) || stale.some(([s]) => s === slab)),
     strays: [...modelStore.elements.values()].filter((e) => e.slabRib !== undefined && !grouped.has(e.id)).map((e) => e.id),
   };
@@ -153,7 +154,8 @@ export function syncSlabRibs(): number {
   return stale.length + missing.length;
 }
 
-function firstMaterial(slabId: number): number {
+/** The material of a slab's shells, which its ribs take. */
+export function firstMaterial(slabId: number): number {
   const g = modelStore.model.groups.get(slabId);
   const surface = (g?.data as { surface?: { materialId?: number } } | undefined)?.surface;
   const q = g?.members.quads?.[0], p = g?.members.plates?.[0];
@@ -210,4 +212,43 @@ function removeRibGroup(groupId: number): void {
   for (const n of ends) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
 }
 
-onBeforePlateAnalysis(() => { syncSlabRibs(); });
+const LINE = 1e-3;
+
+/** Whether any of these members runs over a node of the shells between its ends: it bends apart from them there. */
+function crossesUnjoined(members: readonly number[], nodes: ReadonlySet<number>): boolean {
+  const along = new Map<string, Map<number, Array<{ at: number; off: number }>>>();
+  return members.some((id) => {
+    const e = modelStore.elements.get(id), a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ), L = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+    if (!a || !b || L < LINE) return false;
+    const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, key = `${u.x.toFixed(6)},${u.y.toFixed(6)}`, off = (p: P2) => u.x * p.y - u.y * p.x, at = (p: P2) => u.x * p.x + u.y * p.y;
+    let lines = along.get(key);
+    if (!lines) {
+      along.set(key, lines = new Map());
+      for (const n of nodes) {
+        const p = modelStore.nodes.get(n), k = p ? Math.round(off(p) / LINE) : 0;
+        if (p) (lines.get(k) ?? lines.set(k, []).get(k)!).push({ at: at(p), off: off(p) });
+      }
+    }
+    const k = Math.round(off(a) / LINE), from = at(a) + LINE, to = at(b) - LINE;
+    return [k - 1, k, k + 1].some((i) => lines.get(i)?.some((p) => p.at > from && p.at < to && Math.abs(p.off - off(a)) < LINE));
+  });
+}
+
+/**
+ * Marks out of date the meshes their slab's ribs do not meet, and returns how many: ribs given
+ * another size, or placed for a copied slab, lie on a mesh whose outline still says it is current.
+ */
+export function outdateMeshesRibsMiss(): number {
+  const missed = [...modelStore.model.groups.values()].flatMap((g) => {
+    const slab = g.kind === RIB_GROUP_KIND ? plateEntry((g.data as { slab?: number } | undefined)?.slab ?? -1) : null;
+    if (!slab?.surface.meshed?.signature || !slab.surface.mesh.followMembers) return [];
+    const nodes = new Set<number>();
+    for (const id of slab.group.members.quads ?? []) for (const n of modelStore.quads.get(id)?.nodes ?? []) nodes.add(n);
+    for (const id of slab.group.members.plates ?? []) for (const n of modelStore.plates.get(id)?.nodes ?? []) nodes.add(n);
+    return crossesUnjoined(g.members.elements ?? [], nodes) ? [slab.id] : [];
+  });
+  if (missed.length) modelStore.batch(() => { for (const id of missed) outdatePlateMesh(id); });
+  return missed.length;
+}
+
+onBeforePlateAnalysis(() => { syncSlabRibs(); outdateMeshesRibsMiss(); });

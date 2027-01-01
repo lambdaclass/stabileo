@@ -36,6 +36,7 @@
  * beams between repeated frames, the purlins of a polar array.
  */
 
+import { isSlabData, slabDataCopied, slabOwnLoads } from '../building/slab-data-copy';
 import { canonicalizeModelAliases } from '../canonical-aliases';
 import { weldTolerance } from '../weld-tolerance';
 import { modelStore } from '../../store/model.svelte';
@@ -176,8 +177,8 @@ function insertInModelCoordinates(
       : new Set(frag.supportNodesWithMembers ?? frag.elements.flatMap(e => [e.nodeI, e.nodeJ]));
     // A definition copied with what it loads writes the copy's loads itself (`defined-loads.ts`):
     // its loads carried as well would load the copy twice. Others are carried as plain loads
-    // (`carriedLoad`).
-    const copiedDefs = new Set(frag.groups.filter((g) => g.kind === 'floorLoad').map((g) => g.id));
+    // (`carriedLoad`), but for those of a copied slab's weight, which it makes up again.
+    const copiedDefs = new Set(frag.groups.flatMap((g) => (g.kind === 'floorLoad' ? [g.id] : slabOwnLoads(g.data ?? {}))));
     const loads0 = opts.withLoads ? frag.loads.filter((l) => !copiedDefs.has((l.data as { fromDef?: number }).fromDef ?? NaN)).map((l) => {
       const c = (l.data as { caseId?: number }).caseId;
       return c === undefined || frag.local ? l : { ...l, data: { ...l.data, caseId: defs.loadCase.get(c) ?? c } } as typeof l;
@@ -346,6 +347,11 @@ function insertInModelCoordinates(
         const newId = modelStore.addGroup(name, generated && !mapped ? 'selection' : g.kind, members, { origin: g.origin, ...(data ? { data } : {}) });
         groupMap.set(g.id, newId);
         report.groups.push(newId);
+      }
+      for (const id of groupMap.values()) {
+        const data = modelStore.model.groups.get(id)?.data;
+        if (!data || !isSlabData(data)) continue;
+        modelStore.setGroupData(id, slabDataCopied(data, (ref) => groupMap.get(ref), ([x, y]) => { const p = applyPoint(T, [x, y, 0]); return [p[0], p[1]]; }));
       }
 
       if (opts.link) {

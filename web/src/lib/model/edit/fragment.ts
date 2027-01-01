@@ -77,7 +77,8 @@ export interface FragmentOptions {
 
 /** The fragment of `set` in the current model: its closure, as it stands now. */
 export function fragmentOf(set: EntitySet, opts: FragmentOptions = {}): Fragment {
-  const { nodes, elements, quads, plates } = closure(set);
+  // A slab's ribs are placed from it before each analysis (`building/slab-ribs.ts`): the copy gets its own.
+  const { nodes, elements, quads, plates } = closure({ ...set, elements: [...set.elements].filter((id) => modelStore.elements.get(id)?.slabRib === undefined) });
   const frag: Fragment = {
     analysisMode: uiStore.viewportPresentation3D === 'upright2dIn3d' ? '2d' : uiStore.analysisMode,
     nodes: [...nodes].map((id) => modelStore.nodes.get(id)).filter(Boolean).map((n) => ({ id: n!.id, x: n!.x, y: n!.y, z: n!.z ?? 0 })),

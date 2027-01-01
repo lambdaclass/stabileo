@@ -51,6 +51,24 @@ export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight
   return { thickness: s.topping, extraWeight: p.selfWeight - CONCRETE_WEIGHT * s.topping - ribWeight(s, CONCRETE_WEIGHT) };
 }
 
+/** A hollow-core or composite slab's topping and the area load that makes it and its members weigh what its sheet says, kN/m², at the shells' unit weight. */
+export function precastModel(kind: 'hollowCore' | 'composite', p: { depth: number; deck?: string; width?: number }, rho: number): { thickness: number; extraWeight: number } {
+  const s = ribSystem({ typology: kind, precast: p }, 0)!;
+  const deck = deckOf(p.deck);
+  const weight = kind === 'hollowCore' ? hollowCore(p.depth, undefined, p.width).weight : compositeConcrete(deck, p.depth).area * rho + deck.sheetWeight;
+  return { thickness: s.topping, extraWeight: weight - rho * s.topping - ribWeight(s, rho) };
+}
+
+/** Whether an area load is over this slab: a copied slab can name the loads of the one it was copied from. */
+export function weighsSlab(groupId: number, loadId: number): boolean {
+  const t = (modelStore.model.groups.get(loadId)?.data as { target?: { by?: string; groupId?: number } } | undefined)?.target;
+  return t?.by === 'group' && t.groupId === groupId;
+}
+
+function dropWeightLoad(groupId: number, loadId: number | undefined): void {
+  if (loadId !== undefined && weighsSlab(groupId, loadId)) removeFloorLoadDef(loadId);
+}
+
 /**
  * Seats a slab as its typology: for a ribbed one, the equivalent thickness, the ribs' weight on
  * the dead case and the system; for a solid one, none of them. A slab seated before loses the
@@ -60,7 +78,7 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
   const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
   if (before && (typology === 'hollowCore' || typology === 'composite')) {
     modelStore.batch(() => {
-      if (before.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+      dropWeightLoad(groupId, before.loadId);
       setSlabSystem(`S${groupId}`, null);
       patchGroupData(groupId, { ribs: undefined });
       seatDropPanels(groupId);
@@ -72,7 +90,7 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
   if (!g && !before) return null;
   const m = g ? ribbedModel(g) : null;
   modelStore.batch(() => {
-    if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+    dropWeightLoad(groupId, before?.loadId);
     if (!g || !m) {
       setSlabSystem(`S${groupId}`, null);
       patchGroupData(groupId, { ribs: undefined, ...(typology === 'hollowCore' || typology === 'composite' ? {} : { spanAngle: undefined }) });
@@ -135,21 +153,21 @@ export function seatDropPanels(groupId: number): number {
       zones.push({ outline: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], thickness: geom.h, kind: 'drop' });
     }
     setPlateZones(groupId, zones);
-    const extra = ribbedModel(geom).extraWeight;
-    const dead = deadCaseId();
-    const loads: number[] = [];
-    if (dead !== null && Math.abs(extra) > 1e-6) {
-      zones.forEach((zn, k) => {
-        const zoneId = createUseZone(zn.outline.map(([x, y]) => ({ x, y })), z, `${e.name} · A${k + 1}`);
-        if (zoneId < 0) return;
-        patchGroupData(zoneId, { internal: true });
-        loads.push(addFloorLoadDef(`${e.name} · A${k + 1}`, { caseId: dead, q: -extra, target: { by: 'zone', zoneId }, distribution: 'slab' }));
-      });
-    }
-    patchGroupData(groupId, { dropLoads: loads });
+    const dead = deadCaseId(), extra = ribbedModel(geom).extraWeight;
+    patchGroupData(groupId, { dropLoads: dead !== null && Math.abs(extra) > 1e-6 ? addDropLoads(e.name, z, zones, dead, -extra) : [] });
     n = zones.length;
   });
   return n;
+}
+
+/** An area load on each of a slab's drop panels; their ids. */
+export function addDropLoads(name: string, z: number, zones: ReadonlyArray<{ outline: ReadonlyArray<readonly [number, number]> }>, caseId: number, q: number): number[] {
+  return zones.flatMap((zn, k) => {
+    const zoneId = createUseZone(zn.outline.map(([x, y]) => ({ x, y })), z, `${name} · A${k + 1}`);
+    if (zoneId < 0) return [];
+    patchGroupData(zoneId, { internal: true });
+    return [addFloorLoadDef(`${name} · A${k + 1}`, { caseId, q, target: { by: 'zone', zoneId }, distribution: 'slab' })];
+  });
 }
 
 /**
@@ -171,36 +189,30 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
   if (!kind && !before) return null;
   let out: { thickness: number; extraWeight: number } | null = null;
   modelStore.batch(() => {
-    if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+    dropWeightLoad(groupId, before?.loadId);
     if (!kind) {
       patchGroupData(groupId, { precast: undefined, hollowCore: undefined, deck: undefined, spanDirection: undefined, ...(typology === 'joist' || typology === 'waffle' ? {} : { spanAngle: undefined }) });
       return;
     }
     const depth = before?.depth ?? o.thickness;
     const rho = modelStore.materials.get(materialId)?.rho ?? CONCRETE_UNIT_WEIGHT;
-    let weight: number;
     const extra: Record<string, unknown> = {};
     if (kind === 'hollowCore') {
       const hc = hollowCore(depth, undefined, before?.width);
-      weight = hc.weight;
       extra.hollowCore = { width: hc.width, cores: hc.cores, diameter: hc.diameter };
       extra.deck = undefined;
     } else {
       const deck = deckOf(before?.deck);
-      const cc = compositeConcrete(deck, depth);
-      weight = cc.area * rho + deck.sheetWeight;
       extra.deck = { height: deck.height, pitch: deck.pitch, bottom: deck.bottom, top: deck.top };
       extra.hollowCore = undefined;
     }
     // The plate keeps the topping; the planks or deck ribs are members under it (`slab-ribs.ts`).
-    const ribs = ribSystem({ typology: kind, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(before?.width ? { width: before.width } : {}) } }, 0)!;
-    const heq = ribs.topping;
-    setSlabThickness(groupId, heq);
-    const extraWeight = weight - rho * heq - ribWeight(ribs, rho);
+    const { thickness, extraWeight } = precastModel(kind, { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(before?.width ? { width: before.width } : {}) }, rho);
+    setSlabThickness(groupId, thickness);
     const dead = deadCaseId();
     const loadId = dead !== null && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
     patchGroupData(groupId, { ...extra, spanDirection: angleAxis(direction), spanAngle: spanDegrees(direction), precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(kind === 'hollowCore' && before?.width ? { width: before.width } : {}), ...(loadId !== null ? { loadId } : {}) } });
-    out = { thickness: heq, extraWeight };
+    out = { thickness, extraWeight };
   });
   return out;
 }

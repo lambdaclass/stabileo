@@ -14,12 +14,14 @@ export function signedArea(poly: readonly Pt[]): number {
 
 export const area = (poly: readonly Pt[]): number => Math.abs(signedArea(poly));
 
-/** How much of an outline, of any shape, lies in a box along the axes. */
-export function areaInBox(poly: readonly Pt[], box: { x0: number; x1: number; y0: number; y1: number }): number {
+/** How much of an outline, of any shape, lies in a convex one. */
+export function areaInConvex(poly: readonly Pt[], convex: readonly Pt[]): number {
   let out = [...poly];
-  for (const [axis, at, side] of [[0, box.x0, 1], [0, box.x1, -1], [1, box.y0, 1], [1, box.y1, -1]] as const) {
+  const turn = Math.sign(signedArea(convex));
+  for (const [k, u] of convex.entries()) {
+    const v = convex[(k + 1) % convex.length]!, inside = (p: Pt) => turn * ((v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]));
     out = out.flatMap((p, i) => {
-      const q = out[(i + 1) % out.length]!, a = (p[axis] - at) * side, b = (q[axis] - at) * side;
+      const q = out[(i + 1) % out.length]!, a = inside(p), b = inside(q);
       const cut = (): Pt => [p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)];
       return a >= 0 ? (b >= 0 ? [p] : [p, cut()]) : b > 0 ? [cut()] : [];
     });
