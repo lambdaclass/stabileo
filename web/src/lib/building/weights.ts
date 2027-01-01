@@ -6,11 +6,14 @@ import { slabOutlines, type SlabOutline } from '../model/building/slab-outlines'
 import { independentLoadMark } from '../model/loads/generation-owner';
 import { architecture, ownWallLoads } from '../store/architecture';
 import { removeFloorLoadDef, removeLoadZone } from '../store/defined-loads';
+import { planSelfWeight } from '../engine/analysis-settings';
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { onBeforePlateAnalysis } from '../store/physical-plates';
 import { deadCaseId } from '../store/use-zones';
 import { planPolygon, type Building, type BuildingElement } from './building';
 import { currentBuilding, levelAbove, putArchitecture } from './project';
+import { ring, underRoof } from './roof-weight';
 import { directionOf, type P2 } from './wall-bodies';
 
 /**
@@ -26,7 +29,7 @@ const marked = (g: { data?: unknown }) => !!(g.data as { [MARK]?: string } | und
 /** Under this share of its plan over something that carries it, an element is listed and not loaded: what it stands on is missing. */
 const LEAST_SHARE = 0.5;
 
-export type WeightProblem = 'noWeight' | 'noSupport' | 'roof';
+export type WeightProblem = 'noWeight' | 'noSupport';
 export interface SentWeight { uid: string; mark: string; weight: number; on: 'beam' | 'slab' | 'both' | 'ground' }
 export interface WeightReport { sent: SentWeight[]; left: Array<{ uid: string; mark: string; why: WeightProblem }>; /** kN put on the structure. */ total: number }
 
@@ -50,7 +53,6 @@ function underWall(e: BuildingElement, weight: number, z: number, slabs: readonl
   if (held < length * LEAST_SHARE) return null;
   return { beams: spans.map((s) => ({ id: s.id, a: s.a, b: s.b, q: weight / held })), areas: areas.map((p) => ({ outline: ring(p), q: weight / held / line.thickness })) };
 }
-const ring = (p: PlanPolygon): P2[] => p.outer.map(([x, y]) => ({ x, y }));
 
 function underFloor(e: BuildingElement, weight: number, slabs: readonly PlanPolygon[]): Piece | null {
   const own = planPolygon(e.floor!.outline, e.floor!.holes ?? []), areas = planIntersection([own], slabs as PlanPolygon[]), held = areas.reduce((t, p) => t + polygonArea(p), 0);
@@ -64,7 +66,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 /** Everything the loads come from, as text: what weighs and what carries it, not how the bars and the plates are cut. */
 function signature(b: Building, a: ArchitectureData): string {
   const out: unknown[] = [deadCaseId()];
-  for (const e of weighed(b)) out.push([e.uid, r4(unitWeight(a.constructions.find((c) => c.id === (e.wall ?? e.floor ?? e.roof)!.constructionId)) * e.volume), e.levelId, e.line ? [e.line.a, e.line.b, e.line.thickness] : e.floor ? [e.floor.outline, e.floor.holes] : 0]);
+  for (const e of weighed(b)) out.push([e.uid, r4(unitWeight(a.constructions.find((c) => c.id === (e.wall ?? e.floor ?? e.roof)!.constructionId)) * e.volume), e.levelId, e.line ? [e.line.a, e.line.b, e.line.thickness] : e.floor ? [e.floor.outline, e.floor.holes] : e.roof ? [e.roof.outline, e.roof.slopes, e.roof.offset] : 0]);
   for (const e of b.elements) if (e.source === 'structure' && e.kind === 'beam' && e.piece) out.push([e.piece.axis, e.box && r4(e.box[5])]);
   for (const s of slabOutlines()) out.push([s.z, s.pts, s.holes]);
   for (const l of b.levels) out.push([l.id, l.z]);
@@ -100,10 +102,9 @@ function wanted(b: Building, a: ArchitectureData): { list: Wanted[]; left: Weigh
   for (const e of weighed(b)) {
     const weight = unitWeight(a.constructions.find((c) => c.id === (e.wall ?? e.floor ?? e.roof)!.constructionId)) * e.volume;
     if (!(weight > 0)) { left.push({ uid: e.uid, mark: e.mark, why: 'noWeight' }); continue; }
-    if (e.kind === 'roof') { left.push({ uid: e.uid, mark: e.mark, why: 'roof' }); continue; }
     const own = b.levels.find((l) => l.id === e.levelId)!.z, z = e.kind === 'ceiling' ? levelAbove(e.levelId, b.levels)?.z ?? own : own;
     if (Math.abs(z - ground) < 1e-6) { onGround.push({ uid: e.uid, mark: e.mark, weight, on: 'ground' }); continue; }
-    const piece = e.line ? underWall(e, weight, z, slabsAt(z)) : underFloor(e, weight, slabsAt(z));
+    const piece = e.line ? underWall(e, weight, z, slabsAt(z)) : e.roof ? underRoof(e.roof.outline, e.solids, weight / e.volume, z, slabsAt(z), LEAST_SHARE) : underFloor(e, weight, slabsAt(z));
     if (piece) list.push({ e, weight, z, piece }); else left.push({ uid: e.uid, mark: e.mark, why: 'noSupport' });
   }
   return { list, left, ground: onGround };
@@ -111,8 +112,9 @@ function wanted(b: Building, a: ArchitectureData): { list: Wanted[]; left: Weigh
 
 /** What the weight would be, without touching anything. */
 export function weightReport(): WeightReport {
-  const w = wanted(currentBuilding(), architecture());
-  return { sent: [...w.ground, ...w.list.map(({ e, weight, piece }): SentWeight => ({ uid: e.uid, mark: e.mark, weight, on: piece!.beams.length && piece!.areas.length ? 'both' : piece!.beams.length ? 'beam' : 'slab' }))], left: w.left, total: w.list.reduce((s, x) => s + x.weight, 0) };
+  const w = wanted(currentBuilding(), architecture()), lost = new Set(architecture().weights?.lost ?? []), list = w.list.filter((x) => !lost.has(x.e.uid));
+  const left = [...w.left, ...w.list.filter((x) => lost.has(x.e.uid)).map(({ e }) => ({ uid: e.uid, mark: e.mark, why: 'noSupport' as const }))];
+  return { sent: [...w.ground, ...list.map(({ e, weight, piece }): SentWeight => ({ uid: e.uid, mark: e.mark, weight, on: piece!.beams.length && piece!.areas.length ? 'both' : piece!.beams.length ? 'beam' : 'slab' }))], left, total: list.reduce((s, x) => s + x.weight, 0) };
 }
 
 export type CaseName = (mark: string) => string;
@@ -124,7 +126,7 @@ export const nameWeights = (f: CaseName): void => { caseName = f; };
 export function applyWeights(): WeightReport | { problem: 'noDeadCase' } {
   const caseId = deadCaseId();
   if (caseId === null) return { problem: 'noDeadCase' };
-  const b = currentBuilding(), { list } = wanted(b, architecture()), report = weightReport();
+  const b = currentBuilding(), { list } = wanted(b, architecture()), lost = new Set<string>();
   modelStore.batch(() => {
     removeLoads();
     const ids = new Set<number>();
@@ -132,12 +134,13 @@ export function applyWeights(): WeightReport | { problem: 'noDeadCase' } {
       for (const r of piece!.beams) ids.add(modelStore.addDistributedLoad3D(r.id, 0, 0, -r.q, -r.q, r.a, r.b, caseId, { frame: 'global', generatedBy: ON_BEAMS }));
       for (const r of piece!.areas) {
         const placed = placePlanLoad({ kind: 'area', points: r.outline, value: r.q, caseId, z, width: 0, size: 0 }, caseName(e.mark));
+        if (placed.refused) lost.add(e.uid);
         for (const id of [placed.zoneId, placed.defId]) { const g = id === undefined ? undefined : modelStore.model.groups.get(id); if (g) modelStore.setGroupData(g.id, { ...(g.data ?? {}), [MARK]: e.uid }); }
       }
     }
-    putArchitecture({ ...architecture(), register: b.register, weights: { on: weightsOn(), sign: signature(currentBuilding(), architecture()), ...present() } });
+    putArchitecture({ ...architecture(), register: b.register, weights: { on: weightsOn(), sign: signature(currentBuilding(), architecture()), ...present(), ...(lost.size ? { lost: [...lost] } : {}) } });
   });
-  return report;
+  return weightReport();
 }
 
 function removeLoads(): number {
@@ -174,4 +177,12 @@ export function syncWeights(): boolean {
 export function ownTheWeights(): void {
   onBeforePlateAnalysis(() => { syncWeights(); });
   ownWallLoads(() => { const r = applyWeights(); return 'problem' in r ? 0 : r.sent.filter((s) => s.on !== 'ground').length; });
+}
+
+/** Whether the calculation counts the weight of the structure itself. */
+export const ownWeightOn = (): boolean => modelStore.analysis?.selfWeight === undefined ? uiStore.includeSelfWeight : modelStore.analysis.selfWeight.length > 0;
+/** The structure's own weight in the dead case. A project drawn from nothing in PRO starts with none, until somebody adds it among its loads. */
+export function countOwnWeight(): void {
+  const rule = planSelfWeight(modelStore.model.loadCases, true);
+  if (rule.selfWeight.length) modelStore.adoptAnalysis({ selfWeight: rule.selfWeight });
 }

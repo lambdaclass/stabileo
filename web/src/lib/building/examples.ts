@@ -57,8 +57,8 @@ function roomsOn(level: number, list: ReadonlyArray<[number, number, string]>, t
 export function exampleHouse(tr: Tr): void {
   fresh(tr('bim.example.house'), tr, 2, 2.8);
   const W = 10, D = 7, [l0, l1, l2] = levels() as [ReturnType<typeof levels>[number], ReturnType<typeof levels>[number], ReturnType<typeof levels>[number]];
-  for (const l of [l0, l1]) for (const x of [0, 6, W]) for (const y of [0, D]) addColumn(at(x, y), l.id, 0.25, 0.25);
-  for (const l of [l1, l2]) for (const [ax, ay, bx, by] of [[0, 0, 6, 0], [6, 0, W, 0], [0, D, 6, D], [6, D, W, D], [0, 0, 0, D], [W, 0, W, D], [6, 0, 6, D]] as Line[]) addBeam(at(ax, ay), at(bx, by), l.id, 0.2, ax === 6 && bx === 6 ? 0.6 : 0.45);
+  for (const l of [l0, l1]) for (const x of [0, 6, W]) for (const y of [0, D]) addColumn(at(x, y), l.id, 0.3, 0.3);
+  for (const l of [l1, l2]) for (const [ax, ay, bx, by] of [[0, 0, 6, 0], [6, 0, W, 0], [0, D, 6, D], [6, D, W, D], [0, 0, 0, D], [W, 0, W, D], [6, 0, 6, D]] as Line[]) addBeam(at(ax, ay), at(bx, by), l.id, ax === 6 && bx === 6 ? 0.25 : 0.2, ax !== bx ? 0.45 : ax === 6 ? 0.65 : 0.55);
   addSlab([at(0, 0), at(6, 0), at(6, D), at(0, D)], l1.id, 0.18); addSlab([at(6, 0), at(W, 0), at(W, D), at(6, D)], l1.id, 0.18);
 
   const shell: Line[] = [[0, 0, W, 0], [W, 0, W, D], [W, D, 0, D], [0, D, 0, 0]];

@@ -10,7 +10,7 @@
   import { addRoomsEverywhere, removeArchitecture } from '../../../lib/building/edit-architecture';
   import { removeStructure } from '../../../lib/building/edit-structure';
   import { FACADES, facadeLine, sectionDrawing, type Facade } from '../../../lib/building/views';
-  import { weightReport, weightsOn } from '../../../lib/building/weights';
+  import { ownWeightOn, weightReport, weightsOn } from '../../../lib/building/weights';
   import { bimUi, type BimTool, type BimView } from '../../../lib/building/ui.svelte';
   import { buildingMode } from '../../../lib/building/mode.svelte';
   import UnitInput from '../../UnitInput.svelte';
@@ -122,7 +122,7 @@
   {#if started}
     <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={bimUi.view === v} class:on={bimUi.view === v} onclick={() => { bimUi.view = v; if (uiStore.isMobile) bimUi.inspectorOpen = false; }} data-testid="bim-view-{v}">{t(`bim.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
-    {#if weight && !uiStore.isMobile}<button class="weight" class:off={!weight.on} onclick={() => openSide('weights')} title={t('bim.weightsTip')} data-testid="weight-chip">{t('bim.weights')}: <b>{weight.on ? sayForce(weight.total) : t('bim.weightsOff')}</b></button>{/if}
+    {#if weight && !uiStore.isMobile}<button class="weight" class:off={!weight.on || !ownWeightOn()} onclick={() => openSide('weights')} title={t('bim.weightsTip')} data-testid="weight-chip">{t('bim.weights')}: <b>{weight.on ? sayForce(weight.total) : t('bim.weightsOff')}</b></button>{/if}
     {#if uiStore.isMobile}<button class="ic" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} aria-label={t('toolbar.undo')} title={t('toolbar.undo')}>↶</button>
     <button class="ic" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} aria-label={t('toolbar.redo')} title={t('toolbar.redo')}>↷</button>{/if}
     <div class="menu">

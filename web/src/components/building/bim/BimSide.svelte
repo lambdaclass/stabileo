@@ -4,7 +4,7 @@
   import { copyStorey } from '../../../lib/building/copy-storey';
   import { currentBuilding } from '../../../lib/building/project';
   import { sayForce } from '../../../lib/building/format';
-  import { setWeightsOn, weightReport, weightsOn } from '../../../lib/building/weights';
+  import { countOwnWeight, ownWeightOn, setWeightsOn, weightReport, weightsOn } from '../../../lib/building/weights';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import { modelStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
@@ -50,6 +50,7 @@
   {:else if which === 'weights'}
     <p class="sub">{t('bim.weightsText')}</p>
     <label class="ck"><input type="checkbox" checked={weightsOn()} onchange={(e) => setWeightsOn(e.currentTarget.checked)} data-testid="weights-on" />{t('bim.weightsKeep')}</label>
+    {#if !ownWeightOn()}<div class="warn" data-testid="own-weight-off">{t('bim.ownWeightOff')} <button onclick={countOwnWeight} data-testid="own-weight-add">{t('bim.ownWeightAdd')}</button></div>{/if}
     {#if report}
       <dl data-testid="weights-report">{#each ['beam', 'slab', 'both', 'ground'] as const as k (k)}{@const list = report.sent.filter((s) => s.on === k)}{#if list.length}<dt>{t(`bim.weighOn.${k}`)} ({list.length})</dt><dd>{sayForce(list.reduce((n, s) => n + s.weight, 0))}</dd>{/if}{/each}<dt><b>{t('bim.weightsTotal')}</b></dt><dd><b data-testid="weights-total">{sayForce(report.total)}</b></dd></dl>
       {#if report.left.length}<p class="lb">{t('bim.weightsLeft')}</p><ul>{#each report.left.slice(0, 60) as l (l.uid)}<li><button onclick={() => bimUi.pick([l.uid])}>{l.mark}</button> {t(`bim.left.${l.why}`)}</li>{/each}</ul>{/if}
@@ -79,6 +80,7 @@
   .file { align-self: flex-start; padding: 7px 12px; font-size: 0.79rem; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); cursor: pointer; } .file input { position: absolute; width: 1px; height: 1px; opacity: 0; } .file:focus-within { outline: 2px solid var(--st-interactive); }
   .pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .pages button { padding: 3px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: white; cursor: pointer; } .pages img { width: 100%; display: block; }
   .pic { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.79rem; } .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .row strong { flex: 1; font-family: inherit; font-size: 0.8rem; } .pic button:not(.x):not(.go) { min-height: 30px; padding: 3px 11px; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; } .pic :global(input[type='number']), .pic :global(input[type='text']) { width: 100px; height: 32px; padding: 0 8px; box-sizing: border-box; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); } .small { min-height: 32px; padding: 0 12px; } .warn { margin: 0; padding: 7px 9px; font-size: 0.76rem; background: var(--st-warn-bg); color: var(--st-warn); border-radius: var(--st-radius); }
+  .warn button { min-height: 32px; margin-left: 4px; padding: 3px 11px; font: inherit; color: var(--st-text); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }
   .wide { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 8px; } .wide :global(th), .wide :global(td) { text-align: left; font-weight: 500; padding: 3px 4px; }
   aside { width: 430px; max-width: 100%; box-sizing: border-box; flex: none; overflow: auto; padding: 0 14px 16px; border-left: 1px solid var(--st-hair); background: var(--st-surface); display: flex; flex-direction: column; gap: 10px; }
   header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 11px 0 9px; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); } strong { font-family: var(--st-display); font-size: 0.92rem; }
