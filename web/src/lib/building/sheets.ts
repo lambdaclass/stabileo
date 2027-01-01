@@ -6,7 +6,7 @@ import { saveFile } from '../export/save-file';
 import type { DrawingInput } from '../sheets/compose';
 import { formatGeometry, type SheetFormat } from '../sheets/formats';
 import { drawTable } from '../sheets/plans/table';
-import { buildSheetSet, type SetSheet } from '../sheets/sheet-set';
+import { buildSheetSet, type SetSheet, type SheetSetInput } from '../sheets/sheet-set';
 import { dxf2004Bytes, sheetToDxf2004 } from '../sheets/to-dxf2004';
 import { sheetsToPdf } from '../sheets/to-pdf';
 import { sheetToSvg } from '../sheets/to-svg';
@@ -18,6 +18,7 @@ import { keptDimensions, outerDimensions } from './dimensions';
 import { figure, inUnit, sayArea, sayLength } from './format';
 import { LETTERS, paperStyle, toPaper, withoutHidden, type PaperOptions } from './paper';
 import { currentBuilding } from './project';
+import { notesOn } from './revisions/notes';
 import { foldText } from './works/paper';
 import { stairsOnPlan } from './stairs';
 import { openingRows, roomRows } from './quantities';
@@ -53,13 +54,13 @@ function fitted(make: (scale: number) => DrawingInput, c: SheetChoice): DrawingI
 }
 
 export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
-  const b = currentBuilding(), a = architecture(), names = new Map(sheetItems(tr).map((i) => [i.id, i.name])), axes = modelStore.grid?.axes ?? [];
+  const b = currentBuilding(), notes = (id: string) => notesOn(id, b), a = architecture(), names = new Map(sheetItems(tr).map((i) => [i.id, i.name])), axes = modelStore.grid?.axes ?? [];
   const say = { length: sayLength, area: sayArea, figure: (v: number) => figure(v, 'length', 2) }, unit = tr('bim.sheets.unit', { u: unitQ('length') });
   return c.items.flatMap((id): DrawingInput[] => {
     const title = names.get(id);
     if (!title) return [];
     const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)], group = tr(`bim.sheet.${kind}`);
-    const base = (scale: number): Omit<PaperOptions, 'length' | 'area'> => ({ key: id, title, group, scale });
+    const base = (scale: number): Omit<PaperOptions, 'length' | 'area'> => ({ key: id, title, group, scale, notes: notes(id) });
     if (kind === 'plan') {
       const d = planDrawing(b, ref, { types: a.openingTypes ?? [], ...stairsOnPlan(ref, CUT_HEIGHT), beams: false });
       return [fitted((scale) => toPaper(d, { ...base(scale), ...(c.dimensions ? { title: `${title}, ${unit}` } : {}), ...say, axes, sections: a.sections ?? [], dimensions: [...(c.dimensions ? outerDimensions(b, ref, (12 * scale) / 1000, (8 * scale) / 1000) : []), ...keptDimensions(a.dimensions ?? [], b, ref)] }), c)];
@@ -89,11 +90,11 @@ function tableOf(which: 'rooms' | 'openings', format: SheetFormat, tr: Tr): Pick
 }
 
 /** The set on paper, with the project's own title block. */
-export function buildingSheets(c: SheetChoice, tr: Tr): SetSheet[] {
+export function buildingSheets(c: SheetChoice, tr: Tr, kept: Pick<SheetSetInput, 'numberOf' | 'revisions'> & { drawings?: DrawingInput[] } = {}): SetSheet[] {
   const info = modelStore.model.projectInfo, block = modelStore.model.detailing?.titleBlock ?? {}, rev = currentRevision(info), office = designData().sheets?.titleBlock;
   const project = info?.job || block.project || modelStore.model.name || t('tabBar.newStructure');
   return buildSheetSet({
-    drawings: sheetDrawings(c, tr), settings: { format: c.format, prefix: 'A-', start: 1 },
+    drawings: kept.drawings ?? sheetDrawings(c, tr), ...(kept.numberOf ? { numberOf: kept.numberOf } : {}), ...(kept.revisions ? { revisions: kept.revisions } : {}), settings: { format: c.format, prefix: 'A-', start: 1 },
     project: { ...(block.office ? { office: block.office } : {}), project, ...(info?.client ? { client: info.client } : {}), ...(info?.jobNumber ? { jobNumber: info.jobNumber } : {}), ...(info?.site ? { site: info.site } : {}), ...(info?.designer ? { designer: info.designer.name } : {}), ...(info?.checker ? { checker: info.checker.name } : {}), ...(info?.approver ? { approver: info.approver.name } : {}) },
     ...(rev ? { projectRevision: { code: rev.code, ...(rev.date ? { date: rev.date } : {}), ...(rev.note ? { note: rev.note } : {}) } } : {}),
     label: (k) => tAt(k, i18n.locale),

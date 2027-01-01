@@ -28,6 +28,8 @@ export type RecordProblem = 'by' | 'elements' | 'date' | 'future' | 'fc' | 'volu
 
 export const stamp = (by: By) => ({ at: new Date().toISOString(), by: by.name.trim(), ...(by.role.trim() ? { role: by.role.trim() } : {}) });
 export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+/** A date as people of the language on screen write it. */
+export const dateSaid = (iso: string, locale: string): string => new Date(iso.length > 10 ? iso : `${iso}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
 export const today = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 function common(by: By, uids: readonly string[], date?: string): RecordProblem | null {

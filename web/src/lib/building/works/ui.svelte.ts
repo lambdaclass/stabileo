@@ -1,7 +1,7 @@
 import type { ElementState } from './state';
 import type { By } from './records';
 
-export type WorksView = 'board' | 'schedule' | 'plan' | 'space' | 'measures' | 'records';
+export type WorksView = 'board' | 'schedule' | 'plan' | 'space' | 'measures' | 'records' | 'sheets';
 export type Panel = { kind: 'element'; uid: string } | { kind: 'record'; id: string } | { kind: 'pour'; replaces?: string } | { kind: 'rebar' } | { kind: 'progress' } | { kind: 'issue' } | { kind: 'test'; sampleId: string } | { kind: 'criterion' } | { kind: 'day'; replaces?: string } | { kind: 'phase'; id?: string } | { kind: 'assign' } | { kind: 'agree' };
 
 const WHO = 'stabileo-works-who';

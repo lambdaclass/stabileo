@@ -29,6 +29,7 @@ export const PROVENANCE_SCHEMA = 'stabileo.provenance.v1';
 export const MODEL_HASH_OMIT = [
   'name', 'projectInfo', 'notes', 'views', 'grid', 'presentation3D', 'provenance',
   'exports', 'manualEdits', 'solvedWith', 'revisions', 'detailing', 'analysisMode',
+  ...(__PUBLIC_FEATURES__.buildingModes ? ['issuedSheets'] : []),
 ] as const;
 
 /** Result keys that describe the run, not the answer. */

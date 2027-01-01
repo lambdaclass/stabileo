@@ -51,11 +51,13 @@ export interface SectionLine { id: string; name: string; a: { x: number; y: numb
 export interface DimensionLine { id: string; levelId: string; a: { x: number; y: number }; b: { x: number; y: number }; offset: number; held: [boolean, boolean] }
 /** A page of a PDF or a picture lying under a level's plan: its upper left corner, m, and how many metres a pixel is. */
 export interface PlanPicture { id: string; levelId: string; name: string; image: string; width: number; height: number; x: number; y: number; scale: number; /** Scaled by a distance somebody measured on it. */ scaled?: true; hidden?: true }
+/** A note written by hand on a sheet's drawing (`plan:<level>`, `section:<id>`, `facade:<side>`), m of that drawing; on an element, it goes where the element goes. */
+export interface SheetNote { id: string; drawing: string; x: number; y: number; text: string; on?: { uid: string; dx: number; dy: number } }
 /** Doors and windows filling the openings of a wall of the structure, by the wall's identity. */
 export type HostedOpenings = Record<string, ArchOpening[]>;
 export interface ArchitectureData {
   constructions: Construction[]; walls: ArchWall[]; rooms: Room[];
-  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[]; pictures?: PlanPicture[];
+  openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[]; pictures?: PlanPicture[]; notes?: SheetNote[];
   /** The weight of all this on the structure: whether it follows the drawing, and what it was when it was last put there. */
   weights?: { on: boolean; sign?: string; force?: number; defs?: number; lost?: string[] };
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
