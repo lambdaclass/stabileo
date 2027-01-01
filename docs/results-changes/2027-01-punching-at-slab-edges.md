@@ -43,6 +43,6 @@ With no roll, a column's depth h runs along global X. The check took its width b
 | CIRSOC 201, ACI 318-19, NSR-10, DS 60, E.060, BNBC 2020, SNI 2847, NTC-Concreto, IS 456 | the perimeter, the sides and the sense of the moment |
 | TS 500 | the perimeter and the sides; its own formula for the moment has no centroid |
 | EN 1992-1-1, UK annex, Código Estructural, NTC 2018 | the basic control perimeter and the one at the column's face; an edge column with moment is still not verified |
-| NBR 6118 | edge and corner columns are still not verified |
+| NBR 6118 | edge and corner columns are still not verified; a column read as interior whose slab ends inside the contour at 2d is no longer verified either |
 
 The re-check notice is shown to projects with concrete members and slabs.
