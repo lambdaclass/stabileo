@@ -13,7 +13,7 @@
   import { currentBuilding, levelAbove } from '../../../lib/building/project';
   import { roomObstacles } from '../../../lib/building/building';
   import { findRooms, roomAt, type FoundRoom } from '../../../lib/building/rooms';
-  import { CUT_HEIGHT, areaPath, planDrawing } from '../../../lib/building/views';
+  import { CUT_HEIGHT, areaPath, pathOf, planDrawing } from '../../../lib/building/views';
   import { directionOf, openingBox, type P2, type WallLine } from '../../../lib/building/wall-bodies';
   import { bimUi, centreLine, slopesFor } from '../../../lib/building/ui.svelte';
   import { snap, snapTargets, type Snapped } from '../../../lib/building/snap';
@@ -34,7 +34,7 @@
     let d = '';
     for (const u of modelStore.underlays) {
       if (!u.visible || u.id.startsWith('arch-') || (u.levelId ? u.levelId !== level.id : Math.abs(u.z - level.z) > 0.05)) continue;
-      for (let k = 0; k < u.segments.length / 4; k++) { if (!segmentShown(u, k)) continue; const p = laidPoint(u, u.segments[k * 4]!, u.segments[k * 4 + 1]!), q = laidPoint(u, u.segments[k * 4 + 2]!, u.segments[k * 4 + 3]!); d += `M${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}L${q[0].toFixed(3)} ${(-q[1]).toFixed(3)}`; }
+      for (let k = 0; k < u.segments.length / 4; k++) { if (!segmentShown(u, k)) continue; d += pathOf([laidPoint(u, u.segments[k * 4]!, u.segments[k * 4 + 1]!), laidPoint(u, u.segments[k * 4 + 2]!, u.segments[k * 4 + 3]!)]); }
     }
     return d;
   });
@@ -195,7 +195,7 @@
   const ghost = $derived.by(() => {
     if (!two || !last || !at) return null;
     const q = at.p, L = Math.hypot(q.x - last.x, q.y - last.y);
-    if (tool === 'slab' || tool === 'roof') return { box: [last, q] as const, text: `${sayLength(Math.abs(q.x - last.x))} × ${sayLength(Math.abs(q.y - last.y))}` };
+    if (tool === 'slab' || tool === 'roof') return { box: [last, q] as const, text: [q.x - last.x, q.y - last.y].map((v) => sayLength(Math.abs(v))).join(' × ') };
     const t2 = tool === 'wall' ? wallThickness : tool === 'beam' ? bimUi.beam.b : 0, line = tool === 'wall' ? centreLine(last, q, t2, bimUi.wall.side) : { a: last, b: q };
     return { line, thick: t2, text: sayLength(L), angle: (Math.atan2(q.y - last.y, q.x - last.x) * 180) / Math.PI };
   });

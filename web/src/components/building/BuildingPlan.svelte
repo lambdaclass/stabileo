@@ -3,6 +3,7 @@
   import type { Drawing } from '../../lib/building/views';
   import { arcPath, areaPath, drawingBox, pathOf, type Box2 } from '../../lib/building/views';
   import type { P2 } from '../../lib/building/wall-bodies';
+  import { heightValue } from '../../lib/axes/plan-names';
   import { sayArea, sayLength } from '../../lib/building/format';
 
   interface Props {
@@ -120,7 +121,7 @@
     {#each drawing.arcs as a, i (i)}<path class="line symbol" class:on={a.uid !== undefined && selected.has(a.uid)} d={arcPath(a)} />{/each}
     {#each drawing.labels as l, i (i)}
       {#if l.kind === 'level'}
-        <text class="level-t" x={l.at[0]} y={-l.at[1]} font-size={11 * px}>{l.text} · {sayLength(l.area ?? 0)}</text>
+        <text class="level-t" x={l.at[0]} y={-l.at[1]} font-size={11 * px}>{l.text} · {sayLength(heightValue(l.area ?? 0))}</text>
       {:else if l.kind === 'mark'}
         <text class="mark-t" x={l.at[0]} y={-l.at[1]} font-size={Math.min(0.34, 12 * px)}>{l.text}</text>
       {:else}
