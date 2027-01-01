@@ -3,7 +3,7 @@
   import { te } from '../../lib/i18n/engine-text';
   import type { Knowledge } from '../../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice } from '../../lib/ai/knowledge/brief';
-  import { buildsLines, referenceLine, unmodelledLines } from '../../lib/ai/knowledge/card-text';
+  import { buildsLines, hypothesisLines, referenceLine, unmodelledLines } from '../../lib/ai/knowledge/card-text';
 
   let {
     brief,
@@ -82,7 +82,7 @@
     <p class="line" data-testid="ai-knowledge-chosen">{t(`knowledge.choice.${chosen}`)}</p>
   {/if}
   {#if knowledge.basis?.startingPoint}<p class="line warn" data-testid="ai-knowledge-start">{tp('knowledge.basis.startingPoint', knowledge.basis.startingPoint)}</p>{/if}
-  <p class="line warn" data-testid="ai-knowledge-hypothesis">{t('knowledge.tubeJoints')}</p>
+  {#each hypothesisLines(brief, knowledge) as line (line)}<p class="line warn" data-testid="ai-knowledge-hypothesis">{line}</p>{/each}
   <p class="hint">{t('knowledge.experimental')}</p>
 </div>
 

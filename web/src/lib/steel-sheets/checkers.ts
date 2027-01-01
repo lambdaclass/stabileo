@@ -14,6 +14,7 @@ import { NTC_STEEL } from '../engine/design/ec3-national';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
+import { staysAssumed, STAYS_REASON, type MemberFlanges } from '../engine/steel/flange-bracing';
 import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
 import { amplifiedByCompression, checkSteelMember, deflectionStated, heldOnFirstOrder, withOwnDeflection } from '../engine/verification-service';
 import { UNBOUNDED_DEFLECTION } from '../engine/steel/member-second-order';
@@ -268,6 +269,7 @@ export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry
   const rows = cirsoc303Rows(r, code).map((row) => (stated && row.titleKey?.endsWith('.interaction') ? { ...row, derivationMessages: [...(row.derivationMessages ?? []), stated] } : row));
   const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
   if (own.bent?.unbounded) held.push({ key: UNBOUNDED_DEFLECTION });
+  if (staysAssumed((m.lengths as { flanges?: MemberFlanges }).flanges)) held.push({ key: STAYS_REASON });
   return memberOf(m.elementId, rows, held.map((h) => h.key), held);
 }
 
@@ -504,7 +506,7 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
   const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
   const isOff = (x: CheckRow) => off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) || r.unevaluated.some((u) => u.startsWith(`${x.title} `));
   const rows = read.map((x): CheckRow => (isOff(x) ? { ...x, ratio: null, status: 'unsupported' } : x));
-  return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
+  return memberOf(row.elementId, rows, r.unevaluated.map((u) => (u === STAYS_REASON ? u : `steelSheet.unevaluated::${u}`)));
 }
 
 function contextsFor(ids: readonly number[]): MemberContext[] {

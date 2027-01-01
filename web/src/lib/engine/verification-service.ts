@@ -53,7 +53,7 @@ import { steelNotEvaluated, steelRatio, steelResultLine, steelSeverity, steelVer
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
 import { shearLagBySpec } from './steel/shear-lag';
 import { engineGateSteelCases, type SteelEngineRecheck } from './codes/argentina/cirsoc301-engine-gate';
-import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
+import { elementFlanges, flangeSegmentsAt, flangesStated, staysAssumed, STAYS_REASON, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
 import { steelCheckerFor } from './steel/member-checkers';
 import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
@@ -502,6 +502,11 @@ export function heldOnFirstOrder(v: SteelVerification, amplified: boolean): Stee
   if (!amplified || v.overallStatus === 'fail') return v;
   const hold = { check: 'interaction' as const, clause: 'C.1', key: 'c301.refuse.firstOrderMoments', upperBound: false };
   return { ...v, overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), hold] };
+}
+
+function heldOnStays<V extends SteelVerification & { engineRecheck?: SteelEngineRecheck }>(v: V, flanges: MemberFlanges | undefined): V {
+  if (v.overallStatus === 'fail' || !staysAssumed(flanges)) return v;
+  return { ...v, ...(v.engineRecheck ? { engineRecheck: { ...v.engineRecheck, certifiedOk: false } } : {}), overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), { check: 'flexureZ' as const, clause: 'F.1', key: STAYS_REASON, upperBound: false }] };
 }
 
 /** Every steel member the checker can read has a complete set of demands, or this throws. */
@@ -959,7 +964,7 @@ export function checkVariableSteelMember(
       worst = { ...v, steps: [`Barra de sección variable: estación t = ${t.toFixed(2)}, sección ${(sec as { name?: string }).name ?? ''}, Cb = 1 (método de cociente por estación).`, ...v.steps] };
     }
   }
-  return worst && heldOnUnreadStation(heldOnMemberDeflection(withDeflectionStated(eachWhereWorst(worst, read), bent), bent.unbounded), unread);
+  return worst && heldOnStays(heldOnUnreadStation(heldOnMemberDeflection(withDeflectionStated(eachWhereWorst(worst, read), bent), bent.unbounded), unread), lengths.flanges);
 }
 
 /**
@@ -1039,7 +1044,8 @@ export function checkSteelMember(
   const complete = CompleteDemandSet.require(memberDemandScope(memberId === undefined ? [] : [{ elementId, ...coverage }]),
     concurrent.map(d => ({ elementId: memberId ?? d.elementId, comboId: d.comboId, stationT: d.stationT, demand: d, inventory: d.inventory })),
     undefined, memberId === undefined ? undefined : [memberId]).forMembers([elementId]);
-  return checkCompleteSteelMember(complete, [elementId, demand, section, material, lengths, segment, opts]);
+  const v = checkCompleteSteelMember(complete, [elementId, demand, section, material, lengths, segment, opts]);
+  return v && heldOnStays(v, lengths.flanges);
 }
 
 function checkCompleteSteelMember(

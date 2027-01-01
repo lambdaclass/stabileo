@@ -85,7 +85,7 @@ def annotate(case):
     label = case['id'].split('/')[-2] if area in ('steel', 'concrete') else ''
     if group in ('invalid',):
         evidence = 'invalid'
-    elif group == 'missing-data':
+    elif group == 'missing-data' or label.startswith('on-stays'):
         evidence = 'missing-data'
     elif label in ('below', 'above'):
         evidence = 'boundary'
@@ -338,7 +338,8 @@ def steel_cases(seed=None, count=0):
         name, fy = 'IPE 300', 275
         s = sections.section(name)
         for length, parts, labels in (
-                (6.0, 2, (('unheld', 'none', 'fail', 'IPE 160'), ('held-at-midspan', 'midspan', 'ok', 'IPE 160'), ('unheld-heavy-purlin', 'none', 'fail', 'HEB 200'))),
+                (6.0, 2, (('unheld', 'none', 'fail', 'IPE 160'), ('held-at-midspan', 'midspan', 'ok', 'IPE 160'), ('unheld-heavy-purlin', 'none', 'fail', 'HEB 200'),
+                          ('on-stays', 'stays', 'withheld', 'IPE 160'), ('on-stays-heavy-purlin', 'stays', 'withheld', 'HEB 200'))),
                 (10.0, 4, (('rests-on-heavy-frame', 'quarters', 'ok', 'HEB 200'),))):
             free = steel.member(code, s, float(fy), length=length * 2000 / parts).get('flexure.strong')
             held = steel.member(code, s, float(fy), length=length * 1000 / parts).get('flexure.strong')
@@ -350,9 +351,10 @@ def steel_cases(seed=None, count=0):
             for label, hold, outcome, crossing in labels:
                 why = {'none': 'nothing holds the compression flange between the supports: Lb = L, and it resists %.1f kN·m' % free,
                        'midspan': 'the engineer states that the compression flange is held at midspan: Lb = L/2, and it resists %.1f kN·m' % held,
+                       'stays': 'the compression flange is taken as held at midspan by a stay that is not in the model and nobody has designed: whether Lb is L or L/2 is not known, so there is no verdict',
                        'quarters': 'the engineer states that the compression flange is held midway between the frame and each support: Lb = L/4, and it resists %.1f kN·m' % held}[hold]
                 across = ('the beam rests at midspan on a frame heavier than itself, which holds the lower flange there' if hold == 'quarters'
-                          else 'a purlin, %s than the beam, frames in at midspan on the upper flange: it does not hold the lower one' % ('smaller' if crossing == 'IPE 160' else 'heavier'))
+                          else 'a purlin, %s than the beam, frames in at midspan on the upper flange: it does not hold the lower one%s' % ('smaller' if crossing == 'IPE 160' else 'heavier', ' by itself' if hold == 'stays' else ''))
                 cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/flange-bracing/IPE300-L%d-fy275/%s/%s' % (length, label, code), group='flange-bracing',
                                   inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
                                               supports='simply supported, fork ends', K=1.0, fabrication='rolled', elements=parts, compression_flange_held=hold, **({} if crossing == 'IPE 160' else {'crossing': crossing})),
@@ -360,7 +362,7 @@ def steel_cases(seed=None, count=0):
                                               'moment %.1f kN·m, more than %.0f %% away from either resistance' % (moment, 100 * band)]
                                   + (['the buckling curve NTC 2018 gives this section in bending was not read: only the verdict is compared'] if code == 'ntc2018-steel' else []),
                                   load=dict(M_end_kNm=-round(moment, 6)),
-                                  expect=([row('flexure.strong.capacity', 'resistance', 'kN·m', held, 'steel.ltb', steel.clause(code, 'flexure'), src, note='Lb = L/%d, uniform moment' % parts)] if hold != 'none' and code != 'ntc2018-steel' else [])
+                                  expect=([row('flexure.strong.capacity', 'resistance', 'kN·m', held, 'steel.ltb', steel.clause(code, 'flexure'), src, note='Lb = L/%d, uniform moment' % parts)] if hold in ('midspan', 'quarters') and code != 'ntc2018-steel' else [])
                                   + [verdict('member.verdict', outcome, steel.clause(code, 'flexure'), src)], required=['flexure.strong']))
         s = sections.section('IPE 300')
         m = steel.member(code, s, 275.0, length=4000.0)

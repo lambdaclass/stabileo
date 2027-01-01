@@ -19,6 +19,8 @@ import { deflectionChecks } from '../store/serviceability';
 import { proposalCriteria, solveAsCalculate, steelSheetCode, steelSheets } from '../store/steel-sheets.svelte';
 import { adoptEvery, type FixStage, type Pace } from '../steel-sheets/fix';
 import type { SteelSheetCode } from '../steel-sheets/codes';
+import { countsOnStays } from '../engine/steel/flange-bracing';
+import { heldOnStaysAlone } from '../steel-sheets/missing';
 import { steelCoverage } from './senior-review';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 import { t } from '../i18n';
@@ -54,6 +56,8 @@ export interface OptionResult {
   joints?: number;
   profiles?: number;
   unsized?: Unsized;
+  /** It counts on stays that are not in its model: whether they are all the sheet leaves to confirm. */
+  onStays?: 'only' | 'also';
   /** The option sized, as the canvas would hold it. */
   snapshot: ModelSnapshot;
 }
@@ -139,8 +143,9 @@ function paceFor(epoch: () => number, report: (p: SheetProgress) => void): Pace 
   };
 }
 
-async function sizeOption(pace: Pace): Promise<Pick<OptionResult, 'code' | 'worst' | 'converged' | 'unresolved' | 'pending' | 'unsized'>> {
-  const none = { code: null, worst: null, converged: false, unresolved: [], pending: 0 };
+async function sizeOption(pace: Pace): Promise<Pick<OptionResult, 'code' | 'worst' | 'converged' | 'unresolved' | 'pending' | 'unsized' | 'onStays'>> {
+  const counts = [...modelStore.elements.values()].some((e) => countsOnStays(e.bracing));
+  const none = { code: null, worst: null, converged: false, unresolved: [], pending: 0, ...(counts ? { onStays: 'also' as const } : {}) };
   if (!(await solveAsCalculate())) return { ...none, unsized: stationDemandBasis().withheld ? 'withheld' : 'solveFailed' };
   const code = steelSheetCode();
   const run = await adoptEvery(code, solveAsCalculate, undefined, proposalCriteria(), pace);
@@ -150,7 +155,9 @@ async function sizeOption(pace: Pace): Promise<Pick<OptionResult, 'code' | 'wors
   const failing = run.sheet.groups.filter((g) => g.verdict === 'fail').map((g) => g.sectionName);
   const converged = run.stopped === 'verified' && coverage.fail === 0 && coverage.pending === 0 && !combinationsHold();
   const worst = converged ? Math.max(0, ...run.sheet.groups.map((g) => g.ratio ?? 0)) : null;
-  return { code, worst, converged, unresolved: [...new Set(failing)], pending: coverage.pending };
+  const held = run.sheet.groups.flatMap((g) => g.members).filter((m) => m.verdict !== 'fail' && (m.verdict !== 'ok' || m.ratio === null));
+  const alone = held.length === coverage.pending && held.every(heldOnStaysAlone) && !combinationsHold();
+  return { code, worst, converged, unresolved: [...new Set(failing)], pending: coverage.pending, ...(counts ? { onStays: alone ? 'only' as const : 'also' as const } : {}) };
 }
 
 export async function runComparison(spec: CompareSpec, onProgress: (p: CompareProgress) => void, onOption?: (r: OptionResult) => void): Promise<OptionResult[]> {

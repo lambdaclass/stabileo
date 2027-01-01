@@ -100,9 +100,9 @@
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
-  import { optionToUse } from '../lib/ai/knowledge/option-facts';
+  import { hypothesisKeys, optionToUse } from '../lib/ai/knowledge/option-facts';
   import { withRanking } from '../lib/ai/conversation';
-  import { unmodelledLines } from '../lib/ai/knowledge/card-text';
+  import { staysLines, unmodelledLines } from '../lib/ai/knowledge/card-text';
   import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
@@ -1092,7 +1092,7 @@
       return;
     }
     const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
-    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', hypotheses: [...unmodelledLines(brief, known), ...(alts.some((a) => a.spec.tubeJoints) ? [t('knowledge.tubeJoints')] : [])] });
+    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', hypotheses: [...unmodelledLines(brief, known), ...hypothesisKeys(alts).map((k) => t(k))] });
     const at = chat.messages.length - 1;
     scrollChatToBottom();
     await compareInto(at, asCompareSpec(alts, brief.deflection));
@@ -1103,6 +1103,7 @@
     row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
     row.rankedBy = brief.objective;
     row.unmodelled = known.unmodelled;
+    row.hypotheses = [...(row.hypotheses ?? []), ...staysLines(alts, results)];
     row.turn = msg.turn;
     noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, null, known.unmodelled));
   }
