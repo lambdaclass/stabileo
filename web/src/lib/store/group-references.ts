@@ -58,7 +58,7 @@ export function groupReferences(id: number): GroupReference[] {
   const dd = designData();
   if (dd.specialFloors?.systems?.[keyed('S', id)] !== undefined) push('slabSystem');
   if (dd.postTension?.panels?.[keyed('S', id)] !== undefined) push('tendons');
-  if (dd.specialElements?.masonry?.[keyed('W', id)] !== undefined) push('masonry');
+  if (dd.specialElements?.masonry?.[keyed('W', id)] !== undefined || Object.keys(dd.specialElements?.masonrySheet?.walls ?? {}).some((k) => k.startsWith(`wall:${id}:`))) push('masonry');
   if (dd.site?.assign?.[keyed('g', id)] !== undefined) push('phase');
   if (dd.lateralSystem?.members?.[keyed('P', id)] !== undefined) push('lateral');
   if ((modelStore.designDecisions as { joists?: Record<string, unknown> } | undefined)?.joists?.[keyed('J', id)] !== undefined) push('joist');
@@ -89,6 +89,21 @@ function moveKeys<T>(rec: Record<string, T> | undefined, prefix: string, map: Re
     } else if (!(k in out)) out[k] = v;
   }
   return changed ? out : rec;
+}
+
+/** The masonry sheets' walls, `wall:{id}:{storey}` with a pier after it. */
+function moveSheetWalls<T>(rec: Record<string, T> | undefined, map: ReadonlyMap<number, number>, dropped: DroppedValue[]): Record<string, T> | undefined {
+  const parts = Object.entries(rec ?? {}).map(([k, v]) => { const m = /^wall:(\d+)(:.*)$/.exec(k); return { from: m ? Number(m[1]) : NaN, rest: m?.[2] ?? '', k, v }; });
+  if (!parts.some((p) => map.has(p.from) && map.get(p.from) !== p.from)) return rec;
+  const out: Record<string, T> = {};
+  for (const p of parts) if (!map.has(p.from)) out[p.k] = p.v;
+  for (const p of parts) {
+    const to = map.get(p.from);
+    if (to === undefined) continue;
+    const key = `wall:${to}${p.rest}`;
+    if (key in out) { if (JSON.stringify(out[key]) !== JSON.stringify(p.v)) dropped.push({ place: 'masonry', fromId: p.from, toId: to }); } else out[key] = p.v;
+  }
+  return out;
 }
 
 /** The references whose extent is a set of members: they move to a group with exactly those members. */
@@ -164,7 +179,9 @@ export function remapGroupReferences(
   const panels = want('tendons') ? moveKeys(dd.postTension?.panels, 'S', map, 'tendons', dropped) : dd.postTension?.panels;
   if (panels !== dd.postTension?.panels) next.postTension = { ...dd.postTension, panels };
   const masonry = want('masonry') ? moveKeys(dd.specialElements?.masonry, 'W', map, 'masonry', dropped) : dd.specialElements?.masonry;
-  if (masonry !== dd.specialElements?.masonry) next.specialElements = { ...dd.specialElements, masonry };
+  const sheet = dd.specialElements?.masonrySheet, sheetWalls = want('masonry') ? moveSheetWalls(sheet?.walls, map, dropped) : sheet?.walls;
+  if (masonry !== dd.specialElements?.masonry || sheetWalls !== sheet?.walls)
+    next.specialElements = { ...dd.specialElements, masonry, ...(sheet ? { masonrySheet: { ...sheet, walls: sheetWalls ?? {} } } : {}) };
   const assign = want('phase') ? moveKeys(dd.site?.assign, 'g', map, 'phase', dropped) : dd.site?.assign;
   if (assign !== dd.site?.assign) next.site = { ...dd.site!, assign: assign! };
   // A physical element's role in the lateral system: its members' own `e{id}` keys do not move.

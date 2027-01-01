@@ -1,3 +1,4 @@
+import { aci08SetOf } from './aci318-08/basis';
 import { minClearSpacingFor } from '../codes/cirsoc201/spacing';
 import { CRANK_LIMIT, lapOffset } from './column-stack';
 import { minClear as ec2MinClear } from './ec2/basis';
@@ -92,7 +93,7 @@ export function wallJoint(r: WallRow, up: WallRow, code: SheetCode): WallJoint {
 export function wallJointCheck(j: WallJoint, code: SheetCode, fmt: (v: number, d: number) => string): CheckLine {
   const demand = j.unlapped > 0 ? `${j.unlapped} Ø ✗` : j.tightest ? `${fmt(j.tightest.clear * 1000, 1)} mm` : '—';
   if (wallCodeFamily(code) === 'ts500') return check('rcSheets.ts500.u.wallJoint', false, { demand, capacity: '—' });
-  const clause = wallCodeFamily(code) === 'ec2' ? '8.2(2), 8.7.2' : wallCodeFamily(code) === 'is456' ? '26.3.2, 26.2.5.1' : wallCodeFamily(code) === 'nbr6118' ? '18.4.2.2, 9.5.2' : '§25.2.1, §25.5.1';
+  const clause = wallCodeFamily(code) === 'ec2' ? '8.2(2), 8.7.2' : wallCodeFamily(code) === 'is456' ? '26.3.2, 26.2.5.1' : wallCodeFamily(code) === 'nbr6118' ? '18.4.2.2, 9.5.2' : aci08SetOf(code)?.ref('7.6.1, 12.14') ?? '§25.2.1, §25.5.1';
   const clearOk = !j.tightest || j.tightest.clear >= j.tightest.least - 1e-6;
   const ok = j.unlapped === 0 && !j.overlap && clearOk && j.crank <= CRANK_LIMIT + 1e-9;
   return check('rcSheets.v.wallJoint', ok, {

@@ -68,6 +68,6 @@
   .ei-body :global(.ei-grid label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); min-width: 0; }
   .ei-body :global(.ei-grid input), .ei-body :global(.ei-grid select) { font-size: 0.72rem; min-width: 0; }
   .ei-body :global(.ei-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
-  .ei-body :global(.ei-sub) { margin: 2px 0 0; font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
+  .ei-body :global(.ei-sub) { margin: 2px 0 0; font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
   .ei-body :global(.ei-info) { margin: 0; font-size: 0.64rem; color: var(--st-text-3); }
 </style>

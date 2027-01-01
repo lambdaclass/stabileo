@@ -5,6 +5,8 @@
  * Positions run along the wall from its start (`u`, m) and up from its storey's base (`z`, m).
  */
 
+import { momentWithinShells } from './wall-design';
+
 /** An opening in a storey of a wall: from `u0` to `u1` along it, from `z0` to `z1` up from its base, m. */
 export interface WallOpeningBox { u0: number; u1: number; z0: number; z1: number }
 
@@ -50,14 +52,15 @@ export function lintelOf(box: WallOpeningBox, boxes: readonly WallOpeningBox[], 
   return depth > 0.05 ? { span: box.u1 - box.u0, depth, z0: box.z1, z1: top } : null;
 }
 
-/** Resultants along a vertical cut through a lintel: shear, moment about the lintel's mid-depth and axial force (+ compression); kN, kN·m. */
-export function lintelCut(strips: ReadonlyArray<{ z: number; height: number; thickness: number; sigma: number; tau: number }>, zc: number): { v: number; m: number; n: number } {
+/** Resultants along a vertical cut through a lintel: shear, moment about the lintel's mid-depth and axial force (+ compression); kN, kN·m. A strip read `ds` along the wall past the cut carries its shear's moment back to it. */
+export function lintelCut(strips: ReadonlyArray<{ z: number; height: number; thickness: number; sigma: number; tau: number; ds?: number }>, zc: number): { v: number; m: number; n: number } {
   let v = 0, m = 0, n = 0;
   for (const s of strips) {
     const f = -s.sigma * s.thickness * s.height;
     n += f;
-    m += f * (s.z - zc);
-    v += s.tau * s.thickness * s.height;
+    const q = s.tau * s.thickness * s.height;
+    m += f * (s.z - zc) + q * (s.ds ?? 0);
+    v += q;
   }
-  return { v, m, n };
+  return { v, m: m + momentWithinShells(strips.map((s) => ({ u: s.z, width: s.height, thickness: s.thickness, sigma: s.sigma }))), n };
 }

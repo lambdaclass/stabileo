@@ -20,6 +20,7 @@
  * named (`spectral`). Checked, the case read a relative residual of 1 and the combination the
  * spectral part as its residual.
  */
+import { caseNameShown, caseNames, combinationNameShown, namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { uiStore } from './ui.svelte';
@@ -70,7 +71,7 @@ export function staticsRows(): StaticsRows | null {
     reactionsByCase: reactions,
     includeSelfWeight: uiStore.includeSelfWeight,
     caseTypes: new Map(loadCases.map((c) => [c.id, c.type])),
-    caseNames: new Map(loadCases.map((c) => [c.id, c.name])),
+    caseNames: caseNames(),
     forcesOnly: onReference,
   });
   const cases = check(checked);
@@ -80,12 +81,12 @@ export function staticsRows(): StaticsRows | null {
   // The applied side of the cases a combination takes but the results do not list.
   const unlisted = [...new Set(linear.flatMap((c) => c.factors.map((f) => f.caseId)))].filter((id) => !perCase.has(id) && loadCases.some((c) => c.id === id));
   const applied = unlisted.length ? [...cases, ...check(new Map(unlisted.map((id) => [id, [] as never])))] : cases;
-  const combos = combinationStatics(applied, linear, new Map([...resultsStore.perCombo3D].map(([id, r]) => [id, r.reactions])), modelStore.nodes);
+  const combos = combinationStatics(applied, namedCombinations(linear), new Map([...resultsStore.perCombo3D].map(([id, r]) => [id, r.reactions])), modelStore.nodes);
   const magnitude = modelStore.combinations.filter((c) => isMagnitudeCombination(c) && resultsStore.perCombo3D.has(c.id))
-    .map((c) => ({ comboId: c.id, name: c.name, method: c.method as 'srss' | 'abs' }));
+    .map((c) => ({ comboId: c.id, name: combinationNameShown(c), method: c.method as 'srss' | 'abs' }));
   const spectral = [
-    ...loadCases.filter((c) => spectralIds.has(c.id) && perCase.has(c.id)).map((c) => c.name),
-    ...modelStore.combinations.filter((c) => !isMagnitudeCombination(c) && takesSpectral(c) && resultsStore.perCombo3D.has(c.id)).map((c) => c.name),
+    ...loadCases.filter((c) => spectralIds.has(c.id) && perCase.has(c.id)).map(caseNameShown),
+    ...modelStore.combinations.filter((c) => !isMagnitudeCombination(c) && takesSpectral(c) && resultsStore.perCombo3D.has(c.id)).map(combinationNameShown),
   ];
   return { cases, combos, ...(magnitude.length ? { magnitude } : {}), ...(spectral.length ? { spectral } : {}) };
 }
@@ -93,15 +94,18 @@ export function staticsRows(): StaticsRows | null {
 const K = ['fx', 'fy', 'fz', 'mx', 'my', 'mz'] as const;
 
 /** Every row with all six components of both sides and of the difference, as CSV. */
-export function staticsCsv(rows: StaticsRows, labels: { name: string; kind: string; caseLabel: string; comboLabel: string; applied: string; reactions: string; residual: string; relative: string }): string {
-  const units = (k: string) => (k.startsWith('f') ? 'kN' : 'kN·m');
+type StaticsUnits = Record<'force' | 'moment', { unit: string; to: (v: number) => number }>;
+
+export function staticsCsv(rows: StaticsRows, labels: { name: string; kind: string; caseLabel: string; comboLabel: string; applied: string; reactions: string; residual: string; relative: string }, shown: StaticsUnits = { force: { unit: 'kN', to: (v) => v }, moment: { unit: 'kN·m', to: (v) => v } }): string {
+  const of = (k: string) => (k.startsWith('f') ? shown.force : shown.moment);
+  const units = (k: string) => of(k).unit;
   const header = [labels.kind, labels.name,
     ...K.map((k) => `${labels.applied} Σ${k.toUpperCase()} (${units(k)})`),
     ...K.map((k) => `${labels.reactions} Σ${k.toUpperCase()} (${units(k)})`),
     ...K.map((k) => `${labels.residual} ${k.toUpperCase()} (${units(k)})`), labels.relative];
   const line = (kind: string, r: StaticsCheckRow) => {
     const [a, re, d] = [userSix(r.applied), userSix(r.reactions), userSix(r.difference)];
-    return [kind, r.caseName, ...K.map((k) => a[k]), ...K.map((k) => re[k]), ...K.map((k) => d[k]), r.worstRelative];
+    return [kind, r.caseName, ...K.map((k) => of(k).to(a[k])), ...K.map((k) => of(k).to(re[k])), ...K.map((k) => of(k).to(d[k])), r.worstRelative];
   };
   return toCsv(header, [...rows.cases.map((r) => line(labels.caseLabel, r)), ...rows.combos.map((r) => line(labels.comboLabel, r))]);
 }

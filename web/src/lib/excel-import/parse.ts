@@ -1,3 +1,4 @@
+import { composedUnit } from '../utils/unit-atoms';
 import { yieldExceedsUltimate } from '../material/strength-limit';
 import { globalAxes } from '../features';
 import { catalogueGradeFamily } from '../model/grade-family';
@@ -8,6 +9,7 @@ import { resolveSelfWeightScope, selfWeightFor, selfWeightScopeRefusal } from '.
 const modelVector = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'vector', values });
 const modelRotation = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toModel').triple({ kind: 'pseudovector', values });
 import { quantityTransform } from '../axes/quantity-transform';
+import { caseNameIn, caseNamesIn, combinationNameIn, followAxes } from '../axes/names-in';
 /**
  * A workbook becomes a `JSONModel`, and nothing else.
  *
@@ -86,7 +88,7 @@ const UNIT_FACTORS: Record<string, Record<string, number>> = {
   rad: { rad: 1, '°': Math.PI / 180, deg: Math.PI / 180 },
   '°': { '°': 1, deg: 1, grados: 1, grado: 1, graus: 1, grau: 1, degrees: 1, rad: 180 / Math.PI },
   // A temperature difference: a kelvin and a degree Celsius are the same step.
-  '°c': { '°c': 1, c: 1, k: 1 },
+  '°c': { '°c': 1, c: 1, k: 1, '°f': 5 / 9 },
   't': { t: 1, kg: 0.001, 'kn·s2/m': 1 },
   't·m2': { 't·m2': 1, 'kg·m2': 0.001, 'kn·s2·m': 1 },
 };
@@ -107,7 +109,11 @@ function unitFactor(wanted: string, given: string): number | null {
   const w = unitKey(wanted), g = unitKey(given);
   if (w === g) return 1;
   const conversions = Object.hasOwn(UNIT_FACTORS, w) ? UNIT_FACTORS[w]! : {};
-  return Object.hasOwn(conversions, g) ? conversions[g]! : null;
+  if (Object.hasOwn(conversions, g)) return conversions[g]!;
+  // Any other unit of the same dimension, as a workbook exported in a project's own units states it.
+  const to = composedUnit(wanted), from = composedUnit(given.trim());
+  if (!to || !from || to.dim.force !== from.dim.force || to.dim.length !== from.dim.length || wanted.endsWith('/rad') !== given.trim().endsWith('/rad')) return null;
+  return (to.ratio[0] * from.ratio[1]) / (to.ratio[1] * from.ratio[0]);
 }
 
 export interface RowProblem {
@@ -911,7 +917,7 @@ export function parseWorkbookSheets(
   }
 
   // ── Load cases ───────────────────────────────────────────────────
-  const firstCase = idGuard('LoadCases', problems);
+  const firstCase = idGuard('LoadCases', problems), keptCaseNames = new Map<number, string>();
   for (const row of readSheet(grab('LoadCases'), 'LoadCases', problems)) {
     const id = reqNum(row, 'id', 'LoadCases', problems);
     const name = reqStr(row, 'name', 'LoadCases', problems);
@@ -919,7 +925,10 @@ export function parseWorkbookSheets(
     if (!firstCase(id, row)) continue;
     const alternatives = unguardText(str(row.cells.alternatives));
     model.loadCases.push({ id, name, type: str(row.cells.type) || 'D', ...(alternatives ? { alternatives } : {}) });
+    const kept = unguardText(str(row.cells.modelname));
+    if (kept) keptCaseNames.set(id, kept);
   }
+  if (framedImport) followAxes(model.loadCases, keptCaseNames, (c) => caseNameIn(frame, c));
   counts.LoadCases = model.loadCases.length;
 
   // ── Combinations ─────────────────────────────────────────────────
@@ -930,7 +939,7 @@ export function parseWorkbookSheets(
    * what the reader typed and the only thing tying two rows together.
    */
   const caseIds = new Set(model.loadCases.map((c) => c.id));
-  const byName = new Map<string, Array<{ caseId: number; factor: number }>>();
+  const byName = new Map<string, Array<{ caseId: number; factor: number }>>(), keptNames = new Map<string, string>();
   const order: string[] = [];
   for (const row of readSheet(grab('Combinations'), 'Combinations', problems)) {
     const name = reqStr(row, 'combination', 'Combinations', problems);
@@ -943,10 +952,16 @@ export function parseWorkbookSheets(
     }
     if (!byName.has(name)) { byName.set(name, []); order.push(name); }
     byName.get(name)!.push({ caseId, factor });
+    const kept = unguardText(str(row.cells.modelname));
+    if (kept) keptNames.set(name, kept);
   }
   order.forEach((name, i) => {
     model.combinations.push({ id: i + 1, name, factors: byName.get(name)! });
   });
+  if (framedImport) {
+    const cases = model.loadCases, caseNames = caseNamesIn(frame, cases);
+    followAxes(model.combinations, new Map(model.combinations.flatMap((c) => (keptNames.has(c.name) ? [[c.id, keptNames.get(c.name)!]] : []))), (c) => combinationNameIn(frame, c, cases, (x) => caseNames.get(x.id)!));
+  }
   counts.Combinations = model.combinations.length;
 
   // ── Shells ───────────────────────────────────────────────────────

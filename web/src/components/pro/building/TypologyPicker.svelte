@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dimText, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * The typologies of one kind of element as drawn chips: a small cross-section of each, so the
    * choice is read off the drawing and not off a list of names. The drawings are schematic and
@@ -17,7 +18,7 @@
   } = $props();
 
   const list = $derived((TYPOLOGIES[kind] ?? []).filter((ty) => !exclude.includes(ty)));
-  const scaled = $derived(dims && value ? typologySection(kind, value, dims) : null);
+  const scaled = $derived(dims && value ? typologySection(kind, value, dims, { n: dimText, unit: unitQ('sectionDim') }) : null);
 </script>
 
 {#snippet shape(ty: string)}
@@ -97,7 +98,7 @@
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; color: var(--st-text-2); }
   .tp-chip.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
   .tp-chip:disabled { opacity: 0.5; cursor: default; }
-  .tp-chip span { font-size: 0.6rem; line-height: 1.1; text-align: center; }
+  .tp-chip span { font-size: 0.62rem; line-height: 1.1; text-align: center; }
   .tp-chip svg { width: 40px; height: 28px; }
   .tp-chip svg :global(.el) { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1.3; }
   .tp-chip svg :global(path.el) { fill: none; stroke-width: 2; }

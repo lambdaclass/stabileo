@@ -1,4 +1,5 @@
 /** The provenance of the result currently displayed, for exports of that result alone. */
+import { combinationNameOf, namedCases } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { t } from '../i18n';
@@ -21,11 +22,11 @@ export function activeWorkbookSource(): WorkbookSource | null {
   }
   if (resultsStore.activeView === 'combo' && resultsStore.activeComboId !== null) {
     const id = resultsStore.activeComboId;
-    return { kind: combinationKind(results), id, name: modelStore.combinations.find((c) => c.id === id)?.name ?? String(id), results };
+    return { kind: combinationKind(results), id, name: combinationNameOf(id) ?? String(id), results };
   }
   if (resultsStore.activeView === 'single' && resultsStore.activeCaseId !== null) {
     const id = resultsStore.activeCaseId;
-    return { kind: 'case', id, name: resultCaseName(id, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN')), results };
+    return { kind: 'case', id, name: resultCaseName(id, namedCases(modelStore.loadCases), t('svc.settlementCase'), t('pro.caseN')), results };
   }
   return { kind: 'single', id: 0, name: t('pro.statics.singleSolve'), results };
 }

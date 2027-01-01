@@ -59,7 +59,7 @@ export function barrelVault(v: BarrelVault) {
     const site = { basicSpeed: 45, exposure: 'C', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, structureKind: 'building', enclosure: 'enclosed', meanRoofHeight: v.springing + v.rise / 2, rigid: true } as const;
     const res = computeWindPressures({ ...site, L: v.span, B: v.length, roofSlopeDeg: (Math.atan((2 * v.rise) / v.span) * 180) / Math.PI });
     const q = res.qhNm2 / 1000, gcpi = res.factors.gcpi.value * q;
-    const winds = ([1, -1] as const).map((sign) => ({ sign, id: b.loadCase('W', `${o.names.wind ?? 'W'} x${sign < 0 ? ' (−GCpi)' : ''}`) }));
+    const winds = ([1, -1] as const).map((sign) => ({ sign, id: b.loadCase('W', `${o.names.wind ?? 'W'} X${sign < 0 ? ' (−GCpi)' : ''}`) }));
     for (const { u, w } of tops) {
       const p = place(u, w, 0), t = angle(u);
       const edge = (u === 0 || u === v.nx ? 0.5 : 1) * (w === 0 || w === v.ny ? 0.5 : 1);

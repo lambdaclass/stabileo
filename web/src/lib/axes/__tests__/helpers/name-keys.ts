@@ -1,0 +1,2 @@
+/** The names the generators give their cases and combinations: canonical in the model, read through `case-names.ts`. */
+export const NAME_KEY = /^(autoLoad\.(seismicCase(Dir|Ecc)|windCase(Dir|Wa|WaGcpi|\d|\dGcpi)|windMinimumCase|(roofLive|live|liveRoof)CaseAdjacent)|ai\.site\.windMinimumCase|wind\.other\.\w*[cC]ase|snow\.case\.\w+|caseDetails\.notionalName|loads\.\w+(\.\w+)*\.(case|case\.\w+)|loads\.ec\.(seismic|wind)Case\w*|exData\.case\.\w+)$/;

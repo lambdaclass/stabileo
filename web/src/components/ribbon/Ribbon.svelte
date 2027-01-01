@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { t } from '../../lib/i18n';
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
@@ -698,7 +699,7 @@
   const KEYS: Record<string, string> = { ...TOOL_KEY_MAP, solve: 'Enter' };
 
   function cmdLabel(c: Cmd): string {
-    if (c.label) return c.label;
+    if (c.label) return forceSymbol(c.label);
     const k = typeof c.labelKey === 'function' ? c.labelKey() : c.labelKey;
     return k ? t(k) : '';
   }
@@ -711,7 +712,7 @@
    */
   function cmdTitle(c: Cmd, enabled: boolean): string {
     const name = c.nameKey ? t(c.nameKey) : cmdLabel(c);
-    const full = c.label ? `${name} (${c.label})` : name;
+    const full = c.label ? `${name} (${forceSymbol(c.label)})` : name;
     const key = KEYS[c.id];
     const withKey = key ? `${full} — ${key}` : full;
     if (enabled) return withKey;
@@ -887,7 +888,7 @@
     flex: none;
     user-select: none;
     /*
-       The anchor for the phone's cluster menu, which is `top: 100%` of THIS.
+       The anchor for the phone's cluster menu, at an edge of THIS.
        Without it the menu resolves against whatever positioned ancestor it
        finds — the app container — and `100%` becomes the height of the whole
        page, so the menu opens at the bottom of the screen, behind the sheet.
@@ -1161,6 +1162,7 @@
        is short in one dimension only, and it is the dimension a thumb moving
        along a row is least sensitive to.
     */
+    .ribbon { border-bottom: none; }
     .rb-row-phone {
       /* Nine equal slots, as PRO's bar (`App.svelte`); the 3 px are the document trio's rule and margin. */
       --slot: calc((100% - 3px) / 9);
@@ -1289,12 +1291,22 @@
       left: 4px;
       right: 4px;
       top: 100%;
+      max-height: 60dvh;
+      overflow-y: auto;
       background: var(--st-surface);
       border: 1px solid var(--st-hair-strong);
       border-radius: 0 0 8px 8px;
       border-top: none;
       box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.55);
       padding: 6px 8px 10px;
+    }
+    :global(.phone-bar.at-foot) .rb-pop {
+      top: auto;
+      bottom: 100%;
+      border-top: 1px solid var(--st-hair-strong);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      box-shadow: 0 -10px 22px -8px rgba(0, 0, 0, 0.55);
     }
 
     .rb-pop-title {

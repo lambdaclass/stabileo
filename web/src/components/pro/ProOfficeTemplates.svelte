@@ -10,6 +10,8 @@
   import { listTemplates, saveTemplate, removeTemplate, importTemplate, applyTemplate, templateFromProject } from '../../lib/store/office-templates';
   import { TemplateError, type OfficeTemplate } from '../../lib/model/office-template';
   import { downloadText } from '../../lib/store/file';
+  import { newProjects } from '../../lib/store/new-projects.svelte';
+  import { readStart } from '../../lib/model/project-setup';
 
   let list = $state<OfficeTemplate[]>(listTemplates());
   let name = $state(modelStore.model.name || '');
@@ -35,6 +37,10 @@
       r.review.length ? tp('templates.regulationsReview', { roles: r.review.join(', ') }) : '',
       r.refused.length ? tp('templates.regulationsRefused', { roles: r.refused.join(', ') }) : '',
     ].filter(Boolean).join(' ');
+  }
+  function startWith(tpl: OfficeTemplate) {
+    newProjects.set(readStart(tpl.start));
+    message = tp('projectUnits.startsWith', { name: tpl.name });
   }
   const exportFile = (tpl: OfficeTemplate) => downloadText(JSON.stringify(tpl, null, 1), `${tpl.name.replace(/[^\w.-]+/g, '-')}.stabileo-template.json`, 'application/json');
   async function onFile(e: Event) {
@@ -64,6 +70,7 @@
             <span class="ot-meta">{tp('templates.contents', { materials: tpl.materials.length, sections: tpl.sections.length, combos: tpl.combinations.length })}</span>
           </span>
           <button class="ot-btn" onclick={() => apply(tpl)} data-testid="ot-apply">{t('templates.apply')}</button>
+          {#if tpl.start}<button class="ot-btn" onclick={() => startWith(tpl)} title={t('projectUnits.newProjectsTip')} data-testid="ot-start">{t('projectUnits.useTemplate')}</button>{/if}
           <button class="ot-btn" onclick={() => exportFile(tpl)}>{t('templates.export')}</button>
           <button class="ot-btn ot-x" onclick={() => { removeTemplate(tpl.name); refresh(); }} aria-label={t('templates.remove')} title={t('templates.remove')}>×</button>
         </li>

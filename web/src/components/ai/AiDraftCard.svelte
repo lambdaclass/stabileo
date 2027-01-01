@@ -34,8 +34,12 @@
   let original: Partial<Record<EditableField, number>> = {};
   const round = (v: number) => Math.round(v * 1000) / 1000;
 
+  let per: Partial<Record<EditableField, number>> = {};
+
   function startEditing() {
-    original = Object.fromEntries(assumptions.flatMap((a) => a.edit ?? []).map((e) => [e.field, round(e.value)]));
+    const fields = assumptions.flatMap((a) => a.edit ?? []);
+    per = Object.fromEntries(fields.map((e) => [e.field, e.per ?? 1]));
+    original = Object.fromEntries(fields.map((e) => [e.field, round(e.value * (e.per ?? 1))]));
     values = { ...original };
     editingRequested = true;
     void tick().then(() => form?.querySelector('input')?.select());
@@ -45,7 +49,7 @@
     e?.preventDefault();
     editingRequested = false;
     const changed = Object.entries($state.snapshot(values)).filter(([k, v]) => typeof v === 'number' && v !== original[k as EditableField]);
-    if (changed.length) onRedraft?.(Object.fromEntries(changed));
+    if (changed.length) onRedraft?.(Object.fromEntries(changed.map(([k, v]) => [k, v! / per[k as EditableField]!])));
   }
 
   function cancelOnEscape(e: KeyboardEvent) {

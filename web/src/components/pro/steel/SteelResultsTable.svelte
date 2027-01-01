@@ -181,9 +181,9 @@
   .ne, .st-notEvaluated, .why { color: var(--st-warn); }
   .st-fail { color: var(--st-danger, var(--st-warn)); font-weight: 600; }
   .st-pass { color: var(--st-text-2); }
-  .badge { font-family: var(--st-mono); font-size: 0.6rem; border: 1px solid var(--st-border); border-radius: 3px; padding: 0 4px; color: var(--st-text-2); }
-  .dim { color: var(--st-text-3); font-size: 0.6rem; }
+  .badge { font-family: var(--st-mono); font-size: 0.62rem; border: 1px solid var(--st-border); border-radius: 3px; padding: 0 4px; color: var(--st-text-2); }
+  .dim { color: var(--st-text-3); font-size: 0.62rem; }
   .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.62rem; padding: 0; text-decoration: underline; }
   .checks { margin: 4px 0; }
-  pre { margin: 4px 0 0; white-space: pre-wrap; font-size: 0.6rem; font-family: var(--st-mono); }
+  pre { margin: 4px 0 0; white-space: pre-wrap; font-size: 0.62rem; font-family: var(--st-mono); }
 </style>

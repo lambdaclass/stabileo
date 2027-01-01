@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { LineLayout } from '../../../lib/rc-sheets/beam-line';
   import type { BeamRow } from '../../../lib/rc-sheets/beam-row';
   import RcLineEditor from './RcLineEditor.svelte';
-  import RcLineSvg from './RcLineSvg.svelte';
+  import RcLineEdit from './RcLineEdit.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcSteps from './RcSteps.svelte';
@@ -60,9 +62,10 @@
   </select>
   <label class="rcd-marks"><input type="checkbox" checked={onBeam} onchange={(e) => setOnBeam(e.currentTarget.checked)} data-testid="rc-envelope-beam-toggle" /> {t('rcSheets.line.showOnBeam')}</label>
   <label class="rcd-marks"><input type="checkbox" checked={showCuts} onchange={(e) => setCuts(e.currentTarget.checked)} data-testid="rc-cuts-toggle" /> {t('rcSheets.line.showCuts')}</label>
+  <InfoTip text={t('rcSheets.edit.hint')} testid="rc-line-edit-hint" />
 </div>
 {#if notVerified(line, spans)}<RcFigureUnverified />{/if}
-<RcLineSvg {line} marks={showMarks || highlight.length > 0} {highlight} envelope={showEnvelope} {chart} {onBeam} cuts={showCuts ? sections.flatMap((g) => g.at.map((x) => ({ x, label: g.label }))) : []} />
+{#key line.key}<RcLineEdit {line} marks={showMarks || highlight.length > 0} {highlight} envelope={showEnvelope} {chart} {onBeam} cuts={showCuts ? sections.flatMap((g) => g.at.map((x) => ({ x, label: g.label }))) : []} />{/key}
 <h5 class="rcd-h">{t('rcSheets.sections')}</h5>
 <div class="rcd-secs">
   {#each sections as g (g.key)}
@@ -85,9 +88,9 @@
 </details>
 <h5 class="rcd-h">{t('rcSheets.line.spanChecks')}</h5>
 {#each spans as s (s.key)}
-  <div class="rcd-span st-{s.status}">
+  <div class="rcd-span st-{heldStatus(s.status)}">
     <button type="button" class="rcd-toggle" onclick={() => (open = open === s.key ? null : s.key)} data-testid="rc-span-toggle">
-      <strong>{s.name}</strong> <span>{t(`rcSheets.status.${s.status}`)}</span>
+      <strong>{s.name}</strong> <span>{t(`rcSheets.status.${heldStatus(s.status)}`)}</span>
     </button>
     {#if open === s.key}
       <RcChecks lines={s.verifications} kind="beam" />
@@ -115,6 +118,7 @@
   .rcd-span { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px; margin-bottom: 4px; }
   .rcd-toggle { background: none; border: none; color: var(--st-text); font-size: 0.74rem; cursor: pointer; display: flex; gap: 8px; padding: 2px 0; }
   .st-ok .rcd-toggle span { color: var(--st-ok); }
+  .st-held .rcd-toggle span { color: var(--st-warn); }
   .st-warn .rcd-toggle span { color: var(--st-text-2); }
   .st-fail .rcd-toggle span { color: var(--st-danger); }
   .rcd-secs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }

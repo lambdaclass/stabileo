@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtSmall, headed, smallUnit, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * What the active-set solve of the result on screen did: how many iterations, which one-way
    * members it left out and which supports lifted, and, for a superposed combination, what the sum
@@ -27,10 +28,10 @@
     {#if report.signViolations?.supports.length}<span>{say('nonlinear.violatingSupports', report.signViolations.supports)}</span>{/if}
     {#if report.cables?.length}
       <table class="cables" data-testid="cable-results">
-        <thead><tr><th>{t('pro.element')}</th><th>{t('cable.tension')}</th><th>{t('cable.thrust')}</th><th>{t('cable.sag')}</th><th>{t('cable.ernst')}</th></tr></thead>
+        <thead><tr><th>{t('pro.element')}</th><th>{headed(t('cable.tension'), unitQ('force'))}</th><th>{headed(t('cable.thrust'), unitQ('force'))}</th><th>{headed(t('cable.sag'), smallUnit())}</th><th>{headed(t('cable.ernst'), unitQ('stress'))}</th></tr></thead>
         <tbody>
           {#each report.cables as c (c.elementId)}
-            <tr><td>{c.elementId}</td><td>{c.tension.toFixed(2)}</td><td>{c.horizontalThrust.toFixed(2)}</td><td>{(c.sag * 1000).toFixed(1)}</td><td>{(c.ernstModulus / 1000).toFixed(0)}</td></tr>
+            <tr><td>{c.elementId}</td><td>{fmtAt(c.tension, 'force', 2)}</td><td>{fmtAt(c.horizontalThrust, 'force', 2)}</td><td>{fmtSmall(c.sag, 1)}</td><td>{fmtAt(c.ernstModulus / 1000, 'stress', 0)}</td></tr>
           {/each}
         </tbody>
       </table>

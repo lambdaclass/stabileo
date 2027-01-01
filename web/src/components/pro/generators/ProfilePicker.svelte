@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * One role's profile: catalogue pick, arrangement, gap and rotation.
    *
@@ -94,10 +95,10 @@
       -->
       <span class="tmeta" data-testid={`gen-profile-meta-${key}`}>
         {#if spec.built}
-          {t('generator.ui.builtSection')} {#if builtArea}· {(builtArea * 1e4).toFixed(1)} cm²{/if}
+          {t('generator.ui.builtSection')} {#if builtArea}· {fmtAt(builtArea, 'area', 1)} {unitQ('area')}{/if}
         {:else}
           {resolved?.family ?? '—'}
-          {#if resolved}· {(resolved.profile.a * 1e4).toFixed(1)} cm²{/if}
+          {#if resolved}· {fmtAt(resolved.profile.a, 'area', 1)} {unitQ('area')}{/if}
           {#if compound}· ×{ARRANGEMENTS[spec.arrangement].count}{/if}
         {/if}
       </span>
@@ -161,7 +162,7 @@
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
   .tname { font-family: var(--st-mono, monospace); }
-  .tmeta { font-size: 0.6rem; color: var(--st-text-3); }
+  .tmeta { font-size: 0.62rem; color: var(--st-text-3); }
   .trigger:focus-visible { outline: 2px solid var(--st-focus, var(--st-accent)); outline-offset: 1px; }
 
   .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }

@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), trạng thái giới hạn",
   "steelSheet.country.IN": "Ấn Độ",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 ở đây theo EN 1993-1-1; phần tính được viết bằng biểu thức và cách đánh số của tiêu chuẩn đó ({ec3}), với γm0 = 1,10 và γm1 = 1,25 của IS 800 (Bảng 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md không vượt quá 1,2·Ze·fy/γm0 ở thanh có gối đỡ, để không còn biến dạng dư khi sử dụng; với Ze = {Ze} mm³, W là {W} mm³ thay vì Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md không vượt quá 1,5·Ze·fy/γm0 ở công xôn, để không còn biến dạng dư khi sử dụng; với Ze = {Ze} mm³, W là {W} mm³ thay vì Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "Bộ kiểm tra EN 1993-1-1 với các hệ số riêng của IS 800 (γm0 = 1,10, γm1 = 1,25, Bảng 5) và αLT của 8.2.2: kéo (6), nén với các đường cong của Bảng 10 (7.1.2), uốn và mất ổn định xoắn ngang (8.2), cắt (8.4), nội lực kết hợp (9.2, 9.3). Giữ các cấp tiết diện và giới hạn mất ổn định cắt của bản bụng theo EN 1993-1-1, chặt hơn Bảng 2 và 8.4.2.",
 };
 

@@ -1,0 +1,51 @@
+{
+  "id": "slab-stood-up-by-mode-change",
+  "date": "2026-12-28",
+  "prs": [3154],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "slabStoodUp"
+    ]
+  },
+  "title": {
+    "en": "Slabs stood up on a change of mode",
+    "es": "Losas puestas de pie al cambiar de modo",
+    "pt": "Lajes postas em pé ao mudar de modo",
+    "de": "Beim Moduswechsel aufgestellte Decken",
+    "fr": "Dalles dressées lors d'un changement de mode",
+    "hu": "Módváltáskor felállított födémek",
+    "tr": "Mod değişiminde ayağa kaldırılan döşemeler",
+    "it": "Solette messe in piedi al cambio di modalità",
+    "nl": "Vloeren rechtop gezet bij een moduswissel",
+    "zh": "切换模式时被竖起的楼板",
+    "ru": "Плиты, поставленные вертикально при смене режима",
+    "id": "Pelat yang ditegakkan saat berganti mode",
+    "ja": "モード切替で立てられたスラブ",
+    "vi": "Sàn bị dựng đứng khi đổi chế độ",
+    "ko": "모드 전환 시 세워진 슬래브",
+    "pl": "Płyty postawione pionowo przy zmianie trybu"
+  },
+  "explanation": {
+    "en": "A slab drawn at z = 0, not meshed and without supports yet, was taken for a plane frame when the project went from PRO to Basic 3D and back. The next support stood it up in the X–Z plane, where it was solved as a wall: the reactions add up to the same load, with no bending and far smaller deflections. This project has a slab standing that way. Undo it or draw the slab again, and solve; solving alone keeps it standing.",
+    "es": "Una losa dibujada en z = 0, sin mallar y todavía sin apoyos, se tomaba por un pórtico plano cuando el proyecto pasaba de PRO a Básico 3D y volvía. El siguiente apoyo la ponía de pie en el plano X–Z, donde se calculaba como un tabique: las reacciones suman la misma carga, sin flexión y con flechas mucho menores. Este proyecto tiene una losa en esa posición. Deshacé el cambio o dibujá la losa de nuevo, y calculá; calcular solo la deja de pie.",
+    "pt": "Uma laje desenhada em z = 0, sem malha e ainda sem apoios, era tomada por um pórtico plano quando o projeto passava do PRO ao 3D Básico e voltava. O apoio seguinte a punha em pé no plano X–Z, onde era calculada como parede: as reações somam a mesma carga, sem flexão e com flechas muito menores. Este projeto tem uma laje nessa posição. Desfaça a mudança ou desenhe a laje novamente, e calcule; só calcular a mantém em pé.",
+    "de": "Eine bei z = 0 gezeichnete Decke ohne Netz und noch ohne Auflager wurde für ein ebenes Tragwerk gehalten, wenn das Projekt von PRO zu Basic 3D und zurück wechselte. Das nächste Auflager stellte sie in die X–Z-Ebene, wo sie als Wand berechnet wurde: Die Auflagerkräfte ergeben dieselbe Last, ohne Biegung und mit viel kleineren Durchbiegungen. Dieses Projekt enthält eine so stehende Decke. Machen Sie die Änderung rückgängig oder zeichnen Sie die Decke neu und berechnen Sie; nur neu zu berechnen lässt sie stehen.",
+    "fr": "Une dalle dessinée à z = 0, sans maillage et encore sans appuis, était prise pour un portique plan lorsque le projet passait de PRO à Basique 3D et revenait. L'appui suivant la dressait dans le plan X–Z, où elle était calculée comme un voile : les réactions totalisent la même charge, sans flexion et avec des flèches bien plus faibles. Ce projet a une dalle dans cette position. Annulez la modification ou redessinez la dalle, puis lancez le calcul ; recalculer seul la laisse debout.",
+    "hu": "A z = 0 síkon rajzolt, még hálózatlan és megtámasztás nélküli födémet síkbeli keretnek vettük, amikor a projekt PRO módból Alap 3D módba és vissza váltott. A következő támasz az X–Z síkba állította, ahol falként számoltuk: a reakciók összege ugyanaz a teher, hajlítás nélkül és sokkal kisebb lehajlással. Ebben a projektben van így álló födém. Vonja vissza a módosítást, vagy rajzolja újra a födémet, majd számítson; az újraszámítás önmagában állva hagyja.",
+    "tr": "z = 0'da çizilen, ağı oluşturulmamış ve henüz mesnetsiz bir döşeme, proje PRO'dan Temel 3B'ye geçip döndüğünde düzlem çerçeve sanılıyordu. Bir sonraki mesnet onu X–Z düzleminde ayağa kaldırıyor ve döşeme perde olarak çözülüyordu: tepkilerin toplamı aynı yükü verir, eğilme yoktur ve sehimler çok daha küçüktür. Bu projede böyle duran bir döşeme var. Değişikliği geri alın ya da döşemeyi yeniden çizin ve çözün; yalnızca çözmek onu ayakta bırakır.",
+    "it": "Una soletta disegnata a z = 0, senza mesh e ancora senza vincoli, veniva scambiata per un telaio piano quando il progetto passava da PRO a Base 3D e tornava. Il vincolo successivo la metteva in piedi nel piano X–Z, dove veniva calcolata come una parete: le reazioni sommano lo stesso carico, senza flessione e con frecce molto minori. Questo progetto ha una soletta in quella posizione. Annulla la modifica o ridisegna la soletta, e calcola; ricalcolare soltanto la lascia in piedi.",
+    "nl": "Een vloer getekend op z = 0, zonder mesh en nog zonder opleggingen, werd voor een vlak raamwerk aangezien wanneer het project van PRO naar Basis 3D en terug ging. De volgende oplegging zette hem rechtop in het X–Z-vlak, waar hij als wand werd berekend: de reacties geven samen dezelfde belasting, zonder buiging en met veel kleinere doorbuigingen. Dit project heeft een vloer die zo staat. Maak de wijziging ongedaan of teken de vloer opnieuw, en bereken; alleen opnieuw berekenen laat hem staan.",
+    "zh": "在 z = 0 处绘制、尚未划分网格且还没有支座的楼板，在项目从 PRO 切换到基础 3D 再切换回来时会被当成平面框架。之后添加的支座会把它竖立到 X–Z 平面，并按墙来计算：反力之和仍等于同样的荷载，但没有弯曲，挠度也小得多。本项目中有一块这样竖立的楼板。请撤销该更改或重新绘制楼板，然后计算；仅重新计算会使其保持竖立。",
+    "ru": "Плита, начерченная на z = 0, без сетки и ещё без опор, принималась за плоскую раму, когда проект переходил из PRO в Базовый 3D и обратно. Следующая опора ставила её вертикально в плоскость X–Z, где она рассчитывалась как стена: реакции в сумме дают ту же нагрузку, но изгиба нет, а прогибы намного меньше. В этом проекте есть такая плита. Отмените изменение или начертите плиту заново и выполните расчёт; один пересчёт оставляет её стоять.",
+    "id": "Pelat yang digambar di z = 0, belum di-mesh dan belum bertumpuan, dianggap portal bidang ketika proyek berpindah dari PRO ke 3D Dasar dan kembali. Tumpuan berikutnya menegakkannya di bidang X–Z, dan di sana pelat dihitung sebagai dinding: jumlah reaksi sama dengan beban yang sama, tanpa lentur dan dengan lendutan jauh lebih kecil. Proyek ini memiliki pelat yang berdiri seperti itu. Urungkan perubahannya atau gambar ulang pelatnya, lalu hitung; menghitung ulang saja membuatnya tetap berdiri.",
+    "ja": "z = 0 に描かれ、まだメッシュも支点もないスラブは、プロジェクトを PRO からベーシック 3D に切り替えて戻したときに平面骨組として扱われていました。次に支点を加えると X–Z 平面に立てられ、壁として解析されました。反力の合計は同じ荷重になりますが、曲げは生じず、たわみははるかに小さくなります。このプロジェクトにはそのように立ったスラブがあります。変更を元に戻すかスラブを描き直して解析してください。再計算だけでは立ったままです。",
+    "vi": "Một sàn vẽ tại z = 0, chưa chia lưới và chưa có gối, bị coi là khung phẳng khi dự án chuyển từ PRO sang 3D Cơ bản rồi quay lại. Gối tiếp theo dựng nó đứng trong mặt phẳng X–Z và sàn được tính như vách: tổng phản lực vẫn bằng tải đó, nhưng không có uốn và độ võng nhỏ hơn nhiều. Dự án này có một sàn đang đứng như vậy. Hãy hoàn tác thay đổi hoặc vẽ lại sàn, rồi tính; chỉ tính lại thì sàn vẫn đứng.",
+    "ko": "z = 0에 그려지고 아직 메시와 지점이 없는 슬래브는 프로젝트를 PRO에서 기본 3D로 바꿨다가 돌아올 때 평면 골조로 간주되었습니다. 그다음 지점을 추가하면 X–Z 평면에 세워져 벽체로 해석되었습니다. 반력의 합은 같은 하중이지만 휨이 없고 처짐이 훨씬 작습니다. 이 프로젝트에는 그렇게 서 있는 슬래브가 있습니다. 변경을 실행 취소하거나 슬래브를 다시 그린 뒤 해석하세요. 다시 해석하는 것만으로는 그대로 서 있습니다.",
+    "pl": "Płyta narysowana na z = 0, bez siatki i jeszcze bez podpór, była brana za ramę płaską, gdy projekt przechodził z PRO do Podstawowego 3D i wracał. Następna podpora stawiała ją w płaszczyźnie X–Z, gdzie była liczona jako ściana: reakcje sumują się do tego samego obciążenia, bez zginania i z dużo mniejszymi ugięciami. Ten projekt ma tak stojącą płytę. Cofnij zmianę albo narysuj płytę ponownie i oblicz; samo ponowne obliczenie pozostawia ją w pionie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-slab-stood-up-by-mode-change.md",
+    "heading": "Slabs stood up on a change of mode"
+  }
+}

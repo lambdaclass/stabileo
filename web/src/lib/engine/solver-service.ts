@@ -1,4 +1,7 @@
+import { caseNameOf, caseNameShown, combinationNameShown, namedCombinations } from '../axes/case-names';
 import { sumCombinationFactors } from './wasm-solver';
+import { axesStore } from '../axes/axes.svelte';
+import { planeSigns } from '../axes/frame';
 import { planeLettersShown, relabelAxes } from '../axes/user-names';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
@@ -649,7 +652,7 @@ function preflightModel2D(model: ModelData): { error: string | null; connectedNo
     }
     const hasZCoords = [...model.nodes.values()].some(n => n.z !== undefined && Math.abs(n.z) > 1e-10);
     if (hasZCoords) {
-      return { error: t('svc.model3dZCoords'), connectedNodes };
+      return { error: t('svc.model3dZCoords').replace(/(?<![A-Za-z])Z(?![A-Za-z])/g, planeSigns(axesStore.frame).n), connectedNodes };
     }
     const variable = variableRefusal2D(model);
     if (variable) return { error: variable, connectedNodes };
@@ -1465,7 +1468,7 @@ function solveCombinations2DCore(
       mcLoadCases.push({ name: lc.name, loads });
     } catch (error) {
       const refusal = loadRefusal(error);
-      if (refusal) return tp('svc.errorInCase', { n: lc.name, err: refusal });
+      if (refusal) return tp('svc.errorInCase', { n: caseNameShown(lc), err: refusal });
       throw error;
     }
     caseNameToId.set(lc.name, lc.id);
@@ -1556,10 +1559,10 @@ function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], include
     const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
     const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
     if (typeof result === 'string') {
-      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
+      return t('svc.errorInCase').replace('{n}', caseNameShown(lc)).replace('{err}', localizeEngineText(result));
     }
     if (result) perCase.set(lc.id, result);
-    else return tp('svc.errorInCase', { n: lc.name, err: t('pro.noResults') });
+    else return tp('svc.errorInCase', { n: caseNameShown(lc), err: t('pro.noResults') });
   }
 
   return perCase;
@@ -2803,10 +2806,10 @@ function magnitudeRefusal3D(model: ModelData, combinations: LoadCombination[], l
   const spectral = loadCases.some((c) => c.spectral);
   if (!combinations.some(isMagnitudeCombination) && !spectral) return null;
   const nonlinear = hasNonlinearBehaviour(solvableModel(model));
-  const named = magnitudeRefusal(nonlinear, combinations);
+  const named = magnitudeRefusal(nonlinear, namedCombinations(combinations));
   if (named) return t('svc.magnitudeNonlinear').replace('{names}', named.join(', '));
   // A linear spectral part added to a nonlinear state (`combination-methods.ts` `spectralRefusal`).
-  const withSpectral = spectral ? spectralRefusal(nonlinear, loadCases, combinations) : null;
+  const withSpectral = spectral ? spectralRefusal(nonlinear, loadCases, namedCombinations(combinations)) : null;
   return withSpectral ? t('svc.spectralNonlinear').replace('{names}', withSpectral.join(', ')) : null;
 }
 
@@ -2857,7 +2860,7 @@ export async function solveCasesOnly3D(model: ModelData, loadCases: LoadCase[], 
     const result = lc.spectral ? spectral?.get(lc.id) : await validateAndSolve3DAsync(
       { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] }, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id],
     );
-    collect(lc.id, lc.name, result, t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel'));
+    collect(lc.id, caseNameShown(lc), result, t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel'));
   }
   if (settled) {
     const settlement = await validateAndSolve3DAsync({ ...prepared.model, loads: [] }, [], leftHand, options, []);
@@ -3111,16 +3114,16 @@ function solveCombinations3DFallback(
     try {
       const result = solve3DEngine(input);
       if (typeof result === 'string') {
-        return t('svc.errorInCase3d').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
+        return t('svc.errorInCase3d').replace('{n}', caseNameShown(lc)).replace('{err}', localizeEngineText(result));
       }
       if (result) {
         const mech = excitedMechanism3D(result);
-        if (mech) return t('svc.errorInCase3d').replace('{n}', lc.name).replace('{err}', mech);
+        if (mech) return t('svc.errorInCase3d').replace('{n}', caseNameShown(lc)).replace('{err}', mech);
         if (hasShells) postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
         perCase.set(lc.id, result);
       }
     } catch (err: any) {
-      return t('svc.errorInCase3d').replace('{n}', lc.name).replace('{err}', localizeEngineText(err.message));
+      return t('svc.errorInCase3d').replace('{n}', caseNameShown(lc)).replace('{err}', localizeEngineText(err.message));
     }
   }
 
@@ -3632,7 +3635,7 @@ function assembleCaseLoads3D(
 /** A combination's own factored loads, for an analysis that cannot superpose. */
 export function comboSolverLoads3D(combo: LoadCombination, caseLoads: Map<number, SolverLoad3D[]>): SolverLoad3D[] {
   const factors = netCombinationFactors(combo.factors);
-  const audit = combinationAccounting.get(caseLoads);
+  const audit = combinationAccounting.get(caseLoads), name = audit ? combinationNameShown(combo) : '';
   const assembled: SolverLoad3D[] = [];
   const terms: Array<{ factor: number; totals: Wrench }> = [];
   const loads = factors.flatMap(({ caseId, factor }) => {
@@ -3645,7 +3648,7 @@ export function comboSolverLoads3D(combo: LoadCombination, caseLoads: Map<number
       if (rows) rows.push(scaled);
       else byOriginal.set(load, [scaled]);
       if (audit?.authored.has(load)) {
-        verifyFactoredSurfaceNode(audit.model, combo.id, combo.name, load, scaled, factor);
+        verifyFactoredSurfaceNode(audit.model, combo.id, name, load, scaled, factor);
         assembled.push(scaled);
       }
       return scaled;
@@ -3656,7 +3659,7 @@ export function comboSolverLoads3D(combo: LoadCombination, caseLoads: Map<number
     }
     return scaledRows;
   });
-  if (audit) accountCombination(audit.model, audit.input, combo.id, combo.name, assembled, terms);
+  if (audit) accountCombination(audit.model, audit.input, combo.id, name, assembled, terms);
   return loads;
 }
 
@@ -3757,7 +3760,7 @@ async function solveCombinations3DParallelCore(
   for (const [caseId, loads] of caseLoads) {
     // Create full solver input with this case's loads
     const fullInput = { ...baseWire, loads };
-    caseInputs.push({ caseId, caseName: loadCases.find(c => c.id === caseId)!.name, input: fullInput });
+    caseInputs.push({ caseId, caseName: caseNameShown(loadCases.find(c => c.id === caseId)!), input: fullInput });
   }
 
   // Try parallel solving via Web Workers
@@ -3783,7 +3786,7 @@ async function solveCombinations3DParallelCore(
       const result: AnalysisResults3D | undefined = caseResults.get(ci.caseId);
       if (!result) return t('svc.errorInCase3d').replace('{n}', ci.caseName).replace('{err}', t('pro.noResults'));
       const mech = excitedMechanism3D(result);
-      if (mech) return t('svc.errorInCase3d').replace('{n}', loadCases.find((c) => c.id === ci.caseId)?.name ?? String(ci.caseId)).replace('{err}', mech);
+      if (mech) return t('svc.errorInCase3d').replace('{n}', caseNameOf(ci.caseId) ?? String(ci.caseId)).replace('{err}', mech);
       if (hasShells) postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
       perCase.set(ci.caseId, result);
       if (hasShells && solveStep) await solveStep('shells', k + 1, caseInputs.length);

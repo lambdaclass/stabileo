@@ -6,6 +6,7 @@
  * The end is the one the click would make (see member-snap), so the figures
  * are those of the member that gets made.
  */
+import { twoD } from '../axes/display';
 import type { CanvasTheme } from './theme';
 import { canvasUnitSystem } from './canvas-units';
 import { toDisplay, unitLabel, type UnitSystem } from '../utils/units';
@@ -36,8 +37,8 @@ export function memberDimensionLabels(a: Pt, b: Pt, us: UnitSystem = canvasUnitS
   const len = (v: number) => formatDimension(toDisplay(v, 'length', us));
   return {
     length: `${len(length)} ${unitLabel('length', us)}`,
-    dx: `ΔX ${len(dx)}`,
-    dz: `ΔZ ${len(dz)}`,
+    dx: `Δ${twoD.horizontal} ${len(twoD.x(dx))}`,
+    dz: `Δ${twoD.vertical} ${len(twoD.z(dz))}`,
   };
 }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import InfoTip from '../../InfoTip.svelte';
-  import { caseNameShown } from '../../../lib/axes/case-names';
+  import { caseNameShown, caseNameOf } from '../../../lib/axes/case-names';
   /**
    * The physical plates selected whole (`store/physical-plates.ts`): what each one is, its holes,
    * the area loads defined on it, and its mesh, which is made, made again or taken out from here.
@@ -253,7 +253,7 @@
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           {#each elementLoads as l (l.caseId)}
             <div class="pp-line" data-testid="plate-element-load-{l.caseId}">
-              <span>{cases.find((c) => c.id === l.caseId)?.name ?? `#${l.caseId}`}: {fmtQ(l.q, 'areaLoad')} {unitQ('areaLoad')} <span class="pp-dim">{t('plates.onItsElements')}</span></span>
+              <span>{caseNameOf(l.caseId) ?? `#${l.caseId}`}: {fmtQ(l.q, 'areaLoad')} {unitQ('areaLoad')} <span class="pp-dim">{t('plates.onItsElements')}</span></span>
               <button class="pp-x" onclick={() => modelStore.removeLoads(l.ids)} title={t('plates.removeLoad')}>×</button>
             </div>
           {/each}
@@ -261,7 +261,7 @@
         {#each loads as d (d.id)}
           {@const def = d.data as { caseId: number; q: number }}
           <div class="pp-line">
-            <span>{cases.find((c) => c.id === def.caseId)?.name ?? `#${def.caseId}`}: {fmtQ(def.q, 'areaLoad')} {unitQ('areaLoad')}</span>
+            <span>{caseNameOf(def.caseId) ?? `#${def.caseId}`}: {fmtQ(def.q, 'areaLoad')} {unitQ('areaLoad')}</span>
             <button class="pp-x" onclick={() => removeFloorLoadDef(d.id)} title={t('plates.removeLoad')}>×</button>
           </div>
         {/each}
@@ -276,7 +276,7 @@
           {#each levelLoads as d (d.id)}
             {@const def = d.data as unknown as FloorLoadDef}
             <div class="pp-line" data-testid="plate-level-load-{d.id}">
-              <span>{cases.find((c) => c.id === def.caseId)?.name ?? `#${def.caseId}`}: {fmtQ(def.q, 'areaLoad')} {unitQ('areaLoad')} <span class="pp-dim">{tp('plates.fromLevel', { name: d.name })}</span></span>
+              <span>{caseNameOf(def.caseId) ?? `#${def.caseId}`}: {fmtQ(def.q, 'areaLoad')} {unitQ('areaLoad')} <span class="pp-dim">{tp('plates.fromLevel', { name: d.name })}</span></span>
             </div>
           {/each}
         {/if}

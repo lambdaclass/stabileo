@@ -22,6 +22,7 @@
  * Nothing was rewritten. The bodies are the ones that were in the store, moved verbatim.
  */
 
+import { namedCombinations } from '../axes/case-names';
 import { activePerCombo3D, activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { activeCombinations } from './active-results';
 import { modelStore } from './model.svelte';
@@ -159,7 +160,7 @@ export function factoredAreaLoads(): Map<number, number> {
     byCase.set(quadId, per);
   }
 
-  const combos = activeCombinations();
+  const combos = namedCombinations(activeCombinations());
   const out = new Map<number, number>();
   for (const [quadId, per] of byCase) {
     if (combos.length === 0) {

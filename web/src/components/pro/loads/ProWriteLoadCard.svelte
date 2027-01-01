@@ -1,6 +1,6 @@
 <script lang="ts">
   import InfoTip from '../../InfoTip.svelte';
-  import { caseNameShown } from '../../../lib/axes/case-names';
+  import { caseNameShown, caseNameOf } from '../../../lib/axes/case-names';
   /**
    * Write a load: its kind, its values, and what it goes on (`LoadTargetPicker`), added in one undo
    * step to the active case. What the form describes is `model/loads/write-load.ts`'s: the numbers
@@ -235,7 +235,7 @@
     const same = now.findIndex((r) => key(r) === key(rule));
     modelStore.setAnalysis({ selfWeight: same >= 0 ? now.map((r, i) => (i === same ? rule : r)) : [...now, rule] });
     error = null;
-    const c = modelStore.model.loadCases.find((lc) => lc.id === rule.caseId)?.name ?? '';
+    const c = caseNameOf(rule.caseId) ?? '';
     done = tp(same >= 0 ? 'writeLoad.swReplaced' : 'writeLoad.swAdded', { case: c, f: String(f).replace('-', '−'), dir: swDir });
   }
 
@@ -245,7 +245,7 @@
     if ('error' in res) { error = tp(res.error, res.params); done = null; return; }
     addLoads(res.loads);
     error = null;
-    done = tp('writeLoad.added', { n: res.loads.length, case: modelStore.model.loadCases.find((lc) => lc.id === caseId)?.name ?? '' })
+    done = tp('writeLoad.added', { n: res.loads.length, case: caseNameOf(caseId) ?? '' })
       + (res.skipped ? ` ${tp(res.skipped.key, { list: res.skipped.ids.join(', ') })}` : '');
   }
 
@@ -441,7 +441,7 @@
   .wl-body-mobile { flex-direction: column; align-items: stretch; }
   .wl-body-mobile > :global(.lsw) { width: 100%; max-width: 420px; }
   .wl-fields { flex: 1 1 0; min-width: 236px; display: flex; flex-direction: column; gap: 5px;
-    margin-left: 6px; padding-left: 10px; border-left: 2px solid var(--st-hair); }
+    margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
   /*
    * One grid for every kind's fields, the slab form's too: a column of names, cells of one width,
    * the unit after the row. A vector is a row with X, Y, Z (or I, J) headed above it, so a value

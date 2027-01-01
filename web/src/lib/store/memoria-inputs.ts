@@ -9,6 +9,11 @@
  * faces and a footing on its sides. Steel members weigh A·L·ρ; bars weigh what their marks weigh,
  * shared equally among the elements a mark belongs to.
  */
+import { planDirection, planPlace } from '../axes/plan-names';
+import { caseNames, namedCases, namedCombinations } from '../axes/case-names';
+import { combinationsHold } from './combination-gaps.svelte';
+import { timberRegulation } from './timber-check';
+import { compositeRegulation } from './composite-check';
 import { modelStore } from './model.svelte';
 import { verificationStore } from './verification.svelte';
 import { detailingStore } from './detailing.svelte';
@@ -23,15 +28,11 @@ import { regulationsStore } from './regulations.svelte';
 import { resultsStore } from './results.svelte';
 import { reportStoryDrifts } from '../engine/pro-report-inputs';
 import { materialCheckState } from './material-check.svelte';
-import { headChecks, matChecks, pileChecks, specialPanels } from './special-floors';
-import { ptPanels, stairChecks } from './stairs-pt';
-import { fireChecks } from './fire';
 import { FOREIGN_MATRIX, foreignCodes, foreignRun } from './foreign-design';
 import { offeredStatus, type ForeignCodeId } from '../engine/design/foreign/matrix';
-import { corbelChecks, couplingChecks, openingChecks } from './special-elements';
-import { infillChecks, masonryWallChecks } from './masonry-infill';
-import { dowelChecks, hssJointChecks } from './special-connections';
+import { fireElements, floorElements, particularElements, postTensionElements, stairElements } from './particular-elements';
 import { deflectionChecks } from './serviceability';
+import { usesNbrStability } from './steel-demand-basis';
 import { caseSumRefusalText } from './case-sum';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
 import { currentFloorReadings, currentFootingReadings } from './floor-readings';
@@ -70,6 +71,9 @@ function scopeOf(matrix: CapabilityMatrix, code: string, tr: Tr): ScopeEntry[] {
   })).map((s) => ({ ...s, feature: tr(s.feature) === s.feature ? s.feature.replace('capability.', '') : s.feature }));
 }
 
+const deflectionSource = (steel: boolean) => (!steel ? { code: 'cirsoc-201', edition: '2025', clause: '24.2.2' }
+  : usesNbrStability() ? { code: 'nbr-8800', edition: '2024', clause: 'Tabela B.1' } : { code: 'cirsoc-301', edition: '2018', clause: 'L.1' });
+
 /**
  * The deflection of every member a limit applies to, as a row: δ against ℓ/n, with ℓ the length
  * the limit is taken over (2L for a cantilever) and both sides printed as the check read them.
@@ -81,7 +85,7 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
   for (const [id, refusal] of run.unverified) {
     const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;
     out.set(id, {
-      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      ...deflectionSource(steel),
       title: 'Deflection', titleKey: 'check.deflection', inputs: [], ratio: null, status: 'notVerified',
       derivation: [caseSumRefusalText(refusal)],
     });
@@ -93,7 +97,7 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
     const over = d.limitLength !== d.span ? `${+(d.limitLength / d.span).toFixed(3)}L` : 'L';
     const spanOverDelta = d.deltaTotal > 0 ? d.limitLength / d.deltaTotal : Number.POSITIVE_INFINITY;
     out.set(id, {
-      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      ...deflectionSource(steel),
       title: 'Deflection', titleKey: 'check.deflection', formula: `δ ≤ ${over}/${d.limitDivisor}`,
       inputs: [
         { symbol: 'δ', value: Math.round(d.deltaTotal * 1e4) / 10, unit: 'mm' }, { symbol: over, value: d.limitLength, unit: 'm' },
@@ -106,8 +110,8 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
   return out;
 }
 
-const OTHER_CODE: Record<string, string> = { timber: 'cirsoc-601', aluminium: 'en-1999-1-1', coldFormed: 'cirsoc-303', composite: 'aisc-360' };
-const OTHER_CLAUSES: Record<string, string[]> = { timber: ['3.3', '3.4', '3.6', '3.7', '3.8', '3.9'], aluminium: ['6.2', '6.3'], coldFormed: ['C', 'D'], composite: ['I2', 'I3', 'I4', 'I5'] };
+const OTHER_CODE: Record<string, string> = { aluminium: 'en-1999-1-1', coldFormed: 'cirsoc-303' };
+const OTHER_CLAUSES: Record<string, string[]> = { aluminium: ['6.2', '6.3'], coldFormed: ['C', 'D'] };
 
 export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   const m = modelStore.model, lv = levelNamer();
@@ -305,7 +309,9 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const own = steelSheet?.get(id);
     const staleNote = stale?.ids.has(id) ? [stale.note] : [];
     if (!own && !v && !staleNote.length) continue;
-    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote });
+    const holds = verificationStore.memberVerdict(id).holds.filter((h) => !own || h.kind === 'analysis').map((h) => holdText(h, tr));
+    const heldBy = [...new Set([...(own?.heldBy ?? []), ...holds])];
+    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote, ...(heldBy.length ? { heldBy } : {}) });
   }
   const punchingBy = new Map<string, CheckRow[]>();
   for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
@@ -323,11 +329,12 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
    * from (`floor-readings.ts`). Not the session's last run: it outlived a reload's purpose (a
    * reopened project lost its slab rows) and a project switch (another project's slabs).
    */
+  const placed = (r: CheckRow): CheckRow => (r.location ? { ...r, location: planPlace(r.location) } : r);
   const kept = currentFloorReadings();
   const slabs = kept?.slabs ?? [];
   const walls = kept?.walls ?? [];
   for (const s of slabs) {
-    elements.push({ id: `slab-${s.panelId}`, family: 'slab', name: `${tr('memo.kind.slab')} ${s.panelId}`, data: [[tr('memo.el.behaviour'), s.behaviour], [tr('memo.el.aspect'), n2(s.aspect)]], rows: [...s.rows, ...(punchingBy.get(s.panelId) ?? [])], notes: s.notes });
+    elements.push({ id: `slab-${s.panelId}`, family: 'slab', name: `${tr('memo.kind.slab')} ${s.panelId}`, data: [[tr('memo.el.behaviour'), s.behaviour], [tr('memo.el.aspect'), n2(s.aspect)]], rows: [...s.rows.map(placed), ...(punchingBy.get(s.panelId) ?? [])], notes: s.notes });
   }
   for (const w of walls) {
     elements.push({ id: `wall-${w.wallId}`, family: 'wall', name: `${tr('memo.kind.wall')} ${w.wallId}`, data: [[tr('memo.el.spacing'), `${(w.verticalSpacing * 100).toFixed(0)} / ${(w.horizontalSpacing * 100).toFixed(0)} cm`]], rows: w.rows, notes: w.notes });
@@ -338,7 +345,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     elements.push({
       id: `f${o.footingId}`, family: 'footing', name: o.name,
       data: f ? [[tr('memo.el.size'), `${n2(f.B)} × ${n2(f.L)} × ${n2(f.thickness)} m`], [tr('memo.el.founding'), `${n2(f.foundingElevation)} m`]] : [],
-      rows: o.rows, notes: o.notes.map((x) => teAt(x, locale)),
+      rows: o.rows.map(placed), notes: o.notes.map((x) => teAt(x, locale)),
     });
   }
   const joints = jointChecks();
@@ -346,7 +353,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   for (const j of joints) byNode.set(j.nodeId, [...(byNode.get(j.nodeId) ?? []), j]);
   for (const [nodeId, js] of byNode) {
     const held = jointAtNode.get(nodeId);
-    elements.push({ id: `j${nodeId}`, family: 'joint', name: `${tr('memo.el.node')} ${nodeId}`, data: [], rows: [...js.flatMap((j) => jointShearCheckRows(j)), ...(held ? [jointRow(held.reasonKey, held.params)] : [])], notes: [] });
+    elements.push({ id: `j${nodeId}`, family: 'joint', name: `${tr('memo.el.node')} ${nodeId}`, data: [], rows: [...js.flatMap((j) => jointShearCheckRows(j).map(placed)), ...(held ? [jointRow(held.reasonKey, held.params)] : [])], notes: [] });
   }
   for (const j of steelJoints()) {
     const d = jointDesignStore.designFor(j.nodeId, j.elementIds).typology;
@@ -361,20 +368,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
       notes: (d.assumptions ?? []).map((k) => tr(k)),
     });
   }
-  // Ribbed, hollow-core and composite-deck panels; drop panels and capitals; the mat; the piles.
-  for (const p of specialPanels()) elements.push({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] });
-  for (const h of headChecks()) elements.push({ id: `hd-${h.nodeId}`, family: 'slab', name: `${tr('memo.el.node')} ${h.nodeId} — ${tr('memo.el.head')}`, data: [], rows: h.rows, notes: [] });
-  const mt = matChecks();
-  if (mt) elements.push({ id: 'mat', family: 'footing', name: tr('memo.el.mat'), data: [[tr('memo.el.nodes'), String(mt.nodes)]], rows: mt.rows, notes: [] });
-  for (const p of pileChecks()) elements.push({ id: `pl-${p.footingId}`, family: 'footing', name: `${tr('memo.el.piles')} ${p.footingId}`, data: [], rows: p.rows, notes: [] });
-  // Particular elements: corbels, coupling beams, openings, masonry walls and infills, connections.
-  for (const c of corbelChecks()) elements.push({ id: `cb-${c.entry.id}`, family: 'beam', name: `${tr('memo.el.corbel')} ${c.entry.name}`, data: c.vu !== null ? [['Vu', `${n2(c.vu)} kN`]] : [], rows: c.rows, notes: [] });
-  for (const c of couplingChecks()) elements.push({ id: `cp-${c.elementId}`, family: 'beam', name: `${tr('memo.el.coupling')} ${c.elementId}`, data: [['ln/h', n2(c.h ? c.ln / c.h : 0)]], rows: c.rows, notes: [] });
-  for (const c of openingChecks()) elements.push({ id: `op-${c.entry.id}`, family: 'beam', name: `${tr('memo.el.opening')} ${c.entry.elementId}`, data: [['x', `${n2(c.entry.x)} m`], ['lo × ho', `${n2(c.entry.lo)} × ${n2(c.entry.ho)} m`]], rows: c.rows, notes: [tr('sel.note.opening')] });
-  for (const c of masonryWallChecks()) elements.push({ id: `ms-${c.key}`, family: 'masonry', name: c.name, data: [['L × H × t', `${n2(c.L)} × ${n2(c.H)} × ${n2(c.t)} m`]], rows: c.rows, notes: [] });
-  for (const c of infillChecks()) elements.push({ id: `in-${c.entry.id}`, family: 'masonry', name: `${tr('memo.el.infill')} ${c.entry.name}`, data: c.strut ? [['a', `${n2(c.strut.width)} m`]] : [], rows: c.rows, notes: [tr('sel.note.infill')] });
-  for (const c of hssJointChecks()) elements.push({ id: `hj-${c.entry.id}`, family: 'connection', name: `${tr('memo.el.node')} ${c.entry.nodeId} (${c.joint ?? '—'})`, data: [], rows: c.rows, notes: [] });
-  for (const c of dowelChecks()) elements.push({ id: `dw-${c.entry.id}`, family: 'connection', name: c.entry.name, data: [['n', String(c.entry.n)]], rows: c.rows, notes: [] });
+  elements.push(...floorElements(tr, n2), ...particularElements(tr, n2));
   // The foreign codes the project also designs to.
   const fx = [foreignCodes().concrete, foreignCodes().steel].filter((c): c is ForeignCodeId => !!c && c !== 'cirsoc');
   for (const code of fx) {
@@ -393,17 +387,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
         rows: [{ code: FX_CODE[code], edition: FOREIGN_MATRIX[code].edition, title: tr(sk.reasonKey), titleKey: sk.reasonKey, inputs: [], ratio: null, status: 'notVerified' }], notes: [tr('fx.memo.notVerified')] });
     }
   }
-  // Fire resistance, for the rating the project states.
-  for (const c of fireChecks()) elements.push({ id: `fi-${c.id}`, family: 'fire', name: c.name, data: c.data, rows: c.rows, notes: [tr(`fire.note.${c.family}`)] });
-  // Post-tensioned panels and stairs.
-  for (const p of ptPanels()) {
-    const data: Array<[string, string]> = [[tr('memo.el.span'), `${n2(p.readings.x?.span ?? 0)} × ${n2(p.readings.y?.span ?? 0)} m`], [tr('memo.el.thickness'), `${n2(p.h)} m`]];
-    for (const d of ['x', 'y'] as const) { const b = p.balance[d]; if (b) data.push([`wb ${d}`, `${n2(b.wb)} kN/m² (${Math.round((100 * b.wb) / b.wDead)} % wD)`]); }
-    elements.push({ id: `pt-${p.key}`, family: 'slab', name: `${p.name} (${tr('physical.typ.postTensioned')})`, data, rows: p.rows, notes: [tr('pt.note')] });
-  }
-  for (const s of stairChecks()) elements.push({ id: `st-${s.entry.id}`, family: 'slab', name: `${tr('memo.el.stair')} ${s.entry.name}`,
-    data: [[tr('memo.el.span'), `${n2(s.design.geometry.span)} m`], [tr('memo.el.thickness'), `${n2(s.entry.waist)} m`], ['wu', `${n2(s.design.loads.wuFlight)} / ${n2(s.design.loads.wuLanding)} kN/m²`]],
-    rows: s.rows, notes: [tr(s.entry.ends === 'simple' ? 'stair.note.simple' : 'stair.note.monolithic')] });
+  elements.push(...fireElements(tr), ...postTensionElements(tr, n2), ...stairElements(tr, n2));
 
   // Timber, aluminium, cold-formed and composite members, from their own checkers.
   for (const r of materialCheckState.results.values()) {
@@ -415,7 +399,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const rows = seismicMemberCheckRows(sm);
     if (rows.length) elements.push({ id: `q${sm.id}`, family: 'seismic', name: elName(sm.id, sm.kind), data: [[tr('memo.el.role'), sm.assumed ? tr('lateral.seismicAssumed', { role: sm.role }) : sm.role]], rows, notes: [tr('seisDes.substitute'), ...sm.issues.map((k) => tr(k))] });
   }
-  for (const sj of seis?.joints ?? []) elements.push({ id: `qj${sj.nodeId}${sj.direction}`, family: 'seismic', name: `${tr('memo.el.node')} ${sj.nodeId} (${sj.direction})`, data: [], rows: seismicJointCheckRows(sj), notes: [tr('seisDes.substitute')] });
+  for (const sj of seis?.joints ?? []) elements.push({ id: `qj${sj.nodeId}${sj.direction}`, family: 'seismic', name: `${tr('memo.el.node')} ${sj.nodeId} (${planDirection(sj.direction)})`, data: [], rows: seismicJointCheckRows(sj).map(placed), notes: [tr('seisDes.substitute')] });
 
   // Deflection, on the member's own entry or on one of its own.
   for (const [id, row] of deflectionCheckRows()) {
@@ -445,7 +429,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const id = Number((own ?? fx)?.[1]);
     if (!Number.isFinite(id) || !verificationStore.contextFor(id)) continue;
     const verdict = verificationStore.memberVerdict(id);
-    const holds = verdict.holds.filter((h) => own || h.kind === 'analysis');
+    const holds = verdict.holds.filter((h) => h.kind !== 'combinations' && (own || h.kind === 'analysis'));
     const held = holds.map((h) => holdText(h, tr));
     // A design read on results that have since changed is open, as the screen shows it: never «Cumple».
     if (verdict.status === 'stale') held.push(holdText({ key: 'verdict.hold.stale' }, tr));
@@ -457,6 +441,8 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     }
     if (held.length) el.heldBy = held;
   }
+  const unproven = combinationsHold(tr);
+  if (unproven) for (const el of elements) if (el.rows.length) el.heldBy = [...new Set([...(el.heldBy ?? []), tr('verdict.hold.combinations')])];
 
   // ── Hypotheses
   const stiffBy = new Map<string, { label: string; a: number; iy: number; iz: number; j: number; count: number }>();
@@ -491,7 +477,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   // ── Actions
   const loadCount = new Map<number, number>();
   for (const l of m.loads) { const c = (l.data as { caseId?: number }).caseId; if (c !== undefined) loadCount.set(c, (loadCount.get(c) ?? 0) + 1); }
-  const caseName = new Map(m.loadCases.map((c) => [c.id, c.name]));
+  const caseName = caseNames();
   const fmt2 = (v: number) => (Math.round(v * 100) / 100).toString();
 
   // ── Global analysis
@@ -538,14 +524,18 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     codes: [...new Set(regulationsStore.stamps.map((s) => teAt(s.label, locale)))],
     scope: [
       ...(anyConcrete ? scopeOf(CIRSOC201_CAPABILITIES_2025, 'cirsoc-201', tr) : []), ...(anySteel ? scopeOf(CIRSOC301_CAPABILITIES, 'cirsoc-301', tr) : []),
-      ...[...new Set([...materialCheckState.results.values()].map((r) => r.family))].map((f) => ({ code: OTHER_CODE[f], feature: `mat.scope.${f}`, offered: false, clauses: OTHER_CLAUSES[f], limitation: tr(`mat.scope.${f}.limit`) })),
+      ...[...new Set([...materialCheckState.results.values()].map((r) => r.family))].map((f) => {
+        const own = f === 'timber' ? timberRegulation() : f === 'composite' ? compositeRegulation() : null;
+        return { code: own?.code ?? OTHER_CODE[f], feature: `mat.scope.${f}`, offered: false, clauses: own?.clauses ?? OTHER_CLAUSES[f], limitation: tr(own?.limitKey ?? `mat.scope.${f}.limit`) };
+      }),
       ...fx.flatMap((code) => FOREIGN_MATRIX[code].rows.map((r) => ({ code: FX_CODE[code], feature: r.feature, offered: offeredStatus(r.status), clauses: r.clauses.split('; '),
         ...(r.note || !offeredStatus(r.status) ? { limitation: [offeredStatus(r.status) ? '' : tr(`fx.status.${r.status}`), r.note ? tr(r.note) : ''].filter(Boolean).join(': ') } : {}) }))),
     ],
     hypotheses: { analysis, stiffness: [...stiffBy.values()], diaphragms, shells: [...shellBy.values()], supports: [...supBy.entries()].map(([kind, count]) => ({ kind: tr(`pro.${kind}`) === `pro.${kind}` ? kind : tr(`pro.${kind}`), count })) },
     actions: {
-      cases: m.loadCases.map((c) => ({ name: c.name, type: c.type ?? '', loads: loadCount.get(c.id) ?? 0 })),
-      combinations: m.combinations.map((c) => ({ name: c.name, expression: c.factors.map((f) => `${fmt2(f.factor)}·${caseName.get(f.caseId) ?? f.caseId}`).join(c.method === 'srss' ? ' ⊕ ' : ' + ') })),
+      ...(unproven ? { unproven } : {}),
+      cases: namedCases(m.loadCases).map((c) => ({ name: c.name, type: c.type ?? '', loads: loadCount.get(c.id) ?? 0 })),
+      combinations: namedCombinations(m.combinations).map((c) => ({ name: c.name, expression: c.factors.map((f) => `${fmt2(f.factor)}·${caseName.get(f.caseId) ?? f.caseId}`).join(c.method === 'srss' ? ' ⊕ ' : ' + ') })),
       ...(designData().loadBasis ? { basis: designData().loadBasis! } : {}),
     },
     global: {

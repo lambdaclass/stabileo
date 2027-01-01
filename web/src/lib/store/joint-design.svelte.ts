@@ -44,7 +44,9 @@
  * obsolete node is `notDesigned` too, because for THIS model nothing was designed there.
  */
 
-import { activePerCombo3D, activeResultSet3D } from './active-results';
+import { combinationNames } from '../axes/case-names';
+import { activeResultSet3D } from './active-results';
+import { jointCode, jointCombinations, stabilityDue, stabilityHold } from './steel-demand-basis';
 import { modelStore } from './model.svelte';
 import {
   designJoint, type JointDesign, type JointDesignInput,
@@ -56,6 +58,7 @@ import {
   type JointChoices, type JointObsolescence, type ReconciledJointDesigns,
   type StoredJointDesign, type StoredJointDesigns,
 } from '../connection/joint-choices';
+import { defaultParams } from '../connection/typology';
 import { typologyContext } from './joint-typology';
 
 /*
@@ -75,12 +78,13 @@ function createJointDesignStore() {
    * magnitude on screen (`activeResultSet3D`): a joint designed for 60,13 kN where 56,0 act.
    */
   function combos(): ComboResults[] {
-    const perCombo = activePerCombo3D();
-    if (perCombo && perCombo.size > 0) {
-      const names = modelStore.model.combinations ?? [];
+    const perCombo = jointCombinations();
+    if (!perCombo) return [];
+    if (perCombo.size > 0) {
+      const names = combinationNames();
       return [...perCombo.entries()].map(([id, r]) => ({
         id,
-        name: (names as Array<{ id: number; name?: string }>).find((c) => c.id === id)?.name ?? null,
+        name: names.get(id) ?? null,
         elementForces: (r.elementForces ?? []) as never,
       }));
     }
@@ -248,6 +252,7 @@ function createJointDesignStore() {
       const node = modelStore.nodes.get(nodeId);
       const input: JointDesignInput = {
         nodeId,
+        code: jointCode(),
         elementIds,
         elements: modelStore.elements as never,
         nodes: modelStore.nodes as never,
@@ -265,7 +270,10 @@ function createJointDesignStore() {
           return ctx ? { typology: c.typology, typologyContext: ctx } : {};
         })() : {}),
       };
-      return designJoint(input);
+      const d = designJoint(input);
+      return c.typology && !d.typology && stabilityHold()
+        ? { ...d, typology: { kind: c.typology.kind, params: { ...defaultParams(c.typology.kind), ...c.typology.params }, checks: [], parts: [], state: 'unresolved', unresolvedKey: stabilityDue() ? 'nbr88.stab.again' : 'nbr88.stab.unstable' } }
+        : d;
     },
 
     /**

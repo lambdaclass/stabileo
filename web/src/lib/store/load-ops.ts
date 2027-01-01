@@ -16,6 +16,7 @@ import { uiStore } from './ui.svelte';
 import { editLeavesNothing, scaledLoad } from '../model/loads/load-magnitudes';
 import { reframedMemberLoad, type LoadFrame } from '../model/loads/load-frame';
 import { isDefinedLoad } from '../model/loads/floor-definitions';
+import { caseNameShown } from '../axes/case-names';
 import { codeToLoads } from '../model/code/load-code';
 import type { CodeError } from '../model/code/format';
 
@@ -137,7 +138,7 @@ export function duplicateCase(caseId: number, name: string, factor = 1): number 
   if (!lc) return null;
   let id = 0;
   modelStore.batch(() => {
-    id = modelStore.addLoadCase(name, lc.type, { ...(lc.alternatives ? { alternatives: lc.alternatives } : {}), ...(lc.pattern ? { pattern: true } : {}), ...(lc.category ? { category: lc.category } : {}) });
+    id = modelStore.addLoadCase(name, lc.type, { ...(lc.alternatives ? { alternatives: lc.alternatives } : {}), ...(lc.pattern ? { pattern: true } : {}), ...(lc.category ? { category: lc.category } : {}), axisNamed: lc.axisNamed });
     modelStore.updateLoadCaseFields(id, {
       ...(lc.includes?.length ? { includes: lc.includes.map((x) => ({ ...x, factor: x.factor * factor })) } : {}),
       ...(lc.notional ? { notional: { ...lc.notional, ratio: lc.notional.ratio * factor } } : {}),
@@ -166,8 +167,8 @@ export function caseDeletionScope(caseId: number): { loads: number; combinations
   const ms = modelStore.model.massSource;
   const others = modelStore.model.loadCases.filter((c) => c.id !== caseId);
   return {
-    composites: others.filter((c) => c.includes?.some((x) => x.caseId === caseId)).map((c) => c.name),
-    notional: others.filter((c) => c.notional?.sourceCaseId === caseId).map((c) => c.name),
+    composites: others.filter((c) => c.includes?.some((x) => x.caseId === caseId)).map(caseNameShown),
+    notional: others.filter((c) => c.notional?.sourceCaseId === caseId).map(caseNameShown),
     loads: modelStore.loads.filter((l) => (l.data.caseId ?? 1) === caseId).length,
     combinations: modelStore.model.combinations.filter((c) => c.factors.some((f) => f.caseId === caseId && f.factor !== 0)).length,
     selfWeight: modelStore.model.analysis?.selfWeight?.filter((r) => r.caseId === caseId).length ?? 0,

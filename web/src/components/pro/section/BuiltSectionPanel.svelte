@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtAt, unitQ, fromQ, toFine } from '../../../lib/store/display-units.svelte';
   /**
    * The second division: build a section from a template.
    *
@@ -53,8 +54,8 @@
   let category = $state<MaterialCategory>(SECTION_SHAPES.find((s) => s.id === shape)?.category ?? 'thin');
   let values = $state<Record<string, number>>({ ...(args.initial?.params ?? {}) });
   /** A length parameter shown in mm; stored in m. Rounded so 0.0254 m reads 25.4, not 25.400000000000002. */
-  const toShown = (unit: string, v: number) => (unit === 'm' ? Number((v * 1000).toPrecision(10)) : v);
-  const fromShown = (unit: string, v: number) => (unit === 'm' ? v / 1000 : v);
+  const toShown = (unit: string, v: number) => (unit === 'm' ? Number(toFine(v).toPrecision(10)) : v);
+  const fromShown = (unit: string, v: number) => (unit === 'm' ? (fineUnit() === 'in' ? fromQ(v, 'sectionDim') : v / 1000) : v);
 
   const shapes = $derived(category === 'thin' ? THIN_SHAPES : SOLID_SHAPES);
   const def = $derived(SECTION_SHAPES.find((s) => s.id === shape) ?? SECTION_SHAPES[0]);
@@ -141,7 +142,7 @@
       <label>
         <span>{t(p.label)}</span>
         <!--
-          Section dimensions are typed in millimetres and kept in metres. In metres a tube's
+          Section dimensions are typed in millimetres, or in inches, and kept in metres. In metres a tube's
           50.8 × 2.5 was easy to enter as 0.508 × 0.025, ten times its size in each dimension and
           a hundred times its area and stiffness, which is what a first scaffold model did.
         -->
@@ -154,7 +155,7 @@
             values = { ...values, [p.id]: Number.isFinite(v) ? fromShown(p.unit, v) : (p.defaultValue as number) };
           }}
         />
-        <span class="unit">{p.unit === 'm' ? 'mm' : p.unit}</span>
+        <span class="unit">{p.unit === 'm' ? fineUnit() : p.unit}</span>
       </label>
     {/each}
   </div>
@@ -169,10 +170,10 @@
     <!-- Shown as it is typed, because a template's numbers are the whole reason to prefer one
          set of parameters over another. -->
     <dl class="out" data-testid="section-build-props">
-      <dt>A</dt><dd>{(computed.a * 1e4).toFixed(2)} cm²</dd>
-      <dt>Iy</dt><dd>{(computed.iy * 1e8).toFixed(1)} cm⁴</dd>
-      <dt>Iz</dt><dd>{(computed.iz * 1e8).toFixed(1)} cm⁴</dd>
-      {#if computed.j !== undefined}<dt>J</dt><dd>{(computed.j * 1e8).toFixed(2)} cm⁴</dd>{/if}
+      <dt>A</dt><dd>{fmtAt(computed.a, 'sectionArea', 2)} {unitQ('sectionArea')}</dd>
+      <dt>Iy</dt><dd>{fmtAt(computed.iy, 'sectionInertia', 1)} {unitQ('sectionInertia')}</dd>
+      <dt>Iz</dt><dd>{fmtAt(computed.iz, 'sectionInertia', 1)} {unitQ('sectionInertia')}</dd>
+      {#if computed.j !== undefined}<dt>J</dt><dd>{fmtAt(computed.j, 'sectionInertia', 2)} {unitQ('sectionInertia')}</dd>{/if}
     </dl>
   {/if}
 </div>

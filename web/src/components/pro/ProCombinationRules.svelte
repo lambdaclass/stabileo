@@ -18,6 +18,7 @@
   import { generateServiceCombinations } from '../../lib/codes/cirsoc101/service-combinations';
   import { modelCombinationCases, presentSymbols } from '../../lib/engine/loads/combination-cases';
   import { boundBasis } from './load-codes/bound-basis';
+  import { basisInput } from '../../lib/store/basis-input';
   import {
     RULE_SYMBOLS, ruleLabel, ruleTermSymbol, rulesFromTemplate, rulesToTemplate, specToRule, freshRuleIds, type CombinationRule,
   } from '../../lib/engine/loads/combination-rules';
@@ -75,7 +76,7 @@
     const specs = runEngineAction(() => {
       if (__PUBLIC_FEATURES__.proPlatesUnified) {
         const basis = boundBasis?.();
-        if (basis) return [...basis.strength({ present }).combinations, ...basis.service({ present })];
+        if (basis) return [...basis.strength({ present }, basisInput(basis)).combinations, ...basis.service({ present })];
       }
       return [...generateCombinations({ present }), ...generateServiceCombinations({ present })];
     });
@@ -187,7 +188,7 @@
   .cr-table td { padding: 1px 2px; }
   .cr .cr-wrap .cr-table select { width: auto; height: 24px; }
   .cr .cr-wrap .cr-table input.cr-f { width: 40px; height: 24px; padding: 0 4px; text-align: right; font-family: var(--st-mono); }
-  .cr-label td { font-family: monospace; font-size: 0.6rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
+  .cr-label td { font-family: monospace; font-size: 0.62rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
   .cr-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .cr-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .cr-lib { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--st-hair); }

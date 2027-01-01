@@ -15,8 +15,8 @@ export interface PlanLabelPlace { at: Pt; box: Box }
 export interface PlanTextSize { char: number; height: number; gap: number; legChar?: number; legHeight?: number }
 
 const ALONG = [0.5, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.5 - i * 0.05, 0.5 + i * 0.05])];
-/** What a label crossing each thing costs: a label or a leg length, a rod, a distribution line's arrow, the dashed line itself. */
-const COST = { box: 6, rod: 3, tip: 4, band: 1 };
+/** What a label crossing each thing costs: a label or a leg length, a rod, a distribution line's arrow, a line of the concrete, the dashed line itself. */
+const COST = { box: 6, rod: 3, tip: 4, outline: 2, band: 1 };
 
 const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
@@ -45,8 +45,8 @@ export function legLabelBox(leg: PlanBarDrawing['legs'][number], text: string, s
   return { at: [leg.at[0], y], box: { x0: leg.at[0] - w / 2, y0: y, x1: leg.at[0] + w / 2, y1: y + h }, anchor: 'middle' };
 }
 
-/** `fixed`: boxes the labels keep off as they keep off each other (the panels' names). */
-export function placePlanLabels(bars: readonly PlanBarDrawing[], text: (b: PlanBarDrawing) => string, legText: (m: number) => string, s: PlanTextSize, fixed: readonly Box[] = []): Map<string, PlanLabelPlace> {
+/** `fixed`: boxes the labels keep off as they keep off each other (the panels' names); `outlines`: the concrete's lines, kept off where there is room. */
+export function placePlanLabels(bars: readonly PlanBarDrawing[], text: (b: PlanBarDrawing) => string, legText: (m: number) => string, s: PlanTextSize, fixed: readonly Box[] = [], outlines: ReadonlyArray<[Pt, Pt]> = []): Map<string, PlanLabelPlace> {
   const rods: Array<[Pt, Pt]> = [], bands: Array<[Pt, Pt]> = [];
   const boxes: Box[] = [...fixed], tips: Box[] = [];
   const tip = 1.2 * s.height;
@@ -69,7 +69,7 @@ export function placePlanLabels(bars: readonly PlanBarDrawing[], text: (b: PlanB
       : ((x) => ({ at: [x, mid] as Pt, box: { x0: x - h, y0: mid - w / 2, x1: x, y1: mid + w / 2 } }))(side > 0 ? fixed - off : fixed + off + h);
     const labelsHit = (place: PlanLabelPlace) => boxes.filter((q) => overlap(q, place.box)).length;
     const scoreOf = (place: PlanLabelPlace) => COST.box * labelsHit(place) + COST.tip * tips.filter((q) => overlap(q, place.box)).length
-      + COST.rod * rods.filter(([p, q]) => segmentHitsBox(p, q, place.box)).length + COST.band * bands.filter(([p, q]) => segmentHitsBox(p, q, place.box)).length;
+      + COST.rod * rods.filter(([p, q]) => segmentHitsBox(p, q, place.box)).length + COST.outline * outlines.filter(([p, q]) => segmentHitsBox(p, q, place.box)).length + COST.band * bands.filter(([p, q]) => segmentHitsBox(p, q, place.box)).length;
     let best: { place: PlanLabelPlace; score: number } | null = null;
     for (const t of ALONG) {
       const mid = hi - lo < w ? hi - w / 2 + t * (w - (hi - lo)) : Math.min(Math.max(lo + t * (hi - lo), lo + w / 2), hi - w / 2);

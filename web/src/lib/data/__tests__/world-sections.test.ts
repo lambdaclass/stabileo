@@ -9,13 +9,16 @@ import * as BRWELD from '../br-welded-sections';
 import * as AISC from '../aisc-sections';
 import * as GB from '../gb-sections';
 import * as MARKET from '../market-sections';
+import * as CO from '../co-sections';
+import * as ANGLES from '../market-angles';
+import * as EC from '../ec-sections';
 import { ALL_PROFILES, FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileByName, type ProfileFamily } from '../steel-profiles';
 import { DESIGN_CODES, FAMILY_CLASSIFICATION, STANDARDS_BODIES, familyLabel } from '../section-catalog';
 import { EN_HEM } from '../en-hem';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR), ...Object.values(BRWELD),
-  ...Object.values(AISC), ...Object.values(GB), ...Object.values(MARKET)].flat();
+const NEW = [...Object.values(EN), ...Object.values(EC), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR), ...Object.values(BRWELD),
+  ...Object.values(AISC), ...Object.values(GB), ...Object.values(MARKET), ...Object.values(CO), ...Object.values(ANGLES)].flat();
 const codeFamilies = (id: string) => DESIGN_CODES.find((c) => c.id === id)!.families;
 
 describe('the world section catalogues', () => {
@@ -37,8 +40,9 @@ describe('the world section catalogues', () => {
     expect([count('AISCC'), count('AISCMC'), count('AISCL'), count('AISCHSS'), count('AISCHSSR'), count('AISCPIPE')]).toEqual([32, 40, 137, 525, 189, 51]);
     expect([count('GBH'), count('GBHK'), count('GBI'), count('GBC'), count('GBPC'), count('GBL')]).toEqual([431, 378, 45, 41, 38, 215]);
     expect([count('GBSHS'), count('GBRHS'), count('GBCHS')]).toEqual([337, 601, 117]);
-    expect([count('BRU'), count('BRUE'), count('BRCHS'), count('MXPC'), count('ECC'), count('ECG'), count('ECTUB')]).toEqual([21, 25, 142, 6, 16, 16, 50]);
+    expect([count('BRU'), count('BRUE'), count('BRCHS'), count('MXPC'), count('ECC'), count('ECG'), count('ECTUB'), count('ECCHS'), count('ECGI')]).toEqual([21, 25, 142, 6, 16, 16, 188, 67, 64]);
     expect([count('CLTUB'), count('CLCHS'), count('BDL'), count('VNH')]).toEqual([64, 21, 32, 40]);
+    expect([count('COC'), count('COTUB'), count('COCHS'), count('PEL'), count('PHL')]).toEqual([46, 58, 18, 23, 70]);
     for (const p of NEW) expect(PROFILE_FAMILIES[p.family], p.name).toContain(p);
   });
 
@@ -106,6 +110,13 @@ describe('the world section catalogues', () => {
     expect(profileByName('∠100x10')?.family).toBe('GBL');
     expect(profileByName('NBR Ue 200x75x25x3.00')?.family).toBe('BRUE');
     expect(profileByName('TCVN H 594x302x14x23')?.iz).toBe(10600);
+    expect(profileByName('IPAC G 200x50x15x2')).toMatchObject({ family: 'ECGI', a: 6.34, iy: 354.94, iz: 18.6, r: 2 });
+    expect(profileByName('INEN 200x70x4')).toMatchObject({ family: 'ECTUB', iy: 969.28, iz: 185.62 });
+    expect(profileByName('INEN CHS 101.6x4')).toMatchObject({ family: 'ECCHS', a: 12.26, iy: 146.28 });
+    expect(profileByName('Colmena C 220x80x19x2')).toMatchObject({ family: 'COC', a: 8.03, iy: 594.93, iz: 65.26, r: 4 });
+    expect(profileByName('Colmena 200x100x4')).toMatchObject({ family: 'COTUB', iy: 1199.71, iz: 410.78 });
+    expect(profileByName('PNS L 100x100x10')).toMatchObject({ family: 'PHL', weight: 15.04, r: 12, r2: 6 });
+    expect(profileByName('Arequipa L 25x25x3')).toMatchObject({ family: 'PEL', weight: 1.11, r: 0 });
   });
 
   it('draws a tapered flange from the slope its own row tabulates', () => {
@@ -150,10 +161,14 @@ describe('the world section catalogues', () => {
   });
 
   it('offers each market its own mills beside the shapes its steel code is written for', () => {
-    for (const id of ['ntc-acero', 'nec-se-ac', 'nch-427', 'bnbc-2020']) expect(codeFamilies(id), id).toEqual(expect.arrayContaining(['AISCW', 'AISCC', 'AISCL', 'AISCHSS']));
+    for (const id of ['ntc-acero', 'nec-se-ac', 'nch-427', 'bnbc-2020', 'nsr-10', 'e-090', 'nscp-2015', 'aisc-360-bo']) expect(codeFamilies(id), id).toEqual(expect.arrayContaining(['AISCW', 'AISCC', 'AISCL', 'AISCHSS']));
     expect(codeFamilies('ntc-acero')).toContain('MXPC');
-    expect(codeFamilies('nec-se-ac')).toEqual(expect.arrayContaining(['ECC', 'ECG', 'ECTUB']));
+    expect(codeFamilies('nec-se-ac')).toEqual(expect.arrayContaining(['ECC', 'ECG', 'ECGI', 'ECTUB', 'ECCHS']));
     expect(codeFamilies('nch-427')).toEqual(expect.arrayContaining(['CLTUB', 'CLCHS']));
+    expect(codeFamilies('nsr-10')).toEqual(expect.arrayContaining(['IPE', 'HEA', 'COC', 'COTUB', 'COCHS']));
+    expect(codeFamilies('e-090')).toContain('PEL');
+    expect(codeFamilies('nscp-2015')).toEqual(expect.arrayContaining(['PHL', 'JISH', 'JISC', 'GBH', 'GBC']));
+    expect(codeFamilies('aisc-360-bo')).toEqual(expect.arrayContaining(['BRW', 'BRHP', 'PEL']));
     expect(codeFamilies('tcvn-5575')).toEqual(['VNH', 'JISI', 'JISC']);
     expect(codeFamilies('nbr-8800')).toEqual(expect.arrayContaining(['BRU', 'BRUE', 'BRCHS', 'CFRHS', 'CFSHS']));
   });

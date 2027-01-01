@@ -44,7 +44,7 @@ export class FrameBuilder {
 
   loadCase(type: string, name: string, alternatives?: string): number {
     const id = this.cases.length + 1;
-    this.cases.push({ id, type, name, ...(alternatives ? { alternatives } : {}) } as LoadCase);
+    this.cases.push({ id, type, name, axisNamed: true, ...(alternatives ? { alternatives } : {}) } as LoadCase);
     return id;
   }
 

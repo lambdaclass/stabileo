@@ -992,7 +992,7 @@ test.describe('@landing landing page', () => {
     await expect(fab).toHaveAttribute('aria-expanded', 'true');
 
     const links = page.locator('.landing .links-panel a');
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(9);
 
     const rows = await links.evaluateAll((els) =>
       els.map((e) => ({
@@ -1005,7 +1005,7 @@ test.describe('@landing landing page', () => {
     );
 
     // WhatsApp first — it is the one that reaches a person rather than a feed.
-    expect(rows.map((r) => r.id)).toEqual(['whatsapp', 'instagram', 'x', 'linkedin', 'discord', 'email']);
+    expect(rows.map((r) => r.id)).toEqual(['whatsapp', 'instagram', 'x', 'linkedin', 'discord', 'github', 'youtube', 'tiktok', 'email']);
     // Digits only. wa.me accepts a `+` or a space without complaining and then
     // opens WhatsApp on an invalid contact, so that failure is silent.
     expect(rows[0].href).toMatch(/^https:\/\/wa\.me\/\d{8,15}\?text=/);
@@ -1139,14 +1139,17 @@ test.describe('@landing the model the deck states', () => {
     await bootLanding(page);
 
     const links = page.locator('.landing .footer-social a');
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(9);
 
     const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
     expect([...hrefs].sort()).toEqual([
       'https://discord.gg/Q53rp7FKXA',
       'https://ergodicgroup.com/',
+      'https://github.com/lambdaclass/stabileo',
       'https://www.instagram.com/stabileoapp/',
       'https://www.linkedin.com/company/stabileo',
+      'https://www.tiktok.com/@stabileoapp',
+      'https://www.youtube.com/@stabileoapp',
       'https://x.com/Stabileoapp',
       'mailto:contact@stabileo.com',
     ]);
@@ -1168,7 +1171,7 @@ test.describe('@landing the model the deck states', () => {
   test('the footer links every alternative page, with a 44px target each', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await bootLanding(page);
-    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative'], ['/staad-pro-alternative', 'STAAD.Pro alternative']]) {
+    for (const [path, name] of [['/sap2000-alternative', 'SAP2000 alternative'], ['/etabs-alternative', 'ETABS alternative'], ['/staad-pro-alternative', 'STAAD.Pro alternative'], ['/cypecad-alternative', 'CYPECAD alternative']]) {
       const link = page.locator(`.landing .footer-links a[href$="${path}/"], .landing .footer-links a[href$="${path}"]`);
       await expect(link).toHaveText(name);
       const box = (await link.boundingBox())!;

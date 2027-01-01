@@ -19,6 +19,7 @@ import { fmChoice } from './fm-choice.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { axesKey } from '../axes/display';
 import { planeInputIn } from '../axes/plane-input';
+import { planeSigns } from '../axes/frame';
 import { stepDocIn } from '../axes/step-doc-frame';
 
 interface CourseMethods {
@@ -62,6 +63,7 @@ export function methodContext(methodId?: string): MethodContext | null {
   const built = modelStore.buildSolverInput(uiStore.includeSelfWeight);
   if (!course || !built || built.elements.size === 0) return null;
   const input = planeInputIn(built, axesStore.frame);
+  const { sx, sz } = planeSigns(axesStore.frame);
   return {
     input,
     pm: course.planeModel(input),
@@ -70,6 +72,7 @@ export function methodContext(methodId?: string): MethodContext | null {
     options: { ...(methodId ? optionsOf(methodId) : {}) },
     params: { ...(methodId ? paramsOf(methodId) : {}) },
     fundamental: fmChoice.releasesFor(modelStore.modelVersion),
+    signs: { x: sx, z: sz },
     model: modelStore.model,
   };
 }

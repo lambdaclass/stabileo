@@ -9,7 +9,7 @@ import { msg, type EngineMessage } from '../../codes/message';
 
 const CHAPTER: Readonly<Record<string, number>> = { B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9, J: 10, K: 11 };
 /** AISC 360-16 moved shear: 360-22 G2.2, G3 … G7 are 360-10 G3, G4 … G8 (NSR-10 F.2.7.3 to F.2.7.8). */
-const SHEAR_SECTION: Readonly<Record<string, string>> = { 3: '4', 4: '5', 5: '6', 6: '7', 7: '8' };
+export const SHEAR_SECTION: Readonly<Record<string, string>> = { 3: '4', 4: '5', 5: '6', 6: '7', 7: '8' };
 
 export const NSR_CODE = 'nsr-10-f';
 export const NSR_EDITION = '2010';
@@ -48,19 +48,26 @@ function heldReason(r: CheckRow): boolean {
   return false;
 }
 
-/** The AISC 360-22 rows of a member as NSR-10 F.2's; the interaction is held with any check it combines. */
-export function nsrRows(rows: readonly CheckRow[]): CheckRow[] {
+/** A national code that takes AISC 360-10 as it is: how it cites a clause and the notes its rows open with. */
+export interface Aisc10Code { code: string; edition: string; clauseOf: (aisc: string | undefined) => string; basisKey: string; heldKey: string }
+
+/** The AISC 360-22 rows of a member as those of a code on AISC 360-10; the interaction is held with any check it combines. */
+export function aisc10Rows(rows: readonly CheckRow[], as: Aisc10Code): CheckRow[] {
   const held = rows.map(heldReason);
   const combined = rows.some((r, i) => held[i] && r.titleKey !== 'steelSheet.check.shear' && r.titleKey !== 'steelSheet.check.interaction');
   return rows.map((r, i) => {
-    const clause = nsrClause(r.clause);
-    const base = { ...r, code: NSR_CODE, edition: NSR_EDITION, ...(r.clause !== undefined ? { clause } : {}) };
+    const clause = as.clauseOf(r.clause);
+    const base = { ...r, code: as.code, edition: as.edition, ...(r.clause !== undefined ? { clause } : {}) };
     const hold = held[i] || (combined && r.titleKey === 'steelSheet.check.interaction');
     if (hold) {
-      const note: EngineMessage = msg('steelSheet.nsr.held', { clause, aisc: r.clause ?? '' });
+      const note: EngineMessage = msg(as.heldKey, { clause, aisc: r.clause ?? '' });
       const { demand: _d, capacity: _c, ...rest } = base;
       return { ...rest, ratio: null, status: 'unsupported' as const, derivationMessages: [note] };
     }
-    return { ...base, derivationMessages: [msg('steelSheet.nsr.basis', { clause, aisc: r.clause ?? '' }), ...(r.derivationMessages ?? [])] };
+    return { ...base, derivationMessages: [msg(as.basisKey, { clause, aisc: r.clause ?? '' }), ...(r.derivationMessages ?? [])] };
   });
 }
+
+const NSR: Aisc10Code = { code: NSR_CODE, edition: NSR_EDITION, clauseOf: nsrClause, basisKey: 'steelSheet.nsr.basis', heldKey: 'steelSheet.nsr.held' };
+
+export const nsrRows = (rows: readonly CheckRow[]): CheckRow[] => aisc10Rows(rows, NSR);

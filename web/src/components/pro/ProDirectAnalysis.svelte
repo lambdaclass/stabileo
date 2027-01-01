@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { combinationNameOf } from '../../lib/axes/case-names';
   import InfoTip from '../InfoTip.svelte';
   import { signedAxisText, signedNamesIn } from '../../lib/axes/typed-frame';
   /**
@@ -11,7 +12,7 @@
   import { directAnalysis } from '../../lib/store/direct-analysis.svelte';
 
   const rows = $derived(directAnalysis.result ? [...directAnalysis.result.info.values()] : []);
-  const comboName = (id: number) => modelStore.model.combinations.find((c) => c.id === id)?.name ?? `#${id}`;
+  const comboName = (id: number) => combinationNameOf(id) ?? `#${id}`;
   const unstable = $derived(rows.filter((r) => !r.stable).length);
 </script>
 
@@ -27,7 +28,7 @@
         <option value="unity">{t('direct.tauB.unity')}</option>
       </select>
     </label>
-    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.run()} data-testid="direct-run">
+    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.runDirectMethod()} data-testid="direct-run">
       {directAnalysis.running ? t('direct.running') : t('direct.run')}
     </button>
   </div>

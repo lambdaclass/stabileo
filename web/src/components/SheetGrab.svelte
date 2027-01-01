@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '../lib/i18n';
+  import { SHEET_MAX as MAX, SHEET_MIN as MIN, dragged, glide, restAt, speedOf, tapped } from '../lib/ui/sheet-motion';
 
   /**
    * The phone sheet's resize handle — the ONE thing on a sheet that drags.
@@ -36,11 +37,10 @@
     storageKey: string;
     /** The height it opens at until the reader chooses one, in vh. */
     initial?: number;
+    /** Pulled under its lowest height, or flicked down from it, the sheet closes. */
+    onclose?: () => void;
   };
-  let { storageKey, initial = 45 }: Props = $props();
-
-  const MIN = 22;
-  const MAX = 86;
+  let { storageKey, initial = 45, onclose }: Props = $props();
 
   function stored(): number {
     try {
@@ -134,44 +134,61 @@
     };
   });
 
+  function keep() {
+    try { localStorage.setItem(storageKey, String(Math.round(vh))); } catch { /* private mode */ }
+  }
+
+  function settle(to: number) {
+    releaseDrag = glide(vh, to, (v) => (vh = v), () => { releaseDrag = null; keep(); reframe(); });
+    if (vh === to) releaseDrag = null;
+  }
+
   function start(e: PointerEvent) {
+    if (e.button !== 0) return;
     // A second finger replaces the first gesture rather than racing it.
     releaseDrag?.();
     dragging = true;
     const startY = e.clientY;
     const startVh = vh;
     const unit = window.innerHeight / 100;
+    let raw = vh, moved = false;
+    const samples = [{ t: e.timeStamp, vh: raw }];
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
 
     const move = (ev: PointerEvent) => {
-      // Dragging UP grows the sheet, which is the direction it grows on screen.
-      // The write is all this does: the effect above publishes it.
-      vh = Math.min(MAX, Math.max(MIN, startVh + (startY - ev.clientY) / unit));
+      if (ev.pointerId !== e.pointerId) return;
+      moved ||= Math.abs(ev.clientY - startY) > 6;
+      if (!moved) return;
+      raw = startVh + (startY - ev.clientY) / unit;
+      samples.push({ t: ev.timeStamp, vh: raw });
+      if (samples.length > 12) samples.shift();
+      vh = dragged(raw);
     };
 
     const detach = () => {
+      dragging = false;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointercancel', cancel);
       releaseDrag = null;
     };
 
-    const up = () => {
-      dragging = false;
-      try { localStorage.setItem(storageKey, String(Math.round(vh))); } catch { /* private mode */ }
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) return; detach(); settle(Math.min(MAX, Math.max(MIN, vh))); };
+
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       detach();
-      /*
-       * Re-frame once, at the END. The canvas has just changed height by as
-       * much as 60 % of the screen, so the framing that preceded the drag is
-       * wrong for what is left — but doing it per pointermove makes the model
-       * chase the handle and re-fits against a canvas still being resized.
-       */
-      reframe();
+      if (!moved) { settle(tapped(vh, initial)); return; }
+      samples.push({ t: ev.timeStamp, vh: raw });
+      const rest = restAt(raw, speedOf(samples), initial, !!onclose);
+      if (rest !== 'close') { settle(rest); return; }
+      vh = Math.min(MAX, Math.max(MIN, startVh));
+      onclose?.();
     };
 
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    window.addEventListener('pointercancel', cancel);
     releaseDrag = detach;
     e.preventDefault();
   }
@@ -202,10 +219,12 @@
     if (step !== 0) next = vh + step;
     else if (e.key === 'Home') next = MIN;
     else if (e.key === 'End') next = MAX;
+    else if (e.key === 'Enter' || e.key === ' ') next = tapped(vh, initial);
     else return;
 
+    releaseDrag?.();
     vh = Math.min(MAX, Math.max(MIN, next));
-    try { localStorage.setItem(storageKey, String(Math.round(vh))); } catch { /* private mode */ }
+    keep();
     e.preventDefault();
     // Same re-frame the drag does, for the same reason: the canvas just changed
     // height and the framing that preceded the keystroke is wrong for what is left.

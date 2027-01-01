@@ -4,6 +4,9 @@ import { basis, quadrature } from './beam-column-loads';
 
 type Diagram = Pick<ElementForces, 'mStart' | 'mEnd' | 'vStart' | 'vEnd' | 'nStart' | 'nEnd' | 'qI' | 'qJ' | 'length' | 'pointLoads' | 'distributedLoads' | 'distributedLoadsX'>;
 
+/** The moment of the start end, the shear and the loads alone: with the axial force in it the diagram is drawn to `mEnd`. */
+const firstOrderMoment = (ef: Diagram, t: number) => computeDiagramValueAt('moment', t, { ...ef, nStart: 0, nEnd: 0 });
+
 function breaks(ef: Diagram): number[] {
   const L = ef.length;
   const out = [0, L];
@@ -47,7 +50,7 @@ export function interiorMoments(ef: Diagram, EI: number, compression: number, xs
   const L = ef.length;
   const mu = compression / EI;
   const k = Math.sqrt(Math.abs(mu));
-  const M0 = (x: number) => computeDiagramValueAt('moment', Math.min(1, Math.max(0, x / L)), ef);
+  const M0 = (x: number) => firstOrderMoment(ef, Math.min(1, Math.max(0, x / L)));
   const cuts = breaks(ef);
   const DL = compression * dv;
   if (!(mu > 0 && k * L > 2.5) || (thetaI === null && thetaJ === null)) {
@@ -74,9 +77,9 @@ export function throughMoments<T extends Diagram>(ef: T, targets: ReadonlyArray<
   let prev = 0;
   for (const t of targets) {
     const at = t.x / ef.length;
-    const before = computeDiagramValueAt('moment', at, out);
+    const before = firstOrderMoment(out, at);
     out.pointLoads.push({ a: prev, p: 1 });
-    const unit = computeDiagramValueAt('moment', at, out) - before;
+    const unit = firstOrderMoment(out, at) - before;
     out.pointLoads[out.pointLoads.length - 1] = { a: prev, p: (t.m - before) / unit };
     prev = t.x;
   }

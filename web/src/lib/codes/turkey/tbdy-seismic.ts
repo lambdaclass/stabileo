@@ -12,6 +12,7 @@ import {
   empiricalPeriodAllowed, equivalentMethodAllowed, findSystem, heightClass, periodCoefficient, ra, sae, storeyForces, systemRefusal,
   type Dts, type Spectrum, type SystemRow,
 } from './tbdy-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export interface TbdyDetail {
   spectrum: Spectrum; importance: number; dts: Dts; bys: number; hn: number; n: number; tpa: number;
@@ -176,7 +177,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.tr.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.tr.seismic.note.base'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.vt);
   const tbdy: TbdyDetail = { spectrum: spec, importance, dts, bys, hn, n, tpa: main.tpa, byAxis };
   const detail: TbdyPlanDetail = { source: 'manual', stories: [], c: main.vt / W, t: main.t, ta: main.tpa, r: main.r, tbdy };
   out.seismicWeight = fromProject(W, 'kN');

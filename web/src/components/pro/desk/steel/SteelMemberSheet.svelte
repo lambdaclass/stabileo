@@ -34,7 +34,7 @@
 </script>
 
 <div class="sms" data-testid={given ? 'member-rows-sheet' : 'steel-member-sheet'}>
-{#if v?.fabrication?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-fabrication">{tp('steel.sheet.fabricationUndeclared', { rolled: num(v.fabrication.rolled.ratio, 2), welded: num(v.fabrication.welded.ratio, 2), shown: t(`steel.fabrication.${v.fabrication.governs}`) })}</p>{/if}
+{#if v?.fabrication?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-fabrication">{tp(v.fabrication.tube ? 'steel.sheet.seamUndeclared' : 'steel.sheet.fabricationUndeclared', { rolled: num(v.fabrication.rolled.ratio, 2), welded: num(v.fabrication.welded.ratio, 2), shown: t(`steel.fabrication.${v.fabrication.tube ? (v.fabrication.governs === 'welded' ? 'seamed' : 'seamless') : v.fabrication.governs}`) })}</p>{/if}
 {#if v?.loadHeight?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-load-height">{v.loadHeight.web ? tp('steel.sheet.loadHeightBoth', { top: num(v.loadHeight.top.ratio, 2), web: num(v.loadHeight.web.ratio, 2) }) : tp('steel.sheet.loadHeightTop', { top: num(v.loadHeight.top.ratio, 2) })}</p>{/if}
 {#if e}<p class="sms-head">{sec?.name ?? '—'} · {tp('steel.sheet.lengthWeight', { l: num(len, 2), kg: num(kg, 1) })} · {tp('steel.sheet.worst', { r: num(worst, 2) })}</p>{/if}
   <table class="sms-t">

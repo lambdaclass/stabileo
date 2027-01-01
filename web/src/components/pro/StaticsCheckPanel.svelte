@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { fmtBare, toQ, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
-  import { plainNumber } from '../../lib/utils/units';
   /**
    * Does the structure balance? One row per solved load case.
    *
@@ -31,7 +31,7 @@
     void downloadResultText(staticsCsv(all, {
       kind: t('pro.statics.kind'), name: t('pro.statics.case'), caseLabel: t('pro.statics.kindCase'), comboLabel: t('pro.statics.kindCombo'),
       applied: t('pro.statics.applied'), reactions: t('pro.statics.reactions'), residual: t('pro.statics.residual'), relative: t('pro.statics.relative'),
-    }), 'statics.csv', 'text/csv;charset=utf-8');
+    }, { force: { unit: unitQ('force'), to: (v) => toQ(v, 'force') }, moment: { unit: unitQ('moment'), to: (v) => toQ(v, 'moment') } }), 'statics.csv', 'text/csv;charset=utf-8');
   }
 
   /**
@@ -46,7 +46,8 @@
   const IDX = { fx: 0, fy: 1, fz: 2 } as const;
   const axisOf = (k: 'fx' | 'fy' | 'fz') => along(IDX[k]);
 
-  const fmt = (v: number) => (Math.abs(v) < 5e-4 ? '0' : plainNumber(v, 2));
+  const fmt = (v: number, q: 'force' | 'moment' = 'force') => (Math.abs(v) < 5e-4 ? '0' : fmtBare(v, q, 2));
+  const qOf = (c: string) => (c.startsWith('m') ? 'moment' as const : 'force' as const);
 </script>
 
 <div class="sc" data-testid="statics-check">
@@ -64,8 +65,8 @@
       <thead>
         <tr>
           <th>{t('pro.statics.case')}<InfoTip text={`${t('pro.statics.explain')} ${t('pro.statics.selfWeightNote')}`} /></th>
-          <th>ΣF {t('pro.statics.applied')} (kN)</th>
-          <th>ΣF {t('pro.statics.reactions')} (kN)</th>
+          <th>ΣF {t('pro.statics.applied')} ({unitQ('force')})</th>
+          <th>ΣF {t('pro.statics.reactions')} ({unitQ('force')})</th>
           <th>{t('pro.statics.residual')}</th>
           <th></th>
         </tr>
@@ -89,7 +90,7 @@
           {#if full}
             <tr class="sc-detail sc-six">
               <td colspan="5"><div class="sc-sixrow">
-                {#each K as c (c)}<span><b>Σ{c.toUpperCase()}</b> {fmt(ua[c])} / {fmt(ur[c])}</span>{/each}
+                {#each K as c (c)}<span><b>Σ{c.toUpperCase()}</b> {fmt(ua[c], qOf(c))} / {fmt(ur[c], qOf(c))} {unitQ(qOf(c))}</span>{/each}
               </div></td>
             </tr>
           {/if}
@@ -99,7 +100,7 @@
               <td colspan="5">
                 {tp('pro.statics.residualDetail', {
                   fx: fmt(d.fx), fy: fmt(d.fy), fz: fmt(d.fz),
-                  mx: fmt(d.mx), my: fmt(d.my), mz: fmt(d.mz),
+                  mx: fmt(d.mx, 'moment'), my: fmt(d.my, 'moment'), mz: fmt(d.mz, 'moment'), force: unitQ('force'), moment: unitQ('moment'),
                 })}
               </td>
             </tr>
@@ -125,21 +126,21 @@
   .sc { display: flex; flex-direction: column; gap: 4px; }
   .sc-head { display: flex; gap: 8px; align-items: center; }
   .sc-title { font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); }
-  .sc-full { margin-left: auto; font-size: 0.6rem; color: var(--st-text-3); display: inline-flex; gap: 4px; align-items: center; }
+  .sc-full { margin-left: auto; font-size: 0.62rem; color: var(--st-text-3); display: inline-flex; gap: 4px; align-items: center; }
   .sc-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .sc-combo td:first-child { font-style: italic; }
   .sc-sixrow { display: flex; gap: 10px; flex-wrap: wrap; }
-  .sc-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .sc-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .sc-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; }
   .sc-table th {
-    padding: 3px 5px; text-align: left; font-size: 0.58rem; font-weight: 600; color: var(--st-text-3);
+    padding: 3px 5px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3);
     text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .sc-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .num { font-family: monospace; text-align: right; }
-  .sc-ax { color: var(--st-text-3); font-size: 0.58rem; }
-  .sc-sw { color: var(--st-text-3); font-size: 0.58rem; }
+  .sc-ax { color: var(--st-text-3); font-size: 0.62rem; }
+  .sc-sw { color: var(--st-text-3); font-size: 0.62rem; }
   .sc-state { color: var(--st-ok); white-space: nowrap; }
   .sc-state.bad { color: var(--st-warn); }
-  .sc-detail td { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .sc-detail td { font-size: 0.62rem; color: var(--st-text-3); font-family: monospace; }
 </style>

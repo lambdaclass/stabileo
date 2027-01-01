@@ -403,35 +403,23 @@
   tr.chosen { background: var(--st-selected-bg); font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .issues li { font-size: 0.72rem; padding: 0.15rem 0.4rem; border-radius: 3px; }
-  /*
-     Blocking is never green; a policy note is never red.
-
-     The status rides the left RULE and the message keeps `--st-text`. Measured, because the
-     obvious version is worse: `--st-danger` on `--st-surface-3` is 4.89:1, which passes AA,
-     while the `#ffe4e4`-on-`#5c1a1a` band it replaces was 10.80:1. Halving a paragraph's
-     contrast to gain a hue is a bad trade, and `DesignToolbar`'s `.banner-warn` already had
-     the answer: full-contrast text, status-coloured border. 14.4:1 here.
-
-     Unchanged and worth naming: blocking vs advisory is distinguished by colour alone, and
-     was before this too. `concrete-status-tokens.test.ts` records it as an open gap rather
-     than letting the tokenisation pass for a fix of it.
-  */
+  /* Blocking is never green and a policy note never red; the tint carries the status, as status-coloured text loses half the contrast. */
   .issues li.blocking {
-    background: var(--st-surface-3); color: var(--st-text);
-    border-left: 3px solid var(--st-danger);
+    background: var(--st-danger-bg); color: var(--st-text);
+    border-radius: var(--st-radius);
   }
   .issues li.advisory {
-    background: var(--st-surface-3); color: var(--st-text);
-    border-left: 3px solid var(--st-warn);
+    background: var(--st-warn-bg); color: var(--st-text);
+    border-radius: var(--st-radius);
   }
   .steps li { font-size: 0.7rem; margin-bottom: 0.15rem; }
   /* Not-verified is never green: it is the state a reader is most likely to mistake for done. */
   .pending, .stale {
     margin: 0.4rem 0 0; font-size: 0.74rem; padding: 0.25rem 0.4rem; border-radius: 3px;
-    background: var(--st-surface-3); color: var(--st-text);
-    border-left: 3px solid var(--st-warn);
+    background: var(--st-warn-bg); color: var(--st-text);
+    
   }
-  .stale { border-left-color: var(--st-danger); font-weight: 600; }
+  .stale { background: var(--st-danger-bg); font-weight: 600; }
   .badge { font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.3rem; border-radius: 3px; }
   .badge.geom-MODELED, .badge.anch-VERIFIED { background: var(--st-surface-3); }
   .badge.geom-RECONCILIATION_FAILED, .badge.anch-FAILED {

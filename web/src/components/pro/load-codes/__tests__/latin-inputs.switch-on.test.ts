@@ -2,6 +2,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { setLocale } from '../../../../lib/i18n';
 import { codeInputStatus } from '../nav-status';
+import EcBasisInput from '../eurocode/EcBasisInput.svelte';
 import NecWindInput from '../ecuador/NecWindInput.svelte';
 import NecHailInput from '../ecuador/NecHailInput.svelte';
 import NecSeismicInput from '../ecuador/NecSeismicInput.svelte';
@@ -28,11 +29,27 @@ import BdSeismicInput from '../bangladesh/BdSeismicInput.svelte';
 import PkBasisInput from '../pakistan/PkBasisInput.svelte';
 import PkWindInput from '../pakistan/PkWindInput.svelte';
 import PkSeismicInput from '../pakistan/PkSeismicInput.svelte';
+import IdBasisInput from '../indonesia/IdBasisInput.svelte';
+import IdWindInput from '../indonesia/IdWindInput.svelte';
+import IdSeismicInput from '../indonesia/IdSeismicInput.svelte';
+import ClBasisInput from '../chile/ClBasisInput.svelte';
+import ClWindInput from '../chile/ClWindInput.svelte';
+import ClSnowInput from '../chile/ClSnowInput.svelte';
+import ClIndustrialInput from '../chile/ClIndustrialInput.svelte';
+import ClSeismicInput from '../chile/ClSeismicInput.svelte';
+import BoBasisInput from '../bolivia/BoBasisInput.svelte';
+import BoWindInput from '../bolivia/BoWindInput.svelte';
+import BoSeismicInput from '../bolivia/BoSeismicInput.svelte';
+import VnBasisInput from '../vietnam/VnBasisInput.svelte';
+import VnWindInput from '../vietnam/VnWindInput.svelte';
+import VnSeismicInput from '../vietnam/VnSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const PANELS: Array<[string, any, unknown]> = [
+  ['EN basis', EcBasisInput, { annex: 'NL' }],
+  ['EN basis, no country', EcBasisInput, undefined],
   ['NEC wind', NecWindInput, { speed: 25, exposure: 'C' }],
   ['NEC hail', NecHailInput, { altitudeM: 2800 }],
   ['NEC seismic', NecSeismicInput, { zone: 'V', region: 'sierra', soil: 'D' }],
@@ -58,6 +75,20 @@ const PANELS: Array<[string, any, unknown]> = [
   ['BCP basis', PkBasisInput, { riskCategory: 'IV' }],
   ['BCP wind', PkWindInput, { speedRegion: 'site', V: 55, exposure: 'D', groundElevationM: 1600 }],
   ['BCP seismic', PkSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'E', systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 6 }],
+  ['SNI basis', IdBasisInput, { riskCategory: 'IV' }],
+  ['SNI wind', IdWindInput, { V: 40, exposure: 'D', groundElevationM: 700 }],
+  ['SNI seismic', IdSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'B', rockMeasured: true, systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 12 }],
+  ['NCh basis', ClBasisInput, { category: 'IV' }],
+  ['NCh wind', ClWindInput, { latitudeS: 39.8, altitudeM: 1200, exposure: 'D', useKe: true }],
+  ['NCh snow', ClSnowInput, { latitudeS: 34.5, altitudeM: 2800, roof: 'curved', slippery: true }],
+  ['NCh seismic', ClSeismicInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelScbf', systemY: 'coldFormedS240', tx: 0.4 }],
+  ['NCh industrial', ClIndustrialInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelBraced', systemY: 'rcWalls', joints: 'bolted', tx: 0.4, storage: true }],
+  ['NB basis', BoBasisInput, { category: 'III' }],
+  ['NB wind', BoWindInput, { windCity: 'Santa Cruz', exposure: 'D', kzt: 1.2, enclosure: 'partiallyEnclosed' }],
+  ['NBDS seismic', BoSeismicInput, { nbdsTown: 'Potosí/Potosí', soil: 'S4', system: 'steelScbf', systemY: 'rcLimitedWalls', structure: 'other', regular: false, topography: 1.2 }],
+  ['TCVN basis', VnBasisInput, { consequence: 'C3', exceptional: true }],
+  ['TCVN wind', VnWindInput, { windPlace: 'Bình Định/Huyện Vĩnh Thạnh', vnTerrain: 'A', enclosure: 'partiallyEnclosed', windT1x: 1.2 }],
+  ['TCVN seismic', VnSeismicInput, { seismicPlace: 'Hà Nội/Quận Ba Đình', groundType: 'D', q: 3, importance: 'IV' }],
   ['BNBC seismic', BdSeismicInput, { location: 'Sylhet', site: 'SE', system: 'D3', systemY: 'C1', structure: 'steelFrames', damping: 3 }],
 ];
 
@@ -66,7 +97,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl|bo|vn)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -95,6 +126,15 @@ describe('the previews show the values the plan uses', () => {
     setLocale('en');
     expect(render(NtcWindInput, { props: { value: {}, onchange } }).body).not.toContain('ntc-wind-bands');
     expect(render(NtcWindInput, { props: { value: { vr: 36, roughness: 'R2' }, onchange } }).body).toContain('0.674');
+  });
+  it('Mexico outside its capital: VR in km/h, the air of the site and an FT of its own', () => {
+    setLocale('en');
+    const html = render(NtcWindInput, { props: { value: { place: 'country', vr: 150 / 3.6, roughness: 'R3', altitudeM: 2000, minTempC: 8, ft: 1.2 }, onchange } }).body;
+    expect(html).toContain('value="150"');
+    expect(html).toContain('mx-wind-ft');
+    expect(html).not.toContain('ntc-wind-alcaldia');
+    expect(html).toContain((0.612714 * 1.44).toFixed(3));
+    expect(render(NtcWindInput, { props: { value: { place: 'country' }, onchange } }).body).toContain('from the CFE map');
   });
   it('NTC-Viento: a colonia gives VR at the period of the group chosen in the combinations pane', () => {
     setLocale('en');
@@ -162,6 +202,22 @@ describe('BCP 2021 panels', () => {
     expect(codeInputStatus('wind', { speedRegion: 'coast' })).toEqual({ symbol: 'V', value: 120 * 0.44704, kind: 'speed' });
     expect(codeInputStatus('wind', { speedRegion: 'site', V: 60 })).toEqual({ symbol: 'V', value: 60, kind: 'speed' });
     expect(codeInputStatus('seismic', { ss: 1.2, s1: 0.5 })).toEqual({ symbol: 'SS', value: 1.2, kind: 'plain' });
+  });
+});
+
+describe('SNI 1726 and SNI 1727 panels', () => {
+  it('V is typed; SS, S1 and the site give the spectrum of Tables 6 and 7, and rock asks whether it was measured', () => {
+    setLocale('en');
+    expect(render(IdWindInput, { props: { value: {}, onchange } }).body).toContain('id-wind-missing');
+    expect(render(IdWindInput, { props: { value: { V: 44.704, exposure: 'C' }, onchange } }).body).toContain('1.042');
+    const quake = (value: object) => render(IdSeismicInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'E' })).toContain('Fa = 0.80, Fv = 2.00; SDS = 0.800, SD1 = 0.800; seismic design category D');
+    expect(quake({ ss: 1.5, s1: 0.6 })).toContain('Fa = 1.20');
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'B' })).toContain('Fa = 1.00, Fv = 1.00');
+    expect(quake({ ss: 1.5, s1: 0.6, siteClass: 'B', rockMeasured: true })).toContain('Fa = 0.90, Fv = 0.80');
+    expect(quake({ siteClass: 'B' })).toContain('id-seismic-rock');
+    expect(quake({ siteClass: 'D' })).not.toContain('id-seismic-rock');
+    expect(quake({})).toContain('id-seismic-missing');
   });
 });
 
@@ -273,5 +329,112 @@ describe('RNE panels', () => {
     const cusco = render(PeSeismicInput, { props: { value: { district: 'CUSCO/CUSCO/CUSCO', soil: 'S1' }, onchange } }).body;
     expect(cusco).toContain('Z = 0.25');
     expect(cusco).toContain('WANCHAQ');
+  });
+});
+
+describe('NCh panels', () => {
+  it('the place gives V and the bands of Kd qz; without it the panel asks for latitude and altitude', () => {
+    setLocale('en');
+    const wind = render(ClWindInput, { props: { value: { latitudeS: 33.45, altitudeM: 570, exposure: 'C' }, onchange } }).body;
+    expect(wind).toContain('zone III-A: V = 34 m/s');
+    expect(wind).toMatch(/>10<\/td><td[^>]*>0\.601<\/td>/);
+    const empty = render(ClWindInput, { props: { value: {}, onchange } }).body;
+    expect(empty).toContain('cl-wind-missing');
+    expect(empty).not.toContain('cl-wind-bands');
+  });
+  it('the snow reads the place of the wind and shows pg and pf; a site study wins; a blank cell of Table 1 asks for one', () => {
+    setLocale('en');
+    const codeInputs = { 'nch432-wind': { latitudeS: 33.45, altitudeM: 570 }, 'nch3171-basis': { category: 'III' } };
+    const body = (value: object) => render(ClSnowInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({})).toContain('0.7 · 1 · 1 · 1.1 · 0.25 = 0.193');
+    expect(body({})).toContain('placeholder="33.45"');
+    expect(body({ pg: 2 })).toContain('· 2 = 1.54');
+    expect(body({ latitudeS: 34.5, altitudeM: 2800 })).toContain('prints no value for 34.5° south at 2800 m');
+  });
+  it('region and commune give the zone, and the zone A₀ and Q₀/P; Freirina has none printed and takes it from the map', () => {
+    setLocale('en');
+    const body = (value: object) => render(ClSeismicInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(body({ comuna: 'Valparaíso/Valparaíso', site: 'C' })).toContain('A₀ = 0.4 g, S = 1.05, I = 1: Q₀/P = 0.1470 in X and 0.1470 in Y.');
+    expect(body({})).toContain('cl-seismic-missing');
+    expect(body({ nchZone: 1, site: 'F' })).not.toContain('cl-seismic-preview');
+    expect(body({ nchZone: 3, site: 'B', systemY: 'confinedMasonry' })).toContain('cl-seismic-preview');
+  });
+  it('NCh 2369: the commune gives Aᵣ and both coefficients, and the joints are asked of steel alone', () => {
+    setLocale('en');
+    const body = (value: object) => render(ClIndustrialInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(body({ comuna: 'Biobío/Concepción', site: 'C' })).toContain('Aᵣ = 0.56 g, S = 1.05, I = 1: Q₀/P = 0.5832 in X and 0.5832 in Y; vertical Cᵥ = 0.7056.');
+    expect(body({})).toContain('cl-ind-missing');
+    expect(body({ nchZone: 1, site: 'F' })).not.toContain('cl-ind-preview');
+    expect(body({ nchZone: 1 })).toContain('cl-ind-joints');
+    expect(body({ nchZone: 1, system: 'rcWalls' })).not.toContain('cl-ind-joints');
+    expect(body({ nchZone: 1, system: 'invertedPendulum' })).not.toContain('cl-ind-uncapped');
+  });
+  it('the section list reads V of the place and A₀ of the commune', () => {
+    const industrial = { comuna: 'Metropolitana de Santiago/Santiago' };
+    expect(codeInputStatus('seismic', industrial, { 'nch2369-seismic': industrial })).toEqual({ symbol: 'Ar', value: 0.42, kind: 'plain' });
+    expect(codeInputStatus('wind', { latitudeS: 53.16, altitudeM: 30 })).toEqual({ symbol: 'V', value: 44, kind: 'speed' });
+    const wind = { exposure: 'B' };
+    expect(codeInputStatus('wind', wind, { 'nch432-wind': wind, 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the place typed for the snow').toMatchObject({ value: 44 });
+    expect(codeInputStatus('wind', { exposure: 'B' }, { 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the wind of another family').toBeNull();
+    expect(codeInputStatus('wind', { place: 'easterIsland' })).toEqual({ symbol: 'V', value: 32, kind: 'speed' });
+    expect(codeInputStatus('seismic', { comuna: 'Metropolitana de Santiago/Santiago' })).toMatchObject({ value: 0.3 });
+    expect(codeInputStatus('seismic', { nchZone: 1 })).toMatchObject({ value: 0.2 });
+  });
+});
+
+describe('NB panels', () => {
+  it('the city gives V and the bands of qz; without it the panel asks for one', () => {
+    setLocale('en');
+    const wind = render(BoWindInput, { props: { value: { windCity: 'Cochabamba' }, onchange } }).body;
+    expect(wind).toContain('value="44.3"');
+    expect(wind).toMatch(/>10<\/td><td[^>]*>1\.02\d<\/td>/);
+    const empty = render(BoWindInput, { props: { value: {}, onchange } }).body;
+    expect(empty).toContain('bo-wind-missing');
+    expect(empty).not.toContain('bo-wind-bands');
+  });
+  it('department and town give S₀, the soil its Fa and Fv, and the type Ie', () => {
+    setLocale('en');
+    const body = (value: object, codeInputs = {}) => render(BoSeismicInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({ s0: 0.2, soil: 'S3' }, { 'nb1225002-basis': { category: 'IV' } })).toContain('Fa = 1.20, Fv = 1.92, Ts = 0.80 s: plateau of 0.600 g; Ie = 1.5, seismic design category D.');
+    expect(body({ nbdsTown: 'Cochabamba/Cochabamba' })).toContain('bo-seismic-preview');
+    expect(body({})).toContain('bo-seismic-missing');
+    expect(body({ s0: 0.2, soil: 'S5' })).not.toContain('bo-seismic-preview');
+  });
+  it('the section list reads V of the city and S₀ of the town', () => {
+    expect(codeInputStatus('wind', { windCity: 'Trinidad' })).toEqual({ symbol: 'V', value: 40, kind: 'speed' });
+    expect(codeInputStatus('seismic', { nbdsTown: 'Cochabamba/Cochabamba' })).toMatchObject({ symbol: 'S0' });
+    expect(codeInputStatus('seismic', { s0: 0.15 })).toMatchObject({ symbol: 'S0', value: 0.15 });
+  });
+});
+
+describe('TCVN panels', () => {
+  it('the class gives γn, and an exceptional building at least 1.2', () => {
+    setLocale('en');
+    const body = (value: object) => render(VnBasisInput, { props: { value, onchange } }).body;
+    expect(body({ consequence: 'C1' })).toContain('γn = 0.87 (Annex H)');
+    expect(body({ exceptional: true })).toContain('γn = 1.2 (Annex H)');
+  });
+  it('the district gives W₀ and V of its zone; without a place or W₀ the panel asks for them', () => {
+    setLocale('en');
+    const wind = (value: object) => render(VnWindInput, { props: { value, onchange } }).body;
+    const row = 'Hà Nội/Huyện Phú Xuyên (các địa danh hành chính còn lại)';
+    expect(wind({ windPlace: row })).toContain('value="1.25"');
+    expect(wind({ windPlace: row })).toContain('value="50"');
+    expect(wind({ w0: 0.95 })).toMatch(/>10<\/td><td[^>]*>1\.00<\/td><td[^>]*>0\.8\d\d<\/td>/);
+    expect(wind({})).toContain('vn-wind-missing');
+    expect(wind({})).not.toContain('vn-wind-bands');
+  });
+  it('the district gives agR, the class γI and the ground its plateau', () => {
+    setLocale('en');
+    const body = (value: object, codeInputs = {}) => render(VnSeismicInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({ seismicPlace: 'Hà Nội/Quận Ba Đình', groundType: 'C', q: 3 }, { 'tcvn2737-basis': { consequence: 'C3' } }))
+      .toContain('ag = 0.120 g; S = 1.15, TB = 0.2 s, TC = 0.6 s, TD = 2 s: design plateau of 0.115 g.');
+    expect(body({})).toContain('vn-seismic-missing');
+    expect(body({ agR: 0.1, groundType: 'C' })).toContain('vn-seismic-missing');
+  });
+  it('the section list reads the gust and agR of the district', () => {
+    expect(codeInputStatus('wind', { windPlace: 'Hà Nội/Huyện Phú Xuyên (các địa danh hành chính còn lại)' })).toEqual({ symbol: 'V3s,50', value: 50, kind: 'speed' });
+    expect(codeInputStatus('wind', { w0: 0.95 })).toMatchObject({ symbol: 'W0', value: 0.95 });
+    expect(codeInputStatus('seismic', { seismicPlace: 'Hà Nội/Quận Ba Đình' })).toMatchObject({ symbol: 'agR', value: 0.1 });
   });
 });

@@ -4,6 +4,8 @@
   IFC, a point cloud's slice to trace over, the geometry check and the architecture memoria.
 -->
 <script lang="ts">
+  import { planAxis, planPattern, planTyped, type PlanDir } from '../../../../lib/axes/plan-names';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import {
@@ -39,7 +41,7 @@
   function addRoom() {
     const lv = lvs.find((l) => l.id === r.level), h = num(r.height!);
     let outline: Array<{ x: number; y: number }> = [];
-    if (r.points!.trim()) outline = r.points!.split(';').map((p) => p.split(',').map((x) => num(x.trim()))).filter((p) => p.length === 2 && p.every((v) => v !== undefined)).map(([x, y]) => ({ x: x!, y: y! }));
+    if (r.points!.trim()) outline = r.points!.split(';').map((p) => p.split(',').map((x) => num(x.trim()))).filter((p) => p.length === 2 && p.every((v) => v !== undefined)).map(([a, b]) => planTyped(a!, b!));
     else {
       const at = (id: string) => axes.find((x) => x.id === id)?.at;
       const [x1, x2, y1, y2] = [at(r.ax1!), at(r.ax2!), at(r.ay1!), at(r.ay2!)];
@@ -63,7 +65,7 @@
 </script>
 
 <div class="sf arch" data-testid="arch-editor">
-  <p class="muted">{t('arch.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.arch')}<InfoTip text={t('arch.ui.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="arch-constructions">
     <summary>{t('arch.memo.constructions')} <span class="muted">· {tp('sfl.count', { n: a.constructions.length })}</span></summary>
@@ -107,20 +109,19 @@
       <label>{t('arch.col.use')} <select bind:value={r.use} data-testid="room-use"><option value="">—</option>{#each Object.keys(ROOM_CATEGORY_LOADS) as u (u)}<option value={u}>{t(`cad.assume.roomCat.${u}`)} ({ROOM_CATEGORY_LOADS[u]} kN/m²)</option>{/each}</select></label>
       <label>{t('arch.col.height')} <input inputmode="decimal" bind:value={r.height} data-testid="room-height" /></label>
       {#each [['ax1', 'x'], ['ax2', 'x'], ['ay1', 'y'], ['ay2', 'y']] as [k, dir] (k)}
-        <label>{t('arch.ui.axis')} {dir} <select bind:value={r[k]} data-testid="room-{k}"><option value="">—</option>{#each axes.filter((x) => x.axis === dir) as ax (ax.id)}<option value={ax.id}>{ax.name}</option>{/each}</select></label>
+        <label>{t('arch.ui.axis')} {planAxis(dir as PlanDir).toLowerCase()} <select bind:value={r[k]} data-testid="room-{k}"><option value="">—</option>{#each axes.filter((x) => x.axis === dir) as ax (ax.id)}<option value={ax.id}>{ax.name}</option>{/each}</select></label>
       {/each}
-      <label class="wide">{t('arch.ui.points')} <input bind:value={r.points} placeholder="0,0; 4,0; 4,3; 0,3" /></label>
+      <label class="wide">{t('arch.ui.points').replaceAll('x,y', planPattern())} <input bind:value={r.points} placeholder="0,0; 4,0; 4,3; 0,3" /></label>
       <button onclick={addRoom} data-testid="room-add">{t('sfl.add')}</button>
     </div>
   </details>
 
   <details class="sf-sec" data-testid="arch-loads">
-    <summary>{t('arch.ui.loads')}</summary>
+    <summary>{t('arch.ui.loads')}<InfoTip text={t('arch.ui.loadsNote')} /></summary>
     <div class="sf-form">
       <button onclick={() => (note = tp('arch.ui.loadsApplied', { n: applyWallLoads() }))} data-testid="arch-wall-loads">{t('arch.ui.wallLoads')}</button>
       <button onclick={() => (note = tp('arch.ui.loadsApplied', { n: applyRoomLoads() }))} data-testid="arch-room-loads">{t('arch.ui.roomLoads')}</button>
     </div>
-    <p class="muted">{t('arch.ui.loadsNote')}</p>
   </details>
 
   <details class="sf-sec" data-testid="arch-cloud">

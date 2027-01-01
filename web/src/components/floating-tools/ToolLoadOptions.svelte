@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  import { planeLettersShown, relabelComponents, userAxisText } from '../../lib/axes/user-names';
+  import { planeLettersShown, relabelComponents, senseText, userAxisText } from '../../lib/axes/user-names';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { untrack } from 'svelte';
   import ToolGlyph from './ToolGlyph.svelte';
@@ -140,7 +140,7 @@
   >{uiStore.loadIsGlobal ? TWO_D_NODAL_LOAD_LABELS.horizontal : 'Fi'}</button>
   <button class="ft-opt-btn ft-dir-btn" class:active={uiStore.nodalLoadDir === 'fz'}
     onclick={() => uiStore.nodalLoadDir = 'fz'}
-    title={uiStore.loadIsGlobal ? planeLettersShown(t('float.loadForceYGlobal')) : t('float.loadForceYLocal')}
+    title={uiStore.loadIsGlobal ? senseText(t, planeLettersShown(t('float.loadForceYGlobal')), twoD.z(1)) : t('float.loadForceYLocal')}
   >{uiStore.loadIsGlobal ? TWO_D_NODAL_LOAD_LABELS.vertical : 'Fj'}</button>
   <button class="ft-opt-btn ft-dir-btn" class:active={uiStore.nodalLoadDir === 'my'}
     onclick={() => uiStore.nodalLoadDir = 'my'}

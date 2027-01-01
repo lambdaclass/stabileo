@@ -12,6 +12,13 @@ export interface AxesChoice {
 
 export const AXIS_NAMES: readonly AxisName[] = ['X', 'Y', 'Z'];
 
+/** What may not touch a letter that names an axis: «X方向» and «X'te» name one, the first letters of «Yük» and «Zuć» do not. */
+const LETTER = String.raw`\p{Script=Latin}`;
+const AXIS = new RegExp(`(?<!${LETTER})[XYZ](?!${LETTER})`, 'gu');
+const AXIS_OR_PLANE = new RegExp(`(?<!${LETTER})[XYZ]{1,2}(?!${LETTER})`, 'gu');
+const SIGNED_AXIS = new RegExp(`(?:(?<=[XYZ])([+−-])|(?<![${LETTER}\\p{N}])([+−-]?))([XYZ])(?!${LETTER})`, 'gu');
+const COMPONENT = new RegExp(`(?<!${LETTER})(F|R|M|u|d|θ|δ|r)([xyz])(?!${LETTER})`, 'gu');
+
 export const DEFAULT_AXES: AxesChoice = { up: '+Z', right: '+X', hand: 'right' };
 
 export interface AxesFrame {
@@ -43,6 +50,8 @@ export function validChoice(c: Partial<AxesChoice> | null | undefined): c is Axe
   const hand = (h: unknown) => h === 'right' || h === 'left';
   return ok(c.up) && ok(c.right) && c.up![1] !== c.right![1] && hand(c.hand);
 }
+
+export const sameChoice = (a: AxesChoice, b: AxesChoice): boolean => a.up === b.up && a.right === b.right && a.hand === b.hand;
 
 export function makeFrame(choice: AxesChoice): AxesFrame {
   if (!validChoice(choice)) throw new Error(`Invalid axes choice: ${JSON.stringify(choice)}`);
@@ -130,7 +139,8 @@ export function userLetterIn(f: AxesFrame, modelLetter: string): AxisName {
 }
 
 export function relabelAxesWith(f: AxesFrame, text: string): string {
-  return text.replace(/(?<![A-Za-z])([XYZ]{1,2})(?![A-Za-z])/g, (token) => {
+  if (!text) return text;
+  return text.replace(AXIS_OR_PLANE, (token) => {
     const letters = [...token].map((l) => userLetterIn(f, l));
     return (token.length === 2 ? letters.sort() : letters).join('');
   });
@@ -143,11 +153,87 @@ export function supportTypeIn(f: AxesFrame, type: string, is3D: boolean): string
 }
 
 export function planeLettersIn(f: AxesFrame, text: string): string {
-  return text.replace(/(?<![A-Za-z])([XYZ])(?![A-Za-z])/g, (l) => userAxisAlong(f, l === 'X' ? 0 : 2).name);
+  if (!text) return text;
+  return text.replace(AXIS, (l) => userAxisAlong(f, l === 'X' ? 0 : 2).name);
 }
 
 export function relabelComponentsWith(f: AxesFrame, text: string): string {
-  return text.replace(/(?<![A-Za-z])(F|R|M|u|d|θ|δ|r)([xyz])(?![A-Za-z])/g, (_, p: string, l: string) => `${p}${userLetterIn(f, l).toLowerCase()}`);
+  if (!text) return text;
+  return text.replace(COMPONENT, (_, p: string, l: string) => `${p}${userLetterIn(f, l).toLowerCase()}`);
+}
+
+/** Whether a text names an axis: «Wind +X», «X方向»; not «Yük» or «Zuć». */
+export const namesAxis = (text: string): boolean => text.search(AXIS) >= 0;
+
+/** Each axis a text names, letter by letter, without its sign. */
+export const axisLettersIn = (f: AxesFrame, text: string): string => text.replace(AXIS, (l) => userLetterIn(f, l));
+
+/** Each axis a text names, with the sign it carries: «−X» reads «+Z» where the user's Z runs against the model's X. */
+export function axisTokensIn(f: AxesFrame, text: string): string {
+  if (f.identity || !text) return text;
+  return text.replace(SIGNED_AXIS, (_, adjacent: string | undefined, first: string | undefined, letter: string) => {
+    const sign = adjacent ?? first ?? '';
+    const a = userAxisAlong(f, AXIS_NAMES.indexOf(letter as AxisName));
+    if (!sign) return a.name;
+    const s = (sign === '+' ? 1 : -1) * a.sign;
+    return `${s > 0 ? '+' : sign === '-' ? '-' : '−'}${a.name}`;
+  });
+}
+
+/** An axis as the name of a load carries it: «−X», «X + 0.3 Y», «X 100 % + Y 30 %», «Y = 6 m». */
+const LOAD_AXIS = new RegExp(`(?:([+−-])( ?))?(?:(?<![\\p{N}.,])(\\d+[.,]\\d+ ))?(?<![${LETTER}\\p{N}])([XYZ])(?!${LETTER})(?:( = )([−-]?)(\\d+(?:[.,]\\d+)?))?`, 'gu');
+/** The two plan components of an oblique direction, «(0.7071, −0.7071)». */
+const PLAN_DIRECTION = /\(([−-]?\d+(?:\.\d+)?), ([−-]?\d+(?:\.\d+)?)\)/g;
+
+/** Coordinates along an axis up to their unit, «y = 0 to 6 m», «y = 4, 8 m», or one alone, «z = 0». */
+const PLACE = new RegExp(`(?<![${LETTER}\\p{N}])([xyz]) = ((?:[−-]?\\d+(?:[.,]\\d+)?(?:(?! [mм](?!${LETTER}))[^=()])*?)(?= [mм](?!${LETTER}))|[−-]?\\d+(?:[.,]\\d+)?)`, 'gu');
+/** The side of a span toward which a crane's trolley stands, «x+». */
+const PLACE_SIDE = new RegExp(`(?<![${LETTER}\\p{N}])([xyz])([+−])(?= )`, 'gu');
+
+/** Each coordinate a sentence states beside its axis, on the user's axis and with its sign. */
+export function placesIn(f: AxesFrame, text: string): string {
+  if (f.identity) return text;
+  const along = (letter: string) => userAxisAlong(f, 'xyz'.indexOf(letter));
+  return text
+    .replace(PLACE, (_, letter: string, values: string) => {
+      const a = along(letter);
+      const shown = a.sign > 0 ? values : values.replace(/([−-]?)(\d+(?:[.,]\d+)?)/g, (_m, minus: string, n: string) => (minus || /^[0.,]+$/.test(n) ? n : `−${n}`));
+      return `${a.name.toLowerCase()} = ${shown}`;
+    })
+    .replace(PLACE_SIDE, (_, letter: string, side: string) => {
+      const a = along(letter);
+      return `${a.name.toLowerCase()}${(side === '+') === (a.sign > 0) ? '+' : '−'}`;
+    });
+}
+
+/** Whether a load's name says a direction or a place of the plan, by its axes or by its components. */
+export const namesDirection = (text: string): boolean => namesAxis(text) || text.search(PLAN_DIRECTION) >= 0 || text.search(PLACE) >= 0;
+
+/**
+ * The name of a load in the user's axes: the same vector and the same place. The sign goes with the axis across a
+ * factor («X + 0.3 Y» is «X − 0.3 Z» where the user's Z runs against the model's Y), a load along an axis that runs
+ * against the user's says so («−Z»), and a coordinate changes with its axis. `line`: an axis with no sign is a line
+ * and not a sense (the spans beside a grid, a response spectrum).
+ */
+export function loadNameIn(f: AxesFrame, text: string, line = false): string {
+  if (f.identity) return text;
+  const minus = (sign: string | undefined) => (sign === '-' ? '-' : '−');
+  return placesIn(f, text)
+    .replace(PLAN_DIRECTION, (_, x: string, y: string) => {
+      const u = toUser(f, [Number(x.replace('−', '-')), Number(y.replace('−', '-')), 0]);
+      const vertical = AXIS_NAMES.indexOf(userAxisAlong(f, 2).name);
+      return `(${u.filter((_, i) => i !== vertical).map((v) => String(v === 0 ? 0 : v)).join(', ')})`;
+    })
+    .replace(LOAD_AXIS, (_, sign: string | undefined, gap: string | undefined, factor: string | undefined, letter: string, equals: string | undefined, below: string | undefined, at: string | undefined) => {
+      const a = userAxisAlong(f, AXIS_NAMES.indexOf(letter as AxisName));
+      if (equals) {
+        const negative = (below !== '') !== (a.sign < 0) && Number(at!.replace(',', '.')) !== 0;
+        return `${sign ?? ''}${gap ?? ''}${factor ?? ''}${a.name}${equals}${negative ? minus(below) : ''}${at}`;
+      }
+      const s = (sign === undefined || sign === '+' ? 1 : -1) * a.sign;
+      const shown = sign !== undefined ? (s > 0 ? '+' : minus(sign)) : s < 0 && !line ? '−' : '';
+      return `${shown}${gap ?? ''}${factor ?? ''}${a.name}`;
+    });
 }
 
 /** A 2D rotation is positive from +h toward +v, as in the default frame: so moments of the user's coordinates, h·Fv − v·Fh, balance. */

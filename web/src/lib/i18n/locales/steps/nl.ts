@@ -283,7 +283,7 @@ const stepsNl: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Elke staaf, een star lichaam dat met ψ roteert, neemt de arbeid (M_ij + M_ji)·ψ van zijn eindmomenten op. De knopen roteren niet, dus de koppels die erop werken verrichten geen arbeid; de reacties ook niet, omdat de vorm de opleggingen respecteert. De constructie is in evenwicht, dus de totale arbeid is nul.",
   "steps.frames.kin.storyShear": "Als de vorm de zijdelingse verschuiving van een verdieping met verticale kolommen is, is ψ = −1/h in elke kolom en is de vergelijking van de vorm de verdiepingsdwarskrachtvergelijking: de dwarskrachten in de kolommen tellen op tot de horizontale belasting boven de verdieping.",
   "steps.frames.kin.jointLoads": "De overspanningsbelastingen komen op de knopen aan als de reacties van de vrij opgelegde ligger met omgekeerd teken. Daarmee en met de belastingen die op de knopen werken volgt de arbeid van elke vorm.",
-  "steps.frames.kin.jointLoadsCaption": "Belastingen op de knopen (globaal, z omhoog).",
+  "steps.frames.kin.jointLoadsCaption": "Belastingen op de knopen (globaal, Z omhoog).",
   "steps.frames.kin.work": "Arbeid van de belastingen in vorm {k}",
   "steps.frames.fem.title": "Inklemmingsmomenten",
   "steps.frames.fem.intro": "Met elke knoop vastgehouden werkt elke staaf als aan beide uiteinden ingeklemd onder zijn eigen belastingen.",

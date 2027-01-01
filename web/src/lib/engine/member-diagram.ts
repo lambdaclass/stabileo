@@ -63,6 +63,27 @@ export function diagramLineValue(start: number, change: number, rate: number, x:
   return start + rate * x + change * t;
 }
 
+/** Same value as `CLOSED` in `engine/src/postprocess/diagram_extrema.rs`: the two must agree on which curves move. */
+const CLOSED = 1e-6;
+
+/**
+ * What a moment curve lacks at x = L to reach `end`, the moment the analysis gives there: N times
+ * the relative displacement of the ends, which only a second-order analysis has. Zero below
+ * `CLOSED`, where it is round-off, and without an axial force, `axial` at both ends.
+ */
+export function chordMoment(
+  length: number, { start, end, rate, axial }: { start: number; end: number; rate: number; axial: readonly [number, number] },
+  distributed: readonly DistributedAction[], points: readonly PointAction[], sign: number,
+): number {
+  if (!axial[0] && !axial[1]) return 0;
+  let value = start + rate * length, scale = Math.abs(start) + Math.abs(rate * length) + Math.abs(end);
+  const add = (term: number) => { value += term; scale += Math.abs(term); };
+  for (const load of distributed) add(sign * distributedActionTerm(load, length, 1));
+  for (const point of points) add((point.slope ?? 0) * (length - point.a) + point.jump);
+  const chord = end - value;
+  return Number.isFinite(chord) && Math.abs(chord) > CLOSED * scale ? chord : 0;
+}
+
 export function memberDiagram(
   length: number, start: number, change: number, distributed: DistributedAction[],
   points: PointAction[], order: 'force' | 'moment' = 'force', sign = 1, rate = 0,
@@ -190,10 +211,8 @@ export function memberDiagram(
 
 const END_SNAP = 1e-9;
 
-function withinRoundOff(a: number, b: number, polynomials: readonly number[][]): boolean {
-  const scale = polynomials.reduce((most, p) => Math.max(most, p.reduce((sum, c) => sum + Math.abs(c), 0)), 0);
-  return Math.abs(a - b) <= 16 * Number.EPSILON * scale;
-}
+/** What evaluating a polynomial on [0, 1] can lose. */
+const valueRounding = (p: readonly number[]) => 16 * Number.EPSILON * p.reduce((sum, c) => sum + Math.abs(c), 0);
 
 function diagramExtremum(
   lo: number, hi: number, u: number, x0: number, x1: number, length: number,
@@ -206,13 +225,14 @@ function diagramExtremum(
   const ordinates = polynomials.map(p => polynomialValue(p, u));
   const value = combine(ordinates);
   if (!Number.isFinite(value)) throw unavailableDiagramExtrema();
+  const rounding = polynomials.reduce((sum, p) => sum + valueRounding(p), 0);
+  const isValueAt = (end: 0 | 1) => Math.abs(value - combine(polynomials.map(p => polynomialValue(p, end)))) <= rounding;
   if (!(t > lo && t < hi)) {
-    if (!withinRoundOff(value, combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1))), polynomials)) throw unavailableDiagramExtrema();
+    if (!isValueAt(t === lo ? 0 : 1)) throw unavailableDiagramExtrema();
     return undefined;
   }
   // A stationary point the root finder puts within round-off of a cut, with that cut's value, is the cut's station.
-  const end = u < END_SNAP ? 0 : u > 1 - END_SNAP ? 1 : undefined;
-  if (end !== undefined && withinRoundOff(value, combine(polynomials.map(p => polynomialValue(p, end))), polynomials)) return undefined;
+  if ((u < END_SNAP && isValueAt(0)) || (u > 1 - END_SNAP && isValueAt(1))) return undefined;
   const canTransfer = (station: number) => {
     const local = (station * length - x0) / (x1 - x0);
     if (!(local > 0 && local < 1)) return false;
@@ -258,7 +278,10 @@ export function prepareCurveExtrema(curve: DiagramCurve, length: number): (at?: 
   if (!curve.hasDistributedActions) return () => [];
   return prepareIntervalExtrema(() => [...curve.cutDistances], length, ([value]) => value!, (lo, hi) => {
     const polynomial = curve.polynomial(lo, hi);
-    const roots = polynomialRootCandidates(polynomialDerivative(polynomial)).filter(u => u > 0 && u < 1);
+    const derivative = polynomialDerivative(polynomial);
+    // The candidates include the derivative's own turning points; next to a cut one of those has no station of its own.
+    const roots = polynomialRootCandidates(derivative).filter(u => u > 0 && u < 1
+      && ((u >= END_SNAP && u <= 1 - END_SNAP) || Math.abs(polynomialValue(derivative, u)) <= valueRounding(derivative)));
     return { polynomials: [polynomial], roots };
   });
 }

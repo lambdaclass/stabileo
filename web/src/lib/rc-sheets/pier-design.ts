@@ -8,7 +8,7 @@
  * bars. Shear, the distributed minima, the bending out of the plane and chapter 18 stay with each
  * wall, the column's shear added to the wall it runs along.
  */
-import { withSection, type Bar } from '../engine/codes/argentina/cirsoc201-section';
+import { withSection, type Bar, type Outline } from '../engine/codes/argentina/cirsoc201-section';
 import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, roundDown } from './bars';
 import { barClearance, columnLayout, growColumn, rowClear } from './column-layout';
@@ -22,7 +22,10 @@ import type { WallComboForces, WallDemand } from './wall-row';
 
 export interface PierCombo { combo: string; n: number; mx: number; my: number; vx: number; vy: number }
 
-export interface PierCheck { ratios: number[]; ratio: number; ok: boolean; combo: string; bars: number; ast: number }
+/** The pier's outline and bars about its centroid, as its flexure is read. */
+export interface PierSection { outline: Extract<Outline, { kind: 'polygon' }>; bars: readonly Bar[]; mat: { fc: number; fy: number } }
+
+export interface PierCheck { ratios: number[]; ratio: number; ok: boolean; combo: string; bars: number; ast: number; section?: PierSection }
 
 const unit = (w: Pick<PierWall, 'plan'>): { u: P; n: P; mid: P; L: number } => {
   const dx = w.plan.x2 - w.plan.x1, dy = w.plan.y2 - w.plan.y1, L = Math.hypot(dx, dy) || 1;
@@ -172,7 +175,7 @@ export function checkPier(pier: Pick<Pier, 'outline' | 'centroid'>, bars: readon
   });
   const worst = ratios.reduce((w, x, i) => (x > ratios[w]! ? i : w), 0);
   const ratio = Math.max(0, ...ratios);
-  return { ratios, ratio, ok: ratios.length > 0 && ratio <= 1 + 1e-6, combo: combos[worst]?.combo ?? '', bars: bars.length, ast: bars.reduce((s, b) => s + b.area, 0) * 1e4 };
+  return { ratios, ratio, ok: ratios.length > 0 && ratio <= 1 + 1e-6, combo: combos[worst]?.combo ?? '', bars: bars.length, ast: bars.reduce((s, b) => s + b.area, 0) * 1e4, section: { outline, bars, mat: { fc: mat.fc, fy: mat.fy } } };
 }
 
 /** The ties a column zone takes: the column's for its thickest bar, at the column's spacing or closer, and the boundary hoops of its walls where closer or thicker. */

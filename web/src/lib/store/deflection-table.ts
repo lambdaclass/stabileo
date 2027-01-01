@@ -41,8 +41,9 @@ export function deflectionTableRows(deflections: Iterable<MemberDeflection>, run
   return rows;
 }
 
-export function deflectionCsvRow(r: DeflectionTableRow, cell: DeflectionCell, tr: Tr): Array<string | number> {
+/** Lengths and displacements in the units the caller's headers name; metres and millimetres unless it says others. */
+export function deflectionCsvRow(r: DeflectionTableRow, cell: DeflectionCell, tr: Tr, length = (m: number) => m, small = (m: number) => m * 1000): Array<string | number> {
   const d = r.d;
-  const numbers = d ? [d.L, d.max * 1000, d.x, d.max > 0 ? d.L / d.max : '', d.maxV * 1000, d.maxW * 1000, d.setName, d.cantilever ? 1 : 0] : ['', '', '', '', '', '', '', ''];
+  const numbers = d ? [length(d.L), small(d.max), length(d.x), d.max > 0 ? d.L / d.max : '', small(d.maxV), small(d.maxW), d.setName, d.cantilever ? 1 : 0] : ['', '', '', '', '', '', '', ''];
   return [r.span.join(' '), ...numbers, ...deflectionCsvCells(cell, tr)];
 }

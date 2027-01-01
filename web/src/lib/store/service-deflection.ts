@@ -14,6 +14,7 @@
  *
  * Member offsets: the curve is the flexible part's, between the ends the offsets give it.
  */
+import { caseNameShown, caseNames, combinationNameShown, combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activeCombinationIds, activePerCombo3D } from './active-results';
@@ -37,16 +38,16 @@ export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Ar
 const refused = (refusal: CaseSumRefusal): ServiceSets => ({ basis: 'refused', names: refusal.cases, sets: [], refusal });
 
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
-const GRAVITY_SUM_ID = -1e9;
+export const GRAVITY_SUM_ID = -1e9;
 
 /** The result sets the deflection check reads, and on what basis. */
 export function serviceSets(): ServiceSets {
   const envs = (modelStore.resultScopes?.envelopes ?? []).filter((e) => e.purpose === 'service');
-  const comboName = new Map(modelStore.combinations.map((c) => [c.id, c.name]));
-  const caseName = new Map(modelStore.loadCases.map((c) => [c.id, c.name]));
+  const comboName = combinationNames();
+  const caseName = caseNames();
   const carrying = loadCarryingCaseIds();
   const unsolvedCombos = (ids: readonly number[], have: ReadonlyMap<number, unknown>) => modelStore.combinations
-    .filter((c) => ids.includes(c.id) && !have.has(c.id) && c.factors.some((f) => f.factor !== 0 && carrying.has(f.caseId))).map((c) => c.name);
+    .filter((c) => ids.includes(c.id) && !have.has(c.id) && c.factors.some((f) => f.factor !== 0 && carrying.has(f.caseId))).map(combinationNameShown);
   if (envs.length > 0) {
     const comboIds = [...new Set(envs.flatMap((e) => e.comboIds))], caseIds = [...new Set(envs.flatMap((e) => e.caseIds ?? []))];
     const unsolved = [
@@ -69,7 +70,7 @@ export function serviceSets(): ServiceSets {
    */
   const perCase = resultsStore.perCase3D;
   if (perCase.size > 0) {
-    const unsolved = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => carrying.has(c.id) && !perCase.has(c.id)).map((c) => c.name);
+    const unsolved = casesToSolve(modelStore.loadCases, modelStore.combinations).filter((c) => carrying.has(c.id) && !perCase.has(c.id)).map(caseNameShown);
     if (unsolved.length) return refused({ kind: 'unsolved', cases: unsolved });
     const gravity = gravityTerms(['D', 'L', 'LR', 'S', 'R']);
     if (gravity.refusal) return refused(gravity.refusal);

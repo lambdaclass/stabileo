@@ -2,6 +2,7 @@ import { EngineMessageError } from '../../../codes/message';
 import { loadCodeFor, withOrigin } from '../../../codes/families';
 import type { CombinationCode } from '../../../codes/families/load-codes';
 import type { CombinationOrigin } from '../../../codes/families/origin';
+import { statedInput } from '../../../codes/families/stated-input';
 import { combinationLabel, type LoadCombinationSpec, type LoadSymbol } from '../../../codes/cirsoc101/combinations';
 import { presentSymbols, symbolOfCase, type CombinationCase } from '../../../engine/loads/combination-cases';
 import { loadCasesOutOfCombinations } from '../../../engine/loads/uncombined-cases';
@@ -58,9 +59,9 @@ function waysOf(combos: readonly Combo[], symbol: LoadSymbol, symbols: ReadonlyM
 }
 
 /** The rules of a code for those actions; none where it does not combine one of them. */
-function rulesOf(basis: CombinationCode, purpose: Purpose, present: ReturnType<typeof presentSymbols>): LoadCombinationSpec[] {
+function rulesOf(basis: CombinationCode, purpose: Purpose, present: ReturnType<typeof presentSymbols>, settings: unknown): LoadCombinationSpec[] {
   try {
-    return purpose === 'strength' ? basis.strength({ present }).combinations : basis.service({ present });
+    return purpose === 'strength' ? basis.strength({ present }, statedInput(basis, settings)).combinations : basis.service({ present });
   } catch (e) {
     if (e instanceof EngineMessageError) return [];
     throw e;
@@ -86,6 +87,7 @@ function fileInScopes(snap: Json, made: ReadonlyArray<{ id: number; purpose: Pur
  * Returns the names of the ones nothing says how to combine.
  */
 export function combineLeftOut(snap: Json, before: Json, projectBasis?: string): string[] {
+  const stated = (snap.regulations as { roles?: { basis?: { adapterId?: string; settings?: unknown } } } | undefined)?.roles?.basis;
   const was = new Set(outside(before).map((c) => c.id));
   const left = outside(snap).filter((c) => !was.has(c.id));
   if (!left.length) return [];
@@ -127,7 +129,7 @@ export function combineLeftOut(snap: Json, before: Json, projectBasis?: string):
       const written = combos.filter((c) => linear(c) && purposeOf(c) === purpose);
       const code = [...written.map((c) => c.origin?.code), projectBasis].map((id) => loadCodeFor(id)).find((m) => m?.role === 'basis') as CombinationCode | undefined;
       if (!code || !written.length) continue;
-      for (const rule of rulesOf(code, purpose, present)) {
+      for (const rule of rulesOf(code, purpose, present, stated?.adapterId === code.adapterId ? stated.settings : undefined)) {
         const term = termsOf(rule).find((x) => x.symbol === symbol);
         if (!term) continue;
         const { origin } = withOrigin(rule, code);

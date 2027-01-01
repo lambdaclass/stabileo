@@ -1,3 +1,5 @@
+import { startingInfo } from '../model/project-setup';
+import { projectStart } from './project-start';
 import { authoredWallStrip, remapFootingNodes, snapshotWallStrip, type StoredFooting } from '../model/foundation/footing-nodes';
 import { resolveWallStrips } from '../model/foundation/wall-strip';
 import { batchedList } from './batched-list.svelte';
@@ -10,6 +12,8 @@ import { migrateStoredDesignData } from '../model/stored-design-data';
 import { globalAxes } from '../features';
 import type { SupportType } from '../model/support-types';
 import { caseNameShown, combinationNameShown } from '../axes/case-names';
+import { namesDirection } from '../axes/frame';
+import { planeName } from '../axes/user-names';
 import { te } from '../i18n/engine-text';
 import type { NonlinearSolveOptions } from '../engine/solver-pool';
 import { migrateStoredDecisions } from '../design-contract/decisions';
@@ -82,6 +86,8 @@ import { solveCasesOnly2D, solveCasesOnly3D } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
 import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
+import { asPlaneSupport, spaceSupportInPlane } from '../geometry/plane-support';
+import { tp } from '../i18n';
 import { type Element3DMetadata, type MemberOffset } from '../model/element-3d-metadata';
 import type { ModelProvenance } from '../model/provenance';
 export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
@@ -90,7 +96,7 @@ import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
 import { hasMemberOffset } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
-import { planarNodalMoment, type PlanarMomentFields } from '../engine/planar-point-load';
+import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 // Cycle-safe: switch-2d imports this module, but resetSwitchBackup is a
 // hoisted function declaration and is only ever CALLED at runtime (clear(),
@@ -853,6 +859,8 @@ export interface LoadCase {
   spectral?: import('../engine/spectral-case').SpectralCaseDef;
   /** Named by Stabileo with model axis letters ("Viento +X"): shown in the user's (`axes/case-names.ts`) until renamed. */
   axisNamed?: boolean;
+  /** Renamed by the user, whose words stay as typed whatever the axes. */
+  nameTyped?: boolean;
 }
 
 export interface LoadCombination {
@@ -866,6 +874,8 @@ export interface LoadCombination {
   method?: 'linear' | 'srss' | 'abs';
   /** The code, edition, rule and purpose of a generated combination: what design reads to know it is its own. */
   origin?: import('../codes/families/origin').CombinationOrigin;
+  /** Read from a workbook Stabileo wrote, with no `origin`: its name follows the axes as a generated one does. */
+  axisNamed?: boolean;
   /** Renamed by the user: a generated combination's name is otherwise shown in the user's axes (`axes/case-names.ts`). */
   nameTyped?: boolean;
 }
@@ -1230,7 +1240,6 @@ function createModelStore() {
 
   const normalize2DSupportType = (type: SupportType): SupportType =>
     type === 'rollerY' ? 'rollerZ' : type;
-  const canonicalLoadFz = (load: Partial<NodalLoad>): number => load.fz ?? load.fy ?? 0;
   function writePlanarMoment(data: PlanarMomentFields, moment: number | undefined): void {
     delete data.mz;
     if ('enteredZeroMoment' in data) delete data.enteredZeroMoment;
@@ -1251,6 +1260,7 @@ function createModelStore() {
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
     regulations: countryRegulations(),
+    projectInfo: startingInfo(projectStart()),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -1320,14 +1330,7 @@ function createModelStore() {
         return { type: 'distributed', data: { id: d.id, elementId: d.elementId, qI, qJ, caseId: d.caseId, ...interval } };
       }
       if (plane === 'xy') return l;
-      if (l.type === 'nodal') {
-        const d = l.data;
-        const f = remapNodalLoad2D(plane, d.fx, canonicalLoadFz(d), 0);
-        const data = { ...d, fx: f.fx, fz: f.fy };
-        const moment = planarNodalMoment(d);
-        if (moment !== null) writePlanarMoment(data, remapMoment2D(plane, 0, 0, moment ?? 0));
-        return { ...l, data };
-      }
+      // A planar nodal load is told in the drawing plane, as the canvas draws it and as every other planar load is read: read as global X, Y and about Z, its vertical force and its moment have no place off XY and are lost.
       if (l.type === 'nodal3d') {
         const d = l.data;
         const f = remapNodalLoad2D(plane, d.fx, d.fy, d.fz);
@@ -1378,7 +1381,7 @@ function createModelStore() {
         const dx = nj.x - ni.x, dy = nj.y - ni.y;
         const L = Math.sqrt(dx * dx + dy * dy);
         if (L < 1e-8) {
-          const planeLabel = plane.toUpperCase();
+          const planeLabel = planeName(plane);
           return t('svc.planeCollapse')
             .replace('{elem}', String(elem.id))
             .replace('{plane}', planeLabel);
@@ -1386,16 +1389,12 @@ function createModelStore() {
       }
     }
 
-    // Remap 3D supports to 2D equivalents
-    const sup3dTo2d: Record<string, string> = {
-      'fixed3d': 'fixed', 'pinned3d': 'pinned', 'spring3d': 'spring',
-      'rollerXZ': 'rollerX', 'rollerXY': 'rollerX', 'rollerYZ': 'rollerX',
-      'custom3d': 'pinned',
-    };
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
-      const type2d = sup3dTo2d[sup.type] ?? sup.type;
-      remappedSupports.set(id, { ...sup, type: type2d });
+      const kind = spaceSupportInPlane(plane, sup);
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: planeName(plane) }));
+      if (kind === 'none') continue;
+      remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
 
     // Connectors are pure node-id + stiffness pairs — no geometry to remap.
@@ -1494,7 +1493,7 @@ function createModelStore() {
   nextId.section = 2;
 
   // History integration — set externally to avoid circular import
-  let _pushUndo: (() => void) | null = null;
+  let _pushUndo: ((withSetup?: boolean) => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
   let _pendingWork = $state(0);
   let _settling = false;
@@ -1980,8 +1979,8 @@ function createModelStore() {
   }
 
   return {
-    _setHistoryPush(fn: (kind: SnapshotKind) => void) {
-      _pushUndo = () => { settlePending(); modelVersion++; _onMutation?.(); fn('structural'); };
+    _setHistoryPush(fn: (kind: SnapshotKind, withSetup?: boolean) => void) {
+      _pushUndo = (withSetup) => { settlePending(); modelVersion++; _onMutation?.(); fn('structural', withSetup); };
       // Same history snapshot, WITHOUT the modelVersion bump and WITHOUT firing the
       // results-invalidation hook. Required for reinforcement transactions: a rebar
       // edit must be undoable, but it must not destroy the structural analysis.
@@ -2067,7 +2066,7 @@ function createModelStore() {
     setElementDesign(elemId: number, patch: { composite?: Element['composite'] }): void {
       const elem = model.elements.get(elemId);
       if (!elem) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(elem) as Element), ...JSON.parse(JSON.stringify(patch)) } as Element;
       if ('composite' in patch && patch.composite === undefined) delete plain.composite;
       model.elements.set(elemId, plain);
@@ -2078,7 +2077,7 @@ function createModelStore() {
     setMaterialDesign(materialId: number, patch: { timber?: Material['timber'] }): void {
       const mat = model.materials.get(materialId);
       if (!mat) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(mat) as Material), ...JSON.parse(JSON.stringify(patch)) } as Material;
       if ('timber' in patch && patch.timber === undefined) delete plain.timber;
       model.materials.set(materialId, plain);
@@ -2225,12 +2224,22 @@ function createModelStore() {
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
       const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
-      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
-      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      const checkFields = [...STEEL_CHECK_FIELDS, 'composite'] as const;
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => checkFields.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      const timberOf = new Map(s.materials.map(([id, v]) => [id, (v as Partial<Material>).timber]));
+      const timberMoved = [...model.materials].filter(([id, m]) => timberOf.has(id) && JSON.stringify(m.timber ?? null) !== JSON.stringify(timberOf.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0 && timberMoved.length === 0) return;
+      if (timberMoved.length) {
+        for (const [id, m] of timberMoved) {
+          const { timber: _now, ...rest } = m, was = timberOf.get(id);
+          model.materials.set(id, { ...rest, ...(was ? { timber: JSON.parse(JSON.stringify(was)) } : {}) } as Material);
+        }
+        model.materials = new Map(model.materials);
+      }
       if (checkOnlyMoved.length) {
         for (const [id, e] of checkOnlyMoved) {
           const next: Record<string, unknown> = { ...e };
-          for (const f of STEEL_CHECK_FIELDS) {
+          for (const f of checkFields) {
             const v = stored.get(id)?.[f];
             if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
           }
@@ -2312,10 +2321,18 @@ function createModelStore() {
       loadEpoch++;
       const m = model as unknown as Record<string, unknown>;
       const snap = s as unknown as Record<string, unknown>;
+      // A code picked in the sheets is also written in the regulations, which no other step of this channel records: it goes back only with that pick.
+      const sheetsCode = (of: 'rcSheets' | 'steelSheets') => model.designData?.[of]?.code;
+      const codes = { rcSheets: sheetsCode('rcSheets'), steelSheets: sheetsCode('steelSheets') };
       for (const k of VIEW_CHANNEL_FIELDS) {
         const next = snap[k] !== undefined ? JSON.parse(JSON.stringify(snap[k])) : undefined;
         if (JSON.stringify(m[k] ?? null) === JSON.stringify(next ?? null)) continue;
         m[k] = next;
+      }
+      const roles = model.regulations?.roles, were = s.regulations?.roles;
+      const chosen = [...(sheetsCode('rcSheets') !== codes.rcSheets ? ['concrete' as const] : []), ...(sheetsCode('steelSheets') !== codes.steelSheets ? ['steel' as const] : [])].filter((r) => were?.[r]);
+      if (roles && were && chosen.length) {
+        model.regulations = { ...model.regulations!, roles: { ...roles, ...Object.fromEntries(chosen.map((r) => [r, JSON.parse(JSON.stringify(were[r]))])) } };
       }
       // The spectra and time history were recorded here before they were known to be analysis
       // inputs; a session saved then still holds such entries. Undoing one is a model edit.
@@ -2403,9 +2420,9 @@ function createModelStore() {
       this.bumpModelVersion();
     },
 
-    batch(fn: () => void): void {
+    batch(fn: () => void, opts: { withSetup?: boolean } = {}): void {
       if (_undoBatching) { fn(); return; }
-      _pushUndo?.();
+      _pushUndo?.(opts.withSetup);
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -2417,6 +2434,14 @@ function createModelStore() {
     batchFoundation(fn: () => void): void {
       if (_undoBatching) { fn(); return; }
       _pushUndoFoundation?.();
+      _undoBatching = true;
+      try { fn(); } finally { _undoBatching = false; }
+    },
+
+    /** Several edits of the views channel as one undo step (`VIEW_CHANNEL_FIELDS`): undoing them keeps the solve. */
+    batchViews(fn: () => void): void {
+      if (_undoBatching) { fn(); return; }
+      _pushUndoView?.();
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -4072,11 +4097,13 @@ function createModelStore() {
       return true;
     },
 
-    clear(): void {
+    /** An empty canvas is filled, not replaced: it keeps the data already stated for the project, unless a new one starts. */
+    clear(opts: { newProject?: boolean } = {}): void {
+      const sameProject = !opts.newProject && model.nodes.size === 0 && model.elements.size === 0;
       loadEpoch++;
       _onReplaced?.();
       newProject();
-      if (!_undoBatching) _pushUndo?.();
+      if (!_undoBatching) _pushUndo?.(!!opts.newProject);
       if (uiStore.analysisPlane2D === undefined) uiStore.drawPlane2D = 'xy';
       model.name = t('tabBar.newStructure');
       model.nodes = new Map();
@@ -4096,7 +4123,7 @@ function createModelStore() {
       model.dynamics = undefined;
       model.deflectionLimits = undefined;
       model.analysis = undefined;
-      model.projectInfo = undefined;
+      if (!sameProject) model.projectInfo = startingInfo(projectStart());
       model.notes = undefined;
       model.underlays = undefined;
       model.designData = undefined;
@@ -4426,7 +4453,7 @@ function createModelStore() {
     getLoadCaseName(caseId: number, cases = model.loadCases): string {
       const lc = cases.find(c => c.id === caseId);
       if (!lc) return '?';
-      return lc.type || lc.name || '?';
+      return lc.type || caseNameShown(lc) || '?';
     },
 
     // ─── Load Case / Combination CRUD ───
@@ -4654,13 +4681,15 @@ function createModelStore() {
     updateLoadCase(id: number, name: string): void {
       if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; }
+      if (lc && caseNameShown(lc) !== name) { lc.name = name; delete lc.axisNamed; if (namesDirection(name)) lc.nameTyped = true; else delete lc.nameTyped; }
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
-      if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc) lc.type = type;
+      if (!lc || lc.type === type) return;
+      if (!_undoBatching) _pushUndo?.();
+      lc.type = type;
+      model.loadCases = [...model.loadCases];
     },
 
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
@@ -4684,7 +4713,7 @@ function createModelStore() {
       if (!_undoBatching) _pushUndo?.();
       const combo = model.combinations.find(c => c.id === id);
       if (!combo) return;
-      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; if (combo.origin) combo.nameTyped = true; }
+      if (data.name !== undefined && data.name !== combinationNameShown(combo)) { combo.name = data.name; delete combo.axisNamed; if (combo.origin) combo.nameTyped = true; }
       if (data.factors !== undefined) {
         // Factors edited by hand make the combination the user's: "replace generated loads" takes
         // back only what a code wrote, and deleted the edit with it. It keeps its purpose, so a
@@ -4701,6 +4730,7 @@ function createModelStore() {
         if (combo.origin && !combo.origin.edited && method !== combo.method) combo.origin = { ...combo.origin, edited: true };
         if (method) combo.method = method; else delete combo.method;
       }
+      if (data.factors !== undefined || 'method' in data) model.combinations = [...model.combinations];
     },
 
     /**
@@ -5173,8 +5203,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {
@@ -5380,7 +5414,7 @@ function withAxisNamedCases(store: ReturnType<typeof createModelStore>) {
   const add = store.addLoadCase.bind(store), ensure = store.ensureLoadCase.bind(store);
   const mark = (id: number, axisNamed: boolean | undefined) => {
     const c = store.model.loadCases.find(c => c.id === id);
-    if (globalAxes() && axisNamed && c && /(?<![A-Za-z])[XYZ](?![A-Za-z])/.test(c.name)) c.axisNamed = true;
+    if (globalAxes() && axisNamed && c && namesDirection(c.name)) c.axisNamed = true;
     return id;
   };
   return Object.assign(store, {

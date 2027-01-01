@@ -29,6 +29,7 @@ import type { ElementForces } from '../engine/types';
 import { analyzeSectionBending, type BendingResponse } from '../engine/wasm-solver';
 import { computeDiagramValueAt } from '../engine/diagrams';
 import { evaluateDiagramAt } from '../engine/diagrams-3d';
+import { onSection } from '../engine/station-forces';
 import type { ElementForces3D } from '../engine/types-3d';
 import { resolveDrawingGeometry, assertSameGeometry, type DrawingGeometry, type DrawingRefusal } from './drawing';
 
@@ -48,7 +49,7 @@ export interface CanonicalPanelResult {
   geometry: DrawingGeometry;
   bending: BendingResponse;
   /** Resultants used, echoed so the panel can show exactly what was analysed. */
-  forces: { n: number; my: number; mz: number };
+  forces: { n: number; my: number; mz: number; sectionAxes?: boolean };
   provenance: ComponentProvenance;
 }
 
@@ -171,6 +172,12 @@ export function stationForces3D(
   };
 }
 
+/** `stationForces3D` with N, My and Mz in the section's own axes (`onSection`). */
+export function sectionForces3D(...args: Parameters<typeof stationForces3D>): ReturnType<typeof stationForces3D> & { sectionAxes: true } {
+  const f = stationForces3D(...args);
+  return { ...f, ...onSection(f), sectionAxes: true };
+}
+
 /** Decide which stress components this section may legitimately report. */
 export function componentProvenance(sec: Section): ComponentProvenance {
   const st = sec.canonical;
@@ -220,7 +227,7 @@ function torsionSource(p: TorsionProvenance): StressComponentSource {
  */
 export function canonicalPanelResult(
   sec: Section,
-  forces: { n: number; my: number; mz: number } | null,
+  forces: { n: number; my: number; mz: number; sectionAxes?: boolean } | null,
 ): PanelResult {
   const drawing = resolveDrawingGeometry(sec);
   if (!drawing.ok) return { ok: false, refusal: drawing.refusal };
@@ -238,8 +245,8 @@ export function canonicalPanelResult(
       n: forces.n,
       my: forces.my,
       mz: forces.mz,
-      // The section's own rotation maps element-local moments into its frame.
-      forcesAreLocal: true,
+      // A plane frame's moment is in the member's axes and is turned by the section's rotation; a 3D one already is.
+      forcesAreLocal: !forces.sectionAxes,
     });
   } catch (err) {
     return { ok: false, refusal: { kind: 'engineError', message: (err as Error)?.message ?? String(err) } };

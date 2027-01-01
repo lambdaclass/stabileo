@@ -3,16 +3,17 @@ import '../../../store/index';
 import { uiStore } from '../../../store';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
-import { parseBrief } from '../brief';
+import { OBJECTIVES, parseBrief } from '../brief';
 import { ensureLocale, setLocale } from '../../../i18n';
-import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
+import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest } from '../alternatives';
+import type { DesignBasis } from '../predimension';
 import { runComparison, type OptionResult } from '../../../review/compare-run';
 import { placeGenerated } from '../../generated-place';
 import { runGlobalSolve } from '../../../engine/live-calc';
 import { buildSheet } from '../../../steel-sheets/sheet';
-import { pendingKind } from '../../../steel-sheets/missing';
 import { steelSheetCode } from '../../../store/steel-sheets.svelte';
 
+const S275: DesignBasis = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 275, steelGradeId: 'en-s275' };
 const truss = parseBrief({ kind: 'truss', span_m: 12, spacing_m: 6, live_load: 0.5, dead_load: 0.35, interpretation: 'x' });
 
 describe('knowledge for a brief', () => {
@@ -22,8 +23,8 @@ describe('knowledge for a brief', () => {
     expect(() => parseBrief({ kind: 'truss', span_m: 500 })).toThrow(/span_m/);
   });
 
-  it('inside the atlas, builds the lightest typologies the app has at their best depth, with the atlas profiles', () => {
-    const k = knowledgeFor(truss);
+  it('inside the atlas, builds the lightest typologies the app has at their best depth, with the atlas profiles in the steel studied', () => {
+    const k = knowledgeFor(truss, S275);
     expect(k.atlas.inDomain).toBe(true);
     expect(k.alternatives.length).toBeGreaterThanOrEqual(2);
     expect(k.alternatives.length).toBeLessThanOrEqual(3);
@@ -35,6 +36,7 @@ describe('knowledge for a brief', () => {
       expect(p.kind).toBe('pratt');
       expect(p.depthM).toBeCloseTo(12 / a.atlas!.spanOverDepth, 2);
       expect(a.spec.profiles.chord).toBe(a.atlas!.profiles.topChord);
+      expect(a.spec.bottomChord).toBe(a.atlas!.profiles.bottomChord);
       expect(a.spec.profilesGiven).toEqual([]);
     }
   });
@@ -114,7 +116,9 @@ describe('knowledge for a brief', () => {
     for (const a of k.alternatives) expect((a.spec.params as { depthM: number }).depthM).toBeLessThanOrEqual(1.5);
     const rules = knowledgeFor(parseBrief({ kind: 'truss', span_m: 24, wind_suction_kn_m2: 1.2, spacing_m: 7 }));
     expect(rules.atlas.inDomain).toBe(false);
-    expect(rules.alternatives[0]!.label).toMatch(/^Warren/);
+    expect(rules.warnings).toContain('steel.truss.suction.typology');
+    expect(rules.alternatives[0]!.label).toMatch(/^Warren with posts/);
+    expect((rules.alternatives[0]!.spec.params as { webPattern: string }).webPattern).toBe('warrenPosts');
   });
 
   it('builds the generator\'s own defaults for "generate without studied configurations"', () => {
@@ -151,23 +155,36 @@ describe('knowledge for a brief', () => {
 });
 
 describe('the options built and sized by the app, with no LLM', () => {
-  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet fails no member at the atlas profiles, holding the compressed ones on first-order moments', async () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet verifies every member at the atlas profiles, in second order, and the two halves of each chord alike', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
-    const pratt = knowledgeFor(truss).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
-    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 8, panels: 6, profiles: { topChord: 'CF SHS 60x60x3', web: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
-    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 60x60x3', diagonal: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
+    const pratt = knowledgeFor(truss, S275).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
+    expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 7, panels: 4, profiles: { topChord: 'CF SHS 70x70x3', web: 'CF SHS 40x40x2', post: 'CF SHS 50x50x2.5' } });
+    expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 70x70x3', diagonal: 'CF SHS 40x40x2', post: 'CF SHS 50x50x2.5' } });
     placeGenerated(pratt.spec, 'x');
     expect([...modelStore.elements.values()].every((e) => (e as { tensionConnection?: { i?: { weld?: string } } }).tensionConnection?.i?.weld === 'perimeter')).toBe(true);
     await runGlobalSolve();
     const sheet = buildSheet(steelSheetCode());
-    expect(sheet.counts.fail).toBe(0);
-    expect(sheet.counts.ok + sheet.counts.incomplete).toBe(modelStore.elements.size);
-    for (const g of sheet.groups) expect(g.ratio!, g.sectionName).toBeLessThanOrEqual(1);
-    for (const m of sheet.groups.flatMap((g) => g.members).filter((x) => x.verdict !== 'ok')) expect(pendingKind(m)).toBe('secondOrder');
+    expect(modelStore.analysis?.perCombination).toBe('pdelta');
+    expect(sheet.counts.incomplete).toBe(0);
+    expect(sheet.counts).toMatchObject({ fail: 0, ok: modelStore.elements.size });
+    const level = (id: number) => modelStore.nodes.get(id)!, chords = { bottom: [] as Array<{ x: number; ratio: number }>, top: [] as Array<{ x: number; ratio: number }> };
+    for (const m of sheet.groups.flatMap((g) => g.members)) {
+      const e = modelStore.elements.get(m.elementId)!, [a, b] = [level(e.nodeI), level(e.nodeJ)];
+      if (Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-6) continue;
+      chords[Math.abs(a.z ?? 0) < 1e-6 ? 'bottom' : 'top'].push({ x: (a.x + b.x) / 2, ratio: m.ratio! });
+    }
+    for (const [chord, inner, outer] of [['bottom', 0.926, 0.651], ['top', 0.961, 0.721]] as const) {
+      const ratios = chords[chord].sort((a, b) => a.x - b.x).map((p) => p.ratio);
+      expect(ratios).toHaveLength(4);
+      expect(ratios[3]).toBeCloseTo(ratios[0]!, 6);
+      expect(ratios[2]).toBeCloseTo(ratios[1]!, 6);
+      expect(ratios[1]).toBeCloseTo(inner, 2);
+      expect(ratios[0]).toBeCloseTo(outer, 2);
+    }
   }, 240_000);
 
-  it('a 12 m truss: each option is placed, sized by the steel sheet and weighed, the model on the canvas comes back, and none is recommended while the sheet holds members on first-order moments', async () => {
+  it('a 12 m truss: each option is placed, sized by the steel sheet and weighed, the model on the canvas comes back, and the lightest the sheet verified whole is recommended, under each objective without computing again', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const k = knowledgeFor(truss);
@@ -177,11 +194,13 @@ describe('the options built and sized by the app, with no LLM', () => {
     const pratt = k.alternatives.findIndex((a) => a.atlas?.typology === 'pratt');
     expect(results[pratt]!.code).toBe('cirsoc301-2018');
     expect(results[pratt]!.unresolved).toEqual([]);
-    expect(results[pratt]!.pending).toBeGreaterThan(0);
-    expect(results[pratt]!.converged).toBe(false);
-    expect(results[pratt]!.worst).toBeNull();
-    expect(ranked.every((r) => !r.sound)).toBe(true);
-    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toMatch(/steel members the sheet could not verify/);
+    expect(results.every((r) => r.converged && r.pending === 0 && r.worst! <= 1)).toBe(true);
+    expect(ranked.every((r) => r.sound)).toBe(true);
+    expect(results[ranked[0]!.index]!.kg).toBe(Math.min(...results.map((r) => r.kg)));
+    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toMatch(/1\. .*worst ratio 0\.\d+/);
+    const rows = results.map(({ snapshot: _, ...row }) => row);
+    for (const o of OBJECTIVES) expect(rankRows(rows, o), o).toEqual(rankResults(results, o));
+    expect(rankRows(rows, 'weight', ['suction']).some((r) => r.sound)).toBe(false);
     expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
     expect(modelStore.elements.size).toBe(0);
   }, 240_000);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { planShown } from '../../../../lib/axes/plan-names';
+  import InfoTip from '../../../InfoTip.svelte';
   /**
    * A stair built in the model from its flight, and designed as the same stair.
    *
@@ -93,8 +95,7 @@
 </script>
 
 <details class="sb" data-testid="stair-from-model">
-  <summary>{t('stair.ui.fromModel')}</summary>
-  <p class="muted">{t('stair.intro')}</p>
+  <summary>{t('stair.ui.fromModel')}<InfoTip text={t('stair.intro')} /></summary>
   <div class="sb-row">
     <label>{t('pro.thMaterial')}
       <select bind:value={materialId} data-testid="stair-material">{#each materials as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>
@@ -107,7 +108,7 @@
   <div class="sb-row">
     <label>N1 <input inputmode="numeric" bind:value={edge[0]} data-testid="stair-n0" /></label>
     <label>N2 <input inputmode="numeric" bind:value={edge[1]} data-testid="stair-n1" /></label>
-    <span class="muted">{t('stair.direction')}: {dir ? `(${dir.x.toFixed(2)}, ${dir.y.toFixed(2)})` : '—'}</span>
+    <span class="muted">{t('stair.direction')}: {dir ? `(${planShown(dir).map((v) => v.toFixed(2)).join(', ')})` : '—'}</span>
     <button onclick={() => (flip = !flip)} data-testid="stair-flip">{t('stair.flip')}</button>
     <button class="sb-primary" disabled={!edgeNodes || check.errors.length > 0} onclick={build} data-testid="stair-generate">{t('stair.generate')}</button>
   </div>

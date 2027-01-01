@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
+  import { heightValue } from '../../lib/axes/plan-names';
   /**
    * The other half of a split view: the plan of the working level when the main view is in 3D,
    * the model in 3D when it is in plan. Same scene, its own camera and canvas; a drag moves this
@@ -31,7 +33,7 @@
     const g = sortedLevels(modelStore.grid);
     if (g.length) return g.map((l) => ({ id: l.id, name: l.name, z: l.z, color: l.color }));
     const zs = [...new Set([...modelStore.nodes.values()].map((n) => Math.round((n.z ?? 0) * 100) / 100))].sort((a, b) => a - b);
-    return zs.map((z, i) => ({ id: `z${i}`, name: `${z.toFixed(2)} m`, z, color: undefined as string | undefined }));
+    return zs.map((z, i) => ({ id: `z${i}`, name: lengthSaid(heightValue(z)), z, color: undefined as string | undefined }));
   });
   const level = $derived(levels.reduce<{ z: number } | null>((best, l) => (!best || Math.abs(l.z - uiStore.nodeCreateZ) < Math.abs(best.z - uiStore.nodeCreateZ) ? l : best), null));
   const below = $derived.by(() => {

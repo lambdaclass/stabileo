@@ -1,3 +1,4 @@
+import { planSymbol } from '../axes/plan-names';
 import { confinementOf, deriveSheetDevelopment } from '../codes/cirsoc201/sheet-development';
 import { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
 import { computeAsFlexure, slabProvisions, stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
@@ -36,6 +37,8 @@ export interface SlabDemand {
   moments?: Record<string, readonly [number, number, number]>;
   /** Each element's top moments over all combinations where it asks for top steel, kN·m/m, at its centre: where the top bars must reach; `box` its extent in plan. */
   topField?: Array<{ x: number; y: number; topX: number; topY: number; box?: { x0: number; x1: number; y0: number; y1: number } }>;
+  /** Each element's largest moment on each face over all combinations, kN·m/m, in the order of `SLAB_FACES`, over its extent in plan. */
+  faceField?: Array<{ box: { x0: number; x1: number; y0: number; y1: number }; m: [number, number, number, number] }>;
   /** Its openings in plan, each its outline, m. */
   openings?: Array<Array<{ x: number; y: number }>>;
 }
@@ -51,6 +54,18 @@ export interface SlabContext {
   base?: Partial<Record<SlabFace, MeshBars>>;
   /** The Stabileo criteria in force; absent, their defaults. */
   criteria?: Criteria;
+}
+
+/** The first proposal that holds, leaving out the thickest bar each time: a thinner layer leaves more depth. Where none does, the one from every bar. The bars keep their order, which is the engineer's preference. */
+export function proposalWithin(diameters: readonly number[], propose: (dias: number[]) => SlabAdopted, holds: (p: SlabAdopted) => boolean): SlabAdopted {
+  const first = propose([...diameters]);
+  if (holds(first)) return first;
+  const sizes = [...new Set(diameters)].sort((a, b) => b - a);
+  for (const max of sizes.slice(1)) {
+    const p = propose(diameters.filter((x) => x <= max));
+    if (holds(p)) return p;
+  }
+  return first;
 }
 
 /**
@@ -270,7 +285,7 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
   const generous = isGenerous(verifications);
   const cap = (f: SlabFace) => faces[f].phiMn;
   const combos: ComboTable = {
-    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+    headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
     rows: (d.combos ?? []).map((k) => {
       const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
         d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0);
@@ -293,8 +308,8 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
       steps: [
-        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: 'qx ≤ φ·Vc (b = 1 m)', value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
-        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: 'qy ≤ φ·Vc (b = 1 m)', value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
+        ...(sp.shear.x ? [{ label: 'rcSheets.s.slabShearX', formula: `${planSymbol('q', 'x')} ≤ φ·Vc (b = 1 m)`, value: `${fmt(shear.x.vu)} ≤ ${fmt(shear.x.phiVc)} kN/m`, ok: shear.x.vu <= shear.x.phiVc + 1e-6 }] : []),
+        ...(sp.shear.y ? [{ label: 'rcSheets.s.slabShearY', formula: `${planSymbol('q', 'y')} ≤ φ·Vc (b = 1 m)`, value: `${fmt(shear.y.vu)} ≤ ${fmt(shear.y.phiVc)} kN/m`, ok: shear.y.vu <= shear.y.phiVc + 1e-6 }] : []),
         { label: 'rcSheets.s.punchingOut', value: '' },
       ],
     }] : []),

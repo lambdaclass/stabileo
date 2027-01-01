@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fromQ, lengthSaid, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * While the plan view is on: which level is under the camera, a way to take another one (a
    * named level, or the cut moved by hand), and the way out. A state the reader lives in for a
@@ -11,6 +12,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { buildingUi } from '../../lib/store/building-ui.svelte';
   import { storeyLabel } from '../../lib/model/storeys';
+  import { heightValue } from '../../lib/axes/plan-names';
   import { tp, t } from '../../lib/i18n';
   import { underlayLevelFor } from '../../lib/model/osnap';
   import { masterOf } from '../../lib/model/similar-storeys';
@@ -18,7 +20,7 @@
 
   const levels = $derived([...(modelStore.grid?.levels ?? [])].sort((a, b) => b.z - a.z));
   const current = $derived(levels.find((l) => Math.abs(l.z - uiStore.nodeCreateZ) < 1e-6));
-  const elevation = (z: number) => `${z < 0 ? '−' : '+'}${Math.abs(z).toFixed(2)} m`;
+  const elevation = (z: number) => { const h = heightValue(z); return `${h < 0 ? '−' : '+'}${lengthSaid(Math.abs(h))}`; };
   const level = $derived(current ? current.name : elevation(uiStore.nodeCreateZ));
   async function defineLevels() {
     buildingUi.tool = 'storeys';
@@ -33,7 +35,7 @@
     const z = underlayLevelFor(modelStore.underlays, current.z);
     const u = z === null ? undefined : modelStore.underlays.find((x) => Math.abs(x.z - z) < 1e-6);
     const l = u && levels.find((x) => Math.abs(x.z - u.z) < 1e-6);
-    return u ? { name: u.name, level: l?.name ?? `${u.z.toFixed(2)} m` } : undefined;
+    return u ? { name: u.name, level: l?.name ?? lengthSaid(heightValue(u.z)) } : undefined;
   });
   /** The equal storeys the one on the plan belongs to: what is edited reaches them all when the scope says so. */
   const group = $derived.by(() => {
@@ -89,7 +91,7 @@
     <select class="pv-level" value={current?.id ?? ''} onchange={(e) => { const l = levels.find((x) => x.id === e.currentTarget.value); if (l) uiStore.setActiveLevel(l.z); }}
             aria-label={t('viewport.planLevel')} title={`${t('viewport.planLevel')} (PgUp / PgDn). ${t('building.storeyHint')}`} data-testid="plan-view-level">
       {#if !current}<option value="" disabled>{tp('viewport.planChip', { level })}</option>{/if}
-      {#each levels as l (l.id)}<option value={l.id}>{tp('viewport.planChip', { level: storeyLabel(levels, l) })}</option>{/each}
+      {#each levels as l (l.id)}<option value={l.id}>{tp('viewport.planChip', { level: storeyLabel(levels, l, { n: (z) => fmtAt(z, 'length', 2), unit: unitQ('length') }) })}</option>{/each}
     </select>
     <button onclick={() => step(1)} disabled={!above} aria-label={t('viewport.planUp')} title={`${t('viewport.planUp')} (PgUp)`} data-testid="plan-view-up">▲</button>
     <button onclick={() => step(-1)} disabled={!below} aria-label={t('viewport.planDown')} title={`${t('viewport.planDown')} (PgDn)`} data-testid="plan-view-down">▼</button>
@@ -120,12 +122,12 @@
   <div class="pv-cut" bind:this={cutEl} title={t('viewport.planCutHint')}>
     <span>{t('viewport.planCutField')}</span>
     <button onclick={(e) => nudge(e, -1)} aria-label="−" data-testid="plan-view-cut-down">−</button>
-    <input type="text" inputmode="decimal" value={cutAbove.toFixed(2)} aria-label={t('viewport.planCutHint')}
-           onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) setCut(+v.replace(',', '.')); e.currentTarget.value = cutAbove.toFixed(2); }}
+    <input type="text" inputmode="decimal" value={fmtAt(cutAbove, 'length', 2)} aria-label={t('viewport.planCutHint')}
+           onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) setCut(fromQ(+v.replace(',', '.'), 'length')); e.currentTarget.value = fmtAt(cutAbove, 'length', 2); }}
            onkeydown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge(e, e.key === 'ArrowUp' ? 1 : -1); } }}
            data-testid="plan-view-cut" />
     <button onclick={(e) => nudge(e, 1)} aria-label="+" data-testid="plan-view-cut-up">+</button>
-    <span class="pv-unit">m</span>
+    <span class="pv-unit">{unitQ('length')}</span>
   </div>
   <span class="pv-sep"></span>
   <button class="pv-toggle" class:on={uiStore.planBelow === 'ghost'} aria-pressed={uiStore.planBelow === 'ghost'}

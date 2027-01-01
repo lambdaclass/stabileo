@@ -35,7 +35,7 @@ const weightKey = (on: boolean, caseId: number | null | undefined) => `${on}|${c
 
 /** Key order and id counters change when a tab is restored, without the model changing; detailing is redone by every design run. */
 export function modelFingerprint(s: ModelSnapshot): string {
-  return JSON.stringify({ ...s, detailing: undefined, name: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
+  return JSON.stringify({ ...s, detailing: undefined, name: undefined, projectInfo: undefined, analysisMode: undefined, drawPlane2D: undefined, nextId: undefined },
     (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 }
 
@@ -45,6 +45,10 @@ const WEIGHT_PREFIX = /^(true|false)\|(\d*)(?=\{)/;
 
 function normalised(base: ViewBase): ViewBase {
   const m = WEIGHT_PREFIX.exec(base.landed);
+  if (base.landed.includes('"projectInfo":')) {
+    const { projectInfo: _, ...rest } = JSON.parse(m ? base.landed.slice(m[0].length) : base.landed) as Record<string, unknown>;
+    base = { ...base, landed: `${m?.[0] ?? ''}${JSON.stringify(rest)}` };
+  }
   if (!m) return base;
   return { ...base, landed: base.landed.slice(m[0].length), landedWeight: base.landedWeight ?? m[0] };
 }
@@ -150,11 +154,17 @@ export function viewEdited(): boolean {
   return modelFingerprint(modelStore.snapshot()) !== current.landed;
 }
 
+/** The same question for a model that is not on the canvas: the one a tab had accepted under a draft. */
+export function viewEditedAs(snapshot: ModelSnapshot): boolean {
+  return !!current?.landed && modelFingerprint(snapshot) !== current.landed;
+}
+
 /** The base back on screen, whole, with its own undo; the view is dropped. */
 export function restoreBase(): ViewBase | null {
   const base = current;
   if (!base) return null;
   const kept = baseWithWeight(base, shownWeight());
+  const info = modelStore.snapshot().projectInfo;
   const name = modelStore.model.name;
   current = null;
   warned = false;
@@ -162,7 +172,7 @@ export function restoreBase(): ViewBase | null {
   resetSwitchBackup();
   resultsStore.clear();
   resultsStore.clear3D();
-  modelStore.restore({ ...kept.snapshot, analysisMode: base.mode });
+  modelStore.restore({ ...kept.snapshot, projectInfo: info, analysisMode: base.mode });
   modelStore.model.name = name;
   uiStore.analysisMode = base.mode;
   uiStore.includeSelfWeight = kept.includeSelfWeight;
@@ -189,7 +199,7 @@ export function storedViewTab<T extends { modelSnapshot: ModelSnapshot; analysis
   }
   const kept = baseWithWeight(base, { includeSelfWeight: tab.includeSelfWeight, selfWeightCaseId: tab.selfWeightCaseId ?? null });
   return {
-    ...tab, modelSnapshot: kept.snapshot, analysisMode: base.mode, viewBase: undefined, simplified2D: null,
+    ...tab, modelSnapshot: { ...kept.snapshot, projectInfo: tab.modelSnapshot.projectInfo }, analysisMode: base.mode, viewBase: undefined, simplified2D: null,
     includeSelfWeight: kept.includeSelfWeight, selfWeightCaseId: kept.selfWeightCaseId,
   };
 }

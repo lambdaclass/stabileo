@@ -46,7 +46,9 @@ function cantilever(vertical: boolean, reversed: boolean, nonlinear: boolean, ax
   };
 }
 
-const cases = (['production', 'test'] as const).flatMap(mode =>
+const FEATURES = { off: { ...featuresForMode('production'), globalAxes: false }, production: featuresForMode('production') };
+
+const cases = (['off', 'production'] as const).flatMap(mode =>
   [false, true].flatMap(nonlinear =>
     [false, true].flatMap(vertical =>
       [false, true].map(reversed => ({ mode, nonlinear, vertical, reversed })),
@@ -57,10 +59,10 @@ const cases = (['production', 'test'] as const).flatMap(mode =>
 it.each(cases)(
   '#2364 global end actions balance and match glyphs ($mode, nonlinear=$nonlinear, vertical=$vertical, reversed=$reversed)',
   ({ mode, nonlinear, vertical, reversed }) => {
-    vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode(mode));
+    vi.stubGlobal('__PUBLIC_FEATURES__', FEATURES[mode]);
     const { element, fixed, tip, x, z, fx, fz, couple, args } = cantilever(vertical, reversed, nonlinear);
 
-    for (const choice of mode === 'test' ? allChoices() : [DEFAULT_AXES]) {
+    for (const choice of mode === 'production' ? allChoices() : [DEFAULT_AXES]) {
       axesStore.choice = choice;
       const { h, v, n, sx, sz, sr } = planeSigns(makeFrame(choice));
       const [i, j] = inspectMember(args, element)!.ends;
@@ -80,7 +82,7 @@ it.each(cases)(
       expect(atTip.components[1].value).toBeCloseTo(sz * fz, 6);
       expect(atTip.components[2].value).toBeCloseTo(sr * couple, 6);
       expect(atFixed.components.map(c => c.label)).toEqual([
-        `F${h.toLowerCase()}`, `F${v.toLowerCase()}`, mode === 'test' ? `M${n.toLowerCase()}` : 'M',
+        `F${h.toLowerCase()}`, `F${v.toLowerCase()}`, mode === 'production' ? `M${n.toLowerCase()}` : 'M',
       ]);
 
       const drawn = freeBodyActions2D({ ...args, reactions: new Map(), resultant: false, showReactions: false });
@@ -92,8 +94,8 @@ it.each(cases)(
   },
 );
 
-it.each(['production', 'test'] as const)('keeps a pure axial cantilever in equilibrium (%s)', (mode) => {
-  vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode(mode));
+it.each(['off', 'production'] as const)('keeps a pure axial cantilever in equilibrium (%s)', (mode) => {
+  vi.stubGlobal('__PUBLIC_FEATURES__', FEATURES[mode]);
   const { element, fixed, fx, args } = cantilever(false, true, false, true);
   const fixedEnd = inspectMember(args, element)!.ends.find(e => e.nodeId === fixed)!;
   const [horizontal, vertical, moment] = fixedEnd.components;

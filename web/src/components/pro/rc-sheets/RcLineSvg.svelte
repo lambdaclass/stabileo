@@ -1,13 +1,17 @@
 <script lang="ts">
-  import { i18n, tp } from '../../../lib/i18n';
+  import { i18n, t, tp } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { LineBar, LineLayout } from '../../../lib/rc-sheets/beam-line';
   import { barTrace, hookBack, hookTurn, lineSupports, stirrupPositions } from '../../../lib/rc-sheets/line-geometry';
+  import { facesAt } from '../../../lib/rc-sheets/support-end';
   import { elevationLayout, textWidth, type LDim, type LText } from '../../../lib/rc-sheets/elevation-layout';
   import { chartHeight, filled, type ChartKind } from '../../../lib/rc-sheets/line-charts';
+  import { heaviestAt, readLine } from '../../../lib/rc-sheets/line-read';
   import RcLineCharts from './RcLineCharts.svelte';
+  import RcLineReading from './RcLineReading.svelte';
+  import RcLineHandles, { type LineEditing } from './RcLineHandles.svelte';
 
-  let { line, marks = false, envelope = false, chart = 'moment', onBeam = false, cuts = [], highlight = [], foundation = false }: { line: LineLayout; marks?: boolean; envelope?: boolean; chart?: ChartKind; onBeam?: boolean; cuts?: Array<{ x: number; label: string }>; highlight?: string[]; foundation?: boolean } = $props();
+  let { line, marks = false, envelope = false, chart = 'moment', onBeam = false, cuts = [], highlight = [], foundation = false, edit, scale = $bindable(1) }: { line: LineLayout; marks?: boolean; envelope?: boolean; chart?: ChartKind; onBeam?: boolean; cuts?: Array<{ x: number; label: string }>; highlight?: string[]; foundation?: boolean; edit?: LineEditing; scale?: number } = $props();
   const hl = (b: LineBar) => highlight.includes(b.mark);
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const W = 1200, M = 56, STUB = 10, TXT = 9.5;
@@ -16,6 +20,7 @@
   const hMax = $derived(Math.max(...line.spans.map((s) => s.h), 0.1));
   const sy = $derived(84 / hMax);
   const X = (x: number) => M + (x - x0) * sx;
+  $effect(() => { scale = sx; });
   const supports = $derived(lineSupports(line));
   const coverPx = $derived(Math.max(9, (line.cover + 0.012) * sy));
   const BELOW = $derived(Math.max(STUB, ...line.bars.flatMap((b) => [-hookTurn(b, 0), -hookTurn(b, 1)]).map((d) => d * sy - coverPx + 4)));
@@ -49,6 +54,19 @@
   const showChart = $derived(envelope && (chart === 'steel' ? (line.steel?.length ?? 0) > 1 : line.envelope.length > 0));
   const yDim = $derived(showChart ? yChart + chartHeight(chart) : TOP + lay.bottom + 16);
   const H = $derived(yDim + 26);
+  let readAt = $state<number | null>(null);
+  const reading = $derived(showChart ? readLine(line, readAt ?? heaviestAt(line)) : null);
+  const within = (x: number) => Math.min(line.length, Math.max(0, x));
+  function readUnder(e: PointerEvent) {
+    const box = (e.currentTarget as SVGGraphicsElement).getBoundingClientRect();
+    if (box.width > 0) readAt = within(((e.clientX - box.left) / box.width) * line.length);
+  }
+  function readBy(e: KeyboardEvent) {
+    const step = { ArrowLeft: -0.1, ArrowRight: 0.1 }[e.key];
+    if (!step || !reading) return;
+    e.preventDefault();
+    readAt = within(reading.x + step);
+  }
   const anchorOf = (q: LText) => q.anchor;
 </script>
 
@@ -63,10 +81,11 @@
   {@render txt(d.text, 'small', testid)}
 {/snippet}
 
-<svg class="rcl" class:found={foundation} viewBox="0 0 {W} {H}" role="img" aria-label={line.name} data-testid="rc-line-svg">
+<svg class="rcl" class:found={foundation} viewBox="0 0 {W} {H}" role={edit ? 'group' : 'img'} aria-label={line.name} data-testid="rc-line-svg">
   {#each supports as xs, j (j)}
     {@const w = Math.max(8, (line.supportWidths[j] || 0.2) * sx)}
-    <rect x={X(xs) - w / 2} y={TOP - STUB} width={w} height={yBeamBottom - TOP + STUB + BELOW} class="col" />
+    {@const [before, after] = facesAt(line, j)}
+    <rect x={X(xs + (after - before) / 2) - w / 2} y={TOP - STUB} width={w} height={yBeamBottom - TOP + STUB + BELOW} class="col" />
     <line x1={X(xs)} y1={yLay(lay.top)} x2={X(xs)} y2={yDim + 6} class="axis" />
   {/each}
   {#each lay.posts as p, j (j)}
@@ -151,11 +170,19 @@
     </g>
   {/if}
 
+  {#if edit}<RcLineHandles {line} {edit} {X} top={TOP} bottom={(k) => bottomOf(line.spans[k]!.h)} {trace} {fmt} />{/if}
+
   {#each lay.zoneDims as d, i (i)}{@render dimension(d)}{/each}
   {#each lay.zones as q, i (i)}{@render txt(q, 'small', 'rc-zone-label')}{/each}
 
   {#if showChart}
     <RcLineCharts {line} {X} top={yChart} left={M} right={W - M} kind={chart} {fmt} />
+    {#if reading}
+      <line x1={X(reading.x)} y1={TOP} x2={X(reading.x)} y2={yDim} class="cursor" data-testid="rc-line-cursor" />
+      <rect x={X(0)} y={yChart} width={line.length * sx} height={yDim - yChart} class="reader" role="slider" tabindex="0" aria-label={t('rcSheets.line.read')}
+        aria-valuemin={0} aria-valuemax={line.length} aria-valuenow={reading.x} aria-valuetext="{reading.span}: {fmt(reading.fromSupport)} m"
+        onpointerdown={readUnder} onpointermove={readUnder} onkeydown={readBy} data-testid="rc-line-reader" />
+    {/if}
   {/if}
 
   <line x1={X(0)} y1={yDim} x2={X(line.length)} y2={yDim} class="dimline" />
@@ -165,6 +192,7 @@
     <text x={X((s.x0 + s.x1) / 2)} y={yDim + 14} class="small middle">{s.name} · {fmt(s.b * 100, 0)}×{fmt(s.h * 100, 0)}</text>
   {/each}
 </svg>
+{#if reading}<RcLineReading {reading} {fmt} />{/if}
 
 <style>
   .rcl { width: 100%; height: auto; background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: 6px; margin-bottom: 8px; }
@@ -182,6 +210,9 @@
   .bar.bent { stroke: var(--st-rc-bent); }
   .mark.bent { stroke: var(--st-rc-bent); }
   .splice { stroke: var(--st-warn); stroke-width: 4; opacity: 0.6; }
+  .cursor { stroke: var(--st-accent); stroke-width: 1; pointer-events: none; }
+  .reader { fill: transparent; cursor: crosshair; outline: none; }
+  .reader:focus-visible { stroke: var(--st-accent); }
   .dimline { stroke: var(--st-text-3); stroke-width: 0.8; }
   .ext { stroke: var(--st-text-3); stroke-width: 0.5; stroke-dasharray: 2 2; opacity: 0.8; }
   .leader { stroke: var(--st-text-3); stroke-width: 0.6; }

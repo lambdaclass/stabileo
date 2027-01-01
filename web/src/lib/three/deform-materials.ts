@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bondsPerVertex } from './masonry-finish';
 import { STATION_INTERVALS } from './member-stations';
 import { SHELL_SHAPE_OPACITY } from './result-colors';
 import { COLORS } from './selection-helpers';
@@ -69,6 +70,7 @@ function patch(mat: THREE.Material, kind: 'member' | 'shell', scale: DeformScale
     source = source.replace('#include <begin_vertex>', `${lit ? '' : `vec3 transformed; vec3 unlit = vec3(0.0, 0.0, 1.0); ${call}(transformed, unlit);`}
       ${kind === 'member' ? 'vMemberColor = memberTexel(6).xyz;' : ''}`);
     shader.vertexShader = (kind === 'member' ? MEMBER_GLSL : SHELL_GLSL) + source;
+    if (kind === 'shell' && lit) bondsPerVertex(shader);
     if (kind === 'member' && lit) {
       shader.fragmentShader = 'varying vec3 vMemberColor;\n' + shader.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vMemberColor;');

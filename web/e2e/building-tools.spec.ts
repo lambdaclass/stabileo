@@ -196,7 +196,7 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('underlay-level').selectOption({ label: 'N1' });
     await page.getByTestId('underlay-lay').click();
     await page.getByTestId('building-tab-review').click();
-    await page.getByTestId('building-facades').locator('summary').click();
+    await page.getByTestId('building-facades').locator('summary').click({ position: { x: 30, y: 8 } });
     await page.getByTestId('facade-layer').selectOption('MUROS');
     await expect(page.getByTestId('facade-place'), 'the two faces are one wall').toContainText('1');
     await page.getByTestId('facade-place').click();

@@ -1,0 +1,52 @@
+name: Code Evidence review
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: Rerun Code Evidence on a review
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: code-evidence-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      actions: write
+    steps:
+      - name: Rerun the Code Evidence job of the head's CI run once that run finishes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          STATE: ${{ github.event.review.state }}
+        run: |
+          while :; do
+            latest=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$SHA&per_page=100" \
+              --jq "[.workflow_runs[] | select([.pull_requests[].number] | index($PR))] | max_by(.id) // {} | \"\(.id // \"\") \(.status // \"\")\"")
+            read -r run status <<<"$latest"
+            if [ -z "$run" ]; then
+              echo "No CI run on $SHA yet; when it runs, Code Evidence reads the reviews then."
+              exit 0
+            fi
+            [ "$status" = completed ] && break
+            echo "CI run $run is $status; waiting for it to finish."
+            sleep 60
+          done
+          job=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "Code Evidence") | "\(.id) \(.conclusion)"' | head -n1)
+          read -r id conclusion <<<"$job"
+          if [ -z "$id" ]; then
+            echo "CI run $run has no Code Evidence job."
+            exit 1
+          fi
+          if [ "$conclusion" = success ] && [ "$STATE" = approved ]; then
+            echo "Code Evidence already passed on $SHA; one more approval does not change that."
+            exit 0
+          fi
+          echo "Rerunning Code Evidence (job $id) and the jobs that need it in CI run $run."
+          gh api -X POST "repos/$GH_REPO/actions/jobs/$id/rerun"

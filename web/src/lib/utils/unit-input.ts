@@ -42,6 +42,15 @@ export function unitInputCommit(raw: string, value: number, qty: Quantity, syste
 }
 
 /**
+ * What a text just typed is worth in SI, given the value the field showed before: the same figure,
+ * retyped or written another way, is that very value and not its rounded digits converted back.
+ */
+export function typedValue(n: number, kept: number | null | undefined, qty: Quantity, system: UnitSystem): number {
+  if (kept !== null && kept !== undefined && Number.isFinite(kept) && n === Number(unitInputText(kept, qty, system))) return kept;
+  return fromDisplay(n, qty, system);
+}
+
+/**
  * One SI value read as another quantity with the same figure on screen. The load toolbar keeps
  * one value for a point force, a moment and a distributed load; in kip, kip·ft and kip/ft the
  * same SI number is three different figures, so 2 kip typed and then Distributed read

@@ -13,7 +13,7 @@ runners. The findings and replay report jobs can update finding issues.
 Replay compute jobs only need repository contents.
 
 **Alerting** (`.github/workflows/verification-alert.yml`, `.github/scripts/verification-alert.cjs`).
-A failed, timed-out or cancelled scheduled run of `nightly.yml`, `differential.yml`, `verify.yml`,
+A failed, timed-out or cancelled scheduled run of `nightly.yml`, `differential.yml`, `code-differential.yml`, `verify.yml`,
 `mutation-ts.yml`, `verification-dashboard.yml` or `supply-chain.yml` opens **one issue per
 workflow**, titled `CI failure: <workflow>` and labelled `ci-failure`, with the run link and the
 failing jobs, or comments on the one already open. Once it is triaged after its latest failure (a

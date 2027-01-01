@@ -129,3 +129,12 @@ describe('AISI S100 member check', () => {
     expect(AISI_S100.member(zed)).toEqual({ skip: 'otherCodes.skip.zedPrincipal' });
   });
 });
+
+describe('what the engine could not evaluate', () => {
+  it('names a capacity it could not use, and leaves to the member the three gaps it already names', () => {
+    const read = (unevaluated: string[], pn: number) => AISI_S100.read({ compressionRatio: 0.4, pn, pass: false, unevaluated });
+    expect(read(['Compression E', 'Flexure-y F', 'Shear G'], 1e5)).toMatchObject({ ratio: 0.4, pass: false, unevaluated: [] });
+    expect(read(['Compression E'], 0).unevaluated).toEqual(['otherCodes.gov.compression']);
+    expect(read(['Flexure-x F'], 1e5).unevaluated).toEqual(['otherCodes.gov.flexureStrong']);
+  });
+});

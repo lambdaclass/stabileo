@@ -71,6 +71,10 @@
   function onSelect(role: RegulationRole, adapterId: string) {
     refusal = null;
     if (adapterId === '') return;
+    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
+    if (concrete) void changeSheetCode(concrete);
+    if (steel) void steelSheets.setCode(steel);
+    if ((concrete || steel) && roles[role].adapterId === adapterId && roles[role].state === 'applied') { pendingRole = null; return; }
     const r = regulationsStore.requestChange(role, adapterId);
     if (r.kind === 'refused') {
       refusal = r.problems.map((p) => te({ key: p.key, params: p.params })).join(' ');
@@ -81,9 +85,6 @@
       return;
     }
     pendingRole = null;
-    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
-    if (concrete && concrete !== sheetCode()) void changeSheetCode(concrete);
-    if (steel && steel !== steelSheetCode()) void steelSheets.setCode(steel);
   }
 
   function goToLoads() {
@@ -426,8 +427,8 @@
     background: var(--st-surface-3);
     color: var(--st-text);
   }
-  .notice.warning { border-left: 2px solid var(--st-warn); }
-  .notice.error { border-left: 2px solid var(--st-danger); }
+  .notice.warning { background: var(--st-warn-bg); border-radius: var(--st-radius); }
+  .notice.error { background: var(--st-danger-bg); border-radius: var(--st-radius); }
   .notice p { margin: 0.25rem 0; }
   .notice strong { color: var(--st-text); }
   .req-solve { font-weight: 600; }

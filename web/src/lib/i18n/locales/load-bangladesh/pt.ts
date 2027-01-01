@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Dual com pórticos intermediários: paredes comuns de concreto armado",
   "loads.bd.seismic.system.F": "Dual: pórticos comuns e paredes comuns de concreto",
   "loads.bd.seismic.system.G": "Sistemas de aço sem detalhamento sísmico específico",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), concreto",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), aço",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause}: o BNBC 2020 adota a ANSI/AISC 360-05; o desenvolvimento é escrito com as expressões e a numeração da AISC 360 ({aisc}), que neste caso são as do BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} não é avaliado: a AISC 360-22 ({aisc}) escreve esta verificação de forma diferente da AISC 360-05 adotada pelo BNBC 2020, e a versão de 2005 não está implementada.",
+  "steelSheet.bnbc.scope": "O mesmo verificador da AISC 360-22 onde a AISC 360-05 do BNBC 2020 diz o mesmo (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 a 10.6.8, 10.7, 10.8). Ficam sem avaliar as barras com elementos esbeltos à compressão (10.5.7), as cantoneiras e barras compostas à compressão (10.5.5, 10.5.6), as almas esbeltas à flexão (10.6.4, 10.6.5), os tês, cantoneiras e seções maciças (10.6.9 a 10.6.13) e as almas com h/tw maior que 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Agregado de pedra. Com agregado de tijolo, Ec é 3750·√f'c (5.13.2.2) e a armadura de retração e temperatura é 1,5 vez esta (8.1.11.2(b)); nenhuma das duas é calculada.",
 };
 
 export default messages;

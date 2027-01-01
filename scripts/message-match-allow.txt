@@ -82,7 +82,6 @@ web/src/components/pro/ProConnectionsTab.svelte: {#if fieldProblem && (!fieldPro
 web/src/components/pro/ProConnectionsTab.svelte: {#if fieldProblem && fieldProblem.field.startsWith('w-')}
 web/src/components/pro/ProConnectionsTab.svelte: {#if fieldProblem && fieldProblem.field.startsWith('b-')}
 web/src/components/pro/ProOtherCodesPanel.svelte: return c.reason.startsWith('otherCodes.') ? t(c.reason).replace('{combo}', c.combo ?? '') : c.reason;
-web/src/components/tools/CalculatorTool.svelte: error = t(outcome.error instanceof Error && outcome.error.message === 'tools.invalid' ? 'tools.invalid' : 'tools.failed');
 web/src/components/tools/ModelTool.svelte: {#if outcome?.status === 'ok' && outcome.notes.includes('editorFrameOnly')}<p class="fine" data-testid="editor-note">{te('note.editorFrameOnly')}</p>{/if}
 web/src/components/tools/ModelTool.svelte: {#if outcome.notes.includes('elasticShear')}<p class="fine" data-testid="elastic-shear-note">{te('note.elasticShear')}</p>{/if}
 web/src/lib/cad/diagnostics.ts: .filter((w) => w.message.startsWith('beamEndsFloating:'))
@@ -103,6 +102,7 @@ web/src/lib/store/file.ts: switch (result.failure?.kind) {
 
 ## Matches text Stabileo does not write (backend validation messages, GitHub Actions logs, browser and runtime errors, git subjects): there is no code to key on.
 web/src/lib/ai/providers/anthropic.ts: if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
+web/src/lib/ai/providers/anthropic.ts: if (err instanceof Anthropic.AnthropicError && /network error|terminated|fetch failed|socket hang up|ECONNRESET/i.test(err.message)) return new AiProviderError('connection', undefined, shortDetail(err.message, apiKey));
 web/src/lib/ai/providers/openai.ts: if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
 web/src/lib/ai/providers/types.ts: if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
 .github/scripts/revert-check.py: if not lines or not re.fullmatch(r'[0-9a-f]{40,64}', lines[0]):
@@ -231,3 +231,6 @@ web/src/lib/interop/saf/read.ts: const selfWeight = /self weight/i.test(loadType
 web/src/lib/interop/saf/read.ts: if (/in node/i.test(str(r.get('force action')))) {
 web/src/lib/interop/saf/read.ts: if (!/on beam/i.test(str(r.get('force action')))) { f.on('skipped', 'saf.edgeLoad', 'row', String(r.line)); continue; }
 web/src/lib/interop/second-opinion/csi-results.ts: if (r.casetype && !STATIC.test(r.casetype)) { skip(`case:${r.casetype}`); return null; }
+
+## The code differential harness reads the store's refusal of a second-order solve as the answer `refused`: the store returns translated text and no code. A wording change turns those rows into errors and the suite fails; nothing passes by it.
+web/src/lib/code-differential/adapters/steel.ts: if (typeof run === 'string' && /second-order equilibrium|buckles/i.test(run)) return { 'member.verdict': 'refused', 'compression.verdict': 'refused', 'member.reasons': run };

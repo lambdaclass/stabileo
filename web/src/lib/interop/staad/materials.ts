@@ -1,6 +1,7 @@
 import type { XMaterial, MaterialKind } from '../exchange';
+import { INCH_M, KIP_KN } from '../../utils/unit-atoms';
 
-const KSI = 6.894757;
+const KSI = KIP_KN / INCH_M ** 2 / 1000;
 
 /** STAAD's built-in materials (Technical Reference, "Built-in material constants"), SI; α per °C. */
 export const BUILT_IN: Record<string, XMaterial> = {

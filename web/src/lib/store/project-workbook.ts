@@ -21,7 +21,8 @@ import { downloadBlob } from './file';
 import { i18n, t, tp } from '../i18n';
 import { buildSolverInput3D } from '../engine/solver-service';
 import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
-import { sectionStressModel } from '../engine/member-stresses';
+import type { MemberStressModel } from '../engine/member-stresses';
+import { memberStressReader } from '../engine/member-stress-reader';
 import { toCsv } from '../engine/result-tables';
 import type { StationSpec } from '../engine/station-forces';
 import { exportToExcel } from '../export/excel';
@@ -30,6 +31,7 @@ import type { WorkbookModel } from '../export/workbook-model';
 import { combinationKind, type WorkbookSource } from '../export/workbook-results';
 import { isStreamed, materialize, partSize, partsFitInXlsx, safeText, type WorkbookPart, type WorkbookSheet } from '../export/workbook-cells';
 import { csvCell } from '../engine/result-query';
+import { saidPlainly } from './display-units.svelte';
 import { specificationRows } from '../pro/specification-list';
 import { APP_VERSION, BUILD_COMMIT } from '../build-info';
 import { designSheets, physicalForceRows } from './design-exchange';
@@ -41,7 +43,7 @@ import { currentResultProvenance, provenanceLabels, captureProvenanceToken, prov
 import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { axesStore } from '../axes/axes.svelte';
-import { caseNameShown, combinationNameShown } from '../axes/case-names';
+import { caseNames, combinationNames } from '../axes/case-names';
 
 function workbookModel(): WorkbookModel {
   const m = modelStore.model;
@@ -64,8 +66,8 @@ export interface SourcePick { cases?: ReadonlySet<number>; combinations?: Readon
 
 /** Every solved case and combination; the single result on screen when nothing else was solved. */
 function workbookSources(pick: SourcePick = {}): WorkbookSource[] {
-  const caseName = new Map(modelStore.model.loadCases.map((c) => [c.id, caseNameShown(c)]));
-  const comboName = new Map(modelStore.combinations.map((c) => [c.id, combinationNameShown(c)]));
+  const caseName = caseNames();
+  const comboName = combinationNames();
   const out: WorkbookSource[] = [
     ...[...resultsStore.perCase3D].filter(([id]) => !pick.cases || pick.cases.has(id))
       .map(([id, results]) => ({ kind: 'case' as const, id, name: caseName.get(id) ?? String(id), results })),
@@ -127,20 +129,17 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
     solved,
     projectName: modelStore.model.name,
     projectInfo: modelStore.projectInfo,
+    units: uiStore.unitSystem,
     meta: { exported, commit: `${APP_VERSION} (${BUILD_COMMIT})`, provenance: provenanceTextLines(record ?? currentResultProvenance(), provenanceLabels()) },
     results: {
       sources: workbookSources(opts.sources),
       stations,
       statics: staticsRows(),
       unstable: unstableCombinations(),
-      comboNames: new Map(modelStore.combinations.map((c) => [c.id, combinationNameShown(c)])),
+      comboNames: combinationNames(),
       deflections: elementStationDeflections,
       shells: { nodes: modelStore.nodes, plates: modelStore.plates, quads: modelStore.quads },
-      stressModel: (id) => {
-        const e = modelStore.elements.get(id);
-        const s = e && modelStore.sections.get(e.sectionId);
-        return s ? sectionStressModel(s) : null;
-      },
+      stressModel: memberStressModels(),
     },
     tr: t,
     axes: axesStore.choice,
@@ -183,6 +182,12 @@ export function workbookEstimate(stations: StationSpec, opts: WorkbookOptions = 
   return { cells: parts.reduce((n, p) => n + partSize(p).cells, 0), xlsx: partsFitInXlsx(parts) };
 }
 
+/** What each member's stresses are read on, worked out once per section. */
+export function memberStressModels(): (elementId: number) => MemberStressModel | null {
+  const read = memberStressReader(modelStore.sections);
+  return (id) => { const e = modelStore.elements.get(id); return e ? read(e) : null; };
+}
+
 /**
  * One CSV per part, in a zip written as the rows are produced: neither the rows nor the CSV text of
  * a sheet are held whole, only the compressed file. Hands the event loop back every few thousand
@@ -215,7 +220,7 @@ export async function streamWorkbookZip(parts: readonly WorkbookPart[], stillCur
 
 function specificationsSheet(): WorkbookSheet {
   const rows: WorkbookSheet['rows'] = [['entity', 'specification', 'value', 'count', 'ids']];
-  for (const r of specificationRows(modelStore.model, t)) rows.push([r.kind, safeText(r.what), safeText(r.value), r.ids.length, r.ids.join(' ')]);
+  for (const r of specificationRows(modelStore.model, t, saidPlainly)) rows.push([r.kind, safeText(r.what), safeText(r.value), r.ids.length, r.ids.join(' ')]);
   return { name: 'Specifications', rows };
 }
 

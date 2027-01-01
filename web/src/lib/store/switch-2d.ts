@@ -30,11 +30,13 @@
  * and the loss of a 3D model they spent an afternoon on.
  */
 
+import { planeName } from '../axes/user-names';
+import { tp } from '../i18n';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import {
-  buildSimplified2DModel, countCollapsedElements, type DrawPlane,
+  buildSimplified2DModel, countCollapsedElements, PROJECTION_SUPPORT_ERROR, type DrawPlane,
 } from '../geometry/plane-projection';
 import { sliceModelAtPlane, planeOffsets, type PlaneOffset, SLICE_TOL } from '../geometry/plane-slice';
 import { planeBending, type PlaneBending } from '../geometry/plane-cut-guard';
@@ -204,7 +206,7 @@ function planeSections(
   // Without canonical geometry or a turn, `effectiveBendingInertia` reads `iy` as written.
   const inPlaneId = (sid: number, inertia: number) => copy(`${sid}:in-plane:${inertia.toPrecision(12)}`, (id) => {
     const { canonical: _c, polygon: _p, drawn: _d, composition: _k, built: _b, ...base } = sections.get(sid)! as Section & Record<string, unknown>;
-    return { ...base, id, name: `${base.name} (${plane.toUpperCase()})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
+    return { ...base, id, name: `${base.name} (${planeName(plane)})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
   });
   const swap = (memberId: number, to: (sid: number) => number | undefined) => {
     const e = elements.get(memberId);
@@ -296,6 +298,11 @@ const cutNotes = (bending: CutBending) => ({
   ...(bending.dropped > 0 ? { droppedConstraints: bending.dropped } : {}),
 });
 
+function refused(result: { error: string; node?: number }, plane: DrawPlane): SwitchOutcome {
+  if (result.error !== PROJECTION_SUPPORT_ERROR) return { ok: false, error: result.error };
+  return { ok: false, error: tp('svc.customSupportOffPlane', { node: result.node ?? '', plane: planeName(plane) }), written: true };
+}
+
 /** Flatten the whole structure onto a plane. */
 export function projectOnto(plane: DrawPlane): SwitchOutcome {
   const result = buildSimplified2DModel(
@@ -307,7 +314,7 @@ export function projectOnto(plane: DrawPlane): SwitchOutcome {
     modelStore.materials,
     modelStore.sections,
   );
-  if (!result.ok) return { ok: false, error: result.error };
+  if (!result.ok) return refused(result, plane);
   const bending = cutBending(plane, modelStore.nodes.keys(), result.model.nodes.keys(), result.model.elements.keys());
   if ('error' in bending) return { ok: false, error: bending.error, written: true };
 
@@ -331,7 +338,7 @@ export function sliceAt(plane: DrawPlane, offset: number, tol = SLICE_TOL): Swit
     modelStore.sections,
     tol,
   );
-  if (!result.ok) return { ok: false, error: result.error };
+  if (!result.ok) return refused(result, plane);
   const bending = cutBending(plane, result.model.nodes.keys(), result.model.nodes.keys(), result.model.elements.keys());
   if ('error' in bending) return { ok: false, error: bending.error, written: true };
 
@@ -411,15 +418,15 @@ export function restore3D(): void {
  * than in ui.svelte.ts, so the invariant "no backup ⇒ not in simplified
  * mode" has exactly one owner.
  */
-let onReset: (() => void) | null = null;
+const onReset: Array<() => void> = [];
 
 /** Called with every reset below, so a tab's kept base goes with the model it belonged to. */
 export function onSwitchReset(fn: () => void): void {
-  onReset = fn;
+  onReset.push(fn);
 }
 
 export function resetSwitchBackup(): void {
-  onReset?.();
+  for (const fn of onReset) fn();
   backup = null;
   uiStore.simplified2DMode = false;
   uiStore.simplified2DStats = null;

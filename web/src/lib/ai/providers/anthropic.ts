@@ -9,6 +9,7 @@ import {
   type LlmProvider,
   type LlmRequest,
   type LlmResponse,
+  wordsOf,
 } from './types';
 
 export const ANTHROPIC_MODEL = 'claude-opus-5-5';
@@ -73,10 +74,14 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
   if (err instanceof Anthropic.RateLimitError) return new AiProviderError('rateLimited', 429);
   if (err instanceof Anthropic.InternalServerError) return new AiProviderError('unavailable', err.status);
   if (err instanceof Anthropic.APIError) {
+    // An error event in the middle of a stream has no status: it is the service's, with its cause, and not the connection's.
+    if (err.status === undefined) return new AiProviderError('unavailable', undefined, shortDetail(wordsOf(err.error) ?? err.message, apiKey));
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
   if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
+  // The SDK wraps a stream the network cut as its own error: it is the connection's, not a malformed answer.
+  if (err instanceof Anthropic.AnthropicError && /network error|terminated|fetch failed|socket hang up|ECONNRESET/i.test(err.message)) return new AiProviderError('connection', undefined, shortDetail(err.message, apiKey));
   if (err instanceof Anthropic.AnthropicError) return new AiProviderError('badResponse', undefined, shortDetail(err.message, apiKey));
   return untypedFailure(err, apiKey);
 }

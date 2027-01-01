@@ -13,7 +13,8 @@
   import { crossSectionPath } from '../../lib/utils/section-drawing';
   import type { SectionShape } from '../../lib/data/steel-profiles';
   import { t } from '../../lib/i18n';
-  import { fmt, stressColor } from './fmt';
+  import { fmtS, stressColor } from './fmt';
+  import { fineUnit, fmtFine, unitQ } from '../../lib/store/display-units.svelte';
   import { stressMapRamp, rampDirection } from '../../lib/section/stress-map';
 
   interface Props {
@@ -697,7 +698,7 @@
             fill="none" stroke="var(--st-text-2)" stroke-width={0.8 * strokeK} opacity="0.5" />
           <!-- N/A annotation -->
           {#if Math.abs(sigmaN3d) > 0.001}
-            <text x={xBaseR} y={-rs.h / 2 * sc - 4} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmt(sigmaN3d)} MPa</text>
+            <text x={xBaseR} y={-rs.h / 2 * sc - 4} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmtS(sigmaN3d)} {unitQ('stress')}</text>
           {/if}
         {/if}
 
@@ -731,7 +732,7 @@
             />
             <!-- Labels -->
             <text x={xBaseL - 2} y={-rs.h / 2 * sc - 6} fill="var(--st-accent)" font-size={5.5 * textK} text-anchor="end">τ(y)</text>
-            <text x={xBaseL - 2} y={1} fill="var(--st-accent)" font-size={5 * textK} text-anchor="end">{fmt(maxTauY)} MPa</text>
+            <text x={xBaseL - 2} y={1} fill="var(--st-accent)" font-size={5 * textK} text-anchor="end">{fmtS(maxTauY)} {unitQ('stress')}</text>
           {/if}
         {/if}
 
@@ -799,7 +800,7 @@
             fill="none" stroke="var(--st-text-2)" stroke-width={0.8 * strokeK} opacity="0.5" />
           <!-- N/A annotation -->
           {#if Math.abs(sigmaN3d) > 0.001}
-            <text x={-(rs.b / 2 * sc)} y={yBaseBot + 32} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmt(sigmaN3d)} MPa</text>
+            <text x={-(rs.b / 2 * sc)} y={yBaseBot + 32} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmtS(sigmaN3d)} {unitQ('stress')}</text>
           {/if}
         {/if}
         {/if}<!-- end showSigma && !showPerpNA -->
@@ -925,14 +926,14 @@
             {@const tBarLen = (maxTensionPt.sigma / maxSigPerp) * barScale}
             {@const tEndX = maxTensionPt.z * sc + tBarLen * parScreenX}
             {@const tEndY = -maxTensionPt.y * sc + tBarLen * parScreenY}
-            <text x={tEndX + 3} y={tEndY - 3} fill="var(--st-danger)" font-size={5 * textK} text-anchor="start">&sigma;<tspan font-size={3.5 * textK} dy="1.5">max</tspan><tspan dy="-1.5"> = +{fmt(maxTensionPt.sigma)}</tspan></text>
+            <text x={tEndX + 3} y={tEndY - 3} fill="var(--st-danger)" font-size={5 * textK} text-anchor="start">&sigma;<tspan font-size={3.5 * textK} dy="1.5">max</tspan><tspan dy="-1.5"> = +{fmtS(maxTensionPt.sigma)} {unitQ('stress')}</tspan></text>
           {/if}
           <!-- σ_min (compression) label -->
           {#if maxComprPt.sigma < -0.001}
             {@const cBarLen = (maxComprPt.sigma / maxSigPerp) * barScale}
             {@const cEndX = maxComprPt.z * sc + cBarLen * parScreenX}
             {@const cEndY = -maxComprPt.y * sc + cBarLen * parScreenY}
-            <text x={cEndX + 3} y={cEndY + 6} fill="var(--st-info)" font-size={5 * textK} text-anchor="start">&sigma;<tspan font-size={3.5 * textK} dy="1.5">min</tspan><tspan dy="-1.5"> = {fmt(maxComprPt.sigma)}</tspan></text>
+            <text x={cEndX + 3} y={cEndY + 6} fill="var(--st-info)" font-size={5 * textK} text-anchor="start">&sigma;<tspan font-size={3.5 * textK} dy="1.5">min</tspan><tspan dy="-1.5"> = {fmtS(maxComprPt.sigma)} {unitQ('stress')}</tspan></text>
           {/if}
           <text x="0" y={rs.h / 2 * sc + 46} fill="var(--st-value)" font-size={5.5 * textK} text-anchor="middle">{showTotalSigma ? 'σ total' : 'σ'} &perp; {t('stress.neutralAxisAbbr')}</text>
         {/if}
@@ -1037,7 +1038,7 @@
             fill="none" stroke="var(--st-text-2)" stroke-width={0.8 * strokeK} opacity="0.6" />
           <text x={xBase2d} y={-rs2d.h / 2 * sc2d - 4} fill="var(--st-text-2)" font-size={4.5 * textK} text-anchor="start">M·y/I</text>
           {#if Math.abs(sigmaN2d) > 0.001}
-            <text x={xBase2d} y={-rs2d.h / 2 * sc2d - 10} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmt(sigmaN2d)} MPa</text>
+            <text x={xBase2d} y={-rs2d.h / 2 * sc2d - 10} fill="var(--st-warn)" font-size={4.5 * textK} text-anchor="start">+ N/A = {fmtS(sigmaN2d)} {unitQ('stress')}</text>
           {/if}
         {/if}
         {/if}<!-- end showSigma (2D) -->
@@ -1128,7 +1129,7 @@
               y={-globalMax.y * gmSc - 4}
               fill="var(--st-accent)" font-size={6.5 * textK}
               text-anchor={globalMax.z >= 0 ? 'start' : 'end'}
-            >{globalMax.tau.toFixed(1)}</text>
+            >{fmtS(globalMax.tau)}</text>
           {/if}
         {/if}
         <!-- Jourawski τ(y) bars for massive sections (LEFT side) -->
@@ -1155,7 +1156,7 @@
             x={-(rs.b / 2 * sc + 6)}
             y={1}
             fill="var(--st-accent)" font-size={5.5 * textK} text-anchor="end"
-          >{fmt(maxAbsTau)} MPa</text>
+          >{fmtS(maxAbsTau)} {unitQ('stress')}</text>
         {/if}
         <!-- 2D: Neutral axis line (EN button active, requires σ on) -->
         {#if showSigma && showPerpNA && analysis2D.resolved}
@@ -1189,7 +1190,7 @@
                 x={rs2en.b / 2 * sc2en + 10}
                 y={enScreenY + 3}
                 fill="var(--st-value)" font-size={4 * textK} text-anchor="start" opacity="0.8"
-              >y = {fmt(enY2d * 1000, 1)} mm</text>
+              >y = {fmtFine(enY2d, 1)} {fineUnit()}</text>
             {/if}
           {:else}
             <!-- EN outside section: show arrow pointing in direction -->
@@ -1399,7 +1400,7 @@
         min="0" max="1" step="0.02"
         bind:value={fiberRatioY}
       />
-      <span class="ssp-fiber-val">{fmt((-analysis3D.resolved.h / 2 + fiberRatioY * analysis3D.resolved.h) * 1000, 1)} mm</span>
+      <span class="ssp-fiber-val">{fmtFine((-analysis3D.resolved.h / 2 + fiberRatioY * analysis3D.resolved.h), 1)} {fineUnit()}</span>
     </div>
     <div class="ssp-fiber-row">
       <span class="ssp-fiber-label">{t('stress.fiberZ')}</span>
@@ -1409,7 +1410,7 @@
         min="0" max="1" step="0.02"
         bind:value={fiberRatioZ}
       />
-      <span class="ssp-fiber-val">{fmt((-analysis3D.resolved.b / 2 + fiberRatioZ * analysis3D.resolved.b) * 1000, 1)} mm</span>
+      <span class="ssp-fiber-val">{fmtFine((-analysis3D.resolved.b / 2 + fiberRatioZ * analysis3D.resolved.b), 1)} {fineUnit()}</span>
       <span class="ssp-help" title={t('stress.fiberYZ3dHelp')}>?</span>
     </div>
   {:else if analysis2D}
@@ -1421,7 +1422,7 @@
         min="0" max="1" step="0.02"
         bind:value={fiberRatioY}
       />
-      <span class="ssp-fiber-val">{fmt((analysis2D.resolved.yMin + fiberRatioY * (analysis2D.resolved.yMax - analysis2D.resolved.yMin)) * 1000, 1)} mm</span>
+      <span class="ssp-fiber-val">{fmtFine((analysis2D.resolved.yMin + fiberRatioY * (analysis2D.resolved.yMax - analysis2D.resolved.yMin)), 1)} {fineUnit()}</span>
       <span class="ssp-help" title={t('stress.fiberY2dHelp')}>?</span>
     </div>
   {/if}

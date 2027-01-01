@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "nch-1537",
+    "role": "loads",
+    "title": "NCh 1537:2009, Diseño estructural - Cargas permanentes y cargas de uso",
+    "edition": "2009",
+    "revision": 1,
+    "country": "CL",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "nch1537",
+        "title": "NCh 1537.Of2009, Instituto Nacional de Normalización, public copy of the Ministerio de Vivienda y Urbanismo",
+        "edition": "2009",
+        "kind": "official",
+        "work": "NCh 1537"
+      }
+    ],
+    "notes": [
+      "Rows without a uniform load of their own are left out: vehicular roadways (note f, the authority sets the load), the floor grating of a lift machine room and cat ladders, whose loads are concentrated.",
+      "The roof reached only for maintenance (1 kPa) is not a row: clause 8.2 reduces it by slope and tributary area in clRoofLive.",
+      "tags.crowd marks the uses NCh 433:2026 clause 5.5.1 weighs with at least 50 % of the live load, where people or goods usually crowd. The clause names no uses: the assignment is an engineering reading and the seismic inputs let the user change it.",
+      "tags.storage marks the rows for the storage of goods."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla 4",
+          "label": "cargas de uso uniformemente distribuidas para pisos y techos"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+          {"key": "cl_libraryReading", "label": "asce7.occ.libraryReading", "kind": "education", "q": 3, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_libraryStacks", "label": "asce7.occ.libraryStacks", "kind": "storage", "q": 5, "Q": 4.5, "tags": {"storage": true, "crowd": true}, "status": "transcribed", "note": "Stacks up to 1.8 m high; each further 0.3 m adds 0.5 kPa."},
+          {"key": "cl_libraryCorridors", "label": "cl.occ.libraryCorridors", "kind": "circulation", "q": 4, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_storageLight", "label": "nsr.occ.storageLight", "kind": "storage", "q": 6, "Q": 4.5, "tags": {"storage": true, "crowd": true}, "status": "transcribed"},
+          {"key": "cl_storageHeavy", "label": "nsr.occ.storageHeavy", "kind": "storage", "q": 12, "tags": {"storage": true, "crowd": true}, "status": "transcribed", "note": "Note d or g: check against the actual loads; the table gives the least value."},
+          {"key": "cl_prisonCells", "label": "asce7.occ.penalCells", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "cl_prisonCorridors", "label": "asce7.occ.penalCorridors", "kind": "circulation", "q": 4, "status": "transcribed"},
+          {"key": "cl_classrooms", "label": "asce7.occ.schoolClassrooms", "kind": "education", "q": 3, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_schoolCorridors", "label": "cl.occ.schoolCorridors", "kind": "circulation", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_parkingLight", "label": "asce7.occ.garagePassenger", "kind": "parking", "q": 3, "Q": 13.5, "assembly": "passengerGarage", "status": "transcribed", "note": "Note a: only passenger vehicles, with an access height up to 2.4 m. Note b: 13.5 kN on 11 cm x 11 cm, or 10 kN per wheel in mechanical car parks without slabs."},
+          {"key": "cl_parkingHeavy", "label": "cl.occ.parkingHeavy", "kind": "parking", "q": 12, "assembly": "passengerGarage", "noReduction": true, "status": "transcribed", "note": "Note c: designed for the actual vehicles by an approved method, never under 12 kN/m2."},
+          {"key": "cl_industryLight", "label": "asce7.occ.manufacturingLight", "kind": "other", "q": 6, "Q": 9, "status": "transcribed", "note": "Note d or g: check against the actual loads; the table gives the least value."},
+          {"key": "cl_industryHeavy", "label": "asce7.occ.manufacturingHeavy", "kind": "other", "q": 12, "Q": 13.5, "status": "transcribed", "note": "Note d or g: check against the actual loads; the table gives the least value."},
+          {"key": "cl_hospitalWards", "label": "asce7.occ.hospitalPatient", "kind": "health", "q": 2, "Q": 4.5, "status": "transcribed"},
+          {"key": "cl_hospitalOperating", "label": "asce7.occ.hospitalOperating", "kind": "health", "q": 3, "Q": 4.5, "status": "transcribed"},
+          {"key": "cl_hospitalCorridors", "label": "cl.occ.hospitalCorridors", "kind": "circulation", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_hotelRooms", "label": "pe.occ.hotelRooms", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "cl_hotelPublic", "label": "cl.occ.hotelPublic", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_churchFixed", "label": "cl.occ.churchFixed", "kind": "assembly", "q": 3, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_churchMovable", "label": "cl.occ.churchMovable", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_offices", "label": "cl.occ.offices", "kind": "office", "q": 2.5, "status": "transcribed"},
+          {"key": "cl_officesPublic", "label": "cl.occ.officesPublic", "kind": "office", "q": 5, "Q": 9, "status": "transcribed"},
+          {"key": "cl_officeCorridors", "label": "cl.occ.officeCorridors", "kind": "circulation", "q": 4, "Q": 9, "status": "transcribed"},
+          {"key": "cl_theatreFixed", "label": "cl.occ.theatreFixed", "kind": "assembly", "q": 3, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_theatreMovable", "label": "cl.occ.theatreMovable", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_theatreStages", "label": "cl.occ.theatreStages", "kind": "assembly", "q": 7, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_theatreLobbies", "label": "cl.occ.theatreLobbies", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_gymnasiums", "label": "bd.occ.gymnasiums", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_gymStands", "label": "cl.occ.gymStands", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_retail", "label": "nsr.occ.retail", "kind": "commercial", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_wholesale", "label": "nsr.occ.wholesale", "kind": "commercial", "q": 6, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_shopStorageLight", "label": "cl.occ.shopStorageLight", "kind": "storage", "q": 6, "Q": 4.5, "tags": {"storage": true, "crowd": true}, "status": "transcribed"},
+          {"key": "cl_shopStorageHeavy", "label": "cl.occ.shopStorageHeavy", "kind": "storage", "q": 12, "tags": {"storage": true, "crowd": true}, "status": "transcribed", "note": "Note d or g: check against the actual loads; the table gives the least value."},
+          {"key": "cl_dwellings", "label": "pe.occ.dwellings", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "cl_bedrooms", "label": "asce7.occ.habitableAttics", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "cl_dwellingBalconies", "label": "cl.occ.dwellingBalconies", "kind": "residential", "q": 3, "status": "transcribed"},
+          {"key": "cl_atticStorage", "label": "asce7.occ.atticStorage", "kind": "residential", "q": 1.5, "status": "transcribed"},
+          {"key": "cl_publicCorridors", "label": "cl.occ.publicCorridors", "kind": "circulation", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_balconies", "label": "bd.occ.balconies", "kind": "circulation", "q": 5, "status": "transcribed"},
+          {"key": "cl_sidewalks", "label": "asce7.occ.sidewalksTrucking", "kind": "circulation", "q": 12, "Q": 36, "status": "transcribed", "note": "Note e: the wheel load acts on 11 cm x 11 cm."},
+          {"key": "cl_gameRooms", "label": "asce7.occ.bowling", "kind": "assembly", "q": 4, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_catwalks", "label": "asce7.occ.catwalks", "kind": "circulation", "q": 2, "status": "transcribed"},
+          {"key": "cl_publicWalkways", "label": "cl.occ.publicWalkways", "kind": "circulation", "q": 4, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_fireEscapes", "label": "asce7.occ.fireEscapes", "kind": "circulation", "q": 5, "status": "transcribed"},
+          {"key": "cl_stairs", "label": "asce7.occ.stairs", "kind": "circulation", "q": 5, "status": "transcribed"},
+          {"key": "cl_amusementParks", "label": "cl.occ.amusementParks", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_computerRooms", "label": "cl.occ.computerRooms", "kind": "office", "q": 4, "status": "transcribed"},
+          {"key": "cl_courts", "label": "cl.occ.courts", "kind": "assembly", "q": 5, "Q": 1.35, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_museums", "label": "cl.occ.museums", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_danceHalls", "label": "asce7.occ.danceHalls", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_diningRooms", "label": "asce7.occ.diningRooms", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_kitchenLaundry", "label": "cl.occ.kitchenLaundry", "kind": "other", "q": 5, "status": "transcribed"},
+          {"key": "cl_stations", "label": "cl.occ.stations", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "cl_roofPrivate", "label": "cl.occ.roofPrivate", "kind": "roof", "q": 2, "status": "transcribed"},
+          {"key": "cl_roofPublic", "label": "cl.occ.roofPublic", "kind": "roof", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"}
+        ]
+    }
+  }
+}

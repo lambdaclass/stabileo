@@ -11,6 +11,13 @@ the same tools and the same member logic, but each node goes from three degrees 
 The **Z axis is vertical, pointing up**; **X** and **Y** are horizontal. Gravity points to −Z. A
 2D model, which lives in the XZ plane, stands upright in that same plane when moved to 3D.
 
+To work in other axes, with **Y up** for example, click the axes drawn at the bottom left of the
+model. A panel opens to choose which axis points up, which one runs to the right and whether the
+triad is right- or left-handed. From then on coordinates, loads, supports, reactions, tables and
+reports are typed and read in those axes; the model and the results are the same. The axes are
+saved with the project, and **Use these axes** makes new projects start with them. This guide uses
+the axes Stabileo starts with, Z up.
+
 Besides the global axes, **each member has its own local axes**:
 
 - **local x** runs along the member, from node I to node J.

@@ -464,6 +464,7 @@ export function importColumns(name: string, framed: boolean): readonly ImportCol
   if (Object.hasOwn(extraSheets, name)) return extraSheets[name]!;
   const columns = sheetSpec(name, framed)!.columns;
   if (name === 'Materials') return [...columns, { key: 'fu', unit: 'MPa', strictNumber: true, strictUnit: true }, { key: 'alpha', unit: '1/°C', strictNumber: true, strictUnit: true }, { key: 'gradeId', bareHeader: true }, { key: 'userDefined', bareHeader: true }];
+  if (name === 'LoadCases' || name === 'Combinations') return [...columns, { key: 'modelName', bareHeader: true }];
   return name === 'Supports'
     ? [...columns, PLANE_SPRING_ROTATION, ...SUPPORT_RESTRAINT_COLUMNS.map(key => ({ key, bareHeader: true as const }))]
     : columns;

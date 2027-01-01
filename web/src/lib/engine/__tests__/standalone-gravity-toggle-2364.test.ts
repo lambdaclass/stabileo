@@ -110,7 +110,7 @@ it('#2364 production reopens an imported model with standalone gravity off', () 
   const text = serializeProject();
   modelStore.clear();
 
-  vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+  vi.stubGlobal('__PUBLIC_FEATURES__', { ...featuresForMode('production'), globalAxes: false });
   expect(globalAxes()).toBe(false);
   expect(applyWorkbook(workbook).loaded.elements).toBe(0);
   expect(deserializeProject(text)).toBe(true);

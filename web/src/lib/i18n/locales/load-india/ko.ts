@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), 한계상태",
   "steelSheet.country.IN": "인도",
   "steelSheet.is800.basis": "{clause}: IS 800:2007은 여기서 EN 1993-1-1을 따름; 계산 과정은 그 식과 조항 번호({ec3})로 쓰며, IS 800의 γm0 = 1.10, γm1 = 1.25(표 5)를 적용함.",
+  "steelSheet.is800.capSupported": "8.2.1.2: 사용 상태에서 변형이 남지 않도록 지지된 부재의 Md는 1.2·Ze·fy/γm0를 넘지 않음. Ze = {Ze} mm³이므로 W는 Zp = {Zp} mm³ 대신 {W} mm³임.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: 사용 상태에서 변형이 남지 않도록 캔틸레버의 Md는 1.5·Ze·fy/γm0를 넘지 않음. Ze = {Ze} mm³이므로 W는 Zp = {Zp} mm³ 대신 {W} mm³임.",
   "steelSheet.is800.scope": "IS 800의 부분계수(γm0 = 1.10, γm1 = 1.25, 표 5)와 8.2.2의 αLT를 적용한 EN 1993-1-1 검토: 인장(6), 표 10 곡선에 의한 압축(7.1.2), 휨과 횡비틀림좌굴(8.2), 전단(8.4), 조합 응력(9.2, 9.3). 표 2와 8.4.2보다 엄격한 EN 1993-1-1의 단면 등급과 웨브 전단좌굴 한계는 유지함.",
 };
 

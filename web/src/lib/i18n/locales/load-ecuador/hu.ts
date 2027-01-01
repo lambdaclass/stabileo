@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Véletlen csavarás: a tömeg a legnagyobb szintméret ±{e} %-ával eltolva (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "A kért modális analízist nem használjuk: ez a terv a NEC-SE-DS statikus módszerét alkalmazza (§6.3).",
   "loads.nec.seismic.note.notCovered": "A függőleges komponens (§3.4), az Ax csavarási szabálytalansági tényező (§6.3.7), a P-Δ hatások (§6.3.8) és a szintelmozdulás-ellenőrzés (§6.3.9) nem generálódik: ellenőrizze külön.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: a NEC-SE-AC az ANSI/AISC 360-10-et veszi át; a levezetés az AISC 360 ({aisc}) kifejezéseivel és számozásával készül, amelyek itt a NEC-SE-AC-éi.",
+  "steelSheet.necAc.held": "{clause} nincs kiértékelve: az AISC 360-22 ({aisc}) ezt az ellenőrzést másképp írja, mint a NEC-SE-AC által átvett AISC 360-10, és a 2010-es változat nincs megvalósítva.",
+  "steelSheet.necAc.scope": "Az AISC 360-22 rúdellenőrzése ott, ahol a NEC-SE-AC szerinti AISC 360-10 ugyanazt mondja (D, E3, F2, F3, F6–F8, G, H). Nincs kiértékelve: a nyomott, karcsú lemezelemes rudak (E7), a nyomott szögacélok és összetett rudak (E5, E6), a hajlított karcsú gerincek (F4, F5), a T-szelvények, szögacélok és tömör szelvények (F9–F13), valamint az 1,10·√(5·E/Fy) feletti h/tw arányú gerincek. A NEC-SE-AC 5–9. szakaszainak földrengési követelményei sincsenek kiértékelve.",
 };
 
 export default messages;

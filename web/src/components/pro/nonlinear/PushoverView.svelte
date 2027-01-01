@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtSmall, smallUnit, unitQ } from '../../../lib/store/display-units.svelte';
   import { signedModelName } from '../../../lib/axes/display';
   import { plainNumber } from '../../../lib/utils/units';
   /**
@@ -106,16 +107,16 @@
 
   <div class="po-readout" data-testid="po-readout">
     {shownPoint.step < 0 ? t('pro.po.origin') : tp('pro.po.stepN', { n: shownPoint.step + 1, of: curve.length - 1 })}
-    · λ = {fmt(shownPoint.loadFactor)} · V = {fmt(shownPoint.baseShear, 1)} kN · δ = {fmt(shownPoint.displacement * 1000, 1)} mm
+    · λ = {fmt(shownPoint.loadFactor)} · V = {fmtAt(shownPoint.baseShear, 'force', 1)} {unitQ('force')} · δ = {fmtSmall(shownPoint.displacement, 1)} {smallUnit()}
   </div>
   <svg viewBox="0 0 {W} {H}" role="img" aria-label={t('pro.po.curve')} onpointerleave={() => (hover = null)}>
     <line class="po-axis" x1={PL} y1={PT + ph} x2={PL + pw} y2={PT + ph} />
     <line class="po-axis" x1={PL} y1={PT} x2={PL} y2={PT + ph} />
     <text class="po-tick" x={PL - 4} y={PT + 4} text-anchor="end">{fmt(vMax, 0)}</text>
     <text class="po-tick" x={PL - 4} y={PT + ph} text-anchor="end">0</text>
-    <text class="po-tick" x={PL + pw} y={H - 8} text-anchor="end">{fmt(dMax * 1000, 1)} mm</text>
+    <text class="po-tick" x={PL + pw} y={H - 8} text-anchor="end">{fmtSmall(dMax, 1)} {smallUnit()}</text>
     <text class="po-tick" x={PL} y={H - 8}>0</text>
-    <text class="po-label" x={PL + 4} y={PT + 10}>V (kN)</text>
+    <text class="po-label" x={PL + 4} y={PT + 10}>V ({unitQ('force')})</text>
     <path class="po-line" d={path} />
     {#each curve as p, k (k)}
       <circle class="po-dot" class:po-dot-on={k === index} cx={sx(p.displacement)} cy={sy(p.baseShear)} r={k === index ? 5 : 3.5} />
@@ -132,7 +133,7 @@
       <span>{tp('pro.po.formedThisStep', { n: point.hinges.length })}</span>
       <ul>
         {#each point.hinges as h (h.elementId + h.end)}
-          <li>{tp('pro.po.hingeAt', { el: h.elementId, end: endName(h.end) })} · My = {fmt(h.momentY, 1)} · Mz = {fmt(h.momentZ, 1)} kN·m</li>
+          <li>{tp('pro.po.hingeAt', { el: h.elementId, end: endName(h.end) })} · My = {fmtAt(h.momentY, 'moment', 1)} · Mz = {fmtAt(h.momentZ, 'moment', 1)} {unitQ('moment')}</li>
         {/each}
       </ul>
       <span class="po-hint">{tp('pro.po.totalSoFar', { n: formedSoFar.length })}</span>
@@ -145,7 +146,7 @@
   .po-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .po-check { display: inline-flex; gap: 4px; align-items: center; }
   .po-readout { font-variant-numeric: tabular-nums; color: var(--st-text); }
-  .po-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .po-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .po-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
   svg { width: 100%; max-width: 420px; height: auto; touch-action: none; }
   .po-axis { stroke: var(--st-surface-3); stroke-width: 1; }

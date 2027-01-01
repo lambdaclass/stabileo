@@ -1,3 +1,4 @@
+import { planAxis, planMoment, planPair, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { foundingOf, MIN_D, pedestalOf, spacingClause, type FootingRowCode } from './footing-design';
@@ -6,11 +7,12 @@ import { analyseGroup, placeMembers, stripBandRatios, type GroupAnalysis } from 
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
-import { soilChecks, strapPullChecks, upliftChecks } from './footing-needs';
+import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
+import { liftedChecks } from './footing-lifted';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingGroup, FootingRow, GroupResult } from './footing-types';
 
-const stripName = (s: GroupAnalysis['strips'][number]) => `${s.dir.toUpperCase()}: ${s.columns.join('–')}`;
+const stripName = (s: GroupAnalysis['strips'][number]) => `${planAxis(s.dir)}: ${s.columns.join('–')}`;
 
 function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: FootingAdopted, c: FootingContext, code: FootingRowCode, fmt: Fmt, needs?: number): CheckLine[] {
   const out: CheckLine[] = [];
@@ -24,7 +26,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
   if (d.soil?.presumed) out.push(check('rcSheets.v.footPresumedSoil', true, { demand: `qadm = ${fmt(d.soil.allowable, 0)} kPa` }));
   const b = r.bearing;
   out.push(...soilChecks(d, b, fmt, needs, '§13.3.1.1, §13.3.4.3'));
-  out.push(...upliftChecks(r.uplift, fmt));
+  out.push(...upliftChecks(r.uplift, fmt), ...standingChecks(r.standing, fmt));
   for (const s of r.strips) {
     const name = stripName(s);
     out.push(check('rcSheets.v.footStripBottom', s.mBottom <= s.phiMnBottom + 1e-6, { clause: `§13.3.4.1, §13.2.7.1 · ${name}`, demand: `${knm(s.mBottom)} · ${cm2(s.asBottom)}`, capacity: `${knm(s.phiMnBottom)} · ${cm2(s.asBottomProvided)}`, ratio: ratioOf(s.mBottom, s.phiMnBottom) }));
@@ -47,6 +49,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
   const T = g.axis === 'x' ? 'Y' : 'X';
   for (const k of r.bands) {
     out.push(check(`rcSheets.v.footBand${T}`, k.mu <= k.phiMn + 1e-6 && k.asProvided >= k.asReq - 1e-6, { clause: `§13.3.4 · ${k.column}`, demand: `${knm(k.mu)} · ${cm2(k.asReq)}`, capacity: `${knm(k.phiMn)} · ${cm2(k.asProvided)}`, ratio: ratioOf(k.mu, k.phiMn) }));
+    out.push(...liftedChecks(k.lifted, a.tops?.[T === 'X' ? 'x' : 'y'], T === 'X' ? 'x' : 'y', k.column, code, fmt));
     out.push(check(`rcSheets.v.footShear${T}`, k.vu <= k.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause} · ${k.column}`, demand: kn(k.vu), capacity: kn(k.phiVc), ratio: ratioOf(k.vu, k.phiVc) }));
   }
   for (const dir of ['x', 'y'] as const) {
@@ -76,7 +79,7 @@ function verifications(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: F
       check('rcSheets.v.footTieArm', t.H >= lim.minH - 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `H = ${m(t.H)}`, capacity: `≥ ${m(lim.minH)}` }),
       check('rcSheets.v.footTieOffset', t.e <= lim.maxE * t.H + 1e-9, { clause: `${CRITERION} · ${t.column}`, demand: `e = ${m(t.e)}`, capacity: `≤ ${m(lim.maxE * t.H)}`, ratio: t.e / (lim.maxE * t.H) }),
       check('rcSheets.v.footTieSlide', t.mu * t.Ns >= lim.slide * t.Ts - 1e-6, { clause: `${CRITERION} · ${t.column}`, demand: `${fmt(lim.slide, 1)}·Ts = ${kn(lim.slide * t.Ts)}`, capacity: `μ·Ns = ${kn(t.mu * t.Ns)}`, ratio: (lim.slide * t.Ts) / Math.max(t.mu * t.Ns, 1e-9) }),
-      check('rcSheets.v.footTieNoPartner', false, { clause: `${CRITERION} · ${t.column}`, demand: t.axis.toUpperCase() }),
+      check('rcSheets.v.footTieNoPartner', false, { clause: `${CRITERION} · ${t.column}`, demand: planAxis(t.axis) }),
     );
   }
   out.push(...strapPullChecks(r.straps, fmt));
@@ -94,7 +97,7 @@ function steps(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: FootingAd
     { label: 'rcSheets.s.footSize', formula: 'B × L × h', value: `${cm(a.B)} × ${cm(a.L)} × ${cm(a.h)} cm`, ...(reached !== null ? { ok: reached } : {}) },
     { label: 'rcSheets.s.footFounding', formula: 'z', value: `${fmt(foundingOf(d, a.h), 2)} m` },
     ...(b ? [{ label: 'rcSheets.s.footPressure', formula: 'qmáx · qmín · qmed', value: `${fmt(b.qMax, 0)} · ${fmt(b.qMin, 0)} · ${fmt(b.qMean, 0)} kPa`, ok: b.ok }] : []),
-    { label: 'rcSheets.s.footGroupMesh', formula: 'X · Y', value: `${meshText(a.x)} · ${meshText(a.y)}${a.tops ? ` / ${a.tops.x ? meshText(a.tops.x) : '—'} · ${a.tops.y ? meshText(a.tops.y) : '—'}` : ''}` },
+    { label: 'rcSheets.s.footGroupMesh', formula: planPair(' · '), value: `${meshText(a.x)} · ${meshText(a.y)}${a.tops ? ` / ${a.tops.x ? meshText(a.tops.x) : '—'} · ${a.tops.y ? meshText(a.tops.y) : '—'}` : ''}` },
   ];
   const strips: Step[] = r.strips.flatMap((s): Step[] => [
     { label: 'rcSheets.s.footStrip', formula: `${stripName(s)} · b = ${cm(s.width)} cm`, value: `Mu+ ${fmt(s.mBottom, 1)} · Mu− ${fmt(s.mTop, 1)} kN·m → ${fmt(s.asBottom, 2)} · ${fmt(s.asTop, 2)} cm²`, ok: s.mBottom <= s.phiMnBottom + 1e-6 && s.mTop <= s.phiMnTop + 1e-6 },
@@ -152,7 +155,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
   const r = analyseGroup(g, c, a, code);
   const v = verifications(d, g, r, a, c, code, fmt, prop?.needs);
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const ratios = [...stripBandRatios(r, r), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0];
+  const ratios = [...stripBandRatios({ strips: r.strips, bands: r.bands.map((k) => ({ mu: k.mu, vu: k.vu, top: k.lifted.mu, up: k.lifted.vu })) }, r), ...r.columns.map((k) => k.punching?.utilization ?? 0), r.bearing?.use ?? 0, r.standing?.ratio ?? 0];
   const worstPunch = r.columns.filter((k) => k.punching).sort((p, q) => q.punching!.utilization - p.punching!.utilization)[0];
   const firstDowel = r.columns.find((k) => k.dowels)?.dowels;
   const group: GroupResult = {
@@ -169,7 +172,7 @@ export function groupRow(d: FootingDemand, c: FootingContext, adopted: FootingAd
     punching: worstPunch ? { vu: worstPunch.punching!.vu, phiVc: worstPunch.punching!.phiVc, utilization: worstPunch.punching!.utilization, bo: worstPunch.punching!.bo, position: worstPunch.punching!.position as 'interior' } : null,
     dowels: firstDowel ? { count: firstDowel.count, dia: firstDowel.dia, ldc: Math.max(firstDowel.ldc, firstDowel.ldh), available: firstDowel.available, lap: firstDowel.lap, tension: firstDowel.tension } : null,
     utilization: governingOf(ratios), verifications: v,
-    combos: { headers: ['N', 'Mx', 'My', 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
+    combos: { headers: ['N', planSymbol('M', 'x'), planSymbol('M', 'y'), 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(planMoment('x', k.mx), 1), fmt(planMoment('y', k.my), 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
     status, generous: false, steps: steps(d, g, r, a, code, fmt, prop ? prop.reached : null),
     founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), group,
   };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../lib/axes/display';
   /**
    * The rail's controls: what is drawn, where it is cut, and what is in it.
    *
@@ -113,9 +114,9 @@
     onchange={(e) => setAxis((e.currentTarget as HTMLSelectElement).value)}
   >
     <option value="">{t('detailing.scene.sectionOff')}</option>
-    <option value="x">X</option>
-    <option value="y">Y</option>
-    <option value="z">Z</option>
+    <option value="x">{axisName(0)}</option>
+    <option value="y">{axisName(1)}</option>
+    <option value="z">{axisName(2)}</option>
   </select>
   {#if rebarWorkspace.section && bounds}
     {@const b = bounds}

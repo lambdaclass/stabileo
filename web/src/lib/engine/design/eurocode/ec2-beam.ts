@@ -18,7 +18,7 @@
  * Every Nationally Determined Parameter comes from the set passed (`ec2-params.ts`).
  */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../design-contract';
-import { ec2Material, ec2NeutralAxisLimit, type Ec2Params } from './ec2-params';
+import { ec2LinkMaxSpacing, ec2LinkMinRatio, ec2Material, ec2MinTensionSteel, ec2NeutralAxisLimit, ec2Nu, ec2StrutFactor, type Ec2Params } from './ec2-params';
 
 export interface Ec2BeamInput {
   /** Width and depth, cover to the links, m; link and main bar diameters, mm. */
@@ -90,10 +90,10 @@ export function ec2Shear(i: Ec2ShearInput, p: Ec2Params): Ec2Shear {
   // σcp = NEd/Ac < 0,2·fcd; tension negative (6.2.2(1)).
   const sigmaCp = Math.min(i.sigmaCp ?? 0, 0.2 * m.fcd);
   const fck = m.fckShear;
-  const vrdc = Math.max(0, Math.max(p.crdc * k * (100 * rhoL * fck) ** (1 / 3), p.vminCoeff * k ** 1.5 * Math.sqrt(fck)) + p.k1 * sigmaCp) * i.bw * i.d * 1000;
-  const z = 0.9 * i.d, fywd = (i.fyk / p.gammaS) * 1000, nu1 = 0.6 * (1 - fck / 250) * p.nu1Factor;
+  const vrdc = p.strutNu !== undefined && sigmaCp < 0 ? 0 : Math.max(0, Math.max(p.crdc * k * (100 * rhoL * fck) ** (1 / 3), p.vminCoeff * k ** 1.5 * Math.sqrt(fck)) + p.k1 * sigmaCp) * i.bw * i.d * 1000;
+  const z = 0.9 * i.d, fywd = (i.fyk / p.gammaS) * 1000, nu1 = ec2Nu(fck, p) * p.nu1Factor * ec2StrutFactor(i.sigmaCp ?? 0, m.fcd, p);
   const vrdMax = (cot: number) => (i.bw * z * nu1 * m.fcdShear * 1000) / (cot + 1 / cot);
-  const rhoWMin = (p.linkMinCoeff * Math.sqrt(i.fck)) / i.fyk, aswMin = rhoWMin * i.bw;
+  const rhoWMin = ec2LinkMinRatio(i.fck, i.fyk, p), aswMin = rhoWMin * i.bw;
   const cotMax = sigmaCp < 0 ? Math.min(p.cotThetaMax, p.cotThetaMaxTension) : p.cotThetaMax;
   let cotTheta = cotMax, aswS = aswMin;
   if (i.VEd > vrdc) {
@@ -141,7 +141,7 @@ export function ec2BeamDesign(i: Ec2BeamInput): Ec2BeamDesign {
   const p = i.params, m = ec2Material(i.fck, i.fyk, p);
   const d = i.h - i.cover - (i.linkDia + i.barDia / 2) / 1000, d2 = i.cover + (i.linkDia + i.barDia / 2) / 1000;
   const base = { code: p.code, edition: '2004' };
-  const asMin = Math.max((p.beamMinFctm * m.fctm) / i.fyk, p.beamMinAbs) * i.b * d;
+  const asMin = ec2MinTensionSteel(m, i.fyk, p, i.b, d, i.h);
   const asMax = p.beamMaxRatio * i.b * i.h;
   const pos = ec2FlexuralSteel(i.MEdPos, i.b, d, d2, i.fck, i.fyk, p);
   const neg = ec2FlexuralSteel(i.MEdNeg, i.b, d, d2, i.fck, i.fyk, p);
@@ -164,7 +164,7 @@ export function ec2BeamDesign(i: Ec2BeamInput): Ec2BeamDesign {
   const cases = i.shears?.length
     ? i.shears.map((c) => ({ ...c, s: ec2Shear({ bw: i.b, d, fck: i.fck, fyk: i.fyk, asl: c.face === 'neg' ? asTop : asBottom, VEd: c.VEd }, p) }))
     : [{ VEd: i.VEd, s: ec2Shear({ bw: i.b, d, fck: i.fck, fyk: i.fyk, asl: i.MEdNeg > 0 ? Math.min(asBottom, asTop) : asBottom, VEd: i.VEd }, p) }];
-  const shearRow = ec2ShearRow(cases, base, p.linkMaxSpacing * d);
+  const shearRow = ec2ShearRow(cases, base, ec2LinkMaxSpacing(d, p));
   rows.push(shearRow);
   const gov = cases.reduce((a, c) => (c.s.aswS > a.s.aswS ? c : a));
   return { asBottom, asTop, aswS: gov.s.aswS, cotTheta: gov.s.cotTheta, d, vrdc: gov.s.vrdc, shear: cases.map((c) => c.s), rows };

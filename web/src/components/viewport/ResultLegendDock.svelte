@@ -12,7 +12,7 @@
 </script>
 
 {#if uiStore.showResultLegend}
-  <div class="rl-dock" data-testid="result-legend-dock">
+  <div class="rl-dock" class:phone={uiStore.isMobile} data-testid="result-legend-dock">
     <div class="rl-card">
       <div class="rl-sec"><span class="rl-sec-label">{t('results.legendMembers')}</span><ColourScaleLegend /></div>
       {#if uiStore.is3DWorkspace}<div class="rl-sec"><span class="rl-sec-label">{t('results.legendShells')}</span><ShellContourLegend /></div>{/if}
@@ -34,6 +34,9 @@
     pointer-events: none;
     z-index: 6;
   }
+  /* Clear of the view's own bar at the middle of its foot and of the axes at its left: 116 px and 92 px wide. */
+  .rl-dock:has(:global(.diagram-legend)) { max-width: calc(50% - 78px); }
+  .rl-dock.phone:has(:global(.diagram-legend)) { max-width: calc(100% - 116px); }
   .rl-card {
     display: flex;
     align-items: flex-start;

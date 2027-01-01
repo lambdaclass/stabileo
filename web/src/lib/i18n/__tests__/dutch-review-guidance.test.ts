@@ -27,7 +27,7 @@ it.each([
   ["ctx.rotate90ccw", "↺"],
   ["stress.sigmaBiaxHelp", "Mz·y/Iz − My·z/Iy"],
   ["stress.ccCHSNote", "(R² + r²)/(4R)"],
-  ["teach.unitsNote", "y door 10 gedeeld"],
+  ["teach.unitsNote", "A staat in {area}, y in {y} en A·y in {product}"],
   ["stress.eccentricOutKern", "verandert van teken"],
   ["fire.prot.name", "Productnaam"],
   ["groups.members", "{n} elementen"],

@@ -63,3 +63,31 @@ describe('deformed shape of a frame member that works one way', () => {
     }
   });
 });
+
+describe('deformed shape of a member with rigid offsets', () => {
+  const still = [1, 2].map((nodeId) => ({ nodeId, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 })) as never;
+  const lines = (a: number, turned = still) => {
+    const L = 4 - 2 * a, q = -12;
+    const forces = [{ ...(FORCES as Array<object>)[0], length: L, nStart: 0, nEnd: 0, distributedLoadsZ: [{ qI: q, qJ: q, a: 0, b: L }] }] as never;
+    const el = new Map([[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, offset: { frame: 'global', i: { x: a, y: 0, z: 0 }, j: { x: -a, y: 0, z: 0 } } }]]) as never;
+    return { ps: points(createDeformedLines(el, NODES, turned, forces, 1, EI)), closed: (12 * L ** 4) / (384 * 1000) };
+  };
+
+  it.each([0.4, -0.5])('fixed at both joints, %d m in at each end: drawn between its own ends, q·Lc⁴/384EI at the middle', (a) => {
+    const { ps, closed } = lines(a);
+    expect(ps[0]!.x).toBeCloseTo(a, 6);
+    expect(ps.at(-1)!.x).toBeCloseTo(4 - a, 6);
+    expect(Math.max(...ps.map((p) => Math.abs(p.z))) / closed).toBeCloseTo(1, 4);
+  });
+
+  it('a plane model drawn in XZ takes no offsets, as in its solve', () => {
+    const el = new Map([[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, offset: { frame: 'global', i: { x: 0.4, y: 0, z: 0 } } }]]) as never;
+    const ps = points(createDeformedLines(el, NODES, still, FORCES, 1, EI, undefined, undefined, false, true));
+    expect(ps[0]!.x).toBe(0);
+  });
+
+  it('its ends go with the turn of the joints', () => {
+    const { ps } = lines(0.4, [{ nodeId: 1, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0.01, rz: 0 }, { nodeId: 2, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 }] as never);
+    expect(ps[0]!.z).toBeCloseTo(-0.004, 6);
+  });
+});

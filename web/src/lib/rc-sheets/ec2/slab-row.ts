@@ -1,17 +1,14 @@
+import { planSymbol } from '../../axes/plan-names';
 import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
 import { flexuralSteel, matOf, maxBarSpacing, minSteel, modifiedMaxDia, momentCapacity, shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
+import { ruleTexts, slabSpacing } from './rules';
 import { crackedSteelStress, sustainedFaceMoment, sustainedServiceMoment } from './beam-checks';
 import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 10;
-
-export function slabSpacing(h: number, principal: boolean, peak: boolean): number {
-  if (principal) return peak ? Math.min(2 * h, 0.25) : Math.min(3 * h, 0.4);
-  return peak ? Math.min(3 * h, 0.4) : Math.min(3.5 * h, 0.45);
-}
 
 interface FaceEval extends SlabFaceResult { xd: number; ductile: boolean; principal: boolean; crack: { sigma: number; ok: boolean; sMax: number; diaMax: number; noService: boolean } | null }
 
@@ -44,11 +41,11 @@ export function makeSlabRow(set: Ec2Set) {
       const asStrength = mu > 1e-6 ? flexuralSteel(mu, 0, { b: 1, h: d.h }, depth, c.cover, m, p).as * 1e4 : 0;
       const principal = principalOf(f);
       const needsSteel = f.startsWith('bottom') || mu > 1e-6;
-      const asMin = needsSteel && principal ? minSteel(m, p, 1, depth) * 1e4 : 0;
+      const asMin = needsSteel && principal ? minSteel(m, p, 1, depth, d.h) * 1e4 : 0;
       const other = SLAB_FACES.find((g) => g !== f && g.startsWith(side))!;
       const secondaryMin = !principal && needsSteel ? 0.2 * meshArea(a[other]) : 0;
       const asReq = Math.max(asStrength, asMin, secondaryMin);
-      const sMax = slabSpacing(d.h, principal, mu > 1e-6);
+      const sMax = slabSpacing(d.h, principal, mu > 1e-6, set);
       const mesh = a[f], as = meshArea(mesh);
       const cap = stripCapacity(as, d.h, depth, m);
       const ductile = !(mu > 1e-6) || cap.xd <= xl + 1e-9;
@@ -93,14 +90,15 @@ export function makeSlabRow(set: Ec2Set) {
     };
     const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearOf('Y') } };
     const asMax = p.beamMaxRatio * d.h * 1e4;
+    const cracks = SLAB_FACES.flatMap((f) => faces[f].crack ?? []);
     const verifications: CheckLine[] = [
       ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6).map((f) => check(`rcSheets.v.slab.${f}`, faces[f].phiMn >= faces[f].mu - 1e-6, { clause: '6.1, 3.1.7(3)', demand: `${fmt(faces[f].mu)} kN·m/m`, capacity: `${fmt(faces[f].phiMn)} kN·m/m`, ratio: ratioOf(faces[f].mu, faces[f].phiMn) })),
       ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6 && !faces[f].ductile).map((f) => check('rcSheets.ec2.v.xd', false, { clause: '5.5(4)', demand: `x/d = ${fmt(faces[f].xd, 3)}`, capacity: `≤ ${fmt(xl, 2)}` })),
       ...SLAB_FACES.filter((f) => faces[f].asReq > 0).map((f) => check(`rcSheets.v.slabMin.${f}`, meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: faces[f].principal ? '9.3.1.1(1)' : '9.3.1.1(1), 9.3.1.1(2)', demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
       check('rcSheets.ec2.v.asMax', SLAB_FACES.every((f) => meshArea(a[f]) <= asMax + 1e-6), { clause: '9.3.1.1(1), 9.2.1.1(3)', demand: `${fmt(Math.max(...SLAB_FACES.map((f) => meshArea(a[f]))))} cm²/m`, capacity: `≤ ${fmt(asMax)} cm²/m` }),
       check('rcSheets.v.slabSpacing', SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: '9.3.1.1(3)', capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
-      ...(crackChecked ? [check('rcSheets.ec2.v.crack', SLAB_FACES.every((f) => !faces[f].crack || faces[f].crack!.ok), { clause: '7.3.3(2)' })] : []),
-      ...(SLAB_FACES.some((f) => faces[f].crack?.noService) ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
+      ...(crackChecked && (cracks.length === 0 || cracks.some((k) => !k.noService)) ? [check('rcSheets.ec2.v.crack', cracks.every((k) => k.ok || k.noService), { clause: '7.3.3(2)' })] : []),
+      ...(cracks.some((k) => k.noService) ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
       ...(d.q ? [
         ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
         ...(sp.shear.y ? [check('rcSheets.v.slabShearY', shear.y.vu <= shear.y.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.y.vu)} kN/m`, capacity: `${fmt(shear.y.phiVc)} kN/m`, ratio: ratioOf(shear.y.vu, shear.y.phiVc) })] : []),
@@ -110,7 +108,7 @@ export function makeSlabRow(set: Ec2Set) {
     const generous = isGenerous(verifications);
     const cap = (f: SlabFace) => faces[f].phiMn;
     const combos: ComboTable = {
-      headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', 'qx', 'qy'],
+      headers: ['rcSheets.face.bottomX', 'rcSheets.face.bottomY', 'rcSheets.face.topX', 'rcSheets.face.topY', planSymbol('q', 'x'), planSymbol('q', 'y')],
       rows: (d.combos ?? []).map((k) => {
         const ratio = Math.max(ratioOf(k.bottomX, cap('bottomX')), ratioOf(k.bottomY, cap('bottomY')), ratioOf(k.topX, cap('topX')), ratioOf(k.topY, cap('topY')),
           d.q && sp.shear.x ? ratioOf(k.qx, shear.x.phiVc) : 0, d.q && sp.shear.y ? ratioOf(k.qy, shear.y.phiVc) : 0);
@@ -125,8 +123,8 @@ export function makeSlabRow(set: Ec2Set) {
           { label: 'rcSheets.s.panel', formula: 'Lx × Ly · h', value: `${fmt(d.lx)} × ${fmt(d.ly)} m · ${fmt(d.h * 100, 0)} cm` },
           sp.step ?? { label: oneWay ? 'rcSheets.s.oneWay' : 'rcSheets.s.twoWay', formula: 'Lmax/Lmin > 2', value: fmt(short > 0 ? long / short : 0) },
           { label: 'rcSheets.s.materials', formula: 'fck · fyk → fcd · fyd', value: `${fmt(m.fck, 0)} · ${fmt(m.fyk, 0)} → ${fmt(m.fcd)} · ${fmt(m.fyd)} MPa` },
-          { label: 'rcSheets.ec2.s.slabMin', formula: 'As,min = max(0.26·fctm/fyk; 0.0013)·b·d (9.3.1.1(1), 9.2.1.1(1)); As,2 ≥ 0.2·As,1 (9.3.1.1(2))', value: '' },
-          { label: 'rcSheets.ec2.s.slabSpacing', formula: 's1 ≤ min(3h; 400) [min(2h; 250)]; s2 ≤ min(3.5h; 450) [min(3h; 400)] mm (9.3.1.1(3))', value: '' },
+          { label: 'rcSheets.ec2.s.slabMin', formula: `${ruleTexts(set).slabMin} (9.3.1.1(1), 9.2.1.1(1)); As,2 ≥ 0.2·As,1 (9.3.1.1(2))`, value: '' },
+          { label: 'rcSheets.ec2.s.slabSpacing', formula: `${ruleTexts(set).slabSpacing} (9.3.1.1(3))`, value: '' },
           crackChecked ? { label: 'rcSheets.ec2.s.crackSlab', formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm → 7.3N | 7.2N (7.3.3(2))', value: '' } : { label: 'rcSheets.ec2.s.crackThin', formula: 'h ≤ 200 mm; 9.3 (7.3.3(1))', value: '' },
         ],
       },

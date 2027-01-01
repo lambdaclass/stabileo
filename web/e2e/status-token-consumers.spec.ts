@@ -77,7 +77,7 @@ async function openFloorFamilies(page: Page) {
 test.describe('@slow the floor-family card: provisional is violet, not amber', () => {
   test.slow();
 
-  test('the badge takes the -text variant and the rule takes the plain token',
+  test('the badge takes the -text variant and the card its tint',
     async ({ pro: page }) => {
       await design(page);
       await openFloorFamilies(page);
@@ -85,9 +85,9 @@ test.describe('@slow the floor-family card: provisional is violet, not amber', (
       await expect(card).toBeVisible();
 
       const [provisional, provisionalText, warn] = await Promise.all([
-        tokenOn(card, page, '--st-provisional'),
+        tokenOn(card, page, '--st-provisional-bg'),
         tokenOn(card, page, '--st-provisional-text'),
-        tokenOn(card, page, '--st-warn'),
+        tokenOn(card, page, '--st-warn-bg'),
       ]);
       // The tokens are distinct on this page, which is the premise of everything below.
       expect(provisional).not.toBe(provisionalText);
@@ -104,20 +104,20 @@ test.describe('@slow the floor-family card: provisional is violet, not amber', (
           description: `this fixture is in '${state}', not 'provisional' — the violet is `
             + 'asserted at source by shared-status-tokens.test.ts',
         });
-        // What CAN be checked on any state: the card is not painting provisional's amber.
-        expect(await card.evaluate((el) => getComputedStyle(el).borderLeftColor))
+        // What CAN be checked on any state: the card is not painting provisional's tint.
+        expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor))
           .not.toBe(provisional);
         return;
       }
 
-      expect(await card.evaluate((el) => getComputedStyle(el).borderLeftColor),
-        'the rule is the plain violet').toBe(provisional);
+      expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor),
+        'the card is tinted violet').toBe(provisional);
       expect(await page.getByTestId('floor-state-badge')
         .evaluate((el) => getComputedStyle(el).color),
         'the 0.7rem label is the -text variant, which is the whole point of the split')
         .toBe(provisionalText);
       // And no longer amber, which is the defect this closes.
-      expect(await card.evaluate((el) => getComputedStyle(el).borderLeftColor)).not.toBe(warn);
+      expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(warn);
     });
 });
 

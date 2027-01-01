@@ -1,0 +1,54 @@
+{
+  "id": "beams-with-their-section-turned",
+  "date": "2026-12-30",
+  "prs": [
+    3198
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "concreteBeamTurned",
+      "bracedSteelBeamUpsideDown"
+    ]
+  },
+  "title": {
+    "en": "Concrete beams with their section turned",
+    "es": "Vigas de hormigón con la sección girada",
+    "pt": "Vigas de concreto com a seção girada",
+    "de": "Betonbalken mit gedrehtem Querschnitt",
+    "fr": "Poutres en béton à section tournée",
+    "hu": "Elforgatott keresztmetszetű betongerendák",
+    "tr": "Kesiti döndürülmüş betonarme kirişler",
+    "it": "Travi in calcestruzzo con sezione ruotata",
+    "nl": "Betonnen liggers met gedraaide doorsnede",
+    "zh": "截面旋转的混凝土梁",
+    "ru": "Железобетонные балки с повёрнутым сечением",
+    "id": "Balok beton dengan penampang diputar",
+    "ja": "断面を回転したコンクリート梁",
+    "vi": "Dầm bê tông có tiết diện xoay",
+    "ko": "단면을 회전한 콘크리트 보",
+    "pl": "Belki żelbetowe z obróconym przekrojem"
+  },
+  "explanation": {
+    "en": "A concrete beam turned 90°, 180° or 270° about its axis, reversed (I ↔ J) in PRO, or with its local y axis stated the other way, was designed with its top and bottom steel exchanged: too little on top at the supports and too little underneath in the span, and still reported as verified. A steel beam in those positions with only one flange held was checked as if the other one were. Solve and design again, and do not build from bars designed before without checking which face they are on.",
+    "es": "Una viga de hormigón girada 90°, 180° o 270° sobre su eje, invertida (I ↔ J) en PRO o con su eje local y declarado al revés se dimensionaba con la armadura superior y la inferior cambiadas: faltaba acero arriba en los apoyos y abajo en el tramo, y se informaba como verificada. Una viga de acero en esas posiciones con una sola ala sujeta se verificaba como si la sujeta fuera la otra. Volvé a calcular y a dimensionar, y no construyas con armaduras dimensionadas antes sin revisar en qué cara están.",
+    "pt": "Uma viga de concreto girada 90°, 180° ou 270° em torno do seu eixo, invertida (I ↔ J) no PRO ou com o eixo local y declarado ao contrário era dimensionada com a armadura superior e a inferior trocadas: faltava aço em cima nos apoios e embaixo no vão, e ela era informada como verificada. Uma viga de aço nessas posições com só uma mesa contida era verificada como se a contida fosse a outra. Calcule e dimensione de novo, e não construa com armaduras dimensionadas antes sem conferir em que face estão.",
+    "de": "Ein Betonbalken, der um 90°, 180° oder 270° um seine Achse gedreht, in PRO umgekehrt (I ↔ J) oder mit entgegengesetzter lokaler y-Achse angegeben war, wurde mit vertauschter oberer und unterer Bewehrung bemessen: Oben an den Auflagern und unten im Feld fehlte Stahl, und er galt trotzdem als nachgewiesen. Ein Stahlträger in diesen Lagen mit nur einem gehaltenen Gurt wurde geprüft, als wäre der andere gehalten. Berechnen und bemessen Sie neu, und bauen Sie nicht mit früher bemessener Bewehrung, ohne zu prüfen, auf welcher Seite sie liegt.",
+    "fr": "Une poutre en béton tournée de 90°, 180° ou 270° autour de son axe, inversée (I ↔ J) dans PRO ou dont l'axe local y était déclaré dans l'autre sens était dimensionnée avec ses armatures supérieures et inférieures échangées : il manquait de l'acier en haut sur les appuis et en bas en travée, et elle était pourtant indiquée comme vérifiée. Une poutre en acier dans ces positions, avec une seule semelle maintenue, était vérifiée comme si c'était l'autre. Relancez le calcul et le dimensionnement, et ne construisez pas avec des armatures dimensionnées auparavant sans vérifier sur quelle face elles se trouvent.",
+    "hu": "A tengelye körül 90°-kal, 180°-kal vagy 270°-kal elforgatott, PRO-ban megfordított (I ↔ J) vagy ellentétes helyi y tengellyel megadott betongerendát felcserélt felső és alsó vasalással méreteztük: a támaszoknál felül, a mezőben alul hiányzott az acél, mégis megfelelőként jelent meg. Az ilyen helyzetű acélgerendát, ha csak az egyik öve volt megtámasztva, úgy ellenőriztük, mintha a másik lenne. Számítson és méretezzen újra, és ne építsen korábban méretezett vasalással anélkül, hogy ellenőrizné, melyik oldalon van.",
+    "tr": "Ekseni etrafında 90°, 180° veya 270° döndürülmüş, PRO'da ters çevrilmiş (I ↔ J) ya da yerel y ekseni ters tanımlanmış bir betonarme kiriş, üst ve alt donatısı yer değiştirmiş olarak boyutlandırılıyordu: mesnetlerde üstte, açıklıkta altta çelik eksik kalıyor, yine de sağlıyor olarak bildiriliyordu. Bu konumlarda yalnızca bir başlığı tutulmuş çelik kiriş, diğer başlığı tutulmuş gibi kontrol ediliyordu. Yeniden hesaplayın ve boyutlandırın; önceden boyutlandırılan donatıyla, hangi yüzde olduğunu kontrol etmeden imalat yapmayın.",
+    "it": "Una trave in calcestruzzo ruotata di 90°, 180° o 270° attorno al proprio asse, invertita (I ↔ J) in PRO o con l'asse locale y dichiarato al contrario era dimensionata con l'armatura superiore e quella inferiore scambiate: mancava acciaio sopra agli appoggi e sotto in campata, e risultava comunque verificata. Una trave in acciaio in quelle posizioni con una sola ala trattenuta era verificata come se lo fosse l'altra. Calcolare e dimensionare di nuovo, e non costruire con armature dimensionate prima senza controllare su quale faccia si trovano.",
+    "nl": "Een betonnen ligger die 90°, 180° of 270° om zijn as gedraaid was, in PRO omgekeerd (I ↔ J) was of waarvan de lokale y-as andersom was opgegeven, werd gedimensioneerd met verwisselde boven- en onderwapening: er ontbrak staal boven bij de steunpunten en onder in het veld, en toch werd hij als voldoend gemeld. Een stalen ligger in die standen met maar één gesteunde flens werd getoetst alsof de andere gesteund was. Bereken en dimensioneer opnieuw, en bouw niet met eerder gedimensioneerde wapening zonder te controleren aan welke zijde die ligt.",
+    "zh": "绕自身轴线旋转 90°、180° 或 270°、在 PRO 中反转 (I ↔ J)，或局部 y 轴声明为相反方向的混凝土梁，其上部与下部钢筋在设计时被对调：支座处上部和跨中下部钢筋不足，却仍被报告为满足。处于这些位置且只有一个翼缘有侧向支承的钢梁，按另一个翼缘有支承进行了验算。请重新计算并重新设计；使用此前设计的钢筋施工前，请先核对其所在的面。",
+    "ru": "Железобетонная балка, повёрнутая вокруг своей оси на 90°, 180° или 270°, развёрнутая (I ↔ J) в PRO или с локальной осью y, заданной в обратную сторону, рассчитывалась с переставленной верхней и нижней арматурой: на опорах сверху и в пролёте снизу стали не хватало, но балка показывалась как проходящая. Стальная балка в таких положениях с закреплением только одной полки проверялась так, будто закреплена другая. Выполните расчёт и подбор арматуры заново и не стройте по ранее подобранной арматуре, не проверив, на какой грани она находится.",
+    "id": "Balok beton yang diputar 90°, 180°, atau 270° terhadap sumbunya, dibalik (I ↔ J) di PRO, atau sumbu lokal y-nya dinyatakan terbalik didesain dengan tulangan atas dan bawah tertukar: tulangan atas di tumpuan dan tulangan bawah di bentang kurang, tetapi tetap dilaporkan memenuhi. Balok baja dalam posisi itu dengan hanya satu sayap yang dikekang diperiksa seolah-olah sayap lainnya yang dikekang. Hitung dan desain ulang, dan jangan membangun dengan tulangan yang didesain sebelumnya tanpa memeriksa di sisi mana letaknya.",
+    "ja": "軸まわりに 90°、180°、270° 回転した梁、PRO で反転（I ↔ J）した梁、局所 y 軸を逆向きに指定したコンクリート梁は、上端筋と下端筋が入れ替わって設計されていました。支点の上端と径間の下端で鉄筋が不足しているのに、満足と表示されていました。同じ状態で片方のフランジだけを拘束した鉄骨梁は、もう一方が拘束されているものとして検定されていました。再計算と再設計を行い、以前に設計した配筋は、どちらの面にあるかを確認せずに施工しないでください。",
+    "vi": "Dầm bê tông xoay 90°, 180° hoặc 270° quanh trục của nó, bị đảo chiều (I ↔ J) trong PRO hoặc có trục y cục bộ khai báo ngược đã được thiết kế với thép trên và thép dưới hoán đổi cho nhau: thiếu thép ở trên tại gối và ở dưới tại nhịp, nhưng vẫn được báo là đạt. Dầm thép ở các vị trí đó chỉ giữ một cánh được kiểm tra như thể cánh kia được giữ. Hãy tính và thiết kế lại, và không thi công theo cốt thép đã thiết kế trước đây khi chưa kiểm tra chúng nằm ở mặt nào.",
+    "ko": "축을 중심으로 90°, 180°, 270° 회전하거나, PRO에서 방향을 반전(I ↔ J)하거나, 국부 y축을 반대로 지정한 콘크리트 보는 상부근과 하부근이 서로 바뀐 채 설계되었습니다. 지점 상부와 경간 하부의 철근이 부족한데도 만족으로 표시되었습니다. 같은 상태에서 한쪽 플랜지만 횡지지된 강재 보는 반대쪽 플랜지가 지지된 것으로 검토되었습니다. 다시 계산하고 설계하고, 이전에 설계한 철근은 어느 면에 있는지 확인하지 않고 시공하지 마십시오.",
+    "pl": "Belka żelbetowa obrócona o 90°, 180° lub 270° wokół swojej osi, odwrócona (I ↔ J) w PRO albo z lokalną osią y podaną w przeciwną stronę była wymiarowana z zamienionym zbrojeniem górnym i dolnym: brakowało stali u góry przy podporach i u dołu w przęśle, a mimo to była pokazywana jako spełniająca. Belkę stalową w takich położeniach ze stężoną tylko jedną półką sprawdzano tak, jakby stężona była druga. Przelicz i zwymiaruj ponownie i nie buduj według wcześniej zaprojektowanego zbrojenia bez sprawdzenia, po której stronie się znajduje."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-beams-with-their-section-turned.md",
+    "heading": "Beams with their section turned"
+  }
+}

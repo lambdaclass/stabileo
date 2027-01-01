@@ -6,6 +6,7 @@
  * is (`flightOf`), so that it follows the flight through every mesh, cut and new layout of it, and
  * starts from the flight's own loads.
  */
+import { landingDepth } from '../model/building/circulation';
 import { modelStore } from './model.svelte';
 import { onShellsReplaced } from './shells-replaced';
 import { concreteOf, onStairModelRows, saveStairs, saveStair, stairEntries, type StairEntry } from './stairs-pt';
@@ -208,7 +209,8 @@ export function stairHypotheses(e: StairEntry): StairHypothesis[] | null {
   if (f.riser !== undefined && !near(e.riser, f.riser, 1e-4)) out.push({ what: 'riser', sheet: e.riser, model: f.riser, unit: 'm', effect: 'differs' });
   if (f.tread !== undefined && !near(e.tread, f.tread, 1e-4)) out.push({ what: 'tread', sheet: e.tread, model: f.tread, unit: 'm', effect: 'differs' });
   if (f.risers !== undefined && e.steps !== f.risers) out.push({ what: 'steps', sheet: e.steps, model: f.risers, unit: '', effect: 'differs' });
-  const below = layout.landings[at.flight - 1]?.run ?? 0, above = layout.landings[at.flight]?.run ?? 0;
+  const depth = (l: (typeof layout.landings)[number] | undefined) => (l ? landingDepth(f, l) : 0);
+  const below = depth(layout.landings[at.flight - 1]), above = depth(layout.landings[at.flight]);
   if (!near(e.landingBottom, below, 1e-3)) out.push({ what: 'landingBottom', sheet: e.landingBottom, model: below, unit: 'm', effect: 'differs' });
   if (!near(e.landingTop, above, 1e-3)) out.push({ what: 'landingTop', sheet: e.landingTop, model: above, unit: 'm', effect: 'differs' });
   const rho = shells[0] ? modelStore.materials.get(shells[0].materialId)?.rho : undefined;

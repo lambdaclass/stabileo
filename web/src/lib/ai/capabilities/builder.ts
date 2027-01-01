@@ -1,4 +1,4 @@
-import { isSpaceProtocol, supportTypesFor } from './protocol';
+import { PLANE_PROTOCOL, isSpaceProtocol, supportTypesFor } from './protocol';
 import { AiActionError } from './limits';
 import { sectionFields } from './changes/define-section';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
@@ -97,6 +97,11 @@ export class Builder {
     this.loads.push({ type: 'nodal', data: { id, nodeId, fx, fz, my: 0 } });
   }
 
+  addPointLoad2d(elementId: number, a: number, p: number): void {
+    const id = this.loadId++;
+    this.loads.push({ type: 'pointOnElement', data: { id, elementId, a, p } });
+  }
+
   addNodalLoad3d(nodeId: number, fx: number, fy: number, fz: number): void {
     const id = this.loadId++;
     this.loads.push({ type: 'nodal3d', data: { id, nodeId, fx, fy, fz, mx: 0, my: 0, mz: 0 } });
@@ -105,6 +110,7 @@ export class Builder {
   toSnapshot(): Snapshot {
     return {
       analysisMode: this.analysisMode,
+      ...(isSpaceProtocol(this.analysisMode) ? {} : { drawPlane2D: PLANE_PROTOCOL }),
       nodes: this.nodes,
       materials: [[1, this.materials[0]]],
       sections: this.sections,

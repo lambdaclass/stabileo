@@ -1,0 +1,60 @@
+name: DB dump
+run-name: DB dump on ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to dump
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions: {}
+
+jobs:
+  dump:
+    name: Dump (${{ inputs.environment }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: db-dump-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/ssh-setup
+            .github/scripts/require-env.sh
+
+      - name: Check deploy settings
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: ./.github/scripts/require-env.sh DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
+
+      - uses: ./.github/actions/ssh-setup
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          user: ${{ vars.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+
+      # The unit is Type=oneshot: start blocks until the dump ends and returns its status.
+      - name: Run the dump
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: ssh "$HOST" 'sudo /usr/bin/systemctl start stabileo-sql-dump.service'
+
+      - name: Dump log
+        if: always()
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: ssh "$HOST" 'journalctl -u stabileo-sql-dump.service -n 40 --no-pager'

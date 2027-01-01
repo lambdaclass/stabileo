@@ -1,4 +1,6 @@
 <script lang="ts">
+  import UnitInput from '../UnitInput.svelte';
+  import { fmtQ, fromQ, toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { untrack } from 'svelte';
   import { planDraw, PLAN_DRAW_KINDS, TOP, type BeamMode, type ColumnMode, type LoadMode, type PlanDrawKind, type SlabMode } from '../../lib/store/plan-draw.svelte';
   import { t, tp } from '../../lib/i18n';
@@ -7,6 +9,7 @@
   import { modelStore } from '../../lib/store/model.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
+  import { planPattern } from '../../lib/axes/plan-names';
 
   import ProfilePick from './ProfilePick.svelte';
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
@@ -46,9 +49,12 @@
   const LOAD_MODES: LoadMode[] = ['point', 'line', 'rect', 'polygon'];
   const keyOf = (k: PlanDrawKind) => t(`planDraw.key.${k}`).toLowerCase();
   const ALIGN = [[1, '◧'], [0, '◫'], [-1, '◨']] as const;
-  const cm = (m: number) => Math.round(m * 1000) / 10;
-  const toM = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n / 100 : null; };
+  const dimU = $derived(unitQ('sectionDim'));
+  /** A dimension as its field shows it: to the millimetre, or to a hundredth of an inch. */
+  const dim = (m: number) => { const k = dimU === 'm' ? 1000 : dimU === 'mm' ? 1 : dimU === 'cm' ? 10 : 100; return Math.round(toQ(m, 'sectionDim') * k) / k; };
+  const toM = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? fromQ(n, 'sectionDim') : null; };
   const c = planDraw.column, b = planDraw.beam, sl = planDraw.slab, ld = planDraw.load;
+  const loadQ = $derived(ld.mode === 'point' ? 'force' as const : ld.mode === 'line' ? 'distributedLoad' as const : 'areaLoad' as const);
   const defaultCase = $derived(modelStore.model.loadCases.find((x) => x.type === 'L')?.id ?? modelStore.model.loadCases[0]?.id);
   const levels = $derived(planDraw.levels);
 
@@ -115,7 +121,7 @@
 <div class="pd" role="toolbar" aria-label={t(`buildEdit.pick.${planDraw.picking.action}`)} data-testid="plan-pick-bar">
   <div class="pd-row">
     <strong class="pd-pick">{t(`buildEdit.pick.${planDraw.picking.action}`)}</strong>
-    <span class="pd-hint">{t('buildEdit.pickHint')}</span>
+    <span class="pd-hint">{t('buildEdit.pickHint').replace('@dx;dy', `@${planPattern(';').replace(/[xyz]/g, 'd$&')}`)}</span>
     <span class="pd-grow"></span>
     <button class="pd-x" onclick={() => planDraw.endPick()} aria-label={t('buildEdit.pickCancel')} title={t('buildEdit.pickCancel')} data-testid="plan-pick-cancel">×</button>
   </div>
@@ -165,8 +171,8 @@
           <button class:on={c.opening.sill <= 1e-6} role="radio" aria-checked={c.opening.sill <= 1e-6} onclick={() => (c.opening = { sill: 0, height: 2.1 })} data-testid="plan-draw-opening-door">{t('planDraw.door')}</button>
           <button class:on={c.opening.sill > 1e-6} role="radio" aria-checked={c.opening.sill > 1e-6} onclick={() => (c.opening = { sill: 1, height: 1.2 })} data-testid="plan-draw-opening-window">{t('planDraw.window')}</button>
         </div>
-        {#if c.opening.sill > 1e-6}<label class="pd-size" title={t('planDraw.sillHint')}><span class="pd-cap">{t('planDraw.sill')}</span><input value={cm(c.opening.sill)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.sill = v; }} data-testid="plan-draw-opening-sill" /> cm</label>{/if}
-        <label class="pd-size"><span class="pd-cap">{t('planDraw.openingHeight')}</span><input value={cm(c.opening.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.height = v; }} data-testid="plan-draw-opening-height" /> cm</label>
+        {#if c.opening.sill > 1e-6}<label class="pd-size" title={t('planDraw.sillHint')}><span class="pd-cap">{t('planDraw.sill')}</span><input value={dim(c.opening.sill)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.sill = v; }} data-testid="plan-draw-opening-sill" /> {dimU}</label>{/if}
+        <label class="pd-size"><span class="pd-cap">{t('planDraw.openingHeight')}</span><input value={dim(c.opening.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.opening.height = v; }} data-testid="plan-draw-opening-height" /> {dimU}</label>
         <span class="pd-cap">{t('planDraw.openingHint')}</span>
       </div>
     {:else if planDraw.kind === 'column'}
@@ -207,13 +213,13 @@
           </label>
           <ProfilePick value={c.composite.profile} families={COMPOSITE_FAMILIES[c.composite.kind]} onpick={profile} testid="plan-draw-profile" />
         {:else if c.mode === 'polyline'}
-          <label class="pd-size" title={t('planDraw.wallThicknessHint')}><span class="pd-cap">{t('planDraw.thickness')}</span><input value={cm(c.wallThickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.wallThickness = v; }} data-testid="plan-draw-wall-thickness" /> cm</label>
+          <label class="pd-size" title={t('planDraw.wallThicknessHint')}><span class="pd-cap">{t('planDraw.thickness')}</span><input value={dim(c.wallThickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.wallThickness = v; }} data-testid="plan-draw-wall-thickness" /> {dimU}</label>
           <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.align')} title={t('planDraw.align')}>
             {#each ALIGN as [v, g] (v)}<button class:on={c.wallAlign === v} role="radio" aria-checked={c.wallAlign === v} onclick={() => (c.wallAlign = v)} title={t(`planDraw.wallAlign.${v}`)} data-testid="plan-draw-wall-align-{v}">{g}</button>{/each}
           </div>
         {:else if c.mode === 'point'}
-          <label class="pd-size" title={t('planDraw.columnSizeHint')}><span class="pd-cap pd-sym">b × h</span><input value={cm(c.b)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.b = v; }} data-testid="plan-draw-b" />
-            × <input value={cm(c.h)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.h = v; }} data-testid="plan-draw-h" /> cm</label>
+          <label class="pd-size" title={t('planDraw.columnSizeHint')}><span class="pd-cap pd-sym">b × h</span><input value={dim(c.b)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.b = v; }} data-testid="plan-draw-b" />
+            × <input value={dim(c.h)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) c.h = v; }} data-testid="plan-draw-h" /> {dimU}</label>
         {:else}
           <span class="pd-size pd-from">{t('planDraw.sizeFromDrawing')}</span>
         {/if}
@@ -248,21 +254,21 @@
         {/if}
       </div>
       <div class="pd-g">
-        <label class="pd-size" title={t('planDraw.stairWidthHint')}><span class="pd-cap">{t('planDraw.stairWidth')}</span><input value={cm(st.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.width = v; }} data-testid="plan-draw-stair-width" /> cm</label>
-        <label class="pd-size" title={t('planDraw.riserHint')}><span class="pd-cap">{t('planDraw.riser')}</span><input value={cm(st.riserTarget)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.riserTarget = v; }} data-testid="plan-draw-riser" /> cm</label>
+        <label class="pd-size" title={t('planDraw.stairWidthHint')}><span class="pd-cap">{t('planDraw.stairWidth')}</span><input value={dim(st.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.width = v; }} data-testid="plan-draw-stair-width" /> {dimU}</label>
+        <label class="pd-size" title={t('planDraw.riserHint')}><span class="pd-cap">{t('planDraw.riser')}</span><input value={dim(st.riserTarget)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) st.riserTarget = v; }} data-testid="plan-draw-riser" /> {dimU}</label>
       </div>
     {:else if planDraw.kind === 'load'}
       <div class="pd-g">
-        <label class="pd-size" title={t('planDraw.loadValueHint')}><span class="pd-cap">{t('building.elements.value')}</span><input value={ld.value} onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(n) && n !== 0) ld.value = n; }} data-testid="plan-draw-load-value" /> {ld.mode === 'point' ? 'kN' : ld.mode === 'line' ? 'kN/m' : 'kN/m²'}</label>
+        <label class="pd-size" title={t('planDraw.loadValueHint')}><span class="pd-cap">{t('building.elements.value')}</span><UnitInput value={ld.value} qty={loadQ} onchange={(v) => { if (v !== 0) ld.value = v; }} testid="plan-draw-load-value" /></label>
         <label class="pd-size" title={t('planDraw.loadCaseHint')}><span class="pd-cap">{t('building.elements.case')}</span>
           <select value={ld.caseId ?? defaultCase} onchange={(e) => (ld.caseId = Number(e.currentTarget.value))} data-testid="plan-draw-load-case">
             {#each modelStore.model.loadCases as lc (lc.id)}<option value={lc.id}>{caseNameShown(lc)}</option>{/each}
           </select>
         </label>
         {#if ld.mode === 'line'}
-          <label class="pd-size" title={t('planDraw.loadWidthHint')}><span class="pd-cap">{t('planDraw.loadWidth')}</span><input value={cm(ld.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.width = v; }} data-testid="plan-draw-load-width" /> cm</label>
+          <label class="pd-size" title={t('planDraw.loadWidthHint')}><span class="pd-cap">{t('planDraw.loadWidth')}</span><input value={dim(ld.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.width = v; }} data-testid="plan-draw-load-width" /> {dimU}</label>
         {:else if ld.mode === 'point'}
-          <label class="pd-size" title={t('planDraw.loadSizeHint')}><span class="pd-cap">{t('planDraw.loadSize')}</span><input value={cm(ld.size)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.size = v; }} data-testid="plan-draw-load-size" /> cm</label>
+          <label class="pd-size" title={t('planDraw.loadSizeHint')}><span class="pd-cap">{t('planDraw.loadSize')}</span><input value={dim(ld.size)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) ld.size = v; }} data-testid="plan-draw-load-size" /> {dimU}</label>
         {/if}
       </div>
     {:else if planDraw.kind === 'slab' && (sl.mode === 'hole' || sl.mode === 'holeRect')}
@@ -277,17 +283,17 @@
       </div>
       <div class="pd-g">
         {#if sl.typology === 'joist' || sl.typology === 'waffle'}
-          <label class="pd-size" title={t('planDraw.ribsHint')}><span class="pd-cap pd-sym">h</span><input value={cm(sl.ribs.h)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.h = v; }} data-testid="plan-draw-ribs-h" /></label>
-          <label class="pd-size"><span class="pd-cap">{t('planDraw.ribSpacing')}</span><input value={cm(sl.ribs.spacing)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.spacing = v; }} data-testid="plan-draw-ribs-spacing" /></label>
-          <label class="pd-size"><span class="pd-cap">{t('planDraw.ribWidth')}</span><input value={cm(sl.ribs.rib)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.rib = v; }} data-testid="plan-draw-ribs-width" /></label>
-          <label class="pd-size"><span class="pd-cap">{t('planDraw.topping')}</span><input value={cm(sl.ribs.c)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.c = v; }} data-testid="plan-draw-ribs-c" /> cm</label>
+          <label class="pd-size" title={t('planDraw.ribsHint')}><span class="pd-cap pd-sym">h</span><input value={dim(sl.ribs.h)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.h = v; }} data-testid="plan-draw-ribs-h" /></label>
+          <label class="pd-size"><span class="pd-cap">{t('planDraw.ribSpacing')}</span><input value={dim(sl.ribs.spacing)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.spacing = v; }} data-testid="plan-draw-ribs-spacing" /></label>
+          <label class="pd-size"><span class="pd-cap">{t('planDraw.ribWidth')}</span><input value={dim(sl.ribs.rib)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.rib = v; }} data-testid="plan-draw-ribs-width" /></label>
+          <label class="pd-size"><span class="pd-cap">{t('planDraw.topping')}</span><input value={dim(sl.ribs.c)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.ribs.c = v; }} data-testid="plan-draw-ribs-c" /> {dimU}</label>
         {:else}
-          <label class="pd-size" title={t('planDraw.slabThicknessHint')}><span class="pd-cap">{t('planDraw.thickness')}</span><input value={cm(sl.thickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.thickness = v; }} data-testid="plan-draw-thickness" /> cm</label>
+          <label class="pd-size" title={t('planDraw.slabThicknessHint')}><span class="pd-cap">{t('planDraw.thickness')}</span><input value={dim(sl.thickness)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) sl.thickness = v; }} data-testid="plan-draw-thickness" /> {dimU}</label>
           {#if sl.typology === 'onGrade'}
-            <label class="pd-size" title={t('planDraw.subgradeHint')}><span class="pd-cap pd-sym">k</span><input value={sl.subgrade} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.subgrade = v; }} data-testid="plan-draw-subgrade" /> kN/m³
+            <label class="pd-size" title={t('planDraw.subgradeHint')}><span class="pd-cap pd-sym">k</span><UnitInput value={sl.subgrade} qty="density" onchange={(v) => { if (v > 0) sl.subgrade = v; }} testid="plan-draw-subgrade" />
               <select value="" onchange={(e) => { const p = SUBGRADE_PRESETS.find((x) => x.key === e.currentTarget.value); if (p) sl.subgrade = p.k; e.currentTarget.value = ''; }} aria-label={t('planDraw.subgradeSoil')} data-testid="plan-draw-subgrade-soil">
                 <option value="">{t('planDraw.subgradeSoil')}</option>
-                {#each SUBGRADE_PRESETS as p (p.key)}<option value={p.key}>{t(`subgrade.${p.key}`)} · {p.range[0] / 1000}–{p.range[1] / 1000} MN/m³</option>{/each}
+                {#each SUBGRADE_PRESETS as p (p.key)}<option value={p.key}>{t(`subgrade.${p.key}`)} · {fmtQ(p.range[0], 'density')}–{fmtQ(p.range[1], 'density')} {unitQ('density')}</option>{/each}
               </select>
             </label>
           {/if}
@@ -296,7 +302,7 @@
           {/if}
         {/if}
         {#if sl.typology === 'hollowCore'}
-          <label class="pd-size" title={t('planDraw.plankWidthHint')}><span class="pd-cap">{t('planDraw.plankWidth')}</span><input value={cm(sl.plankWidth)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v && v >= 0.3) sl.plankWidth = v; }} data-testid="plan-draw-plank-width" /> cm</label>
+          <label class="pd-size" title={t('planDraw.plankWidthHint')}><span class="pd-cap">{t('planDraw.plankWidth')}</span><input value={dim(sl.plankWidth)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v && v >= 0.3) sl.plankWidth = v; }} data-testid="plan-draw-plank-width" /> {dimU}</label>
         {/if}
         {#if SPANNED.has(sl.typology)}
           <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.direction')} title={t('planDraw.directionHint')}>
@@ -304,7 +310,7 @@
           </div>
           <label class="pd-size" title={t('planDraw.directionHint')}><span class="pd-cap pd-sym">∠</span><input value={Math.round(sl.angle * 10) / 10} onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); if (Number.isFinite(n)) sl.angle = spanDegrees(n); e.currentTarget.value = String(Math.round(sl.angle * 10) / 10); }} data-testid="plan-draw-slab-angle" />°</label>
         {/if}
-        <label class="pd-size" title={t('planDraw.riseHint')}><span class="pd-cap">{t('planDraw.rise')}</span><input value={cm(sl.rise) || ''} placeholder="0" onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); sl.rise = Number.isFinite(n) ? n / 100 : 0; }} data-testid="plan-draw-rise" /> cm</label>
+        <label class="pd-size" title={t('planDraw.riseHint')}><span class="pd-cap">{t('planDraw.rise')}</span><input value={dim(sl.rise) || ''} placeholder="0" onchange={(e) => { const n = parseFloat(e.currentTarget.value.replace(',', '.')); sl.rise = Number.isFinite(n) ? fromQ(n, 'sectionDim') : 0; }} data-testid="plan-draw-rise" /> {dimU}</label>
       </div>
     {:else}
       <div class="pd-g">
@@ -323,10 +329,10 @@
         {:else if sectionName(b.sectionId)}
           <span class="pd-size" data-testid="plan-draw-section">{sectionName(b.sectionId)} <button class="pd-x" onclick={() => (b.sectionId = null)} aria-label={t('planDraw.rectangular')} title={t('planDraw.rectangular')}>×</button></span>
         {:else}
-          {#if b.mode === 'axis'}<label class="pd-size" title={t('planDraw.beamWidthHint')}><span class="pd-cap pd-sym">b</span><input value={cm(b.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.width = v; }} data-testid="plan-draw-width" /> cm</label>
+          {#if b.mode === 'axis'}<label class="pd-size" title={t('planDraw.beamWidthHint')}><span class="pd-cap pd-sym">b</span><input value={dim(b.width)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.width = v; }} data-testid="plan-draw-width" /> {dimU}</label>
           {:else}<span class="pd-size pd-from" title={t('planDraw.beamWidthFromDrawing')}>b {t('planDraw.fromDrawing')}</span>{/if}
-          {#if b.typology === 'flat'}<span class="pd-size" title={t('planDraw.flatHint')} data-testid="plan-draw-height-flat"><span class="pd-cap pd-sym">h</span>{cm(sl.typology === 'joist' || sl.typology === 'waffle' ? sl.ribs.h : sl.thickness)} cm</span>
-          {:else}<label class="pd-size" title={t('planDraw.beamDepthHint')}><span class="pd-cap pd-sym">h</span><input value={cm(b.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.height = v; }} data-testid="plan-draw-height" /> cm</label>{/if}
+          {#if b.typology === 'flat'}<span class="pd-size" title={t('planDraw.flatHint')} data-testid="plan-draw-height-flat"><span class="pd-cap pd-sym">h</span>{dim(sl.typology === 'joist' || sl.typology === 'waffle' ? sl.ribs.h : sl.thickness)} {dimU}</span>
+          {:else}<label class="pd-size" title={t('planDraw.beamDepthHint')}><span class="pd-cap pd-sym">h</span><input value={dim(b.height)} onchange={(e) => { const v = toM(e.currentTarget.value); if (v) b.height = v; }} data-testid="plan-draw-height" /> {dimU}</label>{/if}
         {/if}
         {#if b.mode === 'axis'}
           <div class="pd-seg" role="radiogroup" aria-label={t('planDraw.align')} title={t('planDraw.align')}>
@@ -395,7 +401,7 @@
   .pd-seg button.on { background: var(--st-surface-3); color: var(--st-text); box-shadow: inset 0 0 0 1px var(--st-hair-strong); }
   .pd-kinds button.on { color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-accent); }
   .pd-size { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-2); }
-  .pd-size input { width: 3.2em; font: inherit; text-align: right; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
+  .pd-size :global(input) { width: 3.2em; font: inherit; text-align: right; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
   .pd-size select { font: inherit; color: var(--st-text); background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; max-width: 9em; }
   .pd-size select.pd-wide { max-width: 16em; }
   .pd-fp { display: grid; grid-template-columns: repeat(3, 9px); gap: 2px; }

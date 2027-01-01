@@ -110,6 +110,8 @@ export type ProCmd = {
    */
   descKey?: string;
   testing?: boolean;
+  /** Its word under the icon where the group's caption already says the rest. */
+  inGroupKey?: string;
   /**
    * The steps still missing, as i18n keys, when the command is gated.
    *
@@ -142,6 +144,8 @@ export type ProGroup = {
   id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string; menus?: ProMenu[];
   /** One button that shows the command on, and lists the rest under it: the results, which are one choice. */
   picker?: boolean;
+  /** A menu with a section and a caption of its own, not at the end of the group before it. */
+  apart?: boolean; captionKey?: string;
 };
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 
@@ -380,13 +384,15 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           ],
         },
         {
-          id: 'output',
-          labelKey: 'proRibbon.groupOutput',
+          id: 'sheets',
+          labelKey: 'proRibbon.groupSheets',
           cmds: [
-            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'sheetSteel', tab: 'steelSheets' },
+            { id: 'steelSheets', labelKey: 'steelSheet.cmd', inGroupKey: 'desk.rail.steel', descKey: 'steelSheet.cmdDesc', icon: 'sheetSteel', tab: 'steelSheets' },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
-              id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
+              id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', inGroupKey: 'desk.rail.concrete', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
+            { id: 'masonrySheets', labelKey: 'masonrySheet.title', inGroupKey: 'library.mat.masonry', descKey: 'masonrySheet.cmdDesc', icon: 'sheetMasonry', tab: 'masonrySheets', testing: true },
+            { id: 'otherSheets', labelKey: 'otherSheet.cmd', inGroupKey: 'otherSheet.inGroup', descKey: 'otherSheet.cmdDesc', icon: 'sheetOther', tab: 'otherSheets', testing: true },
           ],
         },
         /*
@@ -396,8 +402,10 @@ function allProStages(ctx: ProStageContext): ProStage[] {
         {
           id: 'export',
           labelKey: 'proRibbon.export',
+          captionKey: 'proRibbon.groupOutput',
           icon: 'export',
           menu: true,
+          apart: true,
           cmds: [
             { id: 'report', labelKey: 'proExport.reportBtn', menuDescKey: 'exportMenu.reportDesc', icon: 'project', action: onReport, enabled: () => canReport },
             { id: 'exportData', labelKey: 'proExport.resultsBtn', menuDescKey: 'exportMenu.resultsDesc', icon: 'data', action: () => proNav.ask('data') },
@@ -522,7 +530,8 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     /* Conditions is a GROUP inside Model now, not a stage of its own. */
     supports: 'model', specifications: 'model', loads: 'model',
     advanced: 'analyse', results: 'analyse', diagnostics: 'analyse',
-    steelSheets: 'analyse',
+    steelSheets: 'analyse', otherSheets: 'analyse',
+    masonrySheets: 'analyse',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
     /*
      * Design's views name the desk's places (`DESK_PLACE_OF_TAB` in `design-navigation.ts`, the

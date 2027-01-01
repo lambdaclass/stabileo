@@ -92,6 +92,7 @@ class RetryInfra(unittest.TestCase):
             'error downloading wasm: HTTP 503: 503 Egress is over the account limit. (https://productionresultssa9.blob.core.windows.net/actions-results/d0f12eed/workflow-job-run-92e98ce9/artifacts/abc.zip)',
             'error downloading research-wasm: HTTP 502: Bad Gateway (https://productionresultssa9.blob.core.windows.net/x.zip)',
             'curl: (22) The requested URL returned error: 504',
+            "error: unable to download 'https://cache.nixos.org/0123.narinfo': Timeout was reached (28) Connection timed out after 15000 milliseconds",
         ]
         genuine = [
             'curl: (22) The requested URL returned error: 404',
@@ -109,6 +110,8 @@ class RetryInfra(unittest.TestCase):
             'test result: FAILED. 429 passed; 1 failed;',
             "warning: unable to download 'https://cache.nixos.org/0123.narinfo': Error in the HTTP2 framing layer (16) ; retrying in 280 ms (attempt 1/5)",
             "warning: unable to download 'https://cache.nixos.org/0123.narinfo': Failed sending data to the peer (55) Send failure: Broken pipe; retrying in 301 ms (attempt 1/5)",
+            "warning: unable to download 'https://cache.nixos.org/0123.narinfo': Timeout was reached (28) Connection timed out after 15000 milliseconds; retrying in 280 ms (attempt 1/5)",
+            'Error: Timeout was reached while waiting for the solver',
             "error: builder for '/nix/store/0123-stabileo-engine.drv' failed with exit code 101",
             "error: Cannot build '/nix/store/0123-stabileo.drv'.",
             'AssertionError: expected status 416 to equal 200',

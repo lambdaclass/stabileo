@@ -1,4 +1,6 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -29,8 +31,8 @@
           <option value="" disabled>—</option>
           {#each ZONES as z (z)}<option value={z}>{z}</option>{/each}
         </select></label>
-      <label class="al-field"><span class="al-label">{t('loads.tr.snow.altitude')}</span>
-        <input type="number" min="0" step="50" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="tr-snow-altitude" /></label>
+      <label class="al-field"><span class="al-label">{headed(t('loads.tr.snow.altitude'), unitQ('length'))}</span>
+        <UnitInput value={v.altitudeM ?? NaN} qty="length" unit={false} live onchange={(n) => set({ altitudeM: n })} onempty={() => set({ altitudeM: undefined })} testid="tr-snow-altitude" /></label>
       <label class="al-field"><span class="al-label">{t('loads.tr.snow.slope')}</span>
         <input type="number" min="0" max="90" step="1" value={v.roofSlopeDeg ?? ''} placeholder={t('loads.tr.snow.slopeFromModel')} oninput={(e) => set({ roofSlopeDeg: num(e) })} data-testid="tr-snow-slope" /></label>
     </div>

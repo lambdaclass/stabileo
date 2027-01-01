@@ -20,7 +20,8 @@ export const xName = (i: number) => `X${sub(i)}`;
 function spaceAxisIn(text: string, component: number): string {
   const shown = componentShown(component, false, true);
   const a = { sign: shown.sign, name: shown.name[1]! };
-  return text.replace(/(?<![A-Za-z])[xyz](?![A-Za-z])/, `${a.sign < 0 ? '−' : ''}${a.name.toLowerCase()}`);
+  const own = new RegExp(`(?<!\\p{Script=Latin})${'xyz'[component % 3]}(?!\\p{Script=Latin})`, 'iu');
+  return text.replace(own, (l) => `${a.sign < 0 ? '−' : ''}${l === l.toLowerCase() ? a.name.toLowerCase() : a.name}`);
 }
 
 export function redundantText(r: Redundant, g: Geometry): string {

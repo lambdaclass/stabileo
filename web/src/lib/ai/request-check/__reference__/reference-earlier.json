@@ -1,0 +1,1094 @@
+{
+ "version": 1,
+ "about": "Requests written before this reader and for other purposes: the 55 of an earlier closed-grammar experiment, 17 of the audit that are not among them and 9 found in the repository's tests and bench. Their expectations were written by hand from what each states, before the reader ran on them. Frozen like reference-v1.",
+ "cases": [
+  {
+   "id": "exp-01",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga biapoyada de 5 m con 8 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-02",
+   "lang": "es",
+   "kind": "valid",
+   "text": "viga simplemente apoyada de 9 m con carga de 12,5 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 9,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 12.5,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-03",
+   "lang": "en",
+   "kind": "valid",
+   "text": "A simply supported beam of 6 m with 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-04",
+   "lang": "en",
+   "kind": "valid",
+   "text": "a 10 m simply supported beam with a uniform load of 20 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 10,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 20,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-05",
+   "lang": "pt",
+   "kind": "valid",
+   "text": "Viga biapoiada de 6 m com 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-06",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga biapoyada de 6,0 m con 10,0 kN/m.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-07",
+   "lang": "es",
+   "kind": "valid",
+   "text": "viga biapoyada de 6m con 10kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-08",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga biapoyada de 12 m",
+   "expect": {
+    "s": "beam",
+    "L": 12,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "exp-09",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga biapoyada de 7 m con una carga distribuida de 9 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 7,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 9,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-10",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Voladizo de 2 m con 3 kN en la punta",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-11",
+   "lang": "en",
+   "kind": "valid",
+   "text": "cantilever of 3.5 m with 4 kN/m",
+   "expect": {
+    "s": "cantilever",
+    "L": 3.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-12",
+   "lang": "es",
+   "kind": "valid",
+   "text": "ménsula de 1,8 m con 2 kN/m y 6 kN en la punta",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-13",
+   "lang": "en",
+   "kind": "valid",
+   "text": "Cantilever of 4 m with 10 kN at the tip and 6 kN/m",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     },
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-14",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Voladizo de 3 m",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "exp-15",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 5 m con 8 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-16",
+   "lang": "en",
+   "kind": "valid",
+   "text": "beam of 10 meters with 20 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 10,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 20,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-17",
+   "lang": "es",
+   "kind": "valid",
+   "text": "una viga de 4 metros con 15 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 15,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-18",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m con 10 kN/m hacia arriba",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-19",
+   "lang": "en",
+   "kind": "valid",
+   "text": "Cantilever 3 m with 5 kN upward at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-20",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con -10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-21",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "No hagas una viga de 6 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-22",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "No quiero una viga de 6 m con 10 kN/m, quiero un pórtico",
+   "expect": null
+  },
+  {
+   "id": "exp-23",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con dos cargas de 10 kN/m y 5 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-24",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m hacia abajo y 5 kN/m hacia arriba",
+   "expect": null
+  },
+  {
+   "id": "exp-25",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m en la mitad izquierda",
+   "expect": null
+  },
+  {
+   "id": "exp-26",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con carga triangular de 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-27",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m empotrada en ambos extremos con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-28",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m y voladizo de 2 m",
+   "expect": null
+  },
+  {
+   "id": "exp-29",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m y 3 apoyos",
+   "expect": null
+  },
+  {
+   "id": "exp-30",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Agregá una viga de 6 m con 10 kN/m al modelo",
+   "expect": null
+  },
+  {
+   "id": "exp-31",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Sumale 5 kN/m a la viga de 6 m",
+   "expect": null
+  },
+  {
+   "id": "exp-32",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m. Sección IPE 300",
+   "expect": null
+  },
+  {
+   "id": "exp-33",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m de hormigón 30x50 con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-34",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 1 t/m",
+   "expect": null
+  },
+  {
+   "id": "exp-35",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m con 1000 N/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-36",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m con 10 kgf/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 0.0980665,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-37",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 600 cm con 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-38",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m y 2 kN.m en el apoyo",
+   "expect": null
+  },
+  {
+   "id": "exp-39",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m con 50 kN en el centro",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 50,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "mid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-40",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Dos vigas de 6 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-41",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga inclinada de 6 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-42",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 a 8 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-43",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Diseñá una viga de 6 m con 10 kN/m según CIRSOC",
+   "expect": null
+  },
+  {
+   "id": "exp-44",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Verificá la viga de 6 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-45",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "text": "What is the deflection of a 6 m beam with 10 kN/m?",
+   "expect": null
+  },
+  {
+   "id": "exp-46",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Explicame cómo se calcula una viga de 6 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-47",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "text": "Beam 20 ft long with 1 kip/ft",
+   "expect": null
+  },
+  {
+   "id": "exp-48",
+   "lang": "pt",
+   "kind": "valid",
+   "text": "Viga em balanço de 3 m com 5 kN na ponta",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-49",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga continua de 6 m y 4 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "exp-50",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga de 6 m con 10 kN/m en 3D",
+   "expect": null
+  },
+  {
+   "id": "exp-51",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m con 10 kN/m, peso propio incluido",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "exp-52",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Voladizo de 3 m con 5 kN a 1 m del apoyo",
+   "expect": null
+  },
+  {
+   "id": "exp-53",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Voladizo de 3 m con 5 kN en la punta y un momento de 2 kN·m",
+   "expect": null
+  },
+  {
+   "id": "exp-54",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "viga",
+   "expect": null
+  },
+  {
+   "id": "exp-55",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "6 m 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "audit-01",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga biapoyada de 6 m con 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-02",
+   "lang": "es",
+   "kind": "valid",
+   "text": "viga simplemente apoyada de 4,5 m con carga de 22 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 4.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 22,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-03",
+   "lang": "en",
+   "kind": "valid",
+   "text": "Beam 8 m with 15 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 15,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-04",
+   "lang": "es",
+   "kind": "valid",
+   "text": "una viga de 7 metros con 12 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 7,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 12,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-05",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Voladizo de 3 m con 5 kN en la punta",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-06",
+   "lang": "es",
+   "kind": "valid",
+   "text": "ménsula de 2,5 m con 4 kN/m",
+   "expect": {
+    "s": "cantilever",
+    "L": 2.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-07",
+   "lang": "en",
+   "kind": "valid",
+   "text": "cantilever 4 m with 6 kN/m and 10 kN at the tip",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-08",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6 m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "audit-09",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Pórtico de 8 m de luz y 4 m de alto con 20 kN/m",
+   "expect": null
+  },
+  {
+   "id": "audit-10",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Viga continua de tres tramos de 5 m con 10 kN/m",
+   "expect": null
+  },
+  {
+   "id": "audit-11",
+   "lang": "es",
+   "kind": "valid",
+   "text": "Viga de 6000 mm con 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "audit-12",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "viga de 20 ft con 1 kip/ft",
+   "expect": null
+  },
+  {
+   "id": "audit-13",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Nave de 20 x 30 m",
+   "expect": null
+  },
+  {
+   "id": "audit-14",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Edificio de 4 pisos",
+   "expect": null
+  },
+  {
+   "id": "audit-15",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Losa de 5 x 4 m con 5 kN/m2",
+   "expect": null
+  },
+  {
+   "id": "audit-16",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "¿Cuánto vale el momento máximo de una viga de 6 m con 10 kN/m?",
+   "expect": null
+  },
+  {
+   "id": "audit-17",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Cambiá la sección de la viga a IPE 400",
+   "expect": null
+  },
+  {
+   "id": "repo-01",
+   "lang": "en",
+   "kind": "valid",
+   "text": "A 6 m beam with 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "assumed",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "repo-02",
+   "lang": "en",
+   "kind": "valid",
+   "text": "simply supported 6 m beam with 10 kN/m",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "repo-03",
+   "lang": "en",
+   "kind": "valid",
+   "text": "simply supported 6 m beam",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "repo-04",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "text": "two-span continuous beam, 4 m and 5 m",
+   "expect": null
+  },
+  {
+   "id": "repo-05",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Una viga con carga distribuida.",
+   "expect": null
+  },
+  {
+   "id": "repo-06",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "text": "Pórtico de un vano de 8 m y 4 m de alto con una carga distribuida de 20 kN/m en la viga.",
+   "expect": null
+  },
+  {
+   "id": "repo-07",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "text": "a cantilever",
+   "expect": null
+  },
+  {
+   "id": "repo-08",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "text": "another beam",
+   "expect": null
+  },
+  {
+   "id": "repo-09",
+   "lang": "en",
+   "kind": "valid",
+   "text": "Simply supported beam of 6 m under 10 kN/m.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
+  }
+ ]
+}

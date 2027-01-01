@@ -3,10 +3,11 @@
 | | |
 |---|---|
 | Severity | High |
-| Status | Draft 2026-12-27 |
-| Issue | None: found while auditing the MCP server's shell results |
+| Status | Published 2026-12-28 |
+| Issue | [#3153](https://github.com/lambdaclass/stabileo/issues/3153) |
 | Fix | [#3098](https://github.com/lambdaclass/stabileo/pull/3098) |
-| Affected versions | From `acd140d356` (2026-09-28) through 0.6.4 and current `main` |
+| Fixed release | the next release after 0.6.4 |
+| Affected versions | From `acd140d356` (2026-09-28) until the fix, version 0.6.4 included |
 | Re-check registry | [shell-face-stresses](../../web/src/lib/provenance/result-changes/shell-face-stresses.json) |
 
 ## Affected features
@@ -29,7 +30,7 @@ It has plates or shells, and a stress was read by face: "top" or "bottom" in the
 
 ## Fixed in
 
-[PR #3098](https://github.com/lambdaclass/stabileo/pull/3098) is under review. No release contains the fix yet.
+[PR #3098](https://github.com/lambdaclass/stabileo/pull/3098), and the next release after 0.6.4.
 
 ## Workaround
 
@@ -41,4 +42,6 @@ Correct any report or drawing that names the face of a stress, above all where o
 
 ## Credits and references
 
+Found while auditing the shell results of the MCP server. Regression: `web/src/lib/engine/__tests__/shell-face-tension.test.ts`,
+`web/src/lib/engine/__tests__/shell-faces.test.ts`.
 Sign convention: `PlateStressResult` in `engine/src/element/plate.rs`.

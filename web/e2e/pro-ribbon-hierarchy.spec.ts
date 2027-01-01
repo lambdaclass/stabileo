@@ -196,7 +196,7 @@ for (const [locale, words] of [
     test('Model → Draw, and Generators under More tools', async ({ pro: page }) => {
       await openStage(page, 'model');
       await expect(page.locator('section[data-group="draw"] .pr-group-label')).toHaveText(words.generators);
-      await expect(page.getByTestId('pr-more-moreTools').locator('.pr-cmd-label')).toHaveText(new RegExp(words.more.source.replace('$', ' ▾$'), 'i'));
+      await expect(page.getByTestId('pr-more-moreTools').locator('.pr-cmd-label')).toHaveText(new RegExp(words.more.source.replace('$', '\\s▾$'), 'i'));
       await openMoreTools(page);
       await expect(page.getByTestId('pr-cmd-generators').locator('.pr-cmd-label')).toHaveText(words.button);
     });

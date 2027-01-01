@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -63,8 +64,8 @@
     </select></label>
   <div class="pk-row">
     <span class="pk-label">{t('loads.ec.ui.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={v.directions?.x} onchange={(e) => dir('x', e.currentTarget.checked)} data-testid="ec-seismic-dir-x" />X</label>
-    <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-seismic-dir-y" />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={v.directions?.x} onchange={(e) => dir('x', e.currentTarget.checked)} data-testid="ec-seismic-dir-x" />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-seismic-dir-y" />{axisName(1)}</label>
     <label class="pk-check"><input type="checkbox" checked={v.combine30} onchange={(e) => set('combine30', e.currentTarget.checked)} />{t('loads.ec.ui.combine30')}</label>
   </div>
   <label class="pk-check"><input type="checkbox" checked={vertical?.on ?? false} disabled={!vertical}
