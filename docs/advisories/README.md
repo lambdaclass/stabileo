@@ -180,7 +180,7 @@ snow loads before re-solving.
 | [SA-2026-156](SA-2026-156-footings-off-their-base.md) | Footings verified for a combination whose resultant leaves their base | Critical | — | [#3220](https://github.com/lambdaclass/stabileo/pull/3220) | the next release after 0.6.4 | Published 2026-12-30 |
 | [SA-2026-158](SA-2026-158-concrete-beams-pulled-along-their-axis.md) | Concrete beams pulled along their axis given up to 7.5 % too much bending strength under CIRSOC 201 and ACI 318-19 | High | — | [#3230](https://github.com/lambdaclass/stabileo/pull/3230) | the next release after 0.6.4 | Published 2026-12-31 |
 | [SA-2027-001](SA-2027-001-plank-slab-weight.md) | The self weight of a hollow-core floor followed how many planks fitted in the panel | High | — | [#3237](https://github.com/lambdaclass/stabileo/pull/3237) | the next release after 0.6.4 | Published 2027-01-01 |
-| [SA-2027-002](SA-2027-002-free-flange-under-heavy-purlin.md) | A flange stated free was read as held by a purlin as heavy as the beam | High | — | [#3239](https://github.com/lambdaclass/stabileo/pull/3239) | the next release after 0.6.4 | Published 2027-01-01 |
+| [SA-2027-002](SA-2027-002-free-flange-under-heavy-purlin.md) | A flange stated free was read as held by a crossing member as heavy as the beam | High | — | [#3239](https://github.com/lambdaclass/stabileo/pull/3239) | the next release after 0.6.4 | Published 2027-01-01 |
 
 Fixed in 0.6.2 by [#2258](https://github.com/lambdaclass/stabileo/pull/2258): [SA-2026-084](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2243, effective length of a subdivided end-loaded weld) and [SA-2026-085](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2244, effective leg of a short weld).
 
