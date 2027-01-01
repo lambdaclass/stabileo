@@ -27,6 +27,8 @@ class BimUi {
   sectionDepth = $state(8);
   dimensions = $state(false);
   side = $state<'' | 'background' | 'copy' | 'weights'>('');
+  /** A picture being scaled or moved by two points marked on the plan. */
+  lay = $state<{ id: string; what: 'scale' | 'move'; a: P2 | null; b: P2 | null } | null>(null);
   sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0 });
   inspectorOpen = $state(false);
 

@@ -14,6 +14,7 @@
     paint?: (uid: string) => string | undefined;
     axes?: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>;
     background?: string;
+    pictures?: ReadonlyArray<{ id: string; image: string; x: number; y: number; width: number; height: number }>;
     extent?: Box2 | null;
     /** Room to leave around the drawing for what is drawn over it, m. */
     margin?: number;
@@ -26,7 +27,7 @@
     ondouble?: (p: P2) => void;
     label: string;
   }
-  let { drawing, selected, frame, paint, axes = [], background = '', extent = null, margin = 0, cursor = 'default', panOnDrag = true, over, onpress, onhover, onrelease, ondouble, label }: Props = $props();
+  let { drawing, selected, frame, paint, axes = [], background = '', pictures = [], extent = null, margin = 0, cursor = 'default', panOnDrag = true, over, onpress, onhover, onrelease, ondouble, label }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let size = $state({ w: 800, h: 600 });
@@ -34,8 +35,9 @@
   let centre = $state<P2>({ x: 0, y: 0 });
   const px = $derived(1 / scale);
 
+  const around = (): Box2 | null => [drawingBox(drawing), ...pictures.map((p) => ({ x0: p.x, x1: p.x + p.width, y0: p.y - p.height, y1: p.y }))].reduce<Box2 | null>((a, b) => (a && b ? { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) } : a ?? b), null);
   export function fit(): void {
-    const b = drawingBox(drawing) ?? extent ?? { x0: -1, y0: -1, x1: 11, y1: 9 };
+    const b = around() ?? extent ?? { x0: -1, y0: -1, x1: 11, y1: 9 };
     const w = Math.max(b.x1 - b.x0, 1) + 2 * margin, h = Math.max(b.y1 - b.y0, 1) + 2 * margin, edge = size.w < 600 ? 44 : 150;
     scale = Math.max(4, Math.min(400, Math.min((size.w - edge) / w, (size.h - edge) / h)));
     centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
@@ -105,6 +107,7 @@
 <div class="plan" bind:this={host} style:cursor role="application" aria-label={label} data-testid="building-plan"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onpointerleave={(e) => { if (!fingers.size) onhover?.(null, null, e, 0); }} oncontextmenu={(e) => e.preventDefault()} ondblclick={(e) => ondouble?.(world(e))}>
   <svg viewBox={view} width="100%" height="100%" aria-hidden="true">
+    {#each pictures as p (p.id)}<image class="picture" href={p.image} x={p.x} y={-p.y} width={p.width} height={p.height} preserveAspectRatio="none" data-testid="plan-picture" />{/each}
     {#if background}<path class="under" d={background} />{/if}
     {#if box}
       {#each axes as a (a.axis + a.name + a.at)}
@@ -145,6 +148,7 @@
   .plan { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; touch-action: none; user-select: none; background: var(--st-bg); outline: none; }
   svg { display: block; }
   path { vector-effect: non-scaling-stroke; }
+  .picture { opacity: 0.55; pointer-events: none; } :global(html[data-theme='dark']) .picture { filter: invert(1); opacity: 0.45; }
   .under { fill: none; stroke: var(--st-text-3); stroke-width: 0.8; opacity: 0.55; pointer-events: none; }
   .axis { stroke: var(--st-canvas-axis); stroke-width: 1; stroke-dasharray: 14 4 2 4; fill: none; pointer-events: none; }
   .bubble { fill: var(--st-bg); stroke: var(--st-canvas-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }

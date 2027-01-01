@@ -1,4 +1,5 @@
 export default {
+  'bim.picture.add': 'Cargar PDF o imagen…', 'bim.picture.which': '¿Qué página?', 'bim.picture.unscaled': 'Todavía no tiene escala. Marcá una medida que conozcas.', 'bim.picture.scaleIt': 'Dar escala', 'bim.picture.moveIt': 'Mover', 'bim.picture.show': 'Mostrar', 'bim.picture.apply': 'Aplicar', 'bim.picture.cancel': 'Cancelar', 'bim.picture.scale.1': 'Marcá en la planta un extremo de una medida conocida.', 'bim.picture.scale.2': 'Marcá el otro extremo.', 'bim.picture.scale.3': '¿Cuánto mide en la realidad?', 'bim.picture.move.1': 'Marcá un punto del plano.', 'bim.picture.move.2': 'Marcá dónde va ese punto.', 'bim.picture.needLength': 'Escribí la medida real.', 'bim.picture.unreadable': 'No se pudo leer el archivo.', 'bim.picture.tooBig': 'El proyecto ya lleva demasiadas imágenes. Borrá alguna antes de sumar otra.',
   'bim.example.live': 'Sobrecarga de vivienda',
   'bim.weights': 'Peso en el cálculo', 'bim.weightsOff': 'apagado', 'bim.weightsTip': 'Peso de muros, pisos y cielorrasos que recibe la estructura', 'bim.weightsText': 'El peso de muros, pisos y cielorrasos va a la carga permanente, sobre la viga o la losa que tienen debajo. Cambia solo cuando cambiás el dibujo.', 'bim.weightsKeep': 'Mantenerlo al día en el cálculo', 'bim.weightsTotal': 'Sobre la estructura', 'bim.weightsLeft': 'Sin cargar', 'bim.weighOn.beam': 'Sobre vigas', 'bim.weighOn.slab': 'Sobre losas', 'bim.weighOn.both': 'Sobre vigas y losas', 'bim.weighOn.ground': 'Sobre el suelo, no cargan', 'bim.left.roof': 'Cubierta: su peso se carga en PRO.',
   'bim.example.open': 'Ver una casa de ejemplo', 'bim.example.house': 'Casa de ejemplo', 'bim.example.living': 'Estar comedor', 'bim.example.kitchen': 'Cocina', 'bim.example.toilet': 'Toilette', 'bim.example.laundry': 'Lavadero', 'bim.example.bedroom': 'Dormitorio', 'bim.example.bathroom': 'Baño', 'bim.example.hall': 'Paso',
@@ -20,8 +21,8 @@ export default {
   'bim.copyRun': 'Copiar',
   'bim.copyNothing': 'No había nada para copiar.',
   'bim.copyOther': 'Sin estructura, porque el piso tiene otra altura: {list}',
-  'bim.background': 'Plano de fondo (DXF o DWG)',
-  'bim.backgroundText': 'Queda debajo de la planta para dibujar encima. El cursor toma sus extremos y cruces.',
+  'bim.background': 'Plano de fondo',
+  'bim.backgroundText': 'Queda debajo de la planta para dibujar encima. De un DXF o DWG el cursor toma los extremos y cruces; un PDF o una imagen se ve, y le das escala con dos puntos.',
   'bim.backgroundShow': 'Mostrarlo en la planta',
   'bim.actions': 'Acciones', 'bim.addLayer': 'Agregar capa', 'bim.allRooms': 'Crear todos los locales', 'bim.architecture': 'Arquitectura', 'bim.area': 'Superficie',
   'bim.bearing': 'Muro portante', 'bim.bearingTip': 'Un muro portante pasa a ser un tabique del modelo de cálculo, con sus puertas y ventanas. Se puede volver atrás cuando quieras.', 'bim.begin': 'Empezar', 'bim.belongs': 'Es parte de',

@@ -1,4 +1,5 @@
 export default {
+  'bim.picture.add': 'Load PDF or picture…', 'bim.picture.which': 'Which page?', 'bim.picture.unscaled': 'It has no scale yet. Mark a length you know.', 'bim.picture.scaleIt': 'Set scale', 'bim.picture.moveIt': 'Move', 'bim.picture.show': 'Show', 'bim.picture.apply': 'Apply', 'bim.picture.cancel': 'Cancel', 'bim.picture.scale.1': 'Mark on the plan one end of a known length.', 'bim.picture.scale.2': 'Mark the other end.', 'bim.picture.scale.3': 'How long is it in reality?', 'bim.picture.move.1': 'Mark a point of the drawing.', 'bim.picture.move.2': 'Mark where that point goes.', 'bim.picture.needLength': 'Type the real length.', 'bim.picture.unreadable': 'The file could not be read.', 'bim.picture.tooBig': 'The project already carries too many pictures. Delete one before adding another.',
   'bim.example.live': 'Residential live load',
   'bim.weights': 'Weight on the calculation', 'bim.weightsOff': 'off', 'bim.weightsTip': 'Weight of walls, floors and ceilings that the structure takes', 'bim.weightsText': 'The weight of walls, floors and ceilings goes to the dead load, on the beam or the slab under each. It changes by itself when the drawing does.', 'bim.weightsKeep': 'Keep it up to date in the calculation', 'bim.weightsTotal': 'On the structure', 'bim.weightsLeft': 'Not loaded', 'bim.weighOn.beam': 'On beams', 'bim.weighOn.slab': 'On slabs', 'bim.weighOn.both': 'On beams and slabs', 'bim.weighOn.ground': 'On the ground, no load', 'bim.left.roof': 'Roof: its weight is entered in PRO.',
   'bim.example.open': 'See a sample house', 'bim.example.house': 'Sample house', 'bim.example.living': 'Living and dining', 'bim.example.kitchen': 'Kitchen', 'bim.example.toilet': 'Toilet', 'bim.example.laundry': 'Laundry', 'bim.example.bedroom': 'Bedroom', 'bim.example.bathroom': 'Bathroom', 'bim.example.hall': 'Hall',
@@ -20,8 +21,8 @@ export default {
   'bim.copyRun': 'Copy',
   'bim.copyNothing': 'There was nothing to copy.',
   'bim.copyOther': 'With no structure, as the storey has another height: {list}',
-  'bim.background': 'Background plan (DXF or DWG)',
-  'bim.backgroundText': 'It lies under the plan to draw over it. The pointer catches its ends and crossings.',
+  'bim.background': 'Background plan',
+  'bim.backgroundText': 'It lies under the plan to draw over it. Of a DXF or DWG the pointer catches ends and crossings; a PDF or a picture is seen, and you scale it with two points.',
   'bim.backgroundShow': 'Show it on the plan',
   'bim.actions': 'Actions', 'bim.addLayer': 'Add layer', 'bim.allRooms': 'Create every room', 'bim.architecture': 'Architecture', 'bim.area': 'Area',
   'bim.bearing': 'Load-bearing wall', 'bim.bearingTip': 'A load-bearing wall becomes a wall of the calculation model, with its doors and windows. You can turn it back at any time.', 'bim.begin': 'Start', 'bim.belongs': 'Part of',
