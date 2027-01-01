@@ -123,6 +123,21 @@ describe('the architecture of the project', () => {
   });
 });
 
+describe('a model calculated before', () => {
+  it('a seven-storey example is read with its own storeys, every element in its own, and nothing of it changes', async () => {
+    await modelStore.loadExample('pro-edificio-7p');
+    const count = () => [modelStore.nodes.size, modelStore.elements.size, modelStore.quads.size, modelStore.loads.length];
+    const before = count(), version = modelStore.modelVersion;
+    startBuilding({ storeys: 2, height: 3, baseName: 'PB', storeyName: (n) => `P${n}` }, (k) => k);
+    expect(levels()).toHaveLength(8);
+    expect(count()).toEqual(before);
+    expect(modelStore.modelVersion).toBe(version);
+    expect(ofKind('column').length + ofKind('beam').length).toBe(modelStore.elements.size);
+    for (const c of ofKind('column')) expect(c.box![2]).toBeGreaterThanOrEqual(levels().find((l) => l.id === c.levelId)!.z - 0.06);
+    expect(new Set(currentBuilding().elements.map((e) => e.uid)).size).toBe(currentBuilding().elements.length);
+  });
+});
+
 describe('the building and the calculation model', () => {
   it('a column drawn here is a column of the calculation, and a partition is built around it', () => {
     const [s] = house();

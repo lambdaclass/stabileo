@@ -6,7 +6,7 @@
   import { downloadText } from '../../../lib/store/file';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
   import { dimSaid, fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
-  import { buildingStarted, currentBuilding, startBuilding } from '../../../lib/building/project';
+  import { buildingStarted, currentBuilding, startBuilding, storeysOfModel } from '../../../lib/building/project';
   import { addRoomsEverywhere, copyArchitecture, removeArchitecture } from '../../../lib/building/edit-architecture';
   import { removeStructure, sendWeights } from '../../../lib/building/edit-structure';
   import { sectionDrawing } from '../../../lib/building/views';
@@ -23,6 +23,7 @@
   import BimToolIcon from './BimToolIcon.svelte';
 
   const started = $derived(buildingStarted());
+  const known = $derived.by(() => { const n = modelStore.grid?.levels.length ?? 0; return n > 1 ? n : storeysOfModel().length; });
   const b = $derived(currentBuilding());
   const a = $derived(architecture());
   let editor = $state<BimPlanEditor>();
@@ -141,10 +142,10 @@
     <div class="card" data-testid="bim-start">
       <h2>{t('bim.startTitle')}</h2>
       <p>{t('bim.startText')}</p>
-      {#if (modelStore.grid?.levels.length ?? 0) < 2}
+      {#if !known}
         <label>{t('bim.storeys')}<input type="number" min="1" max="60" bind:value={storeys} data-testid="bim-storeys" /></label>
         <label>{t('bim.storeyHeight')}<span><UnitInput value={height} qty="length" onchange={(v) => { if (v > 1) height = v; }} /></span></label>
-      {:else}<p class="sub">{tp('bim.usesLevels', { n: modelStore.grid!.levels.length })}</p>{/if}
+      {:else}<p class="sub">{tp('bim.usesLevels', { n: known })}</p>{/if}
       <button class="go" onclick={begin} disabled={!(storeys >= 1 && storeys <= 60)} data-testid="bim-begin">{t('bim.begin')}</button>
     </div>
   </div>

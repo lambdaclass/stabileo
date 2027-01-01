@@ -102,14 +102,31 @@ export function starterTypes(say: Say): { constructions: Construction[]; opening
   };
 }
 
+const LEAST_STOREY = 2.2;
+
+/** The storeys a model without levels shows by itself: the heights its beams and slabs gather at, no two closer than a storey. */
+export function storeysOfModel(): number[] {
+  const count = new Map<number, number>();
+  const add = (z: number) => { const k = Math.round(z * 100) / 100; count.set(k, (count.get(k) ?? 0) + 1); };
+  const zOf = (id: number) => modelStore.nodes.get(id)?.z ?? 0;
+  for (const e of modelStore.elements.values()) if (Math.abs(zOf(e.nodeI) - zOf(e.nodeJ)) < 0.01) add(zOf(e.nodeI));
+  for (const s of [...modelStore.quads.values(), ...modelStore.plates.values()]) { const z = s.nodes.map(zOf); if (Math.max(...z) - Math.min(...z) < 0.01) add(z[0]!); }
+  const all = [...modelStore.nodes.values()].map((n) => n.z ?? 0);
+  if (!all.length) return [];
+  const base = Math.round(Math.min(...all) * 100) / 100, out = [base];
+  for (const [z] of [...count].sort((p, q) => q[1] - p[1] || p[0] - q[0])) if (out.every((v) => Math.abs(v - z) >= LEAST_STOREY)) out.push(z);
+  return out.length > 1 ? out.sort((p, q) => p - q) : [];
+}
+
 export interface StartOptions { storeys: number; height: number; baseName: string; storeyName: (n: number) => string }
 
 /** Levels and types for a project that has none; what it already has is kept. */
 export function startBuilding(o: StartOptions, say: Say): void {
   const a = architecture(), types = starterTypes(say);
-  const grid: StructuralGrid | null = modelStore.grid?.levels.length ? null : {
+  const found = storeysOfModel(), heights = found.length ? found.slice(1).map((z, i) => z - found[i]!) : Array.from({ length: o.storeys }, () => o.height);
+  const grid: StructuralGrid | null = (modelStore.grid?.levels.length ?? 0) > 1 ? null : {
     axes: modelStore.grid?.axes ?? [],
-    levels: levelsFromHeights(Array.from({ length: o.storeys }, () => o.height), 0, [o.baseName, ...Array.from({ length: o.storeys }, (_, i) => o.storeyName(i + 1))]),
+    levels: levelsFromHeights(heights, found[0] ?? 0, [o.baseName, ...heights.map((_, i) => o.storeyName(i + 1))]),
   };
   modelStore.batchViews(() => {
     if (grid) modelStore.setGrid(grid);
