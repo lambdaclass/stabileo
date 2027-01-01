@@ -506,6 +506,11 @@ function writeSurface(id: number, surface: PlateSurface | ((s: PlateSurface) => 
   modelStore.setGroupData(id, { ...d, surface: next } as unknown as Record<string, unknown>);
 }
 
+/** A plate's mesh taken as out of date, whatever its definition says: the next analysis makes it again. */
+export function outdatePlateMesh(id: number): void {
+  writeSurface(id, (s) => (s.meshed ? { ...s, meshed: { ...s.meshed, signature: '' } } : s));
+}
+
 /** A circular plate in plan, its outline and an optional circular hole each four arcs through eight new nodes; one undo step. */
 export function createCircularPlate(o: { center: Vec3; radius: number; hole?: { center: Vec3; radius: number }; materialId: number; thickness: number }): { id: number } | { problem: PlateProblem } {
   const ring = (c: Vec3, r: number) => Array.from({ length: 8 }, (_, k) => modelStore.addNode(c[0] + r * Math.cos((k * Math.PI) / 4), c[1] + r * Math.sin((k * Math.PI) / 4), c[2]));
