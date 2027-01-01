@@ -14,6 +14,21 @@ export function signedArea(poly: readonly Pt[]): number {
 
 export const area = (poly: readonly Pt[]): number => Math.abs(signedArea(poly));
 
+/** How much of an outline, of any shape, lies in a convex one. */
+export function areaInConvex(poly: readonly Pt[], convex: readonly Pt[]): number {
+  let out = [...poly];
+  const turn = Math.sign(signedArea(convex));
+  for (const [k, u] of convex.entries()) {
+    const v = convex[(k + 1) % convex.length]!, inside = (p: Pt) => turn * ((v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]));
+    out = out.flatMap((p, i) => {
+      const q = out[(i + 1) % out.length]!, a = inside(p), b = inside(q);
+      const cut = (): Pt => [p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)];
+      return a >= 0 ? (b >= 0 ? [p] : [p, cut()]) : b > 0 ? [cut()] : [];
+    });
+  }
+  return out.length > 2 ? area(out) : 0;
+}
+
 export function centroid(poly: readonly Pt[]): Pt {
   const A = signedArea(poly);
   if (Math.abs(A) < 1e-12) {
