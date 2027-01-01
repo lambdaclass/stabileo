@@ -66,7 +66,7 @@ export function footingSteps(d: FootingDemand, c: FootingContext, r: FootingAnal
   ];
   const dw = r.dowels, bs = r.bearingStrength;
   const detail: Step[] = [
-    ...[r.x, r.y].map((k): Step => ({ label: `rcSheets.s.footAnchor${k.dir.toUpperCase()}`, formula: k.anchorage.hooked ? 'ldh ≤ v − c' : 'ld ≤ v − c', value: `${cm(k.anchorage.ld)} ≤ ${cm(k.anchorage.available)} cm`, ok: k.anchorage.ok })),
+    ...[r.x, r.y].map((k): Step => ({ label: `rcSheets.s.footAnchor${k.dir.toUpperCase()}`, formula: `${k.anchorage.hooked ? 'ldh ≤ v − c' : 'ld ≤ v − c'}${k.anchorage.tall ? '; 12db + r ≤ h − 2c' : ''}`, value: `${cm(k.anchorage.ld)} ≤ ${cm(k.anchorage.available)} cm${k.anchorage.tall ? `; ${fmt(k.anchorage.tall.height * 100, 1)} > ${fmt(k.anchorage.tall.room * 100, 1)} cm` : ''}`, ok: k.anchorage.ok })),
     { label: 'rcSheets.s.footBearingStrength', formula: "φBn = 0,65·0,85·f'c·A1·√(A2/A1)", value: `${fmt(bs.pu, 1)} ≤ ${fmt(Math.min(bs.column, bs.footing), 1)} kN (√ = ${fmt(bs.root, 2)})`, ok: bs.pu <= Math.min(bs.column, bs.footing) + 1e-6 },
     ...(dw ? [
       { label: 'rcSheets.s.footDowels', formula: 'As ≥ 0,005·Ag', value: `${dw.count} Ø${dw.dia} · ${fmt(dw.area, 2)} ≥ ${fmt(dw.required, 2)} cm²`, ok: dw.area >= dw.required - 1e-6 },

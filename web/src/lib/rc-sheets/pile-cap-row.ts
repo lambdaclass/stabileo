@@ -2,7 +2,7 @@ import type { Fmt } from './format';
 import { CRITERION, critOf, withCriterion } from './criteria';
 import { foundingOf, pedestalOf, pedestalSectionOf, proposeDowels, rowDowels, spacingClause, type FootingRowCode } from './footing-design';
 import { proposeCombinedDowels } from './footing-combined';
-import { meshText } from './footing-mesh';
+import { anchorageText, meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
@@ -142,7 +142,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
     if (bp) out.push(check(`rcSheets.v.capBandSpacing${X}`, bp.at >= bp.least - 1e-9, { clause: '§25.2.1', demand: cm(bp.at), capacity: `≥ ${cm(bp.least)}` }));
     const between = k.stm?.mesh[x.dir] ?? null;
     if (between !== null && tie > 1e-9) out.push(check(`rcSheets.v.capSecondary${X}`, between >= CAP_SECONDARY * tie - 1e-6, { clause: CRITERION, demand: `${fmt(CAP_SECONDARY, 2)} · ${cm2(tie)} = ${cm2(CAP_SECONDARY * tie)}`, capacity: cm2(between), ratio: ratioOf(CAP_SECONDARY * tie, between) }));
-    out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, demand: `ldh ${cm(x.anchorage.ld)}`, capacity: Number.isFinite(x.anchorage.available) ? cm(x.anchorage.available) : '—' }));
+    out.push(check(`rcSheets.v.footAnchor${X}`, x.anchorage.ok, { clause: k.stm ? `§23.8.3, ${code.anchorage?.clause.hooked ?? ''}` : `§13.2.8, ${code.anchorage?.clause.hooked ?? ''}`, ...anchorageText(x.anchorage, 'ldh', fmt) }));
     out.push(check(`rcSheets.v.footMin${X}`, x.asProvided >= x.asMin - 1e-6, { clause: '§8.6.1.1', demand: cm2(x.asMin), capacity: cm2(x.asProvided) }));
     out.push(check(`rcSheets.v.footSpacing${X}`, m.spacing <= Math.min(0.45, cr.footingMaxSpacing) + 1e-9, { clause: spacingClause(cr.footingMaxSpacing, a.h), demand: cm(m.spacing), capacity: `≤ ${cm(Math.min(0.45, cr.footingMaxSpacing))}` }));
     if (x.top.m > r.noise) out.push(check(`rcSheets.v.capTop${X}`, x.top.phiMn >= x.top.m - 1e-6, { clause: '§13.2.7.1', demand: `${fmt(x.top.m, 1)} kN·m`, capacity: a.tops?.[x.dir] ? `${meshText(a.tops[x.dir]!)} · φMn = ${fmt(x.top.phiMn, 1)} kN·m` : '—', ratio: ratioOf(x.top.m, x.top.phiMn) }));

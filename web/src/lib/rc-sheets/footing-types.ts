@@ -299,10 +299,16 @@ export interface FootingRowDowels { count: number; dia: number; ldc: number; ava
 /** Which mesh lies lowest, the d of each, and where the short direction's band is. */
 export interface FootingLayers { lower: 'x' | 'y'; dx: number; dy: number; d: number }
 
+/** A standard hook taller than the footing leaves room for: its height with half the bar, and the `room` between the covers, m. */
+export interface TallHook { height: number; room: number }
+
+/** A layer's anchorage: ld, or ldh where it is `hooked`, against the room for it, m. `tall` where the hook does not fit the thickness. */
+export interface LayerAnchorage { ld: number; available: number; hooked: boolean; ok: boolean; tall?: TallHook }
+
 /** The side a base lifts from, held down by its weight: the moment that pulls its top, the shear upward, and what its top bars take. Steel in cm², `ld` their hook's development against the room for it, m. */
 export interface LiftedTop {
   mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number;
-  anchorage: { ld: number; available: number; /** The hook stays over the bottom cover. */ fits: boolean; ok: boolean };
+  anchorage: { ld: number; available: number; /** The hook stays over the bottom cover. */ fits: boolean; ok: boolean; tall?: TallHook };
 }
 
 export interface FootingDirection {
@@ -315,7 +321,7 @@ export interface FootingDirection {
   lifted?: LiftedTop;
   /** Fraction of the steel in the central band, when the layer is the short direction of a rectangle. */
   band?: { share: number; width: number; asReq: number; asProvided: number };
-  anchorage: { ld: number; available: number; hooked: boolean; ok: boolean };
+  anchorage: LayerAnchorage;
   /** The end at a property line, −1 or 1: no overhang there, the bars hooked up. */
   lineEnd?: -1 | 1;
   /** A strap beam carries the footing across this direction: the bars here distribute. */
@@ -429,7 +435,7 @@ export interface GroupResult {
   /** The minimum steel each direction asks over both faces, and what both give, cm². */
   minSteel: { x: number; y: number; xProvided: number; yProvided: number };
   /** Anchorage of the bars past the outer columns' faces, hooked at the ends. */
-  anchorage: { ld: number; available: number; ok: boolean };
+  anchorage: { ld: number; available: number; ok: boolean; tall?: TallHook };
 }
 
 /** A strap beam as designed: its statics in the governing combination and the beam itself. */
