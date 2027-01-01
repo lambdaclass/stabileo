@@ -2,7 +2,8 @@
   import { i18n, t, tp } from '../../../lib/i18n';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import { issuedSheets } from '../../../lib/building/revisions/issued.svelte';
-  import { goneSheets, inForceSheets, issueRevision, nextCode, withdrawIssue, type IssueProblem, type LiveSheet } from '../../../lib/building/revisions/issue';
+  import { goneSheets, inForceSheets, issueRevision, withdrawIssue, type IssueProblem, type LiveSheet } from '../../../lib/building/revisions/issue';
+  import { nextCode } from '../../../lib/building/revisions/next-code';
   import type { SheetChoice } from '../../../lib/building/sheets';
   import { dateSaid, today } from '../../../lib/building/works/records';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
