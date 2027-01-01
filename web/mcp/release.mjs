@@ -21,7 +21,36 @@ const SERVER_VERSION = /SERVER_VERSION = '([^']+)'/;
 export class ReleaseError extends Error {}
 const isPrerelease = (version) => version.includes('-');
 
-export const distTag = (version, published) => (isPrerelease(version) && published.some((v) => !isPrerelease(v)) ? 'beta' : 'latest');
+const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+
+export function newer(a, b) {
+  const [[coreA, preA], [coreB, preB]] = [a, b].map((v) => { const [core, pre] = v.split('-'); return [core.split('.').map(Number), pre?.split('.')]; });
+  for (const k of [0, 1, 2]) if (coreA[k] !== coreB[k]) return coreA[k] > coreB[k];
+  if (!preA || !preB) return !preA && !!preB;
+  for (let k = 0; k < Math.max(preA.length, preB.length); k++) {
+    const x = preA[k], y = preB[k];
+    if (x === y) continue;
+    if (x === undefined || y === undefined) return y === undefined;
+    const [nx, ny] = [x, y].map((id) => /^\d+$/.test(id));
+    return nx && ny ? Number(x) > Number(y) : nx !== ny ? ny : x > y;
+  }
+  return false;
+}
+
+export function distTag(version, published) {
+  const stable = published.filter((v) => !isPrerelease(v));
+  const rivals = isPrerelease(version) ? published.filter(isPrerelease) : stable;
+  if (rivals.some((v) => newer(v, version))) return `release-${/^\d+\.\d+/.exec(version)[0]}`;
+  return isPrerelease(version) && stable.length ? 'beta' : 'latest';
+}
+
+export const dated = (changelog) => [...changelog.matchAll(/^## (\S+) \((\d{4}-\d{2}-\d{2})\)$/gm)].map((m) => m[1]).filter((v) => VERSION.test(v));
+/** npm fixes the tag when a version is staged: with two waiting, the order they are approved in would decide `latest`. */
+export function settled(changelog, version, published) {
+  const waiting = dated(changelog).filter((v) => v !== version && !published.includes(v));
+  if (waiting.length) throw new ReleaseError(`${waiting.join(', ')} has a release date and is not on npm: approve it there, or reject it and write "(rejected, not published)" in its entry`);
+}
+const renamed = (text, from, to) => text.replace(new RegExp(`(?<![0-9.])${from.replaceAll('.', '\\.')}(?![0-9-]|\\.[0-9])`, 'g'), to);
 
 export function section(changelog, version) {
   const parts = changelog.split(/^## /m).slice(1);
@@ -33,14 +62,14 @@ export function section(changelog, version) {
 
 export function prepare(files, version, date) {
   if (!VERSION.test(version)) throw new ReleaseError(`${version} is not an exact version`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ReleaseError(`${date} is not a date (YYYY-MM-DD)`);
+  if (!isDate(date)) throw new ReleaseError(`${date} is not a date (YYYY-MM-DD)`);
   const current = SERVER_VERSION.exec(files[TOOL])[1];
   const out = { ...files, [TOOL]: files[TOOL].replace(SERVER_VERSION, `SERVER_VERSION = '${version}'`) };
-  for (const doc of VERSIONED) out[doc] = files[doc].replaceAll(current, version).replace(PENDING, '');
+  for (const doc of VERSIONED) out[doc] = renamed(files[doc], current, version).replace(PENDING, '');
   for (const readme of READMES) out[readme] = files[readme].replace(PENDING, '');
-  const { heading, first } = section(files[CHANGELOG], current);
-  if (!first) throw new ReleaseError(`the first entry of CHANGELOG.md is not ${current}`);
-  if (/\(\d{4}-/.test(heading)) throw new ReleaseError(`${current} is already released: write the entry of ${version} first`);
+  const [, heading, named] = /^## ((\S+).*)$/m.exec(files[CHANGELOG]) ?? [];
+  if (dated(`## ${heading}`).length) throw new ReleaseError(`${named} is already released: write the entry of ${version} above it, as "## ${version} (not published)"`);
+  if (named !== current && named !== version) throw new ReleaseError(`the first entry of CHANGELOG.md is ${named}, not ${version}`);
   out[CHANGELOG] = files[CHANGELOG].replace(`## ${heading}`, `## ${version} (${date})`);
   return out;
 }
@@ -55,7 +84,7 @@ export function check(files, version) {
   try {
     const { heading, body, first } = section(files[CHANGELOG], version);
     if (!first) problems.push(`${version} is not the first entry of CHANGELOG.md`);
-    if (!/ \(\d{4}-\d{2}-\d{2}\)$/.test(heading)) problems.push(`the entry of ${version} has no release date: "${heading}"`);
+    if (!isDate(/ \((.*)\)$/.exec(heading)?.[1] ?? '')) problems.push(`the entry of ${version} has no release date: "${heading}"`);
     if (!body) problems.push(`the entry of ${version} is empty`);
   } catch (error) { problems.push(error.message); }
   if (problems.length) throw new ReleaseError(problems.join('\n'));
@@ -103,13 +132,15 @@ async function main([command, ...args]) {
     console.log(`${version} is written in the server, its documents and the changelog. Build, regenerate docs/TOOLS.md and review the diff.`);
   } else if (command === 'plan') {
     const [version] = args;
-    check(load(), version);
+    const files = load();
+    check(files, version);
     const commit = git('rev-parse', 'HEAD');
     if (git('status', '--porcelain', '--untracked-files=no')) throw new ReleaseError('the checkout has uncommitted changes');
     try { git('merge-base', '--is-ancestor', commit, 'origin/main'); } catch { throw new ReleaseError(`${commit} is not in main`); }
     if (git('tag', '--list', tagOf(version))) throw new ReleaseError(`the tag ${tagOf(version)} exists already`);
     const published = await publishedVersions();
     if (published.includes(version)) throw new ReleaseError(`${PACKAGE}@${version} is on npm already: a version is never published twice`);
+    settled(files[CHANGELOG], version, published);
     const plan = { version, commit, tag: tagOf(version), dist_tag: distTag(version, published) };
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(plan).map(([k, v]) => `${k}=${v}\n`).join(''));
     console.log(JSON.stringify(plan, null, 1));

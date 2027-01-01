@@ -48,8 +48,8 @@ npm drops a trusted publisher that has not published within two days: run `npm t
    node mcp/dist/package/server.js --catalog > mcp/docs/TOOLS.md
    ```
 
-   `prepare` writes the version in the server and in every document that names it, dates the changelog entry and removes the notices of an unpublished package. Review the diff and merge.
-2. **Rehearse**: Actions › MCP Release, from `main`, with the version. It refuses a version, a document, a changelog, a tag or a commit that do not match. It builds the candidates twice on different machines without caches, stops unless both give the same bytes, installs them on Linux, Windows and macOS with Node 20, 22 and 24, and shows what npm would receive.
+   `prepare` writes the version in the server and in every document that names it, dates the changelog entry and removes the notices of an unpublished package. That entry is the first of `CHANGELOG.md`: after a release, write the next one above it as `## <version> (not published)`. Review the diff and merge.
+2. **Rehearse**: Actions › MCP Release, from `main`, with the version. It refuses a version, a document, a changelog, a tag or a commit that do not match, and any version while another one with a release date is not on npm. It builds the candidates twice on different machines without caches, stops unless both give the same bytes, installs them on Linux, Windows and macOS with Node 20, 22 and 24, and shows what npm would receive.
 3. **Release**: the same with `dry_run` off. It attests the files, waits for your approval of the `npm` environment, stages the version on npm and drafts the GitHub release.
 4. **Approve**: `npm stage list @stabileo/mcp`, then `npm stage download <id>` if you want to compare it with `SHA256SUMS`, and `npm stage approve <id>` with your second factor. The same can be done on npmjs.com.
 5. **Publish the draft** on GitHub.
@@ -65,9 +65,9 @@ npm drops a trusted publisher that has not published within two days: run `npm t
 7. **Update the page**: `MCP_VERSION` in `web/src/lib/mcp-install.ts` gives its download button the file of this release. The install workflow stops when the numbers its examples quote are no longer the ones the server answers; `node web/mcp/demos/landing.mjs <folder>` draws their pictures again.
 8. **Announce it to the registry**: Actions › MCP Registry, with the version, first with `dry_run` on.
 
-Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log. A rejected version leaves `latest` where it was and its number can be staged again.
+Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log. A rejected version leaves `latest` where it was and its number can be staged again. To release another one instead, write `(rejected, not published)` in its changelog entry.
 
-The tag is fixed when the version is staged: `latest` while there is no stable version, `beta` for the pre-releases after it (`release.mjs` decides). Every installation command relies on `latest`. A first version staged by hand under `beta` leaves it on the empty placeholder: reject it and stage it again.
+The tag is fixed when the version is staged: `latest` while there is no stable version, `beta` for the pre-releases after it, and `release-<major>.<minor>` for a version older than one already out, so that neither tag moves back (`release.mjs` decides). Every installation command relies on `latest`. A first version staged by hand under `beta` leaves it on the empty placeholder: reject it and stage it again.
 
 ## If a version is wrong
 
