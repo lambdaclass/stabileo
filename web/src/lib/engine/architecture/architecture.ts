@@ -32,10 +32,10 @@ export interface Construction {
 export interface ArchOpening { id: string; typeId: string; at: number; sill?: number; mark?: string; flipSide?: boolean; flipHand?: boolean }
 export interface OpeningType { id: string; name: string; kind: 'door' | 'window'; width: number; height: number; sill: number; leaves: 1 | 2; operation: 'swing' | 'sliding' | 'fixed' }
 
-/** `a` to `b` is always the wall's centre line. With `topLevelId` the height follows that level. */
+/** `a` to `b` is always the wall's centre line. With `topLevelId` the height follows that level; `toRoof` carries it up to the roof resting on it (an exterior wall unless it says no). */
 export interface ArchWall {
   id: string; name: string; levelId: string; z: number; a: { x: number; y: number }; b: { x: number; y: number }; height: number; constructionId: string;
-  baseOffset?: number; topLevelId?: string; topOffset?: number; exterior?: boolean; openings?: ArchOpening[]; ifcGuid?: string;
+  baseOffset?: number; topLevelId?: string; topOffset?: number; toRoof?: boolean; exterior?: boolean; openings?: ArchOpening[]; ifcGuid?: string;
 }
 export interface Room {
   id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; height: number; use?: string;

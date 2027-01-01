@@ -22,6 +22,8 @@ export interface BuildingElement {
   levelId: string;
   topLevelId?: string;
   solids: Solid[];
+  /** A wall's body before its openings are cut, which IFC states apart from them. */
+  uncut?: Solid[];
   volume: number;
   box: Box | null;
   typeName?: string;
@@ -99,12 +101,15 @@ function throughBearing(l: WallLine, bearing: readonly WallLine[]): WallLine {
   return ra || rb ? { ...l, a: { x: l.a.x - u.x * ra, y: l.a.y - u.y * ra }, b: { x: l.b.x + u.x * rb, y: l.b.y + u.y * rb } } : l;
 }
 
+/** How far over a wall's top a roof's eaves may be and still rest on it, m. */
+const ROOF_REACH = 0.6;
+
 /** The wall carried up to the underside of the roof over it, across its thickness. */
 function upToRoof(w: WallLine, roofs: readonly ArchRoof[], levels: readonly Level[]): Solid[] {
   const { u, n, length } = directionOf(w), out: Solid[] = [];
   for (const r of roofs) {
     const z = (levels.find((l) => l.id === r.levelId)?.z ?? r.z) + r.offset;
-    if (z < w.z1 - 0.5) continue;
+    if (Math.abs(z - w.z1) > ROOF_REACH) continue;
     const profile = roofProfile(r.outline, r.slopes, w.a, w.b);
     if (!profile || length < 1e-6) continue;
     const top = profile.map((p) => ({ s: p.s, z: Math.max(w.z1, z + p.h) }));
@@ -154,11 +159,13 @@ export function assembleBuilding(a: ArchitectureData, levels: readonly Level[], 
     const line = lines.get(w.id)!, footprint = footprints.get(w.id);
     if (!footprint) continue;
     const boxes = (w.openings ?? []).map((o) => openingBox(line, o, types)).filter((b): b is OpeningBox => !!b);
-    const solids = [...prismsOf(aroundStructure(wallLayers(line, footprint, boxes), structure)), ...upToRoof(line, roofs, levels)];
+    const gable = w.toRoof ?? w.exterior ? upToRoof(line, roofs, levels) : [];
+    const solids = [...prismsOf(aroundStructure(wallLayers(line, footprint, boxes), structure)), ...gable];
+    const uncut = boxes.length ? [...prismsOf(aroundStructure(wallLayers(line, footprint, []), structure)), ...gable] : solids;
     const volume = volumeOf(solids), c = construction(w.constructionId);
     elements.push({
       uid: w.id, source: 'architecture', ref: w.id, kind: 'wall', mark: w.name, levelId: w.levelId, ...(w.topLevelId ? { topLevelId: w.topLevelId } : {}),
-      solids, volume, box: boxOf(solids), typeName: c?.name ?? '', ...(c?.layers.length === 1 ? { material: c.layers[0]!.name } : {}),
+      solids, uncut, volume, box: boxOf(solids), typeName: c?.name ?? '', ...(c?.layers.length === 1 ? { material: c.layers[0]!.name } : {}),
       wall: w, line, footprint, openings: boxes, area: volume / line.thickness, grossArea: directionOf(line).length * (line.z1 - line.z0),
     });
     for (const b of boxes) elements.push(fillingElement(w.id, (w.openings ?? []).find((o) => o.id === b.id)?.mark ?? typeOf(b.typeId)?.name ?? '', w.levelId, line, b, typeOf(b.typeId), 'architecture'));

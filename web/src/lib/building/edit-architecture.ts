@@ -69,7 +69,7 @@ export function updateWall(id: string, patch: Partial<Omit<ArchWall, 'id'>>): Wa
   const w = architecture().walls.find((x) => x.id === id);
   if (!w) return null;
   const next: ArchWall = { ...w, ...patch };
-  for (const k of ['topLevelId', 'topOffset', 'baseOffset', 'exterior'] as const) if (k in patch && (patch[k] === undefined || patch[k] === false)) delete next[k];
+  for (const k of ['topLevelId', 'topOffset', 'baseOffset', 'exterior', 'toRoof'] as const) if (k in patch && patch[k] === undefined) delete next[k];
   const line = lineOf(next);
   next.z = levelZ(next.levelId);
   next.height = line.z1 - line.z0;

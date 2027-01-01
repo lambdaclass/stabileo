@@ -12,7 +12,7 @@ import { physicalGroups } from '../../store/physical';
 const levels = () => currentBuilding().levels;
 const ofKind = (kind: string) => currentBuilding().elements.filter((e) => e.kind === kind);
 const W20 = 'bim-w20', W10 = 'bim-w10';
-const wall = (ax: number, ay: number, bx: number, by: number, constructionId = W20, level = 0) => addWall({ a: { x: ax, y: ay }, b: { x: bx, y: by }, levelId: levels()[level]!.id, topLevelId: levels()[level + 1]?.id, constructionId });
+const wall = (ax: number, ay: number, bx: number, by: number, constructionId = W20, level = 0) => addWall({ a: { x: ax, y: ay }, b: { x: bx, y: by }, levelId: levels()[level]!.id, topLevelId: levels()[level + 1]?.id, constructionId, ...(constructionId === W20 ? { exterior: true } : {}) });
 const house = (level = 0) => [wall(0, 0, 6, 0, W20, level), wall(6, 0, 6, 4, W20, level), wall(6, 4, 0, 4, W20, level), wall(0, 4, 0, 0, W20, level)];
 
 beforeEach(() => {
@@ -99,14 +99,26 @@ describe('the architecture of the project', () => {
     expect(currentBuilding().byUid.get(e!)!.volume - before).toBeCloseTo(0.21 * 0.5 * 4 * 2 * Math.tan(Math.PI / 6), 6);
   });
 
-  it('survives being saved and opened, drawn walls and identities included', () => {
+  it('a roof leaves alone the partitions, the walls told not to follow it and the storeys under the one it rests on', () => {
+    const [, e] = house(), before = currentBuilding().byUid.get(e!)!.volume, roof = { outline: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4 }, { x: 0, y: 4 }], slopes: [30, 0, 30, 0], offset: 0, constructionId: 'bim-r1' };
+    addRoof({ levelId: levels()[2]!.id, ...roof });
+    expect(currentBuilding().byUid.get(e!)!.volume).toBeCloseTo(before, 9);
+    addRoof({ levelId: levels()[1]!.id, ...roof });
+    expect(currentBuilding().byUid.get(e!)!.volume).toBeGreaterThan(before);
+    updateWall(e!, { toRoof: false });
+    expect(currentBuilding().byUid.get(e!)!.volume).toBeCloseTo(before, 9);
+    updateWall(e!, { toRoof: undefined, exterior: undefined });
+    expect(currentBuilding().byUid.get(e!)!.volume).toBeCloseTo(before, 9);
+  });
+
+  it('survives being saved and opened, drawn walls and identities included', async () => {
     const [s] = house();
     addOpening(s!, 'bim-d90', 4); addRoomsEverywhere(levels()[0]!.id, 'Local');
     addColumn({ x: 0, y: 0 }, levels()[0]!.id, 0.3, 0.3);
     const read = () => currentBuilding().elements.map((x) => [x.uid, x.kind, x.mark, Math.round(x.volume * 1e6)]);
     const before = read(), text = serializeProject();
     modelStore.clear();
-    loadFile(text);
+    await loadFile({ text: async () => text } as File);
     expect(read()).toEqual(before);
   });
 });
