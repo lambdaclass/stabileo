@@ -1,8 +1,11 @@
+import { projectSetup } from './project-setup.svelte';
+import type { ProjectSetup } from '../model/project-setup';
 import type { StoredRegulations } from '../codes/roles';
 import type { RevisionVector } from '../codes/revisions';
 import type { DetailingStore } from '../engine/detailing/assembly';
 import type { ProjectCodeSettings } from '../codes/project-code-settings';
 // Undo/Redo history store using full model snapshots
+import { storedDesignData } from './design-data';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { pruneDeletedMembers, pruneStaleSelection } from './selection-prune';
@@ -149,6 +152,11 @@ export interface ModelSnapshot {
   jointDesigns?: StoredJointDesigns;
 }
 
+/** An entry taken before a step that also changes how the project is read (another one opened, a template applied) keeps how it was read. */
+type HistoryEntry = ModelSnapshot & { setup?: ProjectSetup };
+
+export interface SelfWeightSetting { on: boolean; caseId: number | null }
+
 const MAX_HISTORY = 50;
 
 /** A step taken in the plane workspace has no space view to come back to: its model is a plane one. */
@@ -200,6 +208,36 @@ function createHistoryStore() {
   const selNow = () => selection?.get() ?? null;
   // The supports and loads selected are not part of the entry; whatever the step took away is let go.
   const selRestore = (s: SelectionState | null) => { if (s && selection) selection.set(s); pruneStaleSelection(); pruneDeletedMembers(); };
+  /*
+   * Self-weight as the step taken from an entry changed it. The setting is kept outside the model
+   * and a step leaves it alone, except this one: an applied AI draft set it along with the model,
+   * so the two go back and forth together while `mark` is still the UI store's, which is to say
+   * while nobody has set it since. Kept beside the entries, by identity: nothing of it is saved.
+   */
+  const selfWeightSteps = new WeakMap<object, { before: SelfWeightSetting; after: SelfWeightSetting; mark: number }>();
+  // A setting somebody set since is theirs: it stays, and the tie ends there instead of going on to the other stack.
+  const carrySelfWeight = (left: ModelSnapshot, to: 'before' | 'after', onto: ModelSnapshot | undefined) => {
+    const tied = selfWeightSteps.get(left);
+    if (!tied || !onto || uiStore.selfWeightMark !== tied.mark) return;
+    uiStore.includeSelfWeight = tied[to].on;
+    uiStore.selfWeightCaseId = tied[to].caseId;
+    selfWeightSteps.set(onto, { ...tied, mark: uiStore.selfWeightMark });
+  };
+
+  // Such a step takes the units and axes back with it; every other one leaves them alone.
+  const swapSetup = (into: HistoryEntry, left: HistoryEntry) => {
+    if (!into.setup) return;
+    left.setup = projectSetup.capture();
+    projectSetup.adopt(into.setup);
+  };
+
+  /** That its steel is checked with the stability analysis of NBR 8800 is a record of the project, not an edit: a step taken back keeps it. */
+  const stabilityOnRecord = () => modelStore.model.designData?.steelSheets?.stability === true;
+  const carryStability = (on: boolean) => {
+    if (!on || stabilityOnRecord()) return;
+    const d = storedDesignData();
+    modelStore.model.designData = { ...d, steelSheets: { ...d.steelSheets, stability: true } };
+  };
 
   const store = {
     get canUndo() { return undoStack.length > 0; },
@@ -226,8 +264,8 @@ function createHistoryStore() {
      * Defaulting to 'structural' is the safe choice for any caller that doesn't
      * pass it explicitly: worst case is a full restore, never a skipped one.
      */
-    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind }): void {
-      const snapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+    pushState(opts?: { notifyMutation?: boolean; kind?: SnapshotKind; withSetup?: boolean }): void {
+      const snapshot: HistoryEntry = { ...modelStore.snapshot(), presentation3D: presentationNow(), ...(opts?.withSetup ? { setup: projectSetup.capture() } : {}) };
       const kind: SnapshotKind = opts?.kind ?? 'structural';
       undoStack.push(snapshot);
       undoKinds.push(kind);
@@ -248,10 +286,12 @@ function createHistoryStore() {
     undo(): void {
       if (undoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const stability = stabilityOnRecord();
       const kind = undoKinds.pop() ?? 'structural';
       const prev = undoStack.pop()!;
       const prevSel = undoSel.pop() ?? null;
+      swapSetup(prev, current);
       redoStack.push(current);
       redoKinds.push(kind);
       redoSel.push(selNow());
@@ -269,15 +309,19 @@ function createHistoryStore() {
       if (prev.presentation3D) uiStore.viewportPresentation3D = prev.presentation3D;
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(prevSel);
+      carrySelfWeight(prev, 'before', redoStack[redoStack.length - 1]);
+      carryStability(stability);
     },
 
     redo(): void {
       if (redoStack.length === 0) return;
       modelStore.settlePending('restore');
-      const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const current: ModelSnapshot = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const stability = stabilityOnRecord();
       const kind = redoKinds.pop() ?? 'structural';
       const next = redoStack.pop()!;
       const nextSel = redoSel.pop() ?? null;
+      swapSetup(next, current);
       undoStack.push(current);
       undoKinds.push(kind);
       undoSel.push(selNow());
@@ -295,6 +339,14 @@ function createHistoryStore() {
       if (next.presentation3D) uiStore.viewportPresentation3D = next.presentation3D;
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(nextSel);
+      carrySelfWeight(next, 'after', undoStack[undoStack.length - 1]);
+      carryStability(stability);
+    },
+
+    /** Ties the self-weight an applied draft set to the draft's own step, wherever it is in the stack by now: undoing that step gives `before` back and redoing it `after`, each only while nobody has set it since. */
+    tieSelfWeight(step: object | null, before: SelfWeightSetting, after: SelfWeightSetting): void {
+      const entry = undoStack.find((s) => s === step);
+      if (entry) selfWeightSteps.set(entry, { before, after, mark: uiStore.selfWeightMark });
     },
 
     clear(): void {
@@ -333,7 +385,7 @@ function createHistoryStore() {
     // modelStore wraps this fn for the notifying ('structural') path — bumping
     // modelVersion and firing _onMutation BEFORE calling it — and calls it raw
     // (tagged 'reinforcement') for the silent path used by reinforcementTransaction.
-    modelStore?._setHistoryPush?.((kind) => store.pushState({ notifyMutation: false, kind }));
+    modelStore?._setHistoryPush?.((kind, withSetup) => store.pushState({ notifyMutation: false, kind, withSetup }));
   });
 
   return store;

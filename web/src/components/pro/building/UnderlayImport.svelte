@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../loads/QuantityInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * Preparing a DXF as templates (`store/underlays.ts`): its unit and layers, and the regions of
    * the drawing that may be separate plans (`model/underlay-regions.ts`), each with the level it
@@ -135,7 +137,7 @@
     for (let i = 0; i + 1 < s.length; i += 2) { const d = Math.hypot(s[i]! - x, s[i + 1]! - y); if (d < bd) { bd = d; best = { x: s[i]!, y: s[i + 1]! }; } }
     if (best && bd * preview.k < 12) rows[active] = { ...rows[active]!, ref: best };
   }
-  const fmt = (v: number) => v.toFixed(2);
+  const fmt = (v: number) => fmtAt(v, 'length', 2);
 </script>
 
 <label class="pk-btn ul-file">
@@ -181,12 +183,12 @@
     {/if}
 
     <table class="ul-regions" data-testid="underlay-regions">
-      <thead><tr><th></th><th>#</th><th>{t('underlay.name')}</th><th>{t('underlay.level')}</th><th>{t('underlay.refPoint')}</th><th>{t('underlay.targetPoint')}</th></tr></thead>
+      <thead><tr><th></th><th>#</th><th>{t('underlay.name')}</th><th>{t('underlay.level')}</th><th>{headed(t('underlay.refPoint'), unitQ('length'))}</th><th>{t('underlay.targetPoint')}</th></tr></thead>
       <tbody>
         {#each rows as r, k (k)}
           <tr class:on={k === active} onclick={() => (active = k)}>
             <td><input type="checkbox" bind:checked={rows[k]!.use} aria-label={t('underlay.useRegion')} data-testid="underlay-region-use-{k}" /></td>
-            <td title={tp('underlay.regionSize', { w: fmt(r.region.box.maxX - r.region.box.minX), h: fmt(r.region.box.maxY - r.region.box.minY), n: r.region.count })}>{k + 1}</td>
+            <td title={tp('underlay.regionSize', { w: (r.region.box.maxX - r.region.box.minX).toFixed(2), h: (r.region.box.maxY - r.region.box.minY).toFixed(2), n: r.region.count })}>{k + 1}</td>
             <td><input class="ul-name" bind:value={rows[k]!.name} placeholder={rows.filter((x) => x.use).length > 1 ? `${fileName} · ${k + 1}` : fileName} /></td>
             <td>
               <select bind:value={rows[k]!.levelId} data-testid={k === 0 ? 'underlay-level' : `underlay-level-${k}`}>
@@ -196,8 +198,8 @@
             </td>
             <td class="ul-mono">({fmt(r.ref.x)}; {fmt(r.ref.y)})</td>
             <td>
-              <input class="ul-num" type="number" step="0.01" value={r.target.x} onchange={(e) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, x: Number(e.currentTarget.value) || 0 } })} aria-label="x" />
-              <input class="ul-num" type="number" step="0.01" value={r.target.y} onchange={(e) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, y: Number(e.currentTarget.value) || 0 } })} aria-label="y" />
+              <QuantityInput cls="ul-num" quantity="length" showUnit={false} value={r.target.x} onchange={(x) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, x } })} ariaLabel="x" />
+              <QuantityInput cls="ul-num" quantity="length" showUnit={false} value={r.target.y} onchange={(y) => (rows[k] = { ...rows[k]!, target: { ...rows[k]!.target, y } })} ariaLabel="y" />
             </td>
           </tr>
         {/each}
@@ -230,6 +232,6 @@
   .ul-regions td { padding: 1px 3px; }
   .ul-regions tr.on td { background: var(--st-surface-3); }
   .ul-name { width: 6.5rem; font-size: 0.64rem; }
-  .ul-num { width: 3.2rem; font-size: 0.64rem; }
+  .ul-regions :global(.ul-num) { width: 3.2rem; font-size: 0.64rem; }
   .ul-mono { font-family: var(--st-font-mono, monospace); white-space: nowrap; }
 </style>

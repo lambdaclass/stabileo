@@ -182,6 +182,8 @@ const messages: Translations = {
   "regulations.name.is800": "IS 800 ({edition}), estados límite",
   "steelSheet.country.IN": "India",
   "steelSheet.is800.basis": "{clause}: IS 800:2007 sigue acá a EN 1993-1-1; el desarrollo se escribe con sus expresiones y numeración ({ec3}), con γm0 = 1,10 y γm1 = 1,25 de IS 800 (Tabla 5).",
+  "steelSheet.is800.capSupported": "8.2.1.2: Md no pasa de 1,2·Ze·fy/γm0 en una barra apoyada, para que no quede deformación permanente en servicio; con Ze = {Ze} mm³, W queda en {W} mm³ en lugar de Zp = {Zp} mm³.",
+  "steelSheet.is800.capCantilever": "8.2.1.2: Md no pasa de 1,5·Ze·fy/γm0 en un voladizo, para que no quede deformación permanente en servicio; con Ze = {Ze} mm³, W queda en {W} mm³ en lugar de Zp = {Zp} mm³.",
   "steelSheet.is800.scope": "El verificador de EN 1993-1-1 con los coeficientes parciales de IS 800 (γm0 = 1,10, γm1 = 1,25, Tabla 5) y el αLT de 8.2.2: tracción (6), compresión con las curvas de la Tabla 10 (7.1.2), flexión y pandeo lateral (8.2), corte (8.4) y esfuerzos combinados (9.2, 9.3). Se mantienen las clases de sección y el límite de abolladura del alma de EN 1993-1-1, más estrictos que la Tabla 2 y 8.4.2.",
 };
 

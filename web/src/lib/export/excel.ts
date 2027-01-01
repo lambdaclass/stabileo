@@ -35,6 +35,7 @@ import type * as Xlsx from 'xlsx';
 type XlsxModule = typeof import('xlsx');
 let XLSX!: XlsxModule;
 import { exportMessages } from './containment';
+import { rowsInUnits } from './table-units';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { activePerCombo3D, activeCombinations } from '../store/active-results';
 import { computeStationDemands } from '../engine/verification-service';
@@ -228,7 +229,7 @@ function createSummarySheet(): Xlsx.WorkSheet {
     data.push([`Σ${TWO_D_REACTION_LABELS.moment}`, sumMy.toFixed(4), 'kN·m']);
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = [{ wch: 25 }, { wch: 15 }, { wch: 10 }];
   return ws;
 }
@@ -327,7 +328,7 @@ function createElementsSheet(): Xlsx.WorkSheet {
   }
   if (solveError) data.push([], blockedRow());
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = headers.map(() => ({ wch: 12 }));
   return ws;
 }
@@ -380,7 +381,7 @@ function createNodesSheet(): Xlsx.WorkSheet {
   }
   if (solveError) data.push([], blockedRow());
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = headers.map(() => ({ wch: 12 }));
   return ws;
 }
@@ -423,7 +424,7 @@ function createReactionsSheet(): Xlsx.WorkSheet {
       Number(totals.mx.toFixed(4)), Number(totals.my.toFixed(4)), Number(totals.mz.toFixed(4)),
     ]);
 
-    const ws = XLSX.utils.aoa_to_sheet(data);
+    const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
     ws['!cols'] = headers.map(() => ({ wch: 12 }));
     return ws;
   }
@@ -456,7 +457,7 @@ function createReactionsSheet(): Xlsx.WorkSheet {
   data.push([]);
   data.push([t('excel.total'), '', Number(totals.rx.toFixed(4)), Number(totals.rz.toFixed(4)), Number(totals.my.toFixed(4))]);
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = [{ wch: 8 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 14 }];
   return ws;
 }
@@ -469,7 +470,7 @@ function createMaterialsSheet(): Xlsx.WorkSheet {
     data.push([mat.id, mat.name, mat.e, mat.nu, mat.rho, mat.fy ?? '-']);
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 12 }];
   return ws;
 }
@@ -489,7 +490,7 @@ function createSectionsSheet(): Xlsx.WorkSheet {
     data.push(row);
   }
 
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = headers.map(() => ({ wch: 12 }));
   return ws;
 }
@@ -517,7 +518,7 @@ function createShellsSheet(): Xlsx.WorkSheet {
   }
 
   if (data.length === 1) data.push([t('excel.noShells')]);
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = headers.map(() => ({ wch: 14 }));
   return ws;
 }
@@ -536,7 +537,7 @@ function createCombinationsSheet(): Xlsx.WorkSheet {
     t('excel.maxMoment') + ' (kN·m)', t('excel.maxShear') + ' (kN)', t('excel.maxAxial') + ' (kN)'];
   const data: (string | number)[][] = [headers, ...combinationPeakRows()];
   if (data.length === 1) data.push([t('excel.noCombinations')]);
-  const ws = XLSX.utils.aoa_to_sheet(data);
+  const ws = XLSX.utils.aoa_to_sheet(rowsInUnits(data, uiStore.unitSystem));
   ws['!cols'] = headers.map(() => ({ wch: 18 }));
   return ws;
 }

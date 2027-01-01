@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fmtPeak, smallUnit, toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
@@ -17,7 +19,6 @@
   import TimeHistoryPanel from './dynamics/TimeHistoryPanel.svelte';
   import ProMovingLoadsPanel from './ProMovingLoadsPanel.svelte';
   import ProStagedPanel from './ProStagedPanel.svelte';
-  import { formatAmplitudeMm } from '../../lib/engine/pro-report';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
@@ -920,7 +921,7 @@
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if harmResult && !knownIssueResultDisposition(harmResult).refused}
         <div class="adv-inline" data-testid="harmonic-summary">
-          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {formatAmplitudeMm(harmResult.peakAmplitude)} mm{/if}
+          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {fmtPeak(harmResult.peakAmplitude)} {smallUnit()}{/if}
           {#if harmResult.peakFrequency != null} — {t('proAnalysis.peakSampledFrequency')}: {fmtNum(harmResult.peakFrequency)} Hz{/if}
           {#if harmonicElapsed != null} — {harmonicElapsed >= 1000 ? (harmonicElapsed / 1000).toFixed(2) + ' s' : harmonicElapsed.toFixed(0) + ' ms'} (WASM){/if}
         </div>
@@ -930,10 +931,10 @@
             <summary class="adv-steps-toggle">{t('pro.frfCurve')}</summary>
             <div class="adv-frf-table">
               <table class="adv-table">
-                <thead><tr><th>f (Hz)</th><th>|H| (m/kN)</th></tr></thead>
+                <thead><tr><th>f (Hz)</th><th>|H| ({unitQ('length')}/{unitQ('force')})</th></tr></thead>
                 <tbody>
                   {#each harmResult.responsePoints.filter((_: any, i: number) => i % Math.max(1, Math.floor(harmResult.responsePoints.length / 20)) === 0) as pt}
-                    <tr><td class="col-num">{fmtNum(pt.frequency)}</td><td class="col-num">{pt.amplitude.toExponential(3)}</td></tr>
+                    <tr><td class="col-num">{fmtNum(pt.frequency)}</td><td class="col-num">{(toQ(pt.amplitude, 'length') / toQ(1, 'force')).toExponential(3)}</td></tr>
                   {/each}
                 </tbody>
               </table>
@@ -1089,8 +1090,8 @@
           <label class="adv-label">{t('pro.response')}:
             <select class="adv-sel" bind:value={ilResponse}>
               <option value="moment">My</option>
-              <option value="shear">Vz</option>
-              <option value="axial">N</option>
+              <option value="shear">{forceSymbol('Vz')}</option>
+              <option value="axial">{forceSymbol('N')}</option>
               <option value="reaction">R{axisName(2).toLowerCase()}</option>
             </select>
           </label>

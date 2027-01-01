@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dimText, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * The typologies of one kind of element as drawn chips: a small cross-section of each, so the
    * choice is read off the drawing and not off a list of names. The drawings are schematic and
@@ -17,7 +18,7 @@
   } = $props();
 
   const list = $derived((TYPOLOGIES[kind] ?? []).filter((ty) => !exclude.includes(ty)));
-  const scaled = $derived(dims && value ? typologySection(kind, value, dims) : null);
+  const scaled = $derived(dims && value ? typologySection(kind, value, dims, { n: dimText, unit: unitQ('sectionDim') }) : null);
 </script>
 
 {#snippet shape(ty: string)}

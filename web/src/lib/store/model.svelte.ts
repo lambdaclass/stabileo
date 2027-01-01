@@ -1,3 +1,5 @@
+import { startingInfo } from '../model/project-setup';
+import { projectStart } from './project-start';
 import { authoredWallStrip, remapFootingNodes, snapshotWallStrip, type StoredFooting } from '../model/foundation/footing-nodes';
 import { resolveWallStrips } from '../model/foundation/wall-strip';
 import { batchedList } from './batched-list.svelte';
@@ -1252,6 +1254,7 @@ function createModelStore() {
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
     regulations: countryRegulations(),
+    projectInfo: startingInfo(projectStart()),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -1484,7 +1487,7 @@ function createModelStore() {
   nextId.section = 2;
 
   // History integration — set externally to avoid circular import
-  let _pushUndo: (() => void) | null = null;
+  let _pushUndo: ((withSetup?: boolean) => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
   let _pendingWork = $state(0);
   let _settling = false;
@@ -1970,8 +1973,8 @@ function createModelStore() {
   }
 
   return {
-    _setHistoryPush(fn: (kind: SnapshotKind) => void) {
-      _pushUndo = () => { settlePending(); modelVersion++; _onMutation?.(); fn('structural'); };
+    _setHistoryPush(fn: (kind: SnapshotKind, withSetup?: boolean) => void) {
+      _pushUndo = (withSetup) => { settlePending(); modelVersion++; _onMutation?.(); fn('structural', withSetup); };
       // Same history snapshot, WITHOUT the modelVersion bump and WITHOUT firing the
       // results-invalidation hook. Required for reinforcement transactions: a rebar
       // edit must be undoable, but it must not destroy the structural analysis.
@@ -2057,7 +2060,7 @@ function createModelStore() {
     setElementDesign(elemId: number, patch: { composite?: Element['composite'] }): void {
       const elem = model.elements.get(elemId);
       if (!elem) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(elem) as Element), ...JSON.parse(JSON.stringify(patch)) } as Element;
       if ('composite' in patch && patch.composite === undefined) delete plain.composite;
       model.elements.set(elemId, plain);
@@ -2068,7 +2071,7 @@ function createModelStore() {
     setMaterialDesign(materialId: number, patch: { timber?: Material['timber'] }): void {
       const mat = model.materials.get(materialId);
       if (!mat) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(mat) as Material), ...JSON.parse(JSON.stringify(patch)) } as Material;
       if ('timber' in patch && patch.timber === undefined) delete plain.timber;
       model.materials.set(materialId, plain);
@@ -2215,12 +2218,22 @@ function createModelStore() {
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
       const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
-      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
-      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      const checkFields = [...STEEL_CHECK_FIELDS, 'composite'] as const;
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => checkFields.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      const timberOf = new Map(s.materials.map(([id, v]) => [id, (v as Partial<Material>).timber]));
+      const timberMoved = [...model.materials].filter(([id, m]) => timberOf.has(id) && JSON.stringify(m.timber ?? null) !== JSON.stringify(timberOf.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0 && timberMoved.length === 0) return;
+      if (timberMoved.length) {
+        for (const [id, m] of timberMoved) {
+          const { timber: _now, ...rest } = m, was = timberOf.get(id);
+          model.materials.set(id, { ...rest, ...(was ? { timber: JSON.parse(JSON.stringify(was)) } : {}) } as Material);
+        }
+        model.materials = new Map(model.materials);
+      }
       if (checkOnlyMoved.length) {
         for (const [id, e] of checkOnlyMoved) {
           const next: Record<string, unknown> = { ...e };
-          for (const f of STEEL_CHECK_FIELDS) {
+          for (const f of checkFields) {
             const v = stored.get(id)?.[f];
             if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
           }
@@ -2302,10 +2315,18 @@ function createModelStore() {
       loadEpoch++;
       const m = model as unknown as Record<string, unknown>;
       const snap = s as unknown as Record<string, unknown>;
+      // A code picked in the sheets is also written in the regulations, which no other step of this channel records: it goes back only with that pick.
+      const sheetsCode = (of: 'rcSheets' | 'steelSheets') => model.designData?.[of]?.code;
+      const codes = { rcSheets: sheetsCode('rcSheets'), steelSheets: sheetsCode('steelSheets') };
       for (const k of VIEW_CHANNEL_FIELDS) {
         const next = snap[k] !== undefined ? JSON.parse(JSON.stringify(snap[k])) : undefined;
         if (JSON.stringify(m[k] ?? null) === JSON.stringify(next ?? null)) continue;
         m[k] = next;
+      }
+      const roles = model.regulations?.roles, were = s.regulations?.roles;
+      const chosen = [...(sheetsCode('rcSheets') !== codes.rcSheets ? ['concrete' as const] : []), ...(sheetsCode('steelSheets') !== codes.steelSheets ? ['steel' as const] : [])].filter((r) => were?.[r]);
+      if (roles && were && chosen.length) {
+        model.regulations = { ...model.regulations!, roles: { ...roles, ...Object.fromEntries(chosen.map((r) => [r, JSON.parse(JSON.stringify(were[r]))])) } };
       }
       // The spectra and time history were recorded here before they were known to be analysis
       // inputs; a session saved then still holds such entries. Undoing one is a model edit.
@@ -2393,9 +2414,9 @@ function createModelStore() {
       this.bumpModelVersion();
     },
 
-    batch(fn: () => void): void {
+    batch(fn: () => void, opts: { withSetup?: boolean } = {}): void {
       if (_undoBatching) { fn(); return; }
-      _pushUndo?.();
+      _pushUndo?.(opts.withSetup);
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -2407,6 +2428,14 @@ function createModelStore() {
     batchFoundation(fn: () => void): void {
       if (_undoBatching) { fn(); return; }
       _pushUndoFoundation?.();
+      _undoBatching = true;
+      try { fn(); } finally { _undoBatching = false; }
+    },
+
+    /** Several edits of the views channel as one undo step (`VIEW_CHANNEL_FIELDS`): undoing them keeps the solve. */
+    batchViews(fn: () => void): void {
+      if (_undoBatching) { fn(); return; }
+      _pushUndoView?.();
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },
@@ -4062,11 +4091,13 @@ function createModelStore() {
       return true;
     },
 
-    clear(): void {
+    /** An empty canvas is filled, not replaced: it keeps the data already stated for the project, unless a new one starts. */
+    clear(opts: { newProject?: boolean } = {}): void {
+      const sameProject = !opts.newProject && model.nodes.size === 0 && model.elements.size === 0;
       loadEpoch++;
       _onReplaced?.();
       newProject();
-      if (!_undoBatching) _pushUndo?.();
+      if (!_undoBatching) _pushUndo?.(!!opts.newProject);
       if (uiStore.analysisPlane2D === undefined) uiStore.drawPlane2D = 'xy';
       model.name = t('tabBar.newStructure');
       model.nodes = new Map();
@@ -4086,7 +4117,7 @@ function createModelStore() {
       model.dynamics = undefined;
       model.deflectionLimits = undefined;
       model.analysis = undefined;
-      model.projectInfo = undefined;
+      if (!sameProject) model.projectInfo = startingInfo(projectStart());
       model.notes = undefined;
       model.underlays = undefined;
       model.designData = undefined;
@@ -4648,9 +4679,11 @@ function createModelStore() {
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
-      if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc) lc.type = type;
+      if (!lc || lc.type === type) return;
+      if (!_undoBatching) _pushUndo?.();
+      lc.type = type;
+      model.loadCases = [...model.loadCases];
     },
 
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
@@ -4691,6 +4724,7 @@ function createModelStore() {
         if (combo.origin && !combo.origin.edited && method !== combo.method) combo.origin = { ...combo.origin, edited: true };
         if (method) combo.method = method; else delete combo.method;
       }
+      if (data.factors !== undefined || 'method' in data) model.combinations = [...model.combinations];
     },
 
     /**
@@ -5163,8 +5197,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {

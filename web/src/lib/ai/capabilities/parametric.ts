@@ -17,7 +17,7 @@ import { parseSite, type Site } from '../site';
 import { projectAids, type ProjectAids } from '../project-aids';
 import { footbridgeSections } from './footbridge-sections';
 import { concreteColumns, concreteColumnsSaid, withConcreteColumns, type ConcreteColumns } from './concrete-columns';
-import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
+import { heldBottomChord, ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { profileCalled } from './profile-names';
 import { bool, fail, int, num, obj, oneOf } from './read-input';
 import { startingProfiles } from './starting-profiles';
@@ -72,6 +72,8 @@ export const FOOTBRIDGE_LIVE_DEFAULT = 4.3;
 
 export type GeneratorId = 'shed' | 'truss' | 'footbridge' | StructureKind;
 
+export interface RoofPoint { nodeId: number; slopeM2: number; planM2: number; riseM2: number }
+
 export interface GeneratedSpec {
   kind: 'generated';
   generator: GeneratorId;
@@ -79,6 +81,8 @@ export interface GeneratedSpec {
   params: ShedParams | TrussParams | FootbridgeParams | StructureParams;
   /** Profile name per role, every role the topology uses. */
   profiles: Partial<Record<MemberRole, string>>;
+  /** The trusses' bottom chord, where it is not the top chord's profile. */
+  bottomChord?: string;
   /** Roles whose profile the AI named. */
   profilesGiven: MemberRole[];
   /** Profiles the AI named that the catalogue does not have, and the one used instead. */
@@ -100,6 +104,12 @@ export interface GeneratedSpec {
   varying?: Varying;
   /** Tube members' end joints declared welded all around (U = 1): a stated hypothesis of the knowledge path. */
   tubeJoints?: 'perimeter';
+  /** A lone truss's net wind suction, kN/m² normal to the roof, as the request gives it. */
+  suctionKnM2?: number;
+  /** Where a lone truss's bottom chord is held out of plane, when not at every node. */
+  bottomBracing?: 'every2' | 'supports';
+  /** Its combinations solved with P-Delta. */
+  secondOrder?: true;
 }
 
 function loadOf(v: unknown, name: string, fallback: number): number {
@@ -151,6 +161,7 @@ function finite<T extends { nodes: ReadonlyArray<{ x: number; y: number }> }>(to
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
 export interface ParseOptions {
   starting?: Partial<Record<MemberRole, string>>;
+  bottomChord?: string;
   /** What the project's codes were when it was asked for: the project's now when absent. */
   aids?: ProjectAids;
   /** The site already read, in place of the call's. */
@@ -170,6 +181,12 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
     if (name) replaced.push({ role, asked: given, used: start[role] });
   }
   return { profiles, profilesGiven, replaced };
+}
+
+/** The bottom chord's own profile, given or to start from; the schema leaves it out, and a call the app wrote carries it. */
+function bottomChordOf(given: unknown, starting: string | undefined): { bottomChord?: string } {
+  const asked = obj(given).bottom_chord, name = typeof asked === 'string' && resolveProfile(asked.trim()) ? asked.trim() : starting;
+  return name ? { bottomChord: name } : {};
 }
 
 function gradeOf(o: Record<string, unknown>, aids: ProjectAids): { gradeId: string; gradeAsked?: string } {
@@ -243,12 +260,22 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized, ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'shed', params, ...sized, ...bottomChordOf(o.profiles, opts.bottomChord), ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
       ...(concrete ? { concrete } : {}),
     },
+  };
+}
+
+/** What a call the app wrote carries of the brief and the schema leaves out: the suction, the bottom chord's bracing and the second-order solve. */
+function trussConditions(o: Record<string, unknown>): Pick<GeneratedSpec, 'suctionKnM2' | 'bottomBracing' | 'secondOrder'> {
+  const suctionKnM2 = o.wind_suction_kn_m2 === undefined ? 0 : loadOf(o.wind_suction_kn_m2, 'wind_suction_kn_m2', 0), held = o.bottom_chord_bracing;
+  return {
+    ...(suctionKnM2 > 0 ? { suctionKnM2 } : {}),
+    ...(held === 'every2' || held === 'supports' ? { bottomBracing: held } : {}),
+    ...(o.second_order === true ? { secondOrder: true as const } : {}),
   };
 }
 
@@ -264,10 +291,10 @@ export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: Gen
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...sized, ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'truss', params, ...sized, ...bottomChordOf(o.profiles, opts.bottomChord), ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
-      spacingM,
+      spacingM, ...trussConditions(o),
     },
   };
 }
@@ -336,7 +363,10 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     : detailed;
   const shed = spec.generator === 'shed' ? (spec.params as ShedParams) : null;
   const footbridge = spec.generator === 'footbridge' ? (spec.params as FootbridgeParams) : null;
-  const g = footbridge ? { ...withGrade, json: footbridgeSections(asBuilt, topology, footbridge, spec.profiles.chord!) } : { ...withGrade, json: shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
+  const roofed = shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM, spec.bottomChord)
+    : spec.generator === 'truss' && (spec.bottomChord || spec.bottomBracing) ? heldBottomChord(ownBottomChordSections(asBuilt, topology, 0, spec.bottomChord), topology, spec.bottomBracing)
+    : asBuilt;
+  const g = { ...withGrade, json: footbridge ? footbridgeSections(asBuilt, topology, footbridge, spec.profiles.chord!) : roofed };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   if (spec.generator === 'footbridge') return { ...g, json: { ...g.json, loads: deckLoads(g.json, topology, spec.deadLoad, spec.liveLoad) } };
   const loads: GeneratedModel['json']['loads'] = [];
@@ -360,20 +390,24 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
       pushLine(e.id, spec.liveLoad * widths.plan[k]!, LIVE_CASE);
     }
   } else {
-    const top = topChordNodes(g, topology);
-    const frameYs = [...new Set(top.map((n) => +n.y.toFixed(3)))].sort((a, b) => a - b);
-    const along = frameYs.length > 1 ? tributaries(frameYs.map((y) => [y, 0] as [number, number])).plan : [spec.spacingM ?? 5];
-    for (const y of frameYs) {
-      const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort(across);
-      const w = tributaries(row.map((n) => [n.x, n.z] as [number, number]));
-      const wy = along[frameYs.indexOf(y)]!;
-      row.forEach((n, k) => {
-        pushPoint(n.id, spec.deadLoad! * w.slope[k]! * wy, DEAD_CASE);
-        pushPoint(n.id, spec.liveLoad! * w.plan[k]! * wy, LIVE_CASE);
-      });
+    for (const n of roofPoints(g, topology, spec)) {
+      pushPoint(n.nodeId, spec.deadLoad * n.slopeM2, DEAD_CASE);
+      pushPoint(n.nodeId, spec.liveLoad * n.planM2, LIVE_CASE);
     }
   }
   return { ...g, json: { ...g.json, loads } };
+}
+
+/** The roof each panel point of the loaded chords carries, m²: along the slope, in plan, and in elevation, positive where the roof climbs towards +X. */
+export function roofPoints(g: GeneratedModel, topology: Topology, spec: Pick<GeneratedSpec, 'spacingM'>): RoofPoint[] {
+  const top = topChordNodes(g, topology);
+  const frameYs = [...new Set(top.map((n) => +n.y.toFixed(3)))].sort((a, b) => a - b);
+  const along = frameYs.length > 1 ? tributaries(frameYs.map((y) => [y, 0] as [number, number])).plan : [spec.spacingM ?? 5];
+  return frameYs.flatMap((y, f) => {
+    const row = top.filter((n) => Math.abs(n.y - y) < 1e-3).sort(across);
+    const w = tributaries(row.map((n) => [n.x, n.z] as [number, number]));
+    return row.map((n, k) => ({ nodeId: n.id, slopeM2: w.slope[k]! * along[f]!, planM2: w.plan[k]! * along[f]!, riseM2: w.rise[k]! * along[f]! }));
+  });
 }
 
 /**
@@ -430,13 +464,13 @@ export function designedAsBuilt(json: GeneratedModel['json'], t: Topology): Gene
 const across = (a: { x: number; z: number }, b: { x: number; z: number }): number => (Math.abs(a.x - b.x) < 1e-6 ? b.z - a.z : a.x - b.x);
 
 /** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan, with no roof straight up from one to the next. */
-function tributaries(points: Array<[number, number]>): { slope: number[]; plan: number[] } {
+function tributaries(points: Array<[number, number]>): Record<'slope' | 'plan' | 'rise', number[]> {
   const seg = points.slice(1).map((p, k) => {
-    const plan = Math.abs(p[0] - points[k]![0]);
-    return plan < 1e-6 ? { slope: 0, plan: 0 } : { slope: Math.hypot(plan, p[1] - points[k]![1]), plan };
+    const plan = Math.abs(p[0] - points[k]![0]), rise = p[1] - points[k]![1];
+    return plan < 1e-6 ? { slope: 0, plan: 0, rise: 0 } : { slope: Math.hypot(plan, rise), plan, rise };
   });
-  const at = (k: number, key: 'slope' | 'plan') => ((seg[k - 1]?.[key] ?? 0) + (seg[k]?.[key] ?? 0)) / 2;
-  return { slope: points.map((_, k) => at(k, 'slope')), plan: points.map((_, k) => at(k, 'plan')) };
+  const at = (key: 'slope' | 'plan' | 'rise') => points.map((_, k) => ((seg[k - 1]?.[key] ?? 0) + (seg[k]?.[key] ?? 0)) / 2);
+  return { slope: at('slope'), plan: at('plan'), rise: at('rise') };
 }
 
 /** The panel points of each frame's roof line: the nodes where a chord or a rafter goes on to a side with none of them above it on that side. */

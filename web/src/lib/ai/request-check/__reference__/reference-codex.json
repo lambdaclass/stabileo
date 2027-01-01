@@ -1,0 +1,1591 @@
+{
+ "version": 1,
+ "about": "The independent set of 2026-12-28: 90 sentences written by another author from the description of the task, before seeing the reader or its references, with what each states as that author gave it (direction always written, a point load at the tip). Measured once on the reader as it was (35 of 60 valid read, 30 of 30 others left unread, none misread); from then on it is a known set the rules are developed against, not a blind one.",
+ "fields": "As reference-v1.json. set: base (plain), var (reworded) or limite (must be left unread).",
+ "cases": [
+  {
+   "id": "cx-es-01",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Creá una viga biapoyada de 6 m con 10 kN/m hacia abajo.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-02",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Voladizo de 3 m con 5 kN hacia abajo en la punta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-03",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Una viga simplemente apoyada de 8 metros con carga uniforme de 12 kN/m hacia abajo",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 12,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-04",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Modelá un voladizo de 4 m con 2 kN/m hacia abajo.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-05",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Voladizo de 3 m con 2 kN/m hacia abajo y 5 kN hacia abajo en la punta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-06",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoyada de 5 m con 7 kN/m hacia arriba.",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 7,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-07",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoyada de 7,5 m con carga uniforme de 8 kN/m hacia abajo.",
+   "expect": {
+    "s": "beam",
+    "L": 7.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-08",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Voladizo de 2 m con una carga puntual de 4 kN hacia arriba en el extremo libre.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 4,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-09",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoyada de 9 m",
+   "expect": {
+    "s": "beam",
+    "L": 9,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-es-10",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Creá un voladizo de 6 m.",
+   "expect": {
+    "s": "cantilever",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-es-11",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoyada de 4 m con 3 kN/m hacia abajo sin peso propio.",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-12",
+   "lang": "es",
+   "kind": "valid",
+   "set": "base",
+   "text": "Voladizo de 2 m con 1 kN/m hacia abajo y peso propio.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-13",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Armame una viga de 6 metros entre dos apoyos simples. Repartile 9 kN/m para abajo en todo el largo.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 9,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-14",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Necesito una ménsula de dos metros y medio, empotrada a la izquierda, con 3 kN verticales para abajo en la punta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-15",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Hacé una viga simplemente apoyada de 500 cm, con una carga uniforme descendente de 4000 N/m.",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-16",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Modelame un voladizo de 1,80 m y poné 2 kN para abajo donde termina.",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-17",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Podés armar una viga biapoyada? Luz 8 m. q = 11 kN/m en toda la luz, hacia abajo.",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 11,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-18",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "En un voladizo nuevo de 3 m aplicá hacia abajo 1,5 kN/m uniformes y 6 kN en el extremo libre.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1.5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-19",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "VIGA BIAPOYADA 4.20m CON 6kN/m HACIA ABAJO",
+   "expect": {
+    "s": "beam",
+    "L": 4.2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-20",
+   "lang": "es",
+   "kind": "valid",
+   "set": "var",
+   "text": "Quiero un voladizo de 2 metros con una succión uniforme vertical de 0,5 kN/m hacia arriba.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 0.5,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-es-21",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "No armes una viga biapoyada de 6 m con 10 kN/m hacia abajo.",
+   "expect": null,
+   "why": "negación"
+  },
+  {
+   "id": "cx-es-22",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "¿Cuánto se deforma una viga biapoyada de 6 m con 10 kN/m?",
+   "expect": null,
+   "why": "pregunta"
+  },
+  {
+   "id": "cx-es-23",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Sobre la viga que ya tengo agregá 3 kN/m hacia abajo.",
+   "expect": null,
+   "why": "edición de un modelo"
+  },
+  {
+   "id": "cx-es-24",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga de 7 m empotrada en los dos extremos con 9 kN/m.",
+   "expect": null,
+   "why": "otros apoyos"
+  },
+  {
+   "id": "cx-es-25",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga biapoyada de 6 m con 10 kN/m hacia abajo sólo en los últimos 2 m.",
+   "expect": null,
+   "why": "carga parcial"
+  },
+  {
+   "id": "cx-es-26",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Voladizo de 4 m con 5 kN a un metro del empotramiento.",
+   "expect": null,
+   "why": "carga a una distancia"
+  },
+  {
+   "id": "cx-es-27",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga biapoyada de 6 m con carga triangular de 0 a 10 kN/m.",
+   "expect": null,
+   "why": "carga triangular"
+  },
+  {
+   "id": "cx-es-28",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Voladizo de 3 m con un momento de 5 kN·m en la punta.",
+   "expect": null,
+   "why": "momento"
+  },
+  {
+   "id": "cx-es-29",
+   "lang": "es",
+   "kind": "ambiguous",
+   "set": "limite",
+   "text": "Viga biapoyada de 6 m o quizás de 7 m, decidimos después.",
+   "expect": null,
+   "why": "dos luces"
+  },
+  {
+   "id": "cx-es-30",
+   "lang": "es",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Dos vigas biapoyadas de 6 m con 3 kN/m hacia abajo cada una.",
+   "expect": null,
+   "why": "dos vigas"
+  },
+  {
+   "id": "cx-en-01",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Create a simply supported beam of 6 m with 8 kN/m downward.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-02",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "A 3 m cantilever with a 7 kN downward point load at the free end.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 7,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-03",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Simply supported beam, 5 m.",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-en-04",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Model a 4 m cantilever with a uniform load of 6 kN/m downward.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-05",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "An 8 m simply supported beam with 4 kN/m upward.",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-06",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Create a 3 m cantilever with 2 kN/m downward and 5 kN downward at the tip.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-07",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Simply supported beam 7.5 m long with 5 kN/m down.",
+   "expect": {
+    "s": "beam",
+    "L": 7.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-08",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "A 2 m cantilever with 9 kN upward at the tip.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 9,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-09",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Simply supported beam of 6 m with 10 kN/m downward including self-weight.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-10",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Create a 1.5 m cantilever.",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-en-11",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "Build a simply supported beam of 12 m with a uniform downward load of 6 kN/m.",
+   "expect": {
+    "s": "beam",
+    "L": 12,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-12",
+   "lang": "en",
+   "kind": "valid",
+   "set": "base",
+   "text": "A 3 m cantilever with 3 kN/m downward without self-weight.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-13",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "Give me a 10-metre simply supported beam carrying a downward UDL of 2 kN/m.",
+   "expect": {
+    "s": "beam",
+    "L": 10,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-14",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "Set up a 4 m cantilever and put 1000 N straight down on the free end.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-15",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "New beam, pinned at one end and on a roller at the other, 5.5 m span. Apply 3 kN/m downward throughout.",
+   "expect": {
+    "s": "beam",
+    "L": 5.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-16",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "Cantilever, length 2400 mm. Load it uniformly at 0.8 kN/m downward.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2.4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 0.8,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-17",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "Can you model a simply supported 9 m beam with 3 kN/m of uplift along its full length?",
+   "expect": {
+    "s": "beam",
+    "L": 9,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-18",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "Please draw a five metre cantilever. Both loads act downwards, 2 kN/m over the whole beam plus 3 kN at the very end.",
+   "expect": {
+    "s": "cantilever",
+    "L": 5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-19",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "SIMPLY SUPPORTED BEAM 4m, 4.5kN/m DOWN",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4.5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-20",
+   "lang": "en",
+   "kind": "valid",
+   "set": "var",
+   "text": "I need a beam cantilevering 4 m from a wall with a 2 kN vertical upward force at its tip.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-en-21",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Explain how to solve a 3 m cantilever with 5 kN at the tip.",
+   "expect": null,
+   "why": "explanation"
+  },
+  {
+   "id": "cx-en-22",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Do not create a 5 m simply supported beam.",
+   "expect": null,
+   "why": "negation"
+  },
+  {
+   "id": "cx-en-23",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Add 2 kN/m to my existing 3 m cantilever.",
+   "expect": null,
+   "why": "edit of a model"
+  },
+  {
+   "id": "cx-en-24",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "A 6 m beam fixed at both ends with 10 kN/m down.",
+   "expect": null,
+   "why": "other supports"
+  },
+  {
+   "id": "cx-en-25",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Simply supported beam 6 m with 4 kN/m down on the left half only.",
+   "expect": null,
+   "why": "partial load"
+  },
+  {
+   "id": "cx-en-26",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "A 3 m cantilever with 5 kN down at midspan.",
+   "expect": null,
+   "why": "a load at midspan of a cantilever by the set"
+  },
+  {
+   "id": "cx-en-27",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "A 3 m cantilever with 5 kN down and a clockwise tip moment of 2 kN m.",
+   "expect": null,
+   "why": "moment"
+  },
+  {
+   "id": "cx-en-28",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "A 7 m propped cantilever carrying 8 kN/m downward.",
+   "expect": null,
+   "why": "other supports"
+  },
+  {
+   "id": "cx-en-29",
+   "lang": "en",
+   "kind": "ambiguous",
+   "set": "limite",
+   "text": "A simply supported beam spanning 6 or 7 m with 4 kN/m downward.",
+   "expect": null,
+   "why": "two spans"
+  },
+  {
+   "id": "cx-en-30",
+   "lang": "en",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Model a pair of simply supported beams each spanning 6 m.",
+   "expect": null,
+   "why": "two beams"
+  },
+  {
+   "id": "cx-pt-01",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Crie uma viga biapoiada de 6 m com 7 kN/m para baixo.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 7,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-02",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga em balanço de 3 m com 5 kN para baixo na ponta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-03",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga simplesmente apoiada de 8 metros com carga uniforme de 4 kN/m para baixo.",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-04",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Modele uma viga em balanço de 2 m com 6 kN/m para baixo.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 6,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-05",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoiada de 4 m com 3 kN/m para cima.",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-06",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Balanço de 3 m com 2 kN/m para baixo e 5 kN para baixo na ponta.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-07",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoiada de 5,5 m com 8 kN/m para baixo.",
+   "expect": {
+    "s": "beam",
+    "L": 5.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 8,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-08",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga em balanço de 2 m com 6 kN para cima na extremidade livre.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 6,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-09",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Crie uma viga biapoiada de 6 m.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-pt-10",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga em balanço de 4 m.",
+   "expect": {
+    "s": "cantilever",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": []
+   }
+  },
+  {
+   "id": "cx-pt-11",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga biapoiada de 5 m com 3 kN/m para baixo sem peso próprio.",
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": false,
+    "loads": [
+     {
+      "k": "line",
+      "v": 3,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-12",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "base",
+   "text": "Viga em balanço de 2 m com 4 kN/m para baixo e peso próprio.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-13",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Preciso de uma viga de 7 metros sobre dois apoios simples. Aplique 5 kN/m para baixo em todo o vão.",
+   "expect": {
+    "s": "beam",
+    "L": 7,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-14",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Faça um balanço de dois metros e meio com 2 kN na ponta, de cima para baixo.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2.5,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-15",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Viga biapoiada de 600 cm com carga distribuída de 1000 N/m para baixo.",
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-16",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Quero uma viga engastada à esquerda e livre à direita de 1,80 m, com 2 kN para baixo na ponta livre.",
+   "expect": {
+    "s": "cantilever",
+    "L": 1.8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "point",
+      "v": 2,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-17",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Pode criar uma viga simplesmente apoiada? Vão de 8 m. Carga uniforme vertical descendente de 12 kN/m.",
+   "expect": {
+    "s": "beam",
+    "L": 8,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 12,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-18",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Modele uma viga em balanço de 3 m. Tanto a carga uniforme de 1 kN/m quanto a força de 5 kN na ponta atuam para baixo.",
+   "expect": {
+    "s": "cantilever",
+    "L": 3,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 1,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     },
+     {
+      "k": "point",
+      "v": 5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "tip"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-19",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "VIGA BIAPOIADA 4m COM 5,5kN/m PARA BAIXO",
+   "expect": {
+    "s": "beam",
+    "L": 4,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 5.5,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-20",
+   "lang": "pt",
+   "kind": "valid",
+   "set": "var",
+   "text": "Balanço de 2 m com sucção uniforme de 0,5 kN/m para cima.",
+   "expect": {
+    "s": "cantilever",
+    "L": 2,
+    "sup": "stated",
+    "sw": null,
+    "loads": [
+     {
+      "k": "line",
+      "v": 0.5,
+      "dir": "up",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
+  },
+  {
+   "id": "cx-pt-21",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Não crie uma viga biapoiada de 6 m com 7 kN/m para baixo.",
+   "expect": null,
+   "why": "negação"
+  },
+  {
+   "id": "cx-pt-22",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Como calcular uma viga em balanço de 3 m com 5 kN na ponta?",
+   "expect": null,
+   "why": "pergunta"
+  },
+  {
+   "id": "cx-pt-23",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Acrescente 3 kN/m à viga que já está no projeto.",
+   "expect": null,
+   "why": "edição de um modelo"
+  },
+  {
+   "id": "cx-pt-24",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga biengastada de 6 m com carga uniforme de 5 kN/m.",
+   "expect": null,
+   "why": "outros apoios"
+  },
+  {
+   "id": "cx-pt-25",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga biapoiada de 6 m com 5 kN/m para baixo somente na metade direita.",
+   "expect": null,
+   "why": "carga parcial"
+  },
+  {
+   "id": "cx-pt-26",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Balanço de 3 m com 4 kN para baixo a 1 m do engaste.",
+   "expect": null,
+   "why": "carga a uma distância"
+  },
+  {
+   "id": "cx-pt-27",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Viga biapoiada de 5 m com carga triangular de 0 a 3 kN/m.",
+   "expect": null,
+   "why": "carga triangular"
+  },
+  {
+   "id": "cx-pt-28",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Balanço de 2 m com um momento de 3 kN·m na ponta.",
+   "expect": null,
+   "why": "momento"
+  },
+  {
+   "id": "cx-pt-29",
+   "lang": "pt",
+   "kind": "ambiguous",
+   "set": "limite",
+   "text": "Viga biapoiada de 5 ou 6 m com 2 kN/m.",
+   "expect": null,
+   "why": "dois vãos"
+  },
+  {
+   "id": "cx-pt-30",
+   "lang": "pt",
+   "kind": "out-of-scope",
+   "set": "limite",
+   "text": "Crie duas vigas biapoiadas de 6 m com 3 kN/m para baixo.",
+   "expect": null,
+   "why": "duas vigas"
+  }
+ ]
+}

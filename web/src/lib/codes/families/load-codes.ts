@@ -50,6 +50,11 @@ export interface CombinationCode extends CodeModule {
   /** `input`: the whole plan input, for what a code's combinations read beyond the actions present (an occupancy's category, the site's altitude). */
   strength(ci: CombinationInputs, input?: LoadPlanInput): { combinations: LoadCombinationSpec[]; refs: ClauseRef[]; notes: EngineMessage[] };
   service(ci: CombinationInputs, input?: LoadPlanInput): LoadCombinationSpec[];
+  /**
+   * How a combination this code wrote earlier by `rule` reads today, where the project's own settings change it (the country of a national
+   * annex): the rule it stands for and the factor of its permanent actions. Null, or absent: as it was written.
+   */
+  today?(rule: string, input?: Pick<LoadPlanInput, 'codeInputs'>): { rule: string; permanent(factor: number): number } | null;
   /** The action category of a symbol the code combines. */
   categoryOf(symbol: LoadSymbol | string): ActionCategory;
 }

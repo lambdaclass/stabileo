@@ -20,6 +20,7 @@
   import { reportProvenanceLines } from '../lib/export/provenance-attach';
   import type { ReportFormat } from '../lib/export/report-formats';
   import { accountGate } from '../lib/store/account-gate.svelte';
+  import { cleanProjectInfo } from '../lib/model/project-info';
 
   const FORMATS: ReportFormat[] = ['pdf', 'docx', 'html'];
   let format = $state<ReportFormat>('pdf');
@@ -27,7 +28,12 @@
   let { open = $bindable(false) }: { open: boolean } = $props();
 
   let projectName = $state(modelStore.model.name || t('calcReport.defaultProject'));
-  let engineerName = $state('');
+  // The project's own designer, the one its title blocks and its other reports name.
+  const engineerName = $derived(modelStore.projectInfo?.designer?.name ?? '');
+  function setEngineer(name: string) {
+    const info = modelStore.projectInfo;
+    modelStore.setProjectInfo(cleanProjectInfo({ ...info, designer: { ...info?.designer, name } }) ?? null);
+  }
   let companyName = $state('');
   let notes = $state('');
 
@@ -215,6 +221,7 @@
       analysisMode: modeLabel,
       provenance: deriveProvenance(),
       unitSystem: us,
+      projectInfo: modelStore.snapshot().projectInfo,
       // The design's checks go into the report only while design is on in PRO's settings.
       hasDesignChecks: uiStore.designInPro && verificationStore.hasResults,
       nodes: [...modelStore.nodes.values()],
@@ -249,7 +256,7 @@
   </ExportSection>
   <ExportSection title={t('calcReport.sectionProject')} summary={projectSummary}>
     <label class="xs-field"><span>{t('calcReport.projectName')}</span><input type="text" bind:value={projectName} /></label>
-    <label class="xs-field"><span>{t('calcReport.engineerName')}</span><input type="text" bind:value={engineerName} placeholder={t('calcReport.optional')} /></label>
+    <label class="xs-field"><span>{t('calcReport.engineerName')}</span><input type="text" value={engineerName} onchange={(e) => setEngineer(e.currentTarget.value)} placeholder={t('calcReport.optional')} data-testid="calc-report-engineer" /></label>
     <label class="xs-field"><span>{t('calcReport.companyName')}</span><input type="text" bind:value={companyName} placeholder={t('calcReport.optional')} /></label>
     <label class="xs-field"><span>{t('calcReport.notes')}</span><textarea bind:value={notes} rows="2" placeholder={t('calcReport.optional')}></textarea></label>
   </ExportSection>

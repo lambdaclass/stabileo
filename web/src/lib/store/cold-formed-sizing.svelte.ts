@@ -1,12 +1,12 @@
 /**
- * The CIRSOC 303 alternatives for a group of cold-formed members on the steel sheet: asked for on
+ * The alternatives for a group of cold-formed members on the steel sheet: asked for on
  * the analysis on hand, shown until it changes. Applying one goes through the sheet
  * (`steelSheets.assignProfile`), which solves and checks again: an alternative is a proposal made
  * against one analysis, never shown as verified on another.
  */
 import { resultsStore } from './results.svelte';
 import { steelSheets } from './steel-sheets.svelte';
-import { coldFormedSizingRequest } from '../steel-sheets/checkers';
+import { coldFormedSizingRequest, readOnOwnStiffness } from '../steel-sheets/checkers';
 import { COLD_FORMED_SIZING_FAMILIES, runSizingOffThread, type ColdFormedSizingCriteria, type ColdFormedSizingResult } from '../engine/codes/argentina/cirsoc303-sizing';
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 
@@ -37,14 +37,25 @@ function createColdFormedSizing() {
      */
     async run(key: string, ids: readonly number[]): Promise<ColdFormedSizingResult | null> {
       error = null;
-      const req = coldFormedSizingRequest(ids, criteria);
+      const req = coldFormedSizingRequest(ids, criteria, steelSheets.code);
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
       const basis = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria };
       const run = ++runs;
       running = key;
       try {
-        const result = await runSizingOffThread(req);
+        const sized = await runSizingOffThread(req);
         if (run !== runs) return null;
+        const reading = readOnOwnStiffness(sized, ids, basis.criteria, steelSheets.code);
+        let step = reading.next(), since = performance.now();
+        while (!step.done) {
+          if (performance.now() - since > 12) {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (run !== runs) return null;
+            since = performance.now();
+          }
+          step = reading.next();
+        }
+        const result = step.value;
         last = { ...basis, result };
         return result;
       } catch (e) {

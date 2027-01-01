@@ -35,7 +35,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await expect(picker.getByTestId('axes-summary')).toContainText('−Y');
     await picker.getByTestId('axes-done').click();
     await expect(picker).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
 
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-nodes').click();
@@ -54,7 +54,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
 
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileoActions);
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
   });
 
   test('@smoke a drag that starts on the axis triad still orbits, and a click opens the picker', async ({ pro: page }) => {
@@ -131,7 +131,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await picker.getByTestId('axes-done').click();
     await expect(picker).toHaveCount(0);
     await expect(page.getByTestId('cfg-axes-summary')).toContainText('Y');
-    expect(await page.evaluate(() => localStorage.getItem('stabileo-axes'))).toContain('"up":"+Y"');
+    await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).setup.axes.up)).toBe('+Y');
   });
   test('@smoke changing global axes preserves a transform centre', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();

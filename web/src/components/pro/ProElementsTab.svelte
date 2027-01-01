@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid, saidPlainly } from '../../lib/store/display-units.svelte';
   import PiecePanel from './pieces/PiecePanel.svelte';
   import { createArc as createArcIn } from '../../lib/store/curved-members';
   import { tick } from 'svelte';
@@ -70,7 +71,7 @@
   /** What each member is told beyond geometry, section and material (`specification-list.ts`). */
   const specsOf = (id: number) => {
     const e = modelStore.elements.get(id);
-    return e ? memberSpecifications(e, t, modelStore.model) : [];
+    return e ? memberSpecifications(e, t, modelStore.model, saidPlainly) : [];
   };
   /** The axial behaviour reads as its value (Truss, Cable); the rest by what they are. */
   /** The physical element each bar belongs to (a column C1, a beam V3), shown where the bar has no name of its own. */
@@ -352,7 +353,7 @@
         <input type="number" min="1" max="64" bind:value={arcSegments} data-testid="arc-segments" />
         {#if arcGeo}
           <span class="pro-arc-note" data-testid="arc-note">
-            R = {arcGeo.radius.toFixed(3)} m · L = {arcGeo.length.toFixed(3)} m ·
+            R = {lengthSaid(arcGeo.radius, 3)} · L = {lengthSaid(arcGeo.length, 3)} ·
             {tp('pro.arcError', { mm: (arcChordError * 1000).toFixed(1) })}
           </span>
         {/if}

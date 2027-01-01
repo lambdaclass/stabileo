@@ -1,3 +1,4 @@
+import type { HeldRequestCheck } from './request-check/held';
 import type { ConversationMessage, ReviewModelResponse, SolverDiagnosticMsg } from './client';
 import type { AiIntent, AiMode } from './modes';
 import type { DraftFate, ToolCall } from './conversation';
@@ -5,7 +6,8 @@ import type { AnyBuildingSpec, Assumption } from './assumptions';
 import type { DraftFinding } from './draft-check';
 import type { GeneratedSpec } from './capabilities/parametric';
 import type { AskSpec } from './capabilities/ask';
-import type { KnowledgeBrief, KnowledgeChoice } from './knowledge/brief';
+import type { KnowledgeBrief, KnowledgeChoice, Objective } from './knowledge/brief';
+import type { Unmodelled } from './knowledge/option-facts';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ViewedResults } from './results-view';
@@ -37,6 +39,8 @@ export interface ChatMessage {
   request?: string;
   building?: AnyBuildingSpec;
   assumptions?: Assumption[];
+  /** On the draft of a new plane model: what its tool was told of the members' own weight, null when nothing. */
+  selfWeight?: boolean | null;
   findings?: DraftFinding[];
   trust?: string;
   edited?: string[];
@@ -52,7 +56,7 @@ export interface ChatMessage {
   answered?: boolean;
   /** What a senior engineer would check on the model just solved. */
   review?: SeniorReview | 'running';
-  /** The model the review was taken of (load epoch and version): once it changes, the review is of a model that is gone. */
+  /** The model, codes and design data the review was taken of (`reviewKey`): once they change, the review is of something that is gone. */
   reviewedOn?: string;
   /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
   comparison?: OptionRow[] | 'running';
@@ -60,6 +64,10 @@ export interface ChatMessage {
   /** Keys `comparedModels`: a message's index moves once the chat is trimmed. */
   compareId?: number;
   recommended?: number;
+  /** What the options were ranked by, where it is not their weight. */
+  rankedBy?: Objective;
+  /** What of the brief the options compared do not carry: ranked again, none of them wins either. */
+  unmodelled?: Unmodelled[];
   taken?: number;
   /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
   generatorAssumptions?: string[];
@@ -70,8 +78,9 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
-  /** A status the app worked out by itself: the interpreted load against the solved one. */
-  check?: 'load';
+  /** A status the app worked out by itself: the interpreted load against the solved one, or the message against the model applied. */
+  check?: 'load' | 'request';
+  requestCheck?: HeldRequestCheck | null;
   /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
   read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */
@@ -160,6 +169,8 @@ export class AiChatSession {
   compareSeq = 0;
   lastCountAt = 0;
   selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
+  /** The UI store's self-weight mark once the pending draft was on the canvas: a different one by Apply means somebody set it since. */
+  selfWeightAsDrafted: number | null = null;
   handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
   /** The confirmed plan reading this conversation was asked to build from: its buildings keep to it until the conversation changes or a drawing of another kind comes in. */
   reading: ConfirmedReading | null = null;
@@ -205,6 +216,7 @@ export class AiChatSession {
 
   leave(): void {
     if (!this.shown) return;
+    if (__PUBLIC_FEATURES__.aiRequestCheck) for (const m of this.messages) if (m.requestCheck) m.requestCheck = null;
     this.left = this.mark;
     this.shown = false;
     this.visit++;

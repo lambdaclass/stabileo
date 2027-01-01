@@ -455,6 +455,9 @@ type SolverSection = SolverInput3D['sections'] extends Map<number, infer S> ? S 
  * Give every member with stiffness modifiers a section of its own, scaled, in the solver input.
  * The model's sections are untouched.
  */
+type ReadonlyOf<T> = T extends Map<infer K, infer V> ? ReadonlyMap<K, V> : T;
+type StiffnessModel = { [K in 'nodes' | 'elements' | 'sections' | 'materials']: ReadonlyOf<ModelData[K]> } & { analysis?: Pick<NonNullable<ModelData['analysis']>, 'beamTorsion'> };
+
 /**
  * A composite drawn section stores its A, I and J transformed to its reference material: a
  * member of another material, which the solver gives its own E and G, solves it scaled by
@@ -462,7 +465,7 @@ type SolverSection = SolverInput3D['sections'] extends Map<number, infer S> ? S 
  * with concrete as reference came out about seven times too stiff. 1 when there is nothing to
  * convert: no reference, a section of one material, or a member in the reference.
  */
-export function compositeReferenceFactor(model: ModelData, memberId: number): { e: number; g: number } {
+export function compositeReferenceFactor(model: StiffnessModel, memberId: number): { e: number; g: number } {
   const el = model.elements.get(memberId);
   const sec = el ? model.sections.get(el.sectionId) as { drawn?: { refMaterialId?: number; parts: Array<{ materialId?: number; void?: boolean }> } } | undefined : undefined;
   const ref = sec?.drawn?.refMaterialId;
@@ -475,7 +478,7 @@ export function compositeReferenceFactor(model: ModelData, memberId: number): { 
 }
 
 /** The factors on a member's A, Iy, Iz and J in the solve: its stiffness modifiers and a composite member's reference material. */
-export function solveStiffnessFactors(model: ModelData, id: number): { a: number; iy: number; iz: number; j: number } {
+export function solveStiffnessFactors(model: StiffnessModel, id: number): { a: number; iy: number; iz: number; j: number } {
   const m = (model.elements.get(id) as { stiffness?: StiffnessModifiers } | undefined)?.stiffness ?? {};
   const c = compositeReferenceFactor(model, id);
   const j = m.j ?? beamTorsionFactor(model, id);
@@ -487,7 +490,7 @@ export function solveStiffnessFactors(model: ModelData, id: number): { a: number
  * lying level, of a concrete (its strength within the concrete band, as the material family reads
  * it). 1 for anything else, and when the project sets none.
  */
-export function beamTorsionFactor(model: ModelData, id: number): number {
+export function beamTorsionFactor(model: StiffnessModel, id: number): number {
   const f = model.analysis?.beamTorsion;
   if (f === undefined || !(f > 0) || f === 1) return 1;
   const e = model.elements.get(id) as { nodeI: number; nodeJ: number; materialId: number; type?: string } | undefined;

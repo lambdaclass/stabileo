@@ -4,6 +4,7 @@
   import type { NodalLoad } from '../../lib/store/model.svelte.ts';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import SupportDetails from './SupportDetails.svelte';
+  import UnitInput from '../UnitInput.svelte';
   import { shownCoords, coordLabels, twoD, userRot, userVec } from '../../lib/axes/display';
   import { nodeShown3D } from '../../lib/axes/node-coords';
   import {
@@ -72,7 +73,7 @@
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>u{a}:</span>
-                <span>{dv(du[i], 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+                <span>{dv(du[i], 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
               </div>
             {/each}
             {#each ['x', 'y', 'z'] as a, i}
@@ -107,11 +108,11 @@
             <h4>{t('prop.displacements')}</h4>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.horizontal}:</span>
-              <span>{dv(twoD.x(disp.ux), 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.x(disp.ux), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.vertical}:</span>
-              <span>{dv(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.rotation}:</span>
@@ -149,18 +150,15 @@
         {#each nodalLoads as nl}
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.horizontal}:</span>
-            <input type="number" step="1" value={twoD.x(nl.fx)} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'fx', String(twoD.fromX(parseFloat(e.currentTarget.value))))} />
-            <span>kN</span>
+            <UnitInput value={twoD.x(nl.fx)} qty="force" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'fx', String(twoD.fromX(v)))} testid="node-load-fx" />
           </div>
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.vertical}:</span>
-            <input type="number" step="1" value={twoD.z(get2DDisplayNodalLoadVertical(nl))} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'fz', String(twoD.fromZ(parseFloat(e.currentTarget.value))))} />
-            <span>kN</span>
+            <UnitInput value={twoD.z(get2DDisplayNodalLoadVertical(nl))} qty="force" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'fz', String(twoD.fromZ(v)))} testid="node-load-fz" />
           </div>
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.moment}:</span>
-            <input type="number" step="1" value={twoD.rot(get2DDisplayNodalLoadMoment(nl))} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'my', String(twoD.fromRot(parseFloat(e.currentTarget.value))))} />
-            <span>kN·m</span>
+            <UnitInput value={twoD.rot(get2DDisplayNodalLoadMoment(nl))} qty="moment" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'my', String(twoD.fromRot(v)))} testid="node-load-my" />
           </div>
         {/each}
       {/if}
@@ -226,7 +224,7 @@
     padding: 0.25rem 0;
   }
 
-  .prop-input {
+  .property-row :global(.prop-input) {
     width: 65px;
     padding: 0.2rem 0.3rem;
     background: var(--st-surface-3);

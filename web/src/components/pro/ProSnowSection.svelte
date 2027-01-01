@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtBare, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   /**
    * The snow block of the regulation load generator: p_g from Tablas 1.1 a 1.15 (or a site
@@ -52,7 +53,7 @@
         </label>
         <label class="al-field"><span class="al-label">{t('autoLoad.snowLocality')}</span>
           <select bind:value={config.locality} data-testid="al-snow-locality">
-            {#each table.rows as r (r.n)}<option value={r.n}>{r.locality}{r.heading ? '' : ` (${r.district}, ${r.altitudeM} m)`} · {r.pg} kN/m²{r.estimated ? ' *' : ''}</option>{/each}
+            {#each table.rows as r (r.n)}<option value={r.n}>{r.locality}{r.heading || r.altitudeM === undefined ? '' : ` (${r.district}, ${fmtBare(r.altitudeM, 'length', 2)} ${unitQ('length')})`} · {fmtBare(r.pg, 'areaLoad', 3)} {unitQ('areaLoad')}{r.estimated ? ' *' : ''}</option>{/each}
           </select>
         </label>
       </div>

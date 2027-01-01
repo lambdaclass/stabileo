@@ -55,7 +55,7 @@
   import { beyondSelection, footprintOf, reachesBeyond } from '../lib/ai/flow/footprint';
   import { replayPart } from '../lib/ai/flow/replay-scope';
   import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
-  import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
+  import { modelKey, reviewedAfterLoad, reviewKey } from '../lib/ai/flow/reviewed';
   import { reviewFlow } from '../lib/ai/flow/review-flow';
   import type { ReviewNow } from '../lib/ai/flow/review-run';
   import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
@@ -69,6 +69,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
+  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight, tieSelfWeight } from '../lib/ai/draft-self-weight';
   import { appliedOutcome } from '../lib/ai/applied-outcome';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
@@ -91,12 +92,19 @@
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { viewedResults } from '../lib/ai/results-view';
   import { checkedLoad, interpretedLoad, solvedLoad } from '../lib/ai/interpreted-load';
+  import { requestCheckOfDraft, requestCheckStands } from '../lib/ai/request-check/held';
+  import { appliedLine } from '../lib/ai/request-check/said';
+  import type { Target } from '../lib/ai/request-check/compare';
+  import AiRequestCheck from './ai/AiRequestCheck.svelte';
   import AiReadFrom from './ai/AiReadFrom.svelte';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
-  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
-  import type { KnowledgeBrief, KnowledgeChoice } from '../lib/ai/knowledge/brief';
+  import { optionToUse } from '../lib/ai/knowledge/option-facts';
+  import { withRanking } from '../lib/ai/conversation';
+  import { unmodelledLines } from '../lib/ai/knowledge/card-text';
+  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
+  import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
 
@@ -154,6 +162,14 @@
     send: (asked) => void handleBuildSend(asked),
   });
   $effect(() => { void modelStore.loadEpoch; void chat.pendingDraft; untrack(() => reviewedAfterLoad(chat)); });
+
+  $effect(() => {
+    const on = uiStore.includeSelfWeight, at = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
+    untrack(() => {
+      const row = at?.selfWeight === undefined ? undefined : at.assumptions?.find((a) => a.key === 'selfWeight');
+      if (row) Object.assign(row, selfWeightAssumption(at!.selfWeight ?? null, on));
+    });
+  });
 
   $effect(() => {
     untrack(() => { if (chat.pendingDraft) quietDraftView(); });
@@ -325,6 +341,21 @@
     return true;
   }
 
+  function showAsked(target: Exclude<Target, { kind: 'selfWeight' }>) {
+    if (target.kind === 'node') uiStore.selectNode(target.id);
+    else if (target.kind === 'element') uiStore.selectElement(target.id);
+    else if (target.kind === 'load') uiStore.selectLoad(target.id);
+    else uiStore.selectSupport(target.id);
+  }
+
+  if (__PUBLIC_FEATURES__.aiRequestCheck) {
+    $effect(() => {
+      const at = chat.messages[chat.pendingIndex];
+      if (!at?.requestCheck) return;
+      if (historyStore.lastStep !== chat.draftStep || !requestCheckStands(at.requestCheck)) untrack(() => { at.requestCheck = null; });
+    });
+  }
+
   function replacePending(prev: ChatMessage) {
     finishReplay();
     drawnOn = canvas();
@@ -359,6 +390,7 @@
       throw err;
     }
     chat.draftStep = historyStore.lastStep;
+    chat.selfWeightAsDrafted = uiStore.selfWeightMark;
     resultsStore.clear();
     const draft = canvas();
     revealDraft(draft, false);
@@ -591,6 +623,7 @@
     chat.abortController = ac;
     let sent = '', next: string | null = null, landed = false;
     const talk = chat.id;
+    const visit = __PUBLIC_FEATURES__.aiRequestCheck ? chat.visit : 0;
 
     try {
       const mode = now.is3DMode ? '3d' : '2d';
@@ -660,6 +693,10 @@
 
       if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
       const effect = resp.effect ?? 'replaces';
+      // Only a new model asked in this turn, on the tab that stayed on screen and the canvas as it was: an answer that waited for the tab is not compared.
+      const comparesRequest = __PUBLIC_FEATURES__.aiRequestCheck
+        ? !correcting && !fixing && !opts.prompt && !opts.appTurn && !opts.on && !images.length && !withModel && !now.inPro && effect !== 'edits' && chat.visit === visit && modelKey(chat) === on
+        : false;
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}), ...(asked ? { asked } : {}) };
@@ -674,7 +711,7 @@
         }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null }, ...answer,
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis, now.inPro), chosen: null }, ...answer,
         });
         scrollChatToBottom();
         return;
@@ -735,6 +772,9 @@
       fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
       chat.draftStep = historyStore.lastStep;
       chat.pendingDraft = normalizedSnap;
+      const newPlaneModel = !now.is3DMode && effect === 'replaces';
+      const weightTold = newPlaneModel ? selfWeightTold(toolCallOf(resp.rawAiResponse)) : null;
+      takeSelfWeight(chat, weightTold);
 
       pushDraftMessage({
         role: 'ai',
@@ -744,7 +784,9 @@
         request,
         assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
         ...answer,
+        ...(__PUBLIC_FEATURES__.aiRequestCheck && comparesRequest ? { requestCheck: requestCheckOfDraft(text, toolCallOf(resp.rawAiResponse)) } : {}),
       }, resp.meta, balanceBefore);
+      if (newPlaneModel) saySelfWeight(chat.messages[chat.pendingIndex]!, weightTold);
       scrollChatToBottom();
     } catch (e: any) {
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -911,6 +953,7 @@
     settleDraft(drafted, 'applied');
     aiTelemetry.applied();
     chat.pendingIndex = -1;
+    tieSelfWeight(chat);
     chat.selfWeightBeforeDraft = null;
     restoreDraftView();
     chat.pendingDraft = null;
@@ -930,7 +973,8 @@
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
     const told = results && !is3D && asDraftedByTheTool ? interpretedLoad(drafted?.call) : null;
     const load = told ? checkedLoad(told, solvedLoad()) : null;
-    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
+    const stated = __PUBLIC_FEATURES__.aiRequestCheck ? (asDraftedByTheTool && requestCheckStands(drafted?.requestCheck) ? drafted.requestCheck : null) : null;
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], ...(__PUBLIC_FEATURES__.aiRequestCheck ? { requestDiffers: !!stated?.differs } : {}), awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
     chat.lastSolverDiagnostics = outcome.diagnostics;
     chat.solverOn = modelKey(chat);
     if (results && uiStore.isMobile) solveProgress.dismiss();
@@ -942,6 +986,9 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    if (__PUBLIC_FEATURES__.aiRequestCheck) {
+      chat.messages.push(...appliedLine(stated));
+    }
     if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
@@ -1040,20 +1087,34 @@
       return;
     }
     if (c === 'use' || c === 'plain') {
-      draftAlternative(c === 'use' ? known.alternatives[0]! : plainAlternative(brief), msg, `The person chose "${c}" on your brief`);
+      draftAlternative(c === 'use' ? known.alternatives[optionToUse(known.alternatives, brief.objective).index]! : plainAlternative(brief), msg, `The person chose "${c}" on your brief`);
       return;
     }
     const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
-    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', ...(alts.some((a) => a.spec.tubeJoints) ? { hypotheses: [t('knowledge.tubeJoints')] } : {}) });
+    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', hypotheses: [...unmodelledLines(brief, known), ...(alts.some((a) => a.spec.tubeJoints) ? [t('knowledge.tubeJoints')] : [])] });
     const at = chat.messages.length - 1;
     scrollChatToBottom();
-    await compareInto(at, asCompareSpec(alts));
+    await compareInto(at, asCompareSpec(alts, brief.deflection));
     const row = chat.messages[at];
     const results = row?.compareId === undefined ? undefined : comparedModels.get(row.compareId);
     if (!row || !results?.length) return;
-    const ranked = rankResults(results, brief.objective);
+    const ranked = rankResults(results, brief.objective, known.unmodelled);
     row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
-    noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, brief.kind === 'truss' ? brief.spanM * (brief.spacingM ?? 6) : null));
+    row.rankedBy = brief.objective;
+    row.unmodelled = known.unmodelled;
+    row.turn = msg.turn;
+    noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, null, known.unmodelled));
+  }
+
+  /** A comparison already computed, ranked by another objective: nothing is built, solved or sent to the AI. */
+  function rankAgain(index: number, objective: Objective) {
+    const row = chat.messages[index];
+    if (!row || !Array.isArray(row.comparison)) return;
+    const best = rankRows(row.comparison, objective, row.unmodelled)[0];
+    row.recommended = best?.sound ? best.index : -1;
+    row.rankedBy = objective;
+    const entry = row.turn === undefined ? undefined : chat.history[row.turn];
+    if (entry && best) chat.history[row.turn!] = { ...entry, content: withRanking(entry.content, `${objective}: ${row.comparison[best.index]!.label}${best.sound ? '' : ', not verified'}`) };
   }
 
   $effect(() => {
@@ -1351,12 +1412,13 @@
         {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             {#if msg.role === 'system'}
-              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : 'ai-status'}>
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : __PUBLIC_FEATURES__.aiRequestCheck && msg.check === 'request' ? 'ai-request-applied' : 'ai-status'}>
                 <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
                   {#if msg.check === 'load'}<details class="status-more" data-testid="ai-load-basis"><summary>{t('ai.load.how')}</summary>{t('ai.load.basis')}</details>{/if}
+                  {#if __PUBLIC_FEATURES__.aiRequestCheck && msg.check === 'request'}<details class="status-more" data-testid="ai-request-applied-scope"><summary>{t('ai.req.scopeTitle')}</summary>{t('ai.req.scope')}</details>{/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
                   {/if}
@@ -1379,10 +1441,10 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} rankedBy={msg.rankedBy ?? 'weight'} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} onRank={(o) => rankAgain(i, o)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
+              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== reviewKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />
@@ -1403,6 +1465,9 @@
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
               <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />
+            {/if}
+            {#if __PUBLIC_FEATURES__.aiRequestCheck && msg.requestCheck && i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading}
+              <AiRequestCheck check={msg.requestCheck} onShow={showAsked} />
             {/if}
             {#if msg.draft}
               <AiDraftCard

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import AnalysisMeshControl from './plates/AnalysisMeshControl.svelte';
   import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
@@ -320,7 +321,7 @@
   {#if !live}
     <button type="button" class="pr-cmd" tabindex="-1">
       <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
-      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ?? t(c.labelKey)}></span>
+      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ? forceSymbol(c.label) : t(c.inGroupKey ?? c.labelKey)}></span>
       {#if c.testing}<span class="pr-cmd-testing" data-text={t('rcSheets.testingBadge')}></span>{/if}
     </button>
   {:else}
@@ -343,12 +344,12 @@
   >
     <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
     {#if inMenu && c.label}
-      <span class="pr-menu-sym">{c.label}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
+      <span class="pr-menu-sym">{forceSymbol(c.label)}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
     {:else if inMenu && c.menuDescKey}
       <span class="pr-menu-text"><span class="pr-cmd-label">{t(c.labelKey)}</span><span class="pr-menu-desc">{t(c.menuDescKey)}</span></span>
     {:else}
     <span class="pr-cmd-label" class:symbol={!!c.label}>
-      {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
+      {c.label ? forceSymbol(c.label) : (c.id === 'solve' && isSolving ? t('pro.solving') : t(inMenu ? c.labelKey : c.inGroupKey ?? c.labelKey))}
     </span>
     {/if}
     {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
@@ -420,7 +421,7 @@
 
 {#snippet resultsPicker(g: ProStage['groups'][number], live: boolean)}
   {@const current = g.cmds.find((c) => isOn(c)) ?? g.cmds[0]!}
-  {@const faceText = current.label ?? t(current.labelKey)}
+  {@const faceText = current.label ? forceSymbol(current.label) : t(current.labelKey)}
   {#if !live}
     <button type="button" class="pr-cmd pr-pick" tabindex="-1"><span class="pr-icon"><Icon name="deformed" size={20} /></span><span class="pr-cmd-label" data-text="{t('ribbon.deformed')} ▾"></span></button>
   {:else}
@@ -442,7 +443,7 @@
       {#if moreOpen === g.id}
         <div class="pr-more-list pr-pick-list" style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
           <ResultTiles label={t(g.labelKey)} testid={(id) => `pr-cmd-${id}`}
-            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
+            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label && forceSymbol(c.label), name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
             onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; runProCommand(c); } }} />
         </div>
       {/if}
@@ -453,6 +454,7 @@
 {#snippet stageRow(st: ProStage, live: boolean)}
   {@const gs = groupsOf(st)}
   {@const menu = st.groups.find((g) => g.menu)}
+  {@const apart = !!menu && (menu.apart || gs.length === 0)}
   {#each gs as g (g.id)}
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
@@ -466,13 +468,13 @@
             {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
           {/each}
         {/if}
-        {#if menu && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
+        {#if menu && !apart && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
       </div>
       {@render caption(t(g.labelKey), live)}
     </section>
   {/each}
-  {#if menu && gs.length === 0}
-    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.labelKey), live)}</section>
+  {#if menu && apart}
+    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.captionKey ?? menu.labelKey), live)}</section>
   {/if}
   {#if st.id === 'model' && !live}{@render solveGo(false)}{/if}
 {/snippet}
@@ -881,19 +883,14 @@
   .pr-menu-text .pr-cmd-label { font-weight: 600; color: var(--st-text); }
   .pr-menu-desc { max-width: 19rem; font-size: 0.66rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
   .pr-cmd-label { white-space: nowrap; }
-  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.62rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  /* Under the name, as a second line of it, so the command is as wide as its neighbours. */
+  .pr-cmd-testing { color: var(--st-amber-text); font-size: 0.62rem; font-weight: 600; line-height: 1; margin-top: -0.12rem; margin-bottom: -0.12rem; white-space: nowrap; }
 
   :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='wide'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { max-width: 4.5rem; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='bare'] .pr-group-label { display: none; }
-  /* The badge beside the icon, as much room on the other side, so the icon stays centred and the next command is clear of it. */
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; align-content: start; column-gap: 4px; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-icon { grid-area: 1 / 2; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-cmd-testing { grid-area: 1 / 3; align-self: center; justify-self: start; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-cmd-label { grid-area: 2 / 1 / 3 / 4; }
   :is(.pr-groups, .pr-tail, .pr-copy) .pr-cmd:not(.pr-menu-item) { position: relative; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:has(.pr-cmd-testing) .pr-cmd-label { max-width: none; white-space: nowrap; }
-  :is(.pr-groups, .pr-tail, .pr-copy):not([data-fit='0']) .pr-cmd:not(.pr-menu-item) .pr-cmd-testing {
-    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: transparent; font-size: 0; line-height: 0;
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-cmd:not(.pr-menu-item) .pr-cmd-testing {
+    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: var(--st-bg); font-size: 0; line-height: 0;
   }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */

@@ -7,7 +7,7 @@ import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
 import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, punchingShear, r3 } from './footing-mechanics';
-import { barPitch, hookFits, meshArea, meshSpan, proposeLayer } from './footing-mesh';
+import { barPitch, hookOver, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
 import { columnDowelSet } from './footing-types';
@@ -379,7 +379,8 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     };
     const available = Math.max(0, Math.min(reach(1), reach(-1)) - cover), an = code.anchorage;
     const ldh = an && m.dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia) : 0;
-    const anchorage = { ld: ldh, available, hooked: true, ok: !(m.dia > 0) || (!!an && ldh <= available + 1e-9 && hookFits(an, m.dia, a.h, cover)) };
+    const tall = an && m.dia > 0 ? hookOver(an, m.dia, a.h, cover) : undefined;
+    const anchorage = { ld: ldh, available, hooked: true, ok: !(m.dia > 0) || (!!an && ldh <= available + 1e-9 && !tall), ...(tall ? { tall } : {}) };
     return { dir, mu, vu, width: W, d: dD, asReq: Math.max(asFlex, asMin), asMin, asProvided: pArea, phiMn, phiVc, anchorage, mTop, top: topSide } as FootingDirection & { mTop: number; top: CapTop };
   });
   let stm: CapResult['stm'] = null;

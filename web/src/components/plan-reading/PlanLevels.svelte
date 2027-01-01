@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { parseDecimal } from '../../lib/utils/numeric-input';
+  import { fromQ, headed, localQ, unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { expandLevels, overlappingLevels } from '../../lib/plan-reading/geometry';
   import { newId } from '../../lib/plan-reading/ops';
@@ -12,8 +14,8 @@
   const overlap = $derived(new Set(overlappingLevels(levels)));
   const floors = $derived(expandLevels(levels));
   const top = $derived(floors.length ? floors[floors.length - 1]!.elevationM + floors[floors.length - 1]!.heightM : 0);
-  const fmt = (v: number) => v.toLocaleString(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const num = (s: string) => { const v = Number(s.replace(',', '.')); return Number.isFinite(v) ? v : null; };
+  const fmt = (v: number) => localQ(v, 'length', 2, true);
+  const num = (s: string) => { const v = parseDecimal(s); return v === null ? null : fromQ(v, 'length'); };
 
   function set(id: string, change: Partial<PlanLevel>) {
     onChange(levels.map((l) => (l.id === id ? { ...l, ...change } : l)));
@@ -43,8 +45,8 @@
           <button type="button" class="pk-btn pk-btn-icon" aria-label={t('planRead.delete')} title={t('planRead.delete')} onclick={() => onChange(levels.filter((x) => x.id !== l.id))}>×</button>
         </div>
         <div class="grid">
-          <label><span>{t('planRead.lv.elevation')}</span><input class="n" inputmode="decimal" value={fmt(l.elevationM)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) set(l.id, { elevationM: v }); else e.currentTarget.value = fmt(l.elevationM); }} /></label>
-          <label><span>{t('planRead.lv.height')}</span><input class="n" inputmode="decimal" value={fmt(l.heightM)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null && v >= 1.8 && v <= 20) set(l.id, { heightM: v }); else e.currentTarget.value = fmt(l.heightM); }} /></label>
+          <label><span>{headed(t('planRead.lv.elevation'), unitQ('length'))}</span><input class="n" inputmode="decimal" value={fmt(l.elevationM)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null) set(l.id, { elevationM: v }); else e.currentTarget.value = fmt(l.elevationM); }} /></label>
+          <label><span>{headed(t('planRead.lv.height'), unitQ('length'))}</span><input class="n" inputmode="decimal" value={fmt(l.heightM)} onchange={(e) => { const v = num(e.currentTarget.value); if (v !== null && v >= 1.8 && v <= 20) set(l.id, { heightM: v }); else e.currentTarget.value = fmt(l.heightM); }} /></label>
           <label><span>{t('planRead.lv.repeats')}</span><input class="n" type="number" min="1" max="200" step="1" value={l.repeats} onchange={(e) => { const v = Math.floor(Number(e.currentTarget.value)); if (v >= 1 && v <= 200) set(l.id, { repeats: v }); else e.currentTarget.value = String(l.repeats); }} data-testid="plan-level-repeats" /></label>
         </div>
         <label class="plan"><span>{t('planRead.lv.plan')}</span>
@@ -61,7 +63,7 @@
     <button type="button" class="pk-btn" onclick={add} data-testid="plan-level-add">{t('planRead.lv.add')}</button>
     <button type="button" class="pk-btn" onclick={stack} disabled={levels.length < 2}>{t('planRead.lv.stack')}</button>
     <span class="pk-grow"></span>
-    <span class="pk-label">{tp('planRead.lv.total', { floors: floors.length, height: fmt(top) })}</span>
+    <span class="pk-label">{tp('planRead.lv.total', { floors: floors.length, height: top.toLocaleString(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</span>
   </div>
 </section>
 

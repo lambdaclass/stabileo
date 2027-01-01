@@ -19,6 +19,10 @@ export interface TimberReference {
   kind: 'sawn' | 'glulam';
   /** Size factors on bending, tension and compression; 1 where the grade has none. */
   cf?: { b?: number; t?: number; c?: number };
+  /** Characteristic values of a strength class, which NBR 7190-1 reads; absent, reference values of the adjustment-factor method. */
+  basis?: 'characteristic';
+  /** The strength class the values come from (`codes/brazil/nbr7190/classes.ts`). */
+  class?: string;
 }
 
 export interface TimberSettings {
@@ -26,6 +30,8 @@ export interface TimberSettings {
   wet: boolean;
   /** Temperature factor (Ct), 1 up to 38 °C sustained. */
   ct?: number;
+  /** Humidity class of NBR 7190-1, Tabela 5; absent: 1, or 3 for a wet service. */
+  humidity?: 1 | 2 | 3 | 4;
 }
 
 /** Format conversion factor KF and resistance factor φ by property (NDS Table N1, N2). */

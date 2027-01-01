@@ -6,8 +6,9 @@ import { PARTITION_MIN_KNM2, clOccupancies, clPartition, clRoofLive, findClOccup
 import { planClWind } from './nch432-wind';
 import { planClSnow } from './nch431-snow';
 import { LIVE_SHARE, clLiveInMass, planClSeismic } from './nch433-seismic';
+import { clIndustrialCombinations, clIndustrialLiveInMass, planClIndustrial } from './nch2369-seismic';
 import { clLowRise } from './low-rise';
-import { BASIS_DEFAULTS, CL_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
+import { BASIS_DEFAULTS, CL_ADAPTER, INDUSTRIAL_DEFAULTS, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
 import { N1537 } from './refs';
 
 const base = { family: 'chile' } as const;
@@ -58,4 +59,13 @@ export const CL_SEISMIC: SeismicCode = {
   defaults: { zone: 3, site: SEISMIC_DEFAULTS.site, group: BASIS_DEFAULTS.category },
 };
 
-export const CHILE_FAMILY: readonly AnyLoadCode[] = [CL_BASIS, CL_LOADS, CL_WIND, CL_SNOW, CL_SEISMIC];
+export const CL_INDUSTRIAL: SeismicCode = {
+  ...base, edition: '2025', adapterId: CL_ADAPTER.industrial, role: 'seismic', title: 'NCh 2369', sections: { spectrum: '5.4.1', static: '5.5' },
+  planFromLevels: (input, levels, sink) => planClIndustrial(input, levels, sink),
+  liveInMass: clIndustrialLiveInMass,
+  vertical: clIndustrialCombinations,
+  verticalByCode: true,
+  defaults: { zone: 3, site: INDUSTRIAL_DEFAULTS.site, group: BASIS_DEFAULTS.category },
+};
+
+export const CHILE_FAMILY: readonly AnyLoadCode[] = [CL_BASIS, CL_LOADS, CL_WIND, CL_SNOW, CL_SEISMIC, CL_INDUSTRIAL];

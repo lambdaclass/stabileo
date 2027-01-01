@@ -19,10 +19,11 @@ export function directionText(d: readonly number[]): string {
 export const shellText = (d: Pick<SurfaceLoad3D, 'quadId' | 'on'>) => tp(d.on === 'plate' ? 'loads.surface.onPlate' : 'loads.surface.onQuad', { id: d.quadId });
 
 /** The value or values of a load: q, q per corner, or q₁…q₂. */
-export function surfaceValueText(d: SurfaceLoad3D): string {
-  if (d.qNodes) return `[${d.qNodes.map(n).join(', ')}]`;
-  if (d.vary) return `${n(d.vary.q1)} … ${n(d.vary.q2)}`;
-  return n(d.q);
+export function surfaceValueText(d: SurfaceLoad3D, shown: (v: number) => number = (v) => v): string {
+  const q = (v: number) => n(shown(v));
+  if (d.qNodes) return `[${d.qNodes.map(q).join(', ')}]`;
+  if (d.vary) return `${q(d.vary.q1)} … ${q(d.vary.q2)}`;
+  return q(d.q);
 }
 
 /**

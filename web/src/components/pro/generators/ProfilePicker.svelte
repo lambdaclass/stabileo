@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * One role's profile: catalogue pick, arrangement, gap and rotation.
    *
@@ -94,10 +95,10 @@
       -->
       <span class="tmeta" data-testid={`gen-profile-meta-${key}`}>
         {#if spec.built}
-          {t('generator.ui.builtSection')} {#if builtArea}· {(builtArea * 1e4).toFixed(1)} cm²{/if}
+          {t('generator.ui.builtSection')} {#if builtArea}· {fmtAt(builtArea, 'area', 1)} {unitQ('area')}{/if}
         {:else}
           {resolved?.family ?? '—'}
-          {#if resolved}· {(resolved.profile.a * 1e4).toFixed(1)} cm²{/if}
+          {#if resolved}· {fmtAt(resolved.profile.a, 'area', 1)} {unitQ('area')}{/if}
           {#if compound}· ×{ARRANGEMENTS[spec.arrangement].count}{/if}
         {/if}
       </span>

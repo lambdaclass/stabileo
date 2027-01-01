@@ -90,8 +90,8 @@ describe('RC design baseline — the flagship frame, member by member', () => {
       return createHash('sha256').update(result).digest('hex');
     };
     // #2213 changes the governing ductility evidence and two search counts, with the same member verdicts.
-    expect(digest(false), 'raw secondary shear demand').toBe('48519c047283dfe13150ae2313f8fb45f56d6f66e2efdc3c76cd06fb40472168');
-    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('1b1f2abd76ce208d84defd817668018649c68da65dbc0c510f3244713b4dc1ec');
+    expect(digest(false), 'raw secondary shear demand').toBe('6800e84dc4b0d7d9eb1b9fb37936ac819766616c4ace0e4a8226bd52ed0d7c1e');
+    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('dc754ecb8e66aa807de4e5169432364921a2b02cb548e042b93904cc7135ab52');
   });
 
   it('#2338 shear-depth containment never reopens an exhausted flagship search', () => {
@@ -491,4 +491,8 @@ describe('RC design baseline — the flagship frame, member by member', () => {
 // and the other seven stay exhausted. 173, 347 and 350 change bars and stay verified (347 and
 // 350: bottom 7Ø12 → 5Ø25). Utilization moved on 85 (57 up, 28 down, −0,224 to +0,032); the
 // worst stays 0,998. The counts are 372 verified, 23 exhausted, 13 provisional.
-const RECORDED_FINGERPRINT = 'afa836897bcf329b';
+// And (was `afa836897bcf329b`) when a tension came to act on the section as Pu/φ (§9.5.1.1).
+// Compared line by line against the engine without it: no outcome, no limiting constraint, no bar
+// changes; utilization moved on 12, all up by 0,001 to 0,003 (348, 349, 351–359, 362); the worst
+// stays 0,998 and the counts stay.
+const RECORDED_FINGERPRINT = 'c0ea8ff946bd53e7';

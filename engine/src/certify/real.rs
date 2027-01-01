@@ -61,6 +61,8 @@ pub trait Real:
     fn max(self, o: Self) -> Self;
     /// `self^e` for a positive base.
     fn powf(self, e: Self) -> Self;
+    /// `ln` of a positive argument (interval version: else NaN).
+    fn ln(self) -> Self;
     /// `tan` (interval version: arguments in (−π/2, π/2) only).
     fn tan(self) -> Self;
     /// `acos` (interval version: arguments in [−1, 1] only, else NaN).
@@ -159,6 +161,10 @@ impl Real for f64 {
     #[inline]
     fn powf(self, e: Self) -> Self {
         f64::powf(self, e)
+    }
+    #[inline]
+    fn ln(self) -> Self {
+        f64::ln(self)
     }
     #[inline]
     fn tan(self) -> Self {
@@ -261,6 +267,16 @@ impl Real for Interval {
         // Absolute slack MIN_POSITIVE covers subnormal results.
         let lo = (mn - mn.abs() * POW_ULPS - f64::MIN_POSITIVE).next_down().max(0.0);
         let hi = (mx + mx.abs() * POW_ULPS + f64::MIN_POSITIVE).next_up();
+        Interval::new(lo, hi)
+    }
+    fn ln(self) -> Self {
+        // Increasing; the extremes are at the ends, widened like `tan`.
+        if !self.is_finite() || !(self.lo > 0.0) {
+            return Interval::NAN;
+        }
+        let (a, b) = (self.lo.ln(), self.hi.ln());
+        let lo = (a - a.abs() * POW_ULPS - f64::MIN_POSITIVE).next_down();
+        let hi = (b + b.abs() * POW_ULPS + f64::MIN_POSITIVE).next_up();
         Interval::new(lo, hi)
     }
     fn tan(self) -> Self {

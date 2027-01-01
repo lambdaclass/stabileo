@@ -1,0 +1,57 @@
+{
+  "id": "cold-formed-one-way-pdelta",
+  "date": "2026-12-30",
+  "prs": [
+    3204
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "coldFormedOneWayPDelta"
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Cold-formed steel with P-Delta and members that work in one sense only",
+    "es": "Acero conformado en frío con P-Delta y barras que trabajan en un solo sentido",
+    "pt": "Aço formado a frio com P-Delta e barras que trabalham em um só sentido",
+    "de": "Kaltgeformter Stahl mit P-Delta und einseitig wirkenden Stäben",
+    "fr": "Acier formé à froid avec P-Delta et barres travaillant dans un seul sens",
+    "hu": "Hidegen alakított acél P-Deltával és csak egy irányban dolgozó rudakkal",
+    "tr": "P-Delta ve tek yönde çalışan çubuklarla soğuk şekillendirilmiş çelik",
+    "it": "Acciaio formato a freddo con P-Delta e aste che lavorano in un solo verso",
+    "nl": "Koudgevormd staal met P-Delta en staven die in één richting werken",
+    "zh": "采用 P-Delta 且含单向受力构件的冷弯型钢",
+    "ru": "Холодногнутая сталь с P-Delta и стержнями одностороннего действия",
+    "id": "Baja canai dingin dengan P-Delta dan batang yang bekerja satu arah",
+    "ja": "P-Delta と一方向にのみ働く部材がある冷間成形鋼",
+    "vi": "Thép tạo hình nguội với P-Delta và thanh chỉ làm việc một chiều",
+    "ko": "P-Delta와 한 방향으로만 작용하는 부재가 있는 냉간성형강",
+    "pl": "Stal kształtowana na zimno z P-Delta i prętami pracującymi w jedną stronę"
+  },
+  "explanation": {
+    "en": "With P-Delta chosen for the combinations, a structure with tension-only members, cables or supports that lift off is solved without it. The cold-formed members of these projects were read as if their forces were second-order, so their combined compression and bending could verify. That check now stays unverified until the forces include second-order effects. Verify the steel sheet again.",
+    "es": "Con P-Delta elegido para las combinaciones, una estructura con barras que sólo trabajan a tracción, cables o apoyos que se despegan se calcula sin él. Las barras conformadas en frío de estos proyectos se leían como si sus esfuerzos fueran de segundo orden, y la compresión con flexión podía figurar como verificada. Ahora esa verificación queda sin hacer hasta que los esfuerzos incluyan el segundo orden. Verificá de nuevo la planilla de acero.",
+    "pt": "Com P-Delta escolhido para as combinações, uma estrutura com barras que só trabalham à tração, cabos ou apoios que se descolam é calculada sem ele. As barras formadas a frio destes projetos eram lidas como se os esforços fossem de segunda ordem, e a flexocompressão podia aparecer como verificada. Agora essa verificação fica pendente até que os esforços incluam a segunda ordem. Verifique novamente a planilha de aço.",
+    "de": "Ist für die Kombinationen P-Delta gewählt, wird ein Tragwerk mit Zugstäben, Seilen oder abhebenden Lagern ohne P-Delta berechnet. Die kaltgeformten Stäbe dieser Projekte wurden so gelesen, als wären ihre Schnittgrößen nach Theorie II. Ordnung ermittelt, sodass Druck mit Biegung als nachgewiesen gelten konnte. Dieser Nachweis bleibt jetzt offen, bis die Schnittgrößen die Theorie II. Ordnung enthalten. Weisen Sie das Stahlblatt erneut nach.",
+    "fr": "Avec P-Delta choisi pour les combinaisons, une structure comportant des barres travaillant uniquement en traction, des câbles ou des appuis qui se soulèvent est calculée sans lui. Les barres formées à froid de ces projets étaient lues comme si leurs efforts étaient du second ordre, et la flexion composée pouvait apparaître comme vérifiée. Cette vérification reste désormais en attente tant que les efforts n’incluent pas le second ordre. Vérifiez à nouveau la feuille d’acier.",
+    "hu": "Ha a kombinációkhoz P-Delta van választva, a csak húzott rudakat, kábeleket vagy felemelkedő támaszokat tartalmazó szerkezetet a program anélkül számítja. E projektek hidegen alakított rúdjait úgy olvastuk, mintha igénybevételeik másodrendűek lennének, így a nyomás és hajlítás együtt megfelelőnek látszhatott. Ez az ellenőrzés mostantól függőben marad, amíg az igénybevételek nem tartalmazzák a másodrendű hatásokat. Ellenőrizze újra az acéllapot.",
+    "tr": "Kombinasyonlar için P-Delta seçilmiş olsa da yalnızca çekmeye çalışan çubuklar, kablolar veya kalkabilen mesnetler içeren bir yapı onsuz çözülür. Bu projelerin soğuk şekillendirilmiş çubukları, kuvvetleri ikinci mertebeymiş gibi okunuyordu ve basınçla eğilme sağlanmış görünebiliyordu. Bu kontrol artık kuvvetler ikinci mertebe etkilerini içerene kadar yapılmamış kalır. Çelik föyünü yeniden kontrol edin.",
+    "it": "Con P-Delta scelto per le combinazioni, una struttura con aste che lavorano solo a trazione, funi o vincoli che si sollevano viene calcolata senza di esso. Le aste formate a freddo di questi progetti erano lette come se le sollecitazioni fossero del secondo ordine, e la pressoflessione poteva risultare verificata. Ora quella verifica resta in sospeso finché le sollecitazioni non includono il secondo ordine. Verifica di nuovo il foglio dell’acciaio.",
+    "nl": "Is P-Delta gekozen voor de combinaties, dan wordt een constructie met staven die alleen trek opnemen, kabels of loskomende opleggingen zonder P-Delta berekend. De koudgevormde staven van deze projecten werden gelezen alsof hun krachten van de tweede orde waren, waardoor druk met buiging als voldaan kon verschijnen. Die toets blijft nu open totdat de krachten de tweede orde bevatten. Toets het staalblad opnieuw.",
+    "zh": "为组合选择 P-Delta 后，含有仅受拉构件、索或可脱离支座的结构在求解时并不计入 P-Delta。此前这些项目的冷弯构件被当作已含二阶内力来读取，压弯组合可能显示为通过。现在，在内力计入二阶效应之前，该项验算保持未完成。请重新验算钢结构计算表。",
+    "ru": "Если для сочетаний выбран P-Delta, конструкция со стержнями, работающими только на растяжение, вантами или отрывающимися опорами рассчитывается без него. Холодногнутые стержни этих проектов читались так, будто их усилия получены по второму порядку, и сжатие с изгибом могло считаться проверенным. Теперь эта проверка остаётся невыполненной, пока усилия не включают второй порядок. Проверьте лист по стали заново.",
+    "id": "Dengan P-Delta dipilih untuk kombinasi, struktur dengan batang yang hanya menahan tarik, kabel, atau tumpuan yang dapat terangkat dihitung tanpa P-Delta. Batang canai dingin pada proyek ini dibaca seolah gayanya sudah orde kedua, sehingga tekan dengan lentur bisa tampak memenuhi. Kini pemeriksaan itu tetap tertunda sampai gayanya mencakup orde kedua. Periksa kembali lembar baja.",
+    "ja": "組合せに P-Delta を選んでも、引張専用部材、ケーブル、浮き上がる支点を含む構造は P-Delta なしで計算されます。これらのプロジェクトの冷間成形部材は、部材力が二次応力であるかのように読まれ、圧縮と曲げの組合せが適合と表示されることがありました。現在は、部材力に二次効果が含まれるまで、この検定は未検定のままです。鋼構造シートをもう一度検定してください。",
+    "vi": "Khi chọn P-Delta cho các tổ hợp, kết cấu có thanh chỉ chịu kéo, cáp hoặc gối có thể nhấc lên vẫn được tính mà không có P-Delta. Các thanh thép tạo hình nguội của những dự án này được đọc như thể nội lực đã là bậc hai, nên nén kết hợp uốn có thể hiện là đạt. Nay phép kiểm tra đó được để chờ cho đến khi nội lực bao gồm hiệu ứng bậc hai. Hãy kiểm tra lại bảng thép.",
+    "ko": "조합에 P-Delta를 선택해도 인장 전용 부재, 케이블 또는 들리는 지점이 있는 구조는 P-Delta 없이 해석됩니다. 이 프로젝트의 냉간성형 부재는 부재력이 2차 해석 값인 것처럼 읽혀 압축과 휨의 조합이 만족으로 표시될 수 있었습니다. 이제 부재력에 2차 효과가 포함될 때까지 이 검토는 미완료로 남습니다. 강재 시트를 다시 검토하세요.",
+    "pl": "Gdy dla kombinacji wybrano P-Delta, konstrukcja z prętami tylko rozciąganymi, cięgnami lub odrywającymi się podporami jest liczona bez niego. Pręty kształtowane na zimno w tych projektach odczytywano tak, jakby ich siły były drugiego rzędu, więc ściskanie ze zginaniem mogło wyglądać na sprawdzone. Teraz to sprawdzenie pozostaje niewykonane, dopóki siły nie obejmują efektów drugiego rzędu. Sprawdź ponownie arkusz stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-cold-formed-one-way-pdelta.md",
+    "heading": "Cold-formed steel read on first-order forces with P-Delta chosen"
+  }
+}

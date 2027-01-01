@@ -1,3 +1,8 @@
+import { rowsInUnits } from '../export/table-units';
+import type { WorkbookRow } from '../export/workbook-cells';
+import { projectSetup } from './project-setup.svelte';
+import { projectStart, startUnits } from './project-start';
+import { onlyStarts, readSetup, sameUnits, type ProjectSetup } from '../model/project-setup';
 import { unifiedPlates } from '../features';
 import { turnSlabShellsUp } from '../model/shell-facing';
 import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
@@ -109,6 +114,8 @@ export interface DedalFile {
    * noteBasicSelfWeightRuleIfNeeded), so a newer file always writes the key.
    */
   selfWeightCaseId?: number | null;
+  /** The units, decimals and global axes the project is read in. The snapshot is SI whatever it says; absent in older files. */
+  setup?: ProjectSetup;
 }
 
 export function migrateSnapshotV1ToV2(snapshot: Record<string, unknown>): void {
@@ -262,6 +269,7 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
      */
     includeSelfWeight: uiStore.includeSelfWeight,
     selfWeightCaseId: statedSelfWeightCaseId(),
+    setup: projectSetup.capture(),
     ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
@@ -273,7 +281,7 @@ export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalF
   if (base && !(waiting ? viewEditedAs(waiting.model) : viewEdited())) {
     const kept = baseWithWeight(base, weight);
     Object.assign(file, plainDeepCopy({
-      snapshot: { ...kept.snapshot, detailing: undefined },
+      snapshot: { ...kept.snapshot, projectInfo: snapshot.projectInfo, detailing: undefined },
       appMode: base.mode === 'pro' ? 'pro' : 'basico',
       analysisMode: base.mode,
       includeSelfWeight: kept.includeSelfWeight,
@@ -353,7 +361,8 @@ function openProjectData(parsed: unknown): boolean {
   }
   const data = { ...d, version: DEDAL_FILE_VERSION };
   if (!isValidDedalFile(data)) return false;
-  adoptStoredProject(data.snapshot, data.name, data.analysisMode);
+  adoptStoredProject(data.snapshot, data.name, data.analysisMode, data.setup);
+  sayProjectUnits(data.setup);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
   if (__PUBLIC_FEATURES__.planReading) planReading.restore(data.planReading);
@@ -376,10 +385,11 @@ function openProjectData(parsed: unknown): boolean {
  * autosave restore used to do only the `restore()`, so the hand-edit record was the session's
  * empty one: «Size…» then replaced bars edited by hand, and the next autosave wrote it empty.
  */
-export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode']): ModelSnapshot['analysisMode'] {
+export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode'], setup?: unknown): ModelSnapshot['analysisMode'] {
   const snapshot = { ...storedProjectSnapshot(raw, analysisMode), detailing: plainDeepCopy(raw.detailing) };
   forgetSessionDemandRevisions(snapshot);
-  modelStore.restore(snapshot, () => historyStore.pushState());
+  modelStore.restore(snapshot, () => historyStore.pushState({ withSetup: true }));
+  projectSetup.adopt(setup);
   modelStore.announceNewProject();
   // Adopted separately from `restore()`, which is also the undo path — see project-provenance.ts.
   // A file written before these fields existed hydrates to "we do not know", not to "none".
@@ -392,6 +402,12 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
   resetSwitchBackup();
   if (snapshot.analysisMode) uiStore.analysisMode = snapshot.analysisMode;
   return snapshot.analysisMode;
+}
+
+/** A file or link read in units that are not the person's own says so when it opens. */
+export function sayProjectUnits(stated: unknown): void {
+  const own = readSetup(stated)?.units;
+  if (own && !sameUnits(own, startUnits())) uiStore.toast(tp('projectUnits.opened', { units: unitChoiceName(own) }), 'info');
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
@@ -428,7 +444,7 @@ export function onProjectOpened(snap: ModelSnapshot | undefined, analysisMode: s
       drawPlane2D: snap.drawPlane2D,
       solvedWith: snap.solvedWith,
       pendingRecheckNotice: snap.pendingRecheckNotice,
-    } as never, analysisMode, snap.loads);
+    } as never, analysisMode, snap.loads, snap.sections as never);
   }
   // Design kept in the project while it is off in PRO's settings: offered, not switched on.
   noteDesignHeldIfOff(analysisMode);
@@ -801,52 +817,36 @@ export function exportResultsCSV(solveError?: string, record?: ResultProvenance)
     return lines.join('\n');
   }
 
+  const table = (rows: WorkbookRow[]) => { for (const r of rowsInUnits(rows, uiStore.unitSystem)) lines.push(r.join(',')); };
+
   if (is3D && r3d) {
     // 3D Displacements
     lines.push(`# ${t('file.displacements')}`);
-    lines.push(`${t('file.node')},ux (m),uy (m),uz (m),rx (rad),ry (rad),rz (rad)`);
-    for (const d of r3d.displacements) {
-      lines.push([d.nodeId, ...resultComponents(axesStore.frame, r3d).vec(d.ux, d.uy, d.uz), ...resultComponents(axesStore.frame, r3d).rot(d.rx, d.ry, d.rz)].join(','));
-    }
+    table([[t('file.node'), 'ux (m)', 'uy (m)', 'uz (m)', 'rx (rad)', 'ry (rad)', 'rz (rad)'], ...r3d.displacements.map((d) => [d.nodeId, ...resultComponents(axesStore.frame, r3d).vec(d.ux, d.uy, d.uz), ...resultComponents(axesStore.frame, r3d).rot(d.rx, d.ry, d.rz)])]);
     lines.push('');
 
     // 3D Reactions
     lines.push(`# ${t('file.reactions')}`);
-    lines.push(`${t('file.node')},Fx (kN),Fy (kN),Fz (kN),Mx (kN·m),My (kN·m),Mz (kN·m)`);
-    for (const r of r3d.reactions) {
-      lines.push([r.nodeId, ...resultComponents(axesStore.frame, r3d).vec(r.fx, r.fy, r.fz), ...resultComponents(axesStore.frame, r3d).rot(r.mx, r.my, r.mz)].join(','));
-    }
+    table([[t('file.node'), 'Fx (kN)', 'Fy (kN)', 'Fz (kN)', 'Mx (kN·m)', 'My (kN·m)', 'Mz (kN·m)'], ...r3d.reactions.map((r) => [r.nodeId, ...resultComponents(axesStore.frame, r3d).vec(r.fx, r.fy, r.fz), ...resultComponents(axesStore.frame, r3d).rot(r.mx, r.my, r.mz)])]);
     lines.push('');
 
     // 3D Element forces
     lines.push(`# ${t('file.internalForces')}`);
-    lines.push(`${t('file.element')},L (m),Ni (kN),Nj (kN),Vyi (kN),Vyj (kN),Vzi (kN),Vzj (kN),Mxi (kN·m),Mxj (kN·m),Myi (kN·m),Myj (kN·m),Mzi (kN·m),Mzj (kN·m)`);
-    for (const f of r3d.elementForces) {
-      lines.push(`${f.elementId},${f.length},${f.nStart},${f.nEnd},${f.vyStart},${f.vyEnd},${f.vzStart},${f.vzEnd},${f.mxStart},${f.mxEnd},${f.myStart},${f.myEnd},${f.mzStart},${f.mzEnd}`);
-    }
+    table([[t('file.element'), 'L (m)', 'Ni (kN)', 'Nj (kN)', 'Vyi (kN)', 'Vyj (kN)', 'Vzi (kN)', 'Vzj (kN)', 'Mxi (kN·m)', 'Mxj (kN·m)', 'Myi (kN·m)', 'Myj (kN·m)', 'Mzi (kN·m)', 'Mzj (kN·m)'], ...r3d.elementForces.map((f) => [f.elementId, f.length, f.nStart, f.nEnd, f.vyStart, f.vyEnd, f.vzStart, f.vzEnd, f.mxStart, f.mxEnd, f.myStart, f.myEnd, f.mzStart, f.mzEnd])]);
   } else if (r2d) {
     // 2D Displacements
     lines.push(`# ${t('file.displacements')}`);
-    lines.push(`${t('file.node')},${TWO_D_DISPLACEMENT_LABELS.horizontal} (m),${TWO_D_DISPLACEMENT_LABELS.vertical} (m),r${twoD.normal.toLowerCase()} (rad)`);
-    for (const d of r2d.displacements) {
-      lines.push(`${d.nodeId},${resultComponents(axesStore.frame, r2d).plane(d.ux, 'x')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayDisplacementVertical(d), 'z')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayRotation(d), 'rot')}`);
-    }
+    table([[t('file.node'), `${TWO_D_DISPLACEMENT_LABELS.horizontal} (m)`, `${TWO_D_DISPLACEMENT_LABELS.vertical} (m)`, `r${twoD.normal.toLowerCase()} (rad)`], ...r2d.displacements.map((d) => [d.nodeId, resultComponents(axesStore.frame, r2d).plane(d.ux, 'x'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayDisplacementVertical(d), 'z'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayRotation(d), 'rot')])]);
     lines.push('');
 
     // 2D Reactions
     lines.push(`# ${t('file.reactions')}`);
-    lines.push(`${t('file.node')},${TWO_D_REACTION_LABELS.horizontal} (kN),${TWO_D_REACTION_LABELS.vertical} (kN),${TWO_D_REACTION_LABELS.moment} (kN·m)`);
-    for (const r of r2d.reactions) {
-      lines.push(`${r.nodeId},${resultComponents(axesStore.frame, r2d).plane(r.rx, 'x')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayReactionVertical(r), 'z')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayMoment(r), 'rot')}`);
-    }
+    table([[t('file.node'), `${TWO_D_REACTION_LABELS.horizontal} (kN)`, `${TWO_D_REACTION_LABELS.vertical} (kN)`, `${TWO_D_REACTION_LABELS.moment} (kN·m)`], ...r2d.reactions.map((r) => [r.nodeId, resultComponents(axesStore.frame, r2d).plane(r.rx, 'x'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayReactionVertical(r), 'z'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayMoment(r), 'rot')])]);
     lines.push('');
 
     // 2D Element forces
     lines.push(`# ${t('file.internalForces')}`);
-    lines.push(`${t('file.element')},N_i (kN),N_j (kN),V_i (kN),V_j (kN),M_i (kN·m),M_j (kN·m),L (m),qI (kN/m),qJ (kN/m)`);
-    for (const f of r2d.elementForces) {
-      lines.push(`${f.elementId},${f.nStart},${f.nEnd},${f.vStart},${f.vEnd},${f.mStart},${f.mEnd},${f.length},${f.qI},${f.qJ}`);
-    }
+    table([[t('file.element'), 'N_i (kN)', 'N_j (kN)', 'V_i (kN)', 'V_j (kN)', 'M_i (kN·m)', 'M_j (kN·m)', 'L (m)', 'qI (kN/m)', 'qJ (kN/m)'], ...r2d.elementForces.map((f) => [f.elementId, f.nStart, f.nEnd, f.vStart, f.vEnd, f.mStart, f.mEnd, f.length, f.qI, f.qJ])]);
   }
 
   return lines.join('\n');
@@ -912,6 +912,7 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { unitChoiceName } from './display-units.svelte';
 import { examLock } from './exam-lock.svelte';
 import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 import { planReading } from '../plan-reading/store.svelte';
@@ -1378,7 +1379,8 @@ export async function saveWorkspaceSettled(): Promise<boolean> {
 export function snapshotHoldsWork(s: ModelSnapshot | undefined): boolean {
   const r = s as unknown as Record<string, unknown> | undefined;
   return !!r && ((r.nodes as unknown[] | undefined)?.length ?? 0) > 0
-    || ['grid', 'analysis', 'projectInfo', 'deflectionLimits', 'dynamics', 'notes'].some((k) => r?.[k] != null);
+    || ['grid', 'analysis', 'deflectionLimits', 'dynamics', 'notes'].some((k) => r?.[k] != null)
+    || !onlyStarts(s?.projectInfo, projectStart());
 }
 
 export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {

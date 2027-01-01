@@ -8,9 +8,13 @@ import { outcomeFromToolCall } from '../capabilities/build-model';
 import { placeGenerated } from '../generated-place';
 import { correctSteelRun, correctionSaid } from '../steel-run';
 import { steelCoverage } from '../../review/senior-review';
+import { combinationsHold } from '../../store/combination-gaps.svelte';
 
-const SHEET = { AR: 'cirsoc301-2018', US: 'aisc360-22', EU: 'en1993-1-1', BR: 'nbr8800-2008', IN: 'is800-2007', CO: 'nsr10-f2' } as const;
-const GRADE = { AR: 'iram-f24', US: 'astm-a36', EU: 'en-s275', BR: 'nbr-mr250', IN: 'is-e250', CO: 'astm-a36' } as const;
+const SHEET = { AR: 'cirsoc301-2018', US: 'aisc360-22', EU: 'en1993-1-1', BR: 'nbr8800-2024', IN: 'is800-2007', CO: 'nsr10-f2', PE: 'e090-2006', CL: 'nch427-2016', MX: 'ntc-acero-2023', BD: 'bnbc2020-steel', EC: 'nec15-steel', TR: 'cythye-2018', ID: 'sni1729-2020', ES: 'ce2021-steel', IT: 'ntc2018-steel' } as const;
+const GRADE = { AR: 'iram-f24', US: 'astm-a36', EU: 'en-s275', BR: 'nbr-mr250', IN: 'is-e250', CO: 'astm-a36', PE: 'astm-a36', CL: 'astm-a36', MX: 'astm-a36', BD: 'astm-a36', EC: 'astm-a36', TR: 'en-s275', ID: 'astm-a36', ES: 'en-s275', IT: 'en-s275' } as const;
+
+/** Whose code asks for more on a loaded roof than the four combinations a project opens with give. */
+const OTHERWISE = new Set<string>(['EU', 'BR', 'IN', 'PE', 'MX', 'ES', 'IT']);
 
 beforeAll(async () => { await initSolver(); }, 60_000);
 afterAll(() => setWorkingCountry('AR'));
@@ -32,6 +36,7 @@ describe('a truss the AI drafted, corrected by the steel sheet of each country',
     expect(sheet.counts.fail).toBe(0);
     const pending = steelCoverage(sheet).pending;
     expect(pending + sheet.counts.ok).toBe(modelStore.elements.size);
-    expect(correctionSaid(stopped, pending).key).toBe(pending ? 'ai.steel.fix.verifiedPending' : 'ai.steel.fix.verified');
+    expect(correctionSaid(stopped, pending).key).toBe(pending ? 'ai.steel.fix.verifiedPending' : combinationsHold() ? 'ai.steel.fix.held' : 'ai.steel.fix.verified');
+    expect(!!combinationsHold(), 'its code combines gravity otherwise').toBe(OTHERWISE.has(country));
   });
 });

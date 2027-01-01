@@ -7,7 +7,8 @@ import { outlinePulled, recognizePiers, type Pier, type PierColumn, type PierWal
 import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } from '../rc-sheets/pier-design';
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
-import { boundaryBars, verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
+import { boundaryBars } from '../rc-sheets/wall-proposal';
+import { verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
 import type { CompressionLapCode } from '../rc-sheets/column-row';
 import type { ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import type { FootingPier } from '../rc-sheets/footing-demands';
@@ -39,7 +40,7 @@ export function foundationPiers(piers: readonly Pier[], walls: readonly WallDema
     ])].filter((n) => supported.has(n)).sort((a, b) => a - b);
     if (nodes.length < 2) continue;
     const xs = p.outline.outer.map((q) => q.x), ys = p.outline.outer.map((q) => q.y);
-    out.push({ key: p.key, name: p.name, nodes, box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, area: p.area, storey: p.height, walls: p.walls.map((w) => w.key), outline: p.outline.outer.map((q) => ({ x: q.x, y: q.y })) });
+    out.push({ key: p.key, name: p.name, nodes, box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, area: p.area, storey: p.height, walls: p.walls.map((w) => w.key), outline: p.outline.outer.map((q) => ({ x: q.x, y: q.y })), ...(p.outline.holes.length ? { holes: p.outline.holes.map((h) => h.map((q) => ({ x: q.x, y: q.y }))) } : {}) });
   }
   return out;
 }

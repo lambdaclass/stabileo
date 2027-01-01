@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets' place in the side panel, laid out as the RC sheets': the code, where the check
    * stands, each family with how many of its pieces fail, the order, the way into the sheets and the
@@ -12,11 +13,14 @@
   import { ROLE_ORDER } from '../../../lib/steel-sheets/groups';
   import { missingData } from '../../../lib/steel-sheets/missing';
   import { num } from '../../../lib/steel-sheets/format';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentSteelNotices } from '../../../lib/store/steel-sheets-notices';
   import Icon from '../../ribbon/Icon.svelte';
-  import SteelLeftOut from './SteelLeftOut.svelte';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
+  import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
+  import NbrStability from './NbrStability.svelte';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
   import SteelSheetProgress from './SteelSheetProgress.svelte';
@@ -24,10 +28,12 @@
   import SteelDesignData from './SteelDesignData.svelte';
   import type { SheetTab } from './tabs';
   import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
+  import { steelSheetsNav } from '../../../lib/store/steel-sheets-nav.svelte';
 
   let open = $state(false);
   let tab = $state<SheetTab>('column');
   let dataOpen = $state(false);
+  const notices = $derived(currentSteelNotices());
   const sheet = $derived(steelSheets.sheet);
   const solved = $derived(!!resultsStore.results3D);
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
@@ -40,14 +46,16 @@
 
   function openAt(k: SheetTab) { tab = k; open = true; }
   $effect(() => { if (steelFailingNav.pending) open = true; });
+  $effect(() => { if (steelSheetsNav.pending) openAt(steelSheetsNav.take()!); });
   const firstTab = (): SheetTab => ROLE_ORDER.find((r) => roleCounts(sheet?.pieces ?? [], r).n > 0) ?? 'order';
 </script>
 
 <div class="ssp" data-testid="steel-sheets-panel">
-  <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
-  <SteelCodePicker about={t('steelSheet.lede')} />
+  <div class="ssp-top"><SteelCodePicker about={t('steelSheet.lede')} /><SheetNoticesChip {notices} /></div>
+  <CodeCombinationsNotice />
+  <SheetNotices {notices} />
+  <NbrStability />
   {#if !open}<SteelSheetProgress />{/if}
-  <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
   {#if !solved && !sheet}
@@ -72,6 +80,9 @@
         {/each}
         <li><button type="button" onclick={() => openAt('order')} data-testid="steel-open-order"><span>{t('steelSheet.tab.order')}</span><span class="cnt">{num(tonnes, 2)} t</span></button></li>
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
+        <li><button type="button" onclick={() => openAt('joints')} data-testid="steel-open-joints"><span>{t('desk.tab.joint')}</span></button></li>
+        <li><button type="button" onclick={() => openAt('composite')} data-testid="steel-open-composite"><span>{t('mat.scope.composite')}</span></button></li>
+        {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>{/if}
       </ul>
       <div class="ssp-actions">
         <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>
@@ -93,6 +104,7 @@
 {/if}
 
 <style>
+  .ssp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ssp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; color: var(--st-text); }
   .ssp-intro { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--st-text-2); }
   .ssp-note, .ssp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }

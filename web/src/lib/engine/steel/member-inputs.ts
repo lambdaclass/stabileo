@@ -36,6 +36,8 @@ export interface MemberInputs {
   results: AnalysisResults3D;
   lengths: Map<number, Lengths>;
   ends: Map<number, MemberEnd[]>;
+  /** The share of the stiffness those results were solved with (`SteelMemberDemand.stiffness`). */
+  stiffness?: number;
 }
 
 /** A result cut to these elements: what the demand producers read of it. */
@@ -59,7 +61,7 @@ export function membersFrom(inp: MemberInputs): { members: OptimiseMember[]; mat
     members.push({
       elementId: id,
       // As the check reads it: a tension-only brace is not sized for buckling.
-      demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour as never),
+      demand: { ...maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour as never), ...(inp.stiffness !== undefined ? { stiffness: inp.stiffness } : {}) },
       // The same lengths, bracing, end connections and angle data the check reads; the end
       // connections are resolved per candidate section (D.3).
       lengths: steelMemberLengths(withTypicalAngle(e as never, model as never, len?.L ?? ef.length), len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },

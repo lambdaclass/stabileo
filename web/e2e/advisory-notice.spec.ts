@@ -3,9 +3,15 @@ import { openProAnalysis } from './pro-analysis';
 import type { Release } from '../src/lib/store/model.svelte';
 import { readRegistry } from '../scripts/result-changes/registry.mjs';
 
-test.use({ recheckNotice: 'assert' });
-
 const rel = { my: false, mz: false, t: false } satisfies Release;
+
+/** Opens what changed from the strip: nothing opens over the project by itself. */
+async function openNotice(page: import('@playwright/test').Page) {
+  await expect(page.getByTestId('recheck-banner-details')).toBeVisible();
+  await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+  await page.getByTestId('recheck-banner-details').click();
+  await expect(page.getByTestId('recheck-notice')).toBeVisible();
+}
 
 function shearProject(solvedWith?: object) {
   return {
@@ -39,10 +45,10 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['table
     test(`@smoke on a ${label} a model solved before a wrong-result fix keeps the advisory on screen until it is solved again`, async ({ page }) => {
       await bootPro(page);
       expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), shearProject())).toBe(true);
+      await openNotice(page);
       const notice = page.getByTestId('recheck-notice');
       await expect(notice.locator('[data-advisory-id="issue-1569"]')).toBeVisible();
-      await page.getByTestId('recheck-ack').check();
-      await page.getByTestId('recheck-later').click();
+      await page.getByTestId('recheck-close').click();
       await expect(notice).toBeHidden();
 
       const banner = page.getByTestId('recheck-stale-banner');
@@ -73,10 +79,10 @@ test('a static solve leaves the harmonic advisory up, and running harmonic analy
   await bootPro(page);
   const project = shearProject({ id: 'e2e-harmonic', resultsVersion: harmonicFrom, analyses: ['harmonic', 'linear'] });
   expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), project)).toBe(true);
+  await openNotice(page);
   const notice = page.getByTestId('recheck-notice');
   await expect(notice.locator('[data-advisory-id="SA-2026-046"]')).toContainText('may be affected');
-  await page.getByTestId('recheck-ack').check();
-  await page.getByTestId('recheck-later').click();
+  await page.getByTestId('recheck-close').click();
   await expect(notice).toBeHidden();
 
   const advisory = page.getByTestId('recheck-advisory-banner');
@@ -150,13 +156,13 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['table
         await bootPro(page);
         const project = slabProject({ id: `e2e-shells-${imposed}`, resultsVersion: shellFix() - 1, analyses: ['linear'] }, imposed);
         expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), project)).toBe(true);
+        await openNotice(page);
         const notice = page.getByTestId('recheck-notice');
         const item = notice.locator('[data-advisory-id="SA-2026-047"]');
         await expect(item).toBeVisible();
         if (imposed) await expect(item).not.toContainText('may be affected');
         else await expect(item).toContainText('may be affected');
-        await page.getByTestId('recheck-ack').check();
-        await page.getByTestId('recheck-later').click();
+        await page.getByTestId('recheck-close').click();
         await expect(notice).toBeHidden();
 
         const banner = page.getByTestId('recheck-stale-banner');

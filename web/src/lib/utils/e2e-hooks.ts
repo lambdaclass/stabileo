@@ -32,10 +32,13 @@ import { setNonlinearSideBySide } from '../engine/solver-service';
 import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
+import { screenLabels } from '../three/label-declutter';
+import { sceneHost } from '../viewport3d/scene-host.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { drawState } from '../store/draw-state.svelte';
 import { projectWorld } from '../viewport3d/camera-probe';
 import { projectNodeToScene } from '../geometry/coordinate-system';
+import { to2D } from '../geometry/plane-projection';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { modelStore, verificationStore, uiStore, historyStore, resultsStore } from '../store';
 import { stairEntries } from '../store/stairs-pt';
@@ -238,6 +241,12 @@ export interface StabileoTestHooks {
   freshMaxMoment(): number | null;
   verticalReaction3D(): number | null;
   verticalReaction2D(): number | null;
+  /** The vertical reaction at each support of the solved plane model, from the leftmost to the rightmost. */
+  supportReactions2D(): number[] | null;
+  /** Whether the calculation counts the members' own weight, as the project is set now. */
+  selfWeightOn(): boolean;
+  /** Sets it, as the checkbox of the loads table does. */
+  setSelfWeight(on: boolean): void;
   /**
    * What a click on the canvas would currently mean, and whether the viewport
    * has anything to answer it with.
@@ -373,6 +382,8 @@ export interface StabileoTestHooks {
   resultIds(): { cases: number[]; combos: number[] };
   orientationSuspectCount(): number;
   undoCount(): number;
+  /** The load labels in the 3D scene, and how many of them are drawn. */
+  loadLabels(): { total: number; visible: number };
   /** Non-background pixel count of the main canvas — a blank-render sanity check. */
   canvasInkRatio(): number;
   /** Project regulation settings, as persisted. Read-only. */
@@ -790,6 +801,12 @@ export function installE2EHooks(): void {
     },
     verticalReaction3D: () => resultsStore.results3D?.reactions.reduce((sum, reaction) => sum + reaction.fz, 0) ?? null,
     verticalReaction2D: () => resultsStore.results?.reactions.reduce((sum, reaction) => sum + reaction.rz, 0) ?? null,
+    supportReactions2D: () => {
+      const across = (nodeId: number) => { const n = modelStore.nodes.get(nodeId)!; return to2D(uiStore.drawPlane2D, n.x, n.y, n.z ?? 0).x; };
+      return resultsStore.results ? [...resultsStore.results.reactions].sort((a, b) => across(a.nodeId) - across(b.nodeId)).map((r) => r.rz) : null;
+    },
+    selfWeightOn: () => uiStore.includeSelfWeight,
+    setSelfWeight: (on) => { uiStore.includeSelfWeight = on; },
     cameraState: () => readCamera(),
     overlays3D: () => ({ nodeLabels: uiStore.showNodeLabels3D, elementLabels: uiStore.showElementLabels3D, lengths: uiStore.showLengths3D, loads: uiStore.showLoads3D }),
     planCutCensus: () => planCutCensus(),
@@ -950,6 +967,7 @@ export function installE2EHooks(): void {
     resultIds: () => ({ cases: [...resultsStore.perCase3D.keys()], combos: [...resultsStore.perCombo3D.keys()] }),
     orientationSuspectCount: () => verificationStore.orientationSuspectCount,
     undoCount: () => historyStore.undoCount,
+    loadLabels: () => screenLabels(sceneHost.current?.scene.getObjectByName('loads')),
     canvasInkRatio,
     codeSettings: () => JSON.parse(JSON.stringify(modelStore.model.codeSettings ?? null)),
     analysisSettings: () => JSON.parse(JSON.stringify(modelStore.analysis ?? null)),

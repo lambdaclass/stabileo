@@ -46,7 +46,7 @@ AGGREGATE_STEP = 'Every job passed or was skipped'
 INFRA_LOG = re.compile(
     r'GitHub Actions Cache throttled|HTTP error 41[68]|429 Too Many Requests|HTTP 429|\(429\)'
     r'|rate limit exceeded|exceeded a secondary rate limit|HTTP 50[0234]\b|\b50[0234] (?:Bad Gateway|Service Unavailable|Gateway Time-?out)'
-    r'|Internal Server Error|Connection reset by peer|Error in the HTTP2 framing layer|Failed sending data to the peer'
+    r'|Internal Server Error|Connection reset by peer|Error in the HTTP2 framing layer|Timeout was reached \(28\)|Failed sending data to the peer'
     r'|SSL_ERROR_SYSCALL|ERR_SOCKET_CLOSED_BEFORE_CONNECTION|usually happens due to networking issues'
     r'|Unable to download artifact|Failed to (?:download|upload) artifact|Download stalled for \d+s')
 REAL_FAILURE = re.compile(

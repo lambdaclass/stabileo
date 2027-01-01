@@ -30,6 +30,13 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
+  /** Nothing holds one of its ends across it or in rotation (`steel/unbraced-length.ts`). */
+  cantilever?: boolean;
+  /** The analysed element's own length, m, and the nodes the solver put along it, as t (`steel/member-second-order.ts`). */
+  elementLength?: number;
+  cuts?: readonly number[];
+  /** The share of the flexural stiffness a combination's analysis took: 0.8·τb under AISC 360 C2.3. Absent, all of it. */
+  stiffness?: (comboId: number) => number;
   /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
   flanges?: import('../../steel/flange-bracing').MemberFlanges;
   /**
@@ -52,6 +59,8 @@ export interface MemberContext {
    * force's peak (a column's smaller compression with nearly its largest moment) is only here.
    */
   tuples?: StationTuple[];
+  /** The forces are of a linear analysis the engine flags as amplified past 10 % by compression: within a member alone, or with an end that may sway (`sway.ts`). */
+  firstOrder?: import('./sway').FirstOrder;
   readonly expectedCombinationIds?: readonly number[];
   readonly stationTs?: readonly number[];
   /** The clear cover of the member's kind (m), from the project's design data; else the default. */
@@ -91,6 +100,8 @@ export interface CheckReading {
 export interface OtherCode {
   id: OtherCodeId;
   family: OtherCodeFamily;
+  /** Its member checks carry the amplification within a member held at both ends, on first-order moments. */
+  amplifiesMember?: true;
   /** i18n keys. */
   labelKey: string;
   /** What the code covers here, said once when the code is chosen. */
@@ -117,7 +128,7 @@ export interface OtherCode {
    * `EngineCheckError` (with the engine's message) when it refused the input.
    */
   run(input: { members: unknown[]; forces: unknown[] }): unknown[];
-  read(result: Record<string, unknown>): CheckReading;
+  read(result: Record<string, unknown>, ctx?: MemberContext): CheckReading;
   /**
    * The certified version of the check (testing/docs/CERTIFY.md, "Certified design checks"),
    * when the engine has one: its export, and the bound on each force `forces` sends, in the

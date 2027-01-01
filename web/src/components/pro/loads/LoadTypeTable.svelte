@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { fmtQ, toQ, unitQ } from '../../../lib/store/display-units.svelte';
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { caseNameShown } from '../../../lib/axes/case-names';
   import { decimalOrKeep } from '../../../lib/utils/numeric-input';
   import { plainNumber, type Quantity } from '../../../lib/utils/units';
-  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import QuantityInput from './QuantityInput.svelte';
   import LazySelect from '../../tables/LazySelect.svelte';
   import { moveLoadsToCase, removeLoads } from '../../../lib/store/load-ops';
@@ -185,7 +185,7 @@
       {@const s = l.data as SurfaceLoad3D}
       <tr class:selected={selected.has(l.data.id)} onclick={(e) => onpick(l.data.id, e)}>
         {@render lead(l)}<td class="col-num">{shellText(s)}</td>
-        {#if s.qNodes || s.vary}<td class="col-num">{surfaceValueText(s)}</td>{:else}{@render cell(l, 'q', 'areaLoad')}{/if}
+        {#if s.qNodes || s.vary}<td class="col-num">{surfaceValueText(s, (v) => toQ(v, 'areaLoad'))}</td>{:else}{@render cell(l, 'q', 'areaLoad')}{/if}
         <td class="col-how">{surfaceHowText(s, defName, (v) => userVec(v[0], v[1], v[2]))}</td>
         {@render tail(l)}
       </tr>{/each}</tbody>

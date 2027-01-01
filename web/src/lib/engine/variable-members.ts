@@ -62,6 +62,7 @@ import type { Element, Section } from '../store/model.svelte';
 import { segmentBounds, segmentFields, splitElementLoads, memberLoadGeometry } from '../model/edit/member-split';
 import { variableSectionPlan, isVariableMember as solvedAsVariable } from '../section/variable';
 import { eiOf, type ElementEI } from './member-deflection';
+import { solveStiffnessFactors } from './member-behaviour';
 import { memberFrame3D, takesNoBending, type Vec3 } from './member-loads';
 import { pointNeedsCut, planePointLoad3D, POINT_END_TOL, planarPointOrigin } from './member-point-loads';
 import { planarPointMoment, planarPointProjectionTooShort } from './planar-point-load';
@@ -301,7 +302,7 @@ function planExpansion(model: ModelData, base: ModelData): Planned {
       // keeps the member's own.
       const sid = plan?.ok ? nextSec++ : e.sectionId;
       const section = plan?.ok ? { ...plan.at((fractions[k]! + fractions[k + 1]!) / 2), id: sid } as Section : model.sections.get(e.sectionId)!;
-      const ei = eiOf(model.materials.get(e.materialId), section, model.analysis);
+      const ei = eiOf(model.materials.get(e.materialId), section, model.analysis, solveStiffnessFactors(model, e.id));
       const piece: VariablePiece = { id: nextElem++, sectionId: sid, x0: bounds[k]!, x1: bounds[k + 1]!, nodeI: chain[k]!, nodeJ: chain[k + 1]!, ...(ei ? { ei } : {}) };
       pieces.push(piece);
       out.pieces.push({ parent: e, k, n, t0: fractions[k]!, t1: fractions[k + 1]!, piece, section });

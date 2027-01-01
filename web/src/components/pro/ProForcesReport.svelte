@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { accountGate } from '../../lib/store/account-gate.svelte';
   import { saveFile } from '../../lib/export/save-file';
   import { exportMessages } from "../../lib/export/containment";
@@ -115,7 +116,7 @@
       perCombo: activePerCombo3D(),
       comboNames: new Map(combinations.map((c) => [c.id, c.name])),
       elementNodes: elementNodes(),
-    }, t);
+    }, t, uiStore.unitSystem);
 
     const stem = `forces-${(modelStore.model.name || 'model').replace(/[^\w.-]+/g, '-')}`;
     try {
@@ -242,7 +243,7 @@
         <input type="checkbox" data-testid={`fr-magnitude-${m}`}
                checked={magnitudes.includes(m)}
                onchange={() => (magnitudes = toggle(magnitudes, m))} />
-        {m === 'torsion' ? 'T' : m.toUpperCase()}
+        {forceSymbol(m === 'torsion' ? 'T' : m === 'n' ? 'N' : m[0].toUpperCase() + m[1])}
       </label>
     {/each}
   </fieldset>

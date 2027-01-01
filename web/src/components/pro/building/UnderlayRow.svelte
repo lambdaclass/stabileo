@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { untrack } from 'svelte';
   import { reframeDraft } from '../../../lib/axes/reframe-draft';
@@ -88,7 +89,7 @@
     useOn = [];
   }
   const toggle = (list: string[] | undefined, name: string) => ((list ?? []).includes(name) ? (list ?? []).filter((x) => x !== name) : [...(list ?? []), name]);
-  const f2 = (v: number) => v.toFixed(2);
+  const len = (m: number) => fmtAt(m, 'length', 2);
 </script>
 
 <tr data-testid="underlay-row-{u.name}">
@@ -108,8 +109,8 @@
   <tr class="ul-detail"><td colspan="6">
     <p class="pk-hint" data-testid="underlay-summary-{u.name}">{tp('underlay.summary', {
       file: u.source ?? u.name, unit: u.unit ?? 'm',
-      region: u.region ? `x ${f2(u.region.minX)}–${f2(u.region.maxX)}, y ${f2(u.region.minY)}–${f2(u.region.maxY)} m` : t('underlay.wholeDrawing'),
-      ref: u.ref ? `(${f2(u.ref.x)}; ${f2(u.ref.y)})` : '(0; 0)', dx: f2(s0 * u.dx), dy: f2(s1 * u.dy), rot: (turn * u.rotationDeg).toFixed(1),
+      region: u.region ? `x ${len(u.region.minX)}–${len(u.region.maxX)}, y ${len(u.region.minY)}–${len(u.region.maxY)} ${unitQ('length')}` : t('underlay.wholeDrawing'),
+      ref: u.ref ? `(${len(u.ref.x)}; ${len(u.ref.y)}) ${unitQ('length')}` : '(0; 0)', dx: len(s0 * u.dx), dy: len(s1 * u.dy), shown: unitQ('length'), rot: (turn * u.rotationDeg).toFixed(1),
     })}</p>
     {#if u.leftOut}<p class="pk-hint">{tp('underlay.leftOut', { list: Object.entries(u.leftOut).map(([k, n]) => `${k} ${n}`).join(', ') })}</p>{/if}
     <div class="pk-row">

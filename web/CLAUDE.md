@@ -34,7 +34,7 @@ Educational tool with step-by-step solver visualization for civil/structural eng
 - **Three.js** for 3D rendering (WebGL, Line2/LineMaterial for screen-space width bars)
 - **KaTeX** for LaTeX equation rendering (DSM pedagogical wizard)
 - **Pure JS solver** — no external math libraries; custom linear algebra in `matrix-utils.ts`
-- **Units**: metric only (SI: m, kN, kN·m, MPa)
+- **Units**: the model, the engine and every file are in SI (m, kN, kN·m, MPa); what is shown and typed is in the project's units (`store/display-units.svelte.ts`, factors in `utils/units.ts`)
 
 ## Commands
 
@@ -216,7 +216,7 @@ group.traverse((child) => {
 - **Proxy safety**: Use `$state.snapshot()` to unwrap reactive proxies before serialization
 - **File naming**: kebab-case for utilities, PascalCase for components
 - **Testing**: Analytical benchmarks against known solutions, equilibrium checks (ΣF=0, ΣM=0)
-- **No imperial units**: System forced to SI (metric)
+- **Units on screen**: never write a unit or a factor in a component or a report. Use `unitQ`/`fmtQ`/`QuantityInput`, or `columnReader` for a table; design sheets keep their code's own units
 - **Canvas**: All rendering in `requestAnimationFrame` loop inside `Viewport.svelte`; use `ctx!.` (not aliases like `c.`)
 
 ## Scalability Guidelines

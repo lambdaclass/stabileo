@@ -1,0 +1,11 @@
+{
+ "banks": {
+  "concrete": "40ccbf8daf65062fccccc86b9a1f3fb91a9407a68e94c2824f002cbc2653307d",
+  "journeys": "675185a39a2cf46981faf7e8c5cd7eae405e9348a68fd56fb3b1051f4f406328",
+  "loads": "e2b541335ced564ad8859d316b7a7f585a5967c1ca86380ae8f65dc366383301",
+  "selection": "ab3b84d697dfd9a8238e67f1de3639452173584a73ec542fa4bd11775b2b2ed1",
+  "steel": "9f9be019df4f5b2ea88646e2f61aa54e809e7519dcfc4d6c664ec3fb3ce27e1f"
+ },
+ "reference": "fec05d4f9b93a126acfefcb292edf5a6e853135fee70e5eafd32a546c6e1e495",
+ "schema": 1
+}

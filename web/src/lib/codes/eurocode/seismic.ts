@@ -1,4 +1,4 @@
-import { fromProject, type ProvenancedValue } from '../regulation';
+import { fromProject, type ClauseRef, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
 import { combinationLabel, type CombinationTerm, type LoadCombinationSpec } from '../cirsoc101/combinations';
 import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
@@ -77,7 +77,15 @@ export function psiE(occupancyKey: string, top: boolean, occupancy: Occupancy): 
 
 const NOT_EC = new Set(['loadPlan.assumption.liveParticipation', 'loadPlan.derivation.seismicSnow']);
 
-export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): {
+/** What a country that adopts EN 1998-1 changes in its plan: who is cited and the shares of the live load. */
+export interface Ec8Country {
+  cite: (clause: string, label?: string) => ClauseRef;
+  psi2: ClauseRef;
+  psiE: (occupancyKey: string, top: boolean, occupancy: Occupancy) => number;
+}
+const RECOMMENDED: Ec8Country = { cite: EN1998_1, psi2: EN1990('Table A1.1', 'psi2'), psiE };
+
+export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink, { cite, psi2, psiE }: Ec8Country = RECOMMENDED): {
   seismicWeight: ProvenancedValue<number> | undefined; baseShear: ProvenancedValue<number> | undefined; seismicDetail: SeismicPlanDetail | undefined;
 } {
   const none = { seismicWeight: undefined, baseShear: undefined, seismicDetail: undefined };
@@ -110,7 +118,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
       ? msg('loads.ec.seismic.levelRoof', { elevation: round(lv.elevation, 2), psiE: round(e, 3), live: round(lv.liveTotalKN - roofLive, 1), psiRoof: round(eRoof, 3), liveRoof: round(roofLive, 1), weight: round(lv.weightKN, 1) })
       : msg('loads.ec.seismic.level', { elevation: round(lv.elevation, 2), psiE: round(e, 3), live: round(lv.liveTotalKN, 1), weight: round(lv.weightKN, 1) }));
   });
-  refs.push(EN1998_1('3.2.4', 'masses, eq. 3.17'), EN1998_1('4.2.4', 'psiE'), EN1998_1('Table 4.2', 'phi'), EN1990('Table A1.1', 'psi2'));
+  refs.push(cite('3.2.4', 'masses, eq. 3.17'), cite('4.2.4', 'psiE'), cite('Table 4.2', 'phi'), psi2);
 
   const base = Math.min(...levels.map((l) => l.elevation));
   const elevated = levels.filter((l) => l.elevation > base && l.weightKN > 0);
@@ -139,9 +147,9 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   derivation.push(msg('loads.ec.seismic.baseShear', { sd: round(Sd, 4), lambda, w: round(W, 1), fb: round(Fb, 1) }));
   derivation.push(msg('loadPlan.derivation.seismic', { weight: round(W, 1), coefficient: round(Fb / W, 4), baseShear: round(Fb, 1) }));
   refs.push(
-    EN1998_1('3.1.2', 'ground types, Table 3.1'), EN1998_1(ci.spectrumType === 1 ? 'Table 3.2' : 'Table 3.3', 'spectrum parameters'),
-    EN1998_1('3.2.2.5', 'design spectrum'), EN1998_1('4.2.5', 'importance factor'), EN1998_1('4.3.3.2.2', 'base shear, eq. 4.5'),
-    EN1998_1('4.3.3.2.3', 'distribution, eq. 4.11'), EN1998_1('4.3.2', 'accidental torsion'), EN1998_1('4.3.3.3.3', 'torsional moments'),
+    cite('3.1.2', 'ground types, Table 3.1'), cite(ci.spectrumType === 1 ? 'Table 3.2' : 'Table 3.3', 'spectrum parameters'),
+    cite('3.2.2.5', 'design spectrum'), cite('4.2.5', 'importance factor'), cite('4.3.3.2.2', 'base shear, eq. 4.5'),
+    cite('4.3.3.2.3', 'distribution, eq. 4.11'), cite('4.3.2', 'accidental torsion'), cite('4.3.3.3.3', 'torsional moments'),
   );
   // §4.3.3.5.2: the vertical component above avg = 0,25 g, for the elements it lists. The plateau
   // of the vertical design spectrum (§3.2.2.5(5), S = 1, q ≤ 1,5) on the permanent load, as the
@@ -150,7 +158,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const verticalOn = ci.vertical ?? avg > AVG_THRESHOLD;
   const kv = verticalOn ? avg * 2.5 / Q_VERTICAL : 0;
   if (verticalOn) {
-    refs.push(EN1998_1('4.3.3.5.2', 'vertical component'), EN1998_1('Table 3.4', 'vertical spectrum'), EN1998_1('3.2.2.5(6)', 'q for the vertical component'));
+    refs.push(cite('4.3.3.5.2', 'vertical component'), cite('Table 3.4', 'vertical spectrum'), cite('3.2.2.5(6)', 'q for the vertical component'));
     derivation.push(msg('loads.ec.seismic.verticalOn', { avg: round(avg, 3), kv: round(kv, 4), q: Q_VERTICAL }));
     unsupportedKeys.push(msg('loads.ec.seismic.verticalWhole'));
   } else if (avg > AVG_THRESHOLD) {
@@ -165,7 +173,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
     return v.length ? Math.max(...v) - Math.min(...v) : 0;
   };
   const both = dirs.x && dirs.y && ci.combine30;
-  if (both) refs.push(EN1998_1('4.3.3.5.1(3)', 'combination of components, 0.30'));
+  if (both) refs.push(cite('4.3.3.5.1(3)', 'combination of components, 0.30'));
   const grouped = both && verticalOn;
   for (const main of ['X', 'Y'] as const) {
     if (!(main === 'X' ? dirs.x : dirs.y)) continue;
@@ -209,7 +217,7 @@ export function planEcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
  * permanent load as ± kv·G. With a horizontal component leading, D ± 0,30·kv; with the vertical
  * leading, the horizontal case at 0,30 and D ± kv.
  */
-export function ecVertical(combinations: LoadCombinationSpec[], detail: SeismicPlanDetail | undefined, sink: PlanSink): LoadCombinationSpec[] {
+export function ecVertical(combinations: LoadCombinationSpec[], detail: SeismicPlanDetail | undefined, sink: PlanSink, cite: Ec8Country['cite'] = EN1998_1): LoadCombinationSpec[] {
   const ec = (detail as EcSeismicDetail | undefined)?.ec;
   if (!ec || !(ec.kv > 0)) return combinations;
   const out = combinations.flatMap((c): LoadCombinationSpec[] => {
@@ -228,7 +236,7 @@ export function ecVertical(combinations: LoadCombinationSpec[], detail: SeismicP
       return { ...c, id: `${c.id}${v.tag}`, terms, label: combinationLabel(terms) };
     });
   });
-  sink.refs.push(EN1998_1('4.3.3.5.2(4)', 'eqs. 4.20–4.22'));
+  sink.refs.push(cite('4.3.3.5.2(4)', 'eqs. 4.20–4.22'));
   sink.derivation.push(msg('loads.ec.seismic.verticalCombos', { kv: round(ec.kv, 4), share: COMPONENT_SHARE, kv3: round(COMPONENT_SHARE * ec.kv, 4) }));
   return out;
 }

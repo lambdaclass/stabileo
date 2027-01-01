@@ -15,7 +15,7 @@
 import { modelStore } from './model.svelte';
 import { physicalGroups } from './physical';
 import { designData, patchOwnDesignData } from './design-data';
-import { detailingStore } from './detailing.svelte';
+import { slabJointShears } from './slab-joint-shear';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { collectNodeReactions } from './detailing-footing-inputs';
 import { readSlabPanel, type PanelReading } from './slab-panel-reading';
@@ -23,6 +23,8 @@ import { concreteFc } from '../model/design-data';
 import { tributaryAreas } from '../engine/foundation-springs';
 import { ribDesign, ribbedProperties, ribbedRules } from '../engine/design/slabs/ribbed';
 import { deckSlabCheck, plankCheck, type DeckProfile, type PlankType } from '../engine/design/slabs/precast-floors';
+import { nbrDeckSlabRows } from '../engine/codes/brazil/nbr8800/deck-slab';
+import { usesNbrStability } from './steel-demand-basis';
 import { dropPanelRules, headPunching } from '../engine/design/slabs/drop-panels';
 import { matPressures, matRows, pileRows } from '../engine/foundation/geotech';
 import { worstStatus, type CheckRow } from '../design-contract';
@@ -62,10 +64,17 @@ const missing = (key: string, title: string): CheckRow => ({ code: 'cirsoc-201',
 const statusOf = (rows: readonly CheckRow[]) => (rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified');
 
 export function specialPanels(): SpecialPanel[] {
+  const steps = specialPanelSteps();
+  for (;;) { const r = steps.next(); if (r.done) return r.value; }
+}
+
+/** `specialPanels` a panel a step. */
+export function* specialPanelSteps(): Generator<void, SpecialPanel[]> {
   const sd = specialData(), dd = designData(), out: SpecialPanel[] = [];
   for (const g of physicalGroups()) {
     const typ = g.physical.typology as SpecialTypology;
     if (g.physical.kind !== 'slab' || !SPECIAL_TYPOLOGIES.includes(typ)) continue;
+    yield;
     const key = `S${g.id}`, choice = sd.systems?.[key];
     const reading = readSlabPanel(g, choice?.direction, choice?.angle ?? (choice?.direction ? undefined : spanAngleOf(g.data) ?? undefined));
     if (!reading) continue;
@@ -92,7 +101,7 @@ export function specialPanels(): SpecialPanel[] {
       rows = plank ? plankCheck(plank, reading.span, loads) : [missing('check.plank.type', 'Plank type')];
     } else {
       const deck = sd.deckProfiles?.find((p) => p.id === choice?.deckId);
-      rows = deck ? deckSlabCheck(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
+      rows = deck ? (usesNbrStability() ? nbrDeckSlabRows : deckSlabCheck)(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
     }
     out.push({ key, groupId: g.id, name: g.name, typology: typ, reading, choice, rows, status: statusOf(rows), ...(props ? { props } : {}) });
   }
@@ -102,11 +111,7 @@ export function specialPanels(): SpecialPanel[] {
 /** The columns under the flat slab with a drop or a capital: their limits and two-way shear. */
 export function headChecks(): Array<{ nodeId: number; head: HeadChoice; rows: CheckRow[]; status: CheckRow['status'] }> {
   const heads = specialData().heads ?? {}, dd = designData(), m = modelStore.model;
-  const joints = new Map<number, { Vu: number; position: string | null; comboName: string | null; columnElementId: number }>();
-  for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
-    if (r.family !== 'slab') continue;
-    for (const p of r.punching) { const prev = joints.get(p.nodeId); if (!prev || p.Vu > prev.Vu) joints.set(p.nodeId, { Vu: p.Vu, position: p.position, comboName: p.governingCombination, columnElementId: p.columnElementId }); }
-  }
+  const joints = slabJointShears();
   const axesX = (m.grid?.axes ?? []).filter((a) => a.axis === 'x').map((a) => a.at).sort((a, b) => a - b);
   const axesY = (m.grid?.axes ?? []).filter((a) => a.axis === 'y').map((a) => a.at).sort((a, b) => a - b);
   const bay = (axes: number[], v: number) => { const i = axes.findIndex((a) => Math.abs(a - v) < 0.05); return i < 0 ? 0 : Math.max(i > 0 ? axes[i]! - axes[i - 1]! : 0, i < axes.length - 1 ? axes[i + 1]! - axes[i]! : 0); };

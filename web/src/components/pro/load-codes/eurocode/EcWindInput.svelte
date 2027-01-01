@@ -1,4 +1,6 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import { TERRAIN_CATEGORIES, WIND_DEFAULTS, type EcWindInput, type UkWindInput } from '../../../../lib/codes/eurocode/inputs';
@@ -21,8 +23,8 @@
   {#if uk}
     <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.vbMap')}</span>
       <input type="number" step="0.1" min="0" value={v.vbMap ?? ''} oninput={(e) => set('vbMap', num(e))} data-testid="ec-wind-vbmap" /></label>
-    <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}</span>
-      <input type="number" step="1" value={v.altitude ?? ''} oninput={(e) => set('altitude', num(e))} data-testid="ec-wind-altitude" /></label>
+    <label class="ec-field"><span class="pk-label">{headed(t('loads.ec.ui.altitude'), unitQ('length'))}</span>
+      <UnitInput value={v.altitude ?? NaN} qty="length" unit={false} live onchange={(n) => set('altitude', n)} onempty={() => set('altitude', undefined)} testid="ec-wind-altitude" /></label>
   {:else}
     <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.vb0')}</span>
       <input type="number" step="0.1" min="0" value={v.vb0 ?? ''} oninput={(e) => set('vb0', num(e))} data-testid="ec-wind-vb0" /></label>
@@ -48,7 +50,7 @@
     <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-wind-dir-y" />±Y</label>
   </div>
   {#if basic}
-    <p class="pk-hint">v<sub>b,0</sub> = {basic.vb0.toFixed(2)} m/s · v<sub>b</sub> = {basic.vb.toFixed(2)} m/s</p>
+    <p class="pk-hint">v<sub>b,0</sub> = {fmtAt(basic.vb0, 'speed', 2)} {unitQ('speed')} · v<sub>b</sub> = {fmtAt(basic.vb, 'speed', 2)} {unitQ('speed')}</p>
   {:else}
     <p class="pk-warn">{t(uk ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')}</p>
   {/if}

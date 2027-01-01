@@ -2,7 +2,7 @@ import { governingOf, type CheckLine } from './types';
 
 /** The strength checks by what they resist, which is the short name a table gives them; a name with parts (`flexPos.span`) goes by its first. */
 const TOPICS: Record<string, string> = {
-  'rcSheets.gov.flexure': 'lineEnvelope ribFlexPos ribFlexNeg stairFlexure footFlexureX footFlexureY footTop footStripBottom footStripTop footStrapBeam flexPos flexNeg slab',
+  'rcSheets.gov.flexure': 'lineEnvelope ribFlexPos ribFlexNeg stairFlexure footFlexureX footFlexureY footTop footLiftedX footLiftedY footStripBottom footStripTop footStrapBeam flexPos flexNeg slab',
   'rcSheets.v.shear': 'wallShear wallShearMax shear shearX shearY shearMax vrd2 flangeJoint lineShear couplingLimit couplingDiagonal seisBeamVe seisColVe slabShearX slabShearY ribShear stairShear footShearX footShearY footStripShear',
   'rcSheets.gov.shearTorsion': 'stirrupsVT torsionSection',
   'rcSheets.gov.axialFlexure': 'biaxial pierPM wallPM lintel pileSection',
@@ -11,7 +11,7 @@ const TOPICS: Record<string, string> = {
   'rcSheets.v.punching': 'punching punchingStirrups punchingOpening punchingMax punchingCrush punchingSteel footPunching footPunchCage footPunchOuter footPunchCeiling footPunchDrop footPunchDropEdge pilePunching',
   'rcSheets.gov.soil': 'footBearing footWinklerPressure footTieSlide',
   'rcSheets.gov.bearing': 'footBearingStrength',
-  'rcSheets.gov.uplift': 'footUplift footStrapPull footTiePull',
+  'rcSheets.gov.uplift': 'footUplift footStands footStrapPull footTiePull',
   'rcSheets.gov.tie': 'footTie capStmTieX capStmTieY',
   'rcSheets.gov.strut': 'capStmNodeColumn capStmNodePile capStmStrut',
   'rcSheets.gov.pile': 'pileLoad pileTension pileGroup',

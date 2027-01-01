@@ -48,6 +48,7 @@ import { predimensionBuilding } from '../knowledge/building-sizes';
 import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
 import { concreteRules } from '../knowledge/project-basis';
 import { projectAids, type ProjectAids } from '../project-aids';
+import { said, userUnitsSection } from '../said-units';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
@@ -215,7 +216,7 @@ export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelConte
 export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false, aids: ProjectAids = projectAids(), commands: readonly AppCommandDoc[] = []): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '') + (commands.length ? appToolPrompt(commands) : '');
+  const fixed = (axes ? userAxesSection(axes, mode) : '') + userUnitsSection(aids.units ?? 'SI') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '') + (commands.length ? appToolPrompt(commands) : '');
   const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
   // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
   const proRules = (pro && is3DWorkspace(mode) ? `\n\n${proShedRules(aids)}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro, aids)}` : '');
@@ -239,7 +240,7 @@ export const NEVER_BY_HAND = `You can do anything the app can do to a model: def
 
 const SPACE_GENERATORS_RULE = "Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place.";
 
-const PLANE_GENERATORS_RULE = "Prefer the generators listed below to writing members one by one; follow with edit_model for what they do not place. This workspace is 2D: everything lies in one vertical plane. create_roof_truss builds a roof truss on its own, pitched, flat or arched, in that plane. A shed, a footbridge, a dome or a building are space structures and their generators are not offered here: build their plane frame or truss with create_roof_truss, create_truss, create_portal_frame or create_model, or say in one sentence that the whole structure is built in the 3D workspace or in PRO.";
+const PLANE_GENERATORS_RULE = "Prefer the generators listed below to writing members one by one; follow with edit_model for what they do not place. This workspace is 2D: everything lies in one vertical plane. create_roof_truss builds a roof truss on its own, pitched, flat or arched, in that plane. A shed, a footbridge, a dome or a building are space structures and their generators are not offered here: build their plane frame or truss with create_roof_truss, create_truss, create_portal_frame or create_model, or say in one sentence that the whole structure is built in the 3D workspace or in PRO. A point load on a beam goes where the person put it: p_mid at midspan, p with p_at at any other distance, p_tip only on the right end node of create_beam, where its support is, or on the free end of create_cantilever. When they gave a point load and not its place, ask where with ask_before_building; never choose it. Self-weight is the app's to work out: on create_beam and create_cantilever pass self_weight true or false only when the person says which, and never add it to q. «10 kN/m plus self-weight» is true: the weight comes on top. «10 kN/m including self-weight» is false: the load already holds it. Either way q is the number they gave. With any other tool the project keeps its setting: do not say the weight was counted or left out; they can ask you to switch it once the model is applied.";
 
 function systemText(safeLocale: string, capabilities: string, proRules = '', space = true): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
@@ -425,8 +426,9 @@ const capitalize = (s: string): string => (s.length === 0 ? s : s[0].toUpperCase
 const applied = (v?: number): v is number => v !== undefined && v !== 0;
 /** A number of a summary, with the decimal mark of the language it is read in. */
 const shown = (v: number): string => v.toLocaleString(i18n.locale, { ...(v !== 0 && Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 4 }), useGrouping: false });
-const withLoad = (text: string, q?: number, p?: number): string =>
-  [text, ...(applied(q) ? [`q = ${shown(q)} kN/m`] : []), ...(applied(p) ? [`P = ${shown(p)} kN`] : [])].join(', ');
+const pointSaid = (key: string, p: number | undefined, x?: number): string[] => (applied(p) ? [tp(key, { p: shown(p), ...(x === undefined ? {} : { x: shown(x) }) })] : []);
+const weightSaid = (on: boolean | undefined): string[] => (on === undefined ? [] : [t(on ? 'ai.sum.selfWeightOn' : 'ai.sum.selfWeightOff')]);
+const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${said(q, 'kN/m', '', shown)}`] : []), ...more].join(', ');
 
 function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['params']): string {
   const section = p.section;
@@ -438,8 +440,8 @@ function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['p
 
 export function actionSummary(a: BuildAction): string {
   switch (a.action) {
-    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: shown(a.params.span) }), a.params.q, a.params.p_tip);
-    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: shown(a.params.length) }), a.params.q, a.params.p_tip);
+    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: shown(a.params.span) }), a.params.q, ...pointSaid('ai.sum.pRightEnd', a.params.p_tip), ...pointSaid('ai.sum.pMid', a.params.p_mid), ...pointSaid('ai.sum.pFromLeft', a.params.p, a.params.p_at), ...weightSaid(a.params.self_weight));
+    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: shown(a.params.length) }), a.params.q, ...pointSaid('ai.sum.pTip', a.params.p_tip), ...pointSaid('ai.sum.pFromFixed', a.params.p, a.params.p_at), ...weightSaid(a.params.self_weight));
     case 'create_continuous_beam': return withLoad(tp('ai.sum.continuousBeam', { spans: a.params.spans.map(shown).join(' + ') }), a.params.q);
     case 'create_portal_frame': return tp('ai.sum.portal', { width: shown(a.params.width), height: shown(a.params.height) });
     case 'create_truss': return tp('ai.sum.truss', { pattern: capitalize(a.params.pattern ?? 'pratt'), span: shown(a.params.span), height: shown(a.params.height) });

@@ -44,6 +44,8 @@ export function validChoice(c: Partial<AxesChoice> | null | undefined): c is Axe
   return ok(c.up) && ok(c.right) && c.up![1] !== c.right![1] && hand(c.hand);
 }
 
+export const sameChoice = (a: AxesChoice, b: AxesChoice): boolean => a.up === b.up && a.right === b.right && a.hand === b.hand;
+
 export function makeFrame(choice: AxesChoice): AxesFrame {
   if (!validChoice(choice)) throw new Error(`Invalid axes choice: ${JSON.stringify(choice)}`);
   const up = parse(choice.up);

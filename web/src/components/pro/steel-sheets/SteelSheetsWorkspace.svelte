@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { heldCsv, heldWords } from '../../../lib/store/combination-gaps.svelte';
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets full screen: a tab per family with a row per piece, each opening in place to
    * its checks, its profile and its stability assumptions; the order to the mill and the cut list.
@@ -14,8 +16,9 @@
   import { codeValidated } from '../../../lib/steel-sheets/maturity';
   import { unevaluated } from '../../../lib/steel-sheets/proposals';
   import { missingData } from '../../../lib/steel-sheets/missing';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
-  import SteelLeftOut from './SteelLeftOut.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentSteelNotices } from '../../../lib/store/steel-sheets-notices';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
   import { piecesCsv } from '../../../lib/steel-sheets/export';
@@ -33,7 +36,13 @@
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
-  import { SHEET_TABS, type SheetTab } from './tabs';
+  import SteelVibration from './SteelVibration.svelte';
+  import ProConnectionsTab from '../ProConnectionsTab.svelte';
+  import CompositeEditor from '../desk/materials/CompositeEditor.svelte';
+  import MaterialResults from '../desk/materials/MaterialResults.svelte';
+  import SpecialFloorsEditor from '../desk/special/SpecialFloorsEditor.svelte';
+  import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
+  import { isRoleTab, sheetTabs, tabLabel, type SheetTab } from './tabs';
   import FailuresBar from '../FailuresBar.svelte';
   import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
   import { untrack } from 'svelte';
@@ -56,7 +65,10 @@
   let bulkProfile = $state('');
 
   const sheet = $derived(steelSheets.sheet);
-  const isRole = $derived(tab !== 'cut' && tab !== 'order');
+  const notices = $derived(currentSteelNotices());
+  const isRole = $derived(isRoleTab(tab));
+  const tabs = $derived(sheetTabs(usesNbrStability()));
+  $effect(() => { if (!tabs.includes(tab)) tab = 'beam'; });
   const validated = $derived(codeValidated(steelSheets.code));
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
   const proposals = $derived(steelSheets.proposals);
@@ -125,8 +137,9 @@
   $effect(() => fullScreenWorkspace.enter(onclose));
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
-    if (!sheet || tab === 'cut' || tab === 'order') return;
-    downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    if (!sheet || !isRoleTab(tab)) return;
+    const said = heldWords(t);
+    downloadText(heldCsv(piecesCsv(sheet.pieces, tab, proposals, t, (v) => said(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`))), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
 </script>
@@ -146,15 +159,16 @@
     {#if steelSheets.proposing}<span class="ssw-dim" role="status" data-testid="steel-proposing">{tp('steelSheet.proposing', steelSheets.proposing)}</span>{/if}
     {#if steelSheets.busy && !steelSheets.progress}<span class="ssw-dim" role="status">{t('steelSheet.busy')}</span>{/if}
     <div class="ssw-tabs" role="tablist">
-      {#each SHEET_TABS as k (k)}
-        {@const c = k === 'cut' || k === 'order' ? null : roleCounts(sheet?.pieces ?? [], k)}
+      {#each tabs as k (k)}
+        {@const c = isRoleTab(k) ? roleCounts(sheet?.pieces ?? [], k) : null}
         <button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => choose(k)} data-testid="steel-tab-{k}">
-          {k === 'cut' || k === 'order' ? t(`steelSheet.tab.${k}`) : t(`steelSheet.role.${k}`)}
+          {t(tabLabel(k))}
           {#if c}<small>{c.n}{c.fail ? ` · ${c.fail} ✗` : ''}</small>{/if}
         </button>
       {/each}
     </div>
     <button type="button" class="ssw-btn" class:on={showData} aria-pressed={showData} onclick={() => (showData = !showData)} data-testid="steel-dd-toggle">{t('designData.title')}{#if missing.joints || missing.angles}<span class="ssw-due" data-testid="steel-dd-due">{t('steelSheet.missing.badge')}</span>{/if}</button>
+    <SheetNoticesChip {notices} />
     <button type="button" class="ssw-btn ssw-close" onclick={onclose} aria-label={t('steelSheet.close')} data-testid="steel-sheets-close">✕</button>
     {#if isRole}
       <div class="ssw-tools">
@@ -186,9 +200,9 @@
 
   <div class="ssw-frame">
     <div class="ssw-body">
-      <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
+      <CodeCombinationsNotice />
+      <SheetNotices {notices} />
       <SteelSheetProgress />
-      <SteelLeftOut />
       {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
       {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
       {#if showUnify && sheet && isRole}<SteelUnifyPanel oncriteria={() => (showData = true)} onclose={() => (showUnify = false)} />{/if}
@@ -219,6 +233,14 @@
         <SteelOrderView pieces={sheet.pieces} levels={levelsOf(() => true)} onopen={openPiece} />
       {:else if tab === 'cut'}
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
+      {:else if tab === 'vibration'}
+        <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
+      {:else if tab === 'joints'}
+        <ProConnectionsTab />
+      {:else if tab === 'composite'}
+        <CompositeEditor open />
+        <MaterialResults families={['composite']} sheet />
+        <SpecialFloorsEditor only={['composite']} />
       {:else if shown.length === 0}
         <p class="ssw-empty" data-testid="steel-role-empty">{t(roleCounts(sheet.pieces, tab as never).n ? 'steelSheet.emptyFilter' : 'steelSheet.emptyRole')}</p>
       {:else}
