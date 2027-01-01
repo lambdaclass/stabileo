@@ -195,7 +195,7 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     expect(await mine()).toMatchObject({ name: 'Mine X', nameTyped: true });
   });
 
-  for (const up of ['+Z', '+Y']) test(`@smoke designing a building twice states every member and raises no error with ${up} up`, async ({ pro: page }) => {
+  for (const up of ['+Z', '+Y']) test(`@slow designing a building twice states every member and raises no error with ${up} up`, async ({ pro: page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
