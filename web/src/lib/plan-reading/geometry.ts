@@ -14,6 +14,19 @@ export function signedArea(poly: readonly Pt[]): number {
 
 export const area = (poly: readonly Pt[]): number => Math.abs(signedArea(poly));
 
+/** How much of an outline, of any shape, lies in a box along the axes. */
+export function areaInBox(poly: readonly Pt[], box: { x0: number; x1: number; y0: number; y1: number }): number {
+  let out = [...poly];
+  for (const [axis, at, side] of [[0, box.x0, 1], [0, box.x1, -1], [1, box.y0, 1], [1, box.y1, -1]] as const) {
+    out = out.flatMap((p, i) => {
+      const q = out[(i + 1) % out.length]!, a = (p[axis] - at) * side, b = (q[axis] - at) * side;
+      const cut = (): Pt => [p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)];
+      return a >= 0 ? (b >= 0 ? [p] : [p, cut()]) : b > 0 ? [cut()] : [];
+    });
+  }
+  return out.length > 2 ? area(out) : 0;
+}
+
 export function centroid(poly: readonly Pt[]): Pt {
   const A = signedArea(poly);
   if (Math.abs(A) < 1e-12) {

@@ -119,6 +119,17 @@ describe('the load that makes up the weight', () => {
     expect(modelStore.model.groups.has(made().precast!.loadId!)).toBe(false);
   });
 
+  it('follows a slab whose size changes after it was solved', () => {
+    draft({ x: 6, y: 5, type: 'hollowCore', thickness: 0.2 });
+    solved();
+    const before = made().ribBalance!.q, edge = [...modelStore.nodes.values()].filter((n) => Math.abs(n.y - 5) < 1e-6);
+    modelStore.batch(() => { for (const n of edge) modelStore.updateNode(n.id, n.x, 4.8, n.z); });
+    const grown = solved(), after = made().ribBalance!;
+    expect(after.q).not.toBeCloseTo(before, 3);
+    draft({ x: 6, y: 4.8 });
+    expect((grown - solved()) / (6 * 4.8)).toBeCloseTo(PLANK_20, 2);
+  });
+
   it('is not put on a solid slab', () => {
     draft({ x: 6, y: 4, type: 'solid', thickness: 0.15 });
     solved();
