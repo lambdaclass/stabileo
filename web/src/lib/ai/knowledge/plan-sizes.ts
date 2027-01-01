@@ -4,10 +4,11 @@
  * the sides it rests on and is continuous over, kept within 2 cm of the panels it is continuous
  * with, and each column from the floors and the area it carries. The AI's sizes are replaced.
  */
-import type { PlanBuildingSpec, PlanColumn } from '../../pro/ai-building/plan-spec';
+import type { PlanBuildingSpec, PlanColumn, PlanSlab } from '../../pro/ai-building/plan-spec';
 import { roomsFromWalls } from '../../plan-reading/rooms';
 import { area as polyArea, pointInPolygon } from '../../plan-reading/geometry';
 import type { Pt } from '../../plan-reading/types';
+import { drawnSlabWeight } from '../../model/building/slab-weight';
 import { isSeismic } from './building-sizes';
 import { beamLines, fromPlan, lineSpans, spanRuns, type Beam } from './design-review';
 import { columnFloorLoad, rcColumn } from './predimension';
@@ -105,6 +106,69 @@ export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: read
   });
 }
 
+/** The beams and bearing walls under the slabs of a level. */
+function levelSupports(s: PlanBuildingSpec, level: string, idx: ReadonlyMap<string, number>): Segment[] {
+  const k = idx.get(level) ?? 0;
+  return [
+    ...s.beams.filter((b) => b.level === level).map((b) => [b.from, b.to] as const),
+    ...s.walls.filter((w) => w.type !== 'partition' && (idx.get(w.bottom) ?? 0) < k && (idx.get(w.top) ?? 0) >= k).map((w) => [w.from, w.to] as const),
+  ];
+}
+
+/** Each slab's outline, or the face of its supports it lies in; null where neither says it. */
+function slabOutlines(slabs: readonly PlanSlab[], supports: readonly Segment[]): Array<Pt[] | null> {
+  const faces = roomsFromWalls(supports.map(([a, b]) => ({ a: [a[0], a[1]] as Pt, b: [b[0], b[1]] as Pt })), { snap: 0.05, gap: 0, minArea: 0.5 });
+  return slabs.map((sl) => (sl.outline ? sl.outline.map((p) => [p[0], p[1]] as Pt) : faces.find((f) => pointInPolygon([sl.at![0], sl.at![1]], f)) ?? null));
+}
+
+/** How much of an outline lies in a box, m². */
+function areaWithin(outline: readonly Pt[], box: Box): number {
+  let out = [...outline];
+  for (const [axis, at, side] of [[0, box.x0, 1], [0, box.x1, -1], [1, box.y0, 1], [1, box.y1, -1]] as const) {
+    out = out.flatMap((p, i) => {
+      const q = out[(i + 1) % out.length]!, a = (p[axis] - at) * side, b = (q[axis] - at) * side;
+      const cut = (): Pt => [p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)];
+      return a >= 0 ? (b >= 0 ? [p] : [p, cut()]) : b > 0 ? [cut()] : [];
+    });
+  }
+  return out.length > 2 ? polyArea(out) : 0;
+}
+
+/** How much of a segment lies in a box, m. */
+function lengthWithin([p, q]: Segment, box: Box): number {
+  let lo = 0, hi = 1;
+  for (const [axis, from, to] of [[0, box.x0, box.x1], [1, box.y0, box.y1]] as const) {
+    const d = q[axis] - p[axis];
+    if (Math.abs(d) < 1e-9) { if (p[axis] < from || p[axis] > to) return 0; continue; }
+    const [t0, t1] = [(from - p[axis]) / d, (to - p[axis]) / d];
+    lo = Math.max(lo, Math.min(t0, t1)); hi = Math.min(hi, Math.max(t0, t1));
+  }
+  return Math.max(0, hi - lo) * Math.hypot(q[0] - p[0], q[1] - p[1]);
+}
+
+/**
+ * What the floors over `box` weigh, kN/m² of `areaM2`, as the mean of the levels from `first` up that have a slab
+ * there: each slab as its type weighs, each beam only below the thinnest of them. A slab whose outline is not found
+ * could be there, so its level weighs at least as much as it does. 0 when no level has one.
+ */
+function floorWeights(s: PlanBuildingSpec, idx: ReadonlyMap<string, number>, code: KnowledgeCode): (box: Box, areaM2: number, first: number) => number {
+  const gamma = param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code);
+  const levels = s.levels.map((l) => {
+    const slabs = s.slabs.filter((x) => x.level === l.name), outlines = slabOutlines(slabs, levelSupports(s, l.name, idx));
+    return { beams: s.beams.filter((b) => b.level === l.name), slabs: slabs.map((x, i) => ({ outline: outlines[i]!, t: x.thickness, q: drawnSlabWeight(x.type, x.thickness) })) };
+  });
+  return (box, areaM2, first) => {
+    const weights = levels.slice(first).flatMap(({ beams, slabs }) => {
+      const over = slabs.flatMap((x) => { const a = x.outline ? areaWithin(x.outline, box) : 0; return a > 1e-6 ? [{ ...x, a }] : []; }), lost = slabs.filter((x) => !x.outline);
+      if (!over.length && !lost.length) return [];
+      const covered = over.reduce((t, x) => t + x.a, 0), thinnest = Math.min(...[...over, ...lost].map((x) => x.t));
+      const slab = Math.max(covered > 0 ? over.reduce((t, x) => t + x.a * x.q, 0) / covered : 0, ...lost.map((x) => x.q));
+      return [slab + (gamma * beams.reduce((t, b) => t + b.b * Math.max(0, b.h - thinnest) * lengthWithin([b.from, b.to], box), 0)) / areaM2];
+    });
+    return weights.length ? weights.reduce((t, w) => t + w, 0) / weights.length : 0;
+  };
+}
+
 /**
  * The solid slabs of a level as panels: each the face of the beams and bearing walls it lies in
  * (or its outline), how it rests on them and the neighbours it is continuous with. Null for a slab
@@ -112,18 +176,9 @@ export function panelsFromBoxes(boxes: ReadonlyArray<Box | null>, supports: read
  */
 export function planSlabPanels(s: PlanBuildingSpec, level: string, code: KnowledgeCode = DEFAULT_CODE): Array<PlanPanel | null> {
   const idx = new Map(s.levels.map((l, k) => [l.name, k]));
-  const k = idx.get(level) ?? 0;
   const ids = s.slabs.flatMap((sl, i) => (sl.level === level && sl.type === 'solid' ? [i] : []));
-  const supports: Segment[] = [
-    ...s.beams.filter((b) => b.level === level).map((b) => [b.from, b.to] as const),
-    ...s.walls.filter((w) => w.type !== 'partition' && (idx.get(w.bottom) ?? 0) < k && (idx.get(w.top) ?? 0) >= k).map((w) => [w.from, w.to] as const),
-  ];
-  const faces = roomsFromWalls(supports.map(([a, b]) => ({ a: [a[0], a[1]] as Pt, b: [b[0], b[1]] as Pt })), { snap: 0.05, gap: 0, minArea: 0.5 });
-  const outlines = ids.map((i) => {
-    const sl = s.slabs[i]!;
-    if (sl.outline) return sl.outline.map((p) => [p[0], p[1]] as Pt);
-    return faces.find((f) => pointInPolygon([sl.at![0], sl.at![1]], f)) ?? null;
-  });
+  const supports = levelSupports(s, level, idx);
+  const outlines = slabOutlines(ids.map((i) => s.slabs[i]!), supports);
   // Only a rectangle is read as a panel: an irregular outline is not given its bounding box's behaviour.
   const boxes = outlines.map((ol) => (ol && polyArea(ol) >= 0.5 && rectangular(ol) ? boxOf(ol) : null));
   const partitions = s.walls.some((w) => w.type !== 'concrete');
@@ -178,7 +233,7 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
   }
 
   const floorLoad = s.liveLoad >= param(RULES.rcColumnArea, 'officeLiveFromKnM2', code) ? param(RULES.rcColumnArea, 'floorLoadKnM2', code) : param(RULES.rcColumnArea, 'housingFloorLoadKnM2', code);
-  const thickest = Math.max(0, ...slabs.map((x) => x.thickness)), heaviest = beams.reduce((a, b) => (b.b * b.h > a.b * a.h ? b : a), { b: 0, h: 0 });
+  const weightOver = o.ownLoads ? floorWeights({ ...s, beams, slabs }, idx, code) : null;
   const storeyH = (k: number) => (s.levels[k]?.z ?? 0) - (s.levels[k - 1]?.z ?? 0);
   const columns = s.columns.map((c): PlanColumn => {
     const lo = (idx.get(c.from) ?? 0) + 1;
@@ -187,15 +242,16 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
       const d = same.filter((x) => Math.abs(x.at[1 - axis]! - c.at[1 - axis]!) <= TOL && (x.at[axis]! - c.at[axis]!) * sign > TOL).map((x) => Math.abs(x.at[axis]! - c.at[axis]!));
       return d.length ? Math.min(...d) / 2 : 0;
     };
-    const wx = reach(0, 1) + reach(0, -1), wy = reach(1, 1) + reach(1, -1);
+    const wx = reach(0, 1) + reach(0, -1), wy = reach(1, 1) + reach(1, -1), areaM2 = Math.max(wx * wy, 1);
+    const box: Box = { x0: c.at[0] - (reach(0, -1) || TOL), x1: c.at[0] + (reach(0, 1) || TOL), y0: c.at[1] - (reach(1, -1) || TOL), y1: c.at[1] + (reach(1, 1) || TOL) };
     const missX = Number(reach(0, 1) === 0) + Number(reach(0, -1) === 0), missY = Number(reach(1, 1) === 0) + Number(reach(1, -1) === 0);
     const position = missX && missY ? 'corner' : missX || missY ? 'edge' : 'interior';
     const storeys = Math.max(1, s.levels.length - lo);
     const clear = Math.max(0, storeyH(lo) - Math.max(0, ...beams.filter((b) => idx.get(b.level) === lo).map((b) => b.h)));
     const ownWeight = (side: number) => side * side * param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * Math.max(...s.levels.slice(1).map((_, k) => storeyH(k + 1)));
-    const floorLoadKnM2 = o.ownLoads ? columnFloorLoad(floorLoad, s, [wx, wy], thickest, heaviest, code) : floorLoad;
-    let side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, code }).value;
-    for (let pass = 0; pass < 2; pass++) side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, extraKn: ownWeight(side) * storeys, code }).value;
+    const weight = weightOver?.(box, areaM2, lo) ?? 0, floorLoadKnM2 = weight > 0 ? columnFloorLoad(floorLoad, s, weight, code) : floorLoad;
+    let side = rcColumn(areaM2, storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, code }).value;
+    for (let pass = 0; pass < 2; pass++) side = rcColumn(areaM2, storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, extraKn: ownWeight(side) * storeys, code }).value;
     return { ...c, b: side, h: side, angle: c.angle };
   });
   used.add(RULES.rcColumnArea.id).add(RULES.rcColumnSimplified.id);

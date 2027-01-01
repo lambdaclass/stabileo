@@ -149,14 +149,18 @@ const OWN_LOADS_MEASURED: ReadonlySet<KnowledgeCode> = new Set(['cirsoc-201-2025
 
 export interface StatedLoads { deadLoad?: number; liveLoad?: number }
 
-/**
- * The floor a column is sized for, kN/m² in service: the rule's average, or what the building states with the weight
- * of its slab and beams where that is more. The average stands where the building does not state both loads.
- */
-export function columnFloorLoad(averageKnM2: number, s: StatedLoads, bayM: readonly [number, number], slabM: number, beam: { b: number; h: number }, code: KnowledgeCode): number {
-  if (!OWN_LOADS_MEASURED.has(code) || !(s.deadLoad! > 0) || !(s.liveLoad! > 0)) return averageKnM2;
+/** A solid slab and the beams along both sides of a bay, kN/m² of it: the beams only below the slab. */
+export function bayWeight(bayM: readonly [number, number], slabM: number, beam: { b: number; h: number }, code: KnowledgeCode): number {
   const area = bayM[0] * bayM[1], ribs = area > 0 ? (beam.b * Math.max(0, beam.h - slabM) * (bayM[0] + bayM[1])) / area : 0;
-  return Math.max(averageKnM2, param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * (slabM + ribs) + s.deadLoad! + s.liveLoad!);
+  return param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * (slabM + ribs);
+}
+
+/**
+ * The floor a column is sized for, kN/m² in service: the rule's average, or its slab and beams with the loads the
+ * building states where that is more. A load left out counts as none, as it does in the model.
+ */
+export function columnFloorLoad(averageKnM2: number, s: StatedLoads, weightKnM2: number, code: KnowledgeCode): number {
+  return OWN_LOADS_MEASURED.has(code) ? Math.max(averageKnM2, weightKnM2 + (s.deadLoad ?? 0) + (s.liveLoad ?? 0)) : averageKnM2;
 }
 
 /** A square column's side from the floors and the area it carries, and from its clear height when given, so its slenderness needs no check. */

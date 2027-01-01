@@ -1,5 +1,5 @@
 import type { BuildingSpec } from '../../pro/ai-building/spec';
-import { columnFloorLoad, rcBeam, rcColumn, rcSlab, rcSlabPanel, type StatedLoads } from './predimension';
+import { bayWeight, columnFloorLoad, rcBeam, rcColumn, rcSlab, rcSlabPanel, type StatedLoads } from './predimension';
 import { DEFAULT_CODE, framedPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
@@ -44,7 +44,7 @@ export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | '
   }
   const storeys = Math.max(1, s.levels.length - 1);
   const tallest = Math.max(...s.levels.slice(1).map((l, k) => l.z - s.levels[k]!.z), 0);
-  const own = o.ownLoads ? { floorLoadKnM2: columnFloorLoad(param(RULES.rcColumnArea, 'floorLoadKnM2', code), s, bay, slab.value, beam.value, code) } : {};
+  const own = o.ownLoads ? { floorLoadKnM2: columnFloorLoad(param(RULES.rcColumnArea, 'floorLoadKnM2', code), s, bayWeight(bay, slab.value, beam.value, code), code) } : {};
   const column = rcColumn(area, storeys, { ...own, clearHeightM: Math.max(0, tallest - beam.value.h), position: s.axesX.length > 1 && s.axesY.length > 1 ? 'corner' : 'edge', seismic, code });
   return {
     column: { b: column.value, h: column.value }, beam: beam.value, slabThickness: slab.value,
