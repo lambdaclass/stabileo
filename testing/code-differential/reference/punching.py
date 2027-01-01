@@ -48,6 +48,33 @@ def critical(c1, c2, off, slab):
     return bo, edges, sides(c1, c2, off, slab, to_x, to_y)
 
 
+def outline(shape, b, h, web, flange):
+    """The corners of a section b wide and h deep round its box's centre; a circle as a polygon of many sides."""
+    if shape == 'CHS':
+        return [(b / 2 * math.cos(2 * math.pi * i / PIECES), b / 2 * math.sin(2 * math.pi * i / PIECES)) for i in range(PIECES)]
+    x, y = b / 2, h / 2
+    if shape == 'T':
+        return [(-x, y), (x, y), (x, y - flange), (web / 2, y - flange), (web / 2, -y), (-web / 2, -y), (-web / 2, y - flange), (-x, y - flange)]
+    if shape == 'L':
+        return [(-x, y), (-x, -y), (x, -y), (x, -y + flange), (-x + web, -y + flange), (-x + web, y)]
+    return [(-x, -y), (x, -y), (x, y), (-x, y)]
+
+
+def round_it(points, off):
+    """The shortest closed contour everywhere off from a section at least: a string round its corners, and a full turn at off."""
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    def half(ps):
+        out = []
+        for p in ps:
+            while len(out) > 1 and cross(out[-2], out[-1], p) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    ps = sorted(set(points))
+    hull = half(ps) + half(ps[::-1])
+    return sum(math.dist(a, b) for a, b in zip(hull, hull[1:] + hull[:1])) + 2 * math.pi * off
+
+
 def rounded(c1, c2, off, slab):
     """The same with quarter circles at the corners, walked and cut by the slab's edge, or carried to it."""
     best = None

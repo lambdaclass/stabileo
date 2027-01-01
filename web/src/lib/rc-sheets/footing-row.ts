@@ -227,7 +227,7 @@ function designOf(code: FootingRowCode): FootingRowFn {
   return (d, c, adopted, fmt, cap) => {
     const noBase = () => emptyRow(d, c, check(d.soil ? 'rcSheets.v.footNoService' : 'rcSheets.v.footNoSoil', false, { clause: '§13.3.1.1' }));
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
-    const odd = columnsNotRectangular(d);
+    const odd = code.bearingOnly ? [] : columnsNotRectangular(d);
     if (odd.length) return emptyRow(d, c, check('rcSheets.v.footColumnShape', false, { demand: odd.join(', ') }));
     if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
     if (!d.piles && !d.soil) return noBase();
