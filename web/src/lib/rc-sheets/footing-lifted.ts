@@ -2,12 +2,9 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { Fmt } from './format';
 import { hookFits, meshText, proposeLayer } from './footing-mesh';
 import type { FootingAnchorage, FootingRowCode, StripReading } from './footing-design';
-import type { BandReading } from './footing-mechanics';
+import { LIFTS, type BandReading } from './footing-mechanics';
 import type { FootingAdopted, FootingContext, FootingMesh, LiftedTop } from './footing-types';
 import { check, ratioOf, type CheckLine } from './types';
-
-/** Below this moment, kN·m, or shear, kN, nothing lifts. */
-export const LIFTS = 1e-6;
 
 /** The top bars' effective depth along `dir`, m: `over` the diameter of the layer above them, mm, and the bars as laid, or 12 mm where there are none yet. */
 export const topDepth = (h: number, cover: number, m: FootingMesh | undefined, over = 0): number => h - cover - over / 1000 - (m?.dia || 12) / 2000;

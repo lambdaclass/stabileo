@@ -2,11 +2,11 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { stripField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
-import { ASSUMED_FILL_WEIGHT, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookFits, meshArea, meshSpan } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
-import { LIFTS, liftedHolds, liftedRatios, liftedTop } from './footing-lifted';
+import { liftedHolds, liftedRatios, liftedTop } from './footing-lifted';
 import { tieBars, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { winklerStrip } from './footing-winkler';
 import { ratioOf } from './types';
@@ -461,6 +461,9 @@ export const stripBandRatios = (own: StripBandDemand, cap: StripBandCapacity): n
   ...cap.strips.flatMap((st, i) => { const o = own.strips[i]!; return [ratioOf(o.mBottom, st.phiMnBottom), ratioOf(o.mTop, st.phiMnTop), ratioOf(o.vu, st.phiVc)]; }),
   ...cap.bands.flatMap((b, i) => [ratioOf(own.bands[i]!.mu, b.phiMn), ...liftedRatios(b.lifted, own.bands[i]!), ratioOf(own.bands[i]!.vu, b.phiVc)]),
 ];
+
+/** Its bars anchored past the end columns, and the top bars of each band past every face that lifts. */
+export const groupAnchored = (r: GroupAnalysis): boolean => r.anchorage.ok && r.bands.every((b) => b.lifted.anchorage.ok);
 
 /** What the thickness has to hold: shear in every strip and band, punching at every column (unless `punching` is false), d ≥ 150 mm and the dowels' anchorage. */
 export const groupThicknessHolds = (r: GroupAnalysis, punching = true): boolean =>
