@@ -17,10 +17,12 @@ import { modelStore } from './model.svelte';
 import { historyStore } from './history.svelte';
 import { uiStore } from './ui.svelte';
 
+export type QuestionText = string | (() => string);
+
 export interface ConnectionQuestion {
-  message: string;
-  accept: string;
-  decline: string;
+  message: QuestionText;
+  accept: QuestionText;
+  decline: QuestionText;
   /** Makes the connection. */
   run: () => void;
   /** False once what the question is about is gone or no longer applies. */
@@ -29,7 +31,7 @@ export interface ConnectionQuestion {
   key?: string;
   kind?: 'connect' | 'overlap';
   focus?: { elements?: number[] };
-  alternative?: { label: string; run: () => void; undoesEdit?: boolean };
+  alternative?: { label: QuestionText; run: () => void; undoesEdit?: boolean };
   /**
    * The yes takes the edit back: accepted while the model is still as the edit
    * left it, it is that edit's undo (with whatever the edit made on the way,
@@ -48,8 +50,46 @@ export interface ConnectionQuestion {
   declined?: () => void;
 }
 
+interface ShownAlternative {
+  readonly label: string;
+  run: () => void;
+  undoesEdit?: boolean;
+}
+
+export interface ShownQuestion extends Omit<ConnectionQuestion, 'message' | 'accept' | 'decline' | 'alternative'> {
+  readonly message: string;
+  readonly accept: string;
+  readonly decline: string;
+  readonly alternative?: ShownAlternative;
+}
+
 /** `version` and `step`: the model and the undo stack as the edit left them. */
-type Queued = ConnectionQuestion & { id: number; version: number; step: object | null };
+type Queued = ShownQuestion & { id: number; version: number; step: object | null };
+
+function text(value: QuestionText): string {
+  return typeof value === 'function' ? value() : value;
+}
+
+function queued(q: ConnectionQuestion, id: number, version: number, step: object | null): Queued {
+  const { message, accept, decline, alternative, ...rest } = q;
+  const item: Queued = {
+    ...rest,
+    id,
+    version,
+    step,
+    get message() { return text(message); },
+    get accept() { return text(accept); },
+    get decline() { return text(decline); },
+    ...(alternative ? {
+      alternative: {
+        run: alternative.run,
+        ...(alternative.undoesEdit !== undefined ? { undoesEdit: alternative.undoesEdit } : {}),
+        get label() { return text(alternative.label); },
+      },
+    } : {}),
+  };
+  return item;
+}
 
 let queue = $state.raw<Queued[]>([]);
 let index = $state(0);
@@ -132,7 +172,7 @@ export const connectionPrompt = {
 
   ask(q: ConnectionQuestion): void {
     prune();
-    const item: Queued = { ...q, id: ++seq, version: modelStore.modelVersion, step: historyStore.lastStep };
+    const item = queued(q, ++seq, modelStore.modelVersion, historyStore.lastStep);
     const rest = q.key ? queue.filter((x) => x.key !== q.key) : queue;
     queue = [...rest, item];
     index = queue.length - 1;

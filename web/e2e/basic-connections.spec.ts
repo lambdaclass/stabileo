@@ -292,6 +292,37 @@ test.describe('@smoke mass overlap actions', () => {
     await expect(page.getByTestId('connection-prompt')).toBeVisible();
   });
 
+  test('an open card follows a language switch in its message and every button', async ({ page }) => {
+    await boot(page);
+    await openDoubledProject(page, 2);
+    const card = page.getByTestId('connection-prompt');
+    const choose = async (locale: string) => {
+      await page.getByTestId('lang-select-button').click();
+      await page.getByTestId('lang-select-list').locator(`[data-value="${locale}"]`).click();
+    };
+    await expect(page.getByTestId('connection-pos')).toHaveText('2 / 2');
+    await expect(card).toContainText('Member 4 repeats member 3');
+    await expect(page.getByTestId('connection-accept')).toHaveText('Delete member 4');
+    await expect(page.getByTestId('connection-decline')).toHaveText('Keep both');
+
+    await choose('ru');
+    await expect(card).toContainText('Стержень 4 повторяет стержень 3');
+    await expect(page.getByTestId('connection-remove-all')).toHaveText('Удалить все (2)');
+    await expect(page.getByTestId('connection-accept')).toHaveText('Удалить стержень 4');
+    await expect(page.getByTestId('connection-delete-other')).toHaveText('Удалить стержень 3');
+    await expect(page.getByTestId('connection-decline')).toHaveText('Оставить оба');
+
+    await choose('en');
+    await expect(card).toContainText('Member 4 repeats member 3');
+    await expect(page.getByTestId('connection-remove-all')).toHaveText('Delete all (2)');
+    await expect(page.getByTestId('connection-keep-all')).toHaveText('Keep all (2)');
+    await expect(page.getByTestId('connection-focus')).toHaveText('Show');
+    await expect(page.getByTestId('connection-accept')).toHaveText('Delete member 4');
+    await expect(page.getByTestId('connection-delete-other')).toHaveText('Delete member 3');
+    await expect(page.getByTestId('connection-decline')).toHaveText('Keep both');
+    await expect(page.getByTestId('connection-export-csv')).toHaveText('Export CSV');
+  });
+
   test('the card with all actions fits a narrow screen', async ({ page }) => {
     await boot(page);
     await openDoubledProject(page, 13);

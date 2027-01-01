@@ -17,7 +17,7 @@ import { uiStore } from '../../../store/ui.svelte';
 import { connectionPrompt } from '../../../store/connection-prompt.svelte';
 import { buildProjectFile, deserializeProject } from '../../../store/file';
 import { askAboutNewMember, askAboutOverlaps, askAboutOverlapsInModel, askToConnectMember } from '../connection-questions';
-import { t } from '../../../i18n';
+import { t, setLocale, ensureLocale } from '../../../i18n';
 import { compactLoses } from '../../../utils/url-sharing';
 import { overlappingMemberPairs } from '../../../engine/model-diagnostics';
 import { overlapCsvText } from '../../../export/overlap-csv';
@@ -396,6 +396,28 @@ describe('mass overlap actions', () => {
     expect(modelStore.elements.has(first)).toBe(true);
     expect(modelStore.elements.has(second)).toBe(false);
     expect(connectionPrompt.count).toBe(0);
+  });
+
+  it('an open overlap question follows a language switch in its message and answers', async () => {
+    await ensureLocale('ru');
+    setLocale('ru');
+    try {
+      const pair = openDuplicated(1)[0]!;
+      const q = connectionPrompt.current!;
+      expect(q.message).toBe(t('overlap.duplicate').replace('{b}', String(pair.b)).replace('{a}', String(pair.a)));
+      expect(q.accept).toBe(t('overlap.removeOne').replace('{b}', String(pair.b)));
+      expect(q.decline).toBe(t('overlap.keepBoth'));
+      expect(q.alternative?.label).toBe(t('overlap.removeOne').replace('{b}', String(pair.a)));
+
+      setLocale('en');
+      expect(q.message).toBe(`Member ${pair.b} repeats member ${pair.a}: it joins the same two nodes.`);
+      expect(q.accept).toBe(`Delete member ${pair.b}`);
+      expect(q.decline).toBe('Keep both');
+      expect(q.alternative?.label).toBe(`Delete member ${pair.a}`);
+      expect(connectionPrompt.current).toBe(q);
+    } finally {
+      setLocale('en');
+    }
   });
 
   it('the CSV lists every overlap with both members, nodes, type, length and status', () => {
