@@ -1632,11 +1632,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const faceL = Math.min(line[k] ?? 0, s.L / 2), faceR = Math.max(faceL, s.L - (line[k + 1] ?? 0));
     const whole = [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: st }];
     const row1 = code.stirrupMax(c, s.b, s.d, st.dia);
-    const sMid = roundDown(Math.min(row1, s.row.req.sMax > 0 ? Math.max(s.row.req.sMax, st.spacing) : row1));
+    const sWide = roundDown(Math.min(row1, s.row.req.sMax > 0 ? Math.max(s.row.req.sMax, st.spacing) : row1));
     const extra = lastCuts.some((x) => x.legality === 'extraStirrups' && x.x >= s.x0 - 1e-6 && x.x <= s.x0 + s.L + 1e-6);
     const tLimit = s.row.req.torsionNeglected ? Infinity : s.row.req.tuNeglect;
-    if (extra || tLimit === undefined || sMid <= st.spacing + 1e-9 || !env1.length) return whole;
-    const phiVnMid = (e: (typeof env1)[number]) => code.shear(c, shearQuery(s, [a.bottom], [a.top], st.dia, false, e.nV ?? 0), { ...st, spacing: sMid }).design;
+    if (extra || tLimit === undefined || sWide <= st.spacing + 1e-9 || !env1.length) return whole;
+    const phiVnMid = (e: (typeof env1)[number]) => code.shear(c, shearQuery(s, [a.bottom], [a.top], st.dia, false, e.nV ?? 0), { ...st, spacing: sWide }).design;
     const needs = (e: (typeof env1)[number]) => e.v > phiVnMid(e) + 1e-6 || (e.t ?? Infinity) > tLimit + 1e-6;
     const need = env1.filter(needs);
     const left = need.filter((e) => e.x < s.L / 2), right = need.filter((e) => e.x >= s.L / 2);
@@ -1644,6 +1644,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const xa = Math.max(faceL + hoopsL, left.length ? step(Math.max(faceL, ...left.map((e) => e.x)) + 0.05) : 0);
     const xb = Math.min(faceR - hoopsR, right.length ? s.L - step(s.L - Math.min(faceR, ...right.map((e) => e.x)) + 0.05) : s.L);
     if (xa >= xb - 0.1 || !env1.some((e) => e.x > xa && e.x < xb && !needs(e))) return whole;
+    const placed = Math.min(s.d, ...env1.filter((e) => e.x >= xa - 1e-6 && e.x <= xb + 1e-6).flatMap((e) => {
+      const cage = sectionCage(a, bars, k, e.x);
+      return [...(e.pos > 1e-6 ? [cage.bottom] : []), ...(e.neg > 1e-6 ? [cage.top] : [])].map((g) => s.h - faceLayout(g, s.b, c.cover, st.dia).centroidFromFace);
+    }));
+    const sMid = Math.min(sWide, roundDown(code.stirrupMax(c, s.b, placed, st.dia)));
+    if (sMid <= st.spacing + 1e-9) return whole;
     if (lastCuts.some(cut => cut.x >= s.x0 + xa && cut.x <= s.x0 + xb && !actualCut(cut, k, { ...st, spacing: sMid }).ok)) return whole;
     return [
       ...(xa > faceL + 1e-6 ? [{ span: k, from: s.x0 + faceL, to: s.x0 + xa, stirrups: st }] : []),
