@@ -18,9 +18,9 @@ import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from './s
 import { angleAxis, spanDegrees, type SpanDir } from './slab-span';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
 import { ribSystem, ribWeight } from './slab-ribs';
+import { ribbedGeometry, type Ribs } from './slab-weight';
 
-export interface Ribs { h: number; c: number; spacing: number; rib: number }
-export const DEFAULT_RIBS: Ribs = { h: 0.3, c: 0.05, spacing: 0.6, rib: 0.12 };
+export { DEFAULT_RIBS, ribbedGeometry, type Ribs } from './slab-weight';
 
 /** A slab's thickness: on its plate when it is one, else on the shells it was placed as. */
 function setSlabThickness(groupId: number, thickness: number): void {
@@ -33,12 +33,6 @@ export function addSlabLoad(groupId: number, caseId: number, q: number): number 
   if (plateEntry(groupId)) return addPlateLoad(groupId, caseId, q);
   const g = modelStore.model.groups.get(groupId);
   return g ? addFloorLoadDef(`${g.name} · q`, { caseId, q, target: { by: 'group', groupId }, distribution: 'slab' }) : null;
-}
-
-/** The rib geometry of a typology: one-way joists, a two-way waffle; null for any other slab. */
-export function ribbedGeometry(typology: string | undefined, r: Ribs): RibbedGeometry | null {
-  if (typology !== 'joist' && typology !== 'waffle') return null;
-  return { h: r.h, c: r.c, spacingX: r.spacing, ...(typology === 'waffle' ? { spacingY: r.spacing } : {}), ribBottom: r.rib, filler: typology === 'waffle' ? 'removable' : 'permanent' };
 }
 
 /**
