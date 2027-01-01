@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 3034 rows for the fast tier: 3020 are compared and 14 are kept for the record only. Of the 2751 comparisons of loads, steel and concrete, 2561 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 189 checks of the code a project designs to: 189 agree. 80 checks along whole routes: 67 agree.
+The reference writes 3052 rows for the fast tier: 3038 are compared and 14 are kept for the record only. Of the 2769 comparisons of loads, steel and concrete, 2579 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 189 checks of the code a project designs to: 189 agree. 80 checks along whole routes: 67 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 625 |
+| fail → fail | 631 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 887 |
+| ok → ok | 893 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -152,8 +152,8 @@ What the reference expects of each verdict row and what the product answered. A 
 | `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 5 of 17 | 87 of 91 |  |  | 4 |
 | `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 5 of 17 | 85 of 91 |  |  | 6 |
 | `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 5 of 17 | 98 of 101 |  |  | 3 |
-| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 69 of 71 |  |  | 2 |
-| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 98 of 101 |  |  | 3 |
+| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 4 of 17 | 75 of 77 |  |  | 2 |
+| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 110 of 113 |  |  | 3 |
 | `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 6 of 17 | 91 of 93 |  |  | 2 |
 | `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 6 of 17 | 91 of 93 |  |  | 2 |
 | `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 6 of 17 | 91 of 93 |  |  | 2 |
@@ -232,11 +232,11 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 246.055 | 237.76 |
 | shear-depth.capacity | `ts500-2000` | concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000 | shear.capacity | conservative | different-hypothesis | 173.269 | 170.56 |
 | column-eccentricity.capacity | `ts500-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/ts500-2000 | pm.moment-capacity | conservative | pending-review | 222.619 | 205.416 |
-| column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 172.955 | 161.461 |
-| column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 179.819 | 173.527 |
+| column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 172.955 | 161.576 |
+| column-eccentricity.capacity | `is456-2000` | concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000 | pm.moment-capacity | conservative | pending-review | 179.819 | 173.743 |
 | shear-depth.capacity | `nbr6118-2023` | concrete/beam-shear/b300x600-8d20-fc30/half/nbr6118-2023 | shear.capacity | conservative | different-hypothesis | 289.707 | 279.93 |
 | shear-depth.capacity | `nbr6118-2023` | concrete/beam-shear/b300x450-4d25-fc25/half/nbr6118-2023 | shear.capacity | conservative | different-hypothesis | 200.199 | 197.07 |
-| column-eccentricity.capacity | `nbr6118-2023` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023 | pm.moment-capacity | conservative | pending-review | 252.747 | 235.689 |
+| column-eccentricity.capacity | `nbr6118-2023` | concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023 | pm.moment-capacity | conservative | pending-review | 252.747 | 231.927 |
 | shear-depth.capacity | `nsr10-c-2010` | concrete/beam-shear/b300x600-8d20-fc30/half/nsr10-c-2010 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
 | shear-depth.capacity | `nsr10-c-2010` | concrete/beam-shear/b300x450-4d25-fc25/half/nsr10-c-2010 | shear.capacity | conservative | different-hypothesis | 163.36 | 160.8 |
 | shear-depth.capacity | `ds60-2011` | concrete/beam-shear/b300x600-8d20-fc30/half/ds60-2011 | shear.capacity | conservative | different-hypothesis | 233.023 | 225.16 |
