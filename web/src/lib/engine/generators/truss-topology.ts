@@ -159,6 +159,9 @@ export interface TrussParams {
   rafterStays?: boolean;
 }
 
+/** The stays asked for stand somewhere: on a solid-web beam with purlins between its ends. */
+export const staysStand = (p: Pick<TrussParams, 'kind' | 'rafterStays' | 'rafterPanels'>): boolean => p.kind === 'rolledPortal' && !!p.rafterStays && (p.rafterPanels ?? 1) > 1;
+
 export const DEFAULT_TRUSS_PARAMS: TrussParams = Object.freeze({
   kind: 'trapezoidal',
   spanM: 10,
@@ -720,7 +723,7 @@ function rolledPortal(p: TrussParams, assumptions: string[]): Topology {
   const varies = (k: number): Partial<GenMember> => (n === 2 ? { variableEnd: k === 0 ? 'b' : 'a' } : { variableAt: [fromSupport(k), fromSupport(k + 1)] });
   // Purlins hold the top flange where they land; without stays nothing holds the bottom one between the ends of the slope, nor the beam in its own plane.
   const slope = Math.hypot(p.spanM / (p.halfTruss ? 1 : 2), p.riseM);
-  const stays = !!p.rafterStays && asked > 1;
+  const stays = staysStand(p);
   const members: GenMember[] = nodes.slice(1).map((_, k) => ({
     a: k, b: k + 1, role: 'rafter' as MemberRole, type: 'frame' as const,
     ...(asked > 1 ? { bracing: { bottom: stays ? 'stays' as const : [], Lx: slope } } : {}),

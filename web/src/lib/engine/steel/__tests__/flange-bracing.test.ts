@@ -92,6 +92,37 @@ describe('each flange of a member', () => {
     expect(elementFlanges(10, 10, { bottom: 'stays' }).bottom).toMatchObject({ Lb: 10, source: 'declared' });
   });
 
+  const all = (b: SteelBracing) => ({ 2: b, 3: b, 4: b });
+  const read = (m: RunModel) => { const f = memberFlanges(m, memberLengths(m)); return [2, 3, 4].map((id) => [+f.get(id)!.bottom.Lb.toFixed(6), f.get(id)!.bottom.source]); };
+
+  it('is not held by a purlin for being heavier than the rafter: free stays free, and a stay stays assumed', () => {
+    for (const reverse of [false, true]) for (const heavy of [false, true]) {
+      expect(read(rafter({ heavy, reverse, bracing: all({ bottom: [] }) }))).toEqual([[12, 'declared'], [12, 'declared'], [12, 'declared']]);
+      expect(read(rafter({ heavy, reverse, bracing: all({ bottom: 'stays' }) }))).toEqual([[4, 'assumed'], [4, 'assumed'], [4, 'assumed']]);
+      expect(read(rafter({ heavy, reverse, bracing: { 2: { bottom: [0, 4] }, 3: { bottom: [0, 4] }, 4: { bottom: [0, 4] } } }))).toEqual([[4, 'declared'], [4, 'declared'], [4, 'declared']]);
+    }
+    expect(read(rafter({ heavy: true, bracing: { 2: { bottom: 'stays' } } }))[0]).toEqual([4, 'assumed']);
+    expect(read(rafter({ heavy: true }))).toEqual([[4, 'deduced'], [4, 'deduced'], [4, 'deduced']]);
+    expect(steelRuns(rafter({ heavy: true, bracing: all({ bottom: [] }) }), { piece: true }).get(3)!.ids).toEqual([3]);
+  });
+
+  it('is held over a column it passes, heavier than itself', () => {
+    for (const bottom of [[], 'stays'] as const) {
+      const m = rafter({ bracing: all({ bottom: bottom as SteelBracing['bottom'] }) });
+      (m.nodes as Map<number, { x: number; y: number; z: number }>).set(7, { x: 4, y: 0, z: 0 });
+      (m.elements as Map<number, El>).set(6, { id: 6, nodeI: 7, nodeJ: 3, type: 'frame', sectionId: 2, materialId: 1 });
+      expect(read(m)).toEqual(bottom === 'stays' ? [[4, 'declared'], [4, 'assumed'], [4, 'assumed']] : [[4, 'declared'], [8, 'declared'], [8, 'declared']]);
+    }
+  });
+
+  it('counts on stays only where one of them bounds its own stretch', () => {
+    const points: SteelBracing = { bottom: [0, 4] }, stays: SteelBracing = { bottom: 'stays' };
+    expect(read(rafter({ bracing: { 2: stays, 3: stays, 4: points } }))).toEqual([[4, 'assumed'], [4, 'assumed'], [4, 'declared']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: points, 4: stays } }))).toEqual([[4, 'declared'], [4, 'declared'], [4, 'declared']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: { bottom: [] }, 4: { bottom: [] } } }))).toEqual([[4, 'assumed'], [8, 'assumed'], [8, 'assumed']]);
+    expect(read(rafter({ bracing: { 2: stays, 3: { bottom: 'continuous' }, 4: stays } }))).toEqual([[4, 'declared'], [0, 'continuous'], [4, 'declared']]);
+  });
+
   it('held by sheeting along its length has no unbraced length', () => {
     const f = memberFlanges(rafter({ bracing: { 2: { top: 'continuous' }, 3: { top: 'continuous' }, 4: { top: 'continuous' } } }), memberLengths(rafter()));
     expect(f.get(3)!.top).toMatchObject({ Lb: 0, source: 'continuous' });

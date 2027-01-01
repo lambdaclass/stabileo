@@ -5,7 +5,7 @@ import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
 import { verdictOf, type BankCase, type Observed } from '../compare';
 
-interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number; compression_flange_held?: 'none' | 'midspan' | 'stays' }
+interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number; compression_flange_held?: 'none' | 'midspan' | 'stays'; purlin?: string }
 
 const ROLE: Array<[RegExp, string]> = [
   [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
@@ -44,7 +44,7 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   const bracing = (i: number) => (held ? { top: [], bottom: held === 'stays' ? 'stays' as const : held === 'midspan' ? [i === 0 ? half : 0] : [] } : undefined);
   if (held) {
     const purlin = modelStore.addElement(nodes[1]!, modelStore.addNode(half, 1, 0), 'frame');
-    const small = profileByName('IPE 160')!;
+    const small = profileByName(input.purlin ?? 'IPE 160')!;
     modelStore.updateElementMaterial(purlin, mat); modelStore.updateElementSection(purlin, modelStore.addSection({ name: small.name, profileFamily: small.family, ...profileToSectionFull(small) } as never));
   }
   const elements = nodes.slice(0, -1).map((n, i) => {

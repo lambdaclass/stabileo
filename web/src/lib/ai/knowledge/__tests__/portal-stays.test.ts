@@ -59,6 +59,15 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
     }), { numRuns: Number(process.env.FC_RUNS ?? 12), seed });
   }, 60_000);
 
+  it('are told only where the generator stands them', () => {
+    for (const purlins of [true, false]) for (const panels of [1, 3]) for (const flange_stays of [true, false]) {
+      modelStore.clear();
+      const { spec } = parseShed({ span_m: 16, bay_m: 6, frames: 2, clear_height_m: 6, purlins, columns: { kind: 'solid' }, truss: { kind: 'rolledPortal', rise_m: 1, panels_per_half: panels, flange_stays }, interpretation: 'x' });
+      placeGenerated(spec, PLACED);
+      expect(hasStays(spec), JSON.stringify({ purlins, panels, flange_stays })).toBe([...modelStore.elements.values()].some((e) => e.bracing?.bottom === 'stays'));
+    }
+  });
+
   it('are what makes a light rafter hold: the same portal, the same forces, fails without them', async () => {
     const portal = portalOf(knowledgeFor(brief()).alternatives), profiles = { ...portal.spec.profiles, rafter: 'IPE 300', column: 'IPE 330' };
     const read = async (stays: boolean) => {

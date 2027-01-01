@@ -1,8 +1,9 @@
 /**
  * The lateral-torsional unbraced length of each flange of a steel member, along its run: the
  * straight line of elements it is made of, which goes on past a node where only lighter members
- * arrive (purlins on a rafter, webs on a chord). A flange no element of the run states a hold for
- * is deduced as `memberLengths` does, held wherever something arrives.
+ * arrive (purlins on a rafter, webs on a chord), and past a heavier one where both sides say where
+ * they are held. A flange no element of the run states a hold for is deduced as `memberLengths`
+ * does, held wherever something arrives.
  */
 import { zPointsDown } from '../local-axes-3d';
 import { COLLINEAR_COS, constraintNodes, memberLengths, type LengthModel, type MemberLengths } from './unbraced-length';
@@ -95,6 +96,7 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
     const p = geo.get(a)?.u, q = geo.get(b)?.u;
     return !!p && !!q && Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) >= COLLINEAR_COS;
   };
+  const upright = (id: number) => { const u = geo.get(id)?.u; return !!u && Math.abs(u[2]) > Math.hypot(u[0], u[1]); };
   const across = (node: number, from: number): number | null => {
     if (held.has(node)) return null;
     const list = incident.get(node) ?? [];
@@ -110,7 +112,8 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
     const u = geo.get(from)!.u;
     if (opts.piece && Math.abs(u[2]) > Math.hypot(u[0], u[1])) return null;
     const own = area(from);
-    if (!(own! > 0) || !rest.every((r) => (area(r) ?? Infinity) < own!)) return null;
+    const heavier = rest.filter((r) => !(own! > 0) || !((area(r) ?? Infinity) < own!));
+    if (heavier.length && (opts.piece || !holdsStated(e.bracing, o.bracing) || heavier.some(upright))) return null;
     return want && !want.has(other) ? null : other;
   };
 
@@ -145,6 +148,10 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
 
 const EPS = 1e-6;
 
+/** The same flange is stated on both elements, or one counts on stays: what arrives between them holds neither by its size. */
+const holdsStated = (a: SteelBracing | undefined, b: SteelBracing | undefined): boolean =>
+  FLANGES.some((f) => (a?.[f] !== undefined && b?.[f] !== undefined) || a?.[f] === 'stays' || b?.[f] === 'stays');
+
 /** Each flange's unbraced length on every element, from the holds stated along its run, else as deduced. */
 export function memberFlanges(model: RunModel, lengths: ReadonlyMap<number, MemberLengths>): Map<number, MemberFlanges> {
   const runs = steelRuns(model);
@@ -164,35 +171,38 @@ export function memberFlanges(model: RunModel, lengths: ReadonlyMap<number, Memb
 /** One flange along a run: each element's length from the holds, or from `deduced` when no element states any. */
 export function flangeAlong(run: SteelRun, holds: ReadonlyArray<FlangeHold | undefined>, framing: (node: number) => boolean, deduced: (id: number) => number | undefined): FlangeLength[] {
   if (holds.every((h) => h === undefined)) return run.ids.map((id, i) => ({ Lb: deduced(id) ?? run.lengths[i]!, source: 'deduced' }));
-  const points = [0, run.total];
+  const stated = [0, run.total], deducedAt: number[] = [], stays: number[] = [];
   const zones: Array<[number, number]> = [];
-  let assumed = false;
   holds.forEach((h, i) => {
     const s0 = run.offsets[i]!, L = run.lengths[i]!, s1 = s0 + L;
     if (h === 'continuous') zones.push([s0, s1]);
-    else if (Array.isArray(h)) for (const x of h) { if (x >= -EPS && x <= L + EPS) points.push(run.reversed[i] ? s1 - x : s0 + x); }
+    else if (Array.isArray(h)) for (const x of h) { if (x >= -EPS && x <= L + EPS) stated.push(run.reversed[i] ? s1 - x : s0 + x); }
     else if (h === undefined || h === 'stays') {
       const at = [...(i > 0 && framing(run.nodes[i]!) ? [s0] : []), ...(i < run.ids.length - 1 && framing(run.nodes[i + 1]!) ? [s1] : [])];
-      points.push(...at);
-      if (h === 'stays' && at.length) assumed = true;
+      (h === 'stays' ? stays : deducedAt).push(...at);
     }
   });
-  const cuts = [...points, ...zones.flat()].sort((a, b) => a - b).filter((x, k, xs) => k === 0 || x - xs[k - 1]! > EPS);
+  stated.push(...zones.flat());
+  const near = (xs: readonly number[], x: number) => xs.some((y) => Math.abs(x - y) <= EPS);
+  const byStays = (x: number) => near(stays, x) && !near(stated, x);
+  const cuts = [...stated, ...deducedAt, ...stays].sort((a, b) => a - b).filter((x, k, xs) => k === 0 || x - xs[k - 1]! > EPS);
   const stretches = cuts.slice(1).map((b, k) => {
     const a = cuts[k]!, mid = (a + b) / 2;
-    return { a, b, held: zones.some(([z0, z1]) => mid > z0 && mid < z1) };
+    const held = zones.some(([z0, z1]) => mid > z0 && mid < z1);
+    return { a, b, held, assumed: !held && (byStays(a) || byStays(b)) };
   });
   return run.ids.map((_, i) => {
     const s0 = run.offsets[i]!, L = run.lengths[i]!, s1 = s0 + L;
     const local = (s: number) => Math.min(1, Math.max(0, run.reversed[i] ? (s1 - s) / L : (s - s0) / L));
-    const segments: FlangeSegment[] = stretches.filter((st) => Math.min(st.b, s1) - Math.max(st.a, s0) > EPS).map((st) => {
+    const own = stretches.filter((st) => Math.min(st.b, s1) - Math.max(st.a, s0) > EPS);
+    const segments: FlangeSegment[] = own.map((st) => {
       const p = local(Math.max(st.a, s0)), q = local(Math.min(st.b, s1));
       const from = Math.min(p, q), to = Math.max(p, q);
       const Lb = st.held ? 0 : st.b - st.a;
       return { from, to, Lb, ...(!st.held && st.a >= s0 - EPS && st.b <= s1 + EPS ? { window: { tStart: from, tEnd: to } } : {}) };
     });
     const Lb = Math.max(0, ...segments.map((s) => s.Lb));
-    return { Lb, source: segments.every((s) => s.Lb === 0) ? 'continuous' : assumed ? 'assumed' : 'declared', segments };
+    return { Lb, source: segments.every((s) => s.Lb === 0) ? 'continuous' : own.some((st) => st.assumed) ? 'assumed' : 'declared', segments };
   });
 }
 

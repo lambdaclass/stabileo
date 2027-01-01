@@ -32,7 +32,7 @@
 import type { MemberRole } from './member-roles';
 import { tallyRoles } from './member-roles';
 import {
-  DEFAULT_TRUSS_PARAMS, generateTruss, validateTrussParams,
+  DEFAULT_TRUSS_PARAMS, generateTruss, staysStand, validateTrussParams,
   type GenMember, type GenNode, type GenSupport, type ParamProblem, type Topology,
   type TrussParams,
 } from './truss-topology';
@@ -419,6 +419,9 @@ export interface ShedTopology extends Topology {
   frames: number;
 }
 
+/** The stays asked for stand on the shed's rafters: they start from purlins. */
+export const shedStays = (p: Pick<ShedParams, 'truss' | 'purlins'>): boolean => p.purlins && staysStand(p.truss);
+
 export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   const p: ShedParams = {
     ...DEFAULT_SHED_PARAMS,
@@ -437,7 +440,7 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   // Truss built once and reused: every frame is the same, and generating it per frame
   // would be the same arithmetic done `frames` times with a chance of differing.
   const truss = p.roof
-    ? generateTruss({ ...p.truss, spanM: p.spanM, rafterStays: p.truss.rafterStays && p.purlins } as TrussParams)
+    ? generateTruss({ ...p.truss, spanM: p.spanM, rafterStays: shedStays(p) } as TrussParams)
     : null;
 
   /*

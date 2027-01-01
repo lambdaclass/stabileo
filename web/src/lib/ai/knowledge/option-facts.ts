@@ -1,6 +1,6 @@
 import { buildGenerated, topologyOf, type GeneratedSpec } from '../capabilities/parametric';
-import type { ShedParams } from '../../engine/generators/shed';
-import type { Topology, TrussParams } from '../../engine/generators/truss-topology';
+import { shedStays, type ShedParams } from '../../engine/generators/shed';
+import { staysStand, type Topology, type TrussParams } from '../../engine/generators/truss-topology';
 import { findProfile } from '../../engine/generators/profile-resolve';
 import { gradeById } from '../../data/structural-grades';
 import type { ProfileFamily, SteelProfile } from '../../data/steel-profiles';
@@ -83,7 +83,8 @@ export const hypothesisKeys = (alts: readonly Alternative[]): string[] => [
 const roofOf = (s: GeneratedSpec): Omit<TrussParams, 'spanM'> | null => (s.generator === 'shed' ? (s.params as ShedParams).truss : s.generator === 'truss' ? s.params as TrussParams : null);
 
 /** A solid-web rafter whose inner flange is taken as held by stays. */
-export const hasStays = (s: GeneratedSpec): boolean => !!roofOf(s)?.rafterStays;
+export const hasStays = (s: GeneratedSpec): boolean =>
+  (s.generator === 'shed' ? shedStays(s.params as ShedParams) : s.generator === 'truss' && staysStand(s.params as TrussParams));
 
 /**
  * The steel of the portal without stays and with them, kg/m², when the stays take some off and are all the

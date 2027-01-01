@@ -85,7 +85,7 @@ def annotate(case):
     label = case['id'].split('/')[-2] if area in ('steel', 'concrete') else ''
     if group in ('invalid',):
         evidence = 'invalid'
-    elif group == 'missing-data' or label == 'on-stays':
+    elif group == 'missing-data' or label.startswith('on-stays'):
         evidence = 'missing-data'
     elif label in ('below', 'above'):
         evidence = 'boundary'
@@ -343,15 +343,19 @@ def steel_cases(seed=None, count=0):
             moment, band = math.sqrt(free * held), VERDICT_BAND * TOL['steel.ltb'][0]
             if not (1 + band) * free < moment < (1 - band) * held:
                 raise SystemExit('%s: no moment tells the two unbraced lengths apart' % code)
-            for label, hold, outcome, why in (
-                    ('unheld', 'none', 'fail', 'nothing holds the compression flange between the supports: Lb = L, and it resists %.1f kN·m' % free),
-                    ('held-at-midspan', 'midspan', 'ok', 'the engineer states that the compression flange is held at midspan: Lb = L/2, and it resists %.1f kN·m' % held),
-                    ('on-stays', 'stays', 'withheld', 'the same hold is a stay that is not in the model and nobody has designed: whether Lb is L or L/2 is not known, so there is no verdict')):
+            unheld = 'nothing holds the compression flange between the supports: Lb = L, and it resists %.1f kN·m' % free
+            unknown = 'the same hold is a stay that is not in the model and nobody has designed: whether Lb is L or L/2 is not known, so there is no verdict'
+            for label, hold, outcome, why, purlin in (
+                    ('unheld', 'none', 'fail', unheld, 'IPE 160'),
+                    ('held-at-midspan', 'midspan', 'ok', 'the engineer states that the compression flange is held at midspan: Lb = L/2, and it resists %.1f kN·m' % held, 'IPE 160'),
+                    ('on-stays', 'stays', 'withheld', unknown, 'IPE 160'),
+                    ('unheld-heavy-purlin', 'none', 'fail', unheld, 'HEB 200'),
+                    ('on-stays-heavy-purlin', 'stays', 'withheld', unknown, 'HEB 200')):
                 cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/flange-bracing/IPE300-L6-fy275/%s/%s' % (label, code), group='flange-bracing',
                                   inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
-                                              supports='simply supported, fork ends', K=1.0, fabrication='rolled', elements=2, compression_flange_held=hold),
+                                              supports='simply supported, fork ends', K=1.0, fabrication='rolled', elements=2, compression_flange_held=hold, **({} if purlin == 'IPE 160' else {'purlin': purlin})),
                                   hypotheses=['equal end moments that put the lower flange in compression, and no load along the span: C1 = Cb = 1 and no load height to assume',
-                                              'a purlin, smaller than the beam, frames in at midspan on the upper flange: it holds the lower one only through a stay', why,
+                                              'a purlin, %s than the beam, frames in at midspan on the upper flange: it holds the lower one only through a stay' % ('smaller' if purlin == 'IPE 160' else 'heavier'), why,
                                               'moment %.1f kN·m, more than %.0f %% away from either resistance' % (moment, 100 * band)]
                                   + (['the buckling curve NTC 2018 gives this section in bending was not read: only the verdict is compared'] if code == 'ntc2018-steel' else []),
                                   load=dict(M_end_kNm=-round(moment, 6)),
