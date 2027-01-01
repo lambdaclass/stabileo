@@ -29,7 +29,7 @@ function setSlabThickness(groupId: number, thickness: number): void {
 }
 
 /** An area load over the whole slab for a case, as a definition that follows its mesh; its id. */
-function addSlabLoad(groupId: number, caseId: number, q: number): number | null {
+export function addSlabLoad(groupId: number, caseId: number, q: number): number | null {
   if (plateEntry(groupId)) return addPlateLoad(groupId, caseId, q);
   const g = modelStore.model.groups.get(groupId);
   return g ? addFloorLoadDef(`${g.name} · q`, { caseId, q, target: { by: 'group', groupId }, distribution: 'slab' }) : null;

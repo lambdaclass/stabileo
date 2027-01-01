@@ -1,0 +1,56 @@
+{
+  "id": "slab-weight-by-placed-ribs",
+  "date": "2027-01-01",
+  "prs": [
+    0
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "slabSystems"
+    ]
+  },
+  "quantities": [
+    "*"
+  ],
+  "title": {
+    "en": "Floors of planks, joists or composite deck weigh what their sheet says",
+    "es": "Los entrepisos de placas huecas, viguetas o chapa colaborante pesan lo que dice su ficha",
+    "pt": "Os pisos de painéis alveolares, vigotas ou forma de aço incorporada pesam o que diz a sua ficha",
+    "de": "Decken aus Hohlplatten, Balken oder Verbundblech wiegen, was ihr Datenblatt angibt",
+    "fr": "Les planchers alvéolaires, à poutrelles ou collaborants pèsent ce qu’indique leur fiche",
+    "hu": "Az üreges, gerendás és trapézlemezes födémek annyit nyomnak, amennyit az adatlapjuk mond",
+    "tr": "Boşluklu plak, kiriş veya kompozit sac döşemeler teknik föylerinde yazan kadar ağırlıktadır",
+    "it": "I solai alveolari, a travetti o con lamiera grecata pesano quanto indica la loro scheda",
+    "nl": "Vloeren van kanaalplaten, balkjes of staalplaat-beton wegen wat hun productblad zegt",
+    "zh": "空心板、密肋和压型钢板组合楼板的自重与其产品资料一致",
+    "id": "Lantai pelat berongga, balok anak, atau dek komposit berbobot sesuai lembar datanya",
+    "ja": "中空スラブ、リブ付きスラブ、合成デッキの床の自重が製品資料どおりになります",
+    "ko": "중공 슬래브, 장선, 합성 데크 바닥의 자중이 제품 자료와 일치합니다",
+    "pl": "Stropy z płyt kanałowych, belek lub blachy zespolonej ważą tyle, ile podaje ich karta",
+    "ru": "Перекрытия из многопустотных плит, балочек или профнастила весят столько, сколько указано в их паспорте",
+    "vi": "Sàn tấm rỗng, dầm phụ hoặc tôn liên hợp nặng đúng như tài liệu của chúng"
+  },
+  "explanation": {
+    "en": "Planks and ribs are placed at their spacing from the edge of the slab, and the self weight followed how many fitted. In a panel that is not a whole number of planks wide it was up to 16 % low or 14 % high with hollow-core planks, and within 3 % with joists and waffles. Solve again and check those floors and what carries them.",
+    "es": "Las placas y los nervios se colocan a su separación desde el borde de la losa, y el peso propio seguía a cuántos entraban. En un paño que no es un número entero de placas de ancho quedaba hasta 16 % corto o 14 % largo con placas huecas, y dentro del 3 % con viguetas y casetonados. Volvé a calcular y a verificar esos entrepisos y lo que los sostiene.",
+    "pt": "Os painéis e as nervuras são colocados com o seu espaçamento a partir da borda da laje, e o peso próprio seguia quantos cabiam. Em um painel que não tem um número inteiro de placas de largura, ficava até 16 % menor ou 14 % maior com alveolares, e dentro de 3 % com vigotas e lajes nervuradas em duas direções. Calcule e verifique de novo esses pisos e o que os sustenta.",
+    "de": "Platten und Rippen werden in ihrem Abstand vom Deckenrand aus gesetzt, und das Eigengewicht folgte der Anzahl, die hineinpasste. In einem Feld, das kein ganzes Vielfaches der Plattenbreite misst, war es bei Hohlplatten bis zu 16 % zu niedrig oder 14 % zu hoch, bei Balken- und Kassettendecken bis zu 3 %. Berechnen und prüfen Sie diese Decken und ihre Unterstützungen neu.",
+    "fr": "Les dalles alvéolaires et les nervures sont placées à leur espacement depuis le bord de la dalle, et le poids propre suivait le nombre qui y tenait. Dans un panneau dont la largeur n’est pas un nombre entier d’éléments, il était jusqu’à 16 % trop faible ou 14 % trop fort avec des dalles alvéolaires, et à 3 % près avec des poutrelles ou des caissons. Recalculez et revérifiez ces planchers et ce qui les porte.",
+    "hu": "A pallók és a bordák a födém szélétől, a saját kiosztásukban kerülnek a helyükre, és az önsúly azt követte, hány fért el. Ha a mező szélessége nem egész számú palló, az önsúly üreges pallóknál akár 16 %-kal kevesebb vagy 14 %-kal több volt, gerendás és kazettás födémnél 3 %-on belül maradt. Számítsa és ellenőrizze újra ezeket a födémeket és az alátámasztásukat.",
+    "tr": "Plaklar ve nervürler döşeme kenarından başlayarak kendi aralıklarıyla yerleştirilir; öz ağırlık da sığan adede göre çıkıyordu. Genişliği tam sayıda plağa denk gelmeyen bir panelde boşluklu plaklarda %16’ya kadar az veya %14’e kadar fazla, nervürlü ve kaset döşemelerde %3 içinde kalıyordu. Bu döşemeleri ve onları taşıyan elemanları yeniden hesaplayıp kontrol edin.",
+    "it": "Le lastre e le nervature si dispongono al loro passo a partire dal bordo del solaio, e il peso proprio seguiva quante ce ne stavano. In un campo la cui larghezza non è un numero intero di lastre era fino al 16 % in meno o al 14 % in più con lastre alveolari, ed entro il 3 % con travetti e cassettoni. Ricalcola e verifica di nuovo questi solai e ciò che li sostiene.",
+    "nl": "Platen en ribben worden op hun hart-op-hartafstand vanaf de vloerrand geplaatst, en het eigen gewicht volgde hoeveel er pasten. In een veld dat geen geheel aantal platen breed is, was het met kanaalplaten tot 16 % te laag of 14 % te hoog, en met balkjes en cassettes binnen 3 %. Bereken en controleer die vloeren en wat ze draagt opnieuw.",
+    "zh": "板件和肋梁从楼板边缘起按间距布置，自重则随能放下的数量变化。当板格宽度不是板件宽度的整数倍时，空心板的自重最多偏低 16 % 或偏高 14 %，密肋和井字楼板在 3 % 以内。请重新计算并复核这些楼板及其支承构件。",
+    "id": "Panel dan rusuk ditempatkan dengan jaraknya dari tepi pelat, dan berat sendiri mengikuti berapa banyak yang muat. Pada petak yang lebarnya bukan kelipatan utuh panel, berat itu hingga 16 % terlalu kecil atau 14 % terlalu besar untuk panel berongga, dan dalam 3 % untuk balok anak dan wafel. Hitung dan periksa kembali lantai itu beserta penyangganya.",
+    "ja": "板やリブはスラブの端から所定の間隔で配置され、自重は収まった本数に応じて変わっていました。幅が板の整数倍でない区画では、中空スラブで最大 16 % 小さく、または 14 % 大きく、リブ付きスラブとワッフルスラブでは 3 % 以内の差がありました。該当する床とそれを支える部材を再計算し、確認し直してください。",
+    "ko": "판과 리브는 슬래브 가장자리부터 간격대로 배치되며, 자중은 들어간 개수에 따라 달라졌습니다. 폭이 판의 정수배가 아닌 구획에서는 중공 슬래브의 자중이 최대 16 % 작거나 14 % 컸고, 장선과 와플 슬래브는 3 % 이내였습니다. 해당 바닥과 이를 받치는 부재를 다시 계산하고 검토하세요.",
+    "pl": "Płyty i żebra układa się w ich rozstawie od krawędzi stropu, a ciężar własny zależał od tego, ile się zmieściło. W polu, którego szerokość nie jest całkowitą liczbą płyt, był do 16 % za mały lub 14 % za duży przy płytach kanałowych, a przy belkach i kasetonach w granicach 3 %. Oblicz i sprawdź ponownie te stropy oraz to, co je podpiera.",
+    "ru": "Плиты и рёбра ставятся со своим шагом от края перекрытия, а собственный вес зависел от того, сколько их поместилось. В поле, ширина которого не кратна ширине плиты, он был до 16 % меньше или на 14 % больше для многопустотных плит и в пределах 3 % для балочных и кессонных. Заново рассчитайте и проверьте эти перекрытия и то, что их несёт.",
+    "vi": "Tấm và sườn được đặt theo khoảng cách của chúng tính từ mép sàn, và trọng lượng bản thân đi theo số lượng đặt vừa. Ở ô sàn có bề rộng không phải bội số nguyên của tấm, trọng lượng này thiếu đến 16 % hoặc thừa 14 % với tấm rỗng, và trong khoảng 3 % với dầm phụ và sàn ô cờ. Hãy tính và kiểm tra lại các sàn đó cùng những gì đỡ chúng."
+  },
+  "changelog": {
+    "file": "docs/results-changes/slab-weight-by-placed-ribs.md",
+    "heading": "The self weight of a floor of planks or ribs no longer depends on how many fit in the panel (2027-01-01)"
+  }
+}
