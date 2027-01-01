@@ -203,10 +203,11 @@ export function sideOfIssue(id: string): Side {
 
 export const changesBetween = (before: Side, after: Side): ElementChange[] => diffElements(before.looks, after.looks);
 
-/** What was written and no longer is, below what is written there now. */
 function besides(removed: readonly Primitive[], over: readonly Primitive[]): Primitive[] {
   const said = over.filter((p) => p.kind === 'text').map(boxOf), clash = removed.some((p) => { if (p.kind !== 'text') return false; const a = boxOf(p); return said.some((b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0); });
-  return clash ? removed.map((p) => (p.kind === 'text' ? { ...p, at: { x: p.at.x, y: p.at.y - 2.9 * p.height } } : p)) : [...removed];
+  if (!clash) return [...removed];
+  const down = 2.9 * Math.max(...removed.map((p) => (p.kind === 'text' ? p.height : 0)));
+  return removed.map((p) => (p.kind === 'text' ? { ...p, at: { x: p.at.x, y: p.at.y - down } } : p));
 }
 
 export interface ComparedSheet { sheet: SetSheet; state: 'new' | 'changed' | 'same'; places: number }
