@@ -3,7 +3,7 @@ import { toQ, toVolume, unitQ, volumeUnit } from '../../store/display-units.svel
 import type { Building } from '../building';
 import { figure, saySize, sayStress, sayVolume, volumeFigure } from '../format';
 import { toBuild, type Schedule } from './schedule';
-import { inForce, isDay, isIssue, isMeasure, isOpen, isPour, isProgress, isRebar, statusOf } from './state';
+import { inForce, isDay, isIssue, isMeasure, isOpen, isPour, isRebar, statusOf } from './state';
 import { limitsFor, testResult } from './strength';
 import type { Measure, MeasureUnit, Pour, WorksData, WorksRecord } from './types';
 import { isQuiet, pourWatch } from './watch';

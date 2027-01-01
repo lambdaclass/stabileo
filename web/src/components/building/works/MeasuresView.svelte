@@ -37,7 +37,7 @@
   <nav><button class="line" class:on={!open} onclick={() => (worksUi.measure = '')} data-testid="measure-new"><span>{t('works.measure.new')}</span></button>{#each list as m (m.id)}<button class="line" class:on={open?.id === m.id} onclick={() => (worksUi.measure = m.id)} data-testid="measure-row"><span>{tp('works.recordN.measure', { n: m.number })}<small>{date(m.from)} → {date(m.to)}</small></span></button>{/each}</nav>
   {#if open}
     <section>
-      <div class="head"><h3>{tp('works.measure.title', { n: open.number, a: date(open.from), b: date(open.to) })}</h3><div class="btns"><button onclick={() => save(open, 'pdf')} data-testid="measure-pdf">PDF</button><button onclick={() => save(open, 'xlsx')} data-testid="measure-xlsx">Excel</button><button onclick={() => go({ kind: 'record', id: open.id })}>{t('works.detail')}</button></div></div>
+      <div class="head"><h3>{tp('works.measure.title', { n: open.number, a: date(open.from), b: date(open.to) })}</h3><div class="btns"><button onclick={() => save(open, 'pdf')} data-testid="measure-pdf">PDF</button><button onclick={() => save(open, 'xlsx')} data-testid="measure-xlsx">XLSX</button><button onclick={() => go({ kind: 'record', id: open.id })}>{t('works.detail')}</button></div></div>
       <p class="sub">{tp('works.recordedBy', { who: open.role ? `${open.by}, ${open.role}` : open.by })}</p>
       {@render sheet(open.lines)}
       {#each open.held as h (h.uid)}<p class="sub">{t('works.measure.held')}: <b>{h.mark}</b>. {h.reason}</p>{/each}

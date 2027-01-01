@@ -47,7 +47,7 @@
     {#if plan.loose.length}<button class="line notice" onclick={loose} data-testid="plan-loose"><span>{tp('works.plan.loose', { n: plan.loose.length })}</span><em>{t('works.plan.assign')}</em></button>{/if}
     <section class="wide"><div class="head"><h3>{t('works.plan.curve')}</h3><InfoTip text={t('works.plan.curveTip')} /></div><ScheduleCurve {plan} {now} {date} /></section>
     <section class="wide">
-      <div class="head"><h3>{t('works.plan.phases')}</h3><div class="btns"><button onclick={() => go({ kind: 'phase' })} data-testid="add-phase">{t('works.plan.add')}</button><button onclick={() => go({ kind: 'agree' })} data-testid="agree-plan">{t('works.plan.agree')}</button><button onclick={() => (again = !again)}>{t('works.plan.again')}</button><button onclick={() => save('pdf')} data-testid="schedule-pdf">PDF</button><button onclick={() => save('xlsx')}>Excel</button></div></div>
+      <div class="head"><h3>{t('works.plan.phases')}</h3><div class="btns"><button onclick={() => go({ kind: 'phase' })} data-testid="add-phase">{t('works.plan.add')}</button><button onclick={() => go({ kind: 'agree' })} data-testid="agree-plan">{t('works.plan.agree')}</button><button onclick={() => (again = !again)}>{t('works.plan.again')}</button><button onclick={() => save('pdf')} data-testid="schedule-pdf">PDF</button><button onclick={() => save('xlsx')}>XLSX</button></div></div>
       {#if again}{@render proposal()}{/if}
       {#if d.baseline}<p class="sub">{tp('works.plan.agreedOn', { d: date(d.baseline.at), who: d.baseline.by })}</p>{/if}
       {#each plan.rows as r (r.phase.id)}

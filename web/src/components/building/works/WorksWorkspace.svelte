@@ -108,7 +108,7 @@
         <hr />
         <button role="menuitem" onclick={() => write(['log'], 'log', 'pdf')} data-testid="log-pdf">{t('works.list.log')} (PDF)</button>
         <button role="menuitem" onclick={() => write(LISTINGS, 'dossier', 'pdf')} data-testid="dossier-pdf">{t('works.dossier')} (PDF)</button>
-        <button role="menuitem" onclick={() => write(LISTINGS, 'dossier', 'xlsx')} data-testid="dossier-xlsx">{t('works.dossier')} (Excel)</button>
+        <button role="menuitem" onclick={() => write(LISTINGS, 'dossier', 'xlsx')} data-testid="dossier-xlsx">{t('works.dossier')} (XLSX)</button>
         <button role="menuitem" onclick={report} data-testid="works-report">{t('works.exportReport')}</button>
         <button role="menuitem" onclick={table}>{t('works.exportTable')}</button>
         <hr />
