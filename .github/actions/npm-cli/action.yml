@@ -1,0 +1,21 @@
+name: "npm that can stage a version"
+description: "Node.js of .nvmrc with a fixed npm: staging and trusted publishing need 11.15 or later, and Node.js 22 comes with 10"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - shell: bash
+      env:
+        VERSION: "11.19.1"
+        SHA512: cedb312b1b7f92421a02cfb68b4194e88f8346651dacd6acc5364a25ef5309d4a32b19616a1ff8aff865e7280c0fa5c0835a99f5cd93368991e2a80ec9da75d2
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        npm pack --silent "npm@$VERSION"
+        echo "$SHA512  npm-$VERSION.tgz" | sha512sum --check
+        npm install --global --ignore-scripts "./npm-$VERSION.tgz"
+        test "$(npm --version)" = "$VERSION"

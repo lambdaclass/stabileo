@@ -2,11 +2,15 @@
 
 Structural analysis for AI assistants, on your machine. Stabileo MCP Local gives an assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor and others) the tools to build 3D models of frames, trusses, slabs and walls and analyse them with [Stabileo](https://stabileo.com)'s open-source engine, which runs locally as WebAssembly.
 
-- No cost during the beta, commercial use included. Open source under the AGPL-3.0, like the rest of Stabileo. The terms of the published version will be announced before launch.
+- No cost during the beta, commercial use included. Open source under the AGPL-3.0, like the rest of Stabileo.
 - No Stabileo account, no credits, no keys of any AI provider.
 - No telemetry: the server makes no network connection.
 - Every result says whether the engine proved a bound on its error ("certified") or not.
 - The model opens in the Stabileo web app to keep editing it.
+
+<!-- until-published -->
+> Not on npm yet. Its terms will be announced before launch.
+<!-- /until-published -->
 
 Status: beta. Read [what it does not do](docs/LIMITATIONS.md) before relying on a result.
 
@@ -25,7 +29,16 @@ It does not check members, connections or foundations against a design code, and
 
 ## Install
 
-Requires Node.js 20 or later ([nodejs.org](https://nodejs.org)). Step by step for each assistant, update and removal: [docs/INSTALL.md](docs/INSTALL.md).
+Claude Desktop: open the `.mcpb` file of the [latest release](https://github.com/lambdaclass/stabileo/releases?q=mcp). It brings everything it needs.
+
+Other assistants need Node.js 20 or later ([nodejs.org](https://nodejs.org)) and one line:
+
+```bash
+claude mcp add --scope user stabileo -- npx -y @stabileo/mcp   # Claude Code
+codex mcp add stabileo -- npx -y @stabileo/mcp                 # Codex
+```
+
+Cursor, VS Code, Gemini CLI and any other client, updates and removal: [docs/INSTALL.md](docs/INSTALL.md).
 
 Check an installation with:
 
@@ -39,7 +52,6 @@ The server reads and writes in one folder: `Stabileo MCP` in your Documents, or 
 
 ## Documentation
 
-- [Private beta guide](docs/PRIVATE-BETA.md) (Claude Desktop, no terminal)
 - [Installation](docs/INSTALL.md)
 - [Over the network, for web assistants and offices](docs/REMOTE.md)
 - [Models of SAP2000, ETABS, STAAD.Pro, SAF and IFC, and a second opinion](docs/INTEROP.md)

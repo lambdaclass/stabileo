@@ -1,0 +1,61 @@
+name: "Stabileo MCP candidates"
+description: "Build the engine and the MCP server at the checked-out commit and stage the npm package and the .mcpb in web/mcp/dist/candidates. A release takes nothing from a cache."
+
+inputs:
+  cache:
+    description: "Reuse the Nix and Rust caches"
+    default: "true"
+  before-package:
+    description: "Command run in the Nix shell once the engine and the web dependencies are ready"
+    default: "true"
+outputs:
+  tgz_sha256:
+    value: ${{ steps.hashes.outputs.tgz_sha256 }}
+  mcpb_sha256:
+    value: ${{ steps.hashes.outputs.mcpb_sha256 }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: ./.github/actions/free-disk
+    - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+    - if: inputs.cache == 'true' && github.event_name != 'pull_request'
+      uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+      continue-on-error: true
+      with:
+        use-flakehub: false
+    - name: Prepare Nix shell
+      shell: bash
+      run: .github/scripts/retry-infra.sh nix develop --command true
+    - if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      continue-on-error: true
+      with:
+        shared-key: wasm
+    - name: Fetch Rust dependencies
+      shell: bash
+      run: .github/scripts/retry-infra.sh nix develop --command cargo fetch --locked
+    - name: Engine and web dependencies
+      shell: bash
+      run: |
+        make wasm
+        nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
+    - name: Before packaging
+      shell: bash
+      env:
+        BEFORE_PACKAGE: ${{ inputs.before-package }}
+      run: nix develop --command bash -euo pipefail -c "$BEFORE_PACKAGE"
+    - name: Build, package and stage the candidates
+      shell: bash
+      run: |
+        nix develop --command bash -euo pipefail -c "cd web && npm run mcp:build && npm run mcp:package && (cd mcp/dist/package && npm pack --pack-destination ..) && npm run mcp:stage"
+        ls -la web/mcp/dist/candidates
+    - name: Check the staged candidates
+      id: hashes
+      shell: bash
+      run: |
+        set -euo pipefail
+        nix develop --command node web/mcp/verify.mjs web/mcp/dist/candidates | tee verify.json
+        echo "tgz_sha256=$(sha256sum web/mcp/dist/candidates/*.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        echo "mcpb_sha256=$(sha256sum web/mcp/dist/candidates/*.mcpb | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        { echo '### Candidates built'; echo '```'; cat web/mcp/dist/candidates/SHA256SUMS; cat verify.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

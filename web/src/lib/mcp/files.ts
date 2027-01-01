@@ -140,7 +140,7 @@ export async function writeInRoot(given: unknown, exts: readonly string[], data:
   let fd: number;
   try { fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o644); } catch (e) { releaseTemporary(fs, record); throw e; }
   const made = fs.fstatSync(fd, { bigint: true });
-  identifyTemporary(fs, record, tmp, made);
+  identifyTemporary(fs, record, made);
   try {
     try { writeWhole(fs, fd, bytes, shown); } finally { fs.closeSync(fd); }
     checkWritten(fs, tmp, bytes, shown);
@@ -190,9 +190,13 @@ function claimTemporary(fs: Fs, path: PathMod, tmp: string): string | null {
   return record;
 }
 
-/** The temporary's identity (device and inode) added to its record once it exists: only a file with that identity is ever removed for it. */
-function identifyTemporary(fs: Fs, record: string | null, tmp: string, st: import('node:fs').BigIntStats): void {
-  if (record) fs.writeFileSync(record, JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }), { mode: 0o600 });
+/**
+ * The temporary's identity (device and inode) added to its record once it exists: only a file with that
+ * identity is ever removed for it. It goes on a line of its own, before any content is written: a worker
+ * stopped in between leaves its record readable and the temporary empty, which is how the supervisor knows it.
+ */
+function identifyTemporary(fs: Fs, record: string | null, st: import('node:fs').BigIntStats): void {
+  if (record) fs.appendFileSync(record, `\n${JSON.stringify({ ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) })}`);
 }
 
 /** `birth`: the creation time in nanoseconds; with the device and inode, it tells this file from a later one given the same inode number. '0' where the file system does not keep it, and then nothing can be proved. */

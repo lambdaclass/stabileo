@@ -66,7 +66,6 @@
   "components/pro/rc-sheets/RcRowEditor.svelte": 5,
   "components/pro/rc-sheets/RcSectionState.svelte": 1,
   "components/property/SupportDetails.svelte": 1,
-  "components/shell/UnitRow.svelte": 1,
   "components/viewport/PlanDrawBar.svelte": 1,
   "components/viewport/PlanViewChip.svelte": 1,
   "lib/ai/assumptions.ts": 1,

@@ -25,14 +25,16 @@ for (const task of tasks) {
     const limit = purse.next();
     if (limit === null) break;
     const prompt = `${task.prompt}\n${mode === 'stabileo' ? 'Use the Stabileo tools to compute it.' : 'Compute it yourself.'}\n${ANSWER_FORMAT(task)}`;
-    const args = ['-p', prompt, '--output-format', 'json'];
+    const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose'];
     if (mode === 'stabileo') args.push('--mcp-config', config, '--allowedTools', 'mcp__stabileo__*');
     const t0 = Date.now();
     const r = ask(args, limit, 600_000);
     const secs = (Date.now() - t0) / 1000;
     let text = '', cost = null;
-    try { const j = JSON.parse(r.stdout); text = j.result ?? ''; cost = j.total_cost_usd ?? null; } catch { text = r.stdout ?? ''; }
-    purse.spent(limit, cost);
+    for (const line of (r.stdout ?? '').split('\n')) {
+      try { const e = JSON.parse(line); if (e.type === 'result') { text = e.result ?? ''; cost = e.total_cost_usd ?? null; } } catch { /* not an event */ }
+    }
+    purse.spent(limit, cost, r.stdout);
     const m = [...text.matchAll(/\{"answers":\s*\{[^{}]*\}\}/g)].at(-1);
     let got = {};
     try { got = m ? JSON.parse(m[0]).answers : {}; } catch { got = {}; }

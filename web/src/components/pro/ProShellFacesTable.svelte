@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { shellUnit, toShell } from '../../lib/store/display-units.svelte';
+  import { fmtShell, shellUnit } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
@@ -23,8 +23,7 @@
   const hasQ = $derived(rows.some((r) => r.qx !== undefined));
   const fmt = (own: number | undefined, q: 'stress' | 'shear' = 'stress') => {
     if (own === undefined) return '—';
-    const v = toShell(own, q);
-    return Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(3) : v.toFixed(2);
+    return fmtShell(own, q, (v) => (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(3) : v.toFixed(2)));
   };
 
   function table() {

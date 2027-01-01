@@ -12,8 +12,8 @@
   import { plateSummary, type PlateQuantity } from '../../../lib/engine/plate-results';
   import { activePerCombo3D } from '../../../lib/store/active-results';
   import { discretizationStore } from '../../../lib/store/discretization.svelte';
-  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
-  import type { Quantity } from '../../../lib/utils/units';
+  import { fmtQ, fmtShell, shellUnit, unitQ } from '../../../lib/store/display-units.svelte';
+  import { formatShown, type Quantity } from '../../../lib/utils/units';
 
   const id = $derived(uiStore.selectedPlates.size === 1 ? [...uiStore.selectedPlates][0]! : null);
   const entry = $derived.by(() => { void modelStore.model.groups; return id !== null ? plateEntry(id) : null; });
@@ -59,8 +59,8 @@
     nuu: { label: 'Nuu', q: 'distributedLoad' }, nvv: { label: 'Nvv', q: 'distributedLoad' }, nuv: { label: 'Nuv', q: 'distributedLoad' },
     w: { label: 'w', q: 'displacement' },
   };
-  const unitOf = (q: PlateQuantity) => (q === 'w' ? unitQ('displacement') : q.startsWith('m') ? `${unitQ('moment')}/m` : unitQ('distributedLoad'));
-  const fmt = (q: PlateQuantity, v: number) => (q.startsWith('m') ? fmtQ(v, 'force') : fmtQ(v, QTY[q].q));
+  const unitOf = (q: PlateQuantity) => (q === 'w' ? unitQ('displacement') : q.startsWith('m') ? shellUnit('moment') : unitQ('distributedLoad'));
+  const fmt = (q: PlateQuantity, v: number) => (q.startsWith('m') ? fmtShell(v, 'moment', formatShown) : fmtQ(v, QTY[q].q));
   function show(at: string) {
     if (at.startsWith('N')) { uiStore.selectNode(Number(at.slice(1))); return; }
     if (uiStore.shellPickScope !== 'element') uiStore.toast(t('plates.scopeNowElement'), 'info');

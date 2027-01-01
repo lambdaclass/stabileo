@@ -45,7 +45,7 @@ for (const s of chosen) {
   const called = events.flatMap((e) => (e.type === 'assistant' ? e.message.content.filter((c) => c.type === 'tool_use').map((c) => c.name.replace(/^mcp__stabileo__/, '')) : []));
   const final = events.filter((e) => e.type === 'result').at(-1);
   const answer = final?.result ?? '';
-  purse.spent(limit, final?.total_cost_usd);
+  purse.spent(limit, final?.total_cost_usd, r.stdout);
   const misses = answer.trim() && !final.is_error ? [] : ['the session gave no answer'];
   for (const t of s.tools ?? []) if (!called.includes(t)) misses.push(`did not call ${t}`);
   for (const t of s.avoid ?? []) if (called.includes(t)) misses.push(`called ${t}`);
