@@ -22,7 +22,8 @@ function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
   const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
   const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: nu, nNeg: nu });
-  const combos = [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
+  const ends = c.group === 'beam.pulled-through' ? pos : -neg;
+  const combos = [{ combo: 'U', mStart: ends, mSpan: pos, mEnd: ends, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
   const demand = { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
   const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   const adopted: BeamAdopted | undefined = i.bottom && i.top ? {
@@ -40,6 +41,7 @@ function beam(code: SheetCode, c: BankCase): Observed {
   return {
     'flexure.capacity': span?.phiMn ?? null, 'flexure.depth': span ? span.d * 1000 : null,
     'flexure.verdict': passes(flex?.ok ?? span?.ok),
+    'flexure.faces-verdict': passes(r.verifications?.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok),
     'shear.capacity': leading(shear?.capacity), 'shear.verdict': passes(shear?.ok),
     'member.verdict': verdictOf('concreteRow', r.status),
     'member.adopted': adopted ? String(r.isAdopted ?? null) : 'proposed',

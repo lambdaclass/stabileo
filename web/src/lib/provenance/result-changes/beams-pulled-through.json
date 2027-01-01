@@ -1,0 +1,57 @@
+{
+  "id": "beams-pulled-through",
+  "date": "2027-01-01",
+  "prs": [
+    3252
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "concreteMembers"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Concrete beams with much tension and little bending",
+    "es": "Vigas de hormigón con mucha tracción y poca flexión",
+    "pt": "Vigas de concreto com muita tração e pouca flexão",
+    "de": "Stahlbetonbalken mit viel Zug und wenig Biegung",
+    "fr": "Poutres en béton très tendues et peu fléchies",
+    "hu": "Erősen húzott, alig hajlított vasbeton gerendák",
+    "tr": "Çekmesi büyük, eğilmesi küçük betonarme kirişler",
+    "it": "Travi in calcestruzzo con molta trazione e poca flessione",
+    "nl": "Betonbalken met veel trek en weinig buiging",
+    "zh": "拉力大、弯矩小的混凝土梁",
+    "ru": "Железобетонные балки с большим растяжением и малым изгибом",
+    "id": "Balok beton dengan tarik besar dan lentur kecil",
+    "ja": "引張が大きく曲げが小さいコンクリート梁",
+    "vi": "Dầm bê tông chịu kéo lớn và uốn nhỏ",
+    "ko": "인장이 크고 휨이 작은 콘크리트 보",
+    "pl": "Belki betonowe z dużym rozciąganiem i małym zginaniem"
+  },
+  "explanation": {
+    "en": "Design the concrete sheets again. Where a beam carried much axial tension and little bending, the sheets checked only the face the moment pulls. The bars of the other face could be too few, and the beam still showed as verified. In a 25 × 55 cm beam with 260 kN of tension and 20 kN·m, two Ø10 bars on that face passed, and they needed 45 % more steel. It happened under every concrete code. Look first at the beams that work as ties. Beams without axial tension do not change.",
+    "es": "Volvé a diseñar las planillas de hormigón. En una viga con mucha tracción axil y poca flexión, las planillas revisaban sólo la cara que tracciona el momento. A la otra cara le podían faltar barras y la viga figuraba igual como verificada. En una viga de 25 × 55 cm con 260 kN de tracción y 20 kN·m, dos barras Ø10 en esa cara pasaban, y hacía falta un 45 % más de acero. Pasaba con todos los reglamentos de hormigón. Mirá primero las vigas que trabajan como tensores. Las vigas sin tracción axil no cambian.",
+    "pt": "Dimensione novamente as planilhas de concreto. Em uma viga com muita tração axial e pouca flexão, as planilhas verificavam só a face tracionada pelo momento. À outra face podiam faltar barras, e a viga aparecia mesmo assim como verificada. Em uma viga de 25 × 55 cm com 260 kN de tração e 20 kN·m, duas barras Ø10 nessa face passavam, e era preciso 45 % mais aço. Acontecia com todas as normas de concreto. Veja primeiro as vigas que trabalham como tirantes. As vigas sem tração axial não mudam.",
+    "de": "Bemessen Sie die Stahlbetonblätter erneut. Bei Balken mit großem axialem Zug und kleiner Biegung prüften die Blätter nur die Seite, die das Moment zieht. Auf der anderen Seite konnten Stäbe fehlen, und der Balken galt trotzdem als nachgewiesen. In einem Balken 25 × 55 cm mit 260 kN Zug und 20 kN·m genügten auf dieser Seite zwei Stäbe Ø10, obwohl 45 % mehr Stahl nötig war. Das betraf alle Betonnormen. Prüfen Sie zuerst die Balken, die als Zugglieder wirken. Balken ohne axialen Zug ändern sich nicht.",
+    "fr": "Dimensionnez à nouveau les feuilles de béton. Pour une poutre très tendue et peu fléchie, les feuilles ne vérifiaient que la face tendue par le moment. L'autre face pouvait manquer de barres, et la poutre s'affichait quand même comme vérifiée. Dans une poutre de 25 × 55 cm avec 260 kN de traction et 20 kN·m, deux barres Ø10 sur cette face passaient, alors qu'il fallait 45 % d'acier en plus. Cela arrivait avec toutes les normes de béton. Regardez d'abord les poutres qui travaillent en tirants. Les poutres sans traction axiale ne changent pas.",
+    "hu": "Méretezze újra a vasbeton lapokat. A nagy tengelyirányú húzással és kis hajlítással terhelt gerendáknál a lapok csak azt az oldalt ellenőrizték, amelyet a nyomaték húz. A másik oldalon kevés lehetett a betét, a gerenda mégis megfeleltként szerepelt. Egy 25 × 55 cm-es gerendában 260 kN húzásnál és 20 kN·m nyomatéknál két Ø10 betét megfelelt ezen az oldalon, pedig 45 %-kal több acél kellett. Ez minden betonszabványnál előfordult. Először a vonórúdként dolgozó gerendákat nézze meg. A tengelyirányú húzás nélküli gerendák nem változnak.",
+    "tr": "Betonarme tablolarını yeniden tasarlayın. Eksenel çekmesi büyük, eğilmesi küçük kirişlerde tablolar yalnızca momentin çektiği yüzü denetliyordu. Öbür yüzde donatı eksik kalabiliyor, kiriş yine de sağlıyor görünüyordu. 260 kN çekme ve 20 kN·m moment taşıyan 25 × 55 cm bir kirişte bu yüzdeki iki Ø10 yeterli sayılıyordu; oysa %45 daha fazla donatı gerekiyordu. Bu, bütün betonarme yönetmeliklerinde oluyordu. Önce gergi olarak çalışan kirişlere bakın. Eksenel çekmesi olmayan kirişler değişmez.",
+    "it": "Progetta di nuovo le schede del calcestruzzo. In una trave con molta trazione assiale e poca flessione, le schede verificavano solo la faccia tesa dal momento. All'altra faccia potevano mancare barre, e la trave risultava comunque verificata. In una trave di 25 × 55 cm con 260 kN di trazione e 20 kN·m, due barre Ø10 su quella faccia passavano, ma serviva il 45 % di acciaio in più. Succedeva con tutte le norme per il calcestruzzo. Guarda prima le travi che lavorano come tiranti. Le travi senza trazione assiale non cambiano.",
+    "nl": "Ontwerp de betonbladen opnieuw. Bij een balk met veel axiale trek en weinig buiging controleerden de bladen alleen de zijde die door het moment wordt getrokken. Aan de andere zijde konden staven ontbreken, en toch stond de balk als voldaan. In een balk van 25 × 55 cm met 260 kN trek en 20 kN·m voldeden twee staven Ø10 aan die zijde, terwijl 45 % meer staal nodig was. Dit gebeurde bij alle betonnormen. Kijk eerst naar de balken die als trekstang werken. Balken zonder axiale trek veranderen niet.",
+    "zh": "请重新设计混凝土配筋表。当梁的轴向拉力大而弯矩小时，配筋表只验算了弯矩使其受拉的一侧。另一侧的钢筋可能不足，而该梁仍显示为满足要求。例如 25 × 55 cm 的梁承受 260 kN 拉力和 20 kN·m 弯矩时，该侧配两根 Ø10 即可通过，而实际需要多 45 % 的钢筋。所有混凝土规范下都有此问题。请先查看起拉杆作用的梁。没有轴向拉力的梁不变。",
+    "ru": "Выполните расчёт листов железобетона заново. Если балка несла большое осевое растяжение и малый изгиб, листы проверяли только ту грань, которую растягивает момент. На другой грани арматуры могло не хватать, а балка всё равно отображалась как проходящая проверку. В балке 25 × 55 см при растяжении 260 кН и моменте 20 кН·м на этой грани проходили два стержня Ø10, хотя требовалось на 45 % больше арматуры. Так было по всем нормам для бетона. В первую очередь проверьте балки, работающие как затяжки. Балки без осевого растяжения не меняются.",
+    "id": "Desain ulang lembar beton. Pada balok dengan tarik aksial besar dan lentur kecil, lembar hanya memeriksa sisi yang ditarik oleh momen. Tulangan di sisi lainnya bisa kurang, tetapi balok tetap ditampilkan memenuhi syarat. Pada balok 25 × 55 cm dengan tarik 260 kN dan 20 kN·m, dua batang Ø10 di sisi itu dinyatakan cukup, padahal perlu baja 45 % lebih banyak. Hal ini terjadi pada semua standar beton. Periksa dahulu balok yang bekerja sebagai batang tarik. Balok tanpa tarik aksial tidak berubah.",
+    "ja": "コンクリートの配筋シートを再設計してください。軸引張が大きく曲げが小さい梁では、シートは曲げモーメントで引張になる側だけを検定していました。反対側の鉄筋が不足していても、梁は適合と表示されていました。25 × 55 cm の梁に引張力 260 kN と 20 kN·m が作用する場合、反対側は Ø10 が 2 本で適合とされましたが、実際には 45 % 多い鉄筋が必要でした。すべてのコンクリート規準で発生していました。まずタイとして働く梁を確認してください。軸引張のない梁は変わりません。",
+    "vi": "Hãy thiết kế lại các bảng tính bê tông. Với dầm chịu kéo dọc trục lớn và uốn nhỏ, bảng chỉ kiểm tra mặt bị mô men kéo. Mặt còn lại có thể thiếu cốt thép mà dầm vẫn hiển thị là đạt. Với dầm 25 × 55 cm chịu kéo 260 kN và 20 kN·m, hai thanh Ø10 ở mặt đó được coi là đạt, trong khi cần thêm 45 % thép. Việc này xảy ra với mọi tiêu chuẩn bê tông. Hãy xem trước các dầm làm việc như thanh giằng chịu kéo. Dầm không có lực kéo dọc trục không thay đổi.",
+    "ko": "콘크리트 배근 시트를 다시 설계하세요. 축인장이 크고 휨이 작은 보에서 시트는 모멘트가 당기는 쪽만 검토했습니다. 반대쪽 철근이 부족해도 보가 만족으로 표시되었습니다. 인장력 260 kN과 20 kN·m을 받는 25 × 55 cm 보에서 반대쪽은 Ø10 두 개로 만족 처리되었지만, 실제로는 철근이 45 % 더 필요했습니다. 모든 콘크리트 기준에서 발생했습니다. 타이로 작용하는 보를 먼저 확인하세요. 축인장이 없는 보는 바뀌지 않습니다.",
+    "pl": "Zaprojektuj arkusze zbrojenia ponownie. W belce z dużym rozciąganiem osiowym i małym zginaniem arkusze sprawdzały tylko stronę rozciąganą przez moment. Po drugiej stronie mogło brakować prętów, a belka mimo to była oznaczona jako spełniająca warunki. W belce 25 × 55 cm przy rozciąganiu 260 kN i momencie 20 kN·m wystarczały po tej stronie dwa pręty Ø10, choć potrzeba było o 45 % więcej stali. Działo się tak we wszystkich normach betonowych. Najpierw sprawdź belki pracujące jako ściągi. Belki bez rozciągania osiowego się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-beams-pulled-through.md",
+    "heading": "Concrete beams pulled through their whole section"
+  }
+}
