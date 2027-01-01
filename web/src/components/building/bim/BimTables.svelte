@@ -3,7 +3,8 @@
   import { modelStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
   import { downloadText } from '../../../lib/store/file';
-  import { areaSaid, dimSaid, fmtAt, lengthSaid, toQ, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { toQ, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { figure, inUnit, volumeFigure } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { csv, openingRows, roomRows, takeoff } from '../../../lib/building/quantities';
   import { bimUi } from '../../../lib/building/ui.svelte';
@@ -14,7 +15,6 @@
   const rows = $derived(takeoff(b, architecture(), (id) => modelStore.materials.get(id)?.rho, levelId || undefined));
   const rooms = $derived(roomRows(b).filter((r) => !levelId || r.levelId === levelId));
   const openings = $derived(openingRows(levelId ? { ...b, elements: b.elements.filter((e) => e.levelId === levelId) } : b));
-  const vol = (v: number) => toVolume(v).toFixed(2);
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const show = (uids: string[]) => { const e = b.byUid.get(uids[0]!); if (e) bimUi.levelId = e.levelId; bimUi.view = 'plan'; bimUi.pick(uids); };
   const levelName = (id: string) => b.levels.find((l) => l.id === id)?.name ?? '';
@@ -41,13 +41,13 @@
   <div class="scroll">
     {#if table === 'takeoff'}
       <table>
-        <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{t('bim.count')}</th><th class="n">{t('bim.length')}</th><th class="n">{t('bim.area')}</th><th class="n">{t('bim.volume')} ({volumeUnit()})</th><th class="n">{t('bim.weight')} ({unitQ('force')})</th></tr></thead>
+        <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{t('bim.count')}</th><th class="n">{inUnit(t('bim.length'), 'length')}</th><th class="n">{inUnit(t('bim.area'), 'planArea')}</th><th class="n">{inUnit(t('bim.volume'), 'volume')}</th><th class="n">{inUnit(t('bim.weight'), 'force')}</th></tr></thead>
         {#each ['architecture', 'structure'] as const as g (g)}
           {@const list = rows.filter((r) => r.group === g)}
           {#if list.length}
             <tbody>
               <tr class="g"><th colspan="7">{t(`bim.${g}`)}</th></tr>
-              {#each list as r (r.key)}<tr onclick={() => show(r.uids)} data-testid="takeoff-row"><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{r.count}</td><td class="n">{r.length ? lengthSaid(r.length) : '—'}</td><td class="n">{r.area ? areaSaid(r.area) : '—'}</td><td class="n">{r.volume ? vol(r.volume) : '—'}</td><td class="n">{r.weight ? fmtAt(r.weight, 'force', 1) : '—'}</td></tr>{/each}
+              {#each list as r (r.key)}<tr onclick={() => show(r.uids)} data-testid="takeoff-row"><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{r.count}</td><td class="n">{r.length ? figure(r.length, 'length', 2) : '—'}</td><td class="n">{r.area ? figure(r.area, 'planArea', 2) : '—'}</td><td class="n">{r.volume ? volumeFigure(r.volume) : '—'}</td><td class="n">{r.weight ? figure(r.weight, 'force', 1) : '—'}</td></tr>{/each}
             </tbody>
           {/if}
         {/each}
@@ -55,17 +55,17 @@
       {#if !rows.length}<p>{t('bim.emptyTable')}</p>{/if}
     {:else if table === 'rooms'}
       <table>
-        <thead><tr><th>{t('bim.number')}</th><th>{t('bim.name')}</th><th>{t('bim.level')}</th><th class="n">{t('bim.area')}</th><th class="n">{t('bim.perimeter')}</th><th class="n">{t('bim.height')}</th><th>{t('bim.finish.floor')}</th><th>{t('bim.finish.walls')}</th><th>{t('bim.finish.ceiling')}</th></tr></thead>
+        <thead><tr><th>{t('bim.number')}</th><th>{t('bim.name')}</th><th>{t('bim.level')}</th><th class="n">{inUnit(t('bim.area'), 'planArea')}</th><th class="n">{inUnit(t('bim.perimeter'), 'length')}</th><th class="n">{inUnit(t('bim.height'), 'length')}</th><th>{t('bim.finish.floor')}</th><th>{t('bim.finish.walls')}</th><th>{t('bim.finish.ceiling')}</th></tr></thead>
         <tbody>
-          {#each rooms as r (r.uid)}<tr onclick={() => show([r.uid])} data-testid="room-row"><td>{r.number}</td><td>{r.name}{#if !r.closed}<span class="open">{t('bim.roomOpenShort')}</span>{/if}</td><td>{levelName(r.levelId)}</td><td class="n">{areaSaid(r.area)}</td><td class="n">{lengthSaid(r.perimeter)}</td><td class="n">{lengthSaid(r.height)}</td><td>{r.finishes.floor ?? ''}</td><td>{r.finishes.walls ?? ''}</td><td>{r.finishes.ceiling ?? ''}</td></tr>{/each}
+          {#each rooms as r (r.uid)}<tr onclick={() => show([r.uid])} data-testid="room-row"><td>{r.number}</td><td>{r.name}{#if !r.closed}<span class="open">{t('bim.roomOpenShort')}</span>{/if}</td><td>{levelName(r.levelId)}</td><td class="n">{figure(r.area, 'planArea', 2)}</td><td class="n">{figure(r.perimeter, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td>{r.finishes.floor ?? ''}</td><td>{r.finishes.walls ?? ''}</td><td>{r.finishes.ceiling ?? ''}</td></tr>{/each}
         </tbody>
-        {#if rooms.length > 1}<tfoot><tr><th colspan="3">{t('bim.total')}</th><th class="n">{areaSaid(total)}</th><th colspan="5"></th></tr></tfoot>{/if}
+        {#if rooms.length > 1}<tfoot><tr><th colspan="3">{t('bim.total')}</th><th class="n">{figure(total, 'planArea', 2)}</th><th colspan="5"></th></tr></tfoot>{/if}
       </table>
       {#if !rooms.length}<p>{t('bim.emptyRooms')}</p>{/if}
     {:else}
       <table>
-        <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{t('bim.width')}</th><th class="n">{t('bim.height')}</th><th class="n">{t('bim.sill')}</th><th class="n">{t('bim.count')}</th><th>{t('bim.mark')}</th></tr></thead>
-        <tbody>{#each openings as r, i (i)}<tr onclick={() => show(r.uids)}><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{dimSaid(r.width)}</td><td class="n">{dimSaid(r.height)}</td><td class="n">{dimSaid(r.sill)}</td><td class="n">{r.count}</td><td>{r.marks.join(', ')}</td></tr>{/each}</tbody>
+        <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{inUnit(t('bim.width'), 'length')}</th><th class="n">{inUnit(t('bim.height'), 'length')}</th><th class="n">{inUnit(t('bim.sill'), 'length')}</th><th class="n">{t('bim.count')}</th><th>{t('bim.mark')}</th></tr></thead>
+        <tbody>{#each openings as r, i (i)}<tr onclick={() => show(r.uids)}><td>{t(`bim.kind.${r.kind}`)}</td><td>{r.type}</td><td class="n">{figure(r.width, 'length', 2)}</td><td class="n">{figure(r.height, 'length', 2)}</td><td class="n">{figure(r.sill, 'length', 2)}</td><td class="n">{r.count}</td><td>{r.marks.join(', ')}</td></tr>{/each}</tbody>
       </table>
       {#if !openings.length}<p>{t('bim.emptyTable')}</p>{/if}
     {/if}

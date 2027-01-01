@@ -7,7 +7,8 @@
   import { storedCirculations } from '../../../lib/model/building/circulation-on-plan';
   import { typedPoint, TYPED_KEY } from '../../../lib/model/building/drafting-input';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
-  import { fromQ, lengthSaid } from '../../../lib/store/display-units.svelte';
+  import { fromQ } from '../../../lib/store/display-units.svelte';
+  import { sayLength } from '../../../lib/building/format';
   import { planTyped } from '../../../lib/axes/plan-names';
   import { currentBuilding, levelAbove } from '../../../lib/building/project';
   import { roomObstacles } from '../../../lib/building/building';
@@ -194,9 +195,9 @@
   const ghost = $derived.by(() => {
     if (!two || !last || !at) return null;
     const q = at.p, L = Math.hypot(q.x - last.x, q.y - last.y);
-    if (tool === 'slab' || tool === 'roof') return { box: [last, q] as const, text: `${lengthSaid(Math.abs(q.x - last.x))} × ${lengthSaid(Math.abs(q.y - last.y))}` };
+    if (tool === 'slab' || tool === 'roof') return { box: [last, q] as const, text: `${sayLength(Math.abs(q.x - last.x))} × ${sayLength(Math.abs(q.y - last.y))}` };
     const t2 = tool === 'wall' ? wallThickness : tool === 'beam' ? bimUi.beam.b : 0, line = tool === 'wall' ? centreLine(last, q, t2, bimUi.wall.side) : { a: last, b: q };
-    return { line, thick: t2, text: lengthSaid(L), angle: (Math.atan2(q.y - last.y, q.x - last.x) * 180) / Math.PI };
+    return { line, thick: t2, text: sayLength(L), angle: (Math.atan2(q.y - last.y, q.x - last.x) * 180) / Math.PI };
   });
   const quad = (l: { a: P2; b: P2 }, w: number) => { const { n } = directionOf(l), h = w / 2; return `M${l.a.x + n.x * h} ${-(l.a.y + n.y * h)}L${l.b.x + n.x * h} ${-(l.b.y + n.y * h)}L${l.b.x - n.x * h} ${-(l.b.y - n.y * h)}L${l.a.x - n.x * h} ${-(l.a.y - n.y * h)}Z`; };
   const openingGhost = $derived.by(() => {
@@ -230,7 +231,7 @@
     {#if wallLengths && !drag}
       {@const { n } = directionOf(wallLengths)}
       {@const k = wallLengths.thickness / 2 + 16 * px}
-      <text class="dim" x={(wallLengths.a.x + wallLengths.b.x) / 2 + n.x * k} y={-((wallLengths.a.y + wallLengths.b.y) / 2 + n.y * k)} font-size={12 * px}>{lengthSaid(directionOf(wallLengths).length)}</text>
+      <text class="dim" x={(wallLengths.a.x + wallLengths.b.x) / 2 + n.x * k} y={-((wallLengths.a.y + wallLengths.b.y) / 2 + n.y * k)} font-size={12 * px}>{sayLength(directionOf(wallLengths).length)}</text>
     {/if}
     {#each corners as c, i (i)}<circle class="corner" cx={c.x} cy={-c.y} r={6 * px} />{/each}
     {#if moving}<path class="ghost" d={moving} />{/if}
@@ -240,9 +241,9 @@
     {#if openingGhost}
       <path class="ghost" d={quad(openingGhost.line, openingGhost.thick + 4 * px)} />
       {@const off = openingGhost.thick / 2 + 15 * px}
-      {#each [[openingGhost.pa, openingGhost.left], [openingGhost.pb, openingGhost.right]] as [q, v], i (i)}<text class="dim" x={(q as P2).x + openingGhost.n.x * off} y={-((q as P2).y + openingGhost.n.y * off)} font-size={11 * px}>{lengthSaid(v as number)}</text>{/each}{/if}
+      {#each [[openingGhost.pa, openingGhost.left], [openingGhost.pb, openingGhost.right]] as [q, v], i (i)}<text class="dim" x={(q as P2).x + openingGhost.n.x * off} y={-((q as P2).y + openingGhost.n.y * off)} font-size={11 * px}>{sayLength(v as number)}</text>{/each}{/if}
     {#if tool === 'column' && at}<rect class="ghost" x={at.p.x - bimUi.column.b / 2} y={-at.p.y - bimUi.column.h / 2} width={bimUi.column.b} height={bimUi.column.h} />{/if}
-    {#if measured}<path class="ghost-l" d="M{measured.a.x} {-measured.a.y}L{measured.b.x} {-measured.b.y}" /><text class="dim big" x={(measured.a.x + measured.b.x) / 2} y={-(measured.a.y + measured.b.y) / 2 - 12 * px} font-size={13 * px} data-testid="plan-measured">{lengthSaid(Math.hypot(measured.b.x - measured.a.x, measured.b.y - measured.a.y), 3)}</text>{/if}
+    {#if measured}<path class="ghost-l" d="M{measured.a.x} {-measured.a.y}L{measured.b.x} {-measured.b.y}" /><text class="dim big" x={(measured.a.x + measured.b.x) / 2} y={-(measured.a.y + measured.b.y) / 2 - 12 * px} font-size={13 * px} data-testid="plan-measured">{sayLength(Math.hypot(measured.b.x - measured.a.x, measured.b.y - measured.a.y))}</text>{/if}
     {#if at && tool !== 'select' && tool !== 'room' && tool !== 'floor'}
       {#if at.kind === 'end' || at.kind === 'axis' || at.kind === 'column'}<rect class="snap" x={at.p.x - 5 * px} y={-at.p.y - 5 * px} width={10 * px} height={10 * px} />
       {:else if at.kind === 'mid'}<path class="snap" d="M{at.p.x - 6 * px} {-at.p.y + 4 * px}h{12 * px}l{-6 * px} {-10 * px}z" />

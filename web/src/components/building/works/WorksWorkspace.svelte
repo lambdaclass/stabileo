@@ -3,7 +3,8 @@
   import { i18n, t, tp } from '../../../lib/i18n';
   import { historyStore, modelStore } from '../../../lib/store';
   import { downloadText } from '../../../lib/store/file';
-  import { dimSaid, fmtAt, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { unitQ } from '../../../lib/store/display-units.svelte';
+  import { figure, saySize, sayStress, sayVolume } from '../../../lib/building/format';
   import { csv } from '../../../lib/building/quantities';
   import { currentBuilding, startBuilding } from '../../../lib/building/project';
   import { storeyDrawing } from '../../../lib/building/views';
@@ -56,11 +57,11 @@
   const fileName = () => (modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project';
   function report() {
     menu = false;
-    downloadText(concretingReport(d, b, { project: modelStore.model.name || t('tabBar.newStructure'), tr: tp, locale: i18n.locale, volume: (v) => `${toVolume(v).toFixed(2)} ${volumeUnit()}`, length: (v) => dimSaid(v), stress: (v) => `${fmtAt(v, 'stress', 1)} ${unitQ('stress')}`, date }), `${fileName()}-${t('works.reportFile')}.html`, 'text/html');
+    downloadText(concretingReport(d, b, { project: modelStore.model.name || t('tabBar.newStructure'), tr: tp, locale: i18n.locale, volume: sayVolume, length: saySize, stress: sayStress, date }), `${fileName()}-${t('works.reportFile')}.html`, 'text/html');
   }
   function table() {
     menu = false;
-    const rows = b.elements.filter((e) => e.kind !== 'room' && !e.opening).map((e) => { const s = statusOf(e.uid, d, b, today()), p = s.pours.at(-1); return [t(`bim.kind.${e.kind}`), e.mark, b.levels.find((l) => l.id === e.levelId)?.name ?? '', t(`works.state.${s.state}`), p?.date ?? '', p?.deliveries.map((x) => x.ticket).join(' ') ?? '', s.samples.map((x) => x.mark).join(' '), s.samples.map((x) => (x.status.result ? fmtAt(x.status.result.mean, 'stress', 1) : '')).join(' '), s.changed ? t(`works.change.${s.changed}`) : '']; });
+    const rows = b.elements.filter((e) => e.kind !== 'room' && !e.opening).map((e) => { const s = statusOf(e.uid, d, b, today()), p = s.pours.at(-1); return [t(`bim.kind.${e.kind}`), e.mark, b.levels.find((l) => l.id === e.levelId)?.name ?? '', t(`works.state.${s.state}`), p?.date ?? '', p?.deliveries.map((x) => x.ticket).join(' ') ?? '', s.samples.map((x) => x.mark).join(' '), s.samples.map((x) => (x.status.result ? figure(x.status.result.mean, 'stress', 1) : '')).join(' '), s.changed ? t(`works.change.${s.changed}`) : '']; });
     downloadText(csv([t('bim.kindLabel'), t('bim.mark'), t('bim.level'), t('works.state'), t('works.date'), t('works.ticket'), t('works.samples'), `${t('works.result')} (${unitQ('stress')})`, t('works.board.changed')], rows, i18n.locale), `${fileName()}-${t('works.tableFile')}.csv`, 'text/csv');
   }
 

@@ -3,7 +3,8 @@
   import * as THREE from 'three';
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
   import type { BuildingElement } from '../../lib/building/building';
-  import { bodyEdges, bodySurface, boundsOf, prism, triangulate, type Vec3 } from '../../lib/building/solids';
+  import { boundsOf, prism, triangulate, type Vec3 } from '../../lib/building/solids';
+  import { drawnSurface, outlineOf } from '../../lib/building/seams';
   import { toneOf, type Tone } from '../../lib/building/views';
   import { t } from '../../lib/i18n';
   import { theme } from '../../lib/store/theme.svelte';
@@ -34,17 +35,17 @@
   function draw() { if (asked) return; asked = requestAnimationFrame(() => { asked = 0; if (view) view.renderer.render(view.scene, view.camera); }); }
 
   function geometryOf(e: BuildingElement): { mesh: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
-    const pos: number[] = [], line: number[] = [], body = bodySurface(e.solids);
+    const pos: number[] = [], line: number[] = [], body = drawnSurface(e.solids);
     const tri = (a: Vec3, b: Vec3, c: Vec3) => pos.push(...a, ...b, ...c);
-    const sides = (r: readonly Vec3[], up: (p: Vec3) => Vec3) => r.forEach((a, i) => { const b = r[(i + 1) % r.length]!; tri(a, b, up(b)); tri(a, up(b), up(a)); });
+    const sides = (r: readonly Vec3[], up: (p: Vec3) => Vec3, foot?: number) => r.forEach((a, i) => { const b = r[(i + 1) % r.length]!; if (a[2] === foot && b[2] === foot) return; tri(a, b, up(b)); tri(a, up(b), up(a)); });
     for (const c of body.caps) { const { points, triangles } = triangulate(prism(c.polygon, c.z, c.z + 1)); for (const [i, j, k] of triangles as Array<[number, number, number]>) if (c.up) tri(points[i]!, points[j]!, points[k]!); else tri(points[i]!, points[k]!, points[j]!); }
     for (const l of body.layers) for (const p of l.polygons) for (const r of [p.outer, ...p.holes]) sides(r.map((q): Vec3 => [q[0], q[1], l.z0]), (q) => [q[0], q[1], l.z1]);
     for (const s of body.sweeps) {
       const { points, triangles } = triangulate(s), up = (p: Vec3): Vec3 => [p[0] + s.extrude[0], p[1] + s.extrude[1], p[2] + s.extrude[2]];
       for (const [i, j, k] of triangles as Array<[number, number, number]>) { tri(points[i]!, points[k]!, points[j]!); tri(up(points[i]!), up(points[j]!), up(points[k]!)); }
-      for (const r of [s.base, ...s.holes]) sides(r, up);
+      for (const r of [s.base, ...s.holes]) sides(r, up, s.foot);
     }
-    for (const [a, b] of bodyEdges(body)) line.push(...a, ...b);
+    for (const [a, b] of outlineOf(e.solids)) line.push(...a, ...b);
     const mesh = new THREE.BufferGeometry(), edges = new THREE.BufferGeometry();
     mesh.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     mesh.computeVertexNormals();
@@ -133,6 +134,6 @@
   .space { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
   .space :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
   p { padding: 2rem; color: var(--st-text-2); }
-  button { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  button { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
   button:hover { background: var(--st-surface-3); color: var(--st-text); }
 </style>

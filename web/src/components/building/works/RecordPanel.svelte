@@ -1,12 +1,13 @@
 <script lang="ts">
   import { i18n, t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
-  import { dimSaid, fmtAt, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { figure, saySize, sayStress, sayVolume } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { reply, today, withdraw, works } from '../../../lib/building/works/records';
   import { inForce, isIssue, isOpen, isPour, isRebar, recordState, type RecordItem } from '../../../lib/building/works/state';
   import { sampleStatus, testResult } from '../../../lib/building/works/strength';
   import { REBAR_ITEMS } from '../../../lib/building/works/types';
+  import { checkedLate, pourWatch } from '../../../lib/building/works/watch';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
   import WhoField from './WhoField.svelte';
 
@@ -17,8 +18,8 @@
   const newer = $derived(d.records.find((x) => x.replaces === id));
   const tests = $derived(inForce(d.tests, []));
   const date = (iso: string) => new Date(iso.length > 10 ? iso : `${iso}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const say = (v: number) => `${fmtAt(v, 'stress', 1)} ${unitQ('stress')}`;
   const rec = $derived(r && isPour(r) ? recordState(r, d) : null);
+  const watch = $derived(r && isPour(r) && live ? pourWatch(r, d) : null), late = $derived(r && isRebar(r) && live ? checkedLate(r, d) : []);
   let text = $state(''), reason = $state(''), undoing = $state(false);
   function answer(closes: boolean) { const p = reply(id, text, worksUi.who, closes); if (p) { uiStore.toast(t(`works.refused.${p}`), 'error'); return; } text = ''; worksUi.remember(); }
   function take() { const p = withdraw(id, reason, worksUi.who); if (p) uiStore.toast(t(`works.refused.${p}`), 'error'); else { undoing = false; reason = ''; } }
@@ -30,17 +31,23 @@
   <p class="sub">{date('date' in r ? r.date : r.at)} · {tp('works.recordedBy', { who: `${r.by}${r.role ? `, ${r.role}` : ''}` })}</p>
   <div class="els">{#each r.elements as e (e.uid)}<button onclick={() => { if (b.byUid.has(e.uid)) { worksUi.pick([e.uid]); go({ kind: 'element', uid: e.uid }); } }} disabled={!b.byUid.has(e.uid)}>{t(`bim.kind.${e.kind}`)} {e.mark}</button>{/each}</div>
 
+  {#if watch}<div class="watch" data-testid="pour-watch">
+    {#if watch.volume}<p class="warn">{tp(`works.watch.${watch.volume.sense}`, { p: Math.round(watch.volume.ratio * 100), a: sayVolume(r.kind === 'pour' ? r.deliveries.reduce((s, x) => s + x.volume, 0) : 0), b: sayVolume(r.elements.reduce((s, e) => s + e.volume, 0)) })}</p>{/if}
+    {#if watch.noSteel.length}<p class="warn">{tp('works.watch.noSteel', { list: watch.noSteel.join(', ') })}</p>{/if}
+    {#if watch.lateSteel.length}<p class="warn">{tp('works.watch.lateSteel', { list: watch.lateSteel.join(', ') })}</p>{/if}
+  </div>{/if}
+  {#if late.length}<p class="warn" data-testid="rebar-watch">{tp('works.watch.late', { list: late.join(', ') })}</p>{/if}
   {#if isPour(r)}
-    <dl><dt>{t('works.strength')}</dt><dd>{say(r.fc)}, {tp('works.atDays', { n: r.age })}</dd>{#if r.supplier}<dt>{t('works.supplier')}</dt><dd>{r.supplier}</dd>{/if}{#if r.sector}<dt>{t('works.sector')}</dt><dd>{r.sector}</dd>{/if}{#if r.weather}<dt>{t('works.weather')}</dt><dd>{r.weather}</dd>{/if}</dl>
+    <dl><dt>{t('works.strength')}</dt><dd>{sayStress(r.fc)}, {tp('works.atDays', { n: r.age })}</dd>{#if r.supplier}<dt>{t('works.supplier')}</dt><dd>{r.supplier}</dd>{/if}{#if r.sector}<dt>{t('works.sector')}</dt><dd>{r.sector}</dd>{/if}{#if r.weather}<dt>{t('works.weather')}</dt><dd>{r.weather}</dd>{/if}</dl>
     <p class="lb">{t('works.deliveries')}</p>
-    {#each r.deliveries as x (x.id)}<p class="tick"><b>{x.ticket}</b> · {toVolume(x.volume).toFixed(2)} {volumeUnit()}{x.time ? ` · ${x.time}` : ''}{x.slump !== undefined ? ` · ${t('works.slump')} ${dimSaid(x.slump)}` : ''}{x.temperature !== undefined ? ` · ${x.temperature} °C` : ''}{x.waterAdded ? ` · ${t('works.water')} ${x.waterAdded} l` : ''}</p>{/each}
+    {#each r.deliveries as x (x.id)}<p class="tick"><b>{x.ticket}</b> · {sayVolume(x.volume)}{x.time ? ` · ${x.time}` : ''}{x.slump !== undefined ? ` · ${t('works.slump')} ${saySize(x.slump)}` : ''}{x.temperature !== undefined ? ` · ${x.temperature} °C` : ''}{x.waterAdded ? ` · ${t('works.water')} ${x.waterAdded} l` : ''}</p>{/each}
     <p class="lb">{t('works.samples')}</p>
     {#each r.samples as s (s.id)}
       {@const st = sampleStatus(r, s.id, tests, d.criterion, today())}
       <div class="card small" data-testid="sample-{s.mark}">
         <div class="head"><strong>{s.mark}</strong><em class={st.state}>{t(`works.sample.${st.state}`)}{!st.result ? ` · ${date(st.dueDate)}` : ''}</em></div>
         {#if s.elements?.length}<p class="sub">{s.elements.map((u) => r.elements.find((e) => e.uid === u)?.mark).join(', ')}</p>{/if}
-        {#each tests.filter((x) => x.sampleId === s.id).sort((x, y) => x.date.localeCompare(y.date)) as x (x.id)}{@const q = testResult(x, r.date)}<p>{tp('works.ageNow', { n: q.ageDays })}: <b>{say(q.mean)}</b> <span class="sub">({x.specimens.map((v) => fmtAt(v.strength, 'stress', 1)).join(' · ')}{q.state !== 'valid' ? `, ${t(`works.test.${q.state}`)}` : ''})</span></p>{/each}
+        {#each tests.filter((x) => x.sampleId === s.id).sort((x, y) => x.date.localeCompare(y.date)) as x (x.id)}{@const q = testResult(x, r.date)}<p>{tp('works.ageNow', { n: q.ageDays })}: <b>{sayStress(q.mean)}</b> <span class="sub">({x.specimens.map((v) => figure(v.strength, 'stress', 1)).join(' · ')}{q.state !== 'valid' ? `, ${t(`works.test.${q.state}`)}` : ''})</span></p>{/each}
         {#if live}<button onclick={() => go({ kind: 'test', sampleId: s.id })} data-testid="add-test-{s.mark}">{t('works.addTest')}</button>{/if}
       </div>
     {/each}
@@ -63,6 +70,7 @@
 {/if}
 
 <style>
+  .watch { display: grid; gap: 6px; } .watch:empty { display: none; }
   .els { display: flex; flex-wrap: wrap; gap: 5px; } .els button { border-radius: 99px; } h4 { margin: 0; font-size: 0.95rem; } .body { margin: 0; white-space: pre-wrap; font-size: 0.82rem; line-height: 1.5; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.79rem; color: var(--st-text-2); } .yes { color: var(--st-text); } .no:not(button) { color: var(--st-danger); }
   .tick { margin: 0; padding: 9px 11px; font-size: 0.79rem; line-height: 1.5; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }

@@ -3,11 +3,13 @@
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { toVolume, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { sayVolume } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { recordPour, today, works } from '../../../lib/building/works/records';
   import { isPour, statusOf } from '../../../lib/building/works/state';
   import { SAMPLES_PER_LOT } from '../../../lib/building/works/strength';
   import { concreteStrength } from '../../../lib/building/works/recalculate';
+  import { volumeWatch } from '../../../lib/building/works/watch';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
   import type { Pour } from '../../../lib/building/works/types';
   import UnitInput from '../../UnitInput.svelte';
@@ -23,23 +25,27 @@
 
   let date = $state(was?.date ?? today()), fc = $state(was?.fc ?? specified), age = $state(was?.age ?? 28);
   let sector = $state(was?.sector ?? ''), supplier = $state(was?.supplier ?? untrack(() => [...works().records].reverse().find((r): r is Pour => isPour(r) && !!r.supplier)?.supplier ?? '')), weather = $state(was?.weather ?? ''), note = $state(was?.note ?? '');
-  interface Row { id?: string; ticket: string; volume: number; time: string; slump: number; temperature: string; water: string }
+  interface Row { id?: string; ticket: string; /** In the unit shown. */ shown: number | null; time: string; slump: number; temperature: string; water: string }
   interface Take { id?: string; mark: string; delivery: number; elements: string[] }
-  let deliveries = $state<Row[]>(was?.deliveries.map((x) => ({ id: x.id, ticket: x.ticket, volume: x.volume, time: x.time ?? '', slump: x.slump ?? NaN, temperature: x.temperature?.toString() ?? '', water: x.waterAdded?.toString() ?? '' })) ?? [{ ticket: '', volume: NaN, time: '', slump: NaN, temperature: '', water: '' }]);
+  let factor = untrack(() => toVolume(1));
+  const volumeOf = (x: Row) => (x.shown ?? 0) / factor;
+  const blank = (): Row => ({ ticket: '', shown: null, time: '', slump: NaN, temperature: '', water: '' });
+  let deliveries = $state<Row[]>(was?.deliveries.map((x) => ({ id: x.id, ticket: x.ticket, shown: untrack(() => toVolume(x.volume)), time: x.time ?? '', slump: x.slump ?? NaN, temperature: x.temperature?.toString() ?? '', water: x.waterAdded?.toString() ?? '' })) ?? [blank()]);
+  $effect(() => { const now = toVolume(1); untrack(() => { if (now !== factor) { for (const x of deliveries) if (x.shown !== null) x.shown *= now / factor; factor = now; } }); });
   let samples = $state<Take[]>(was?.samples.map((s) => ({ id: s.id, mark: s.mark, delivery: was.deliveries.findIndex((x) => x.id === s.deliveryId), elements: s.elements ?? [] })) ?? []);
   const takes = $derived(d.records.filter(isPour).reduce((n, p) => n + p.samples.length, 0));
   const unreleased = $derived(chosen.filter((e) => e.source === 'structure' && !['released', 'poured', 'accepted', 'low'].includes(statusOf(e.uid, d, b, today()).state)));
-  const delivered = $derived(deliveries.reduce((s, x) => s + (x.volume > 0 ? x.volume : 0), 0));
+  const delivered = $derived(deliveries.reduce((s, x) => s + Math.max(0, volumeOf(x)), 0));
+  const odd = $derived(volumeWatch(delivered, modelVolume));
   const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.trim() !== '' && Number.isFinite(v) ? v : undefined; };
-  const vol = (v: number) => `${toVolume(v).toFixed(2)} ${volumeUnit()}`;
 
   function addSample() { samples.push({ mark: `M${takes + samples.filter((s) => !s.id).length + 1}`, delivery: Math.max(0, deliveries.length - 1), elements: [] }); }
   function save(e: SubmitEvent) {
     e.preventDefault();
-    const used = deliveries.filter((x) => x.ticket.trim() || x.volume > 0);
+    const used = deliveries.filter((x) => x.ticket.trim() || volumeOf(x) > 0);
     const r = recordPour({
       elements: [...worksUi.selected], date, fc, age, sector, supplier, weather, note,
-      deliveries: used.map((x) => ({ ...(x.id ? { id: x.id } : {}), ticket: x.ticket, volume: x.volume, time: x.time, ...(Number.isFinite(x.slump) ? { slump: x.slump } : {}), ...(num(x.temperature) !== undefined ? { temperature: num(x.temperature)! } : {}), ...(num(x.water) ? { waterAdded: num(x.water)! } : {}) })),
+      deliveries: used.map((x) => ({ ...(x.id ? { id: x.id } : {}), ticket: x.ticket, volume: volumeOf(x), time: x.time, ...(Number.isFinite(x.slump) ? { slump: x.slump } : {}), ...(num(x.temperature) !== undefined ? { temperature: num(x.temperature)! } : {}), ...(num(x.water) ? { waterAdded: num(x.water)! } : {}) })),
       samples: samples.map((s) => ({ ...(s.id ? { id: s.id } : {}), mark: s.mark, ...(used.includes(deliveries[s.delivery]!) ? { delivery: used.indexOf(deliveries[s.delivery]!) } : {}), elements: s.elements })),
     }, worksUi.who, replaces);
     if ('problem' in r) { uiStore.toast(t(`works.refused.${r.problem}`), 'error'); return; }
@@ -50,7 +56,7 @@
 <form onsubmit={save} data-testid="pour-form">
   <p class="lb">{t('works.elements')}</p>
   <ElementChips />
-  {#if chosen.length}<p class="sub">{tp('works.modelVolume', { v: vol(modelVolume) })}</p>{/if}
+  {#if chosen.length}<p class="sub">{tp('works.modelVolume', { v: sayVolume(modelVolume) })}</p>{/if}
   {#if unreleased.length && !replaces}<p class="warn" role="status">{tp('works.notReleased', { list: unreleased.map((e) => e.mark).join(', ') })}</p>{/if}
   <div class="two">
     <label>{t('works.date')}<input type="date" bind:value={date} max={today()} required data-testid="pour-date" /></label>
@@ -67,7 +73,7 @@
       <div class="head"><strong>{tp('works.truckN', { n: i + 1 })}</strong>{#if deliveries.length > 1}<button type="button" class="link" onclick={() => { deliveries.splice(i, 1); for (const s of samples) if (s.delivery >= i && s.delivery > 0) s.delivery--; }}>{t('bim.delete')}</button>{/if}</div>
       <div class="three">
         <label>{t('works.ticket')}<input bind:value={x.ticket} inputmode="text" data-testid="pour-ticket-{i}" /></label>
-        <label>{t('works.volume')} ({volumeUnit()})<input type="number" step="any" min="0" value={Number.isFinite(x.volume) ? toVolume(x.volume) : ''} onchange={(e) => { const v = e.currentTarget.valueAsNumber; x.volume = Number.isFinite(v) ? v / toVolume(1) : NaN; }} data-testid="pour-volume-{i}" /></label>
+        <label>{t('works.volume')} ({volumeUnit()})<input type="number" step="any" min="0" bind:value={x.shown} data-testid="pour-volume-{i}" /></label>
         <label>{t('works.time')}<input type="time" bind:value={x.time} /></label>
         <label>{t('works.slump')}<span><UnitInput value={x.slump} qty="sectionDim" onchange={(v) => (x.slump = v)} onempty={() => (x.slump = NaN)} /></span></label>
         <label>{t('works.temperature')} (°C)<input inputmode="decimal" bind:value={x.temperature} /></label>
@@ -75,7 +81,8 @@
       </div>
     </div>
   {/each}
-  <div class="row"><button type="button" onclick={() => deliveries.push({ ticket: '', volume: NaN, time: '', slump: NaN, temperature: '', water: '' })}>{t('works.addTruck')}</button>{#if delivered > 0}<span class="sub">{tp('works.delivered', { v: vol(delivered), p: modelVolume > 0 ? Math.round((delivered / modelVolume) * 100) : 0 })}</span>{/if}</div>
+  <div class="row"><button type="button" onclick={() => deliveries.push(blank())}>{t('works.addTruck')}</button>{#if delivered > 0}<span class="sub">{tp('works.delivered', { v: sayVolume(delivered), p: modelVolume > 0 ? Math.round((delivered / modelVolume) * 100) : 0 })}</span>{/if}</div>
+  {#if odd}<p class="warn" role="status" data-testid="pour-odd">{tp(`works.watch.${odd.sense}`, { p: Math.round(odd.ratio * 100), a: sayVolume(delivered), b: sayVolume(modelVolume) })}</p>{/if}
 
   <p class="lb">{t('works.samples')}</p>
   {#each samples as s, i (i)}

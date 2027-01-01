@@ -37,7 +37,7 @@ export interface ElementStatus {
 
 export const isOpen = (d: WorksData, i: Issue): boolean => !(d.replies[i.id] ?? []).some((r) => r.closes);
 
-const covers = (r: WorksRecord, uid: string) => r.elements.some((e) => e.uid === uid);
+export const covers = (r: WorksRecord, uid: string) => r.elements.some((e) => e.uid === uid);
 
 /** Everything the records say about one element, as of a day. */
 export function statusOf(uid: string, d: WorksData, b: Building, today: string): ElementStatus {

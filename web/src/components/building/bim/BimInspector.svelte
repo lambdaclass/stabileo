@@ -4,7 +4,7 @@
   import { architecture } from '../../../lib/store/architecture';
   import { ROOM_CATEGORY_LOADS } from '../../../lib/cad/rooms';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
-  import { areaSaid, dimSaid, lengthSaid, toVolume, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { sayArea, sayLength, saySize, sayVolume } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { directionOf } from '../../../lib/building/wall-bodies';
   import { roomMeasure } from '../../../lib/building/building';
@@ -22,7 +22,6 @@
   const section = $derived(ids.length === 1 ? a.sections?.find((s) => s.id === ids[0]) : undefined);
   const many = $derived(ids.map((id) => b.byUid.get(id)).filter((x): x is NonNullable<typeof x> => !!x));
   const levelName = (id: string | undefined) => b.levels.find((l) => l.id === id)?.name ?? '—';
-  const volume = (v: number) => `${toVolume(v).toFixed(3)} ${volumeUnit()}`;
   const ok = (r: string | null) => { if (r) uiStore.toast(t(`bim.refused.${r}`), 'error'); };
   const of = (kind: 'wall' | 'floor' | 'roof') => a.constructions.filter((c) => c.kind === kind);
   const door = $derived(e?.opening ? a.walls.flatMap((w) => w.openings ?? []).find((o) => o.id === e.uid) : undefined);
@@ -56,7 +55,7 @@
     {#if e.wall}
       {@const w = e.wall}
       <label>{t('bim.mark')}<input value={w.name} onchange={(x) => ok(updateWall(w.id, { name: x.currentTarget.value.trim() || w.name }))} /></label>
-      <label>{t('bim.typeLabel')}<select value={w.constructionId} onchange={(x) => ok(updateWall(w.id, { constructionId: x.currentTarget.value }))} data-testid="insp-type">{#each of('wall') as c (c.id)}<option value={c.id}>{c.name} · {dimSaid(constructionProps(c).thickness)}</option>{/each}</select></label>
+      <label>{t('bim.typeLabel')}<select value={w.constructionId} onchange={(x) => ok(updateWall(w.id, { constructionId: x.currentTarget.value }))} data-testid="insp-type">{#each of('wall') as c (c.id)}<option value={c.id}>{c.name} · {saySize(constructionProps(c).thickness)}</option>{/each}</select></label>
       <label>{t('bim.length')}<span><UnitInput value={directionOf(w).length} qty="length" onchange={setLength} testid="insp-length" /></span></label>
       <label>{t('bim.top')}<select value={w.topLevelId ?? ''} onchange={(x) => ok(updateWall(w.id, { topLevelId: x.currentTarget.value || undefined, height: e.line!.z1 - e.line!.z0 }))}><option value="">{t('bim.ownHeight')}</option>{#each b.levels.filter((l) => l.z > (b.levels.find((q) => q.id === w.levelId)?.z ?? 0)) as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
       {#if !w.topLevelId}<label>{t('bim.height')}<span><UnitInput value={w.height} qty="length" onchange={(v) => ok(updateWall(w.id, { height: v }))} /></span></label>{/if}
@@ -69,7 +68,7 @@
 
     {#if door}
       <label>{t('bim.mark')}<input value={door.mark ?? ''} onchange={(x) => ok(updateOpening(door.id, { mark: x.currentTarget.value.trim() }))} /></label>
-      <label>{t('bim.typeLabel')}<select value={door.typeId} onchange={(x) => ok(updateOpening(door.id, { typeId: x.currentTarget.value, sill: undefined }))} data-testid="insp-opening-type">{#each types as x (x.id)}<option value={x.id}>{x.name} · {dimSaid(x.width)} × {dimSaid(x.height)}</option>{/each}</select></label>
+      <label>{t('bim.typeLabel')}<select value={door.typeId} onchange={(x) => ok(updateOpening(door.id, { typeId: x.currentTarget.value, sill: undefined }))} data-testid="insp-opening-type">{#each types as x (x.id)}<option value={x.id}>{x.name} · {saySize(x.width)} × {saySize(x.height)}</option>{/each}</select></label>
       <label>{t('bim.sill')}<span><UnitInput value={e.opening!.z0 - e.line!.z0} qty="length" onchange={(v) => ok(updateOpening(door.id, { sill: v }))} /></span></label>
       {#if e.kind === 'door'}<div class="btns"><button onclick={() => ok(updateOpening(door.id, { flipHand: !door.flipHand }))}>{t('bim.flipHand')}</button><button onclick={() => ok(updateOpening(door.id, { flipSide: !door.flipSide }))}>{t('bim.flipSide')}</button></div>{/if}
     {/if}
@@ -82,7 +81,7 @@
       <label>{t('arch.col.use')}<select value={r.use ?? ''} onchange={(x) => updateRoom(r.id, { use: x.currentTarget.value || undefined })}><option value="">—</option>{#each Object.keys(ROOM_CATEGORY_LOADS) as u (u)}<option value={u}>{t(`cad.assume.roomCat.${u}`)}</option>{/each}</select></label>
       <label>{t('bim.height')}<span><UnitInput value={r.height} qty="length" onchange={(v) => updateRoom(r.id, { height: v })} /></span></label>
       {#each finishes as k (k)}<label>{t(`bim.finish.${k}`)}<input value={r.finishes?.[k] ?? ''} onchange={(x) => updateRoom(r.id, { finishes: { ...r.finishes, [k]: x.currentTarget.value.trim() || undefined } })} /></label>{/each}
-      <dl><dt>{t('bim.area')}</dt><dd>{areaSaid(m.area)}</dd><dt>{t('bim.perimeter')}</dt><dd>{lengthSaid(m.perimeter)}</dd></dl>
+      <dl><dt>{t('bim.area')}</dt><dd>{sayArea(m.area)}</dd><dt>{t('bim.perimeter')}</dt><dd>{sayLength(m.perimeter)}</dd></dl>
     {/if}
 
     {#if e.floor}
@@ -100,15 +99,15 @@
     {/if}
 
     <dl>
-      {#if e.area !== undefined && !e.room}<dt>{t('bim.area')}</dt><dd>{areaSaid(e.area)}</dd>{/if}
-      {#if e.volume > 0}<dt>{t('bim.volume')}</dt><dd data-testid="insp-volume">{volume(e.volume)}</dd>{/if}
+      {#if e.area !== undefined && !e.room}<dt>{t('bim.area')}</dt><dd>{sayArea(e.area)}</dd>{/if}
+      {#if e.volume > 0}<dt>{t('bim.volume')}</dt><dd data-testid="insp-volume">{sayVolume(e.volume)}</dd>{/if}
     </dl>
   {:else if section}
     <label>{t('bim.name')}<input value={section.name} onchange={(x) => updateSection(section.id, { name: x.currentTarget.value.trim() || section.name })} /></label>
     <label>{t('bim.depth')}<span><UnitInput value={section.depth} qty="length" onchange={(v) => updateSection(section.id, { depth: v })} /></span></label>
     <div class="btns"><button onclick={() => { bimUi.sectionId = section.id; bimUi.view = 'section'; }}>{t('bim.seeSection')}</button><button onclick={() => updateSection(section.id, { a: section.b, b: section.a })}>{t('bim.lookOther')}</button></div>
   {:else if many.length}
-    <dl><dt>{t('bim.volume')}</dt><dd>{volume(many.reduce((s, x) => s + x.volume, 0))}</dd></dl>
+    <dl><dt>{t('bim.volume')}</dt><dd>{sayVolume(many.reduce((s, x) => s + x.volume, 0))}</dd></dl>
   {:else}<p class="sub">{t('bim.pickHint')}</p>{/if}
   {#if ids.length}<button class="del" onclick={onremove} data-testid="bim-delete">{t('bim.delete')}</button>{/if}
 </aside>

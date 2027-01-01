@@ -40,5 +40,7 @@
 <style>
   .building-mode { position: fixed; inset: 0; z-index: 60; background: var(--st-bg); color: var(--st-text); font-family: var(--st-sans); display: flex; flex-direction: column; overflow: hidden; }
   :global(html[data-building-mode] .msm-face) { font-size: 0 !important; }
+  :global(html[data-building-mode] .mts-trigger .mts-badge), :global(html[data-building-mode] .mts-row.active .mts-badge) { font-size: 0 !important; }
+  :global(html[data-building-mode] .mts-trigger .mts-badge::after), :global(html[data-building-mode] .mts-row.active .mts-badge::after) { content: var(--building-mode); font-size: 0.6rem; }
   :global(html[data-building-mode] .msm-face::after) { content: var(--building-mode); font-size: 0.8rem; }
 </style>

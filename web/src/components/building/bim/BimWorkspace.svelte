@@ -5,7 +5,7 @@
   import { architecture } from '../../../lib/store/architecture';
   import { downloadText } from '../../../lib/store/file';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
-  import { dimSaid, fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
+  import { sayForce, saySize } from '../../../lib/building/format';
   import { buildingStarted, currentBuilding, startBuilding, storeysOfModel } from '../../../lib/building/project';
   import { addRoomsEverywhere, copyArchitecture, removeArchitecture } from '../../../lib/building/edit-architecture';
   import { removeStructure, sendWeights } from '../../../lib/building/edit-structure';
@@ -83,7 +83,7 @@
     menu = false;
     const r = sendWeights((mark) => tp('bim.weightOf', { mark }));
     if ('problem' in r) { uiStore.toast(t('bim.refused.noDeadCase'), 'error'); return; }
-    report = { text: tp('bim.weightSent', { n: r.sent.filter((s) => s.on !== 'ground').length, w: `${fmtAt(r.total, 'force', 1)} ${unitQ('force')}` }), left: r.left.map((l) => `${l.mark}: ${t(`bim.left.${l.why}`)}`) };
+    report = { text: tp('bim.weightSent', { n: r.sent.filter((s) => s.on !== 'ground').length, w: sayForce(r.total) }), left: r.left.map((l) => `${l.mark}: ${t(`bim.left.${l.why}`)}`) };
   }
   function rooms() { const n = addRoomsEverywhere(bimUi.levelId, t('bim.roomName')); uiStore.toast(tp('bim.roomsAdded', { n }), n ? 'success' : 'info'); }
   function copyUp(to: string) { menu = false; const n = copyArchitecture(bimUi.levelId, [to]); if (n) { uiStore.toast(tp('bim.copied', { n }), 'success'); bimUi.levelId = to; } }
@@ -119,8 +119,8 @@
   {#if started}
     <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={bimUi.view === v} class:on={bimUi.view === v} onclick={() => { bimUi.view = v; if (uiStore.isMobile) bimUi.inspectorOpen = false; }} data-testid="bim-view-{v}">{t(`bim.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
-    <button class="ic" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} aria-label={t('toolbar.undo')} title={t('toolbar.undo')}>↶</button>
-    <button class="ic" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} aria-label={t('toolbar.redo')} title={t('toolbar.redo')}>↷</button>
+    {#if uiStore.isMobile}<button class="ic" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} aria-label={t('toolbar.undo')} title={t('toolbar.undo')}>↶</button>
+    <button class="ic" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} aria-label={t('toolbar.redo')} title={t('toolbar.redo')}>↷</button>{/if}
     <div class="menu">
       <button class="main" onclick={() => (menu = !menu)} aria-expanded={menu} disabled={!!busy} data-testid="bim-menu">{busy ? '…' : t('bim.actions')} ▾</button>
       {#if menu}
@@ -165,12 +165,12 @@
           {#if bimUi.view === 'plan'}
             <div class="level"><button class="ic" onclick={() => go(-1)} disabled={index <= 0} aria-label={t('bim.levelDown')}>▾</button><select bind:value={bimUi.levelId} aria-label={t('bim.level')} data-testid="bim-level">{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select><button class="ic" onclick={() => go(1)} disabled={index >= b.levels.length - 1} aria-label={t('bim.levelUp')}>▴</button></div>
             {#if bimUi.tool === 'wall'}
-              <select bind:value={bimUi.wall.type} aria-label={t('bim.typeLabel')} data-testid="opt-wall-type">{#each a.constructions.filter((c) => c.kind === 'wall') as c (c.id)}<option value={c.id}>{c.name} · {dimSaid(constructionProps(c).thickness)}</option>{/each}</select>
+              <select bind:value={bimUi.wall.type} aria-label={t('bim.typeLabel')} data-testid="opt-wall-type">{#each a.constructions.filter((c) => c.kind === 'wall') as c (c.id)}<option value={c.id}>{c.name} · {saySize(constructionProps(c).thickness)}</option>{/each}</select>
               <select bind:value={bimUi.wall.side} aria-label={t('bim.side')}>{#each ['centre', 'left', 'right'] as s (s)}<option value={s}>{t(`bim.side.${s}`)}</option>{/each}</select>
               <label class="ck"><input type="checkbox" bind:checked={bimUi.wall.exterior} data-testid="opt-exterior" />{t('bim.exterior')}</label>
             {:else if bimUi.tool === 'door' || bimUi.tool === 'window'}
               {@const k = bimUi.tool}
-              <select value={bimUi[k]} onchange={(e) => (bimUi[k] = e.currentTarget.value)} aria-label={t('bim.typeLabel')} data-testid="opt-opening-type">{#each (a.openingTypes ?? []).filter((o) => o.kind === k) as o (o.id)}<option value={o.id}>{o.name} · {dimSaid(o.width)} × {dimSaid(o.height)}</option>{/each}</select>
+              <select value={bimUi[k]} onchange={(e) => (bimUi[k] = e.currentTarget.value)} aria-label={t('bim.typeLabel')} data-testid="opt-opening-type">{#each (a.openingTypes ?? []).filter((o) => o.kind === k) as o (o.id)}<option value={o.id}>{o.name} · {saySize(o.width)} × {saySize(o.height)}</option>{/each}</select>
             {:else if bimUi.tool === 'room'}<button onclick={rooms} data-testid="rooms-all">{t('bim.allRooms')}</button>
             {:else if bimUi.tool === 'floor'}
               <select bind:value={bimUi.floor.role} aria-label={t('bim.kindLabel')}><option value="floor">{t('bim.kind.floor')}</option><option value="ceiling">{t('bim.kind.ceiling')}</option></select>
@@ -261,6 +261,6 @@
     button, select, .strip :global(input:not([type='checkbox'])) { height: 40px; font-size: 0.82rem; } .strip :global(input:not([type='checkbox'])), .card :global(input) { font-size: 16px; }
     .ic { width: 40px; } .seg { overflow-x: auto; flex: 1 1 100%; order: 5; } .seg button { flex: 1; padding: 0 8px; }
     .body { flex-direction: column-reverse; } .rail { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: none; border-top: 1px solid var(--st-hair); padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); } .rail button { min-width: 60px; } .rail i { width: 1px; height: auto; margin: 6px 3px; }
-    .strip { padding: 6px 8px; } .hint { left: 8px; bottom: 8px; right: 54px; max-width: none; }
+    .strip { padding: 6px 8px; flex-wrap: wrap; overflow-x: visible; } .strip .grow { display: none; } .hint { left: 8px; bottom: 8px; right: 54px; max-width: none; }
   }
 </style>

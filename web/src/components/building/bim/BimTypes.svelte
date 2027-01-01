@@ -3,7 +3,8 @@
   import { uiStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
   import { constructionProps, type Construction, type Layer, type OpeningType } from '../../../lib/engine/architecture/architecture';
-  import { dimSaid, fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
+  import { unitQ } from '../../../lib/store/display-units.svelte';
+  import { figure, saySize } from '../../../lib/building/format';
   import { newId } from '../../../lib/building/project';
   import { constructionInUse, openingTypeInUse, removeConstruction, removeOpeningType, saveConstruction, saveOpeningType } from '../../../lib/building/edit-architecture';
   import UnitInput from '../../UnitInput.svelte';
@@ -30,7 +31,7 @@
       {#each a.constructions.filter((c) => c.kind === k) as c (c.id)}
         {@const p = constructionProps(c)}
         <details open={open === c.id} ontoggle={(e) => { if (e.currentTarget.open) open = c.id; else if (open === c.id) open = ''; }} data-testid="type-{c.id}">
-          <summary><span class="nm">{c.name}</span><span class="n">{dimSaid(p.thickness)}</span><span class="n">{unstated(c) ? '—' : `${fmtAt(p.weight, 'areaLoad', 2)} ${unitQ('areaLoad')}`}</span><span class="stripe" aria-hidden="true">{#each c.layers as l, i (i)}<i style:flex-grow={Math.max(l.thickness, 0.004) * 1000} style:opacity={0.25 + 0.15 * (i % 4)}></i>{/each}</span></summary>
+          <summary><span class="nm">{c.name}</span><span class="n">{saySize(p.thickness)}</span><span class="n">{unstated(c) ? '—' : `${figure(p.weight, 'areaLoad', 2)} ${unitQ('areaLoad')}`}</span><span class="stripe" aria-hidden="true">{#each c.layers as l, i (i)}<i style:flex-grow={Math.max(l.thickness, 0.004) * 1000} style:opacity={0.25 + 0.15 * (i % 4)}></i>{/each}</span></summary>
           <label class="name">{t('bim.name')}<input value={c.name} onchange={(e) => saveConstruction({ ...c, name: e.currentTarget.value.trim() || c.name })} /></label>
           <div class="wrap"><table>
             <thead><tr><th>{t('bim.layerLabel')}</th><th>{t('bim.thickness')}</th><th>{t('bim.density')}</th><th>λ</th><th></th></tr></thead>

@@ -151,11 +151,13 @@ export function sendWeights(caseName: (mark: string) => string): WeightReport | 
   return out;
 }
 
+const marked = <T extends { data: object }>(l: T, uid: string): T => ({ ...l, data: { ...l.data, [MARK]: uid } });
+
 function weighLine(e: BuildingElement, weight: number, z: number, caseId: number, name: string): 'beam' | 'slab' | null {
   const line = e.line!, { length } = directionOf(line), edge = { a: line.a, b: line.b };
   if (beamCover(edge, z) >= 1 - 1e-3) {
     const ids = new Set(loadOnBeam(edge, z, [[caseId, weight / length]]));
-    modelStore.replaceLoads(modelStore.loads.map((l) => (ids.has(l.data.id) ? ({ ...l, data: { ...l.data, [MARK]: e.uid } } as typeof l) : l)));
+    modelStore.replaceLoads(modelStore.loads.map((l) => (ids.has(l.data.id) ? marked(l, e.uid) : l)));
     return 'beam';
   }
   return mark(placePlanLoad({ kind: 'line', points: [line.a, line.b], value: weight / length, caseId, z, width: line.thickness, size: 0 }, name), e.uid);

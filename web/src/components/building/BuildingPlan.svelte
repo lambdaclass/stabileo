@@ -3,7 +3,7 @@
   import type { Drawing } from '../../lib/building/views';
   import { arcPath, areaPath, drawingBox, pathOf, type Box2 } from '../../lib/building/views';
   import type { P2 } from '../../lib/building/wall-bodies';
-  import { areaSaid, lengthSaid } from '../../lib/store/display-units.svelte';
+  import { sayArea, sayLength } from '../../lib/building/format';
 
   interface Props {
     drawing: Drawing;
@@ -120,12 +120,12 @@
     {#each drawing.arcs as a, i (i)}<path class="line symbol" class:on={a.uid !== undefined && selected.has(a.uid)} d={arcPath(a)} />{/each}
     {#each drawing.labels as l, i (i)}
       {#if l.kind === 'level'}
-        <text class="level-t" x={l.at[0]} y={-l.at[1]} font-size={11 * px}>{l.text} · {lengthSaid(l.area ?? 0)}</text>
+        <text class="level-t" x={l.at[0]} y={-l.at[1]} font-size={11 * px}>{l.text} · {sayLength(l.area ?? 0)}</text>
       {:else if l.kind === 'mark'}
         <text class="mark-t" x={l.at[0]} y={-l.at[1]} font-size={Math.min(0.34, 12 * px)}>{l.text}</text>
       {:else}
         <text class="room-t" x={l.at[0]} y={-l.at[1]} font-size={roomSize}>{l.text}</text>
-        {#if l.area !== undefined}<text class="room-a" x={l.at[0]} y={-l.at[1] + roomSize * 1.25} font-size={roomSize * 0.85}>{areaSaid(l.area)}</text>{/if}
+        {#if l.area !== undefined}<text class="room-a" x={l.at[0]} y={-l.at[1] + roomSize * 1.25} font-size={roomSize * 0.85}>{sayArea(l.area)}</text>{/if}
       {/if}
     {/each}
     {@render over?.(px)}
@@ -168,7 +168,7 @@
   .line.over { stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 6 4; }
   .line.axis { stroke: var(--st-canvas-axis); stroke-width: 1; stroke-dasharray: 14 4 2 4; pointer-events: none; }
   .line.on { stroke: var(--st-selected); stroke-width: 2; }
-  .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; background: var(--st-surface); }
+  .zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; background: var(--st-surface); }
   .zoom button { width: 32px; height: 32px; border: none; background: transparent; color: var(--st-text-2); font-size: 1rem; line-height: 1; cursor: pointer; }
   .zoom button + button { border-top: 1px solid var(--st-hair); }
   .zoom button:hover { background: var(--st-surface-3); color: var(--st-text); }

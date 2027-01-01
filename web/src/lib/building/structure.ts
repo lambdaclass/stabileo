@@ -155,7 +155,7 @@ export function structurePieces(): StructurePiece[] {
       const byLevel = new Map<string, Element[]>();
       for (const e of list) { const id = levelAt(heights(e)[0]); byLevel.set(id, [...(byLevel.get(id) ?? []), e]); }
       for (const [id, part] of byLevel) column(part, byLevel.size > 1 ? `g${g.id}@${id}` : `g${g.id}`, g.name, base);
-    } else if ((kind === 'beam' || kind === 'brace') && list.length) beam(list, `g${g.id}`, g.name, kind, base);
+    } else if ((kind === 'beam' || kind === 'brace') && list.length) beam(list, `g${g.id}`, g.name, kind as 'beam' | 'brace', base);
     else if (kind === 'slab') {
       const o = outlines.get(g.id);
       const mat = modelStore.materials.get((g.data as { surface?: { materialId?: number } } | undefined)?.surface?.materialId ?? modelStore.quads.get(g.members.quads?.[0] ?? -1)?.materialId ?? -1);

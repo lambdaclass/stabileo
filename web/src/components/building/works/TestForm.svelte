@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
-  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
+  import { sayStress } from '../../../lib/building/format';
   import { recordTest, today, works } from '../../../lib/building/works/records';
   import { inForce, isPour } from '../../../lib/building/works/state';
   import { LEAST_SPECIMENS, daysBetween, limitsFor, testResult } from '../../../lib/building/works/strength';
@@ -19,7 +19,6 @@
   $effect(() => { const n = LEAST_SPECIMENS[size]; while (marks.length < n) marks.push({ mark: String(marks.length + 1), strength: NaN }); });
   const filled = $derived(marks.filter((m) => m.strength > 0));
   const r = $derived(pour && filled.length ? testResult({ id: '', sampleId, date, size, specimens: filled, at: '', by: '' }, pour.date) : null);
-  const say = (v: number) => `${fmtAt(v, 'stress', 1)} ${unitQ('stress')}`;
   const verdict = $derived.by(() => {
     if (!r || !pour) return null;
     if (r.state !== 'valid') return { k: r.state, tone: 'warn' };
@@ -36,7 +35,7 @@
 
 {#if pour && sample}
   <form onsubmit={save} data-testid="test-form">
-    <p class="sub">{t('works.sample')} {sample.mark} · {tp('works.pourN', { n: pour.number })} · {tp('works.specified', { f: say(pour.fc), n: pour.age })}</p>
+    <p class="sub">{t('works.sample')} {sample.mark} · {tp('works.pourN', { n: pour.number })} · {tp('works.specified', { f: sayStress(pour.fc), n: pour.age })}</p>
     <div class="two">
       <label>{t('works.brokenOn')}<input type="date" bind:value={date} min={pour.date} max={today()} required data-testid="test-date" /></label>
       <label>{t('works.size')}<select bind:value={size} data-testid="test-size"><option value="150x300">{t('works.size.150x300')}</option><option value="100x200">{t('works.size.100x200')}</option></select></label>
@@ -45,7 +44,7 @@
     <p class="lb">{t('works.specimens')}</p>
     {#each marks as m, i (i)}<div class="two"><label>{t('bim.mark')}<input bind:value={m.mark} /></label><label>{t('works.measured')}<span><UnitInput value={m.strength} qty="stress" live onchange={(v) => (m.strength = v)} onempty={() => (m.strength = NaN)} testid="test-strength-{i}" /></span></label></div>{/each}
     <button type="button" onclick={() => marks.push({ mark: String(marks.length + 1), strength: NaN })}>{t('works.addSpecimen')}</button>
-    {#if r && verdict}<p class="res {verdict.tone}" role="status" data-testid="test-result"><b>{say(r.mean)}</b> {t(`works.test.${verdict.k}`)}</p>{/if}
+    {#if r && verdict}<p class="res {verdict.tone}" role="status" data-testid="test-result"><b>{sayStress(r.mean)}</b> {t(`works.test.${verdict.k}`)}</p>{/if}
     {#if size === '100x200'}<p class="sub">{t('works.smallCylinder')}</p>{/if}
     <label>{t('works.report')}<input bind:value={report} /></label>
     <WhoField />

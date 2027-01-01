@@ -1,18 +1,19 @@
 <script lang="ts">
   import { i18n, t, tp } from '../../../lib/i18n';
-  import { fmtAt, toVolume, unitQ, volumeUnit } from '../../../lib/store/display-units.svelte';
+  import { sayStress, sayVolume, volumeFigure } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { today, works } from '../../../lib/building/works/records';
   import { concreteToBuild, inForce, isPour, statusOf, summaryOf } from '../../../lib/building/works/state';
   import { SAMPLES_PER_LOT, lotOf } from '../../../lib/building/works/strength';
+  import { isQuiet, pourWatch } from '../../../lib/building/works/watch';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
 
   let { go }: { go: (p: Panel) => void } = $props();
   const b = $derived(currentBuilding()), d = $derived(works()), s = $derived(summaryOf(d, b, today()));
   const live = $derived(inForce(d.records, d.withdrawn).filter(isPour));
+  const odd = $derived(live.flatMap((p) => { const w = pourWatch(p, d); return isQuiet(w) ? [] : [{ p, why: [...(w.volume ? [t(`works.watch.short.${w.volume.sense}`)] : []), ...(w.noSteel.length ? [t('works.watch.short.noSteel')] : []), ...(w.lateSteel.length ? [t('works.watch.short.lateSteel')] : [])].join(', ') }]; }));
   const lots = $derived(lotOf(live, inForce(d.tests, []), d.criterion).filter((l) => l.state !== 'none'));
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short' });
-  const say = (v: number) => `${fmtAt(v, 'stress', 1)} ${unitQ('stress')}`;
   const share = $derived(s.concrete > 0 ? s.poured / s.concrete : 0);
   const pct = (v: number) => (v > 0 && v < 0.1 ? (v * 100).toFixed(1) : String(Math.floor(v * 100 + 1e-9)));
   const byLevel = $derived(b.levels.map((l) => {
@@ -25,13 +26,17 @@
 <div class="board" data-testid="works-board">
   <section class="wide">
     <h3>{t('works.board.progress')}</h3>
-    <p class="big" data-testid="works-progress">{pct(share)} %<small>{tp('works.ofConcrete', { a: toVolume(s.poured).toFixed(1), b: `${toVolume(s.concrete).toFixed(1)} ${volumeUnit()}` })}</small></p>
+    <p class="big" data-testid="works-progress">{pct(share)} %<small>{tp('works.ofConcrete', { a: volumeFigure(s.poured), b: sayVolume(s.concrete) })}</small></p>
     {#each byLevel as x (x.l.id)}<div class="lv"><span>{x.l.name}</span><div class="bar"><i style:width="{(x.done / x.all) * 100}%"></i></div><span class="n">{pct(x.done / x.all)} %</span></div>{/each}
     {#if !byLevel.length}<p class="sub">{t('works.noConcrete')}</p>{/if}
   </section>
 
   {#if s.changed.length}
     <section class="alert"><h3>{t('works.board.changed')}</h3><p class="sub">{t('works.board.changedTip')}</p>{#each s.changed.slice(0, 30) as c (c.uid)}<button class="line" onclick={() => show(c.uid)} disabled={c.change === 'removed'} data-testid="changed-row"><span>{t(`bim.kind.${c.kind}`)} {c.mark}</span><em>{t(`works.change.${c.change}`)}</em></button>{/each}</section>
+  {/if}
+
+  {#if odd.length}
+    <section class="alert"><h3>{t('works.board.review')}</h3>{#each odd.slice(0, 20) as x (x.p.id)}<button class="line" onclick={() => go({ kind: 'record', id: x.p.id })} data-testid="review-row"><span>{tp('works.pourN', { n: x.p.number })}<small>{x.why}</small></span><em>{date(x.p.date)}</em></button>{/each}</section>
   {/if}
 
   <section>
@@ -50,9 +55,9 @@
     <div class="head"><h3>{t('works.series')}</h3><button onclick={() => go({ kind: 'criterion' })} data-testid="open-criterion">{t(`works.mode.${d.criterion.mode}`)}</button></div>
     {#each lots as l (`${l.fc}-${l.age}`)}
       <div class="lot" data-testid="lot-{l.fc}">
-        <p><b>{say(l.fc)}</b>, {tp('works.atDays', { n: l.age })} <span class="v {l.state}">{t(`works.lot.${l.state}`)}</span></p>
-        <p class="sub">{tp('works.limits', { mean: say(l.limits.mean), each: say(l.limits.each) })}{#if !l.enough}{' '}{tp('works.fewSamples', { n: SAMPLES_PER_LOT })}{/if}</p>
-        {#if l.points.length}<div class="wrap"><table><thead><tr><th>{t('works.sample')}</th><th>{t('works.date')}</th><th class="n">{t('works.result')}</th><th class="n">{t('works.runningMean')}</th></tr></thead><tbody>{#each l.points as x (x.sampleId)}<tr onclick={() => go({ kind: 'record', id: x.pourId })}><td>{x.mark}</td><td>{date(x.date)}</td><td class="n" class:bad={x.lowEach}>{say(x.value)}{x.lowEach ? ' ✗' : ''}</td><td class="n" class:bad={x.lowMean}>{x.runningMean === null ? '—' : `${say(x.runningMean)}${x.lowMean ? ' ✗' : ''}`}</td></tr>{/each}</tbody></table></div>{/if}
+        <p><b>{sayStress(l.fc)}</b>, {tp('works.atDays', { n: l.age })} <span class="v {l.state}">{t(`works.lot.${l.state}`)}</span></p>
+        <p class="sub">{tp('works.limits', { mean: sayStress(l.limits.mean), each: sayStress(l.limits.each) })}{#if !l.enough}{' '}{tp('works.fewSamples', { n: SAMPLES_PER_LOT })}{/if}</p>
+        {#if l.points.length}<div class="wrap"><table><thead><tr><th>{t('works.sample')}</th><th>{t('works.date')}</th><th class="n">{t('works.result')}</th><th class="n">{t('works.runningMean')}</th></tr></thead><tbody>{#each l.points as x (x.sampleId)}<tr onclick={() => go({ kind: 'record', id: x.pourId })}><td>{x.mark}</td><td>{date(x.date)}</td><td class="n" class:bad={x.lowEach}>{sayStress(x.value)}{x.lowEach ? ' ✗' : ''}</td><td class="n" class:bad={x.lowMean}>{x.runningMean === null ? '—' : `${sayStress(x.runningMean)}${x.lowMean ? ' ✗' : ''}`}</td></tr>{/each}</tbody></table></div>{/if}
       </div>
     {/each}
     {#if !lots.length}<p class="sub">{t('works.noResults')}</p>{/if}
@@ -60,7 +65,7 @@
 </div>
 
 <style>
-  .board { flex: 1; overflow: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; align-content: start; }
+  .board { flex: 1; overflow: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; align-content: start; align-items: start; }
   section { background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: var(--st-radius-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 7px; min-width: 0; } .wide { grid-column: span 2; } .alert { border-color: var(--st-warn); }
   h3 { margin: 0; font-family: var(--st-display); font-size: 0.95rem; font-weight: 600; } .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .big { margin: 0; font-family: var(--st-display); font-size: 2.1rem; font-weight: 600; } .big small { font-family: var(--st-sans); font-size: 0.8rem; font-weight: 400; color: var(--st-text-2); margin-left: 10px; }

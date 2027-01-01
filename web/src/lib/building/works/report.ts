@@ -1,6 +1,7 @@
 import type { Building } from '../building';
 import { inForce, isPour, recordState, type RecordItem } from './state';
 import { limitsFor, lotOf, testResult } from './strength';
+import { pourWatch } from './watch';
 import type { Pour, WorksData } from './types';
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;
@@ -13,6 +14,7 @@ export function concretingReport(d: WorksData, b: Building, o: { project: string
   const level = (id: string) => b.levels.find((l) => l.id === id)?.name ?? '';
   const one = (p: Pour) => {
     const limits = limitsFor(p.fc, d.criterion), rec = recordState(p, d), missing = (Object.keys(rec) as RecordItem[]).filter((k) => !rec[k]);
+    const w = pourWatch(p, d), notes = [...(w.volume ? [tr(`works.watch.${w.volume.sense}`, { p: Math.round(w.volume.ratio * 100), a: o.volume(p.deliveries.reduce((s, x) => s + x.volume, 0)), b: o.volume(p.elements.reduce((s, e) => s + e.volume, 0)) })] : []), ...(w.noSteel.length ? [tr('works.watch.noSteel', { list: w.noSteel.join(', ') })] : []), ...(w.lateSteel.length ? [tr('works.watch.lateSteel', { list: w.lateSteel.join(', ') })] : [])];
     const samples = p.samples.flatMap((s) => {
       const ts = tests.filter((t) => t.sampleId === s.id).map((t) => testResult(t, p.date)).sort((x, y) => x.ageDays - y.ageDays);
       const rep = s.elements?.length ? s.elements.map((u) => p.elements.find((e) => e.uid === u)?.mark ?? '').join(', ') : tr('works.allOfIt');
@@ -24,7 +26,7 @@ export function concretingReport(d: WorksData, b: Building, o: { project: string
 <p><b>${esc(tr('works.strength'))}:</b> ${esc(o.stress(p.fc))}, ${esc(tr('works.atDays', { n: p.age }))}${p.supplier ? ` · <b>${esc(tr('works.supplier'))}:</b> ${esc(p.supplier)}` : ''}${p.weather ? ` · ${esc(p.weather)}` : ''}</p>
 ${table([tr('works.ticket'), tr('works.volume'), tr('works.time'), tr('works.slump'), tr('works.temperature'), tr('works.water')], p.deliveries.map((x) => [esc(x.ticket), esc(o.volume(x.volume)), esc(x.time ?? '—'), x.slump !== undefined ? esc(o.length(x.slump)) : '—', x.temperature !== undefined ? `${x.temperature} °C` : '—', x.waterAdded ? `${x.waterAdded} l` : '—']))}
 ${table([tr('works.sample'), tr('works.ticket'), tr('works.represents'), tr('works.brokenOn'), tr('works.days'), tr('works.specimens'), tr('works.result'), tr('works.state')], samples)}
-${p.note ? `<p>${esc(p.note)}</p>` : ''}${missing.length ? `<p class="miss">${esc(tr('works.missing'))}: ${missing.map((k) => esc(tr(`works.item.${k}`))).join(', ')}</p>` : ''}
+${notes.map((n) => `<p class="miss">${esc(n)}</p>`).join('')}${p.note ? `<p>${esc(p.note)}</p>` : ''}${missing.length ? `<p class="miss">${esc(tr('works.missing'))}: ${missing.map((k) => esc(tr(`works.item.${k}`))).join(', ')}</p>` : ''}
 <p class="by">${esc(tr('works.recordedBy', { who: `${p.by}${p.role ? `, ${p.role}` : ''}` }))} · ${esc(o.date(p.at))}</p></section>`;
   };
   const lots = lotOf(pours, tests, d.criterion).map((l) => `<h3>${esc(o.stress(l.fc))} · ${esc(tr('works.atDays', { n: l.age }))} · ${esc(tr(`works.lot.${l.state}`))}</h3><p>${esc(tr('works.limits', { mean: o.stress(l.limits.mean), each: o.stress(l.limits.each) }))}</p>${table([tr('works.sample'), tr('works.date'), tr('works.result'), tr('works.runningMean')], l.points.map((x) => [esc(x.mark), esc(o.date(x.date)), `${esc(o.stress(x.value))}${x.lowEach ? ' ✗' : ''}`, x.runningMean === null ? '—' : `${esc(o.stress(x.runningMean))}${x.lowMean ? ' ✗' : ''}`]))}`).join('');

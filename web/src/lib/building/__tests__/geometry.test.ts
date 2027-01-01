@@ -3,6 +3,7 @@ import { planIntersection, polygonArea, type PlanPolygon } from '../../engine/ph
 import type { ArchOpening, OpeningType } from '../../engine/architecture/architecture';
 import { asPrism, bodyEdges, bodySurface, cutSolid, prism, prismsOf, seenFaces, solidVolume, volumeOf, tidySolids, withoutPrisms, type Solid, type ViewPlane } from '../solids';
 import { openingBox, openingProblem, wallFootprints, wallLayers, type WallLine } from '../wall-bodies';
+import { drawnSurface, outlineOf } from '../seams';
 import { findRooms, innerPoint, roomAt, separatorStrip } from '../rooms';
 import { roofFaces, roofMeasure, roofProblem, roofProfile, roofSolids } from '../roof';
 import { planDifference } from '../../engine/physical/physical-frame';
@@ -154,6 +155,34 @@ describe('roofs', () => {
   it('the profile over a gable wall is its triangle', () => {
     expect(roofProfile(rect, [30, 0, 30, 0], { x: 0, y: 0 }, { x: 0, y: 6 })).toEqual([{ s: 0, h: 0 }, { s: 3, h: expect.closeTo(3 * slopeTan, 9) }, { s: 6, h: expect.closeTo(0, 9) }]);
     expect(roofProfile(rect, [30, 0, 30, 0], { x: 20, y: 0 }, { x: 20, y: 6 })).toBeNull();
+  });
+});
+
+describe('outlines', () => {
+  const total = (es: Array<[number[], number[]]>) => es.reduce((s, [a, b]) => s + Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!), 0);
+  const wall = prism({ outer: [[0, 0], [6, 0], [6, 0.2], [0, 0.2]], holes: [] }, 0, 3);
+  const over = (x0: number, x1: number, y1 = 0.2): Solid => ({ base: [[x0, 0, 3], [x1, 0, 3], [(x0 + x1) / 2, 0, 4.5]], holes: [], extrude: [0, y1, 0] });
+
+  it('a gable over its wall is one face: no line between them, and every true edge stays', () => {
+    const es = outlineOf([wall, over(0, 6)]);
+    expect(es.filter(([a, b]) => Math.abs(a[2] - 3) < 1e-9 && Math.abs(b[2] - 3) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9)).toEqual([]);
+    expect(total(es)).toBeCloseTo(2 * (6 + 3 + 3) + 2 * 2 * Math.hypot(3, 1.5) + 5 * 0.2, 6);
+  });
+  it('a gable narrower than the wall keeps the ledge at its sides, and a thinner one the whole ledge behind it', () => {
+    const flat = (es: ReturnType<typeof outlineOf>, y: number) => total(es.filter(([a, b]) => [a, b].every((p) => Math.abs(p[2] - 3) < 1e-9 && Math.abs(p[1] - y) < 1e-9)));
+    expect(flat(outlineOf([wall, over(1, 5)]), 0)).toBeCloseTo(2, 6);
+    const thin = outlineOf([wall, over(0, 6, 0.1)]);
+    expect([flat(thin, 0), flat(thin, 0.1), flat(thin, 0.2)]).toEqual([0, 6, 6].map((v) => expect.closeTo(v, 6)));
+  });
+  it('in 3D the top of the wall goes where the gable rests, and the ledge beside it stays', () => {
+    const top = (x: Solid[]) => drawnSurface(x).caps.filter((c) => c.up).reduce((s, c) => s + polygonArea(c.polygon), 0);
+    expect(top([wall, over(0, 6)])).toBeCloseTo(0, 6);
+    expect(top([wall, over(1, 5)])).toBeCloseTo(2 * 0.2, 4);
+    expect(top([wall])).toBeCloseTo(6 * 0.2, 6);
+  });
+  it('a body that leans keeps its edges, whatever way its ring turns', () => {
+    const one: Solid = { base: [[0, 0, 0], [0, 2, 1], [0, 2, 1.2], [0, 0, 0.2]], holes: [], extrude: [5, 0, 0] }, two: Solid = { ...one, base: [[5, 0, 0], [5, 0, 0.2], [5, 2, 1.2], [5, 2, 1]] };
+    expect(total(outlineOf([one, two]))).toBeCloseTo(4 * 10 + 2 * (2 * Math.hypot(2, 1) + 0.4), 6);
   });
 });
 

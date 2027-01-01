@@ -11,10 +11,11 @@ import { recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply
 import { inForce, recordState, statusOf, summaryOf } from '../works/state';
 import { limitsFor, lotOf, sampleStatus, testResult } from '../works/strength';
 import { openWithStrength } from '../works/recalculate';
-import type { Pour, StrengthTest } from '../works/types';
+import { checkedLate, isQuiet, pourWatch, volumeWatch } from '../works/watch';
+import type { Pour, RebarCheck, StrengthTest } from '../works/types';
 
 const by = { name: 'Ana', role: 'Dirección de obra' };
-const ok = <T extends object>(r: T | { problem: string }): T => { if ('problem' in r) throw new Error((r as { problem: string }).problem); return r as T; };
+const ok = (r: { id: string } | { problem: string }): { id: string } => { if ('problem' in r) throw new Error(r.problem); return r; };
 const uid = (mark: string) => currentBuilding().elements.find((e) => e.mark === mark)!.uid;
 const day = (n: number) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const draft = (elements: string[], o: Partial<PourDraft> = {}): PourDraft => ({ elements, date: day(-40), fc: 30, age: 28, deliveries: [{ ticket: '0001', volume: 7, slump: 0.1, temperature: 24 }], samples: [{ mark: 'M1', delivery: 0 }], ...o });
@@ -199,5 +200,27 @@ describe('the records of the site', () => {
     const post = currentBuilding().elements.find((x) => x.kind === 'column')!;
     expect(openWithStrength([post.uid], 25, 'No', 'No')).toBeNull();
     expect(tabManager.tabs).toHaveLength(tabs + 1);
+  });
+});
+
+describe('what a record shows out of order', () => {
+  it('the delivered volume warns past 115 % and under 97 % of the model, and not in between', () => {
+    expect([1.15, 0.97, 1.05].map((v) => volumeWatch(v, 1))).toEqual([null, null, null]);
+    expect(volumeWatch(1.16, 1)).toEqual({ sense: 'over', ratio: 1.16 });
+    expect(volumeWatch(0.96, 1)).toEqual({ sense: 'under', ratio: 0.96 });
+    expect([volumeWatch(0, 1), volumeWatch(5, 0)]).toEqual([null, null]);
+  });
+  it('a pour with no reinforcement released, or released later, is saved and says so until the record is put right', () => {
+    const c = [uid('C1'), uid('C2')], items = { cover: { result: 'ok' as const } };
+    ok(recordRebar({ elements: [c[0]!], date: day(-41), items, result: 'released' }, by));
+    const id = ok(recordPour(draft(c, { deliveries: [{ ticket: '1', volume: 0.54 }] }), by)).id;
+    expect(pourWatch(pourOf(id), works())).toEqual({ volume: null, noSteel: ['C2'], lateSteel: [] });
+    const late = ok(recordRebar({ elements: [c[1]!], date: day(-39), items, result: 'released' }, by)).id;
+    expect(pourWatch(pourOf(id), works())).toEqual({ volume: null, noSteel: [], lateSteel: ['C2'] });
+    expect(checkedLate(works().records.find((r) => r.id === late) as RebarCheck, works())).toEqual(['C2']);
+    expect(recordState(pourOf(id), works()).steel).toBe(false);
+    expect(withdraw(late, 'fecha mal cargada', by)).toBeNull();
+    ok(recordRebar({ elements: [c[1]!], date: day(-40), items, result: 'released' }, by));
+    expect(isQuiet(pourWatch(pourOf(id), works()))).toBe(true);
   });
 });

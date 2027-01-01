@@ -124,11 +124,12 @@ export function cutSolid(s: Solid, pl: ViewPlane): PlanPolygon[] {
 
 export interface SeenFace { ring: XY[]; holes: XY[][]; near: number; far: number }
 
-/** The solid's faces turned to the viewer and lying wholly or partly beyond the plane, within `reach`. */
-export function seenFaces(s: Solid, pl: ViewPlane, reach: number): SeenFace[] {
+export interface SolidFace { r: Vec3[]; holes: Vec3[][]; /** Outward. */ n: Vec3 }
+
+export function facesOf(s: Solid): SolidFace[] {
   const top = (r: readonly Vec3[]) => r.map((p) => add(p, s.extrude));
   const outward = dot(ringNormal(s.base), s.extrude) > 0;
-  const rings: Array<{ r: Vec3[]; holes: Vec3[][]; n: Vec3 }> = [];
+  const rings: SolidFace[] = [];
   const nb = unit(ringNormal(s.base));
   const flip = (v: Vec3): Vec3 => [-v[0], -v[1], -v[2]];
   rings.push({ r: s.base, holes: s.holes, n: outward ? flip(nb) : nb }, { r: top(s.base), holes: s.holes.map(top), n: outward ? nb : flip(nb) });
@@ -145,8 +146,13 @@ export function seenFaces(s: Solid, pl: ViewPlane, reach: number): SeenFace[] {
   };
   side(s.base, false);
   for (const h of s.holes) side(h, true);
+  return rings;
+}
+
+/** The solid's faces turned to the viewer and lying wholly or partly beyond the plane, within `reach`. */
+export function seenFaces(s: Solid, pl: ViewPlane, reach: number): SeenFace[] {
   const out: SeenFace[] = [];
-  for (const f of rings) {
+  for (const f of facesOf(s)) {
     if (dot(f.n, pl.n) > -1e-6) continue;
     const clipped = clipBeyond(f.r, pl);
     if (clipped.length < 3) continue;

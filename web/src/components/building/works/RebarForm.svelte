@@ -1,11 +1,12 @@
 <script lang="ts">
   import { t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
-  import { lengthSaid } from '../../../lib/store/display-units.svelte';
+  import { sayLength } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { plannedRebar } from '../../../lib/building/works/rebar-plan';
-  import { recordRebar, today } from '../../../lib/building/works/records';
+  import { recordRebar, today, works } from '../../../lib/building/works/records';
   import { REBAR_ITEMS, type ItemResult, type RebarItem } from '../../../lib/building/works/types';
+  import { pouredBefore } from '../../../lib/building/works/watch';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
   import ElementChips from './ElementChips.svelte';
   import WhoField from './WhoField.svelte';
@@ -16,6 +17,7 @@
   const plans = $derived(chosen.slice(0, 12).flatMap((e) => (e.piece ? [{ mark: e.mark, ...plannedRebar(e.piece) }] : [])));
   let date = $state(today()), note = $state('');
   let items = $state<Partial<Record<RebarItem, { result: ItemResult; note?: string }>>>({});
+  const late = $derived(pouredBefore([...worksUi.selected], date, works()));
   const bad = $derived(REBAR_ITEMS.filter((k) => items[k]?.result === 'bad'));
   const left = $derived(REBAR_ITEMS.filter((k) => !items[k]));
 
@@ -35,11 +37,12 @@
     <details class="card" open={plans.length === 1}><summary>{p.mark}</summary>
       {#if p.outdated}<p class="warn">{t('works.rebarOutdated')}</p>{/if}
       {#each p.text as x, i (i)}<p class="mono">{x}</p>{/each}
-      {#if p.bars.length}<table><thead><tr><th>{t('bim.mark')}</th><th>Ø</th><th>{t('bim.count')}</th><th>{t('bim.length')}</th></tr></thead><tbody>{#each p.bars as q (q.mark)}<tr><td>{q.mark}</td><td>{q.diameterMm}</td><td>{q.quantity}</td><td>{lengthSaid(q.length)}</td></tr>{/each}</tbody></table>{/if}
+      {#if p.bars.length}<table><thead><tr><th>{t('bim.mark')}</th><th>Ø</th><th>{t('bim.count')}</th><th>{t('bim.length')}</th></tr></thead><tbody>{#each p.bars as q (q.mark)}<tr><td>{q.mark}</td><td>{q.diameterMm}</td><td>{q.quantity}</td><td>{sayLength(q.length)}</td></tr>{/each}</tbody></table>{/if}
       {#if !p.bars.length && !p.text.length}<p class="sub">{t('works.noRebar')}</p>{/if}
     </details>
   {/each}
   <div class="two"><label>{t('works.date')}<input type="date" bind:value={date} max={today()} required /></label></div>
+  {#if late.length}<p class="warn" role="status" data-testid="rebar-late">{tp('works.watch.late', { list: late.join(', ') })}</p>{/if}
   <p class="lb">{t('works.checklist')}</p>
   <ul>
     {#each REBAR_ITEMS as k (k)}
