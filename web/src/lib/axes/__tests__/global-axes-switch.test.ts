@@ -9,9 +9,29 @@ import { buildTemplateWorkbook } from '../../excel-import/template';
 import { modelStore } from '../../store';
 import { t } from '../../i18n';
 
-it('known wrong result: #1986 a production-disabled build ignores a stored or requested global frame', () => {
-  expect(featuresForMode('production')).toHaveProperty('globalAxes', false);
+const OFF = { ...featuresForMode('production'), globalAxes: false };
+
+it('production lets a project choose its axes', () => {
+  expect(featuresForMode('production')).toHaveProperty('globalAxes', true);
   vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+  try {
+    const choice = { up: '-Y', right: '-X', hand: 'left' } as const;
+    axesStore.choice = choice;
+    axesStore.pickerOpen = true;
+    expect(axesStore.choice).toEqual(choice);
+    expect(axesStore.pickerOpen).toBe(true);
+    const framed = modelToCode(modelStore.snapshot(), choice);
+    expect(framed).toContain('frame up=');
+    expect(codeToModel(framed).snapshot).not.toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+    axesStore.pickerOpen = false;
+    axesStore.reset();
+  }
+});
+
+it('known wrong result: #1986 a build with the switch off ignores a stored or requested global frame', () => {
+  vi.stubGlobal('__PUBLIC_FEATURES__', OFF);
   try {
     axesStore.choice = { up: '-Y', right: '-X', hand: 'left' };
     axesStore.pickerOpen = true;
@@ -30,7 +50,7 @@ it('the disabled model-code and workbook entry points refuse an explicitly autho
     vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('test'));
     const framed = modelToCode(snap, choice);
     expect(framed).toContain('frame up=');
-    vi.stubGlobal('__PUBLIC_FEATURES__', featuresForMode('production'));
+    vi.stubGlobal('__PUBLIC_FEATURES__', OFF);
     expect(modelToCode(snap, choice)).toBe(modelToCode(snap));
     expect(codeToModel(framed).snapshot).toBeNull();
     const canonical = { Nodes: [['id', 'x', 'z'], [1, 2, 3]] };

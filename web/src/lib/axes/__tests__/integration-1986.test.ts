@@ -72,7 +72,7 @@ it('known wrong result: #1986 adjacent signed case tokens retain each original s
 
 it('known wrong result: #1986 a subscript is transformed once even when X and Z swap', () => {
   const f = makeFrame({ up: '+X', right: '+Z', hand: 'right' });
-  expect(stepTextIn(f, 'steps.frames.react.caption', 'R_x toward +x, R_z toward +z')).toBe('R_z toward +z, R_x toward +x');
+  expect(stepTextIn(f, 'R_x toward +x, R_z toward +z')).toBe('R_z toward +z, R_x toward +x');
 });
 
 it('known wrong result: #1986 hydrostatic equation preserves pressure under reversed height', () => {

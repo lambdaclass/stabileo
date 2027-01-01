@@ -1,4 +1,5 @@
 /** The moments of a composite beam by construction stage, from the load cases solved one by one, and its deflection on the composite section. */
+import { namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { designData } from './design-data';
@@ -64,7 +65,7 @@ function momentsOf(elementId: number, L: number, sets: readonly TermSet[], casti
 }
 
 export function stageMoments(elementId: number, L: number, spec: BeamSpec): NbrStageMoments | undefined {
-  const service = serviceTermSets(), ultimate = activeCombinations().map((c) => ({ id: c.id, name: c.name, terms: c.factors }));
+  const service = serviceTermSets(), ultimate = namedCombinations(activeCombinations()).map((c) => ({ id: c.id, name: c.name, terms: c.factors }));
   if (!service || !ultimate.length || !splittable(ultimate)) return undefined;
   const casting = spec.construction === 'unshored' ? castingCases() : new Set<number>();
   return { ultimate: momentsOf(elementId, L, ultimate, casting), service: momentsOf(elementId, L, service, casting) };

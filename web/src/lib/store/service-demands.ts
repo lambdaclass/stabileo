@@ -1,3 +1,4 @@
+import { namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { stationDemandBasis } from './active-results';
@@ -9,7 +10,7 @@ import { isMagnitudeCombination, isServiceCombination } from '../engine/result-s
  */
 export function serviceDemandBasis(): ReturnType<typeof stationDemandBasis> {
   if (!modelStore.model.combinations.length) return stationDemandBasis();
-  const combinations = modelStore.model.combinations.filter((c) => isServiceCombination(c) && !isMagnitudeCombination(c));
+  const combinations = namedCombinations(modelStore.model.combinations.filter((c) => isServiceCombination(c) && !isMagnitudeCombination(c)));
   const perCombo = new Map(combinations.flatMap((c) => { const r = resultsStore.perCombo3D.get(c.id); return r ? [[c.id, r] as const] : []; }));
   if (!combinations.length) return { perCombo, combinations, withheld: 'steelSheet.reason.serviceCombinations' };
   return { perCombo, combinations, withheld: perCombo.size < combinations.length ? 'design.error.combinationsUnsolved' : null };

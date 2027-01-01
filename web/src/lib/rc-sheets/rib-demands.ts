@@ -1,3 +1,4 @@
+import { planAxis } from '../axes/plan-names';
 import { bending, chain, incidence, lengthOf, runStations, type DemandInput, type El } from './demands';
 import type { Signed } from './types';
 
@@ -132,7 +133,7 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
         }
       }
       out.push({
-        key: `rib:${s.slab}:${way}`, name: s.angles.length > 1 ? `${s.name}-${Math.abs(u.x) >= Math.abs(u.y) ? 'X' : 'Y'}` : s.name, ...(s.level ? { level: s.level } : {}),
+        key: `rib:${s.slab}:${way}`, name: s.angles.length > 1 ? `${s.name}-${planAxis(Math.abs(u.x) >= Math.abs(u.y) ? 'x' : 'y')}` : s.name, ...(s.level ? { level: s.level } : {}),
         slab: s.slab, typology: s.typology, way, angle: deg,
         bw: s.bw, h: s.h, hf: s.hf, spacing: s.spacing, clear: Math.max(0, s.spacing - s.bw),
         mPos, mNeg, vu, span, lines, memberKeys: mine.map((id) => `e${id}`),

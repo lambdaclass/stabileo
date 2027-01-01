@@ -7,6 +7,7 @@
  * Which checker a member gets: a composite definition on the element first, then the material
  * (timber reference values, an aluminium grade), then a cold-formed section on a steel material.
  */
+import { namedCombinations } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { designData } from './design-data';
 import { activeCombinations, activePerCombo3D, activeResultSet3D } from './active-results';
@@ -77,7 +78,7 @@ export interface ChecksDone { done: number; total: number }
 /** `runMaterialChecks` in steps of `pace` members; the results change at the end, and not at all when it is left unfinished. */
 export function* materialCheckSteps(pace = Infinity): Generator<ChecksDone, { checked: number } | { refused: 'noResults' }> {
   const m = modelStore.model;
-  let perCombo = activePerCombo3D(), combos = activeCombinations();
+  let perCombo = activePerCombo3D(), combos = namedCombinations(activeCombinations());
   // A single solve without combinations: read as one, holding every load case.
   const single = perCombo.size === 0 && combos.length === 0 ? activeResultSet3D() : null;
   if (single) {

@@ -9,6 +9,7 @@
   import { modelStore } from '../../lib/store/model.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
+  import { planPattern } from '../../lib/axes/plan-names';
 
   import ProfilePick from './ProfilePick.svelte';
   import { TYPED_KEY } from '../../lib/model/building/drafting-input';
@@ -120,7 +121,7 @@
 <div class="pd" role="toolbar" aria-label={t(`buildEdit.pick.${planDraw.picking.action}`)} data-testid="plan-pick-bar">
   <div class="pd-row">
     <strong class="pd-pick">{t(`buildEdit.pick.${planDraw.picking.action}`)}</strong>
-    <span class="pd-hint">{t('buildEdit.pickHint')}</span>
+    <span class="pd-hint">{t('buildEdit.pickHint').replace('@dx;dy', `@${planPattern(';').replace(/[xyz]/g, 'd$&')}`)}</span>
     <span class="pd-grow"></span>
     <button class="pd-x" onclick={() => planDraw.endPick()} aria-label={t('buildEdit.pickCancel')} title={t('buildEdit.pickCancel')} data-testid="plan-pick-cancel">×</button>
   </div>

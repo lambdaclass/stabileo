@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planDirection } from '../../../lib/axes/plan-names';
   import OutdatedNotice from '../design/OutdatedNotice.svelte';
   import { DESIGN_AUDIT_FEATURES, underAudit } from '../../../lib/provenance/under-audit';
   /**
@@ -175,7 +176,7 @@
       <section class="di-frame" data-testid="desk-joint">
         <h5>{t('desk.jointTop')}</h5>
         {#each myJoints as j (j.direction)}
-          <p class="di-hint" class:st-fail={j.check.status === 'FAIL'}>{j.direction}: {j.check.status === 'UNSUPPORTED' ? t('desk.jointNa') : tp('desk.jointLine', { vu: Math.abs(j.check.Vu).toFixed(0), vn: j.check.phiVn.toFixed(0), u: j.check.utilization.toFixed(2) })} · {j.combo}</p>
+          <p class="di-hint" class:st-fail={j.check.status === 'FAIL'}>{planDirection(j.direction)}: {j.check.status === 'UNSUPPORTED' ? t('desk.jointNa') : tp('desk.jointLine', { vu: Math.abs(j.check.Vu).toFixed(0), vn: j.check.phiVn.toFixed(0), u: j.check.utilization.toFixed(2) })} · {j.combo}</p>
         {/each}
       </section>
     {/if}

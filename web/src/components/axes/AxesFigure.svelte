@@ -1,7 +1,7 @@
 <script lang="ts">
   import { quantityTransform } from '../../lib/axes/quantity-transform';
   import { t } from '../../lib/i18n';
-  import { AXIS_NAMES, gravityLabel, plane2D, type AxesFrame, type Vec3 } from '../../lib/axes/frame';
+  import { AXIS_NAMES, gravityLabel, plane2D, planeSigns, type AxesFrame, type Vec3 } from '../../lib/axes/frame';
 
   let { frame, kind, leftLocal = false }: { frame: AxesFrame; kind: 'space' | 'plane' | 'local'; leftLocal?: boolean } = $props();
 
@@ -31,7 +31,7 @@
   const plane = $derived(plane2D(frame));
   const planeBox = $derived(`0 0 200 ${plane.vertical.sign < 0 ? 186 : 150}`);
   const towardViewer = $derived(plane.normal.sign < 0);
-  const ccw = $derived(quantityTransform(frame).component(1, 1, 'pseudovector').value < 0);
+  const ccw = $derived(planeSigns(frame).sr > 0);
 
   const localY = $derived(leftLocal ? -1 : 1);
 </script>

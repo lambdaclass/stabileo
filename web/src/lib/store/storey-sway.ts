@@ -4,8 +4,9 @@
  * when k·lu/r passes 22 (§6.6.4.1(a)), k the sway factor from its joints' Ψ and r = 0,3 of its
  * smaller side.
  */
+import { combinationNames } from '../axes/case-names';
 import { modelStore } from './model.svelte';
-import { activePerCombo3D, activeCombinations } from './active-results';
+import { activePerCombo3D } from './active-results';
 import { storeyStability, swayK, type StoreyStability } from '../engine/design/sway';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import type { MemberContext } from '../engine/design/member-context';
@@ -15,7 +16,7 @@ export function modelStoreyStability(columns: readonly number[]): StoreyStabilit
   const psi = (id: number) => computeJointPsiFromModel(id, m.nodes as never, m.elements as never, m.sections as never, m.materials as never, m.supports as never);
   return storeyStability({
     nodes: m.nodes, elements: m.elements as never, sections: m.sections as never, materials: m.materials as never,
-    columns, perCombo: activePerCombo3D(), comboNames: new Map(activeCombinations().map((c) => [c.id, c.name])), psi,
+    columns, perCombo: activePerCombo3D(), comboNames: combinationNames(), psi,
   });
 }
 

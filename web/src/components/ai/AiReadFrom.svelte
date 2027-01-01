@@ -1,11 +1,18 @@
 <script lang="ts">
   import { t, tp } from '../../lib/i18n';
   import { modelStore } from '../../lib/store';
+  import { caseNameOf, combinationNameOf } from '../../lib/axes/case-names';
   import { showViewed, type ViewedResults } from '../../lib/ai/results-view';
 
   let { read }: { read: ViewedResults } = $props();
 
-  const name = $derived(read.name ?? `#${read.id ?? 1}`);
+  /** What was read keeps the model's name; it is shown under the one it goes by, while the model still has it. */
+  const name = $derived.by(() => {
+    const kept: ReadonlyArray<{ id: number; name: string }> = read.kind === 'combination' ? modelStore.model.combinations : modelStore.model.loadCases;
+    const same = read.id !== null && kept.some((c) => c.id === read.id && c.name === read.name);
+    const shown = same ? (read.kind === 'combination' ? combinationNameOf(read.id!) : caseNameOf(read.id!)) : undefined;
+    return shown ?? read.name ?? `#${read.id ?? 1}`;
+  });
   const what = $derived(
     read.kind === 'case' ? tp('ai.read.case', { name })
       : read.kind === 'combination' ? tp('ai.read.combination', { name })

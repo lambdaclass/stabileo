@@ -12,7 +12,7 @@ const words: Translations = {
   'course.kinematics.req.coupleAtPin': 'Am Knoten {n} schließen alle Stäbe gelenkig an, und dort wirkt ein Moment: Nichts hält es im Gleichgewicht. Entfernen Sie das Moment oder machen Sie einen der Anschlüsse biegesteif.',
   'course.kinematics.req.imposedRigid': "Die vorgegebenen Verschiebungen sind mit (u_j − u_i)·n = αΔTL der dehnstarren Stäbe unverträglich. Aktiviere die Axialsteifigkeit.",
   'course.kinematics.req.mechanism': 'Unter diesen Annahmen ist das Tragwerk ein Mechanismus: Es gibt eine Knotenverschiebung, der kein Stab, Pendelstab und keine Feder widersteht. Versuchen Sie Dehnsteifigkeit berücksichtigen oder prüfen Sie die Lager.',
-  'course.kinematics.req.inclined': 'Das Lager am Knoten {n} ist schräg; dieses Verfahren arbeitet mit Lagern in x- und z-Richtung.',
+  'course.kinematics.req.inclined': 'Das Lager am Knoten {n} ist schräg; dieses Verfahren arbeitet mit Lagern in X- und Z-Richtung.',
   'course.kinematics.req.noUnknowns': 'Das reduzierte System hat keine unabhängigen kinematischen Unbekannten: Jede Verdrehung und Verschiebung, die es behält, ist festgehalten. Dann ist Zustand 0 (die Volleinspannkräfte, mit bereits gelösten gelenkigen Stabenden) bereits die Lösung, wie bei einem beidseitig eingespannten Träger, und dieses Verfahren hat keine Gleichungen aufzustellen. Die Verdrehungen gelenkiger Stabenden sind nicht null: Sie folgen aus der Lösung jedes gelösten Stabes. Um sie Schritt für Schritt gelöst zu sehen, schalten Sie Verdrehungen gelenkiger Stabenden als Unbekannte ein.',
   'course.kinematics.req.tooMany': 'Es hat {n} kinematische Unbekannte, und die Rechnung wird bis {max} gezeigt. Versuchen Sie es mit dehnstarren Stäben, die die Verschiebungen verringern.',
 

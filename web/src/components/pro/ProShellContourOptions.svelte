@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { modelVec, userVec } from '../../lib/axes/display';
   import { currentShellContourField, shellNodesOf } from '../../lib/store/shell-contour';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
@@ -23,10 +24,10 @@
   let aText = $state(''), bText = $state('');
   const parse = (s: string): V3 | null => {
     const v = s.split(/[;\s]+/).filter(Boolean).map((x) => Number(x.replace(',', '.')));
-    return v.length === 3 && v.every(Number.isFinite) ? [v[0]!, v[1]!, v[2]!] : null;
+    return v.length === 3 && v.every(Number.isFinite) ? modelVec(v[0]!, v[1]!, v[2]!) : null;
   };
   const a = $derived(parse(aText)), b = $derived(parse(bText));
-  const fmtP = (p: readonly number[]) => p.map((x) => +x.toFixed(3)).join('; ');
+  const fmtP = ([x, y, z]: V3) => userVec(x, y, z).map((x) => +x.toFixed(3)).join('; ');
 
   function pick() {
     placementStore.pickPoints(2, (k) => tp('contour.line.pickN', { n: k }), (pts) => {

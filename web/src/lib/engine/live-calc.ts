@@ -1,3 +1,4 @@
+import { combinationNames } from '../axes/case-names';
 import { unifiedPlates } from '../features';
 import { hasSettlement, SETTLEMENT_CASE_ID } from './settlement-case';
 import { errorText } from '../utils/error-text';
@@ -250,8 +251,7 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
     }
     if (combo && typeof combo !== 'string') {
       resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
-      const comboNames = new Map<number, string>();
-      for (const c of modelStore.model.combinations) comboNames.set(c.id, c.name);
+      const comboNames = combinationNames();
       // Over what design reads (`activePerCombo3D`): never a service or an SRSS or ABS combination.
       resultsStore.setGoverning3D(computeGoverning3D(activePerCombo3D(), comboNames));
     }
@@ -284,8 +284,7 @@ async function liveCalc2D(isStale: () => boolean): Promise<void> {
     }
     if (combo && typeof combo !== 'string') {
       resultsStore.setCombinationResults(combo.perCase, combo.perCombo, combo.envelope);
-      const comboNames = new Map<number, string>();
-      for (const c of modelStore.model.combinations) comboNames.set(c.id, c.name);
+      const comboNames = combinationNames();
       resultsStore.setGoverning2D(computeGoverning2D(combo.perCombo, comboNames));
     }
   }
@@ -727,8 +726,7 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
     else if (!comboResult) combinationsLeftOut = t('results.emptyModelError');
     else {
       resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
-      const comboNames = new Map<number, string>();
-      for (const c of modelStore.model.combinations) comboNames.set(c.id, c.name);
+      const comboNames = combinationNames();
       resultsStore.setGoverning2D(computeGoverning2D(comboResult.perCombo, comboNames));
       comboText = ` + ${comboResult.perCombo.size} ${t('results.combinations')}`;
     }

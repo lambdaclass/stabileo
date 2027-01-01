@@ -1,6 +1,8 @@
+import { stepTextIn } from './step-doc-frame';
 import { globalAxes } from '../features';
+import { setTextAxes } from '../i18n/text-axes';
 import { projectSetup } from '../store/project-setup.svelte';
-import { DEFAULT_AXES, makeFrame, validChoice, type AxesChoice, type AxesFrame } from './frame';
+import { DEFAULT_AXES, axisTokensIn, makeFrame, placesIn, relabelComponentsWith, validChoice, type AxesChoice, type AxesFrame } from './frame';
 
 const canonicalFrame = makeFrame(DEFAULT_AXES);
 const choice = $derived<AxesChoice>(projectSetup.axes ?? DEFAULT_AXES);
@@ -18,3 +20,10 @@ export const axesStore = {
   set pickerOpen(v: boolean) { pickerOpen = globalAxes() && v; },
   reset(): void { this.choice = DEFAULT_AXES; },
 };
+
+setTextAxes(
+  () => !axesStore.frame.identity,
+  (text) => relabelComponentsWith(axesStore.frame, axisTokensIn(axesStore.frame, text)),
+  (text) => stepTextIn(axesStore.frame, text),
+  (text) => placesIn(axesStore.frame, text),
+);

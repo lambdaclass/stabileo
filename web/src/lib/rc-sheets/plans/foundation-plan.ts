@@ -4,6 +4,7 @@
  * beams, and beside it its name, its size and its founding level. The bars are in the schedule,
  * footings alike in one row, and each in its own drawing. Model millimetres in the plan's coordinates.
  */
+import { planAxis, planPair } from '../../axes/plan-names';
 import type { DrawingInput } from '../../sheets/compose';
 import { drawTable } from '../../sheets/plans/table';
 import { rulesFor } from '../codes';
@@ -115,8 +116,8 @@ const sizeText = (r: FootingRow, o: PlanCtx): string => `${cm(o.fmt, r.B)}×${cm
 const laid = (m: FootingMesh | undefined): boolean => !!m && m.dia > 0 && m.spacing > 0;
 
 function topText(r: FootingRow): string {
-  const a = r.adopted, own = [laid(a.tops?.x) ? `X ${meshText(a.tops!.x!)}` : '', laid(a.tops?.y) ? `Y ${meshText(a.tops!.y!)}` : ''];
-  if (laid(a.top) && r.combined) own.push(`${r.combined.axis.toUpperCase()} ${meshText(a.top!)}`);
+  const a = r.adopted, own = [laid(a.tops?.x) ? `${planAxis('x')} ${meshText(a.tops!.x!)}` : '', laid(a.tops?.y) ? `${planAxis('y')} ${meshText(a.tops!.y!)}` : ''];
+  if (laid(a.top) && r.combined) own.push(`${planAxis(r.combined.axis)} ${meshText(a.top!)}`);
   return own.filter(Boolean).join('\n');
 }
 
@@ -133,11 +134,11 @@ export function foundationTable(rows: readonly FootingRow[], unverified: Readonl
   if (!drawn.length) return [];
   const face = (f: 'bottom' | 'top') => o.tr(`rcSheets.foot.face.${f}`);
   const cols: Array<{ label: string; width: number; of: (r: FootingRow) => string }> = [
-    { label: `${o.tr('rcSheets.foot.size')}\nX × Y × h (cm)`, width: 32, of: (r) => sizeText(r, o) },
+    { label: `${o.tr('rcSheets.foot.size')}\n${planPair(' × ')} × h (cm)`, width: 32, of: (r) => sizeText(r, o) },
     { label: `${o.tr('rcSheets.foot.mesh.x')}\n(${face('bottom')})`, width: 34, of: (r) => meshText(r.adopted.x) },
     { label: `${o.tr('rcSheets.foot.mesh.y')}\n(${face('bottom')})`, width: 34, of: (r) => meshText(r.adopted.y) },
     { label: o.tr('rcSheets.foot.mesh.top'), width: 38, of: topText },
-    { label: o.tr('rcSheets.foot.extra'), width: 38, of: (r) => (r.adopted.extra ?? []).map((e) => `${e.dir.toUpperCase()} ${face(e.face)}: ${meshText(e.mesh)}`).join('\n') },
+    { label: o.tr('rcSheets.foot.extra'), width: 38, of: (r) => (r.adopted.extra ?? []).map((e) => `${planAxis(e.dir)} ${face(e.face)}: ${meshText(e.mesh)}`).join('\n') },
     { label: o.tr('rcSheets.foot.piles'), width: 34, of: (r) => { const p = r.adopted.piles; return p ? `${p.at.length} Ø${cm(o.fmt, p.diameter)} · L = ${o.fmt(p.length, 1)} m\n${p.bars.count} Ø${p.bars.dia}` : ''; } },
     { label: o.tr('rcSheets.foot.dowels'), width: 34, of: dowelText },
     { label: `${o.tr('rcSheets.foot.founding')}\nz (m)`, width: 28, of: (r) => o.fmt(r.founding, 2) },

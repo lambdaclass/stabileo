@@ -57,6 +57,7 @@ import type { Tr } from '../sheets/details/def';
 import { generalNotes } from '../sheets/plans/general-notes';
 import { stairSchedule, stairSection, tendonPlan, tendonProfileDrawing, type TendonPanel } from '../sheets/plans/stair-pt-plans';
 import { ptPanels, stairChecks, stressingPlan } from './stairs-pt';
+import { planAxis } from '../axes/plan-names';
 import { expandKey, siteData } from './site.svelte';
 import { builtBy, phaseEnd } from '../engine/site/phases';
 import { phasePlan, phaseSchedule, type PhaseGeometry } from '../sheets/plans/phase-plans';
@@ -652,7 +653,7 @@ function tendons(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
   if (planDrawing) out.push(planDrawing);
   for (const p of panels) for (const dir of ['x', 'y'] as const) {
     const l = p.choice?.[dir], r = p.readings[dir];
-    if (l && r && l.count > 0) out.push(tendonProfileDrawing(`tendon-${p.key}-${dir}`, c.tr('plan.pt.profileTitle', { name: p.name, dir }), p.h, r.span, l, c.tr, c.fmt));
+    if (l && r && l.count > 0) out.push(tendonProfileDrawing(`tendon-${p.key}-${dir}`, c.tr('plan.pt.profileTitle', { name: p.name, dir: planAxis(dir).toLowerCase() }), p.h, r.span, l, c.tr, c.fmt));
   }
   return out;
 }

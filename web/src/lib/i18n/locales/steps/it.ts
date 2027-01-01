@@ -283,7 +283,7 @@ const stepsIt: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Ogni asta, un corpo rigido che ruota di ψ, assorbe il lavoro (M_ij + M_ji)·ψ dei suoi momenti agli estremi. I nodi non ruotano, quindi le coppie applicate su di essi non compiono lavoro; né le reazioni, perché il modo rispetta i vincoli. La struttura è in equilibrio, quindi il lavoro totale è nullo.",
   "steps.frames.kin.storyShear": "Quando il modo è la traslazione di un piano con pilastri verticali, ψ = −1/h in ogni pilastro e l’equazione del modo è l’equazione del taglio di piano: i tagli dei pilastri sommano il carico orizzontale sopra il piano.",
   "steps.frames.kin.jointLoads": "I carichi di campata arrivano ai nodi come le reazioni della trave appoggiata con il segno cambiato. Con essi e i carichi applicati ai nodi si ricava il lavoro di ciascun modo.",
-  "steps.frames.kin.jointLoadsCaption": "Carichi sui nodi (globali, z verso l’alto).",
+  "steps.frames.kin.jointLoadsCaption": "Carichi sui nodi (globali, Z verso l’alto).",
   "steps.frames.kin.work": "Lavoro dei carichi nel modo {k}",
   "steps.frames.fem.title": "Momenti di incastro perfetto",
   "steps.frames.fem.intro": "Con tutti i nodi bloccati, ogni asta agisce come incastrata a entrambi gli estremi sotto i propri carichi.",

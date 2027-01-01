@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { AXIS_NAMES } from '../../lib/axes/frame';
+  import { modelAxisOf, userVec } from '../../lib/axes/display';
   import InfoTip from '../InfoTip.svelte';
   import { meshQuad } from '../../lib/model/edit/mesh-region';
   import { parseDecimal } from '../../lib/utils/numeric-input';
@@ -58,10 +60,13 @@
   };
 
   // ── Node ──
-  function setCoord(k: 'x' | 'y' | 'z', n: number) {
+  const nodeShown = $derived(node ? userVec(node.x, node.y, node.z ?? 0) : null);
+  function setCoord(k: 0 | 1 | 2, n: number) {
     if (!node) return;
-    const p = { x: node.x, y: node.y, z: node.z ?? 0, [k]: n };
-    modelStore.updateNode(node.id, p.x, p.y, p.z);
+    const m = modelAxisOf(AXIS_NAMES[k]);
+    const p = [node.x, node.y, node.z ?? 0];
+    p[m.index] = m.sign * n + 0;
+    modelStore.updateNode(node.id, p[0]!, p[1]!, p[2]!);
   }
 
   // ── Member ends: rigid, pinned (both bending moments released), or something else ──
@@ -148,10 +153,10 @@
     <div class="qe">
       {#if node}
         <div class="qe-grid3">
-          {#each ['x', 'y', 'z'] as const as k (k)}
-            <label class="qe-field"><span>{k.toUpperCase()}</span>
-              <QuantityInput value={k === 'z' ? (node.z ?? 0) : node[k]} quantity="length" cls="qe-num"
-                onchange={(v) => setCoord(k, v)} testid="qe-node-{k}" />
+          {#each AXIS_NAMES as axis, k (axis)}
+            <label class="qe-field"><span>{axis}</span>
+              <QuantityInput value={nodeShown![k]!} quantity="length" cls="qe-num"
+                onchange={(v) => setCoord(k as 0 | 1 | 2, v)} testid="qe-node-{axis.toLowerCase()}" />
             </label>
           {/each}
         </div>

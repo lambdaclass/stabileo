@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { namedCombinations } from '../../lib/axes/case-names';
   import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
@@ -64,7 +65,7 @@
     try {
       const forces = direct ? directAnalysis.forces() : activePerCombo3D();
       if (!forces) { otherCodesRun.fail(); return; }
-      const active = activeCombinations();
+      const active = namedCombinations(activeCombinations());
       const combos = active;
       const missingNow = direct ? [] : active.filter((c) => !forces.has(c.id)).map((c) => c.id);
       // The concrete is read with the project's cover and bar steel, as the CIRSOC design reads it.

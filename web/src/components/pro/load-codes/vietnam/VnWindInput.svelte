@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axisName } from '../../../../lib/axes/display';
   import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -50,13 +51,13 @@
       <select value={v.windStructure ?? WIND_DEFAULTS.windStructure} onchange={(e) => set({ windStructure: e.currentTarget.value as WindStructure })} data-testid="vn-wind-structure">
         {#each WIND_STRUCTURES as x (x)}<option value={x}>{t(`loads.vn.wind.structure.${x}`)}</option>{/each}
       </select></label>
-    <Num label="T" sub="1,X" unit="s" value={v.windT1x} onchange={(windT1x) => set({ windT1x })} testid="vn-wind-t1x" />
-    <Num label="T" sub="1,Y" unit="s" value={v.windT1y} onchange={(windT1y) => set({ windT1y })} testid="vn-wind-t1y" />
+    <Num label="T" sub="1,{axisName(0)}" unit="s" value={v.windT1x} onchange={(windT1x) => set({ windT1x })} testid="vn-wind-t1x" />
+    <Num label="T" sub="1,{axisName(1)}" unit="s" value={v.windT1y} onchange={(windT1y) => set({ windT1y })} testid="vn-wind-t1y" />
   </div>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="vn-wind-x" />±X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="vn-wind-y" />±Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="vn-wind-x" />±{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="vn-wind-y" />±{axisName(1)}</label>
   </div>
   {#if !dirs.x && !dirs.y}<p class="pk-warn">{t('loads.tr.noDirection')}</p>{/if}
 </div>

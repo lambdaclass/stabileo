@@ -283,7 +283,7 @@ const stepsZh: Translations = {
   "steps.frames.kin.virtualWorkWhy": "每个杆件作为转动 ψ 的刚体，其杆端弯矩做功 (M_ij + M_ji)·ψ。结点不转动，因此作用其上的力偶不做功；反力也不做功，因为该模式满足支座条件。结构处于平衡，所以总功为零。",
   "steps.frames.kin.storyShear": "当模式是柱为竖向的某一层的层间位移时，每根柱的 ψ = −1/h，该模式的方程即为层剪力方程：各柱剪力之和等于该层以上的水平荷载。",
   "steps.frames.kin.jointLoads": "跨内荷载以简支梁反力变号后的形式传到结点。结合作用在结点上的荷载，即可得到各模式的功。",
-  "steps.frames.kin.jointLoadsCaption": "结点上的荷载（整体坐标，z 向上）。",
+  "steps.frames.kin.jointLoadsCaption": "结点上的荷载（整体坐标，Z 向上）。",
   "steps.frames.kin.work": "荷载在模式 {k} 中的功",
   "steps.frames.fem.title": "固端弯矩",
   "steps.frames.fem.intro": "所有结点锁定后，每个杆件在其自身荷载作用下视为两端固定。",

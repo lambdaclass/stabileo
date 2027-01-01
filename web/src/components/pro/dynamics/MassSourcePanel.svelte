@@ -13,6 +13,7 @@
    *   · a table the user wrote. It can start from a code's factors and be edited case by case.
    */
   import { modelStore } from '../../../lib/store';
+  import { namedCases } from '../../../lib/axes/case-names';
   import { t, tp } from '../../../lib/i18n';
   import { resolveMassFactors, type MassSource, type MassSourceReport } from '../../../lib/engine/dynamics/mass-source';
   import { MASS_PRESETS, massPresetById, presetParams, type MassPresetParamValue } from '../../../lib/engine/dynamics/mass-presets';
@@ -20,7 +21,7 @@
   let { report = null }: { report?: MassSourceReport | null } = $props();
 
   const source = $derived(modelStore.model.massSource);
-  const rows = $derived(resolveMassFactors(modelStore.model.loadCases, source));
+  const rows = $derived(resolveMassFactors(namedCases(modelStore.model.loadCases), source));
   const preset = $derived(source?.kind === 'preset' ? massPresetById(source.presetId) : undefined);
   const params = $derived(preset && source?.kind === 'preset' ? presetParams(preset, source.params) : {});
   /** `none`, `custom`, or a preset id — what the selector shows. */

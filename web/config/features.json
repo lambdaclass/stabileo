@@ -3,7 +3,7 @@
     "accounts": true,
     "research": true,
     "tools": true,
-    "globalAxes": false,
+    "globalAxes": true,
     "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true,

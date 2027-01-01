@@ -30,6 +30,7 @@
  * and the loss of a 3D model they spent an afternoon on.
  */
 
+import { planeName } from '../axes/user-names';
 import { tp } from '../i18n';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
@@ -205,7 +206,7 @@ function planeSections(
   // Without canonical geometry or a turn, `effectiveBendingInertia` reads `iy` as written.
   const inPlaneId = (sid: number, inertia: number) => copy(`${sid}:in-plane:${inertia.toPrecision(12)}`, (id) => {
     const { canonical: _c, polygon: _p, drawn: _d, composition: _k, built: _b, ...base } = sections.get(sid)! as Section & Record<string, unknown>;
-    return { ...base, id, name: `${base.name} (${plane.toUpperCase()})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
+    return { ...base, id, name: `${base.name} (${planeName(plane)})`, shape: 'generic', rotation: 0, iy: inertia, iz: inertia } as Section;
   });
   const swap = (memberId: number, to: (sid: number) => number | undefined) => {
     const e = elements.get(memberId);
@@ -299,7 +300,7 @@ const cutNotes = (bending: CutBending) => ({
 
 function refused(result: { error: string; node?: number }, plane: DrawPlane): SwitchOutcome {
   if (result.error !== PROJECTION_SUPPORT_ERROR) return { ok: false, error: result.error };
-  return { ok: false, error: tp('svc.customSupportOffPlane', { node: result.node ?? '', plane: plane.toUpperCase() }), written: true };
+  return { ok: false, error: tp('svc.customSupportOffPlane', { node: result.node ?? '', plane: planeName(plane) }), written: true };
 }
 
 /** Flatten the whole structure onto a plane. */

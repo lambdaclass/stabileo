@@ -77,7 +77,7 @@ const words: Translations = {
   "course.statics.vw.target.dispAngle": "절점 {n}의, 수평에서 {a}° 방향의 변위. 단위 하중의 방향으로 측정합니다.",
   "course.statics.vw.target.rot": "절점 {n}의 회전각, 반시계 방향이 양.",
   "course.statics.vw.target.relDispLine": "{n}과 {m} 사이를 잇는 선을 따른 상대 변위. 서로 멀어질 때 양입니다.",
-  "course.statics.vw.err.coincident": "{n}과 {m}이 같은 위치에 있어 둘 사이에 선이 없습니다. 방향(x, z 또는 각도)을 선택하세요.",
+  "course.statics.vw.err.coincident": "{n}과 {m}이 같은 위치에 있어 둘 사이에 선이 없습니다. 방향(X, Z 또는 각도)을 선택하세요.",
   "course.statics.vw.err.angle": "방향 각도는 숫자여야 합니다.",
   "course.statics.vw.target.relDispX": "{n}과 {m} 사이의 수평 상대 변위. {m}의 변위에서 {n}의 변위를 뺀 값이며, 오른쪽이 양입니다.",
   "course.statics.vw.target.relDispZ": "{n}과 {m} 사이의 수직 상대 변위. {m}의 변위에서 {n}의 변위를 뺀 값이며, 아래쪽이 양입니다.",

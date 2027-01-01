@@ -283,7 +283,7 @@ const stepsVi: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Mỗi thanh, là một vật rắn xoay một góc ψ, nhận công (M_ij + M_ji)·ψ của các mô men đầu thanh. Các nút không xoay, nên các ngẫu lực đặt trên chúng không sinh công; các phản lực cũng vậy, vì dạng tôn trọng các gối tựa. Kết cấu cân bằng, nên tổng công bằng không.",
   "steps.frames.kin.storyShear": "Khi dạng là chuyển vị ngang của một tầng có cột thẳng đứng, ψ = −1/h ở mọi cột và phương trình của dạng là phương trình lực cắt tầng: lực cắt của các cột có tổng bằng tải trọng ngang phía trên tầng.",
   "steps.frames.kin.jointLoads": "Các tải trọng nhịp đến các nút dưới dạng các phản lực của dầm đơn giản với dấu đảo ngược. Với chúng và các tải trọng đặt tại nút, ta có công của từng dạng.",
-  "steps.frames.kin.jointLoadsCaption": "Tải trọng tại các nút (hệ tọa độ chung, z hướng lên).",
+  "steps.frames.kin.jointLoadsCaption": "Tải trọng tại các nút (hệ tọa độ chung, Z hướng lên).",
   "steps.frames.kin.work": "Công của các tải trọng trong dạng {k}",
   "steps.frames.fem.title": "Mô men ngàm",
   "steps.frames.fem.intro": "Khi mọi nút bị khóa, mỗi thanh làm việc như ngàm hai đầu dưới tải trọng riêng của nó.",

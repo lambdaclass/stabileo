@@ -1,4 +1,5 @@
 /** The masonry sheets on the model on screen: the walls declared masonry, their forces by load case and combination, and what the project adopts for them. */
+import { combinationNameOf } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
@@ -47,7 +48,7 @@ const LIVE = new Set(['L', 'Lr', 'S']);
 export function readMasonry(settings: MasonrySheetData = { ...masonrySettings(), code: masonryCode() }): MasonryState {
   if (!hasMasonryWalls()) return { kind: 'none' };
   const single = resultsStore.perCombo3D.size ? null : activeResultSet3D();
-  const combos = [...activePerCombo3D()].map(([id, result]) => ({ name: `c${id}`, result, label: modelStore.model.combinations.find((c) => c.id === id)?.name ?? `${id}`, seismic: carriesQuake(id) }));
+  const combos = [...activePerCombo3D()].map(([id, result]) => ({ name: `c${id}`, result, label: combinationNameOf(id) ?? `${id}`, seismic: carriesQuake(id) }));
   if (single) combos.push({ name: 'c0', result: single, label: '', seismic: undefined });
   if (!combos.length) return { kind: 'unsolved' };
   const cases = [...resultsStore.perCase3D].map(([id, result]) => ({ name: `k${id}`, result, type: modelStore.model.loadCases.find((c) => c.id === id)?.type ?? '' }));

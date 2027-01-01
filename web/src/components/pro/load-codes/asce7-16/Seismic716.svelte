@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { t, tp } from '../../../../lib/i18n';
   import InfoTip from '../../../InfoTip.svelte';
+  import { axisName } from '../../../../lib/axes/display';
   import { PERIOD_PARAMETERS, SYSTEMS, designCategory } from '../../../../lib/codes/asce7/seismic';
   import type { SeismicFields716 } from '../../../../lib/codes/asce7-16/seismic';
   import { SITE_CLASSES_716, type SiteClass716, type Spectrum716 } from '../../../../lib/codes/asce7-16/spectrum';
@@ -71,7 +72,7 @@
   <p class="pk-hint" data-testid="{id}-ecc">{t('loads.asce7.ui.torsion')}</p>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
-    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="{id}-seismic-x" />X</label>
-    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="{id}-seismic-y" />Y</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="{id}-seismic-x" />{axisName(0)}</label>
+    <label class="pk-check"><input type="checkbox" checked={dirs.y} onchange={(e) => set({ directions: { ...dirs, y: e.currentTarget.checked } })} data-testid="{id}-seismic-y" />{axisName(1)}</label>
   </div>
 </div>

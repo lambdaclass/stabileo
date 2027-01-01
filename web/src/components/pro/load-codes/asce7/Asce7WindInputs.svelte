@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { signedAxisText } from '../../../../lib/axes/typed-frame';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import Field from './Asce7Field.svelte';
@@ -56,7 +57,7 @@
   <div class="pk-row">
     <span class="pk-label">{t('loads.asce7.ui.directions')}</span>
     {#each WIND_DIRECTIONS as d (d)}
-      <label class="pk-check"><input type="checkbox" checked={dirs.includes(d)} onchange={(e) => toggle(d, e.currentTarget.checked)} />{d.replace('-', '−').toUpperCase()}</label>
+      <label class="pk-check"><input type="checkbox" checked={dirs.includes(d)} onchange={(e) => toggle(d, e.currentTarget.checked)} />{signedAxisText(d)}</label>
     {/each}
   </div>
   <label class="a7-col"><span class="pk-label">{t('loads.asce7.ui.caseSet')}</span>

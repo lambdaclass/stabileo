@@ -280,7 +280,7 @@ const stepsHu: Translations = {
   "steps.frames.kin.virtualWorkWhy": "Minden rúd, mint ψ szöggel forgó merev test, a végnyomatékai (M_ij + M_ji)·ψ munkáját veszi fel. A csomópontok nem fordulnak el, ezért a rájuk működő nyomatékpárok nem végeznek munkát; a támaszerők sem, mert az alak tiszteli a támaszokat. A szerkezet egyensúlyban van, ezért a teljes munka nulla.",
   "steps.frames.kin.storyShear": "Ha az alak függőleges oszlopú emelet eltolódása, minden oszlopban ψ = −1/h, és az alak egyenlete az emeleti nyíróerő-egyenlet: az oszlopok nyíróerőinek összege az emelet feletti vízszintes teherrel egyenlő.",
   "steps.frames.kin.jointLoads": "A nyílásterhek a csomópontokhoz az egyszerű gerenda támaszerőiként jutnak el, ellentétes előjellel. Ezekkel és a csomópontokra ható terhekkel az egyes alakok munkája adódik.",
-  "steps.frames.kin.jointLoadsCaption": "Csomóponti terhek (globális, z felfelé).",
+  "steps.frames.kin.jointLoadsCaption": "Csomóponti terhek (globális, Z felfelé).",
   "steps.frames.kin.work": "A terhek munkája a(z) {k}. alakban",
   "steps.frames.fem.title": "Befogási nyomatékok",
   "steps.frames.fem.intro": "Ha minden csomópont le van rögzítve, minden rúd mindkét végén befogottként viselkedik a saját terhei alatt.",

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { planeLettersShown, relabelAxes, supportNameShown, supportTypeShown } from '../../lib/axes/user-names';
+  import { planeLettersShown, relabelAxes, senseText, supportNameShown, supportTypeShown } from '../../lib/axes/user-names';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { uiStore, resultsStore, modelStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import type { NodalLoad, DistributedLoad, PointLoadOnElement, NodalLoad3D, DistributedLoad3D, PointLoadOnElement3D } from '../../lib/store/model.svelte.ts';
   import { get2DDisplayNodalLoadMoment, get2DDisplayNodalLoadVertical, TWO_D_NODAL_LOAD_LABELS } from '../../lib/geometry/coordinate-system';
-  import { globalComponent, modelIndexOfUser, modelRot, modelVec, planeGlobalAngle, planeGlobalValue, twoD, userRot, userVec, XYZ } from '../../lib/axes/display';
+  import { globalComponent, modelIndexOfUser, modelRot, modelVec, planeGlobalAngle, planeGlobalValue, planeSpring, twoD, userRot, userVec, XYZ } from '../../lib/axes/display';
   import { memberLoadPerpComponent } from '../../lib/engine/model-diagnostics';
   import { isDefinedLoad } from '../../lib/model/loads/floor-definitions';
 
@@ -442,11 +442,11 @@
     {:else if selectedSup.type === 'spring'}
       <span class="ft-sep">|</span>
       <label class="ft-input-group">
-        <span>kx:</span>
+        <span>{planeSpring(0, selectedSup.isGlobal !== false)}:</span>
         <UnitInput value={selectedSup.kx ?? 0} qty="springK" onchange={(v) => updateSupportField(selectedSup.id, 'kx', String(v))} unit={false} /><span class="ft-unit">{unitQ('springK')}</span>
       </label>
       <label class="ft-input-group">
-        <span>ky:</span>
+        <span>{planeSpring(1, selectedSup.isGlobal !== false)}:</span>
         <UnitInput value={selectedSup.ky ?? 0} qty="springK" onchange={(v) => updateSupportField(selectedSup.id, 'ky', String(v))} unit={false} /><span class="ft-unit">{unitQ('springK')}</span>
       </label>
       <label class="ft-input-group">
@@ -466,17 +466,17 @@
     {:else if selectedSup.type === 'fixed' || selectedSup.type === 'pinned'}
       <span class="ft-sep">|</span>
       {#if selectedSup.type === 'fixed' || selectedSup.type === 'pinned'}
-        <label class="ft-input-group" title={t('float.prescribedDx')}>
+        <label class="ft-input-group" title={senseText(t, t('float.prescribedDx'), twoD.x(1))}>
           <span>d{twoD.horizontal.toLowerCase()}:</span>
           <UnitInput value={twoD.x(selectedSup.dx ?? 0)} qty="displacement" onchange={(v) => updateSupportField(selectedSup.id, 'dx', String(twoD.fromX(v)))} unit={false} /><span class="ft-unit">{unitQ('displacement')}</span>
         </label>
-        <label class="ft-input-group" title={t('float.prescribedDy')}>
+        <label class="ft-input-group" title={senseText(t, t('float.prescribedDy'), twoD.z(1))}>
           <span>d{twoD.vertical.toLowerCase()}:</span>
           <UnitInput value={twoD.z(selectedSup.dz ?? selectedSup.dy ?? 0)} qty="displacement" onchange={(v) => updateSupportField(selectedSup.id, 'dz', String(twoD.fromZ(v)))} unit={false} /><span class="ft-unit">{unitQ('displacement')}</span>
         </label>
       {/if}
       {#if selectedSup.type === 'fixed'}
-        <label class="ft-input-group" title={t('float.prescribedDrz')}>
+        <label class="ft-input-group" title={senseText(t, t('float.prescribedDrz'), twoD.rot(1))}>
           <span>dθ{twoD.normal.toLowerCase()}:</span>
           <UnitInput value={twoD.rot(selectedSup.dry ?? selectedSup.drz ?? 0)} qty="rotation" onchange={(v) => updateSupportField(selectedSup.id, 'dry', String(twoD.fromRot(v)))} unit={false} /><span class="ft-unit">{unitQ('rotation')}</span>
         </label>

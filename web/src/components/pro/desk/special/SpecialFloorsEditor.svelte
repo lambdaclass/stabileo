@@ -5,6 +5,7 @@
   tables.
 -->
 <script lang="ts">
+  import { planAxis } from '../../../../lib/axes/plan-names';
   import { usesNbrStability } from '../../../../lib/store/steel-demand-basis';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
@@ -91,7 +92,7 @@
       <tbody>
         {#each panels as p (p.key)}
           <tr class:on={selected === p.key} onclick={() => pick(p.key)} data-testid="spec-panel-{p.key}">
-            <td>{p.name}</td><td>{t(`physical.typ.${p.typology}`)}</td><td>{p.reading.span.toFixed(2)} m · {p.reading.dir}</td><td>{t(stateKey(p.status))}</td>
+            <td>{p.name}</td><td>{t(`physical.typ.${p.typology}`)}</td><td>{p.reading.span.toFixed(2)} m · {planAxis(p.reading.dir).toLowerCase()}</td><td>{t(stateKey(p.status))}</td>
           </tr>
         {/each}
       </tbody>

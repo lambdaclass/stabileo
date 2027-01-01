@@ -3,6 +3,7 @@
  * belongs to the model and the results on screen. A profile changed in the sheet is an edit like
  * any other, so the check it showed is out of date until the model is solved and checked again.
  */
+import { axesKey } from '../axes/display';
 import { nextTurn, pageDrawn } from '../utils/page-turn';
 import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
@@ -359,8 +360,8 @@ function createSteelSheets() {
 
   /** The analysis on screen can still be read: solved, every combination the design reads in and solved, none a magnitude only. */
   const readable = () => !!resultsStore.results3D && !stationDemandBasis().withheld;
-  // Deflection limits are edited on the views channel, which leaves modelVersion alone.
-  const limitsNow = () => JSON.stringify([modelStore.deflectionLimits ?? null, steelTypicals()]);
+  // Deflection limits and the axes the combinations are named in are edited on the views channel, which leaves modelVersion alone.
+  const limitsNow = () => JSON.stringify([modelStore.deflectionLimits ?? null, steelTypicals(), axesKey()]);
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && stamp.limits === limitsNow() && sheet?.code === steelSheetCode();
   // The limits and joints a run read are those at its start: one edited meanwhile leaves the sheet out of date.
   const stampNow = (limits = limitsNow()) => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits }; };

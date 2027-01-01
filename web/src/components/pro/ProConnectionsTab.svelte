@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { userVec } from '../../lib/axes/display';
   import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
@@ -561,7 +562,7 @@
             <span class="conn-node-id">N{j.nodeId}</span>
             <span class="conn-elem-count">{j.elementCount} {t('conn.elementsShort')}</span>
             {#if j.hasSupport}<span class="conn-support-badge">{t('conn.support')}</span>{/if}
-            <span class="conn-coords">({fmtN(j.x)}, {fmtN(j.y)}, {fmtN(j.z)})</span>
+            <span class="conn-coords">({userVec(j.x, j.y, j.z).map((v) => fmtN(v)).join(', ')})</span>
           </button>
         {/each}
       </div>

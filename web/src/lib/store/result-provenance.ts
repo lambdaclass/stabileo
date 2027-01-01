@@ -9,6 +9,7 @@
  * not clear analysis results, and are part of the model hash: they are inputs of the design
  * checks, which re-run on them.
  */
+import { combinationNameOf } from '../axes/case-names';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { uiStore } from './ui.svelte';
@@ -150,8 +151,8 @@ export function scopeLabel(ref: ScopeRef): string {
     case 'single': return 'single';
     case 'case': return `case ${ref.id} (${modelStore.getLoadCaseName(ref.id) ?? ''})`;
     case 'combo': {
-      const c = modelStore.model.combinations.find((x) => x.id === ref.id);
-      return `combination ${ref.id}${c ? ` (${c.name})` : ''}`;
+      const name = combinationNameOf(ref.id);
+      return `combination ${ref.id}${name ? ` (${name})` : ''}`;
     }
     case 'envelope': return ref.name === null ? 'envelope' : `envelope "${ref.name}"`;
     case 'other': return `other (${ref.label})`;

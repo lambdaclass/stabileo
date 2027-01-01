@@ -12,7 +12,7 @@ export const es: Translations = {
   'course.kinematics.req.coupleAtPin': 'En el nudo {n} todas las barras llegan articuladas y hay un par aplicado: nada lo equilibra. Quitá el par o hacé rígida una de las uniones.',
   'course.kinematics.req.imposedRigid': "Los desplazamientos impuestos son incompatibles con (u_j − u_i)·n = αΔTL en una barra axialmente rígida. Activá la rigidez axil.",
   'course.kinematics.req.mechanism': 'Con estas hipótesis la estructura es un mecanismo: hay un desplazamiento de los nudos que ninguna barra, biela ni resorte resiste. Probá con Incluir rigidez axil o revisá los apoyos.',
-  'course.kinematics.req.inclined': 'El apoyo del nudo {n} está inclinado; este método trabaja con apoyos en las direcciones x y z.',
+  'course.kinematics.req.inclined': 'El apoyo del nudo {n} está inclinado; este método trabaja con apoyos en las direcciones X y Z.',
   'course.kinematics.req.noUnknowns': 'El sistema reducido no tiene incógnitas cinemáticas independientes: todo giro y traslación que conserva está restringido. Entonces el estado 0 (los esfuerzos de empotramiento, con los extremos articulados ya liberados) ya es la solución, como en una viga empotrada en sus dos extremos, y este método no tiene ecuaciones que plantear. Los giros de los extremos articulados no son cero: salen de la solución de cada barra liberada. Para verlos resueltos paso a paso, encendé Giros de extremos articulados como incógnitas.',
   'course.kinematics.req.tooMany': 'Tiene {n} incógnitas cinemáticas y el desarrollo se muestra hasta {max}. Probá con las barras axialmente rígidas, que reducen las traslaciones.',
 
@@ -155,7 +155,7 @@ export const en: Translations = {
   'course.kinematics.req.coupleAtPin': 'Every member reaches joint {n} through a hinge and a couple is applied there: nothing balances it. Remove the couple or make one of the connections rigid.',
   'course.kinematics.req.imposedRigid': "The prescribed motions are incompatible with the axially rigid member constraint (u_j − u_i)·n = αΔTL. Include axial stiffness.",
   'course.kinematics.req.mechanism': 'Under these assumptions the structure is a mechanism: some joint displacement is resisted by no member, two-force member or spring. Try Include axial stiffness or check the supports.',
-  'course.kinematics.req.inclined': 'The support at joint {n} is inclined; this method works with supports along x and z.',
+  'course.kinematics.req.inclined': 'The support at joint {n} is inclined; this method works with supports along X and Z.',
   'course.kinematics.req.noUnknowns': 'The reduced system has no independent kinematic unknowns: every rotation and translation it keeps is restrained. State 0 (the fixed-end forces, with hinged ends already released) is then already the solution, as in a beam fixed at both ends, and this method has no equations to set up. Rotations at hinged ends are not zero: they are recovered from each released member\'s own solution. To see them solved step by step, turn on Rotations of hinged ends as unknowns.',
   'course.kinematics.req.tooMany': 'It has {n} kinematic unknowns and the working is shown for up to {max}. Try axially rigid members, which reduce the translations.',
 
@@ -298,7 +298,7 @@ export const pt: Translations = {
   'course.kinematics.req.coupleAtPin': 'No nó {n} todas as barras chegam articuladas e há um binário aplicado: nada o equilibra. Retire o binário ou torne rígida uma das ligações.',
   'course.kinematics.req.imposedRigid': "Os deslocamentos impostos são incompatíveis com (u_j − u_i)·n = αΔTL em uma barra axialmente rígida. Ative a rigidez axial.",
   'course.kinematics.req.mechanism': 'Com essas hipóteses a estrutura é um mecanismo: há um deslocamento dos nós que nenhuma barra, biela ou mola resiste. Tente Incluir rigidez axial ou revise os apoios.',
-  'course.kinematics.req.inclined': 'O apoio do nó {n} é inclinado; este método trabalha com apoios nas direções x e z.',
+  'course.kinematics.req.inclined': 'O apoio do nó {n} é inclinado; este método trabalha com apoios nas direções X e Z.',
   'course.kinematics.req.noUnknowns': 'O sistema reduzido não tem incógnitas cinemáticas independentes: toda rotação e translação que ele conserva está restringida. Então o estado 0 (os esforços de engastamento, com os extremos articulados já liberados) já é a solução, como numa viga engastada nas duas extremidades, e este método não tem equações a montar. As rotações dos extremos articulados não são zero: saem da solução de cada barra liberada. Para vê-las resolvidas passo a passo, ligue Rotações de extremos articulados como incógnitas.',
   'course.kinematics.req.tooMany': 'Tem {n} incógnitas cinemáticas e o desenvolvimento é mostrado até {max}. Tente com barras axialmente rígidas, que reduzem as translações.',
 

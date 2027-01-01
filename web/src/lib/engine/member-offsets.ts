@@ -11,6 +11,7 @@
 // Helpers live only in the solver input; results for them are pruned before
 // they reach the UI (see pruneHelperNodeResults).
 
+import { userVec } from '../axes/display';
 import { computeLocalAxes3D } from './local-axes-3d';
 import type { SolverInput3D, SolverNode3D, AnalysisResults3D } from './types-3d';
 import type { Element } from '../store/model.svelte';
@@ -282,7 +283,7 @@ export function referenceLineNote(line: Pick<MemberReferenceLine, 'datum' | 'off
     return 'Línea de referencia: el modelo no declara punto de inserción ni excentricidad para la barra; '
       + 'se toma su eje baricéntrico por los nodos (convención supuesta, no un dato).';
   }
-  const v = (o: Vec3) => `(${o.x.toFixed(3)}; ${o.y.toFixed(3)}; ${o.z.toFixed(3)}) m`;
+  const v = (o: Vec3) => `(${userVec(o.x, o.y, o.z).map((c) => c.toFixed(3)).join('; ')}) m`;
   return `Línea de referencia: eje baricéntrico a ${v(line.offsetI)} del nodo i y ${v(line.offsetJ)} `
     + 'del nodo j, según la inserción declarada en el modelo (la misma que recibe el análisis).';
 }

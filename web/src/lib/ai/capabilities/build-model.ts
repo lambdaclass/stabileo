@@ -201,6 +201,7 @@ export function userAxesSection(f: AxesFrame, mode: string, inModelAxes = 'Tools
 The user works with their own global axes. ${convention}
 - ${inModelAxes} stay in MODEL axes, exactly as the rules say.
 - When you write to the user, name axes, coordinates, loads, reactions and directions in THE USER'S axes.
+- A load case or combination whose name carries an axis has the model's axis in the tools and the user's axis on their screen. Convert that letter both ways.
 - When the user gives coordinates, loads or directions, read them in their axes and convert them to model axes before calling a tool.`;
 }
 

@@ -3,7 +3,8 @@
 Basic mode solves **frame and truss structures**: beams, frames, trusses, arches. In 2D the
 structure lives in a vertical plane, the **XZ** plane: X is horizontal and Z is vertical, pointing
 up. Each node has three degrees of freedom: two displacements (**ux**, **uz**) and one rotation
-(**θy**).
+(**θy**). The axes can be renamed, to **XY** with Y up for example: see
+[the axes](03-basic-3d.md#the-axes).
 
 This chapter goes through the command ribbon from left to right, which is the natural order in
 which a model is built.

@@ -63,7 +63,7 @@ def cases():
                         expect=[presence('steel.sheet', c['steel'], 'the steel code a new project of the country designs to, never another country\'s')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
-            for country in ('US', 'AR'):
+            for country in ('US', 'AR', 'EU'):
                 if COUNTRIES[country][role] == sheet:
                     continue
                 out.append(dict(area='selection', code=option, tier='fast', seed=None, id='selection/manual-%s/%s-on-%s' % (role, option, country), group='manual-role',
