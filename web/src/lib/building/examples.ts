@@ -1,3 +1,4 @@
+import { figure } from './format';
 import { constructionProps } from '../engine/architecture/architecture';
 import { architecture } from '../store/architecture';
 import { historyStore, modelStore, tabManager, uiStore } from '../store';
@@ -104,13 +105,13 @@ export function exampleWorks(tr: Tr): void {
 
   const good = Object.fromEntries(REBAR_ITEMS.map((k) => [k, { result: 'ok' as const }]));
   /** The specimens of each pour, by its number: under what is asked only in the third. */
-  const strength = [[34.1, 35], [33.2, 32.6], [25.4, 26.2], [35.3, 34.4]];
+  const fc = modelStore.materials.get(concreteFor('column') ?? -1)?.fc ?? 30, strength = [[4.1, 5], [3.2, 2.6], [-4.6, -3.8], [5.3, 4.4]].map((l) => l.map((d) => Math.round((fc + d) * 10) / 10));
   let ticket = 1180;
   const cast = (kinds: string[], level: number, when: number, cm: number) => {
     const es = on(kinds, level), uids = es.map((e) => e.uid), volume = es.reduce((s, e) => s + e.volume, 0), n = works().records.filter((r) => r.kind === 'pour').length;
     done(recordRebar({ elements: uids, date: day(when - 1), items: good, result: 'released' }, who));
     const trucks = Math.max(1, Math.ceil((volume * 1.04) / 7)), each = Math.round(((volume * 1.04) / trucks) * 10) / 10;
-    const r = done(recordPour({ elements: uids, date: day(when), fc: 30, age: 28, supplier: tr('works.example.supplier'), weather: tr('works.example.weather'), deliveries: Array.from({ length: trucks }, (_, i) => ({ ticket: `0004-${++ticket}`, volume: each, time: `${String(8 + i).padStart(2, '0')}:20`, slump: cm / 100, temperature: 24 + (i % 3) })), samples: [{ mark: `M${n + 1}`, delivery: 0 }] }, who));
+    const r = done(recordPour({ elements: uids, date: day(when), fc, age: 28, supplier: tr('works.example.supplier'), weather: tr('works.example.weather'), deliveries: Array.from({ length: trucks }, (_, i) => ({ ticket: `0004-${++ticket}`, volume: each, time: `${String(8 + i).padStart(2, '0')}:20`, slump: cm / 100, temperature: 24 + (i % 3) })), samples: [{ mark: `M${n + 1}`, delivery: 0 }] }, who));
     if (when <= -28) done(recordTest({ sampleId: (works().records.find((x) => x.id === r.id) as Pour).samples[0]!.id, date: day(when + 28), size: '150x300', specimens: strength[n]!.map((v, i) => ({ mark: `${n + 1}${'AB'[i]}`, strength: v })) }, lab));
     return uids;
   };
@@ -118,7 +119,7 @@ export function exampleWorks(tr: Tr): void {
   const walls = b.elements.filter((e) => e.source === 'architecture' && e.kind === 'wall' && e.levelId === lv[0]!.id);
   done(recordProgress({ elements: walls.slice(0, 2).map((e) => e.uid), date: day(-6), state: 'done' }, who)); done(recordProgress({ elements: [walls[2]!.uid], date: day(-3), state: 'started' }, who));
 
-  const q = done(recordIssue({ kind: 'query', title: tr('works.example.queryTitle'), text: tr('works.example.queryText'), to: tr('works.role.designer'), due: day(5), elements: low, blocks: true }, who));
+  const q = done(recordIssue({ kind: 'query', title: tr('works.example.queryTitle'), text: tr('works.example.queryText', { a: figure((strength[2]![0]! + strength[2]![1]!) / 2, 'stress', 1), f: figure(fc, 'stress', 0) }), to: tr('works.role.designer'), due: day(5), elements: low, blocks: true }, who));
   reply(q.id, tr('works.example.queryReply'), { name: 'A. Vera', role: tr('works.role.designer') }, false);
   const order = done(recordIssue({ kind: 'order', title: tr('works.example.orderTitle'), text: tr('works.example.orderText'), elements: on(['column'], 2).slice(0, 4).map((e) => e.uid) }, who));
   reply(order.id, tr('works.example.orderReply'), builder, true);

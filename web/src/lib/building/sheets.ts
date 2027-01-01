@@ -16,7 +16,7 @@ import { unitQ } from '../store/display-units.svelte';
 import { modelStore } from '../store/model.svelte';
 import { keptDimensions, outerDimensions } from './dimensions';
 import { figure, inUnit, sayArea, sayLength } from './format';
-import { LETTERS, paperStyle, toPaper, type PaperOptions } from './paper';
+import { LETTERS, paperStyle, toPaper, withoutHidden, type PaperOptions } from './paper';
 import { currentBuilding } from './project';
 import { foldText } from './works/paper';
 import { stairsOnPlan } from './stairs';
@@ -67,8 +67,8 @@ export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
     if (kind === 'section' || kind === 'facade') {
       const line = kind === 'section' ? a.sections!.find((s) => s.id === ref)! : facadeLine(b, ref as Facade);
       if (!line) return [];
-      const d = sectionDrawing(b, line);
-      return [fitted((scale) => toPaper(d, { ...base(scale), ...say, layered: true }), c)];
+      const d = sectionDrawing(b, line), seen = { ...d, areas: withoutHidden(d.areas) };
+      return [fitted((scale) => toPaper(seen, { ...base(scale), ...say }), c)];
     }
     return [{ ...tableOf(ref as 'rooms' | 'openings', c.format, tr), key: id, title, group, paper: true }];
   });

@@ -112,6 +112,17 @@ describe('the weight of the architecture', () => {
   it('ignores nothing when the structure is gone', () => { frame(); around(); reaction(); removeStructure(currentBuilding().elements.filter((e) => e.kind === 'beam' || e.kind === 'slab')); syncWeights(); expect(weightReport().left).toHaveLength(4); expect(modelStore.loads).toHaveLength(0); });
 });
 
+describe('reading the building', () => {
+  it('putting the weight does not change what is read, and every edit after it does', () => {
+    frame(); const w = around(); const read = currentBuilding(); applyWeights();
+    expect(currentBuilding()).toBe(read);
+    const text = (b: ReturnType<typeof currentBuilding>) => JSON.stringify(b.elements.map((e) => [e.uid, e.mark, e.box, e.volume]));
+    const kept = text(currentBuilding()); modelStore.bumpModelVersion(); expect(currentBuilding()).not.toBe(read); expect(text(currentBuilding())).toBe(kept);
+    moveWalls([w[0]!], { x: 0, y: 0.2 }); expect(text(currentBuilding())).not.toBe(kept);
+    const c = currentBuilding().elements.find((e) => e.kind === 'column')!; applyWeights(); moveStructure([c], { x: 0.2, y: 0 }); expect(currentBuilding().byUid.get(c.uid)!.box![0]).toBeCloseTo(c.box![0] + 0.2, 6);
+  });
+});
+
 describe('the weight of a roof', () => {
   const SHEET = () => { const c = architecture().constructions.find((x) => x.id === 'bim-r1')!; return c.layers.reduce((t, l) => t + l.thickness * l.density, 0) * g; };
   const roof = (slopes: number[], over = 0, level = 1) => addRoof({ levelId: levels()[level]!.id, outline: [[-over, -over], [6 + over, -over], [6 + over, 4 + over], [-over, 4 + over]].map(([x, y]) => ({ x: x!, y: y! })), slopes, offset: 0, constructionId: 'bim-r1' });

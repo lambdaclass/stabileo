@@ -133,6 +133,7 @@
   import type { StationBound3D } from '../lib/engine/wasm-solver';
   import { getGroundIntersection as _getGroundIntersection, findNodeHit as _findNodeHit, findElementHit as _findElementHit, segmentIntersectsRect2D, worldPerPixel } from '../lib/viewport3d/picking';
   import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, coveredTopPx, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
+  import { sceneCover } from '../lib/viewport3d/scene-cover.svelte';
   import { createFrameCoalescer } from '../lib/viewport3d/frame-coalesce';
   import { planeNormal, projectNodeToScene, setCameraUp, shouldProjectModelToXZ, GLOBAL_X, GLOBAL_Y, GLOBAL_Z } from '../lib/geometry/coordinate-system';
   import { setCameraProbe, setWorldProjector } from '../lib/viewport3d/camera-probe';
@@ -845,7 +846,7 @@
      * second request while one is pending, so the loop is one chain by
      * construction.
      */
-    const frame = createFrameCoalescer<void>(() => renderOnce());
+    const frame = createFrameCoalescer<void>(() => { if (!(__PUBLIC_FEATURES__.buildingModes && sceneCover.on)) renderOnce(); });
 
     /** Mark the scene as needing a re-render and make sure a frame is pending. */
     function _invalidate() {
@@ -1913,6 +1914,8 @@
     });
     invalidate();
   });
+  $effect(() => { if (__PUBLIC_FEATURES__.buildingModes && !sceneCover.on) untrack(() => invalidate?.()); });
+
   // A scrub or an option change while paused redraws the frame. Not while it plays: the loop
   // is already drawing every frame, and an invalidate then starts a second frame chain.
   $effect(() => {

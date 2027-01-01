@@ -5,14 +5,14 @@ import { placePlanLoad } from '../model/building/load-on-plan';
 import { slabOutlines, type SlabOutline } from '../model/building/slab-outlines';
 import { independentLoadMark } from '../model/loads/generation-owner';
 import { architecture, ownWallLoads } from '../store/architecture';
-import { removeFloorLoadDef, removeLoadZone } from '../store/defined-loads';
+import { removeFloorLoadDef, removeLoadZone, syncDefinedLoadsOnce } from '../store/defined-loads';
 import { planSelfWeight } from '../engine/analysis-settings';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { onBeforePlateAnalysis } from '../store/physical-plates';
 import { deadCaseId } from '../store/use-zones';
 import { planPolygon, type Building, type BuildingElement } from './building';
-import { currentBuilding, levelAbove, putArchitecture } from './project';
+import { currentBuilding, keepBuilding, levelAbove, putArchitecture } from './project';
 import { ring, underRoof } from './roof-weight';
 import { directionOf, type P2 } from './wall-bodies';
 
@@ -124,23 +124,30 @@ export const nameWeights = (f: CaseName): void => { caseName = f; };
 
 /** Puts the weight on the dead case in place of what was there. What finds nothing to stand on is told, never dropped in silence. */
 export function applyWeights(): WeightReport | { problem: 'noDeadCase' } {
+  return putWeights() ? weightReport() : { problem: 'noDeadCase' };
+}
+
+function putWeights(): boolean {
   const caseId = deadCaseId();
-  if (caseId === null) return { problem: 'noDeadCase' };
+  if (caseId === null) return false;
   const b = currentBuilding(), { list } = wanted(b, architecture()), lost = new Set<string>();
   modelStore.batch(() => {
-    removeLoads();
-    const ids = new Set<number>();
-    for (const { e, z, piece } of list) {
-      for (const r of piece!.beams) ids.add(modelStore.addDistributedLoad3D(r.id, 0, 0, -r.q, -r.q, r.a, r.b, caseId, { frame: 'global', generatedBy: ON_BEAMS }));
-      for (const r of piece!.areas) {
-        const placed = placePlanLoad({ kind: 'area', points: r.outline, value: r.q, caseId, z, width: 0, size: 0 }, caseName(e.mark));
-        if (placed.refused) lost.add(e.uid);
-        for (const id of [placed.zoneId, placed.defId]) { const g = id === undefined ? undefined : modelStore.model.groups.get(id); if (g) modelStore.setGroupData(g.id, { ...(g.data ?? {}), [MARK]: e.uid }); }
+    syncDefinedLoadsOnce(() => {
+      removeLoads();
+      const ids = new Set<number>();
+      for (const { e, z, piece } of list) {
+        for (const r of piece!.beams) ids.add(modelStore.addDistributedLoad3D(r.id, 0, 0, -r.q, -r.q, r.a, r.b, caseId, { frame: 'global', generatedBy: ON_BEAMS }));
+        for (const r of piece!.areas) {
+          const placed = placePlanLoad({ kind: 'area', points: r.outline, value: r.q, caseId, z, width: 0, size: 0 }, caseName(e.mark));
+          if (placed.refused) lost.add(e.uid);
+          for (const id of [placed.zoneId, placed.defId]) { const g = id === undefined ? undefined : modelStore.model.groups.get(id); if (g) modelStore.setGroupData(g.id, { ...(g.data ?? {}), [MARK]: e.uid }); }
+        }
       }
-    }
-    putArchitecture({ ...architecture(), register: b.register, weights: { on: weightsOn(), sign: signature(currentBuilding(), architecture()), ...present(), ...(lost.size ? { lost: [...lost] } : {}) } });
+    });
+    putArchitecture({ ...architecture(), register: b.register, weights: { on: weightsOn(), sign: signature(b, architecture()), ...present(), ...(lost.size ? { lost: [...lost] } : {}) } });
   });
-  return weightReport();
+  keepBuilding(b);
+  return true;
 }
 
 function removeLoads(): number {
@@ -153,7 +160,7 @@ function removeLoads(): number {
 
 export function clearWeights(): number {
   let n = 0;
-  modelStore.batch(() => { n = removeLoads(); const { weights: _w, ...a } = architecture(); putArchitecture({ ...a, weights: { on: false } }); });
+  modelStore.batch(() => { syncDefinedLoadsOnce(() => { n = removeLoads(); }); const { weights: _w, ...a } = architecture(); putArchitecture({ ...a, weights: { on: false } }); });
   return n;
 }
 
@@ -169,7 +176,7 @@ export function setWeightsOn(on: boolean): void {
  */
 export function syncWeights(): boolean {
   if (!weightsOn() || weightsCurrent()) return false;
-  modelStore.withoutUndo(applyWeights);
+  modelStore.withoutUndo(putWeights);
   return true;
 }
 
