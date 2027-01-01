@@ -1,11 +1,12 @@
 import { modelStore } from '../store/model.svelte';
 import { architecture } from '../store/architecture';
 import { type ArchOpening, type ArchWall, type OpeningType } from '../engine/architecture/architecture';
-import { physicalGroups } from '../store/physical';
+import { physicalGroups, setPhysicalThickness } from '../store/physical';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../model/building/draw-on-plan';
 import { placeSlabOnPlan } from '../model/building/slab-on-plan';
 import { placeWallOnPlan, setWallOpenings } from '../model/building/wall-on-plan';
-import { deleteElements, moveElements, type Picked } from '../model/building/edit-physical';
+import { deleteElements, fitBeam, fitEdgeBeams, moveElements, replaceBeam, type Picked } from '../model/building/edit-physical';
+import { rectSection } from '../store/rect-section';
 import { commitStructure, concreteFor, currentBuilding, levelAbove, newId, tryStructure } from './project';
 import { closeOver, dropFeet, openForStairs, stairsOf } from './stairs';
 import { directionOf, openingBox, type P2 } from './wall-bodies';
@@ -58,6 +59,30 @@ export function removeStructure(elements: readonly BuildingElement[]): number {
 export function moveStructure(elements: readonly BuildingElement[], d: P2): number {
   const groups = [...new Set(elements.map((e) => e.piece?.groupId))].map(groupOf).filter((g): g is Picked => !!g && ['column', 'wall', 'beam'].includes(g.physical.kind));
   return groups.length ? commitStructure(() => moveElements(groups, d)) : 0;
+}
+
+/** The rectangle a column or a beam is cut to, or a slab's depth: what can be changed here. Other sections are PRO's. */
+export function sizeOf(e: BuildingElement): { b: number; h: number } | { thickness: number } | null {
+  const p = e.piece;
+  if (!p || p.groupId === undefined) return null;
+  if (e.kind === 'slab') return p.thickness && p.outline ? { thickness: p.thickness } : null;
+  const s = (e.kind === 'column' || e.kind === 'beam') && p.concrete ? modelStore.sections.get(modelStore.elements.get(p.elements[0] ?? -1)?.sectionId ?? -1) : undefined;
+  return s && (s.shape === undefined || s.shape === 'rect') && s.b && s.h && Math.abs(s.a - s.b * s.h) < 1e-6 * s.a + 1e-9 ? { b: s.b, h: s.h } : null;
+}
+
+/** A column of one storey, a beam or a slab in another size, in its place and with its identity. */
+export function resizeStructure(e: BuildingElement, size: { b: number; h: number } | { thickness: number }): StructureProblem | null {
+  const g = groupOf(e.piece?.groupId), now = sizeOf(e);
+  if (!g || !now) return 'notHere';
+  if ('thickness' in size) {
+    if (!(size.thickness >= 0.06 && size.thickness <= 1)) return 'size';
+    commitStructure(() => { setPhysicalThickness(g.id, size.thickness); fitEdgeBeams(g.id); });
+    return null;
+  }
+  const { b, h } = size;
+  if (!(Math.min(b, h) >= 0.1 && Math.max(b, h) <= 3)) return 'size';
+  if (e.kind === 'column') { commitStructure(() => { const id = rectSection(b, h); for (const m of e.piece!.elements) modelStore.updateElementSection(m, id); }); return null; }
+  return tryStructure(() => { const id = replaceBeam(g, { width: b, height: h, rect: true }); if (id !== null) fitBeam(id); return id; }, (id) => id === null) === null ? 'place' : null;
 }
 
 const startsAt = (w: ArchWall): boolean => !(w.a.x > w.b.x + 1e-6 || (Math.abs(w.a.x - w.b.x) <= 1e-6 && w.a.y > w.b.y));

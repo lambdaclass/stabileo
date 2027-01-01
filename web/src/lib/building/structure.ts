@@ -39,6 +39,8 @@ export interface StructurePiece {
   flights?: Array<{ risers: number; rise: number; run: number }>;
   /** The way up it was drawn by, with its clear width and the depth of its slab. */
   way?: { path: Array<{ x: number; y: number }>; width: number; waist: number };
+  /** The two ends of a column or a beam in the calculation model. */
+  nodes?: [Vec3, Vec3];
   /** The outline a slab was drawn by, to the axes, before the frame is taken out of it. */
   outline?: { points: Array<{ x: number; y: number }>; holes: Array<Array<{ x: number; y: number }>> };
   /** Cast on site or brought as concrete, which the site's strength records are about. */
@@ -128,14 +130,18 @@ export function structurePieces(): StructurePiece[] {
     for (const p of ends) for (const q of ends) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far) { far = d; best = { a: { x: p.x, y: p.y }, b: { x: q.x, y: q.y } }; } }
     return best;
   };
+  const ends = (list: readonly Element[]): { nodes?: [Vec3, Vec3] } => {
+    const all = list.flatMap((e) => [point(e.nodeI), point(e.nodeJ)]).filter((p): p is Vec3 => !!p).sort((p, q) => p[2] - q[2] || p[0] - q[0] || p[1] - q[1]);
+    return all.length > 1 ? { nodes: [all[0]!, all[all.length - 1]!] } : {};
+  };
   const column = (list: Element[], ref: string, mark: string, extra: Partial<StructurePiece>) => {
     const z = list.map(heights), z0 = Math.min(...z.map((h) => h[0])), z1 = Math.max(...z.map((h) => h[1]));
     const top = levelNear(z1, levels)?.id;
-    out.push({ ref, kind: 'column', mark, levelId: levelAt(z0), ...(top ? { topLevelId: top } : {}), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
+    out.push({ ref, kind: 'column', mark, levelId: levelAt(z0), ...(top ? { topLevelId: top } : {}), ...made(list[0]), ...ends(list), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
   };
   const beam = (list: Element[], ref: string, mark: string, kind: 'beam' | 'brace', extra: Partial<StructurePiece>) => {
     const axis = along(list);
-    out.push({ ref, kind, mark, levelId: levelAt(Math.min(...list.map((e) => heights(e)[kind === 'beam' ? 1 : 0]))), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ...(axis ? { axis } : {}), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
+    out.push({ ref, kind, mark, levelId: levelAt(Math.min(...list.map((e) => heights(e)[kind === 'beam' ? 1 : 0]))), ...made(list[0]), ...ends(list), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ...(axis ? { axis } : {}), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
   };
 
   const stairs = storedCirculations(), stairGroups = new Map(stairs.flatMap((s) => s.groups.map((g) => [g, s] as const)));

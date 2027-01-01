@@ -136,6 +136,7 @@
           <button role="menuitem" onclick={() => buildingMode.leave('pro')} data-testid="bim-to-pro">{t('bim.toPro')}</button>
           <hr />
           {#if b.levels.length > 1}<button role="menuitem" onclick={() => openSide('copy')} data-testid="bim-copy">{t('bim.copyStorey')}</button>{/if}
+<button role="menuitem" onclick={() => openSide('storey')} data-testid="bim-storey">{t('bim.storeyHeight')}</button>
           <button role="menuitem" onclick={() => openSide('background')} data-testid="bim-background">{t('bim.background')}</button>
         </div>
       {/if}

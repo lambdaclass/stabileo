@@ -4,6 +4,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { architecture } from '../../lib/store/architecture';
   import { nameWeights, ownTheWeights, syncWeights, weightsOn } from '../../lib/building/weights';
+  import { ownTheStoreys } from '../../lib/building/storey-height';
   import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
   import { modeName } from '../../lib/building/mode-names';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
@@ -11,6 +12,7 @@
   let top = $state(0);
 
   ownTheWeights();
+  ownTheStoreys();
   // The dictionary of the two modes loads with them, and a calculation may come first.
   nameWeights((mark) => { const s = tp('bim.weightOf', { mark }); return s.startsWith('bim.') ? mark : s; });
   // The calculation brings the weight up to date by itself; this only shows it as the drawing changes.

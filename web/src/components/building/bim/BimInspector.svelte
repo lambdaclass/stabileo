@@ -9,7 +9,7 @@
   import { directionOf } from '../../../lib/building/wall-bodies';
   import { roomMeasure } from '../../../lib/building/building';
   import { moveCorner, updateFloor, updateOpening, updateRoof, updateRoom, updateSection, updateWall } from '../../../lib/building/edit-architecture';
-  import { makeBearing, makePartition } from '../../../lib/building/edit-structure';
+  import { makeBearing, makePartition, resizeStructure, sizeOf } from '../../../lib/building/edit-structure';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import UnitInput from '../../UnitInput.svelte';
   import InfoTip from '../../InfoTip.svelte';
@@ -35,6 +35,8 @@
     const r = on ? makeBearing(e!.uid) : makePartition(e!.uid, of('wall').find((c) => Math.abs(constructionProps(c).thickness - e!.line!.thickness) < 0.006)?.id ?? of('wall')[0]!.id, (k, w) => `${k === 'door' ? 'P' : 'V'}${Math.round(w * 100)}`);
     if ('problem' in r) uiStore.toast(t(`bim.refused.${r.problem}`), 'error'); else bimUi.pick([r.uid]);
   }
+  const size = $derived(e?.source === 'structure' ? sizeOf(e) : null);
+  function resize(next: Parameters<typeof resizeStructure>[1]) { const was = e!.uid; ok(resizeStructure(e!, next)); if (currentBuilding().byUid.has(was)) bimUi.pick([was]); }
   const finishes = ['floor', 'walls', 'ceiling'] as const;
 </script>
 
@@ -64,6 +66,12 @@
     {/if}
     {#if e.kind === 'wall' && e.line && (e.wall || e.piece?.groupId !== undefined)}
       <label class="row"><input type="checkbox" checked={e.source === 'structure'} onchange={(x) => bearing(x.currentTarget.checked)} data-testid="insp-bearing" />{t('bim.bearing')}<InfoTip text={t('bim.bearingTip')} /></label>
+    {/if}
+
+    {#if size}
+      {#if 'thickness' in size}<label>{t('bim.thickness')}<span><UnitInput value={size.thickness} qty="sectionDim" onchange={(v) => resize({ thickness: v })} testid="insp-thickness" /></span></label>
+      {:else}<label>{t('bim.width')}<span><UnitInput value={size.b} qty="sectionDim" onchange={(v) => resize({ b: v, h: size.h })} testid="insp-b" /></span></label>
+        <label>{t(e.kind === 'column' ? 'bim.depth' : 'bim.height')}<span><UnitInput value={size.h} qty="sectionDim" onchange={(v) => resize({ b: size.b, h: v })} testid="insp-h" /></span></label>{/if}
     {/if}
 
     {#if door}
