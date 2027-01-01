@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
-import { architecture } from '../../store/architecture';
+import { applyWallLoads, architecture } from '../../store/architecture';
 import { serializeProject, loadFile } from '../../store/file';
 import { currentBuilding, startBuilding } from '../project';
 import { addFloor, addOpening, addRoof, addRoomAt, addRoomsEverywhere, addWall, copyArchitecture, moveCorner, moveWalls, removeArchitecture, saveOpeningType, splitWall, updateWall } from '../edit-architecture';
@@ -246,9 +246,19 @@ describe('the building and the calculation model', () => {
     const again = sendWeights((m) => m);
     expect(again).toEqual(r);
     expect(onBeams()).toBeCloseTo(w20 * 20 * 3, 4);
+    applyWallLoads(); expect(onBeams(), 'PRO replaces what BIM put on the beams').toBeLessThan(w20 * 20 * 3 * 1.01);
+    sendWeights((m) => m); expect(onBeams()).toBeCloseTo(w20 * 20 * 3, 4);
     clearWeights();
     expect(onBeams()).toBe(0);
     expect([...modelStore.model.groups.values()].some((g) => g.kind === 'floorLoad')).toBe(false);
+  });
+
+  it('what it sends is a load the calculation takes', () => {
+    const c = [[0, 0], [6, 0], [6, 4], [0, 4]] as const;
+    c.forEach(([x, y], i) => { const [u, v] = c[(i + 1) % 4]!; addColumn({ x, y }, levels()[0]!.id, 0.3, 0.3); addBeam({ x, y }, { x: u, y: v }, levels()[1]!.id, 0.2, 0.5); });
+    house(1);
+    expect(sendWeights((m) => m)).toMatchObject({ left: [] });
+    expect(modelStore.buildSolverInput3D()!.loads.length).toBeGreaterThanOrEqual(4);
   });
 
   it('lists what finds no support instead of dropping it', () => {
