@@ -187,6 +187,10 @@ export function footingLiftingColumns(d: FootingDemand): string[] {
   });
 }
 
+/** The columns standing on a footing whose section does not fill the rectangle they would be read as. */
+const columnsNotRectangular = (d: FootingDemand): string[] =>
+  [...new Set([d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => m.column?.notRectangular).map((m) => m.name))];
+
 function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
   const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
   if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
@@ -223,6 +227,8 @@ function designOf(code: FootingRowCode): FootingRowFn {
   return (d, c, adopted, fmt, cap) => {
     const noBase = () => emptyRow(d, c, check(d.soil ? 'rcSheets.v.footNoService' : 'rcSheets.v.footNoSoil', false, { clause: '§13.3.1.1' }));
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
+    const odd = columnsNotRectangular(d);
+    if (odd.length) return emptyRow(d, c, check('rcSheets.v.footColumnShape', false, { demand: odd.join(', ') }));
     if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
     if (!d.piles && !d.soil) return noBase();
     if (d.piles && d.column) return capRow(d, c, adopted, fmt, code) ?? emptyRow(d, c, check('rcSheets.v.footNoService', false, { clause: '§13.4.1.1' }));

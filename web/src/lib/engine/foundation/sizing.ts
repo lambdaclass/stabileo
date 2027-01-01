@@ -34,6 +34,7 @@ const up = (v: number) => Math.ceil(v / 0.05 - 1e-9) * 0.05;
 export function sizeFooting(i: GeneralFootingInput & { mode: SizingMode }): SizingResult {
   const f0 = i.footing;
   if (i.mode === 'reinforce') return { size: {}, reached: true, utilization: NaN, steps: 0, reason: 'unchanged' };
+  if ([f0.nodeId, ...(f0.supportedNodeIds ?? [])].some((n) => i.columnAt?.(n)?.notRectangular)) return { size: {}, reached: false, utilization: NaN, steps: 0, reason: 'refused' };
   if (f0.locked?.dimensions) return { size: {}, reached: false, utilization: NaN, steps: 0, reason: 'locked' };
   let f: Footing = { ...f0, mats: undefined };
   const col = i.columnAt(f.nodeId);

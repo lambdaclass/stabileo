@@ -1,5 +1,7 @@
 import { PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, within } from '../model/sheet-design-assumptions';
 import { modelStore } from './model.svelte';
+import { beamRectangle } from '../rc-sheets/section-shape';
+import { notRectangular } from './column-shape';
 import { criteriaOf } from '../rc-sheets/criteria';
 import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
@@ -150,7 +152,7 @@ function columnAt(nodeId: number, atNode: (node: number) => readonly number[], s
   const g = physicalGroups().find((x) => x.physical.kind === 'column' && (x.members.elements ?? []).includes(id));
   const storey = storeyAbove(nodeId, id, atNode, shellAt);
   const o = memberOffsetAt(modelStore.elements.get(id)! as never, nodeId, modelStore.nodes as never, modelStore.sections as never);
-  return { b: 2 * half[0], h: 2 * half[1], ...(o.x || o.y ? { off: [o.x, o.y] as const } : {}), name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
+  return { b: 2 * half[0], h: 2 * half[1], ...(notRectangular(id) ? { notRectangular: true as const } : {}), ...(o.x || o.y ? { off: [o.x, o.y] as const } : {}), name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
 }
 
 /** The model's strap beams, one bar each between two nodes: their physical member and section. */
@@ -165,7 +167,8 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
     const tips = [...ends].filter(([, k]) => k === 1).map(([n]) => n);
     const sec = modelStore.sections.get(els[0]!.sectionId);
     if (tips.length !== 2 || !sec?.b || !sec?.h) continue;
-    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width: sec.b, depth: sec.h });
+    const { b: width, h: depth } = beamRectangle(sec) ?? { b: sec.b, h: sec.h };
+    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width, depth });
   }
   return out;
 }

@@ -53,6 +53,8 @@ export type GroupKind = 'strip' | 'mat';
 export interface FootingColumn {
   /** Plan size along X and Y, m. */
   b: number; h: number;
+  /** A concrete column whose section does not fill `b` × `h`: the footing under it is not designed. */
+  notRectangular?: true;
   /** The bottom storey's column row, whose bars the dowels lap with. */
   rowKey?: string;
   /** From the node to the next floor the column reaches, m: where a tie balancing an eccentric footing runs. */
