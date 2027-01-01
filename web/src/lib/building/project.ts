@@ -4,6 +4,7 @@ import { architecture, syncArchUnderlays } from '../store/architecture';
 import { patchOwnDesignData } from '../store/design-data';
 import type { ArchitectureData, Construction, OpeningType } from '../engine/architecture/architecture';
 import { levelsFromHeights, type Level, type StructuralGrid } from '../model/grid';
+import { physicalGroups, recognizePhysicalElements } from '../store/physical';
 import { familyOfMaterial } from '../model/building/typology-defaults';
 import { designData } from '../store/design-data';
 import { assembleBuilding, type Building } from './building';
@@ -128,6 +129,8 @@ export function startBuilding(o: StartOptions, say: Say): void {
     axes: modelStore.grid?.axes ?? [],
     levels: levelsFromHeights(heights, found[0] ?? 0, [o.baseName, ...heights.map((_, i) => o.storeyName(i + 1))]),
   };
+  const loose = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size > 0 && physicalGroups().length === 0;
+  if (loose) recognizePhysicalElements();
   modelStore.batchViews(() => {
     if (grid) modelStore.setGrid(grid);
     putArchitecture({

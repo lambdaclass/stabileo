@@ -122,6 +122,46 @@ function drawStair(out: Drawing, uid: string, p: StairPlan): void {
   if (p.walk.length > 1) out.lines.push({ uid, stroke: 'symbol', points: p.walk.map(xy) });
 }
 
+/**
+ * A storey as the site builds it: the columns and walls standing on the level, and over them the
+ * beams and the slab they carry, each with its mark; on the lowest level, the footings too.
+ */
+export function storeyDrawing(b: Building, levelId: string): Drawing {
+  const out = empty(), level = b.levels.find((l) => l.id === levelId);
+  if (!level) return out;
+  const next = b.levels.find((l) => l.z > level.z + 1e-6), lowest = b.levels[0]?.id === levelId, z = level.z + CUT_HEIGHT;
+  const plane: ViewPlane = { o: [0, 0, z], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] };
+  const planOf = (e: BuildingElement): PlanPolygon[] => {
+    const ps = e.solids.map((s) => asPrism(s)?.polygon ?? null);
+    const flat = ps.every((p) => p) ? ps as PlanPolygon[] : e.solids.map((s) => hullOf([...s.base, ...s.base.map((p): [number, number, number] => [p[0] + s.extrude[0], p[1] + s.extrude[1], p[2] + s.extrude[2]])])).filter((p) => p.outer.length >= 3);
+    return flat.length > 1 ? planUnion(flat) : flat;
+  };
+  const put = (e: BuildingElement, polygons: PlanPolygon[], tone: Tone, mark = true) => {
+    if (!polygons.length) return;
+    out.areas.push({ uid: e.uid, tone, polygons });
+    for (const p of polygons) for (const r of [p.outer, ...p.holes]) out.lines.push({ uid: e.uid, stroke: e.kind === 'slab' ? 'thin' : 'cut', points: r, closed: true });
+    if (mark && e.mark) { const big = [...polygons].sort((p, q) => q.outer.length - p.outer.length)[0]!, at = innerPoint(big); out.labels.push({ uid: e.uid, kind: 'mark', at: [at.x, at.y], text: e.mark }); }
+  };
+  const here = (k: string, id: string | undefined) => b.elements.filter((e) => e.kind === k && e.levelId === id);
+  if (lowest) for (const e of here('footing', levelId)) put(e, planOf(e), 'finish');
+  for (const k of ['slab', 'beam']) for (const e of here(k, next?.id ?? '')) put(e, planOf(e), k === 'slab' ? 'finish' : 'light');
+  if (lowest) for (const e of here('slab', levelId)) put(e, planOf(e), 'finish');
+  for (const k of ['stair', 'ramp']) for (const e of here(k, levelId)) put(e, planOf(e), 'finish');
+  for (const k of ['wall', 'column', 'brace']) for (const e of b.elements) {
+    if (e.kind !== k || !e.box || e.box[2] > z || e.box[5] < z) continue;
+    const cut = e.solids.flatMap((s) => cutSolid(s, plane));
+    put(e, cut.length > 1 ? planUnion(cut) : cut, toneOf(e));
+  }
+  return out;
+}
+
+function hullOf(ps: ReadonlyArray<readonly [number, number, number]>): PlanPolygon {
+  const s = ps.map((p): XY => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o: XY, a: XY, b: XY) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (l: XY[]) => { const h: XY[] = []; for (const q of l) { while (h.length >= 2 && turn(h[h.length - 2]!, h[h.length - 1]!, q) <= 1e-9) h.pop(); h.push(q); } return h.slice(0, -1); };
+  return { outer: [...half(s), ...half([...s].reverse())], holes: [] };
+}
+
 /** The view across the building from a section line, looking to the left of `a → b`. */
 export function sectionPlane(s: Pick<SectionLine, 'a' | 'b'>): ViewPlane {
   const { u, n } = directionOf(s);

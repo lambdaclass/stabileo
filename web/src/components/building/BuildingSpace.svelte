@@ -95,6 +95,7 @@
       onpick?.((hit?.object.userData.uid as string | undefined) ?? null, e.shiftKey || e.metaKey || e.ctrlKey);
     };
     renderer.domElement.addEventListener('pointerdown', down); renderer.domElement.addEventListener('pointerup', up);
+    renderer.domElement.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
     ready++;
     return () => { seen.disconnect(); cancelAnimationFrame(asked); controls.dispose(); dispose(scene); renderer.dispose(); renderer.forceContextLoss(); view = null; };
   });

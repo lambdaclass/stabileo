@@ -24,7 +24,8 @@
   $effect(() => { if (buildingMode.failed) uiStore.toast(t('landing.loadFailed'), 'error'); });
   $effect(() => {
     const name = buildingMode.current ? modeName(buildingMode.current, i18n.locale) : '';
-    if (name) document.documentElement.dataset.buildingMode = name; else delete document.documentElement.dataset.buildingMode;
+    const root = document.documentElement;
+    if (name) { root.dataset.buildingMode = ''; root.style.setProperty('--building-mode', JSON.stringify(name)); } else { delete root.dataset.buildingMode; root.style.removeProperty('--building-mode'); }
   });
 
   const View = $derived(buildingMode.view);
@@ -39,5 +40,5 @@
 <style>
   .building-mode { position: fixed; inset: 0; z-index: 60; background: var(--st-bg); color: var(--st-text); font-family: var(--st-sans); display: flex; flex-direction: column; overflow: hidden; }
   :global(html[data-building-mode] .msm-face) { font-size: 0 !important; }
-  :global(html[data-building-mode] .msm-face::after) { content: attr(data-none) 'BIM'; font-size: 0.8rem; }
+  :global(html[data-building-mode] .msm-face::after) { content: var(--building-mode); font-size: 0.8rem; }
 </style>

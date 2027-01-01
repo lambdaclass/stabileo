@@ -1,5 +1,5 @@
 import { modelStore, type Element } from '../store/model.svelte';
-import { concreteShells, physicalLayersOf, projectPhysicalFrame } from '../store/physical-frame';
+import { concreteShells, isCastConcrete, physicalLayersOf, projectPhysicalFrame } from '../store/physical-frame';
 import { physicalGroups } from '../store/physical';
 import { slabOutlines } from '../model/building/slab-outlines';
 import { storedCirculations } from '../model/building/circulation-on-plan';
@@ -9,6 +9,7 @@ import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { netOfFrame, planDifference, type PhysicalFrame, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
 import { createSectionShapes, OUTLINE_CURVE_SEGMENTS } from '../three/section-profiles';
 import { sortedLevels, type Level } from '../model/grid';
+import { familyOfMaterial } from '../model/building/typology-defaults';
 import type { ElementKind } from './register';
 import { add, asPrism, cross, prism, prismsOf, sub, tidySolids, unit, withoutPrisms, type Solid, type Vec3 } from './solids';
 import { wallFootprints, wallLayers, type OpeningBox, type WallLine } from './wall-bodies';
@@ -33,6 +34,8 @@ export interface StructurePiece {
   wall?: WallLine;
   openings?: OpeningBox[];
   thickness?: number;
+  /** Cast on site or brought as concrete, which the site's strength records are about. */
+  concrete: boolean;
   /** What the IFC of the structure calls its parts. */
   ifcIds: string[];
 }
@@ -99,12 +102,13 @@ export function structurePieces(): StructurePiece[] {
   const levels = modelLevels(), frame = projectPhysicalFrame();
   const sections = modelStore.sections, materials = modelStore.materials;
   const out: StructurePiece[] = [];
+  const cast = (id: number | undefined) => id !== undefined && isCastConcrete(id) && familyOfMaterial(materials.get(id)!) !== 'timber';
   const held = new Set<number>(), shellsHeld = new Set<string>();
   const levelAt = (z: number) => levelUnder(z, levels)?.id ?? '';
   const bars = (ids: readonly number[]) => ids.map((id) => modelStore.elements.get(id)).filter((e): e is Element => !!e && e.slabRib === undefined);
   const made = (e: Element | undefined) => {
     const section = e ? sections.get(e.sectionId)?.name : undefined, m = e ? materials.get(e.materialId) : undefined;
-    return { ...(section ? { section } : {}), ...(m ? { material: m.name, materialId: m.id } : {}) };
+    return { ...(section ? { section } : {}), ...(m ? { material: m.name, materialId: m.id } : {}), concrete: cast(m?.id) };
   };
   const along = (list: Element[]) => {
     let best: { a: { x: number; y: number }; b: { x: number; y: number } } | undefined, far = -1;
@@ -143,7 +147,7 @@ export function structurePieces(): StructurePiece[] {
       const c = stair.circulation;
       const solids = all.map(shellSolid).filter((s): s is Solid => !!s);
       const top = levelNear(c.zTo, levels)?.id;
-      out.push({ ref: `g${g.id}`, kind: stair.kind, mark: g.name, levelId: levelAt(c.zFrom), ...(top ? { topLevelId: top } : {}), ...base, elements: [], shells: all, solids, ifcIds: [] });
+      out.push({ ref: `g${g.id}`, kind: stair.kind, mark: g.name, levelId: levelAt(c.zFrom), ...(top ? { topLevelId: top } : {}), ...base, concrete: cast(modelStore.quads.get(Number(all[0]?.slice(1)))?.materialId), elements: [], shells: all, solids, ifcIds: [] });
       continue;
     }
     const kind = g.physical.kind;
@@ -163,14 +167,14 @@ export function structurePieces(): StructurePiece[] {
         solids = prismsOf(netOfFrame(frame, [planOf(o.pts, o.holes)], top - o.thickness, top));
       } else solids = shells.map(shellSolid).filter((s): s is Solid => !!s);
       const z = o?.z ?? Math.max(...solids.flatMap((s) => s.base.map((p) => p[2])), 0);
-      out.push({ ref: `g${g.id}`, kind: 'slab', mark: g.name, levelId: levelAt(z), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), elements: [], shells, solids, ...(o ? { thickness: o.thickness } : {}), ifcIds: [`s:slab-${g.name}`] });
+      out.push({ ref: `g${g.id}`, kind: 'slab', mark: g.name, levelId: levelAt(z), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), concrete: cast(mat?.id), elements: [], shells, solids, ...(o ? { thickness: o.thickness } : {}), ifcIds: [`s:slab-${g.name}`] });
     } else if (kind === 'wall') {
       const w = wallLine(g.id);
       if (!w) continue;
       const mat = materials.get(w.materialId), top = levelNear(w.z1, levels)?.id;
       const line: WallLine = { id: `g${g.id}`, a: w.a, b: w.b, thickness: w.thickness, z0: w.z0, z1: w.z1 };
       const openings = (g.physical.openings ?? []).map((o, i): OpeningBox => ({ id: `${g.id}-${i}`, typeId: '', kind: o.sill <= 1e-6 ? 'door' : 'window', s0: o.offset, s1: o.offset + o.width, z0: w.z0 + o.sill, z1: w.z0 + o.sill + o.height }));
-      wallPieces.push({ ref: `g${g.id}`, kind: 'wall', mark: g.name, levelId: levelAt(w.z0), ...(top ? { topLevelId: top } : {}), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), elements: [], shells, solids: [], wall: line, axis: { a: w.a, b: w.b }, openings, thickness: w.thickness, ifcIds: [`w:wall-${g.name}`] });
+      wallPieces.push({ ref: `g${g.id}`, kind: 'wall', mark: g.name, levelId: levelAt(w.z0), ...(top ? { topLevelId: top } : {}), ...base, ...(mat ? { material: mat.name, materialId: mat.id } : {}), concrete: cast(mat?.id) && !['masonry', 'infill', 'partition'].includes(g.physical.typology ?? ''), elements: [], shells, solids: [], wall: line, axis: { a: w.a, b: w.b }, openings, thickness: w.thickness, ifcIds: [`w:wall-${g.name}`] });
     } else if (list.length) beam(list, `g${g.id}`, g.name, 'beam', base);
   }
 
@@ -194,7 +198,7 @@ export function structurePieces(): StructurePiece[] {
     const t = ((f.rotationDeg ?? 0) * Math.PI) / 180, cx = n[0] + (f.eccentricityB ?? 0), cy = n[1] + (f.eccentricityL ?? 0);
     const corner = (i: number, j: number): XY => [cx + (Math.cos(t) * i * f.B - Math.sin(t) * j * f.L) / 2, cy + (Math.sin(t) * i * f.B + Math.cos(t) * j * f.L) / 2];
     out.push({
-      ref: `f${f.id}`, kind: 'footing', mark: `Z${f.id}`, levelId: levels[0]?.id ?? '', elements: [], shells: [],
+      ref: `f${f.id}`, kind: 'footing', mark: `Z${f.id}`, concrete: true, levelId: levels[0]?.id ?? '', elements: [], shells: [],
       solids: [prism({ outer: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)], holes: [] }, f.foundingElevation, f.foundingElevation + f.thickness)],
       ifcIds: [`f:footing-${f.id}`],
     });
@@ -216,7 +220,7 @@ export function structurePieces(): StructurePiece[] {
   for (const [place, l] of loose) {
     const mark = `${l.kind === 'slab' ? 'L' : 'T'}${++counts[l.kind]}`;
     const solids = l.keys.flatMap((k) => { const net = concrete.has(k) ? frame[l.kind].get(k) : undefined; return net ? prismsOf(net.layers) : [shellSolid(k)].filter((s): s is Solid => !!s); });
-    out.push({ ref: place, kind: l.kind, mark, levelId: levelAt(l.z), elements: [], shells: l.keys, solids, ifcIds: [] });
+    out.push({ ref: place, kind: l.kind, mark, levelId: levelAt(l.z), concrete: l.keys.every((k) => concrete.has(k)), elements: [], shells: l.keys, solids, ifcIds: [] });
   }
   return out;
 }

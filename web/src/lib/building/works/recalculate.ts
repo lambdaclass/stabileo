@@ -29,6 +29,8 @@ export function openWithStrength(uids: readonly string[], strength: number, name
   const quads = snap.quads?.map(([id, q]) => (shells.has(`q${id}`) ? (k++, [id, swap(q as never)]) : [id, q])) as typeof snap.quads;
   const plates = snap.plates?.map(([id, q]) => (shells.has(`p${id}`) ? (k++, [id, swap(q as never)]) : [id, q])) as typeof snap.plates;
   const surfaces = snap.groups?.map(([id, g]) => { const s = (g.data as { surface?: { materialId: number } } | undefined)?.surface; return groups.has(id) && s ? [id, { ...g, data: { ...g.data, surface: swap(s) } }] : [id, g]; }) as typeof snap.groups;
-  tabManager.openCopy(name, { ...snap, name, materials, elements, ...(quads ? { quads } : {}), ...(plates ? { plates } : {}), ...(surfaces ? { groups: surfaces } : {}) }, 'pro');
+  const design = snap.designData as { site?: { works?: unknown } } | undefined;
+  const { works: _records, ...site } = design?.site ?? {};
+  tabManager.openCopy(name, { ...snap, name, ...(design?.site ? { designData: { ...design, site } as typeof snap.designData } : {}), materials, elements, ...(quads ? { quads } : {}), ...(plates ? { plates } : {}), ...(surfaces ? { groups: surfaces } : {}) }, 'pro');
   return { members: n, shells: k };
 }

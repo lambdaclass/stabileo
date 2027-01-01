@@ -132,7 +132,10 @@ describe('a model calculated before', () => {
     expect(levels()).toHaveLength(8);
     expect(count()).toEqual(before);
     expect(modelStore.modelVersion).toBe(version);
-    expect(ofKind('column').length + ofKind('beam').length).toBe(modelStore.elements.size);
+    const bars = currentBuilding().elements.flatMap((e) => e.piece?.elements ?? []);
+    expect(bars).toHaveLength(modelStore.elements.size);
+    expect(new Set(bars).size).toBe(bars.length);
+    expect(ofKind('column')).toHaveLength(84);
     for (const c of ofKind('column')) expect(c.box![2]).toBeGreaterThanOrEqual(levels().find((l) => l.id === c.levelId)!.z - 0.06);
     expect(new Set(currentBuilding().elements.map((e) => e.uid)).size).toBe(currentBuilding().elements.length);
   });

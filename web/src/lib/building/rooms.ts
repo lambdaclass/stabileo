@@ -35,6 +35,11 @@ export const roomAt = (rooms: readonly FoundRoom[], p: P2): FoundRoom | undefine
 
 /** A point well inside a polygon, where a label or a room's seed can go. */
 export function innerPoint(polygon: PlanPolygon): P2 {
+  const o = polygon.outer, a = o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]!; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (Math.abs(a) > 1e-9) {
+    const c = o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]!, k = p[0] * q[1] - q[0] * p[1]; return [s[0]! + (p[0] + q[0]) * k, s[1]! + (p[1] + q[1]) * k]; }, [0, 0]).map((v) => v / (3 * a)) as XY;
+    if (insidePolygon(c, polygon)) return { x: c[0], y: c[1] };
+  }
   const ys = polygon.outer.map((p) => p[1]);
   const lo = Math.min(...ys), hi = Math.max(...ys);
   let best: { p: P2; w: number } | null = null;

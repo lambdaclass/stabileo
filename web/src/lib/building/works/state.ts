@@ -24,7 +24,7 @@ export function signOf(e: BuildingElement): string {
 }
 export const seen = (e: BuildingElement): SeenElement => ({ uid: e.uid, kind: e.kind, mark: e.mark, levelId: e.levelId, sign: signOf(e), volume: Math.round(e.volume * 1e4) / 1e4 });
 
-export const concreteToBuild = (e: BuildingElement): boolean => e.source === 'structure' && !e.opening && !['steel', 'timber', 'masonry', 'infill', 'partition'].includes(e.piece?.typology ?? '') && e.piece?.groupId !== undefined || e.kind === 'footing';
+export const concreteToBuild = (e: BuildingElement): boolean => !e.opening && !!e.piece?.concrete;
 
 export interface ElementStatus {
   state: ElementState;

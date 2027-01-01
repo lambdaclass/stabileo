@@ -50,7 +50,10 @@
     seen.observe(host!);
     const wheel = (e: WheelEvent) => { e.preventDefault(); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), world(e)); else centre = { x: centre.x + (e.deltaX || e.deltaY) * px, y: centre.y }; };
     host!.addEventListener('wheel', wheel, { passive: false });
-    return () => { seen.disconnect(); host?.removeEventListener('wheel', wheel); };
+    // The click a touch leaves behind would land on whatever the touch just opened.
+    const touched = (e: TouchEvent) => { if (!(e.target as Element).closest('button')) e.preventDefault(); };
+    host!.addEventListener('touchend', touched, { passive: false });
+    return () => { seen.disconnect(); host?.removeEventListener('wheel', wheel); host?.removeEventListener('touchend', touched); };
   });
 
   function world(e: { clientX: number; clientY: number }): P2 {
@@ -118,6 +121,8 @@
     {#each drawing.labels as l, i (i)}
       {#if l.kind === 'level'}
         <text class="level-t" x={l.at[0]} y={-l.at[1]} font-size={11 * px}>{l.text} · {lengthSaid(l.area ?? 0)}</text>
+      {:else if l.kind === 'mark'}
+        <text class="mark-t" x={l.at[0]} y={-l.at[1]} font-size={Math.min(0.34, 12 * px)}>{l.text}</text>
       {:else}
         <text class="room-t" x={l.at[0]} y={-l.at[1]} font-size={roomSize}>{l.text}</text>
         {#if l.area !== undefined}<text class="room-a" x={l.at[0]} y={-l.at[1] + roomSize * 1.25} font-size={roomSize * 0.85}>{areaSaid(l.area)}</text>{/if}
@@ -142,6 +147,7 @@
   .bubble { fill: var(--st-bg); stroke: var(--st-canvas-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .bubble-t, .room-t, .room-a { text-anchor: middle; dominant-baseline: central; fill: var(--st-text-2); pointer-events: none; font-family: var(--st-sans); }
   .room-t { fill: var(--st-text); font-weight: 600; }
+  .mark-t { text-anchor: middle; dominant-baseline: central; fill: var(--st-text); font-weight: 600; font-family: var(--st-mono); paint-order: stroke; stroke: color-mix(in srgb, var(--st-bg) 75%, transparent); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
   .level-t { fill: var(--st-text-2); dominant-baseline: central; font-family: var(--st-sans); }
   .area { fill-rule: evenodd; stroke: transparent; stroke-width: 7; }
   .area.concrete { fill: color-mix(in srgb, var(--st-text) 62%, var(--st-bg)); }
