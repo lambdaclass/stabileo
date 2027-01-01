@@ -170,6 +170,14 @@ describe('the building and the calculation model', () => {
     expect(currentBuilding().byUid.get(s!)!.source).toBe('structure');
   });
 
+  it('a bearing wall is measured without the beam and the columns that run through it', () => {
+    const s = wall(0, 0, 6, 0);
+    for (const x of [0, 6]) addColumn({ x, y: 0 }, levels()[0]!.id, 0.3, 0.3);
+    addBeam({ x: 0, y: 0 }, { x: 6, y: 0 }, levels()[1]!.id, 0.3, 0.5);
+    makeBearing(s);
+    expect(currentBuilding().byUid.get(s)!.volume).toBeCloseTo(0.21 * (6 - 0.3) * 2.5, 6);
+  });
+
   it('a wall drawn the other way round keeps its door in its place', () => {
     const s = wall(6, 0, 0, 0);
     const door = addOpening(s, 'bim-d90', 1);

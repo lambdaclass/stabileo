@@ -33,7 +33,7 @@
 
   export function fit(): void {
     const b = drawingBox(drawing) ?? extent ?? { x0: -1, y0: -1, x1: 11, y1: 9 };
-    const w = Math.max(b.x1 - b.x0, 1), h = Math.max(b.y1 - b.y0, 1), edge = size.w < 600 ? 40 : 90;
+    const w = Math.max(b.x1 - b.x0, 1), h = Math.max(b.y1 - b.y0, 1), edge = size.w < 600 ? 44 : 150;
     scale = Math.max(4, Math.min(400, Math.min((size.w - edge) / w, (size.h - edge) / h)));
     centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   }

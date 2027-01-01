@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planIntersection, polygonArea, type PlanPolygon } from '../../engine/physical/physical-frame';
 import type { ArchOpening, OpeningType } from '../../engine/architecture/architecture';
-import { asPrism, bodyEdges, cutSolid, prism, prismsOf, seenFaces, solidVolume, volumeOf, withoutPrisms, type Solid, type ViewPlane } from '../solids';
+import { asPrism, bodyEdges, bodySurface, cutSolid, prism, prismsOf, seenFaces, solidVolume, volumeOf, tidySolids, withoutPrisms, type Solid, type ViewPlane } from '../solids';
 import { openingBox, openingProblem, wallFootprints, wallLayers, type WallLine } from '../wall-bodies';
 import { findRooms, innerPoint, roomAt, separatorStrip } from '../rooms';
 import { roofFaces, roofMeasure, roofProblem, roofProfile, roofSolids } from '../roof';
@@ -192,10 +192,17 @@ describe('solids', () => {
   });
   it('draws no line across a wall where its layers meet, and all of the window', () => {
     const w = line('w', 0, 0, 6, 0, 0.2), layers = wallLayers(w, wallFootprints([w]).get('w')!, [openingBox(w, open('1', 'v', 3), TYPES)!]);
-    const edges = bodyEdges(prismsOf(layers)), flat = (z: number) => edges.filter(([a, b]) => Math.abs(a[2] - z) < 1e-9 && Math.abs(b[2] - z) < 1e-9).reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1]), 0);
+    const edges = bodyEdges(bodySurface(prismsOf(layers))), flat = (z: number) => edges.filter(([a, b]) => Math.abs(a[2] - z) < 1e-9 && Math.abs(b[2] - z) < 1e-9).reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1]), 0);
     expect(flat(0)).toBeCloseTo(12.4, 6);
     expect(flat(1)).toBeCloseTo(2 * (1.5 + 0.2), 6);
     expect(flat(2.1)).toBeCloseTo(2 * (1.5 + 0.2), 6);
+  });
+  it('joins what was cut for no reason, and only that', () => {
+    const sq = (x: number): PlanPolygon => ({ outer: [[x, 0], [x + 1, 0], [x + 1, 1], [x, 1]], holes: [] });
+    const cuts = [prism(sq(0), 0, 1), prism(sq(0), 1, 2), prism(sq(1), 0, 1), prism(sq(1), 1, 2), prism(sq(0), 2, 3)];
+    const joined = tidySolids(cuts);
+    expect(joined).toHaveLength(2);
+    expect(volumeOf(joined)).toBeCloseTo(volumeOf(cuts), 9);
   });
   it('reads back a prism and refuses what is not one', () => {
     expect(asPrism(cube)).toMatchObject({ z0: 1, z1: 4 });

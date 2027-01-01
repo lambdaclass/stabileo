@@ -6,11 +6,11 @@ import { storedCirculations } from '../model/building/circulation-on-plan';
 import { wallLine } from '../model/building/wall-systems';
 import { memberReferenceLine } from '../engine/member-offsets';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
-import { netOfFrame, type PhysicalFrame, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
+import { netOfFrame, planDifference, type PhysicalFrame, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
 import { createSectionShapes, OUTLINE_CURVE_SEGMENTS } from '../three/section-profiles';
 import { sortedLevels, type Level } from '../model/grid';
 import type { ElementKind } from './register';
-import { add, prism, prismsOf, sub, unit, cross, type Solid, type Vec3 } from './solids';
+import { add, asPrism, cross, prism, prismsOf, sub, tidySolids, unit, withoutPrisms, type Solid, type Vec3 } from './solids';
 import { wallFootprints, wallLayers, type OpeningBox, type WallLine } from './wall-bodies';
 
 /** A piece of the structure as it is built: one storey of a column or a wall, a whole beam, a slab. */
@@ -120,11 +120,11 @@ export function structurePieces(): StructurePiece[] {
   const column = (list: Element[], ref: string, mark: string, extra: Partial<StructurePiece>) => {
     const z = list.map(heights), z0 = Math.min(...z.map((h) => h[0])), z1 = Math.max(...z.map((h) => h[1]));
     const top = levelNear(z1, levels)?.id;
-    out.push({ ref, kind: 'column', mark, levelId: levelAt(z0), ...(top ? { topLevelId: top } : {}), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: list.flatMap((e) => memberSolids(e, frame)), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
+    out.push({ ref, kind: 'column', mark, levelId: levelAt(z0), ...(top ? { topLevelId: top } : {}), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
   };
   const beam = (list: Element[], ref: string, mark: string, kind: 'beam' | 'brace', extra: Partial<StructurePiece>) => {
     const axis = along(list);
-    out.push({ ref, kind, mark, levelId: levelAt(Math.min(...list.map((e) => heights(e)[kind === 'beam' ? 1 : 0]))), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: list.flatMap((e) => memberSolids(e, frame)), ...(axis ? { axis } : {}), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
+    out.push({ ref, kind, mark, levelId: levelAt(Math.min(...list.map((e) => heights(e)[kind === 'beam' ? 1 : 0]))), ...made(list[0]), elements: list.map((e) => e.id), shells: [], solids: tidySolids(list.flatMap((e) => memberSolids(e, frame))), ...(axis ? { axis } : {}), ifcIds: list.map((e) => `m:${e.id}`), ...extra });
   };
 
   const stairs = storedCirculations(), stairGroups = new Map(stairs.flatMap((s) => s.groups.map((g) => [g, s] as const)));
@@ -174,15 +174,20 @@ export function structurePieces(): StructurePiece[] {
     } else if (list.length) beam(list, `g${g.id}`, g.name, 'beam', base);
   }
 
-  const footprints = wallFootprints(wallPieces.map((p) => p.wall!));
-  for (const p of wallPieces) p.solids = prismsOf(wallLayers(p.wall!, footprints.get(p.ref) ?? [], p.openings ?? []));
-  out.push(...wallPieces);
 
   for (const e of modelStore.elements.values()) {
     if (held.has(e.id) || e.slabRib !== undefined) continue;
     if (isVertical(e)) column([e], `e${e.id}`, e.name || `C${e.id}`, {});
     else beam([e], `e${e.id}`, e.name || `${isLevel(e) ? 'V' : 'D'}${e.id}`, isLevel(e) ? 'beam' : 'brace', {});
   }
+  const footprints = wallFootprints(wallPieces.map((p) => p.wall!));
+  const framing = out.flatMap((p) => (['column', 'beam', 'slab'].includes(p.kind) ? p.solids.map(asPrism) : [])).filter((q): q is NonNullable<typeof q> => !!q);
+  for (const p of wallPieces) {
+    const { a, b, z0, z1, thickness: t } = p.wall!, x0 = Math.min(a.x, b.x) - t, x1 = Math.max(a.x, b.x) + t, y0 = Math.min(a.y, b.y) - t, y1 = Math.max(a.y, b.y) + t;
+    const near = framing.filter((q) => q.z0 < z1 && q.z1 > z0 && q.polygon.outer.some((v) => v[0] > x0) && q.polygon.outer.some((v) => v[0] < x1) && q.polygon.outer.some((v) => v[1] > y0) && q.polygon.outer.some((v) => v[1] < y1));
+    p.solids = prismsOf(withoutPrisms(wallLayers(p.wall!, footprints.get(p.ref) ?? [], p.openings ?? []), near, planDifference));
+  }
+  out.push(...wallPieces);
   for (const f of modelStore.model.footings.values()) {
     const n = point(f.nodeId);
     if (!n) continue;

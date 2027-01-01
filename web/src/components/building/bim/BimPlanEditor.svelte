@@ -128,8 +128,8 @@
     if (structure.length) moveStructure(structure, v);
   }
 
-  function place(p: P2, e: PointerEvent | null) {
-    void e;
+  function place(p: P2, e: PointerEvent) {
+    const touch = e.pointerType === 'touch';
     if (tool === 'door' || tool === 'window') {
       if (!spot || !openingType) { say('onWall'); return; }
       const s = slid(spot.s, directionOf(spot.line).length, openingType.width), bearing = !a.walls.some((w) => w.id === spot!.uid);
@@ -137,12 +137,13 @@
       if (typeof r === 'string') { if (!b.byUid.has(r) && ['outside', 'overlap', 'tooHigh', 'noType'].includes(r)) say(r); } else if ('problem' in r) say(r.problem);
       return;
     }
-    if (tool === 'room') { const r = addRoomAt(bimUi.levelId, p, t('bim.roomName')); if (r === 'open' || r === 'taken') say(r === 'open' ? 'openSpace' : 'taken'); return; }
+    if (tool === 'room') { const r = addRoomAt(bimUi.levelId, p, t('bim.roomName')); if (r === 'open' || r === 'taken') say(r === 'open' ? 'openSpace' : 'taken'); if (touch) space = null; return; }
     if (tool === 'floor') {
       const c = a.constructions.find((x) => x.id === bimUi.floor.type), found = roomAt(spaces, p), up = levelAbove(bimUi.levelId, b.levels);
       if (!found || !c) { say(found ? 'noType' : 'openSpace'); return; }
       const thick = constructionProps(c).thickness, ceiling = bimUi.floor.role === 'ceiling';
       addFloor({ levelId: bimUi.levelId, outline: found.outline, ...(found.holes.length ? { holes: found.holes } : {}), role: bimUi.floor.role, constructionId: c.id, offset: ceiling ? Math.max(2.2, (up ? up.z - level!.z : 2.9) - 0.4) : thick });
+      if (touch) space = null;
       return;
     }
     const q = (at?.p ?? p);

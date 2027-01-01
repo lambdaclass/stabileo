@@ -116,7 +116,7 @@
 
 <ModeBar mode="bim">
   {#if started}
-    <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={bimUi.view === v} class:on={bimUi.view === v} onclick={() => (bimUi.view = v)} data-testid="bim-view-{v}">{t(`bim.view.${v}`)}</button>{/each}</div>
+    <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={bimUi.view === v} class:on={bimUi.view === v} onclick={() => { bimUi.view = v; if (uiStore.isMobile) bimUi.inspectorOpen = false; }} data-testid="bim-view-{v}">{t(`bim.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
     <button class="ic" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} aria-label={t('toolbar.undo')} title={t('toolbar.undo')}>↶</button>
     <button class="ic" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} aria-label={t('toolbar.redo')} title={t('toolbar.redo')}>↷</button>

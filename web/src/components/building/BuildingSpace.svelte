@@ -3,7 +3,7 @@
   import * as THREE from 'three';
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
   import type { BuildingElement } from '../../lib/building/building';
-  import { bodyEdges, boundsOf, triangulate, type Vec3 } from '../../lib/building/solids';
+  import { bodyEdges, bodySurface, boundsOf, prism, triangulate, type Vec3 } from '../../lib/building/solids';
   import { toneOf, type Tone } from '../../lib/building/views';
   import { theme } from '../../lib/store/theme.svelte';
 
@@ -33,17 +33,17 @@
   function draw() { if (asked) return; asked = requestAnimationFrame(() => { asked = 0; if (view) view.renderer.render(view.scene, view.camera); }); }
 
   function geometryOf(e: BuildingElement): { mesh: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
-    const pos: number[] = [], line: number[] = [];
+    const pos: number[] = [], line: number[] = [], body = bodySurface(e.solids);
     const tri = (a: Vec3, b: Vec3, c: Vec3) => pos.push(...a, ...b, ...c);
-    for (const s of e.solids) {
+    const sides = (r: readonly Vec3[], up: (p: Vec3) => Vec3) => r.forEach((a, i) => { const b = r[(i + 1) % r.length]!; tri(a, b, up(b)); tri(a, up(b), up(a)); });
+    for (const c of body.caps) { const { points, triangles } = triangulate(prism(c.polygon, c.z, c.z + 1)); for (const [i, j, k] of triangles as Array<[number, number, number]>) if (c.up) tri(points[i]!, points[j]!, points[k]!); else tri(points[i]!, points[k]!, points[j]!); }
+    for (const l of body.layers) for (const p of l.polygons) for (const r of [p.outer, ...p.holes]) sides(r.map((q): Vec3 => [q[0], q[1], l.z0]), (q) => [q[0], q[1], l.z1]);
+    for (const s of body.sweeps) {
       const { points, triangles } = triangulate(s), up = (p: Vec3): Vec3 => [p[0] + s.extrude[0], p[1] + s.extrude[1], p[2] + s.extrude[2]];
       for (const [i, j, k] of triangles as Array<[number, number, number]>) { tri(points[i]!, points[k]!, points[j]!); tri(up(points[i]!), up(points[j]!), up(points[k]!)); }
-      for (const r of [s.base, ...s.holes]) for (let i = 0; i < r.length; i++) {
-        const a = r[i]!, b = r[(i + 1) % r.length]!;
-        tri(a, b, up(b)); tri(a, up(b), up(a));
-      }
+      for (const r of [s.base, ...s.holes]) sides(r, up);
     }
-    for (const [a, b] of bodyEdges(e.solids)) line.push(...a, ...b);
+    for (const [a, b] of bodyEdges(body)) line.push(...a, ...b);
     const mesh = new THREE.BufferGeometry(), edges = new THREE.BufferGeometry();
     mesh.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     mesh.computeVertexNormals();
@@ -56,9 +56,15 @@
   export function fit(): void {
     if (!view) return;
     const b = boundsOf(elements.flatMap((e) => e.solids)) ?? { min: [0, 0, 0] as Vec3, max: [10, 8, 3] as Vec3 };
-    const c = new THREE.Vector3(...b.min).add(new THREE.Vector3(...b.max)).multiplyScalar(0.5), r = Math.max(2, new THREE.Vector3(...b.max).distanceTo(new THREE.Vector3(...b.min)) / 2);
-    const far = (r * 0.82) / Math.sin((view.camera.fov * Math.PI) / 360) / Math.min(1, view.camera.aspect);
-    view.camera.position.copy(c).add(new THREE.Vector3(-0.62, -0.78, 0.55).normalize().multiplyScalar(far));
+    const lo = new THREE.Vector3(...b.min), hi = new THREE.Vector3(...b.max), c = lo.clone().add(hi).multiplyScalar(0.5);
+    const back = new THREE.Vector3(-0.62, -0.78, 0.55).normalize(), right = new THREE.Vector3(0, 0, 1).cross(back).normalize(), up = back.clone().cross(right);
+    const v = Math.tan((view.camera.fov * Math.PI) / 360), h = v * view.camera.aspect;
+    let far = 2;
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Vector3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z).sub(c);
+      far = Math.max(far, p.dot(back) + 1.12 * Math.max(Math.abs(p.dot(right)) / h, Math.abs(p.dot(up)) / v));
+    }
+    view.camera.position.copy(c).add(back.multiplyScalar(far));
     view.camera.near = far / 200; view.camera.far = far * 20; view.camera.updateProjectionMatrix();
     view.controls.target.copy(c); view.controls.update();
     draw();

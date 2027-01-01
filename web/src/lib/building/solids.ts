@@ -187,35 +187,59 @@ export function withoutPrisms(layers: readonly PrismLayer[], cutters: ReadonlyAr
       const here = near.filter((c) => c.z0 < (z0 + z1) / 2 && c.z1 > (z0 + z1) / 2).map((c) => c.polygon);
       const polygons = here.length ? difference(l.polygons, here) : l.polygons;
       if (!polygons.length) continue;
-      const last = out[out.length - 1];
-      if (last && Math.abs(last.z1 - z0) < 1e-9 && last.polygons === polygons) last.z1 = z1;
-      else out.push({ z0, z1, polygons });
+      out.push({ z0, z1, polygons });
     }
+  }
+  return tidyLayers(out);
+}
+
+export interface BodySurface { layers: PrismLayer[]; caps: Array<{ z: number; up: boolean; polygon: PlanPolygon }>; sweeps: Solid[] }
+
+/** The outer surface of a body made of stacked prisms and other sweeps: nothing of where one prism merely sits on another. */
+export function bodySurface(solids: readonly Solid[]): BodySurface {
+  const prisms = solids.map(asPrism), sweeps = solids.filter((_, i) => !prisms[i]);
+  const layers = tidyLayers(prisms.filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ z0: p.z0, z1: p.z1, polygons: [p.polygon] })));
+  const at = (z: number, side: 'z0' | 'z1') => layers.filter((l) => Math.abs(l[side] - z) < 1e-5).flatMap((l) => l.polygons);
+  const caps: BodySurface['caps'] = [];
+  for (const z of new Set(layers.flatMap((l) => [l.z0, l.z1].map((v) => Number(v.toFixed(5)))))) {
+    const under = at(z, 'z1'), over = at(z, 'z0');
+    for (const polygon of under.length && over.length ? planDifference(under, over) : under) caps.push({ z, up: true, polygon });
+    for (const polygon of under.length && over.length ? planDifference(over, under) : over) caps.push({ z, up: false, polygon });
+  }
+  return { layers, caps, sweeps };
+}
+
+/** The edges to draw of a body. */
+export function bodyEdges(b: BodySurface): Array<[Vec3, Vec3]> {
+  const out: Array<[Vec3, Vec3]> = [];
+  for (const c of b.caps) for (const r of [c.polygon.outer, ...c.polygon.holes]) r.forEach((p, i) => { const q = r[(i + 1) % r.length]!; out.push([[p[0], p[1], c.z], [q[0], q[1], c.z]]); });
+  for (const s of b.sweeps) for (const r of [s.base, ...s.holes]) r.forEach((a, i) => { const q = r[(i + 1) % r.length]!, a2 = add(a, s.extrude), q2 = add(q, s.extrude); out.push([a, q], [a2, q2]); if (r.length <= 16) out.push([a, a2]); });
+  for (const l of b.layers) for (const p of l.polygons) for (const r of [p.outer, ...p.holes]) if (r.length <= 24) for (const q of r) out.push([[q[0], q[1], l.z0], [q[0], q[1], l.z1]]);
+  return out;
+}
+
+const samePolygons = (a: readonly PlanPolygon[], b: readonly PlanPolygon[]): boolean => {
+  const text = (ps: readonly PlanPolygon[]) => ps.map((p) => [p.outer, ...p.holes].map((r) => { const t = r.map((q) => `${(q[0] + 0).toFixed(4)},${(q[1] + 0).toFixed(4)}`); const k = t.indexOf([...t].sort()[0]!); return [...t.slice(k), ...t.slice(0, k)].join(' '); }).join('/')).sort().join('|');
+  return a.length === b.length && text(a) === text(b);
+};
+
+/** The same body in as few prisms as it takes: side by side joined, one over another of the same outline made one. */
+export function tidyLayers(layers: readonly PrismLayer[]): PrismLayer[] {
+  const bands = new Map<string, PrismLayer>();
+  for (const l of layers) {
+    const k = `${l.z0.toFixed(5)}|${l.z1.toFixed(5)}`, had = bands.get(k);
+    bands.set(k, had ? { ...had, polygons: [...had.polygons, ...l.polygons] } : { ...l });
+  }
+  const out: PrismLayer[] = [];
+  for (const b of [...bands.values()].map((x) => (x.polygons.length > 1 ? { ...x, polygons: planUnion(x.polygons) } : x)).sort((p, q) => p.z0 - q.z0 || p.z1 - q.z1)) {
+    const under = out.find((x) => Math.abs(x.z1 - b.z0) < 1e-5 && samePolygons(x.polygons, b.polygons));
+    if (under) under.z1 = b.z1; else out.push({ ...b });
   }
   return out;
 }
 
-/** The edges to draw of a body made of stacked prisms and other sweeps: none where one prism merely sits on another. */
-export function bodyEdges(solids: readonly Solid[]): Array<[Vec3, Vec3]> {
-  const out: Array<[Vec3, Vec3]> = [];
-  const loop = (r: readonly XY[], z: number) => r.forEach((p, i) => { const q = r[(i + 1) % r.length]!; out.push([[p[0], p[1], z], [q[0], q[1], z]]); });
-  const layers = new Map<string, { z0: number; z1: number; polygons: PlanPolygon[] }>();
-  for (const s of solids) {
-    const p = asPrism(s);
-    if (!p) {
-      const sweep = (r: readonly Vec3[]) => r.forEach((a, i) => { const b = r[(i + 1) % r.length]!, a2 = add(a, s.extrude), b2 = add(b, s.extrude); out.push([a, b], [a2, b2]); if (r.length <= 16) out.push([a, a2]); });
-      sweep(s.base); s.holes.forEach(sweep);
-      continue;
-    }
-    const k = `${p.z0.toFixed(5)}|${p.z1.toFixed(5)}`, l = layers.get(k) ?? { z0: p.z0, z1: p.z1, polygons: [] };
-    l.polygons.push(p.polygon); layers.set(k, l);
-  }
-  const at = (z: number, side: 'z0' | 'z1') => [...layers.values()].filter((l) => Math.abs(l[side] - z) < 1e-5).flatMap((l) => l.polygons);
-  for (const z of new Set([...layers.values()].flatMap((l) => [l.z0, l.z1].map((v) => Number(v.toFixed(5)))))) {
-    const under = at(z, 'z1'), over = at(z, 'z0');
-    const open = under.length && over.length ? [...planDifference(under, over), ...planDifference(over, under)] : [...under, ...over];
-    for (const p of open) for (const r of [p.outer, ...p.holes]) loop(r, z);
-  }
-  for (const l of layers.values()) for (const p of l.polygons) for (const r of [p.outer, ...p.holes]) if (r.length <= 24) for (const q of r) out.push([[q[0], q[1], l.z0], [q[0], q[1], l.z1]]);
-  return out;
+/** `tidyLayers` over solids; those that are no prism stay as they are. */
+export function tidySolids(solids: readonly Solid[]): Solid[] {
+  const prisms = solids.map(asPrism);
+  return [...prismsOf(tidyLayers(prisms.filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ z0: p.z0, z1: p.z1, polygons: [p.polygon] })))), ...solids.filter((_, i) => !prisms[i])];
 }
