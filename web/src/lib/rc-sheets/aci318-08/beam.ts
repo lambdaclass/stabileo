@@ -6,6 +6,7 @@ import { leastHoop, frameOf } from '../e060-seismic/rules';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import type { Fmt } from '../format';
 import { relievedFaces } from '../pulled-through';
+import { withMomentAxis } from '../moment-axis';
 import { allowedTie, check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
 import { Z_MAX, aci08Mat, crackSpacing, materialLimit, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, phiMnOf, sectionOf, type Aci08Flexure, type SectionNeed } from './beam-flexure';
@@ -202,8 +203,8 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext,
   const generous = isGenerous(verifications);
   const steps: StepGroup[] = [
     dataSteps(d, c, t, fmt),
-    flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt),
-    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt), d, fmt),
+    ...(topReq > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt), d, fmt)] : []),
     shearSteps(t, e, a.stirrups, fmt),
     torsionSteps(t, c, e, a, fmt),
     ...(quake ? [{ title: 'rcSheets.g.seismic21', steps: quake.steps }] : []),

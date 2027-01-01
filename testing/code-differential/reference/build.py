@@ -486,6 +486,28 @@ def concrete_cases(seed=None, count=0):
                                               'the cases stand 10 % outside the two readings, or without moment; between them the standard leaves the choice to the designer'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(m, 4), M_neg_kNm=0.0, V_kN=10.0),
                                   expect=[verdict('flexure.faces-verdict', 'ok' if max(least, cracked) <= m <= most else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
+        bw, h, bf, hf, fck, bar = 250, 550, 900, 120, 25, 16
+        for form in ('tee', 'slab'):
+            for n in (-200.0, 200.0):
+                for sense in ('sagging', 'hogging'):
+                    layers = [(cover + stirrup + 10 / 2, 2 * concrete.bar_area(10)), (h - cover - stirrup - bar / 2, 4 * concrete.bar_area(bar))]
+                    pulled, pressed = [dict(count=4, dia_mm=bar)], [dict(count=2, dia_mm=10)]
+                    middle, rise = concrete.flanged_moment(code, bw, h, bf, hf, layers, fck, fy, n, sense == 'sagging')
+                    sign = 1 if sense == 'sagging' else -1
+                    arm = rise / 1e3 if form == 'tee' else 0.0
+                    tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+                    band = VERDICT_BAND * TOL[tol][0]
+                    for label, factor in (('below', 1 - band), ('above', 1 + band)):
+                        m = factor * middle - sign * n * arm
+                        expect = [row('flexure.capacity', 'resistance', 'kN·m', middle, tol, concrete.clause(code, 'pm'), src, note='about mid-depth, at a constant design axial force of %g kN' % n)] if label == 'below' and sense == 'hogging' and n < 0 else []
+                        expect += [verdict(q, 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pm'), src) for q in ('flexure.verdict', 'flexure.faces-verdict')]
+                        cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-flanged/%s-b%dx%d-f%dx%d-fc%d-N%g/%s-%s/%s' % (form, bw, h, bf, hf, fck, n, sense, label, code), group='beam.flanged',
+                                          inputs=dict(form=form, b_mm=bw, h_mm=h, flange_width_mm=bf, flange_depth_mm=hf, bottom=pulled if sense == 'sagging' else pressed, top=pressed if sense == 'sagging' else pulled,
+                                                      stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100), clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                                          hypotheses=['the bar is the T itself: the analysis gives its moments about the centroid, %.1f mm over mid-depth' % rise if form == 'tee'
+                                                      else 'the bar is the web, its axis at mid-depth, and the slab between webs 900 mm apart is its flange',
+                                                      'the same moment and the same axial force at every section', 'the flange is narrower than every limit of the standard on its effective width'],
+                                          load=dict(N_kN=n, M_pos_kNm=round(m, 4) if sign > 0 else 0.0, M_neg_kNm=round(m, 4) if sign < 0 else 0.0, V_kN=0.0), expect=expect, required=['flexure']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10

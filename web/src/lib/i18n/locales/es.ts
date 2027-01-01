@@ -18470,6 +18470,7 @@ const es: Record<string, string> = {
   "rcSheets.s.tu": "Torsión",
   "rcSheets.s.d": "Altura útil",
   "rcSheets.s.mus": "Momento reducido a la armadura traccionada",
+  "rcSheets.s.momentAxis": "Momento llevado del baricentro de la sección T a media altura",
   "rcSheets.s.hypA": "Hipótesis A: falla controlada por tracción",
   "rcSheets.s.alphaBeta": "Bloque de tensiones",
   "rcSheets.s.noMoment": "Sin momento: rige la armadura mínima",

@@ -2,6 +2,7 @@ import type { BeamDemand, SectionEnv } from '../../rc-sheets/beam-row';
 import type { ColumnDemand } from '../../rc-sheets/column-row';
 import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
+import { beamDemands } from '../../rc-sheets/demands';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
 import { verdictOf, type BankCase, type Observed } from '../compare';
@@ -18,13 +19,32 @@ interface BeamInputs { b_mm: number; h_mm: number; bottom?: Bars[]; top?: Bars[]
 interface ColumnInputs { b_mm: number; h_mm: number; corner_dia_mm: number; face_x: Bars; face_y: Bars; tie: { dia_mm: number; spacing_mm: number }; clear_cover_mm: number; fck_MPa: number; fyk_MPa: number; clear_height_m: number }
 interface SlabInputs { h_mm: number; clear_cover_mm: number; mesh: { dia_mm: number; spacing_mm: number }; fck_MPa: number; fyk_MPa: number; lx_m: number; ly_m: number }
 
+/** The demand of a beam with a flange, read from the forces of its bar: a T, or a rectangle with slabs beside it. */
+function flangedDemand(c: BankCase): BeamDemand {
+  const i = c.inputs as unknown as BeamInputs & { form: 'tee' | 'slab'; flange_width_mm: number; flange_depth_mm: number };
+  const n = -(c.load.N_kN ?? 0), m = (c.load.M_pos_kNm ?? 0) - (c.load.M_neg_kNm ?? 0), L = i.span_m;
+  const b = i.b_mm / 1000, h = i.h_mm / 1000, bf = i.flange_width_mm / 1000, hf = i.flange_depth_mm / 1000;
+  const nodes = new Map([[1, { id: 1, x: 0, y: 0, z: 3 }], [2, { id: 2, x: L, y: 0, z: 3 }]]);
+  const forces = {
+    elementId: 1, length: L, nStart: n, nEnd: n, myStart: m, myEnd: m, mzStart: 0, mzEnd: 0, mxStart: 0, mxEnd: 0, vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, hingeStart: false, hingeEnd: false,
+    qYI: 0, qYJ: 0, qZI: 0, qZJ: 0, distributedLoadsY: [], distributedLoadsZ: [], pointLoadsY: [], pointLoadsZ: [],
+  };
+  const side = { hf, clear: bf - b };
+  return beamDemands({
+    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1 }]]), supportNodes: new Set([1, 2]), shells: { nodes },
+    sections: new Map([[1, i.form === 'tee' ? { id: 1, shape: 'T', b: bf, h, tw: b, tf: hf } : { id: 1, shape: 'rect', b, h }]]),
+    flangeSides: () => (i.form === 'tee' ? [] : [side, side]),
+    groups: [{ id: 1, name: 'V1', kind: 'beam', elements: [1], quads: [], plates: [] }], sets: [{ name: 'U', result: { elementForces: [forces] } }],
+  } as unknown as Parameters<typeof beamDemands>[0])[0]!;
+}
+
 function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
   const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
   const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: nu, nNeg: nu });
   const ends = c.group === 'beam.pulled-through' ? pos : -neg;
   const combos = [{ combo: 'U', mStart: ends, mSpan: pos, mEnd: ends, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
-  const demand = { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
+  const demand = c.group === 'beam.flanged' ? flangedDemand(c) : { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
   const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   const adopted: BeamAdopted | undefined = i.bottom && i.top ? {
     bottom: i.bottom.map((b) => ({ count: b.count, dia: b.dia_mm })), top: i.top.map((b) => ({ count: b.count, dia: b.dia_mm })),
@@ -35,9 +55,10 @@ function beam(code: SheetCode, c: BankCase): Observed {
     flexure?: Array<{ section: string; sign: string; phiMn: number; d: number; ok: boolean }>;
     verifications?: Array<{ label: string; ok?: boolean; capacity?: string }>;
   };
-  const span = r.flexure?.find((f) => f.section === 'span' && f.sign === 'pos');
+  const sign = c.group === 'beam.flanged' && neg > 0 ? 'neg' : 'pos';
+  const span = r.flexure?.find((f) => f.section === 'span' && f.sign === sign);
   const shear = r.verifications?.find((v) => v.label === 'rcSheets.v.shear');
-  const flex = r.verifications?.find((v) => v.label === 'rcSheets.v.flexPos.span');
+  const flex = r.verifications?.find((v) => v.label === `rcSheets.v.flex${sign === 'pos' ? 'Pos' : 'Neg'}.span`);
   return {
     'flexure.capacity': span?.phiMn ?? null, 'flexure.depth': span ? span.d * 1000 : null,
     'flexure.verdict': passes(flex?.ok ?? span?.ok),

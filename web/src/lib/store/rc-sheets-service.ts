@@ -482,7 +482,7 @@ export function attachService(input: DemandInput, beams: readonly BeamDemand[], 
     if (sv) variants.set(s, [...(variants.get(s) ?? []), sv]);
   };
   const ground = groundMembers(input.groups.filter((g) => g.kind !== 'wall'), beams, input);
-  const readBeams = memberReader(set => beamDemands({ ...input, sets: [set], faces: false }));
+  const readBeams = memberReader(set => beamDemands({ ...input, sets: [set], faces: false, centroidMoments: true }));
   const readSlabs = memberReader(set => slabDemands({ ...input, sets: [set] }, thickness));
   const vertical = serviceReader(({ result }) => new Map(result.displacements.map(x => [x.nodeId, x.uz])));
   const groupOf = new Map(input.groups.map((g) => [`slab:${g.id}`, g]));

@@ -18572,6 +18572,7 @@ const vi: Translations = {
   'rcSheets.s.tu': "Xoắn",
   'rcSheets.s.d': "Chiều cao làm việc",
   'rcSheets.s.mus': "Mô men đối với thép chịu kéo",
+  'rcSheets.s.momentAxis': "Mô men chuyển từ trọng tâm tiết diện chữ T về giữa chiều cao",
   'rcSheets.s.hypA': "Giả thiết A: kiểm soát bởi kéo",
   'rcSheets.s.alphaBeta': "Khối ứng suất",
   'rcSheets.s.noMoment': "Không có mô men: thép tối thiểu chi phối",

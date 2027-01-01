@@ -5,6 +5,7 @@ import { bentBarMandrel, minMandrelDiameter } from '../codes/cirsoc201/bar-geome
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { cutoffStations, evaluateCutoff, type CutoffLegality } from './cutoff';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { beamSectionAnswers } from './beam-section-query';
 import { minFlexuralSteelCm2, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, roundDown, stirrupsLabel } from './bars';
 import { hangerArea } from '../engine/design/beam-hangers';
@@ -132,7 +133,7 @@ export const CIRSOC_LINE: LineCode = {
   hooked: (c, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldhM,
   lap: (c, dia, top, h, spliceClass, layer) => deriveLap(cirsocDevelopment(c, dia, top, h, layer), { edition: EDITION, spliceClass }).lapM,
   minBottom: (c, b, d) => minFlexuralSteelCm2(c.mat.fc, c.mat.fy, b, d),
-  moments: (c, qs) => (evaluateBeamSections(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
+  moments: (c, qs) => (beamSectionAnswers(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
   shear: (c, q, st) => {
     const r = evaluateBeamSections([kernelQuery(c, q, st)])?.[0];
     return r && r.shearValid ? { design: r.phiVn / 1e3, nominal: r.phiVn / 0.75 / 1e3 } : { design: 0, nominal: 0 };

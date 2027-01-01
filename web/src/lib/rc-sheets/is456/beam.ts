@@ -5,6 +5,7 @@ import { heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held
 import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
 import { relievedFaces } from '../pulled-through';
+import { withMomentAxis } from '../moment-axis';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
 import { barsAt, beamStrip, equivalent, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, torsionMoment, type SectionNeed, type Is456Flexure } from './beam-flexure';
@@ -224,8 +225,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const mtUsed = beamMt(shearCases(d, c, t, a, req.top > 0));
   const steps: StepGroup[] = [
     dataSteps(d, c, t, fmt),
-    flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), mtUsed, fmt),
-    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), mtUsed, fmt)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), mtUsed, fmt), d, fmt),
+    ...(topReq > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), mtUsed, fmt), d, fmt)] : []),
     shearSteps(d, t, e, a.stirrups, fmt),
     torsionSteps(c, e, a, fmt),
     {

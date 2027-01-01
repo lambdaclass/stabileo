@@ -18572,6 +18572,7 @@ const pl: Translations = {
   'rcSheets.s.tu': "Skręcanie",
   'rcSheets.s.d': "Wysokość użyteczna",
   'rcSheets.s.mus': "Moment względem zbrojenia rozciąganego",
+  'rcSheets.s.momentAxis': "Moment przeniesiony ze środka ciężkości przekroju teowego do połowy wysokości",
   'rcSheets.s.hypA': "Hipoteza A: kontrola przez rozciąganie",
   'rcSheets.s.alphaBeta': "Blok naprężeń",
   'rcSheets.s.noMoment': "Brak momentu: miarodajne jest zbrojenie minimalne",

@@ -6,6 +6,7 @@ import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
+import { centroidRise } from './moment-axis';
 import type { SlabBeside } from '../engine/design/beam-flange';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
@@ -81,6 +82,8 @@ export interface DemandInput {
   softStorey?: (kind: SoftKind, zTop: number) => SoftFactor | null;
   /** Moments at the support faces and shear and torsion at d from them, instead of at the axes. */
   faces?: boolean;
+  /** Beams' moments left about their sections' centroids, as curvature takes them, and not about mid-depth, as the strength checks do. */
+  centroidMoments?: boolean;
   /** A column element's storey as read for sway. */
   storeyOf?: (elementId: number) => SheetStoreyStability | undefined;
   /** Half the support's extent along the beam at an element's end, m. */
@@ -214,10 +217,10 @@ export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean
     const soft = factor ?? softOf(m, e, set);
     if (ef) for (const t of designStations(ef)) {
       const x = offset + (forward ? t : 1 - t) * L;
-      const left = amplified(read(m, e, extract(ef, t)), soft);
+      const left = read(m, e, amplified(extract(ef, t), soft));
       out.push({ x, s: left });
       if (t < 1) {
-        const right = amplified(read(m, e, extract(ef, { t, right: true })), soft);
+        const right = read(m, e, amplified(extract(ef, { t, right: true }), soft));
         if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
       }
     }
@@ -281,6 +284,20 @@ export function bending(m: DemandInput, e: El, f: StationForces): StationForces 
   return { ...f, my: c * f.my - s * f.mz + 0, mz: s * f.my + c * f.mz + 0, vy: c * f.vy - s * f.vz + 0, vz: s * f.vy + c * f.vz + 0 };
 }
 
+/** How far a T's axis, its centroid, stands above the middle of the depth it has as placed, m: below it, negative, where the T hangs upside down. */
+function axisRise(m: DemandInput, e: El): number {
+  const s = m.sections.get(e.sectionId);
+  if (s?.shape !== 'T' || !s.tw || !s.tf || !s.b || !s.h) return 0;
+  const r = turnOf(m, e);
+  return quarterOf(m, e) === 'turned' ? 0 : centroidRise(s.tw, s.h, { bf: s.b, hf: s.tf }) * (r > 90 && r < 270 ? -1 : 1);
+}
+
+/** A beam's forces with the moment about mid-depth, where the sheets take a section's strength. */
+function aboutMidDepth(m: DemandInput, e: El, f: StationForces): StationForces {
+  const s = bending(m, e, f), rise = axisRise(m, e);
+  return rise && s.n ? { ...s, my: s.my - s.n * rise } : s;
+}
+
 function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
   const secs = run.map(({ e }) => {
     const s = m.sections.get(e.sectionId);
@@ -322,7 +339,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = amplified(read(m, e, extract(ef, forward ? local : 1 - local)), softOf(m, e, set));
+      const f = read(m, e, amplified(extract(ef, forward ? local : 1 - local), softOf(m, e, set)));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -480,7 +497,9 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const tee = turned ? null : teeOf(m, span);
       const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
-      const stations = m.sets.map((set) => runStations(m, span, set, bending));
+      const read = m.centroidMoments ? bending : aboutMidDepth;
+      const stations = m.sets.map((set) => runStations(m, span, set, read));
+      const rises = m.centroidMoments || !stations.some((list) => list.some(({ s }) => Math.abs(s.n) > 1e-6)) ? [] : [...new Set(span.map(({ e }) => axisRise(m, e)))];
       const lastEl = span[span.length - 1]!;
       const clearI = m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
       const clearJ = m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
@@ -507,7 +526,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const by = forcesOf(set);
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
         const extract = prepareStationReader();
-        const at = (x: number) => forcesAt(m, span, set, x, bending, extract)!;
+        const at = (x: number) => forcesAt(m, span, set, x, read, extract)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
@@ -538,8 +557,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       const raisedShear = amplifiedShears(m, (set) => {
-        const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));
-        return read.every((f) => !!f) ? read.map((f) => [f![shear], 0] as const) : undefined;
+        const extract = prepareStationReader(), along = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, read, extract));
+        return along.every((f) => !!f) ? along.map((f) => [f![shear], 0] as const) : undefined;
       });
       out.push({
         memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
@@ -557,6 +576,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
         ...(oblique.length ? { oblique } : {}),
+        ...(rises.some((e) => e) ? { centroidRise: rises } : {}),
       });
     });
   }

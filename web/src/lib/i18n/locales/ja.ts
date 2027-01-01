@@ -18572,6 +18572,7 @@ const ja: Translations = {
   'rcSheets.s.tu': "ねじり",
   'rcSheets.s.d': "有効せい",
   'rcSheets.s.mus': "引張鉄筋位置に関するモーメント",
+  'rcSheets.s.momentAxis': "T形断面の図心から断面高さの中央に換算したモーメント",
   'rcSheets.s.hypA': "仮定 A：引張支配",
   'rcSheets.s.alphaBeta': "応力ブロック",
   'rcSheets.s.noMoment': "モーメントなし：最小鉄筋量が支配",

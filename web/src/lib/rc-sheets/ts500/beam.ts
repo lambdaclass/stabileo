@@ -3,6 +3,7 @@ import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compression
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { relievedFaces } from '../pulled-through';
+import { withMomentAxis } from '../moment-axis';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { toConfirm as U, ts500Mat, type Ts500Mat } from './basis';
 import { barsAt, beamStrip, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, type SectionNeed, type Ts500Flexure } from './beam-flexure';
@@ -179,8 +180,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const generous = isGenerous(verifications);
   const steps: StepGroup[] = [
     dataSteps(d, c, t, fmt),
-    flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt),
-    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt), d, fmt, 'Md', 'Nd'),
+    ...(topReq > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt), d, fmt, 'Md', 'Nd')] : []),
     shearSteps(d, e, a.stirrups, fmt),
     torsionSteps(c, e, a, fmt),
     {

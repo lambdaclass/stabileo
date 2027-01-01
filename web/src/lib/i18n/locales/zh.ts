@@ -18057,6 +18057,7 @@ const zh: Translations = {
   "rcSheets.s.tu": "扭矩",
   "rcSheets.s.d": "有效高度",
   "rcSheets.s.mus": "关于受拉钢筋的力矩",
+  "rcSheets.s.momentAxis": "弯矩由 T 形截面形心换算至截面半高处",
   "rcSheets.s.hypA": "假设 A：受拉控制",
   "rcSheets.s.alphaBeta": "等效应力图",
   "rcSheets.s.noMoment": "无弯矩，由最小配筋控制",

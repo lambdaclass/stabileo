@@ -18481,6 +18481,7 @@ const en: Record<string, string> = {
   "rcSheets.s.tu": "Torsion",
   "rcSheets.s.d": "Effective depth",
   "rcSheets.s.mus": "Moment about the tension steel",
+  "rcSheets.s.momentAxis": "Moment taken from the T section's centroid to mid-depth",
   "rcSheets.s.hypA": "Hypothesis A: tension-controlled",
   "rcSheets.s.alphaBeta": "Stress block",
   "rcSheets.s.noMoment": "No moment: the minimum steel governs",

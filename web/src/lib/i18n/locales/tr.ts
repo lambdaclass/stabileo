@@ -18320,6 +18320,7 @@ const tr: Translations = {
   "rcSheets.s.tu": "Burulma",
   "rcSheets.s.d": "Faydalı yükseklik",
   "rcSheets.s.mus": "Çekme donatısına indirgenmiş moment",
+  "rcSheets.s.momentAxis": "T kesitin ağırlık merkezinden yarı yüksekliğe taşınan moment",
   "rcSheets.s.hypA": "A varsayımı: çekme kontrollü kırılma",
   "rcSheets.s.alphaBeta": "Gerilme bloğu",
   "rcSheets.s.noMoment": "Moment yok: minimum donatı belirleyici",

@@ -18572,6 +18572,7 @@ const id: Translations = {
   'rcSheets.s.tu': "Torsi",
   'rcSheets.s.d': "Tinggi efektif",
   'rcSheets.s.mus': "Momen terhadap tulangan tarik",
+  'rcSheets.s.momentAxis': "Momen dipindahkan dari titik berat penampang T ke tengah tinggi",
   'rcSheets.s.hypA': "Hipotesis A: terkendali tarik",
   'rcSheets.s.alphaBeta': "Blok tegangan",
   'rcSheets.s.noMoment': "Tanpa momen: tulangan minimum menentukan",

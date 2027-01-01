@@ -18319,6 +18319,7 @@ const fr: Translations = {
   "rcSheets.s.tu": "Torsion",
   "rcSheets.s.d": "Hauteur utile",
   "rcSheets.s.mus": "Moment rapporté aux aciers tendus",
+  "rcSheets.s.momentAxis": "Moment ramené du centre de gravité de la section en T à mi-hauteur",
   "rcSheets.s.hypA": "Hypothèse A : rupture contrôlée par la traction",
   "rcSheets.s.alphaBeta": "Bloc de contraintes",
   "rcSheets.s.noMoment": "Sans moment : l'armature minimale gouverne",

@@ -8,6 +8,7 @@ import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { ruleTexts } from './rules';
 import { sectionsRead, shearDepth } from '../beam-row';
 import { relievedFaces } from '../pulled-through';
+import { withMomentAxis } from '../moment-axis';
 import { ec2FlangeWidth } from './flange';
 import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
@@ -108,8 +109,8 @@ interface StepMeta { gPos: ReqItem; gNeg: ReqItem; adopted: boolean; iterations:
 export function beamSteps(set: Ec2Set, d: BeamDemand, c: BeamContext, req: BeamReq, e: BeamEval, a: BeamAdopted, m: Mat, f: Fmt, meta: StepMeta): StepGroup[] {
   return [
     dataSteps(set, d, c, m, f),
-    flexureSteps('rcSheets.g.flexBottom', set, meta.gPos, req, e, a.bottom, 'pos', m, f),
-    ...(req.top > 0 ? [flexureSteps('rcSheets.g.flexTop', set, meta.gNeg, req, e, a.top, 'neg', m, f)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', set, meta.gPos, req, e, a.bottom, 'pos', m, f), d, f, 'MEd', 'NEd'),
+    ...(req.top > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', set, meta.gNeg, req, e, a.top, 'neg', m, f), d, f, 'MEd', 'NEd')] : []),
     shearSteps(set, d, req, e, a, f),
     torsionSteps(d, req, e, a, f),
     crackSteps(req, e, f),
