@@ -8,7 +8,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
 import { buildSheet } from '../sheet';
 import { steelSheets } from '../../store/steel-sheets.svelte';
-import { bracingWrites, everyPoints, flangeHolds, fromStart, pieceRuns, presetOf, presetPoints, readFlange } from '../bracing';
+import { bracingWrites, everyPoints, flangeHolds, fromStart, openFlanges, pieceRuns, presetOf, presetPoints, readFlange } from '../bracing';
 import { steelRuns, type SteelRun } from '../../engine/steel/flange-bracing';
 import { reverseElementInModel } from '../../store/reverse-element';
 import { segmentFields } from '../../model/edit/member-split';
@@ -28,12 +28,12 @@ function solve(): boolean {
  * A fixed portal 12 m wide whose IPE 300 beam carries two purlins (IPE 120, pinned at their far
  * ends) at its thirds, under wind uplift: the beam hogs, and its bottom flange is the compressed one.
  */
-function shed(uplift = 12) {
+function shed(purlin = 'IPE 120', bracing?: Element['bracing'], uplift = 12) {
   modelStore.clear();
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
   historyStore.clear();
   const ipe = (name: string) => { const p = PROFILE_FAMILIES.IPE.find((x) => x.name === name)!; return modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never); };
-  const beamSec = ipe('IPE 300'), purlinSec = ipe('IPE 120');
+  const beamSec = ipe('IPE 300'), purlinSec = ipe(purlin);
   const mid = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 78.5, fy: 235, fu: 360 } as never);
   const n = [modelStore.addNode(0, 0, 0), modelStore.addNode(0, 0, 5), modelStore.addNode(4, 0, 5), modelStore.addNode(8, 0, 5), modelStore.addNode(12, 0, 5), modelStore.addNode(12, 0, 0)];
   const far = [modelStore.addNode(4, 6, 5), modelStore.addNode(8, 6, 5)];
@@ -46,6 +46,7 @@ function shed(uplift = 12) {
   modelStore.addSupport(n[5]!, 'fixed3d');
   for (const f of far) modelStore.addSupport(f, 'pinned3d');
   for (const id of beam) modelStore.addDistributedLoad3D(id, 0, 0, uplift, uplift);
+  if (bracing) modelStore.setSteelBracing(new Map(beam.map((id) => [id, bracing])));
   return { beam, purlins };
 }
 
@@ -85,7 +86,7 @@ describe('flange bracing on the steel sheet', () => {
 
   for (const code of CODES) {
     it(`${code}: stays nobody designed are one more thing that holds the beam back, and stating its holds clears it`, async () => {
-      const { beam } = shed(3);
+      const { beam } = shed('IPE 120', undefined, 3);
       solve();
       await steelSheets.setCode(code);
       await steelSheets.verify();
@@ -122,6 +123,40 @@ describe('flange bracing on the steel sheet', () => {
     historyStore.undo();
     expect(modelStore.elements.get(beam[1]!)!.bracing).toEqual({ top: 'continuous', bottom: [2], Ly: 12 });
     expect(resultsStore.results3D).not.toBeNull();
+  });
+});
+
+describe('a beam under purlins as heavy as itself', () => {
+  beforeAll(async () => { await initSolver(); });
+  beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
+  afterEach(() => { uiStore.analysisMode = '3d'; });
+  const now = (ids: readonly number[]) => pieceRuns(modelStore.model as never, ids).map((run) => {
+    const spec = readFlange(run, (id) => modelStore.elements.get(id)?.bracing, 'bottom', openFlanges(modelStore.model as never, run));
+    return [+run.total.toFixed(3), presetOf(run.total, spec)];
+  });
+  const choose = (ids: readonly number[]) => modelStore.setSteelBracing(bracingWrites(pieceRuns(modelStore.model as never, ids), (id) => modelStore.elements.get(id)?.bracing, { bottom: { kind: 'points', at: [] } }));
+
+  it.each(CODES)('is the same piece as under light ones, and choosing what it shows changes nothing, %s', (code) => {
+    const read = (purlin: string, twice = false) => {
+      const { beam } = shed(purlin, { bottom: [], Lx: 12 });
+      expect(solve()).toBe(true);
+      if (twice) { expect(now(beam)).toEqual([[12, 'ends']]); choose(beam); expect(now(beam)).toEqual([[12, 'ends']]); }
+      const p = buildSheet(code).pieces.find((x) => x.elementIds.includes(beam[1]!))!;
+      return { ids: p.elementIds, ratio: p.ratio!, same: beam };
+    };
+    for (const twice of [false, true]) {
+      const heavy = read('IPE 300', twice);
+      expect(heavy.ids).toEqual(heavy.same);
+      const light = read('IPE 270', twice);
+      expect(Math.abs(heavy.ratio / light.ratio - 1)).toBeLessThan(0.05);
+    }
+  });
+
+  it('shows no choice taken where the check reads the flange on past the piece, until one is', () => {
+    const { beam } = shed('IPE 300', { bottom: [] });
+    expect(now(beam)).toEqual([[4, null], [4, null], [4, null]]);
+    choose([beam[1]!]);
+    expect(now(beam)).toEqual([[4, 'ends'], [4, 'ends'], [4, 'ends']]);
   });
 });
 
