@@ -446,22 +446,22 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         for (const kind of kinds) {
           const gmax = diagramMax(r3d, kind);
           if (!(gmax > 1e-9)) continue;
-          const peaks = r3d.elementForces.map((f) => Math.max(...figureDiagrams(r3d, f, kind).map((d) => Math.abs(d.maxAbsValue)))).sort((a, b) => b - a);
+          const ofMember = new Map(r3d.elementForces.map((f) => [f.elementId, figureDiagrams(r3d, f, kind)]));
+          const peaks = [...ofMember.values()].map((ds) => Math.max(...ds.map((d) => Math.abs(d.maxAbsValue)))).sort((a, b) => b - a);
           const labelled = peaks.length > MANY_MEMBERS ? peaks[MOST_LABELS - 1] ?? 0 : 0;
           const pxPerUnit = 45 / gmax;
           const col = COLORS[kind] ?? COLORS.axial!;
           const perpDir = getDiagramLocalDirection(kind);
           const isMoment = kind === 'momentY' || kind === 'momentZ';
           for (const e of modelStore.elements.values()) {
-            const ef = r3d.elementForces.find((f) => f.elementId === e.id);
+            const diagrams = ofMember.get(e.id);
             const pI = scenePos(e.nodeI), pJ = scenePos(e.nodeJ);
-            if (!ef || !pI || !pJ) continue;
+            if (!diagrams || !pI || !pJ) continue;
             const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
             const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
             let axes;
             try { axes = computeLocalAxes3D({ id: 0, x: pI.x, y: pI.y, z: pI.z ?? 0 }, { id: 0, x: pJ.x, y: pJ.y, z: pJ.z ?? 0 }, localY, roll || undefined, leftHand); } catch { continue; }
             const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, diagramSides.towardLocal, diagramSides.isInverted(kind));
-            const diagrams = figureDiagrams(r3d, ef, kind);
             // The offset in world units that stands `pxPerUnit` px per kN on the page.
             const sI = toScreen(pI), probe = toScreen({ x: pI.x + perpVec.x, y: pI.y + perpVec.y, z: (pI.z ?? 0) + perpVec.z });
             const pxPerMetre = Math.hypot(probe.x - sI.x, probe.y - sI.y);
@@ -478,7 +478,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
               ctx.beginPath();
               dg.points.forEach((p, i) => { const s = toScreen(tip(p.t, p.value)); if (i) ctx.lineTo(s.x, s.y); else ctx.moveTo(s.x, s.y); });
               ctx.strokeStyle = col.stroke; ctx.lineWidth = 1.4; ctx.stroke();
-              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax && Math.abs(dg.maxAbsValue) >= labelled && !written(kind, dg, pI, pJ)) {
+              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax && (dg.extrema === 'bounded' || Math.abs(dg.maxAbsValue) >= labelled) && !written(kind, dg, pI, pJ)) {
                 const at = dg.points.find((p) => p.value === dg.maxAbsValue) ?? dg.points[0]!;
                 const s = toScreen(tip(at.t, at.value)), sb = toScreen(base(at.t));
                 const dx = s.x - sb.x, dy = s.y - sb.y, l = Math.hypot(dx, dy) || 1;
