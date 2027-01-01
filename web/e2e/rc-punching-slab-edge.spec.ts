@@ -18,7 +18,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-punching').click();
 
     const ws = page.getByTestId('rc-sheets-workspace');
-    const rows = ws.locator('[data-testid="rc-row"][data-family="punching"]');
+    const rows = ws.getByTestId('rc-table-punching').getByTestId('rc-row');
     await expect(rows.first()).toBeVisible();
     const edge = rows.filter({ has: page.getByTestId('rc-punch-position').getByText('Columna de borde', { exact: true }) }).first();
     await expect(edge.getByTestId('rc-row-ratio')).toHaveText(/^\d+,\d\d$/);
