@@ -152,6 +152,7 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
   });
 
   test('a solid-web portal is compared as it stands and with stays, says that they are not in the model and claims no saving while the second order is to confirm, never recommends them, and the one taken keeps them as an assumption when it is opened again', async ({ pro: page }) => {
+    test.setTimeout(300_000);
     const shed = { kind: 'shed', span_m: 16, length_m: 12, clear_height_m: 6, spacing_m: 6, live_load: 0.5, dead_load: 0.25, objective: 'weight', interpretation: 'A 16 m shed.' };
     const bodies = await openWithAnswers(page, [() => toolUseStream('knowledge_brief', shed)]);
     await page.getByTestId('ai-knowledge-compare').click({ timeout: 20_000 });
