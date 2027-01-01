@@ -11,7 +11,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { planDrawing, type LevelPlan, type PlanBarDrawing, type PlanLayer, type SlabPackage } from '../slab-plan';
 import { legLabelBox, placePlanLabels, type Box } from '../slab-plan-labels';
-import { punchingLegs } from '../punching-bars';
+import { jointPoint, punchingLegs } from '../punching-bars';
 import type { PunchingRow } from '../punching-row';
 import { scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
@@ -118,9 +118,9 @@ export function stirredJoints(level: string, punching: readonly PunchingRow[]): 
 function punchingPrimitives(joints: readonly PunchingRow[], c: PlanCtx): Primitive[] {
   const ps: Primitive[] = [];
   for (const r of joints) {
-    const fig = r.figure!, dia = fig.reinforcement!.legDiameter, L = arm('EST', dia), at = r.demand.joint.at;
-    const legs = punchingLegs(fig);
-    for (const [x, y] of legs) ps.push({ kind: 'circle', layer: L, c: pt((at.x + x) * K, (at.y + y) * K), r: dia / 2, fill: true, dia });
+    const fig = r.figure!, dia = fig.reinforcement!.legDiameter, L = arm('EST', dia), at = r.demand.joint.centre ?? r.demand.joint.at;
+    const legs = punchingLegs(fig), stand = legs.map((l) => jointPoint(r.demand.joint, l));
+    for (const [x, y] of stand) ps.push({ kind: 'circle', layer: L, c: pt(x * K, y * K), r: dia / 2, fill: true, dia });
     const reach = Math.max(...legs.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
     ps.push(label(pt((at.x + reach) * K + 2 * c.scale, (at.y + reach) * K + 2 * c.scale), `${r.name} · ${legs.length} Ø${dia}`, 2.2));
   }

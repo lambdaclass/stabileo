@@ -1,5 +1,6 @@
 import { planAxis } from '../axes/plan-names';
-import { checkSlabJointPunching, slabJointPosition, type AdjoiningShell, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
+import { checkSlabJointPunching, jointPosition, type AdjoiningShell, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
+import type { EdgeDistances } from '../engine/detailing/slab-free-edge';
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine, type ComboTable, type RowStatus, type StepGroup } from './types';
 
@@ -45,6 +46,8 @@ export interface PunchingFigure {
   position: 'interior' | 'edge' | 'corner';
   /** Bearing the free edge faces, degrees CCW from +x; null inside a slab. */
   openBearingDeg: number | null;
+  /** How far from the column's centre the slab ends on each side the perimeter runs out on, m; absent, at the column's faces. */
+  open?: EdgeDistances;
   reinforcement?: { legDiameter: number; legs: number; spacing: number; lines: number; extent: number; overCeiling: boolean; clause: string };
   /** Bottom bars drawn through the column, each way, and their diameter. */
   integrity?: { x: number; y: number; dia: number };
@@ -68,8 +71,14 @@ export function unsupportedLabel(keys: readonly string[]): string {
   return 'rcSheets.v.punchingUnsupported';
 }
 
+/** How far from the column's centre the slab ends on the sides the perimeter runs out on. */
+export function edgeStep(open: EdgeDistances | undefined, fmt: Fmt): StepGroup['steps'] {
+  const ends = Object.values(open ?? {});
+  return ends.length ? [{ label: 'rcSheets.s.punchEdge', formula: 'e', value: `${ends.map((e) => fmt(e * 100, 1)).join(' · ')} cm` }] : [];
+}
+
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
-  const position = slabJointPosition(d.joint.nodeId, d.adjoining);
+  const position = jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, fy: c.fy, qu: 0, staleAnalysis: false });
   const unsupported = r.status === 'UNSUPPORTED' || r.unsupported.length > 0;
   const verifications: CheckLine[] = [
@@ -89,6 +98,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     steps: [
       position.position ? { label: `rcSheets.punchPos.${position.position}`, formula: '', value: `${fmt(position.coverageDeg, 0)}°` } : { label: 'rcSheets.s.punchPosition', formula: '', value: '—' },
       { label: 'rcSheets.s.punchSection', formula: 'c1 × c2 · h', value: `${fmt(d.joint.b * 100, 0)} × ${fmt(d.joint.h * 100, 0)} cm · ${fmt(d.thickness * 100, 0)} cm` },
+      ...edgeStep(position.open, fmt),
       ...(p ? [
         { label: 'rcSheets.s.punchPerimeter', formula: 'bo (d/2) · β · d', value: `${fmt(p.bo)} m · ${fmt(p.beta)} · ${fmt(p.d * 100, 1)} cm` },
         { label: 'rcSheets.s.punchVc', formula: "φvc = φ·min(0.33; 0.17(1 + 2/β); 0.083(2 + αs·d/bo))·λs·√f'c", value: `φVc = ${fmt(r.phiVc)} kN` },
@@ -105,7 +115,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     status: unsupported ? 'none' : verifications.every((v) => v.ok) ? 'ok' : 'fail', steps, isAdopted: true,
     ...(p && position.position ? { figure: {
       b: d.joint.b, h: d.joint.h, d: p.d, offset: p.halfX - d.joint.b / 2, rounded: false, bo: p.bo, clause: '§22.6.4.1',
-      position: position.position, openBearingDeg: position.openBearingDeg, ...(integrity ? { integrity } : {}),
+      position: position.position, openBearingDeg: position.openBearingDeg, ...(position.open ? { open: position.open } : {}), ...(integrity ? { integrity } : {}),
       ...(r.reinforcement ? { reinforcement: { legDiameter: r.reinforcement.legDiameter, legs: r.reinforcement.legs, spacing: r.reinforcement.spacing, lines: r.reinforcement.lines, extent: r.reinforcement.extent, overCeiling: r.reinforcement.overCeiling, clause: '§22.6.7' } } : {}),
     } satisfies PunchingFigure } : {}),
   };

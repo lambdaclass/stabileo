@@ -201,10 +201,10 @@ describe('the collector reaches the persisted record', () => {
       .toBeLessThan(byNode.get(centreNode)!.phiVc);
   });
 
-  it('certifies the panel on a punching check it actually ran', () => {
+  it.each([[60, 'CERTIFIED'], [260, 'FAILED']] as const)('certifies the panel on a punching check it actually ran: %s kN a column, %s', (compression, verdict) => {
     const { quads, columns } = buildFlatPlate();
     for (const q of quads) modelStore.addSurfaceLoad3D(q, 10, 1);
-    publish(quads, columns, 260);
+    publish(quads, columns, compression);
     detailingStore.generateFloors();
 
     for (const r of slabRecords()) {
@@ -212,7 +212,7 @@ describe('the collector reaches the persisted record', () => {
       expect(check, `${r.ownerId} must carry a punching check`).toBeTruthy();
       expect(check!.status).not.toBe('UNSUPPORTED');
       expect(check!.utilization).not.toBeNull();
-      expect(r.certificate.status).toBe('CERTIFIED');
+      expect(r.certificate.status).toBe(verdict);
     }
   });
 

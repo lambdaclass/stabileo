@@ -5,27 +5,47 @@
  * (§22.6.7.3). The plan, the bending schedule and the 3D view read the same legs.
  */
 import type { PunchingFigure } from './punching-row';
+import type { SlabColumnJoint } from './slab-punching';
 import type { PlanSide } from './view-helpers';
+import type { EdgeDistances } from '../engine/detailing/slab-free-edge';
 
 const DIRS: Array<[PlanSide, number]> = [['px', 0], ['py', 90], ['nx', 180], ['ny', 270]];
 const gap = (a: number, b: number) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
 
 /** The sides the slab stops at the column face: the one the free edge faces, or the two of a corner. */
-export function freeSides(fig: Pick<PunchingFigure, 'position' | 'openBearingDeg'>): Set<PlanSide> {
+export function freeSides(fig: Pick<PunchingFigure, 'position' | 'openBearingDeg' | 'open'>): Set<PlanSide> {
+  if (fig.open) return new Set(Object.keys(fig.open) as PlanSide[]);
   if (fig.position === 'interior' || fig.openBearingDeg === null) return new Set();
   const by = [...DIRS].sort((p, q) => gap(p[1], fig.openBearingDeg!) - gap(q[1], fig.openBearingDeg!));
   return new Set(by.slice(0, fig.position === 'corner' ? 2 : 1).map((x) => x[0]));
+}
+
+/** How far from the column's centre the slab ends on each free side, m: the column's face where the figure does not say. */
+export function slabEnds(fig: Pick<PunchingFigure, 'position' | 'openBearingDeg' | 'open' | 'b' | 'h'>): EdgeDistances {
+  return Object.fromEntries([...freeSides(fig)].map((s) => [s, fig.open?.[s] ?? (s === 'px' || s === 'nx' ? fig.b : fig.h) / 2]));
+}
+
+/** The edge nearest the column's centre where the slab stops short of the column's outer face, m; none where it reaches it. */
+export function shortEdge(fig: Pick<PunchingFigure, 'open' | 'b' | 'h'>): number | null {
+  const short = Object.entries(fig.open ?? {}).filter(([s, at]) => at < (s === 'px' || s === 'nx' ? fig.b : fig.h) / 2 - 1e-3).map(([, at]) => at);
+  return short.length ? Math.min(...short) : null;
+}
+
+/** A point of a joint's figure in the plan's X and Y, m: turned with the column and centred on it. */
+export function jointPoint(joint: Pick<SlabColumnJoint, 'at' | 'centre' | 'turn'>, [x, y]: readonly [number, number]): [number, number] {
+  const c = joint.centre ?? joint.at, a = ((joint.turn ?? 0) * Math.PI) / 180;
+  return [c.x + x * Math.cos(a) - y * Math.sin(a), c.y + x * Math.sin(a) + y * Math.cos(a)];
 }
 
 /** Where every leg stands in plan, m from the column's centre, x along b and y along h; none without stirrups. */
 export function punchingLegs(fig: PunchingFigure): Array<[number, number]> {
   const r = fig.reinforcement;
   if (!r || r.lines < 1 || r.legs < 1) return [];
-  const free = freeSides(fig), bx = fig.b / 2, by = fig.h / 2, out: Array<[number, number]> = [];
+  const free = freeSides(fig), end = slabEnds(fig), bx = fig.b / 2, by = fig.h / 2, out: Array<[number, number]> = [];
   for (let i = 0; i < r.lines; i++) {
     const off = r.spacing / 2 + i * r.spacing, ex = bx + off, ey = by + off;
-    const ys: [number, number] = [free.has('ny') ? -by : -ey, free.has('py') ? by : ey];
-    const xs: [number, number] = [free.has('nx') ? -bx : -ex, free.has('px') ? bx : ex];
+    const ys: [number, number] = [-(end.ny ?? ey), end.py ?? ey];
+    const xs: [number, number] = [-(end.nx ?? ex), end.px ?? ex];
     const sides: Array<[[number, number], [number, number]]> = [];
     if (!free.has('px')) sides.push([[ex, ys[0]], [ex, ys[1]]]);
     if (!free.has('py')) sides.push([[xs[1], ey], [xs[0], ey]]);

@@ -1,4 +1,4 @@
-import { checkSlabJointPunching, slabJointPosition } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import type { Fmt } from '../format';
 import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
@@ -30,7 +30,7 @@ export const keOf = (d: number): number => Math.min(2, 1 + Math.sqrt(20 / (d * 1
  */
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
   const t = nbrMat({ fc: c.fc, fy: c.fy });
-  const position = slabJointPosition(d.joint.nodeId, d.adjoining);
+  const position = jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const bx = d.joint.b, by = d.joint.h;

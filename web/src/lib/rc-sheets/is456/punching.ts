@@ -1,6 +1,6 @@
-import { checkSlabJointPunching, slabJointPosition } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import type { Fmt } from '../format';
-import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
+import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 
 /**
@@ -10,7 +10,7 @@ import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from 
  * 1.5·ks·τc (31.6.3.2), which the sheets do not design.
  */
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
-  const position = slabJointPosition(d.joint.nodeId, d.adjoining);
+  const position = jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const per = r.perimeter;
@@ -39,6 +39,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     steps: [
       position.position ? { label: `rcSheets.punchPos.${position.position}`, formula: '', value: `${fmt(position.coverageDeg, 0)}°` } : { label: 'rcSheets.s.punchPosition', formula: '', value: '—' },
       { label: 'rcSheets.s.punchSection', formula: 'c1 × c2 · D', value: `${fmt(d.joint.b * 100, 0)} × ${fmt(d.joint.h * 100, 0)} cm · ${fmt(d.thickness * 100, 0)} cm` },
+      ...edgeStep(position.open, fmt),
       ...(per ? [{ label: 'rcSheets.s.punchPerimeter', formula: 'b0 (d/2, 31.6.1) · d', value: `${fmt(per.bo)} m · ${fmt(per.d * 100, 1)} cm` }] : []),
       { label: 'rcSheets.is456.s.punchAllowed', formula: 'ks = 0.5 + βc ≤ 1; τc = 0.25·√fck (31.6.3.1)', value: `βc = ${fmt(betaC, 2)} → ks = ${fmt(ks, 2)}; ${fmt(allowed, 3)} MPa` },
       { label: 'rcSheets.is456.s.punchStress', formula: 'τv = Vu/(b0·d) + α·Mu·c/J; α = 1 − 1/(1 + ⅔·√(a1/b1)) (31.6.2)', value: `${fmt(gov?.tau ?? 0, 3)} MPa (${gov?.k.combinationName ?? ''})`, ok },
@@ -49,6 +50,6 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: position.position ?? '—',
     vu: gov?.k.Vu ?? 0, phiVc: allowed * area, utilization: u, verifications, combos,
     status: unsupported ? 'none' : ok ? 'ok' : 'fail', steps, isAdopted: true,
-    ...(per && position.position ? { figure: { b: d.joint.b, h: d.joint.h, d: per.d, offset: per.d / 2, rounded: false, bo: per.bo, clause: '31.6.1', position: position.position, openBearingDeg: position.openBearingDeg } } : {}),
+    ...(per && position.position ? { figure: { b: d.joint.b, h: d.joint.h, d: per.d, offset: per.d / 2, rounded: false, bo: per.bo, clause: '31.6.1', position: position.position, openBearingDeg: position.openBearingDeg, ...(position.open ? { open: position.open } : {}) } } : {}),
   };
 }

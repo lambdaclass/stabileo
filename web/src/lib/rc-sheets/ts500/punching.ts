@@ -1,7 +1,7 @@
-import { checkSlabJointPunching, slabJointPosition } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import { criticalSection } from '../../engine/detailing/punching-shear';
 import type { Fmt } from '../format';
-import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
+import { edgeStep, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { toConfirm as U, ts500Mat } from './basis';
 
@@ -9,11 +9,11 @@ export const punchingGamma = (ex: number, ey: number, bx: number, by: number): n
 
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
   const t = ts500Mat({ fc: c.fc, fy: c.fy });
-  const position = slabJointPosition(d.joint.nodeId, d.adjoining);
+  const position = jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, fy: c.fy, qu: 0, staleAnalysis: false });
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const geometryOk = position.position !== null && dd > 0 && d.joint.b > 0 && d.joint.h > 0;
-  const crit = geometryOk ? criticalSection(d.joint.b, d.joint.h, dd, position.position!) : null;
+  const crit = geometryOk ? criticalSection(d.joint.b, d.joint.h, dd, position.position!, 'rect', position.open) : null;
   const bx = d.joint.b + dd, by = d.joint.h + dd;
   const usable = r.contributions.filter(k => k.status !== 'UNSUPPORTED');
   const per = usable.map((k) => {
@@ -43,6 +43,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     steps: [
       position.position ? { label: `rcSheets.punchPos.${position.position}`, formula: '', value: `${fmt(position.coverageDeg, 0)}°` } : { label: 'rcSheets.s.punchPosition', formula: '', value: '—' },
       { label: 'rcSheets.s.punchSection', formula: 'c1 × c2 · h', value: `${fmt(d.joint.b * 100, 0)} × ${fmt(d.joint.h * 100, 0)} cm · ${fmt(d.thickness * 100, 0)} cm` },
+      ...edgeStep(position.open, fmt),
       { label: 'rcSheets.ts500.s.basis', formula: 'fctd = 0.35·√fck/1.5', value: `${fmt(t.fctd, 3)} MPa` },
       ...(crit ? [{ label: 'rcSheets.s.punchPerimeter', formula: 'up (d/2) · d', value: `${fmt(crit.bo)} m · ${fmt(dd * 100, 1)} cm` }] : []),
       ...(gov ? [
@@ -57,6 +58,6 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: position.position ?? '—',
     vu: gov?.vpd ?? 0, phiVc: gov?.vpr ?? 0, utilization: u, verifications, combos,
     status: unsupported ? 'none' : ok ? 'ok' : 'fail', steps, isAdopted: true,
-    ...(crit && position.position ? { figure: { b: d.joint.b, h: d.joint.h, d: dd, offset: dd / 2, rounded: false, bo: crit.bo, clause: '8.3.1', position: position.position, openBearingDeg: position.openBearingDeg } } : {}),
+    ...(crit && position.position ? { figure: { b: d.joint.b, h: d.joint.h, d: dd, offset: dd / 2, rounded: false, bo: crit.bo, clause: '8.3.1', position: position.position, openBearingDeg: position.openBearingDeg, ...(position.open ? { open: position.open } : {}) } } : {}),
   };
 }

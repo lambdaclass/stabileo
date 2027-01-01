@@ -1286,6 +1286,8 @@ const overlay: Record<string, string> = {
   "rcSheets.punchFig.integrity": "{n} Ø{dia} inferiores continuas por dirección a través del núcleo del pilar",
   "rcSheets.punchFig.overCeiling": "Supera el máximo con estribos (0,5·√f'c): hace falta más espesor o un pilar mayor",
   "rcSheets.punchFig.pos.corner": "Pilar de esquina: el perímetro se corta en los dos bordes libres",
+  "rcSheets.punchFig.edgeAt": "En el modelo la losa termina a {e} cm del centro del pilar. Si en obra llega hasta la cara exterior, hay que extender la losa o desplazar el pilar.",
+  "rcSheets.s.punchEdge": "Borde de la losa, desde el centro del pilar",
   "rcSheets.punchFig.pos.edge": "Pilar de borde: el perímetro se corta en el borde libre",
   "rcSheets.punchFig.pos.interior": "Pilar interior: el perímetro rodea todo el pilar",
   "rcSheets.punchPos.corner": "Pilar de esquina",

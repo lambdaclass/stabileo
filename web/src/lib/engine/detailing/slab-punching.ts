@@ -71,6 +71,7 @@ import {
   type ColumnPosition,
 } from './punching-shear';
 import type { CheckStatus } from './foundation-check';
+import { freeEdgesAt, openSides, positionOf, withEdgeBeams, type ContourEdge, type EdgeBeam, type EdgeDistances, type FreeEdge } from './slab-free-edge';
 
 // ─── What the store collects ─────────────────────────────────────
 
@@ -95,7 +96,7 @@ export interface SlabJointForce {
   directlyDelivered: number;
   /**
    * Step in the column end moments across the joint, kN·m — the unbalanced moment the
-   * connection transfers, about global x and y.
+   * connection transfers, about global x and y, as the columns put it on the joint.
    *
    * Collected and PASSED rather than omitted. The punching check evaluates the §8.4.4.2
    * eccentric-shear moment transfer with them when the moment is significant
@@ -120,9 +121,17 @@ export interface SlabColumnJoint {
    * a column hanging from the slab — uses that one, because it is the only face there is.
    */
   columnElementId: number;
-  /** Column plan dimensions, m. */
+  /** Column plan dimensions along x and y, m, or along its own axes nearest them where it stands turned. */
   b: number;
   h: number;
+  /** Where the column's section is centred, m, where that is off the node, and how far its axes turn from x and y, degrees. */
+  centre?: { x: number; y: number };
+  turn?: number;
+  /** Where the slab ends round the column, and the concrete beams at the joint, one of which may run along that edge. */
+  edges?: readonly FreeEdge[];
+  edgeBeams?: readonly EdgeBeam[];
+  /** Nothing but the slab and the columns meets at the joint, so the step in the columns' forces is what the slab brings, sense and all. */
+  alone?: boolean;
   elementBelow: number | null;
   elementAbove: number | null;
   forces: readonly SlabJointForce[];
@@ -151,6 +160,8 @@ export type JointPattern =
 
 export interface JointPositionResult {
   position: ColumnPosition | null;
+  /** The sides the control perimeter runs out to the slab's edge on, m from the column's centre. */
+  open?: EdgeDistances;
   /** Total interior angle of slab meeting the joint, degrees. */
   coverageDeg: number;
   /** How many contiguous angular runs the slab arrives in. */
@@ -314,6 +325,25 @@ export function slabJointPosition(
     openBearingDeg: gapBearing(),
     pattern: near(coverageDeg, 270) ? 'reEntrant' : 'skewed',
   };
+}
+
+/** A joint with the edges its column sees in the contour of its slab, `thickness` deep. */
+export function withSlabEdges<T extends SlabColumnJoint>(joint: T, contour: readonly ContourEdge[], thickness: number, z?: number): T {
+  const a = ((joint.turn ?? 0) * Math.PI) / 180, b = [Math.cos(a), Math.sin(a)] as const, h = [-Math.sin(a), Math.cos(a)] as const;
+  const column = { node: { ...joint.at, z }, centre: joint.centre ?? joint.at, b, h, half: [joint.b / 2, joint.h / 2] as const };
+  const reach = 2 * (joint.b + joint.h) + 12 * thickness;
+  return { ...joint, edges: withEdgeBeams(freeEdgesAt(contour, column, reach), joint.edgeBeams ?? [], column) };
+}
+
+/**
+ * The joint's position as its control perimeter, `off` from the column, sees it: an edge the slab
+ * reaches past the column still takes the perimeter to it where that is shorter than closing it.
+ */
+export function jointPosition(joint: SlabColumnJoint, adjoining: readonly AdjoiningShell[], off: number, rounded = false): JointPositionResult {
+  const p = slabJointPosition(joint.nodeId, adjoining);
+  if (!p.position || !joint.edges?.length || !(off > 0)) return p;
+  const open = openSides(joint.edges, joint.b, joint.h, off, rounded), position = positionOf(open);
+  return { ...p, position, open, truncatedSides: Object.keys(open).length, ...(position ? {} : { pattern: 'oppositeRuns' as const }) };
 }
 
 // ─── The check ───────────────────────────────────────────────────
@@ -486,7 +516,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     })]);
   }
 
-  const critical = criticalSection(joint.b, joint.h, d, position.position);
+  const critical = criticalSection(joint.b, joint.h, d, position.position, 'rect', position.open);
   const resistance = punchingResistance(input.fc, critical, position.position);
   const phiVcForce = PHI_SHEAR * resistance.vc * critical.bo * critical.d * 1000;
   const insideLoad = input.qu * critical.enclosedArea;
@@ -620,7 +650,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     return checkPunchingShear({
       fc: input.fc,
       columnB: joint.b, columnH: joint.h,
-      d, position: position.position!,
+      d, position: position.position!, ...(position.open ? { open: position.open } : {}),
       ...(input.fy ? { fyt: input.fy } : {}),
       demand: {
         axialBelow: c.axialBelow ?? 0,
@@ -629,6 +659,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
         unbalancedMomentX: f.unbalancedMomentX,
         unbalancedMomentY: f.unbalancedMomentY,
       },
+      ...(joint.alone && position.open && f.directlyDelivered === 0 ? { resultant: { x: -f.unbalancedMomentY, y: f.unbalancedMomentX, inside: insideLoad } } : {}),
     });
   };
   const runs = contributions.map((c) => ({ c, ck: engineFor(c) }));

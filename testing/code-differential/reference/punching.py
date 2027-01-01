@@ -1,0 +1,108 @@
+"""Independent two-way shear at a slab and a column. Units: m, kN, MPa.
+
+The control section is walked over the slab's plan: every shape a standard lets it take, closed round
+the column or carried to an edge, and the shortest. Its centroid and its polar property are summed
+over pieces of it. Nothing here reads the product.
+"""
+import math
+
+PIECES = 4000
+
+RULE = {
+    'aci19': dict(phi=0.75, clause='22.6.4.1, 22.6.5.2, 8.4.4.2'),
+    'aci08': dict(phi=0.75, clause='11.11.1.2, 11.11.2.1, 11.11.7.2'),
+    'e060': dict(phi=0.85, clause='11.12.1.2, 11.12.2.1, 11.12.6.2'),
+    'is456': dict(phi=1.0, clause='31.6.1, 31.6.2.2, 31.6.3.1'),
+    'ts500': dict(phi=1.0, clause='8.3.1'),
+    'ec2': dict(phi=1.0, clause='6.4.2'),
+}
+
+
+def sides(c1, c2, off, slab, to_x, to_y):
+    """The straight control section, off from a column c1 by c2 at the origin, over the slab (x0, y0, x1, y1). to_x and to_y carry it to the slab's lower edges instead of closing it there."""
+    x0 = slab[0] if to_x else -c1 / 2 - off
+    y0 = slab[1] if to_y else -c2 / 2 - off
+    x1, y1 = c1 / 2 + off, c2 / 2 + off
+    out = [((x1, y0), (x1, y1)), ((x0, y1), (x1, y1))]
+    if not to_x:
+        out.append(((x0, y0), (x0, y1)))
+    if not to_y:
+        out.append(((x0, y0), (x1, y0)))
+    return out
+
+
+def length(segments):
+    return sum(math.dist(a, b) for a, b in segments)
+
+
+def critical(c1, c2, off, slab):
+    """The shortest section that lies on the slab, and how many edges it runs out to."""
+    options = []
+    for to_x in (False, True):
+        for to_y in (False, True):
+            if (not to_x and slab[0] > -c1 / 2 - off) or (not to_y and slab[1] > -c2 / 2 - off):
+                continue
+            options.append((length(sides(c1, c2, off, slab, to_x, to_y)), to_x + to_y, to_x, to_y))
+    bo, edges, to_x, to_y = min(options)
+    return bo, edges, sides(c1, c2, off, slab, to_x, to_y)
+
+
+def rounded(c1, c2, off, slab):
+    """The same with quarter circles at the corners, walked and cut by the slab's edge, or carried to it."""
+    best = None
+    for to_x in (False, True):
+        for to_y in (False, True):
+            if (not to_x and slab[0] > -c1 / 2 - off) or (not to_y and slab[1] > -c2 / 2 - off):
+                continue
+            x0 = slab[0] if to_x else -c1 / 2
+            y0 = slab[1] if to_y else -c2 / 2
+            u = (c2 / 2 - y0) + (c1 / 2 - x0) + math.pi * off / 2
+            if not to_x:
+                u += (c2 / 2 - y0) + math.pi * off / 2
+            if not to_y:
+                u += (c1 / 2 - x0) + math.pi * off / 2
+            if not to_x and not to_y:
+                u += math.pi * off / 2
+            best = u if best is None else min(best, u)
+    return best
+
+
+def eccentric_stress(segments, d, v, ex, ey):
+    """The largest of v/(bo·d) plus the share γv of each moment about the section's centroid, at the ends of its sides, MPa. v acts at (ex, ey) from the column's centre."""
+    bo = length(segments)
+    pieces = []
+    for a, b in segments:
+        n = PIECES
+        for i in range(n):
+            t = (i + 0.5) / n
+            pieces.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.dist(a, b) / n))
+    cx = sum(x * l for x, _, l in pieces) / bo
+    cy = sum(y * l for _, y, l in pieces) / bo
+    xs = [p[0] for s in segments for p in s]
+    ys = [p[1] for s in segments for p in s]
+    b_x, b_y = max(xs) - min(xs), max(ys) - min(ys)
+    jy = d * sum((x - cx) ** 2 * l for x, _, l in pieces) + sum(math.dist(a, b) * d ** 3 / 12 for a, b in segments if abs(a[1] - b[1]) < 1e-12)
+    jx = d * sum((y - cy) ** 2 * l for _, y, l in pieces) + sum(math.dist(a, b) * d ** 3 / 12 for a, b in segments if abs(a[0] - b[0]) < 1e-12)
+    share = lambda along, across: 1 - 1 / (1 + 2 / 3 * math.sqrt(along / across))
+    at = lambda x, y: v / (bo * d) + share(b_x, b_y) * v * (ex - cx) * (x - cx) / jy + share(b_y, b_x) * v * (ey - cy) * (y - cy) / jx
+    return max(abs(at(x, y)) for s in segments for x, y in s) / 1000
+
+
+def allowed(law, c1, c2, d, bo, edges, fck):
+    beta = max(c1, c2) / min(c1, c2)
+    if law == 'is456':
+        return min(1.0, 0.5 + 1 / beta) * 0.25 * math.sqrt(fck)
+    if law == 'ts500':
+        return 0.35 * math.sqrt(fck) / 1.5
+    alpha = {0: 40, 1: 30, 2: 20}[edges]
+    size = min(1.0, math.sqrt(2 / (1 + 0.004 * d * 1000))) if law == 'aci19' else 1.0
+    return RULE[law]['phi'] * size * min(0.33, 0.17 * (1 + 2 / beta), 0.083 * (2 + alpha * d / bo)) * math.sqrt(fck)
+
+
+def capacity(law, c1, c2, d, slab, fck, ex, ey):
+    """The shear the joint carries when it acts at (ex, ey) from the column's centre, kN, and its control section, m."""
+    bo, edges, segments = critical(c1, c2, d / 2, slab)
+    limit = allowed(law, c1, c2, d, bo, edges, fck)
+    if law == 'ts500':
+        return limit * bo * d * 1000, bo
+    return limit / eccentric_stress(segments, d, 1.0, ex, ey), bo
