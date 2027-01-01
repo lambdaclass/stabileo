@@ -906,7 +906,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const at = (xl: number) => sectionCage(a, bars, k, xl);
     const own = s.row.proposed;
     const named = [s.row.demand.start.x, s.row.demand.span.x, s.row.demand.end.x];
-    const xs = [...new Set(s.row.demand.combos.flatMap((q) => q.stations ?? []).map((p) => p.x))].filter((x) => !named.some((n) => Math.abs(n - x) < 1e-9));
+    const xs = [...new Set(s.row.demand.combos.flatMap((q) => [...(q.stations ?? []), ...(q.unbent ?? [])]).map((p) => p.x))].filter((x) => !named.some((n) => Math.abs(n - x) < 1e-9));
     const stations = xs.map((x) => {
       const { bot, top } = stationBars(a, bars, { k, xl: s.x0 + x });
       return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }] };

@@ -1,10 +1,11 @@
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, beamContext, compressionMargin, hangerBar, improveSeismic, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, beamContext, compressionMargin, hangerBar, improveSeismic, sectionsRead, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import { beamChapter21, jointDiameters } from '../e060-seismic/beam';
 import { leastHoop, frameOf } from '../e060-seismic/rules';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import type { Fmt } from '../format';
+import { relievedFaces } from '../pulled-through';
 import { allowedTie, check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
 import { Z_MAX, aci08Mat, crackSpacing, materialLimit, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, phiMnOf, sectionOf, type Aci08Flexure, type SectionNeed } from './beam-flexure';
@@ -286,8 +287,9 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg), moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const carries = (b: Faces, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
-    const pos = Math.max(axial, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
-    const neg = Math.max(at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
+    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, 0.9 * t.fy);
+    const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
+    const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(strength(S, false, k.nStart), strength(E, false, k.nEnd), strength(M, false, k.nSpan))));
     const { sh, tor } = cases[i]!, spacing = Math.max(ratioOf(a.stirrups.spacing, spacingOf(cases[i]!)), legs >= legsOf(cases[i]!, d, c, t, sd) ? 0 : 2);
     const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0, tor.design ? ratioOf(tor.al, alProvided) : 0);

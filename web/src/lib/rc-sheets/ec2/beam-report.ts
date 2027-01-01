@@ -6,7 +6,8 @@ import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { ruleTexts } from './rules';
-import { shearDepth } from '../beam-row';
+import { sectionsRead, shearDepth } from '../beam-row';
+import { relievedFaces } from '../pulled-through';
 import { ec2FlangeWidth } from './flange';
 import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
@@ -88,14 +89,15 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
     const need = k.v > sCap.vrdc ? (k.v / (req.shear.z * fywd * (torsion ? req.cot : sCap.cot))) * 1e4 : 0;
     const stir = ratioOf(need / legs + tLeg, perLegProvided);
     const tor = torsion ? Math.max(ratioOf(torsionSteel(t, req.tg, m, req.cot).asl * 1e4, alProvided), t / torsionMax(req.tg, m, req.cot) + k.v / vMax(req.cot)) : 0;
-    const ratio = Math.max(flex, stir, ratioOf(k.v, sCap.vrd), tor);
+    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, m.fyd);
+    const ratio = Math.max(flex, thin.bottom, thin.top, stir, ratioOf(k.v, sCap.vrd), tor);
     const sag = Math.max(
       r(Math.max(0, k.mStart), () => cap(S.bottom, S.top, true, k.nStart), () => 0),
       r(Math.max(0, k.mSpan), () => cap(M.bottom, M.top, true, k.nSpan), () => 0),
       r(Math.max(0, k.mEnd), () => cap(E.bottom, E.top, true, k.nEnd), () => 0),
       ratioOf(k.mPos, peakCap(peakSection(d, k.xPos) ?? 'span', true, k)),
     );
-    const short = { bottom: sag > 1 + 1e-6, top: flex > 1 + 1e-6 && sag <= flex - 1e-9, stirrups: Math.max(stir, ratioOf(k.v, sCap.vrd)) > 1 + 1e-6 };
+    const short = { bottom: Math.max(sag, thin.bottom) > 1 + 1e-6, top: thin.top > 1 + 1e-6 || (flex > 1 + 1e-6 && sag <= flex - 1e-9), stirrups: Math.max(stir, ratioOf(k.v, sCap.vrd)) > 1 + 1e-6 };
     return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(k.v, 1), fmt(k.t, 1), fmt(k.nSpan, 1)], ratio, ok: ratio <= 1 + 1e-6, short };
   });
   return { headers: ['M i', 'M x*', 'M j', 'V', 'T', 'N'], rows };

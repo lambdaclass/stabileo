@@ -25,6 +25,7 @@ import { planAxes, planExtent, planSection, type PlanSection } from '../engine/s
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
 import { slabContour, type ContourEdge } from '../engine/detailing/slab-free-edge';
 import { holds, meets } from './support-end';
+import { unbentPoints } from './pulled-through';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -538,7 +539,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
           .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
-        combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
+        const unbent = unbentPoints(actions, (x) => { const f = at(x); return { m: f[flex], n: -f.n }; });
+        combos.push({ combo: set.name, stations: actions, ...(unbent.length ? { unbent } : {}), ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       const raisedShear = amplifiedShears(m, (set) => {
         const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));

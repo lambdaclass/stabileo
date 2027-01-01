@@ -53,7 +53,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
@@ -475,6 +475,19 @@ def concrete_cases(seed=None, count=0):
                                               clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
                                   hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
+        b, h, fck, pull = 250, 550, 25, 200.0
+        for (bn, bd), (tn, td), loads in (((4, 16), (2, 10), ('short', 'enough', 'none')), ((4, 16), (4, 16), ('none',))):
+            layers = [(cover + stirrup + td / 2, tn * concrete.bar_area(td)), (h - cover - stirrup - bd / 2, bn * concrete.bar_area(bd))]
+            (least, cracked), most = concrete.least_moment(code, b, h, layers, fck, fy, pull), concrete.pulled_moment(code, b, h, layers, fck, fy, pull)
+            for label in loads:
+                m = {'short': 0.9 * min(least, cracked), 'enough': 1.1 * max(least, cracked), 'none': 0.0}[label]
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-pulled-through/b%dx%d-%dd%d-%dd%d-fc%d-T%g/%s/%s' % (b, h, bn, bd, tn, td, fck, pull, label, code), group='beam.pulled-through',
+                                  inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=bn, dia_mm=bd)], top=[dict(count=tn, dia_mm=td)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100),
+                                              clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                                  hypotheses=['the same sagging moment about mid-depth and the same pull at every section', 'the top bars hold the pull with %.1f kN·m or more where the concrete beyond the pulled bars works in compression, and with %.1f or more where the section cracks through; the bottom ones, up to %.1f' % (least, cracked, most),
+                                              'the cases stand 10 % outside the two readings, or without moment; between them the standard leaves the choice to the designer'],
+                                  load=dict(N_kN=-pull, M_pos_kNm=round(m, 4), M_neg_kNm=0.0, V_kN=10.0),
+                                  expect=[verdict('flexure.faces-verdict', 'ok' if max(least, cracked) <= m <= most else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
