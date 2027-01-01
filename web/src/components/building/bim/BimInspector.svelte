@@ -126,6 +126,7 @@
   header strong { font-size: 0.86rem; }
   .x { border: none; background: none; color: var(--st-text-2); font-size: 1.2rem; line-height: 1; width: 28px; height: 28px; cursor: pointer; }
   label { display: grid; grid-template-columns: 40% 1fr; align-items: center; gap: 8px; color: var(--st-text-2); }
+  label:has(> [data-testid='insp-type']) { grid-template-columns: 1fr; gap: 4px; }
   label.row { display: flex; color: var(--st-text); }
   input:not([type='checkbox']), select, .insp :global(input[type='number']) { width: 100%; box-sizing: border-box; min-width: 0; height: 28px; padding: 0 7px; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   label > span { display: flex; align-items: center; gap: 4px; min-width: 0; }

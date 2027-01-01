@@ -4,6 +4,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { architecture } from '../../lib/store/architecture';
   import { nameWeights, ownTheWeights, syncWeights, weightsOn } from '../../lib/building/weights';
+  import { sceneCover } from '../../lib/viewport3d/scene-cover.svelte';
   import { ownTheStoreys } from '../../lib/building/storey-height';
   import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
   import { modeName } from '../../lib/building/mode-names';
@@ -46,6 +47,7 @@
   });
 
   const View = $derived(buildingMode.view);
+  $effect(() => { sceneCover.on = !!View; return () => { sceneCover.on = false; }; });
 </script>
 
 {#if View}

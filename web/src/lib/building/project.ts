@@ -33,6 +33,13 @@ export function currentBuilding(): Building {
   return whole.value;
 }
 
+/** Only loads and their zones changed, which the building is not read from: the one read before the edit still stands. */
+export function keepBuilding(read: Building): void {
+  if (!pieces || whole?.value !== read) return;
+  pieces = { key: structureKey(), value: pieces.value };
+  whole = { key: [modelStore.designData, pieces.value, modelStore.grid], value: read };
+}
+
 export const putArchitecture = (next: ArchitectureData): void => {
   patchOwnDesignData({ architecture: next });
   syncArchUnderlays();

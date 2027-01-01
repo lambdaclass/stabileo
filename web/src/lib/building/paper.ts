@@ -1,4 +1,4 @@
-import { planDifference, planUnion, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
+import { planDifference, type PlanPolygon, type XY } from '../engine/physical/physical-frame';
 import { heightValue } from '../axes/plan-names';
 import { layerDef, type LayerDef, type LayerStyle } from '../sheets/layers';
 import { bounds, type Primitive } from '../sheets/primitives';
@@ -35,13 +35,16 @@ export function hatch(polygons: readonly PlanPolygon[], gap: number): Array<[XY,
 
 /** A drawing's areas with what the ones in front hide taken out, in place of the painting over each other a screen does. */
 export function withoutHidden(areas: Drawing['areas']): Drawing['areas'] {
-  const out: Drawing['areas'] = [];
-  let front: PlanPolygon[] = [];
+  const out: Drawing['areas'] = [], front: Array<{ polygon: PlanPolygon; box: readonly [number, number, number, number] }> = [];
   for (const a of [...areas].reverse()) {
-    const left = front.length ? planDifference(a.polygons, front) : a.polygons;
+    const own = a.polygons.map((polygon) => { const xs = polygon.outer.map((p) => p[0]), ys = polygon.outer.map((p) => p[1]); return { polygon, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const }; });
+    const left = own.flatMap(({ polygon, box }) => {
+      const over = front.filter((f) => f.box[0] < box[2] && f.box[2] > box[0] && f.box[1] < box[3] && f.box[3] > box[1]);
+      return over.length ? planDifference([polygon], over.map((f) => f.polygon)) : [polygon];
+    });
     if (!left.length) continue;
     out.push({ ...a, polygons: left });
-    front = planUnion([...front, ...a.polygons]);
+    front.push(...own);
   }
   return out.reverse();
 }

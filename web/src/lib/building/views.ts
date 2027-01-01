@@ -14,7 +14,19 @@ export interface Drawing {
   areas: Array<{ uid: string; tone: Tone; polygons: PlanPolygon[]; outlined?: Stroke }>;
   lines: Array<{ uid?: string; stroke: Stroke; points: XY[]; closed?: boolean }>;
   arcs: Array<{ uid?: string; stroke: Stroke; c: XY; r: number; from: number; to: number }>;
-  labels: Array<{ uid?: string; kind: 'room' | 'mark' | 'level' | 'stair'; at: XY; text: string; area?: number }>;
+  labels: Array<{ uid?: string; kind: 'room' | 'mark' | 'level' | 'stair'; at: XY; text: string; area?: number; /** The room there is across where a name stands. */ wide?: number }>;
+}
+/** How much a name can take to each side of where it stands, twice the lesser. */
+function across(plan: readonly PlanPolygon[], at: { x: number; y: number }): number {
+  let left = Infinity, right = Infinity;
+  for (const p of plan) for (const r of [p.outer, ...p.holes]) r.forEach(([x0, y0], i) => {
+    const [x1, y1] = r[(i + 1) % r.length]!;
+    if (y0 > at.y === y1 > at.y) return;
+    const d = x0 + ((at.y - y0) / (y1 - y0)) * (x1 - x0) - at.x;
+    if (d < 0) left = Math.min(left, -d); else right = Math.min(right, d);
+  });
+  const half = Math.min(left, right);
+  return Number.isFinite(half) ? 2 * half : 0;
 }
 const empty = (): Drawing => ({ areas: [], lines: [], arcs: [], labels: [] });
 
@@ -48,7 +60,7 @@ export function planDrawing(b: Building, levelId: string, o: PlanOptions = {}): 
       if (!plan.length) continue;
       const at = labelSpot(plan, [...(o.stairs ?? []), ...(o.below ?? [])].flatMap((x) => x.plan.footprint.map(ofPlan)), here.filter((d) => d.kind === 'door' && d.levelId === levelId && d.opening && d.line).map(swept)) ?? e.room!.seed ?? innerPoint(plan[0]!);
       out.areas.push({ uid: e.uid, tone: 'room', polygons: plan });
-      out.labels.push({ uid: e.uid, kind: 'room', at: [at.x, at.y], text: e.room!.number ? `${e.room!.number} ${e.room!.name}` : e.room!.name, area: e.area ?? 0 });
+      out.labels.push({ uid: e.uid, kind: 'room', at: [at.x, at.y], text: e.room!.number ? `${e.room!.number} ${e.room!.name}` : e.room!.name, area: e.area ?? 0, wide: across(plan, at) });
       continue;
     }
     if (e.kind === 'floor' || (e.kind === 'slab' && e.levelId === levelId)) {

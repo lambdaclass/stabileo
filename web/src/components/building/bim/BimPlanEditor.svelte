@@ -6,7 +6,7 @@
   import { typedPoint, TYPED_KEY } from '../../../lib/model/building/drafting-input';
   import { constructionProps } from '../../../lib/engine/architecture/architecture';
   import { fromQ } from '../../../lib/store/display-units.svelte';
-  import { sayLength } from '../../../lib/building/format';
+  import { figure, sayLength } from '../../../lib/building/format';
   import { planTyped } from '../../../lib/axes/plan-names';
   import { currentBuilding, levelAbove } from '../../../lib/building/project';
   import { roomObstacles } from '../../../lib/building/building';
@@ -268,7 +268,8 @@
     {/each}
     {#each a.sections ?? [] as s (s.id)}
       {@const { u, n } = directionOf(s)}
-      <path class="sect" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}L{s.b.x} {-s.b.y}M{s.a.x} {-s.a.y}l{n.x * 14 * px} {-n.y * 14 * px}M{s.b.x} {-s.b.y}l{n.x * 14 * px} {-n.y * 14 * px}" data-uid={s.id} />
+      <path class="sect through" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}L{s.b.x} {-s.b.y}" data-uid={s.id} />
+      <path class="sect" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}l{u.x * 18 * px} {-u.y * 18 * px}M{s.b.x} {-s.b.y}l{-u.x * 18 * px} {u.y * 18 * px}M{s.a.x} {-s.a.y}l{n.x * 14 * px} {-n.y * 14 * px}M{s.b.x} {-s.b.y}l{n.x * 14 * px} {-n.y * 14 * px}" data-uid={s.id} />
       {#each [s.a, s.b] as q, i (i)}<text class="sect-t" x={q.x + (i ? 1 : -1) * u.x * 12 * px} y={-(q.y + (i ? 1 : -1) * u.y * 12 * px)} font-size={13 * px}>{s.name}</text>{/each}
     {/each}
     {#each drawnDimensions as x, i (i)}
@@ -276,10 +277,11 @@
       {@const pa = { x: x.a.x + n.x * x.offset, y: x.a.y + n.y * x.offset }}
       {@const pb = { x: x.b.x + n.x * x.offset, y: x.b.y + n.y * x.offset }}
       {@const flip = u.x < -1e-6 || (Math.abs(u.x) <= 1e-6 && u.y < 0) ? 180 : 0}
+      {@const long = Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y)}{@const said = x.uid ? sayLength(long) : figure(long, 'length', 2)}
       <g class="dimension" class:loose={x.loose} class:on={!!x.uid && bimUi.selected.has(x.uid)} data-uid={x.uid}>
         <path class="hit" d="M{pa.x} {-pa.y}L{pb.x} {-pb.y}" />
         <path d="M{x.a.x + n.x * Math.sign(x.offset) * 5 * px} {-(x.a.y + n.y * Math.sign(x.offset) * 5 * px)}L{pa.x + n.x * Math.sign(x.offset) * 5 * px} {-(pa.y + n.y * Math.sign(x.offset) * 5 * px)}M{x.b.x + n.x * Math.sign(x.offset) * 5 * px} {-(x.b.y + n.y * Math.sign(x.offset) * 5 * px)}L{pb.x + n.x * Math.sign(x.offset) * 5 * px} {-(pb.y + n.y * Math.sign(x.offset) * 5 * px)}M{pa.x} {-pa.y}L{pb.x} {-pb.y}M{pa.x - (u.x + n.x) * 4 * px} {-(pa.y - (u.y + n.y) * 4 * px)}l{(u.x + n.x) * 8 * px} {-(u.y + n.y) * 8 * px}M{pb.x - (u.x + n.x) * 4 * px} {-(pb.y - (u.y + n.y) * 4 * px)}l{(u.x + n.x) * 8 * px} {-(u.y + n.y) * 8 * px}" />
-        <text transform="translate({(pa.x + pb.x) / 2} {-(pa.y + pb.y) / 2}) rotate({(-Math.atan2(u.y, u.x) * 180) / Math.PI + flip})" y={-8 * px} font-size={11 * px}>{sayLength(Math.hypot(x.b.x - x.a.x, x.b.y - x.a.y))}</text>
+        {#if said.length * 6.6 * px < long || x.uid}<text transform="translate({(pa.x + pb.x) / 2} {-(pa.y + pb.y) / 2}) rotate({(-Math.atan2(u.y, u.x) * 180) / Math.PI + flip})" y={-8 * px} font-size={11 * px}>{said}</text>{/if}
       </g>
     {/each}
     {#if bimUi.lay?.a}{@const l = bimUi.lay}{@const q = l.b ?? at?.p ?? l.a!}<path class="ghost-l" d="M{l.a!.x} {-l.a!.y}L{q.x} {-q.y}" />{#each l.b ? [l.a!, l.b] : [l.a!] as m, i (i)}<circle class="corner" cx={m.x} cy={-m.y} r={5 * px} />{/each}{/if}
@@ -321,6 +323,7 @@
   .dimension path { stroke: var(--st-text-2); stroke-width: 1; fill: none; } .dimension .hit { stroke: transparent; stroke-width: 12; } .dimension text { fill: var(--st-text); text-anchor: middle; font-family: var(--st-sans); paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; vector-effect: non-scaling-stroke; } .dimension.on path:not(.hit) { stroke: var(--st-selected); stroke-width: 2; } .dimension.loose path:not(.hit) { stroke: var(--st-warn); stroke-dasharray: 4 3; } .dimension.loose text { fill: var(--st-warn); }
   .sep { stroke: var(--st-info); stroke-width: 1.4; stroke-dasharray: 8 5; fill: none; }
   .sect { stroke: var(--st-accent); stroke-width: 1.6; stroke-dasharray: 16 4 3 4; fill: none; }
+  .sect.through:not(.on) { opacity: 0.3; }
   .sep.on, .sect.on { stroke-width: 3.5; }
   .dim, .sect-t { fill: var(--st-text); text-anchor: middle; dominant-baseline: central; font-family: var(--st-mono); paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; vector-effect: non-scaling-stroke; pointer-events: none; }
   .sect-t { fill: var(--st-accent); font-weight: 700; }
