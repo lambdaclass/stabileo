@@ -57,7 +57,7 @@ export interface ArchitectureData {
   constructions: Construction[]; walls: ArchWall[]; rooms: Room[];
   openingTypes?: OpeningType[]; floors?: ArchFloor[]; roofs?: ArchRoof[]; separators?: RoomSeparator[]; sections?: SectionLine[]; dimensions?: DimensionLine[]; pictures?: PlanPicture[];
   /** The weight of all this on the structure: whether it follows the drawing, and what it was when it was last put there. */
-  weights?: { on: boolean; sign?: string; force?: number; defs?: number };
+  weights?: { on: boolean; sign?: string; force?: number; defs?: number; lost?: string[] };
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
 }
 

@@ -145,14 +145,14 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('tool-wall').click();
       for (const c of [...corners, corners[0]]) await click(page, ...c);
       const reaction = async () => { await page.getByTestId('mode-pro').click(); await solveModel(page); const r = await page.evaluate(() => window.__stabileo.caseReactions()); await page.getByTestId('ws-bim').click(); return r.find((c) => c.type === 'D')!.fz; };
-      const walls = ((1900 * 0.015 + 900 * 0.18 + 1000 * 0.015) * 9.81 / 1000) * 20 * 3;
-      expect(await reaction()).toBeCloseTo(walls, 1);
+      const walls = ((1900 * 0.015 + 900 * 0.18 + 1000 * 0.015) * 9.81 / 1000) * 20 * 3, own = (4 * 0.3 * 0.3 * 3 + 20 * 0.2 * 0.5 + 24 * 0.15) * 25;
+      expect(await reaction()).toBeCloseTo(own + walls, 1);
       await expect(page.getByTestId('weight-chip')).toContainText(`${walls.toFixed(1)} kN`);
       await page.getByTestId('bim-view-plan').click(); await page.getByTestId('tool-select').click();
       await click(page, 3, 4); await page.keyboard.press('Delete');
-      expect(await reaction()).toBeCloseTo(walls * 14 / 20, 1);
+      expect(await reaction()).toBeCloseTo(own + walls * 14 / 20, 1);
       await page.getByTestId('weight-chip').click(); await page.getByTestId('weights-on').uncheck();
-      expect(await reaction()).toBeCloseTo(0, 6);
+      expect(await reaction()).toBeCloseTo(own, 1);
     });
   });
 

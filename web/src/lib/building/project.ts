@@ -1,3 +1,4 @@
+import { planSelfWeight } from '../engine/analysis-settings';
 import { modelStore } from '../store/model.svelte';
 import { historyStore } from '../store/history.svelte';
 import { architecture, syncArchUnderlays } from '../store/architecture';
@@ -131,7 +132,9 @@ export function startBuilding(o: StartOptions, say: Say): void {
   };
   const loose = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size > 0 && physicalGroups().length === 0;
   if (loose) recognizePhysicalElements();
+  const blank = modelStore.analysis?.selfWeight === undefined && modelStore.elements.size + modelStore.quads.size + modelStore.plates.size === 0, own = planSelfWeight(modelStore.model.loadCases, true).selfWeight;
   modelStore.batchViews(() => {
+    if (blank && own.length) modelStore.adoptAnalysis({ selfWeight: own });
     if (grid) modelStore.setGrid(grid);
     putArchitecture({
       ...a,
