@@ -5,6 +5,7 @@ import { builtFrom, english, SOURCES, TEXTS, usesOf } from './helpers/texts';
 import { NAME_KEY } from './helpers/name-keys';
 import { dictFor, t, tAt, tp } from '../../i18n/store.svelte';
 import { axesStore } from '../axes.svelte';
+import { axisTextShown, planeLettersShown, relabelAxes, relabelComponents, supportNameShown } from '../user-names';
 import { allChoices } from '../frame';
 
 const AXIS = /(?<!\p{Script=Latin})[XYZ](?!\p{Script=Latin})|(?<!\p{Script=Latin})(?:F|R|M|V|u|d|θ|δ|r|q|T)_?[xyz](?!\p{Script=Latin})|(?<!\p{Script=Latin})(?:XY|XZ|YZ)(?!\p{Script=Latin})/gu;
@@ -127,6 +128,7 @@ describe('a text asked for', () => {
     for (const choice of allChoices()) {
       axesStore.choice = choice;
       for (const say of [(k: never) => t(k), (k: never) => tAt(k, 'es'), (k: never) => tp(k)]) for (const key of [undefined, null, 5]) expect(say(key as never)).toBe(key);
+      for (const read of [relabelAxes, relabelComponents, planeLettersShown, (x: never) => axisTextShown(x, true), (x: never) => axisTextShown(x, false), (x: never) => supportNameShown('rollerX', x, false)]) expect(read(undefined as never)).toBeUndefined();
       expect(t('')).toBe('');
       expect(t('no.such.key')).toBe('no.such.key');
     }

@@ -2387,8 +2387,8 @@
   }
 
   function handleMouseDown(e: MouseEvent) {
+    if (!onView(e, container, renderer?.domElement)) { forgetGizmoPress(axesHit3D); mouseDownPos = { x: Infinity, y: Infinity }; return; }
     if (uiStore.showAxes3D && pressOnGizmo(e, axesHit3D)) return;
-    if (!onView(e, container, renderer?.domElement)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
     // Placing: the model is view-only; a click (not a drag, which orbits) places.
     if (placementStore.active) { if (e.button === 0) mouseDownPos = { x: e.clientX, y: e.clientY }; return; }
     if (e.button === 0) {
@@ -3987,7 +3987,7 @@
 
   function handleMouseMove(e: MouseEvent) {
     updateMouseNDC(e);
-    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
+    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D) && onView(e, container, renderer?.domElement);
     if (!camera || !initialized) return;
     if (!e.buttons && !onView(e, container, renderer?.domElement)) { clearHover(); return; }
 

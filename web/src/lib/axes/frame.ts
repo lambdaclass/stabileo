@@ -139,6 +139,7 @@ export function userLetterIn(f: AxesFrame, modelLetter: string): AxisName {
 }
 
 export function relabelAxesWith(f: AxesFrame, text: string): string {
+  if (!text) return text;
   return text.replace(AXIS_OR_PLANE, (token) => {
     const letters = [...token].map((l) => userLetterIn(f, l));
     return (token.length === 2 ? letters.sort() : letters).join('');
@@ -152,10 +153,12 @@ export function supportTypeIn(f: AxesFrame, type: string, is3D: boolean): string
 }
 
 export function planeLettersIn(f: AxesFrame, text: string): string {
+  if (!text) return text;
   return text.replace(AXIS, (l) => userAxisAlong(f, l === 'X' ? 0 : 2).name);
 }
 
 export function relabelComponentsWith(f: AxesFrame, text: string): string {
+  if (!text) return text;
   return text.replace(COMPONENT, (_, p: string, l: string) => `${p}${userLetterIn(f, l).toLowerCase()}`);
 }
 
@@ -167,7 +170,7 @@ export const axisLettersIn = (f: AxesFrame, text: string): string => text.replac
 
 /** Each axis a text names, with the sign it carries: «−X» reads «+Z» where the user's Z runs against the model's X. */
 export function axisTokensIn(f: AxesFrame, text: string): string {
-  if (f.identity) return text;
+  if (f.identity || !text) return text;
   return text.replace(SIGNED_AXIS, (_, adjacent: string | undefined, first: string | undefined, letter: string) => {
     const sign = adjacent ?? first ?? '';
     const a = userAxisAlong(f, AXIS_NAMES.indexOf(letter as AxisName));

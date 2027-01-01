@@ -93,6 +93,18 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await triadAffordance(page, 'axes-open-3d');
   });
 
+  test('@smoke a click that closes the camera menu over the triad does not open the picker', async ({ pro: page }) => {
+    const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+    const over: [number, number] = [triad.x + triad.width / 2, triad.y + triad.height / 2];
+    await page.getByTestId('cam-menu').click();
+    await expect(page.getByTestId('cam-menu-pop')).toBeVisible();
+    await page.mouse.click(...over);
+    await expect(page.getByTestId('cam-menu-pop')).toHaveCount(0);
+    await expect(page.getByTestId('axes-picker')).toHaveCount(0);
+    await page.mouse.click(...over);
+    await expect(page.getByTestId('axes-picker')).toBeVisible();
+  });
+
   test('@smoke the plane triad shows it the same way', async ({ page }) => {
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileo, null, { timeout: 45_000 });
