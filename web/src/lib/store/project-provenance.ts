@@ -40,6 +40,7 @@ import { documentScope } from './document-scope.svelte';
 import { reportFigures } from './report-figures.svelte';
 import { directAnalysis } from './direct-analysis.svelte';
 import { recheckStore } from './recheck.svelte';
+import { adoptIssued, capturedIssues } from '../building/revisions/issued.svelte';
 
 /**
  * What the session holds for the project on screen and must not carry to another: the report's
@@ -66,6 +67,7 @@ export function captureProjectProvenance(): Pick<ModelSnapshot, 'exports' | 'man
     // decides whether to show the re-check notice.
     solvedWith: recheckStore.capture(),
     pendingRecheckNotice: recheckStore.captureNotice(),
+    ...(__PUBLIC_FEATURES__.buildingModes ? capturedIssues() : {}),
   };
 }
 
@@ -85,6 +87,7 @@ export function hydrateProjectProvenance(s: Pick<ModelSnapshot, 'exports' | 'man
    * new project export a subset the previous one chose — see `document-scope.svelte.ts`.
    */
   documentScope.reset();
+  if (__PUBLIC_FEATURES__.buildingModes) adoptIssued(s);
   forgetSessionProjectState();
 }
 
@@ -98,6 +101,7 @@ export function resetProjectProvenance(): void {
   exportRecordStore.reset();
   designRunStore.hydrateManual([]);
   documentScope.reset();
+  if (__PUBLIC_FEATURES__.buildingModes) adoptIssued({});
   forgetSessionProjectState();
   recheckStore.reset();
 }

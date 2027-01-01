@@ -80,6 +80,7 @@
   "lib/ai/shed/geometry.ts": 2,
   "lib/bridge/spec.ts": 3,
   "lib/building/edit-architecture.ts": 1,
+  "lib/building/revisions/element-diff.ts": 2,
   "lib/building/snap.ts": 2,
   "lib/building/structure.ts": 1,
   "lib/building/views.ts": 2,
