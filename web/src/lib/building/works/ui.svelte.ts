@@ -1,8 +1,8 @@
 import type { ElementState } from './state';
 import type { By } from './records';
 
-export type WorksView = 'board' | 'plan' | 'space' | 'records';
-export type Panel = { kind: 'element'; uid: string } | { kind: 'record'; id: string } | { kind: 'pour'; replaces?: string } | { kind: 'rebar' } | { kind: 'progress' } | { kind: 'issue' } | { kind: 'test'; sampleId: string } | { kind: 'criterion' };
+export type WorksView = 'board' | 'schedule' | 'plan' | 'space' | 'measures' | 'records';
+export type Panel = { kind: 'element'; uid: string } | { kind: 'record'; id: string } | { kind: 'pour'; replaces?: string } | { kind: 'rebar' } | { kind: 'progress' } | { kind: 'issue' } | { kind: 'test'; sampleId: string } | { kind: 'criterion' } | { kind: 'day'; replaces?: string } | { kind: 'phase'; id?: string } | { kind: 'assign' } | { kind: 'agree' };
 
 const WHO = 'stabileo-works-who';
 const storedWho = (): By => { try { const v = JSON.parse(localStorage.getItem(WHO) ?? 'null') as By | null; return v && typeof v.name === 'string' ? { name: v.name, role: v.role ?? '' } : { name: '', role: '' }; } catch { return { name: '', role: '' }; } };
@@ -11,6 +11,7 @@ class WorksUi {
   view = $state<WorksView>('board');
   levelId = $state('');
   many = $state(false);
+  measure = $state<string>('');
   selected = $state.raw<ReadonlySet<string>>(new Set());
   panel = $state.raw<Panel | null>(null);
   who = $state<By>(storedWho());

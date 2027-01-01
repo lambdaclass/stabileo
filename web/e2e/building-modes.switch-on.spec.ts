@@ -125,5 +125,48 @@ if (BUILD_FEATURES.buildingModes) {
       expect(bars.reduce((h: number, [a, b]: [{ z?: number }, { z?: number }]) => h + Math.abs((a.z ?? 0) - (b.z ?? 0)), 0)).toBeCloseTo(7, 6);
       expect(copy.elements).toHaveLength(before);
     });
+
+    test('the phases proposed from the building read a pour as progress, which is reported and measured once', async ({ pro: page }) => {
+      const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10), closePanel = () => page.getByTestId('works-panel').locator('.x').click();
+      await loadModel(page, 'pro-edificio-7p');
+      await page.getByTestId('ws-works').click();
+      await page.getByTestId('works-begin').click();
+      await page.getByTestId('works-view-schedule').click();
+      await page.getByTestId('propose-form').locator('input[type=date]').fill(day(-40));
+      await page.getByTestId('propose-form').locator('input[type=number]').fill('12');
+      await page.getByTestId('propose-phases').click();
+      await expect(page.getByTestId('phase-row')).toHaveCount(14);
+      await expect(page.getByTestId('plan-loose')).toHaveCount(0);
+      await page.getByTestId('phase-row').first().click();
+      await page.getByTestId('phase-see').click();
+      await page.getByTestId('many-pour').click();
+      await page.getByTestId('pour-date').fill(day(-30));
+      await page.getByTestId('pour-ticket-0').fill('0001'); await page.getByTestId('pour-volume-0').fill('12.5');
+      await page.getByTestId('who-name').fill('Ana');
+      await page.getByTestId('pour-save').click();
+      await expect(page.getByTestId('pour-watch')).toContainText('No reinforcement released');
+      await closePanel();
+      await page.getByTestId('works-view-schedule').click();
+      await expect(page.getByTestId('phase-row').first()).toHaveAttribute('data-state', 'done');
+      await expect(page.getByTestId('phase-row').nth(1)).toHaveAttribute('data-state', 'late');
+      await expect(page.getByTestId('plan-done')).toHaveText('7 %');
+
+      await page.getByTestId('works-menu').click(); await page.getByTestId('menu-day').click();
+      await page.getByTestId('day-trade-0').fill('Steel fixer'); await page.getByTestId('day-count-0').fill('4'); await page.getByTestId('day-work').fill('Columns');
+      await page.getByTestId('day-save').click(); await closePanel();
+
+      await page.getByTestId('works-view-measures').click();
+      await page.getByTestId('measure-save').click();
+      await expect(page.getByTestId('measure-row')).toHaveCount(1);
+      const works = (await project(page)).designData.site.works, [sheet] = works.records.filter((r: { kind: string }) => r.kind === 'measure'), poured = works.records.find((r: { kind: string }) => r.kind === 'pour');
+      const sum = (l: Array<{ now?: number; volume?: number }>, k: 'now' | 'volume') => l.reduce((s, x) => s + (x[k] ?? 0), 0);
+      expect(sum(sheet.lines, 'now')).toBeCloseTo(sum(poured.elements, 'volume'), 1);
+      await page.getByTestId('measure-new').click();
+      await expect(page.getByTestId('measure-save')).toBeDisabled();
+
+      await page.getByTestId('works-menu').click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('dossier-pdf').click()]);
+      expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe('%PDF-');
+    });
   });
 }
