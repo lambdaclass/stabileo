@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, designAll, loadModel } from './fixtures';
 import { openAdvancedFunction } from './advanced-panel';
 import { BUILD_FEATURES } from './build-features';
 
@@ -181,6 +181,27 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
 
     expect(await page.evaluate(() => window.__stabileoActions.loadProject(JSON.parse(window.__stabileo.serializeProject())))).toBe(true);
     expect(await mine()).toMatchObject({ name: 'Mine X', nameTyped: true });
+  });
+
+  for (const up of ['+Z', '+Y']) test(`@smoke designing a building twice states every member and raises no error with ${up} up`, async ({ pro: page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.evaluate(() => window.__stabileoActions.openDesignTab());
+    await loadModel(page, 'rc-design-frame');
+    if (up !== '+Z') {
+      const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+      await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+      await page.getByTestId('axes-picker').getByTestId(`axes-up-${up}`).click();
+      await page.getByTestId('axes-done').click();
+    }
+    for (let round = 0; round < 2; round++) {
+      const counts = await designAll(page);
+      expect(counts.total - counts.verified).toBeGreaterThan(0);
+      await expect(page.getByTestId('outcome-badge').first()).toBeVisible();
+      await expect(page.getByTestId('outcome-badge').first()).toHaveText(/[a-z]/);
+    }
+    expect(errors).toEqual([]);
   });
 
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {

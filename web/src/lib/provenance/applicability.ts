@@ -45,7 +45,7 @@ export function noticeExplanation(id: string, locale: string): string | undefine
  * What changed in models typed in other axes before any published build let a project choose them. No saved project
  * was: the case names that carry the mark came with an example, in the default axes.
  */
-const BEFORE_PUBLISHED_AXES: ReadonlySet<string> = new Set(['fixture-replay-and-framed-import', 'global-axes-inputs', 'workbook-support-rotations']);
+export const BEFORE_PUBLISHED_AXES: ReadonlySet<string> = new Set(['fixture-replay-and-framed-import', 'global-axes-inputs', 'workbook-support-rotations']);
 
 export function assessProject(
   snapshot: FeatureSnapshot,

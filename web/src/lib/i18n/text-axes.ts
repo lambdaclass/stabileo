@@ -64,15 +64,18 @@ export const statesPlaces = (key: string): boolean => PLACE_KEYS.has(key);
 
 export const readsInProjectAxes = (key: string): boolean => KEYS.has(key) || LAYERS.test(key) || SYSTEM_Y.test(key) || (FAMILIES.has(key.slice(0, key.indexOf('.'))) && !OWN_AXES.test(key));
 
+let turned = (): boolean => false;
 let rename: Rename | null = null;
 let renameStep: Rename | null = null;
 let renamePlaces: Rename | null = null;
-export function setTextAxes(f: Rename | null, step: Rename | null = null, places: Rename | null = null): void { rename = f; renameStep = step; renamePlaces = places; }
+/** `axesTurned`: whether the axes are other than the model's. While they are not, no text is looked at. */
+export function setTextAxes(axesTurned: () => boolean, f: Rename, step: Rename, places: Rename): void { turned = axesTurned; rename = f; renameStep = step; renamePlaces = places; }
 
-export const placesInProjectAxes = (key: string, filled: string): string => (renamePlaces && PLACE_KEYS.has(key) ? renamePlaces(filled) : filled);
+export const placesInProjectAxes = (key: string, filled: string): string => (renamePlaces && turned() && PLACE_KEYS.has(key) ? renamePlaces(filled) : filled);
 
 /** The sentence between its `{values}`, whose names are not text. */
 export function inProjectAxes(key: string, text: string): string {
+  if (!turned() || typeof key !== 'string') return text;
   if (PLACE_KEYS.has(key)) return text.includes('{') ? text : placesInProjectAxes(key, text);
   const f = STEP_KEYS.has(key) ? renameStep : readsInProjectAxes(key) ? rename : null;
   return f ? text.split(/(\{\w+\})/).map((part, i) => (i % 2 ? part : f(part))).join('') : text;

@@ -22,7 +22,8 @@ export const axesStore = {
 };
 
 setTextAxes(
-  (text) => (axesStore.frame.identity ? text : relabelComponentsWith(axesStore.frame, axisTokensIn(axesStore.frame, text))),
+  () => !axesStore.frame.identity,
+  (text) => relabelComponentsWith(axesStore.frame, axisTokensIn(axesStore.frame, text)),
   (text) => stepTextIn(axesStore.frame, text),
   (text) => placesIn(axesStore.frame, text),
 );

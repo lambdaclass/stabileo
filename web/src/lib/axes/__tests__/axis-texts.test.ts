@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { isStepSentence, readsInProjectAxes, statesPlaces } from '../../i18n/text-axes';
 import { builtFrom, english, SOURCES, TEXTS, usesOf } from './helpers/texts';
 import { NAME_KEY } from './helpers/name-keys';
+import { dictFor, t, tAt, tp } from '../../i18n/store.svelte';
+import { axesStore } from '../axes.svelte';
+import { allChoices } from '../frame';
 
 const AXIS = /(?<!\p{Script=Latin})[XYZ](?!\p{Script=Latin})|(?<!\p{Script=Latin})(?:F|R|M|V|u|d|θ|δ|r|q|T)_?[xyz](?!\p{Script=Latin})|(?<!\p{Script=Latin})(?:XY|XZ|YZ)(?!\p{Script=Latin})/gu;
 const named = (text: string) => [...text.replace(/\{\w+\}/g, '·').matchAll(AXIS)].map((m) => m[0]);
@@ -116,5 +119,22 @@ describe('texts that name an axis', () => {
     ];
     const left = [...TEXTS.keys()].filter((k) => !/^(landing|research|blog|admin|legal|ex)\./.test(k) && SMALL.test(english(k).replace(/\{\w+\}/g, '·')) && !central(k) && !statesPlaces(k) && !OTHER.some(([, r]) => r.test(k)));
     expect(left.map((k) => `${k}: ${english(k).slice(0, 120)}`)).toEqual([]);
+  });
+});
+
+describe('a text asked for', () => {
+  it('known wrong result: with no key, as a badge that closes does, is empty and not an error, in the 48 axes', () => {
+    for (const choice of allChoices()) {
+      axesStore.choice = choice;
+      for (const say of [(k: never) => t(k), (k: never) => tAt(k, 'es'), (k: never) => tp(k)]) for (const key of [undefined, null, 5]) expect(say(key as never)).toBe(key);
+      expect(t('')).toBe('');
+      expect(t('no.such.key')).toBe('no.such.key');
+    }
+    axesStore.reset();
+  });
+
+  it('with the default axes is the one of the dictionary, for every key', () => {
+    axesStore.reset();
+    for (const locale of ['en', 'es'] as const) for (const [key, text] of Object.entries(dictFor(locale))) if (tAt(key, locale) !== text) expect(`${locale} ${key}: ${tAt(key, locale)}`).toBe(text);
   });
 });
