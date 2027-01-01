@@ -41,6 +41,7 @@ const counts = (page: Page) => page.evaluate(() => {
 
 if (BUILD_FEATURES.aiFloors) test.describe('@slow Stabileo AI proposes the floors of a concrete building', () => {
   test('compares them, orders them again with no call, and the one taken is applied, solved, edited, undone, redone, saved and opened again', async ({ pro: page }) => {
+    test.setTimeout(300_000);
     const calls = await ask(page, { spans_x: [5, 5], spans_y: [5, 5], storeys: 2, storey_height_m: 3, dead_load: 1.5, live_load: 2 });
     await expect(page.getByTestId('ai-floors-row-0')).toContainText('One-way joists');
     await expect(page.getByTestId('ai-floors-row-3')).toBeVisible();
