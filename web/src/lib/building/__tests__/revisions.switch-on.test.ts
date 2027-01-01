@@ -13,7 +13,8 @@ import type { BuildingElement } from '../building';
 import { diffDrawings, type DrawnPiece } from '../revisions/drawing-diff';
 import { bodyOf, issuedSheets } from '../revisions/issued.svelte';
 import { addNote, lostNotes, notesOn, removeNote } from '../revisions/notes';
-import { changesBetween, comparedSheet, goneSheets, inForceSheets, issueProblem, issueRevision, issuedSheet, liveSheets, nextCode, sideOfIssue, sideOfToday, stateOfCopy, takenApart, withdrawIssue } from '../revisions/issue';
+import { changesBetween, comparedSheet, goneSheets, inForceSheets, issueProblem, issueRevision, issuedSheet, liveSheets, sideOfIssue, sideOfToday, stateOfCopy, takenApart, withdrawIssue } from '../revisions/issue';
+import { nextCode } from '../revisions/next-code';
 
 const tr = (k: string, p?: Record<string, string | number>) => `${k}${p ? Object.values(p).join() : ''}`;
 const by = { name: 'L. Paz', role: 'Proyecto' };
