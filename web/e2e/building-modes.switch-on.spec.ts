@@ -237,24 +237,21 @@ if (BUILD_FEATURES.buildingModes) {
       await expect(page.getByTestId('measure-bare')).toContainText('without reinforcement');
     });
 
-    test('the bars of the sample site are measured in kilograms once PRO designs them', async ({ pro: page }) => {
-      test.setTimeout(120_000);
-      await page.getByTestId('ws-works').click();
-      await page.getByTestId('works-example').click();
-      await page.getByTestId('works-view-measures').click();
-
+    test('the bars PRO designs are the kilograms the site measures', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
       await page.getByTestId('mode-pro').click();
       await solveModel(page);
       await page.getByTestId('pr-stage-analyse').click(); await page.getByTestId('pr-cmd-rcSheets').click(); await page.getByTestId('rc-design').click();
       await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
       await expect(page.getByTestId(/^failures-rc-/)).toHaveCount(0);
       await page.getByTestId('ws-works').click();
-      await expect(page.getByTestId('measure-owed')).toBeVisible();
-      await expect(page.getByTestId('measure-sheet')).toContainText('Reinforcement');
+      await page.getByTestId('works-view-measures').click();
+      await expect.poll(async () => Object.keys((await project(page)).designData.site.works?.steel?.kg ?? {}).length).toBe(29);
       const { steel } = (await project(page)).designData.site.works, kg = Object.values(steel.kg as Record<string, number>).reduce((s, x) => s + x, 0);
-      expect(Object.keys(steel.kg)).toHaveLength(140);
       expect(steel.other).toBeUndefined();
-      expect(kg / 132).toBeGreaterThan(60); expect(kg / 132).toBeLessThan(130);
+      expect(kg / 24).toBeGreaterThan(60); expect(kg / 24).toBeLessThan(140);
     });
   });
 

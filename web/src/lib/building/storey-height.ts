@@ -2,7 +2,7 @@ import type { Level } from '../model/grid';
 import { modelStore } from '../store/model.svelte';
 import { architecture } from '../store/architecture';
 import { ownStoreyHeights } from '../store/storey-owner';
-import { storedCirculations } from '../model/building/circulation-on-plan';
+import { circulationLive, storedCirculations } from '../model/building/circulation-on-plan';
 import { removeStructure } from './edit-structure';
 import { buildingStarted, commitStructure, currentBuilding } from './project';
 import { addStair } from './stairs';
@@ -31,7 +31,7 @@ export function setStoreyHeight(levelId: string, height: number): boolean {
     const crossed = storedCirculations().filter((s) => Math.min(s.circulation.zFrom, s.circulation.zTo) < z1 - TOL && Math.max(s.circulation.zFrom, s.circulation.zTo) > z0 + TOL);
     const above = storedCirculations().filter((s) => Math.min(s.circulation.zFrom, s.circulation.zTo) >= z1 - TOL), again = crossed.flatMap((s) => {
       const e = currentBuilding().elements.find((x) => x.piece?.groupId === s.id), way = e?.piece?.way;
-      return e && way ? [{ e, way, name: modelStore.model.groups.get(s.id)!.name, levelId: modelStore.grid!.levels.find((l) => Math.abs(l.z - Math.min(s.circulation.zFrom, s.circulation.zTo)) < 1e-3)?.id }] : [];
+      return e && way ? [{ e, way, live: circulationLive(s), name: modelStore.model.groups.get(s.id)!.name, levelId: modelStore.grid!.levels.find((l) => Math.abs(l.z - Math.min(s.circulation.zFrom, s.circulation.zTo)) < 1e-3)?.id }] : [];
     });
     if (again.length) removeStructure(again.map((x) => x.e));
     for (const n of [...modelStore.nodes.values()]) { const z = n.z ?? 0, to = moved(z); if (Math.abs(to - z) > TOL) modelStore.updateNode(n.id, n.x, n.y, to); }
@@ -39,7 +39,7 @@ export function setStoreyHeight(levelId: string, height: number): boolean {
     modelStore.setGrid({ ...grid, levels: grid.levels.map((l: Level) => ({ ...l, z: moved(l.z) })) });
     modelStore.setUnderlays(modelStore.underlays.map((u) => ({ ...u, z: moved(u.z) })));
     for (const s of above) { const g = modelStore.model.groups.get(s.id); if (g) modelStore.setGroupData(g.id, { ...(g.data ?? {}), circulation: { ...s.circulation, zFrom: s.circulation.zFrom + d, zTo: s.circulation.zTo + d } }); }
-    for (const s of again) { const r = s.levelId && addStair(s.way.path, s.levelId, { width: s.way.width, waist: s.way.waist, live: 3 }); if (r && 'groupId' in r) modelStore.renameGroup(r.groupId, s.name); }
+    for (const s of again) { const r = s.levelId && addStair(s.way.path, s.levelId, { width: s.way.width, waist: s.way.waist, live: s.live }); if (r && 'groupId' in r) modelStore.renameGroup(r.groupId, s.name); }
   }, () => {
     const a = architecture(), here = <T extends { levelId: string; z: number }>(x: T): T => ({ ...x, z: moved(x.z) });
     return {
