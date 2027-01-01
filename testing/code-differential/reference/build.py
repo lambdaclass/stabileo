@@ -58,7 +58,7 @@ QUANTITY_CHECK = {
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
-    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
+    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'flange-bracing': 'flexure.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
     'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
@@ -335,6 +335,29 @@ def steel_cases(seed=None, count=0):
                                           supports='simply supported, fork ends', K=1.0, fabrication='rolled'),
                               hypotheses=['Lb = L: no intermediate lateral restraint', 'uniform load in the plane of the web, applied at the shear centre (not on the top flange)'],
                               load=dict(qz_kN_m=round(q, 6)), expect=expect, required=['flexure.strong', 'shear.strong']))
+        name, length, fy = 'IPE 300', 6.0, 275
+        s = sections.section(name)
+        free = steel.member(code, s, float(fy), length=length * 1000).get('flexure.strong')
+        held = steel.member(code, s, float(fy), length=length * 500).get('flexure.strong')
+        if free and held:
+            moment, band = math.sqrt(free * held), VERDICT_BAND * TOL['steel.ltb'][0]
+            if not (1 + band) * free < moment < (1 - band) * held:
+                raise SystemExit('%s: no moment tells the two unbraced lengths apart' % code)
+            unheld = 'nothing holds the compression flange between the supports: Lb = L, and it resists %.1f kN·m' % free
+            for label, hold, outcome, why, purlin in (
+                    ('unheld', 'none', 'fail', unheld, 'IPE 160'),
+                    ('held-at-midspan', 'midspan', 'ok', 'the engineer states that the compression flange is held at midspan: Lb = L/2, and it resists %.1f kN·m' % held, 'IPE 160'),
+                    ('unheld-heavy-purlin', 'none', 'fail', unheld, 'HEB 200')):
+                cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/flange-bracing/IPE300-L6-fy275/%s/%s' % (label, code), group='flange-bracing',
+                                  inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                              supports='simply supported, fork ends', K=1.0, fabrication='rolled', elements=2, compression_flange_held=hold, **({} if purlin == 'IPE 160' else {'purlin': purlin})),
+                                  hypotheses=['equal end moments that put the lower flange in compression, and no load along the span: C1 = Cb = 1 and no load height to assume',
+                                              'a purlin, %s than the beam, frames in at midspan on the upper flange: it does not hold the lower one' % ('smaller' if purlin == 'IPE 160' else 'heavier'), why,
+                                              'moment %.1f kN·m, more than %.0f %% away from either resistance' % (moment, 100 * band)]
+                                  + (['the buckling curve NTC 2018 gives this section in bending was not read: only the verdict is compared'] if code == 'ntc2018-steel' else []),
+                                  load=dict(M_end_kNm=-round(moment, 6)),
+                                  expect=([row('flexure.strong.capacity', 'resistance', 'kN·m', held, 'steel.ltb', steel.clause(code, 'flexure'), src, note='Lb = L/2, uniform moment')] if hold == 'midspan' and code != 'ntc2018-steel' else [])
+                                  + [verdict('member.verdict', outcome, steel.clause(code, 'flexure'), src)], required=['flexure.strong']))
         s = sections.section('IPE 300')
         m = steel.member(code, s, 275.0, length=4000.0)
         cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/tension-without-ends/IPE300-L4-fy275/%s' % code, group='missing-data',

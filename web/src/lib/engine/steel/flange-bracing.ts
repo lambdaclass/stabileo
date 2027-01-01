@@ -1,8 +1,9 @@
 /**
  * The lateral-torsional unbraced length of each flange of a steel member, along its run: the
  * straight line of elements it is made of, which goes on past a node where only lighter members
- * arrive (purlins on a rafter, webs on a chord). A flange no element of the run states a hold for
- * is deduced as `memberLengths` does, held wherever something arrives.
+ * arrive (purlins on a rafter, webs on a chord), and past a heavier one where both sides say where
+ * they are held. A flange no element of the run states a hold for is deduced as `memberLengths`
+ * does, held wherever something arrives.
  */
 import { zPointsDown } from '../local-axes-3d';
 import { COLLINEAR_COS, constraintNodes, memberLengths, type LengthModel, type MemberLengths } from './unbraced-length';
@@ -92,6 +93,7 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
     const p = geo.get(a)?.u, q = geo.get(b)?.u;
     return !!p && !!q && Math.abs(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) >= COLLINEAR_COS;
   };
+  const upright = (id: number) => { const u = geo.get(id)?.u; return !!u && Math.abs(u[2]) > Math.hypot(u[0], u[1]); };
   const across = (node: number, from: number): number | null => {
     if (held.has(node)) return null;
     const list = incident.get(node) ?? [];
@@ -107,7 +109,8 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
     const u = geo.get(from)!.u;
     if (opts.piece && Math.abs(u[2]) > Math.hypot(u[0], u[1])) return null;
     const own = area(from);
-    if (!(own! > 0) || !rest.every((r) => (area(r) ?? Infinity) < own!)) return null;
+    const heavier = rest.filter((r) => !(own! > 0) || !((area(r) ?? Infinity) < own!));
+    if (heavier.length && (opts.piece || !holdsStated(e.bracing, o.bracing) || heavier.some(upright))) return null;
     return want && !want.has(other) ? null : other;
   };
 
@@ -141,6 +144,9 @@ export function steelRuns(model: RunModel, opts: { piece?: boolean; line?: boole
 }
 
 const EPS = 1e-6;
+
+/** The same flange is stated on both elements: what arrives between them does not hold it by its size. */
+const holdsStated = (a: SteelBracing | undefined, b: SteelBracing | undefined): boolean => FLANGES.some((f) => a?.[f] !== undefined && b?.[f] !== undefined);
 
 /** Each flange's unbraced length on every element, from the holds stated along its run, else as deduced. */
 export function memberFlanges(model: RunModel, lengths: ReadonlyMap<number, MemberLengths>): Map<number, MemberFlanges> {

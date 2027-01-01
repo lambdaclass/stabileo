@@ -1,3 +1,4 @@
+import { bracedAtHeavierCrossing } from './braced-crossings';
 import { turnedBeamFeature } from './turned-beams';
 import { isSolidCircle } from '../section/solid-circle';
 import { storedAsItsBox } from '../section/boxed-assembly';
@@ -124,7 +125,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -994,6 +995,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
   const placed = new Map(Array.isArray(s.nodes) ? s.nodes : []), turnedSections = new Map(Array.isArray(s.sections) ? s.sections : []);
+  if (bracedAtHeavierCrossing(elements as never, placed as never, turnedSections as never)) f.add('bracedFlangeAtHeavierMember');
   const offAxis = new Set(values(s.sections).filter(turnedOrAsymmetric).map((section) => section.id));
   const sectionMaterials = new Map<number, string>();
   const compositeReference = new Map(values(s.sections).flatMap((section) => {
