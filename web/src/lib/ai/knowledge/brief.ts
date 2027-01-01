@@ -66,30 +66,40 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
   };
 }
 
+const floorFields = (aids: ProjectAids) => ({
+  spans_x: { type: 'array', items: { type: 'number' }, description: 'Required for a building: its spans along X, m' },
+  spans_y: { type: 'array', items: { type: 'number' }, description: 'Required for a building: along Y, m' },
+  storeys: { type: 'integer', description: 'Required for a building: above the base' },
+  storey_height_m: { type: 'number', description: 'Default 3' },
+  ...(aids.inpresZones ? { seismic_zone: { type: 'integer', description: 'INPRES-CIRSOC 103, 0 to 4' } }
+    : aids.site.titles.seismic ? { seismic_design: { type: 'boolean', description: `${aids.site.titles.seismic} asks there for ductile concrete` } } : {}),
+});
+
 export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
-    description: 'The brief of a steel shed, warehouse or roof truss, instead of the structure: the app builds, sizes, checks and ranks the options from solutions computed ahead, and the person chooses',
+    description: 'The brief of a steel shed, warehouse or roof truss, instead of the structure: the app builds, sizes, checks and ranks the options from solutions computed ahead, and the person chooses' + (__PUBLIC_FEATURES__.aiFloors ? '. Or, with kind "building", of a concrete building given by its spans: the app proposes and sizes its floors' : ''),
     input_schema: {
       type: 'object',
       properties: {
-        kind: { type: 'string', enum: ['shed', 'truss'] },
-        span_m: { type: 'number', description: 'Span, m' },
+        kind: { type: 'string', enum: ['shed', 'truss', ...(__PUBLIC_FEATURES__.aiFloors ? ['building'] : [])] },
+        ...(__PUBLIC_FEATURES__.aiFloors ? floorFields(aids) : {}),
+        span_m: { type: 'number', description: 'Span, m' + (__PUBLIC_FEATURES__.aiFloors ? '. Required for a shed or a truss' : '') },
         length_m: { type: 'number', description: 'A shed\'s length, m' },
         clear_height_m: { type: 'number', description: 'A shed\'s clear height, m. Default 6' },
         spacing_m: { type: 'number', description: 'Between frames or trusses, m; leave it out for the app to choose' },
-        live_load: { type: 'number', description: `Roof live load of maintenance${aids.roofLive.code ? ` by ${aids.roofLive.code}` : ''}, kN/m². Default ${aids.roofLive.kNm2}` },
-        dead_load: { type: 'number', description: 'Superimposed dead load, kN/m². Default 0.25' },
+        live_load: { type: 'number', description: `Roof live load of maintenance${aids.roofLive.code ? ` by ${aids.roofLive.code}` : ''}, kN/m². Default ${aids.roofLive.kNm2}` + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: on its floors, 2 when it is left out' : '') },
+        dead_load: { type: 'number', description: 'Superimposed dead load, kN/m². Default 0.25' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: on its floors, 1.5 when it is left out' : '') },
         deflection: { type: 'number', description: 'Deflection limit as the divisor of the span (300 for L/300, 0 for none). Default 300' },
         wind_suction_kn_m2: { type: 'number', description: 'Net wind suction on the roof, kN/m², when known; leave it out for gravity alone' },
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
         roof_slope_deg: { type: 'number', description: 'Slope of a pitched roof, degrees (10 % is 5.7); leave it out for flat parallel chords' },
-        max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
-        objective: { type: 'string', enum: [...OBJECTIVES], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' },
+        max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: the deepest floor allowed, beams included' : '') },
+        objective: { type: 'string', enum: [...OBJECTIVES, ...(__PUBLIC_FEATURES__.aiFloors ? ['concrete', 'depth'] : [])], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: concrete (default), depth or weight' : '') },
         site: siteSchema(aids.site.codes, aids.site.titles),
         interpretation,
       },
-      required: ['kind', 'span_m', 'interpretation'],
+      required: ['kind', ...(__PUBLIC_FEATURES__.aiFloors ? [] : ['span_m']), 'interpretation'],
     },
   };
 }

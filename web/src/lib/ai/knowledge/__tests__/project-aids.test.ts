@@ -35,6 +35,7 @@ describe('what the AI is told of the project it works on', () => {
     expect(`${aids.roofLive.code} ${aids.concrete} ${Object.values(aids.site.titles).join(' ')}`).not.toMatch(/CIRSOC|INPRES/);
     expect(aids.steelGrade).not.toBe('iram-f24');
     expect(prompt(country)).not.toMatch(/INPRES/);
+    expect(JSON.stringify(tools(country))).not.toMatch(/INPRES|CIRSOC 10[24]/);
   });
 
   it.each(COUNTRIES)('the default steel of %s is a grade the app has', (country) => {
