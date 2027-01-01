@@ -59,10 +59,15 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('ws-works').click();
       await page.getByTestId('works-begin').click();
       await page.getByTestId('works-view-plan').click();
-      const mark = (m: string) => page.getByTestId('building-plan').locator('text.mark-t').filter({ hasText: new RegExp(`^${m}$`) }).click({ force: true });
+      const mark = async (m: string) => {
+        const label = page.getByTestId('building-plan').locator('text.mark-t').filter({ hasText: new RegExp(`^${m}$`) });
+        await click(page, Number(await label.getAttribute('x')), -Number(await label.getAttribute('y')));
+      };
       await page.getByTestId('works-many').check();
       await mark('C1'); await mark('C2');
+      await expect(page.getByTestId('works-actions')).toContainText('2');
       await page.getByTestId('many-rebar').click();
+      await expect(page.getByTestId('rebar-form')).toContainText(/Column C1[\s\S]*Column C2/);
       await page.getByTestId('rebar-all-ok').click();
       await page.getByTestId('who-name').fill('Ana');
       await page.getByTestId('rebar-release').click();
@@ -89,7 +94,11 @@ if (BUILD_FEATURES.buildingModes) {
       await expect(page.getByTestId('building-mode-works')).toHaveCount(0);
       const copy = await project(page), measured = copy.materials.filter(([, m]: [number, { fc?: number; fy?: number }]) => (m.fc ?? m.fy) === 25.5);
       expect(measured).toHaveLength(1);
-      expect(copy.elements.filter(([, e]: [number, { materialId: number }]) => e.materialId === measured[0][0])).toHaveLength(2);
+      const at = new Map<number, { x: number; y: number; z?: number }>(copy.nodes);
+      const bars = copy.elements.filter(([, e]: [number, { materialId: number }]) => e.materialId === measured[0][0]).map(([, e]: [number, { nodeI: number; nodeJ: number }]) => [at.get(e.nodeI)!, at.get(e.nodeJ)!]);
+      // A wall's mesh may have cut a column in several bars: what counts is that the two columns changed, whole and alone.
+      expect(new Set(bars.flat().map((n: { x: number; y: number }) => `${n.x};${n.y}`)).size).toBe(2);
+      expect(bars.reduce((h: number, [a, b]: [{ z?: number }, { z?: number }]) => h + Math.abs((a.z ?? 0) - (b.z ?? 0)), 0)).toBeCloseTo(7, 6);
       expect(copy.elements).toHaveLength(before);
     });
   });
