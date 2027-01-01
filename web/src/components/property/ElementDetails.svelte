@@ -1,6 +1,6 @@
 <script lang="ts">
   import UnitInput from '../UnitInput.svelte';
-  import { fmtResult, headed, unitQ } from '../../lib/store/display-units.svelte';
+  import { headed, unitQ } from '../../lib/store/display-units.svelte';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import { computeElementStress } from '../../lib/store/results.svelte';
@@ -251,52 +251,52 @@
             {#if !resultsStore.loadStateForces3D(elemId)}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>N_i:</span>
-              <span>{fmtResult(forces3D.nStart, 'force', 2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
+              <span>{dv(forces3D.nStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
             </div>
             <div class="property-row">
               <span>N_j:</span>
-              <span>{fmtResult(forces3D.nEnd, 'force', 2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
+              <span>{dv(forces3D.nEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
             </div>
             <div class="property-row">
               <span>Vy_i:</span>
-              <span>{fmtResult(forces3D.vyStart, 'force', 2)} {ul('force')}{@render pm(fb3?.vy, 'force')}</span>
+              <span>{dv(forces3D.vyStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.vy, 'force')}</span>
             </div>
             <div class="property-row">
               <span>Vy_j:</span>
-              <span>{fmtResult(forces3D.vyEnd, 'force', 2)} {ul('force')}{@render pm(fb3?.vy, 'force')}</span>
+              <span>{dv(forces3D.vyEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.vy, 'force')}</span>
             </div>
             <div class="property-row">
               <span>Vz_i:</span>
-              <span>{fmtResult(forces3D.vzStart, 'force', 2)} {ul('force')}{@render pm(fb3?.vz, 'force')}</span>
+              <span>{dv(forces3D.vzStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.vz, 'force')}</span>
             </div>
             <div class="property-row">
               <span>Vz_j:</span>
-              <span>{fmtResult(forces3D.vzEnd, 'force', 2)} {ul('force')}{@render pm(fb3?.vz, 'force')}</span>
+              <span>{dv(forces3D.vzEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.vz, 'force')}</span>
             </div>
             <h4>{t('prop.moments3d')}</h4>
             <div class="property-row">
               <span>Mx_i:</span>
-              <span>{fmtResult(-forces3D.mxStart, 'moment', 2)} {ul('moment')}{@render pm(fb3?.t, 'moment')}</span>
+              <span>{dv(-forces3D.mxStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.t, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>Mx_j:</span>
-              <span>{fmtResult(-forces3D.mxEnd, 'moment', 2)} {ul('moment')}{@render pm(fb3?.t, 'moment')}</span>
+              <span>{dv(-forces3D.mxEnd, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.t, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>My_i:</span>
-              <span>{fmtResult(-forces3D.myStart, 'moment', 2)} {ul('moment')}{@render pm(fb3?.my, 'moment')}</span>
+              <span>{dv(-forces3D.myStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.my, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>My_j:</span>
-              <span>{fmtResult(-forces3D.myEnd, 'moment', 2)} {ul('moment')}{@render pm(fb3?.my, 'moment')}</span>
+              <span>{dv(-forces3D.myEnd, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.my, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>Mz_i:</span>
-              <span>{fmtResult(-forces3D.mzStart, 'moment', 2)} {ul('moment')}{@render pm(fb3?.mz, 'moment')}</span>
+              <span>{dv(-forces3D.mzStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.mz, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>Mz_j:</span>
-              <span>{fmtResult(-forces3D.mzEnd, 'moment', 2)} {ul('moment')}{@render pm(fb3?.mz, 'moment')}</span>
+              <span>{dv(-forces3D.mzEnd, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb3?.mz, 'moment')}</span>
             </div>
           {/if}
         {:else}
@@ -308,27 +308,27 @@
             {#if !stateForces}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>M_i:</span>
-              <span>{fmtResult(-forces.mStart, 'moment', 2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
+              <span>{dv(-forces.mStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>M_j:</span>
-              <span>{fmtResult(-forces.mEnd, 'moment', 2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
+              <span>{dv(-forces.mEnd, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
             </div>
             <div class="property-row">
               <span>V_i:</span>
-              <span>{fmtResult(forces.vStart, 'force', 2)} {ul('force')}{@render pm(fb2?.v, 'force')}</span>
+              <span>{dv(forces.vStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.v, 'force')}</span>
             </div>
             <div class="property-row">
               <span>V_j:</span>
-              <span>{fmtResult(forces.vEnd, 'force', 2)} {ul('force')}{@render pm(fb2?.v, 'force')}</span>
+              <span>{dv(forces.vEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.v, 'force')}</span>
             </div>
             <div class="property-row">
               <span>N_i:</span>
-              <span>{fmtResult(forces.nStart, 'force', 2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
+              <span>{dv(forces.nStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
             </div>
             <div class="property-row">
               <span>N_j:</span>
-              <span>{fmtResult(forces.nEnd, 'force', 2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
+              <span>{dv(forces.nEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
             </div>
 
             {#if sec && mat && !stateForces}

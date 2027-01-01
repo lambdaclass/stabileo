@@ -71,8 +71,6 @@ export const fmtFine = (m: number, mm = 0): string => {
 /** A table's cell: `si` decimals in SI, as many more as a larger unit needs, and no unit. */
 export const fmtAt = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : fixedNumber(v, q, si, uiStore.unitSystem, projectSetup.decimals[q]));
 
-/** A result in the chosen units with `d` decimals in any of them, or with the project's own. */
-export const fmtResult = (v: number, q: Quantity, d: number): string => ownDecimals(toQ(v, q), d, projectSetup.decimals[q]);
 
 /** `fmtAt` without the zeros that only fill. */
 export const fmtBare = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : bareNumber(v, q, si, uiStore.unitSystem, projectSetup.decimals[q]));

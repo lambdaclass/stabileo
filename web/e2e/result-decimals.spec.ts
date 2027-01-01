@@ -39,6 +39,9 @@ test('@smoke Basic: the open results table takes the decimals of each quantity a
   expect((await column(6)).map(Number)).toEqual(before.m.map((x) => expect.closeTo(Number(x), 2)));
   await setDecimals(page, 'displacement', '1');
   await setDecimals(page, 'rotation', '6');
+  await expect(page.getByTestId('pu-read-displacement')).toContainText('12.3 mm');
+  await expect(page.getByTestId('pu-read-rotation')).toContainText('2.100000 mrad');
+  await expect(page.getByTestId('pu-read-moment')).toHaveText('57.38 kN·m');
   await close(page);
 
   await tab(0).click();

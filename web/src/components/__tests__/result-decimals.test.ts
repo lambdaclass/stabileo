@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import ResultsTable from '../tables/ResultsTable.svelte';
-import NodeDetails from '../property/NodeDetails.svelte';
-import ElementDetails from '../property/ElementDetails.svelte';
+import UnitRow from '../shell/UnitRow.svelte';
 import ProShellFacesTable from '../pro/ProShellFacesTable.svelte';
+import PlateResults from '../pro/plates/PlateResults.svelte';
 import { modelStore, resultsStore, uiStore } from '../../lib/store';
 import { exportResultsCSV } from '../../lib/store/file';
+import { applyPlateMeshes, createPlate, planPlateMesh } from '../../lib/store/physical-plates';
 import { projectSetup } from '../../lib/store/project-setup.svelte';
 import { fmtShell, toShell } from '../../lib/store/display-units.svelte';
 import { resultsTableView } from '../../lib/store/results-table-view.svelte';
@@ -145,44 +146,6 @@ it('another project on screen reads with its own decimals', () => {
   expect(new Set(shown('forces').map(decimalsOf))).toEqual(new Set([1, 4]));
 });
 
-describe('the panels of a node and a member', () => {
-  const rows = (html: string) => new Map([...html.matchAll(/<span>([^<]+):<\/span>\s*<span>(-?[\d.]+) ([^<\s]+)/g)].map((m) => [m[1]!, { text: m[2]!, unit: m[3]! }]));
-
-  it.each([['2d', false], ['3d', true]] as const)('in %s, every result follows the decimals of its quantity', (mode, space) => {
-    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(4, 0, 0), e = modelStore.addElement(a, b, 'frame');
-    uiStore.analysisMode = mode;
-    const d = space ? { nodeId: a, ux: 0.0123456, uy: -0.0023456, uz: 0.0034567, rx: 0.00123456, ry: -0.00223456, rz: 0.00323456 } : { nodeId: a, ux: 0.0123456, uz: -0.0023456, ry: 0.00123456 };
-    const r = space ? { nodeId: a, fx: 12.345678, fy: -23.456789, fz: 34.567891, mx: 45.678912, my: -56.789123, mz: 67.891234 } : { nodeId: a, rx: 12.345678, rz: -23.456789, my: 45.678912 };
-    const ends = (names: string[]) => Object.fromEntries(names.flatMap((n, k) => [[`${n}Start`, 11.1234567 * (k + 1)], [`${n}End`, -7.7654321 * (k + 1)]]));
-    const f = { elementId: e, ...ends(space ? ['n', 'vy', 'vz', 'mx', 'my', 'mz'] : ['n', 'v', 'm']) };
-    const result = { displacements: [d], reactions: [r], elementForces: [f] } as never;
-    if (space) resultsStore.setResults3D(result); else resultsStore.setResults(result);
-    uiStore.selectNode(a, false);
-    const node = () => rows(render(NodeDetails, { props: { showResults: true } }).body);
-    uiStore.selectElement(e, false);
-    const member = () => rows(render(ElementDetails, { props: { showResults: true } }).body);
-    const read = () => { uiStore.selectNode(a, false); const n = node(); uiStore.selectElement(e, false); return [...n, ...member()]; };
-
-    const UNIT: Record<string, Measured> = { kN: 'force', 'kN·m': 'moment', rad: 'rotation' };
-    const before = read();
-    const auto: Record<Measured, number> = { force: 2, moment: 2, displacement: 4, rotation: 6 }, chosen = { force: 5, moment: 3, displacement: 6, rotation: 1 };
-    const quantity = (name: string, unit: string): Measured | null => UNIT[unit] ?? (unit === 'm' && /^u/.test(name) ? 'displacement' : null);
-    choose(chosen);
-    const after = read();
-    expect(after.length).toBe(before.length);
-    const seen: Partial<Record<Measured, number>> = {};
-    after.forEach(([name, { text, unit }], i) => {
-      const q = quantity(name, unit), was = before[i]![1].text;
-      if (!q) { expect(text).toBe(was); return; }
-      seen[q] = (seen[q] ?? 0) + 1;
-      expect(decimalsOf(was)).toBe(auto[q]);
-      expect(decimalsOf(text)).toBe(chosen[q]);
-      expect(Math.abs(Number(text) - Number(was))).toBeLessThanOrEqual(0.5 * 10 ** -auto[q] + 0.5 * 10 ** -chosen[q]);
-    });
-    expect(seen).toEqual(space ? { displacement: 3, rotation: 3, force: 9, moment: 9 } : { displacement: 2, rotation: 1, force: 6, moment: 3 });
-  });
-});
-
 describe('the results of slabs in PRO', () => {
   const plain = (v: number) => `auto ${v}`;
 
@@ -212,5 +175,42 @@ describe('the results of slabs in PRO', () => {
     expect(figures()).toEqual(['1000.0', '1000.0', '1000.0', '1000.0', '7.6543', '-0.0012']);
     projectSetup.setDecimals('stress', null); projectSetup.setDecimals('force', null);
     expect(figures()).toEqual(before);
+  });
+
+  it.each([['SI', 'kN·m/m', 1], ['SImm', 'kN·m/m', 1], ['MKS', 'tf·m/m', 9.80665], ['Imperial', 'kip·ft/ft', 4.4482216152605]] as const)('in %s, the moments of the selected slab take the decimals of the moment, in %s', (us, unit, per) => {
+    uiStore.analysisMode = 'pro';
+    const outline = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
+    const made = createPlate({ outline, materialId: 1, thickness: 0.2 });
+    if (!('id' in made)) throw Error(made.problem);
+    applyPlateMeshes([planPlateMesh(made.id)!]);
+    expect(modelStore.quads.size).toBeGreaterThan(0);
+    resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [], quadStresses: [...modelStore.quads.keys()].map((elementId) => ({ elementId, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx: 23.456789, my: 23.456789, mxy: 0, vonMises: 0 })) } as never);
+    uiStore.selectPlates([made.id]);
+    uiStore.unitSystem = us;
+    const row = () => { const m = /data-testid="plate-result-muu"[\s\S]*?<span[^>]*>([^<]*)<\/span>[\s\S]*?<td class="num[^"]*">([^<]*)</.exec(render(PlateResults).body)!; return [m[1], m[2]]; };
+    const exact = 23.456789 / per, before = row();
+    expect(before).toEqual([unit, exact.toFixed(2)]);
+    projectSetup.setDecimals('force', 0);
+    expect(row()).toEqual(before);
+    projectSetup.setDecimals('moment', 5);
+    expect(row()[0]).toBe(unit);
+    expectRounded(row()[1]!, exact, 5);
+  });
+});
+
+describe('the reading beside the decimals in the project\'s units', () => {
+  const reads = (kind: 'displacement' | 'rotation' | 'moment') => [.../data-testid="pu-read-[^>]*>([\s\S]*?)<\/td>/.exec(render(UnitRow, { props: { kind } }).body)![1]!.replace(/<!--[\s\S]*?-->/g, '').matchAll(/[^<>]+(?=<|$)/g)].map((m) => m[0].trim()).filter((x) => x && !/^\/?span/.test(x));
+
+  it('shows a displacement and a rotation also in the unit of the results tables, once their decimals are chosen', () => {
+    expect([reads('displacement'), reads('rotation')].map((r) => r.length)).toEqual([1, 1]);
+    choose({ displacement: 1, rotation: 2 });
+    expect(reads('displacement')).toEqual(['0 m', '12.3 mm']);
+    expect(reads('rotation')).toEqual(['0 rad', '2.10 mrad']);
+  });
+
+  it('shows one reading where the tables use the same unit, and for any other quantity', () => {
+    choose({ displacement: 1, moment: 1 });
+    expect(reads('moment')).toEqual(['57.4 kN·m']);
+    for (const [us, text] of [['MKS', '1.2 cm'], ['Imperial', '0.5 in'], ['SImm', '12.3 mm']] as const) { uiStore.unitSystem = us; expect(reads('displacement')).toEqual([text]); }
   });
 });

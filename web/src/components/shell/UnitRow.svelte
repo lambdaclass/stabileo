@@ -2,9 +2,10 @@
   import { t } from '../../lib/i18n';
   import InfoTip from '../InfoTip.svelte';
   import { projectSetup } from '../../lib/store/project-setup.svelte';
-  import { fmtQ, sigQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtQ, fmtSmall, sigQ, smallUnit, unitQ } from '../../lib/store/display-units.svelte';
   import { MAX_DECIMALS } from '../../lib/model/project-setup';
   import { chosenUnits, UNIT_OPTIONS, type UnitKind } from '../../lib/utils/unit-choice';
+  import { ownDecimals } from '../../lib/utils/unit-format';
   import type { Quantity } from '../../lib/utils/units';
 
   /** One magnitude: its unit, its decimals and how a value of a small building reads with them. */
@@ -22,6 +23,13 @@
   const unit = $derived(kind === 'rotation' ? 'rad' : chosen[kind]);
   const options = $derived(kind === 'rotation' ? ['rad'] : UNIT_OPTIONS[kind].includes(unit) ? UNIT_OPTIONS[kind] : [unit, ...UNIT_OPTIONS[kind]]);
   const own = $derived(kind !== 'rotation' && !!projectSetup.units.per?.[kind]);
+  /** The same value in the smaller unit some results tables use, where the chosen decimals count too. */
+  const inTables = $derived.by(() => {
+    const d = projectSetup.decimals[q];
+    if (d === undefined) return '';
+    if (kind === 'rotation') return `${ownDecimals(row[1] * 1000, d, d)} mrad`;
+    return kind === 'displacement' && smallUnit() !== unitQ(q) ? `${fmtSmall(row[1])} ${smallUnit()}` : '';
+  });
   const name = $derived(t(`view.qty.${kind}`));
 
   function choose(u: string) {
@@ -42,13 +50,14 @@
     <input type="number" min="0" max={MAX_DECIMALS} step="1" placeholder={t('view.decimalsAuto')} value={projectSetup.decimals[q] ?? ''} aria-label="{name}: {t('projectUnits.decimals')}"
       onchange={(e) => projectSetup.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="pu-dec-{kind}" />
   </td>{/if}
-  <td class="ur-read" data-testid="pu-read-{kind}">{kind === 'sectionProps' ? sigQ(row[1], q) : fmtQ(row[1], q)} {unitQ(q)}</td>
+  <td class="ur-read" data-testid="pu-read-{kind}">{kind === 'sectionProps' ? sigQ(row[1], q) : fmtQ(row[1], q)} {unitQ(q)}{#if inTables}<span class="ur-small">{inTables}</span>{/if}</td>
 </tr>
 
 <style>
   th, td { padding: 3px 8px 3px 0; border-bottom: 1px solid var(--st-hair); text-align: left; font-weight: 400; color: var(--st-text-2); }
   tr.own th { color: var(--st-text); font-weight: 600; }
   .ur-fixed { padding-left: 7px; color: var(--st-text); }
+  .ur-small { display: block; }
   select, input {
     height: 28px;
     padding: 0 6px;

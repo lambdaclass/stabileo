@@ -94,8 +94,12 @@ export const unitLabel = (qty: Quantity, system: UnitSystem): string => shown(qt
  * ROUNDED value, so 99.996 reads "100.0" like 100 does, not "100.00".
  */
 export function formatValue(value: number, qty: Quantity, system: UnitSystem, decimals?: number): string {
-  if (!Number.isFinite(value)) return '—';
-  const v = toDisplay(value, qty, system);
+  return formatShown(toDisplay(value, qty, system), decimals);
+}
+
+/** A figure already in its unit, as `formatValue` writes one. */
+export function formatShown(v: number, decimals?: number): string {
+  if (!Number.isFinite(v)) return '—';
   const fixed = (d: number) => { const s = v.toFixed(d); return Number(s) === 0 ? '0' : s; };
   // A fixed number of decimals when the reader asked for one for this quantity.
   if (decimals !== undefined && decimals >= 0) return fixed(decimals);

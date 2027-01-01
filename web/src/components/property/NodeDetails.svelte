@@ -3,7 +3,6 @@
   import { t } from '../../lib/i18n';
   import type { NodalLoad } from '../../lib/store/model.svelte.ts';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
-  import { fmtResult } from '../../lib/store/display-units.svelte';
   import SupportDetails from './SupportDetails.svelte';
   import UnitInput from '../UnitInput.svelte';
   import { shownCoords, coordLabels, twoD, userRot, userVec } from '../../lib/axes/display';
@@ -74,13 +73,13 @@
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>u{a}:</span>
-                <span>{fmtResult(du[i], 'displacement', ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
+                <span>{dv(du[i], 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
               </div>
             {/each}
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>θ{a}:</span>
-                <span>{fmtResult(ru[i], 'rotation', 6)} rad</span>
+                <span>{ru[i].toFixed(6)} rad</span>
               </div>
             {/each}
           {/if}
@@ -93,13 +92,13 @@
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>R{a}:</span>
-                <span>{fmtResult(fu[i], 'force', 2)} {ul('force')}</span>
+                <span>{dv(fu[i], 'force').toFixed(2)} {ul('force')}</span>
               </div>
             {/each}
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>M{a}:</span>
-                <span>{fmtResult(mu[i], 'moment', 2)} {ul('moment')}</span>
+                <span>{dv(mu[i], 'moment').toFixed(2)} {ul('moment')}</span>
               </div>
             {/each}
           {/if}
@@ -109,15 +108,15 @@
             <h4>{t('prop.displacements')}</h4>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.horizontal}:</span>
-              <span>{fmtResult(twoD.x(disp.ux), 'displacement', ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.x(disp.ux), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.vertical}:</span>
-              <span>{fmtResult(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement', ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.rotation}:</span>
-              <span>{fmtResult(twoD.rot(get2DDisplayRotation(disp)), 'rotation', 6)} rad</span>
+              <span>{twoD.rot(get2DDisplayRotation(disp)).toFixed(6)} rad</span>
             </div>
           {/if}
 
@@ -126,15 +125,15 @@
             <h4>{t('prop.reactions')}</h4>
             <div class="property-row">
               <span>{TWO_D_REACTION_LABELS.horizontal}:</span>
-              <span>{fmtResult(twoD.x(reaction.rx), 'force', 2)} {ul('force')}</span>
+              <span>{dv(twoD.x(reaction.rx), 'force').toFixed(2)} {ul('force')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_REACTION_LABELS.vertical}:</span>
-              <span>{fmtResult(twoD.z(get2DDisplayReactionVertical(reaction)), 'force', 2)} {ul('force')}</span>
+              <span>{dv(twoD.z(get2DDisplayReactionVertical(reaction)), 'force').toFixed(2)} {ul('force')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_REACTION_LABELS.moment}:</span>
-              <span>{fmtResult(twoD.rot(-get2DDisplayMoment(reaction)), 'moment', 2)} {ul('moment')}</span>
+              <span>{dv(twoD.rot(-get2DDisplayMoment(reaction)), 'moment').toFixed(2)} {ul('moment')}</span>
             </div>
           {/if}
         {/if}
