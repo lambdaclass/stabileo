@@ -1,0 +1,55 @@
+{
+  "id": "oblique-column-compression-zone",
+  "date": "2027-01-01",
+  "prs": [3178],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "columnsUnderParabolaRectangle"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Columns bent about both axes under NBR 6118 and IS 456",
+    "es": "Columnas flexionadas en los dos ejes con NBR 6118 e IS 456",
+    "pt": "Pilares fletidos nos dois eixos pela NBR 6118 e pela IS 456",
+    "de": "Zweiachsig gebogene Stützen nach NBR 6118 und IS 456",
+    "fr": "Poteaux fléchis selon les deux axes avec NBR 6118 et IS 456",
+    "hu": "Két tengely körül hajlított oszlopok az NBR 6118 és az IS 456 szerint",
+    "tr": "NBR 6118 ve IS 456'ya göre iki eksende eğilen kolonlar",
+    "it": "Pilastri inflessi nei due assi con NBR 6118 e IS 456",
+    "nl": "Kolommen met buiging om beide assen volgens NBR 6118 en IS 456",
+    "zh": "NBR 6118 与 IS 456 下的双向受弯柱",
+    "ru": "Колонны с изгибом в двух плоскостях по NBR 6118 и IS 456",
+    "id": "Kolom yang melentur terhadap dua sumbu menurut NBR 6118 dan IS 456",
+    "ja": "NBR 6118 と IS 456 における二軸曲げを受ける柱",
+    "vi": "Cột chịu uốn theo hai trục theo NBR 6118 và IS 456",
+    "ko": "NBR 6118과 IS 456에서 두 축으로 휨을 받는 기둥",
+    "pl": "Słupy zginane w dwóch płaszczyznach według NBR 6118 i IS 456"
+  },
+  "explanation": {
+    "en": "Design the concrete columns and walls again. Under NBR 6118 and IS 456, a column bent about both axes was checked with a rectangular stress block that only holds when the compressed zone has a constant width. In a corner it gave too much capacity: under NBR 6118, up to 12 % more moment up to C50 and up to 29 % with C70, and more close to the greatest axial force; under IS 456, up to 3 %. The stress curve of each code is now integrated over the compressed zone. Beams and slabs do not change.",
+    "es": "Volvé a diseñar las columnas y los tabiques de hormigón. Con NBR 6118 e IS 456, una columna flexionada en los dos ejes se verificaba con un bloque rectangular de tensiones que sólo vale cuando la zona comprimida tiene ancho constante. En una esquina daba capacidad de más: con NBR 6118, hasta 12 % más de momento hasta C50 y hasta 29 % con C70, y más cerca del axial máximo; con IS 456, hasta 3 %. Ahora se integra la curva de tensiones de cada norma sobre la zona comprimida. Las vigas y las losas no cambian.",
+    "pt": "Dimensione novamente os pilares e as paredes de concreto. Pela NBR 6118 e pela IS 456, um pilar em flexão composta oblíqua era verificado com um bloco retangular de tensões que só vale quando a zona comprimida tem largura constante. Em um canto ele dava capacidade a mais: pela NBR 6118, até 12 % a mais de momento até C50 e até 29 % com C70, e mais ainda perto da força normal máxima; pela IS 456, até 3 %. Agora o diagrama de tensões de cada norma é integrado sobre a zona comprimida. As vigas e as lajes não mudam.",
+    "de": "Bemessen Sie die Stahlbetonstützen und -wände erneut. Nach NBR 6118 und IS 456 wurde eine zweiachsig gebogene Stütze mit einem rechteckigen Spannungsblock nachgewiesen, der nur bei konstanter Breite der Druckzone gilt. In einer Ecke ergab er zu viel Tragfähigkeit: nach NBR 6118 bis zu 12 % mehr Moment bis C50 und bis zu 29 % bei C70, nahe der größten Normalkraft noch mehr; nach IS 456 bis zu 3 %. Jetzt wird die Spannungslinie der jeweiligen Norm über die Druckzone integriert. Balken und Platten ändern sich nicht.",
+    "fr": "Dimensionnez à nouveau les poteaux et les voiles en béton. Avec NBR 6118 et IS 456, un poteau fléchi selon les deux axes était vérifié avec un bloc rectangulaire de contraintes qui ne vaut que si la zone comprimée a une largeur constante. Dans un angle, il donnait trop de capacité : avec NBR 6118, jusqu'à 12 % de moment en plus jusqu'à C50 et jusqu'à 29 % avec C70, et davantage près de l'effort normal maximal ; avec IS 456, jusqu'à 3 %. Le diagramme de contraintes de chaque norme est maintenant intégré sur la zone comprimée. Les poutres et les dalles ne changent pas.",
+    "hu": "Méretezze újra a vasbeton oszlopokat és falakat. Az NBR 6118 és az IS 456 szerint a két tengely körül hajlított oszlopot olyan derékszögű feszültségblokkal ellenőriztük, amely csak állandó szélességű nyomott zónára érvényes. Sarokban túl nagy teherbírást adott: az NBR 6118 szerint C50-ig legfeljebb 12%-kal, C70 esetén legfeljebb 29%-kal nagyobb nyomatékot, a legnagyobb normálerő közelében ennél is többet; az IS 456 szerint legfeljebb 3%-kal. Most az adott szabvány feszültségi görbéjét integráljuk a nyomott zónán. A gerendák és a lemezek nem változnak.",
+    "tr": "Betonarme kolonları ve perdeleri yeniden tasarlayın. NBR 6118 ve IS 456'da iki eksende eğilen bir kolon, yalnızca basınç bölgesinin genişliği sabitken geçerli olan dikdörtgen gerilme bloğuyla kontrol ediliyordu. Köşede fazla kapasite veriyordu: NBR 6118'de C50'ye kadar en çok %12, C70'te en çok %29 fazla moment, en büyük eksenel kuvvete yakınken daha da fazla; IS 456'da en çok %3. Artık her yönetmeliğin gerilme eğrisi basınç bölgesi üzerinde integre ediliyor. Kirişler ve döşemeler değişmiyor.",
+    "it": "Dimensionare di nuovo i pilastri e le pareti in calcestruzzo. Con NBR 6118 e IS 456, un pilastro inflesso nei due assi era verificato con un blocco rettangolare di tensioni valido solo se la zona compressa ha larghezza costante. In un angolo dava troppa capacità: con NBR 6118, fino al 12 % di momento in più fino a C50 e fino al 29 % con C70, e di più vicino allo sforzo normale massimo; con IS 456, fino al 3 %. Ora il diagramma delle tensioni di ciascuna norma è integrato sulla zona compressa. Travi e solette non cambiano.",
+    "nl": "Dimensioneer de betonkolommen en -wanden opnieuw. Volgens NBR 6118 en IS 456 werd een kolom met buiging om beide assen getoetst met een rechthoekig spanningsblok dat alleen geldt bij een drukzone van constante breedte. In een hoek gaf dat te veel capaciteit: volgens NBR 6118 tot 12 % meer moment tot en met C50 en tot 29 % bij C70, en meer dicht bij de grootste normaalkracht; volgens IS 456 tot 3 %. Nu wordt de spanningslijn van elke norm over de drukzone geïntegreerd. Balken en vloeren veranderen niet.",
+    "zh": "请重新设计混凝土柱和墙。按 NBR 6118 和 IS 456，双向受弯柱原先采用的矩形应力块只适用于受压区宽度不变的情况。受压区位于角部时，算得的承载力偏大：按 NBR 6118，C50 及以下弯矩最多偏大 12%，C70 最多偏大 29%，接近最大轴力时更多；按 IS 456，最多偏大 3%。现在按各规范的应力曲线在受压区上积分。梁和板不变。",
+    "ru": "Подберите армирование железобетонных колонн и стен заново. По NBR 6118 и IS 456 колонна с изгибом в двух плоскостях проверялась с прямоугольной эпюрой напряжений, которая верна только при постоянной ширине сжатой зоны. В углу она давала завышенную несущую способность: по NBR 6118 — до 12 % больше момента до C50 и до 29 % при C70, а вблизи наибольшей продольной силы ещё больше; по IS 456 — до 3 %. Теперь кривая напряжений каждой нормы интегрируется по сжатой зоне. Балки и плиты не меняются.",
+    "id": "Rancang ulang kolom dan dinding beton. Menurut NBR 6118 dan IS 456, kolom yang melentur terhadap dua sumbu diperiksa dengan blok tegangan persegi yang hanya berlaku bila lebar daerah tekan tetap. Di sudut, kapasitasnya terlalu besar: menurut NBR 6118, momen hingga 12% lebih besar sampai C50 dan hingga 29% pada C70, dan lebih lagi di dekat gaya aksial terbesar; menurut IS 456, hingga 3%. Kini kurva tegangan tiap standar diintegrasikan pada daerah tekan. Balok dan pelat tidak berubah.",
+    "ja": "コンクリートの柱と壁を設計し直してください。NBR 6118 と IS 456 では、二軸曲げを受ける柱を、圧縮域の幅が一定の場合にだけ成り立つ矩形応力ブロックで検定していました。圧縮域が隅にあると耐力が大きく出ていました。NBR 6118 では C50 以下で最大 12%、C70 で最大 29% 大きい曲げ耐力となり、最大軸力の近くではさらに大きく、IS 456 では最大 3% でした。現在は各規準の応力曲線を圧縮域で積分します。梁とスラブは変わりません。",
+    "vi": "Hãy thiết kế lại cột và vách bê tông. Theo NBR 6118 và IS 456, cột chịu uốn theo hai trục được kiểm tra bằng khối ứng suất chữ nhật chỉ đúng khi vùng nén có bề rộng không đổi. Khi vùng nén nằm ở góc, khả năng chịu lực bị tính lớn hơn: theo NBR 6118, mô men lớn hơn tới 12% đến C50 và tới 29% với C70, và nhiều hơn nữa khi gần lực dọc lớn nhất; theo IS 456, tới 3%. Nay đường cong ứng suất của từng tiêu chuẩn được tích phân trên vùng nén. Dầm và sàn không đổi.",
+    "ko": "콘크리트 기둥과 벽을 다시 설계하세요. NBR 6118과 IS 456에서 두 축으로 휨을 받는 기둥은 압축 영역의 폭이 일정할 때만 맞는 직사각형 응력 블록으로 검토되었습니다. 압축 영역이 모서리에 있으면 내력이 크게 나왔습니다. NBR 6118에서는 C50까지 최대 12%, C70에서 최대 29% 큰 모멘트가 나왔고 최대 축력에 가까우면 더 컸으며, IS 456에서는 최대 3%였습니다. 이제 각 기준의 응력 곡선을 압축 영역에서 적분합니다. 보와 슬래브는 바뀌지 않습니다.",
+    "pl": "Zaprojektuj ponownie słupy i ściany żelbetowe. Według NBR 6118 i IS 456 słup zginany w dwóch płaszczyznach był sprawdzany z prostokątnym blokiem naprężeń, który obowiązuje tylko przy stałej szerokości strefy ściskanej. W narożu dawał zbyt dużą nośność: według NBR 6118 do 12% większy moment do C50 i do 29% przy C70, a blisko największej siły osiowej jeszcze więcej; według IS 456 do 3%. Teraz krzywa naprężeń danej normy jest całkowana po strefie ściskanej. Belki i płyty się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-oblique-column-compression-zone.md",
+    "heading": "Columns bent about both axes under NBR 6118 and IS 456"
+  }
+}

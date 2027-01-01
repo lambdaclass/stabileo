@@ -38,6 +38,9 @@ CLAUSE = {
 }
 
 
+PARABOLA_CLAUSE = {'nbr': '8.2.10.1, 17.2.2', 'is456': '38.1 (c), Fig. 21, 39.1 (b)'}
+
+
 def clause(code, check):
     return CLAUSE[LAW[code]['law']][check]
 
@@ -342,6 +345,84 @@ def biaxial_capacity(code, b, h, bars, fck, fyk, n_kn, angle_deg, steps=90, dept
             k = (target - a1) / (a2 - a1)
             best = math.hypot(mx1 + k * (mx2 - mx1), my1 + k * (my2 - my1))
     return best
+
+
+def parabola_law(code, fck):
+    """Design stress curve of the concrete, a parabola of exponent `n` up to `e2` and a constant `peak` up to `eu`."""
+    law = LAW[code]['law']
+    if law == 'nbr':
+        brittle = 1.0 if fck <= 40 else (40.0 / fck) ** (1 / 3)
+        if fck <= 50:
+            return dict(peak=0.85 * brittle * fck / 1.4, e2=0.002, eu=0.0035, n=2.0)
+        rest = (90.0 - fck) / 100
+        return dict(peak=0.85 * brittle * fck / 1.4, e2=0.002 + 0.000085 * (fck - 50) ** 0.53, eu=0.0026 + 0.035 * rest ** 4, n=1.4 + 23.4 * rest ** 4)
+    if law == 'is456':
+        return dict(peak=0.67 * fck / 1.5, e2=0.002, eu=0.0035, n=2.0)
+    raise KeyError(law)
+
+
+def corner_capacity(code, b, h, bars, fck, fyk, n_kn, angle_deg, turns=60, strips=240):
+    """
+    Resultant design moment at constant design axial force for a demand whose Mx:My is cos:sin of the angle, with the
+    stress curve of the standard summed over strips parallel to the neutral axis. Strains turn about the extreme
+    fibre while the axis is inside the section, and about the fibre (eu - e2)/eu of the depth in once it is outside.
+    """
+    c_law, fyd = parabola_law(code, fck), block(code, fck, fyk)['fyd']
+    stress = lambda e: 0.0 if e <= 0 else c_law['peak'] * (1 - (1 - min(e, c_law['e2']) / c_law['e2']) ** c_law['n'])
+    contour = []
+    for i in range(turns + 1):
+        alpha = math.radians(90.0 * i / turns)
+        ux, uy = math.sin(alpha), math.cos(alpha)
+        reach = (b * ux + h * uy) / 2
+        depth = 2 * reach
+        sections = []
+        for j in range(strips):
+            s = reach - depth * (j + 0.5) / strips
+            ends = _chord(b, h, ux, uy, s)
+            sections.append((depth * (j + 0.5) / strips, s, sum(ends) / 2, (ends[1] - ends[0]) * depth / strips))
+
+        def forces(c):
+            top = c_law['eu'] if c <= depth else c_law['e2'] * c / (c - depth * (c_law['eu'] - c_law['e2']) / c_law['eu'])
+            n = mx = my = 0.0
+            for u, s, t, area in sections:
+                f = stress(top * (c - u) / c) * area
+                n += f
+                mx += f * (s * uy - t * ux)
+                my += f * (s * ux + t * uy)
+            for x, y, area in bars:
+                e = top * (c - (reach - x * ux - y * uy)) / c
+                f = (max(-fyd, min(fyd, e * ES)) - stress(e)) * area
+                n += f
+                mx += f * y
+                my += f * x
+            return n / 1e3, mx / 1e6, my / 1e6
+
+        low, high = depth * 1e-3, depth * 50
+        for _ in range(50):
+            c = math.sqrt(low * high)
+            if forces(c)[0] < n_kn:
+                low = c
+            else:
+                high = c
+        contour.append(forces(high)[1:])
+    target = math.radians(angle_deg)
+    for (mx1, my1), (mx2, my2) in zip(contour, contour[1:]):
+        a1, a2 = math.atan2(my1, mx1), math.atan2(my2, mx2)
+        if (a1 - target) * (a2 - target) <= 0 and a1 != a2:
+            k = (target - a1) / (a2 - a1)
+            return math.hypot(mx1 + k * (mx2 - mx1), my1 + k * (my2 - my1))
+    return None
+
+
+def _chord(b, h, ux, uy, s):
+    """Where the line x·ux + y·uy = s leaves the rectangle, along (uy, -ux) from the foot of the perpendicular."""
+    low, high = -math.inf, math.inf
+    for along, across, half in ((uy, s * ux, b / 2), (-ux, s * uy, h / 2)):
+        if abs(along) < 1e-12:
+            continue
+        p, q = (-half - across) / along, (half - across) / along
+        low, high = max(low, min(p, q)), min(high, max(p, q))
+    return (low, high) if high > low else (0.0, 0.0)
 
 
 def is456_biaxial(b, h, layers, bars, fck, fyk, n_kn, angle_deg):
