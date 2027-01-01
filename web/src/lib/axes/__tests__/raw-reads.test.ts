@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SOURCES } from './helpers/texts';
 import allowed from './raw-reads-allowed.json';
 
-const OUT = /^(research|admin)|e2e-hooks|\/(edu|research|tools|i18n|interop|templates|blog|landing|provenance|diagram-game|examples|wasm|three|canvas|data|section|ifc|flex|mohr|stress|interaction|excel-import)\/|^lib\/engine\/(steps|detailing)\//;
+const OUT = /^(research|admin)|e2e-hooks|\/(edu|research|tools|i18n|interop|mcp|templates|blog|landing|provenance|diagram-game|examples|wasm|three|canvas|data|section|ifc|flex|mohr|stress|interaction|excel-import)\/|^lib\/engine\/(steps|detailing)\//;
 const COMMENT = /^\s*(\*|\/\/|\/\*)/;
 const CONVERTED = /NameShown|NameIn\(|NameOf\(|combinationNames\(|caseNames\(|namedCases\(|namedCombinations\(|planValue|planShown|planTyped|planPoint|planRange|userVec|userRot|userComponent|modelVec|toUser|heightValue|heightText|userXY|coordShown|userCoords|planStrip|twoD\./;
 

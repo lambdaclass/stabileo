@@ -202,6 +202,22 @@ export function stabiliseOrphanRotations3D(input: SolverInput3D): OrphanStabilis
   return { touched, created };
 }
 
+/** The input with the springs its present supports call for, those of an earlier pass taken off; the one given is not modified. */
+export function restabilised3D(input: SolverInput3D): SolverInput3D {
+  const supports = new Map<number, SolverSupport3D>();
+  for (const [id, sup] of input.supports) {
+    const own = { ...sup };
+    ROT_SPRINGS.forEach((k, i) => { if (sup.stabilised && (sup.stabilisedAxes?.[i] ?? true)) delete own[k]; });
+    delete own.stabilised;
+    delete own.stabilisedAxes;
+    const holds = [own.rx, own.ry, own.rz, own.rrx, own.rry, own.rrz].some(Boolean);
+    if (sup.stabilised !== 'created' || holds) supports.set(id, own);
+  }
+  const out = { ...input, supports };
+  stabiliseOrphanRotations3D(out);
+  return out;
+}
+
 /**
  * Nodes whose rotations are real even where no frame member reaches them: a
  * shell, a connector or a constraint acts on them.
