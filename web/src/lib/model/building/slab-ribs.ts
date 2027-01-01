@@ -216,11 +216,11 @@ const LINE = 1e-3;
 
 /** Whether any of these members runs over a node of the shells between its ends: it bends apart from them there. */
 function crossesUnjoined(members: readonly number[], nodes: ReadonlySet<number>): boolean {
-  const along = new Map<string, Map<number, Array<{ at: number; off: number }>>>();
+  const along = new Map<number, Map<number, Array<{ at: number; off: number }>>>();
   return members.some((id) => {
     const e = modelStore.elements.get(id), a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ), L = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
     if (!a || !b || L < LINE) return false;
-    const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, key = `${u.x.toFixed(6)},${u.y.toFixed(6)}`, off = (p: P2) => u.x * p.y - u.y * p.x, at = (p: P2) => u.x * p.x + u.y * p.y;
+    const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, key = Math.round(Math.atan2(u.y, u.x) * 1e6), off = (p: P2) => u.x * p.y - u.y * p.x, at = (p: P2) => u.x * p.x + u.y * p.y;
     let lines = along.get(key);
     if (!lines) {
       along.set(key, lines = new Map());
