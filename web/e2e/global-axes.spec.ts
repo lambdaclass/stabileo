@@ -146,6 +146,43 @@ if (BUILD_FEATURES.globalAxes) test.describe('Global axes enabled', () => {
     await page.screenshot({ path: test.info().outputPath('basic-2d-y-up.png') });
   });
 
+  test('@smoke a case Stabileo named says the axis chosen, and one renamed by hand stays as typed: undone, redone and saved', async ({ pro: page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('pro-simple-shed'));
+    type Case = { id: number; name: string; axisNamed?: boolean; nameTyped?: boolean };
+    const cases = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.loadCases as Case[]);
+    expect(await page.evaluate(() => {
+      const project = JSON.parse(window.__stabileo.serializeProject());
+      Object.assign(project.snapshot.loadCases.at(-1), { name: 'Wind +Y', axisNamed: true });
+      return window.__stabileoActions.loadProject(project);
+    })).toBe(true);
+    const named = (await cases()).find((c) => c.axisNamed)!, at = (await cases()).findIndex((c) => c.id === named.id);
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-loads').click();
+    const name = page.locator('input.lc-name').nth(at);
+    await expect(name).toHaveValue(named.name);
+
+    const triad = (await page.getByTestId('axes-open-3d').boundingBox())!;
+    await page.mouse.click(triad.x + triad.width / 2, triad.y + triad.height / 2);
+    const picker = page.getByTestId('axes-picker');
+    await picker.getByTestId('axes-up-+Y').click();
+    await picker.getByTestId('axes-done').click();
+    await expect(name).toHaveValue('Wind −Z');
+    expect(await cases()).toContainEqual(expect.objectContaining({ id: named.id, name: named.name, axisNamed: true }));
+
+    await name.fill('Mine X');
+    await name.blur();
+    const mine = () => cases().then((all) => all.find((c) => c.id === named.id)!);
+    await expect.poll(mine).toMatchObject({ name: 'Mine X', nameTyped: true });
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(name).toHaveValue('Wind −Z');
+    expect(await mine()).toMatchObject({ name: named.name, axisNamed: true });
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(name).toHaveValue('Mine X');
+
+    expect(await page.evaluate(() => window.__stabileoActions.loadProject(JSON.parse(window.__stabileo.serializeProject())))).toBe(true);
+    expect(await mine()).toMatchObject({ name: 'Mine X', nameTyped: true });
+  });
+
   test('@smoke Settings links to the axes picker', async ({ pro: page }) => {
     await page.getByTestId('pro-settings').click();
     await expect(page.getByTestId('cfg-axes-summary')).toContainText('Z');
