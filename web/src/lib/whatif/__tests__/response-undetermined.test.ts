@@ -18,6 +18,21 @@ const sliver = (() => {
 const read = (member: ElementForces3D) =>
   response3D({ displacements: [], reactions: [], elementForces: [member] } as unknown as AnalysisResults3D, { members: [79], nodes: [], supports: [] });
 
+/** The bending moment under the two patches by statics, sampled finely. */
+function sampledPeak(): number {
+  const patches = [{ a: 0.2, b: 0.3 }, { a: 3.2, b: 3.3 }];
+  const moment = (end: number, q: number, x: number) => end * x - patches.reduce((s, p) => s + (x <= p.a ? 0 : q * (Math.min(x, p.b) - p.a) * (x - (p.a + Math.min(x, p.b)) / 2)), 0);
+  let peak = 0;
+  for (let k = 0; k <= 500_000; k++) { const x = (5 * k) / 500_000; peak = Math.max(peak, Math.hypot(moment(130, 1000, x), moment(7.6518, 58.86, x))); }
+  return peak;
+}
+
+describe('"What if?" on a member whose resultant peaks where two pieces of its diagram meet', () => {
+  it('reads the peak statics gives', () => {
+    expect(read(runway).moment).toBeCloseTo(sampledPeak(), 6);
+  });
+});
+
 describe('"What if?" on a member whose resultant extrema cannot be determined', () => {
   it('reads the resultant as undetermined, which the panel says in words, instead of throwing out of the page', () => {
     const r = read(sliver);
