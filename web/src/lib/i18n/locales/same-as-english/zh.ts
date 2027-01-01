@@ -243,4 +243,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations13",
   "wb.stations5",
   "writeLoad.sameAsI",
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

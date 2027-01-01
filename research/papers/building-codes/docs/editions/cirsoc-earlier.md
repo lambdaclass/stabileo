@@ -21,10 +21,10 @@ INTI groups the codes in generations.
 |---|---|---|---|
 | First | Res. 977/1983, ratified by Res. 621/1984 and updated by Res. 168/1985 (Ministry of Public Works and Services) | 1983 | CIRSOC 101 (1982), 102 (1982; its Part 1 cites a 1994 edition), 201 (1982; the INTI scan is the December 1984 printing), 301 (the INTI copy is the December 1984 edition); INPRES-CIRSOC 103 (1983; CIRSOC 301 cites a 1991 edition) |
 | Second | Res. 247/2012 (Secretariat of Public Works) | 1 January 2013 | CIRSOC 101, 102, 104, 201 and 301 (2005); INPRES-CIRSOC 103 Parts II and IV (2005); 302 (2005); 108, 304, 305, 308 and 501 (2007); 303 (2009); 701 and 704 (2010) |
-| Third | Res. 30/2019 (INPRES-CIRSOC 103 Parts I and IV, CIRSOC 306 and 401); Res. MOP 112/2023 (301-2018); Res. 11/2026 (101 and 102-2025, 200-2024, 201-2025) | 2019 to 2026 | the editions Stabileo implements, and 103 Part IV, which Stabileo does not use |
+| Third | Res. 30/2019 (INPRES-CIRSOC 103 Parts I and IV, CIRSOC 306 and 401); Res. MOP 112/2023, corrected by 170/2023 (301-2018 and INPRES-CIRSOC 103 Part II-2021); Res. 11/2026 (101 and 102-2025, 200-2024, 201-2025) | 2019 to 2026 | the editions Stabileo implements, and 103 Part IV, which Stabileo does not use |
 
-CIRSOC 104-2005 (snow and ice) and INPRES-CIRSOC 103 Part II-2005 (seismic concrete) have no later edition and are
-still the ones in force.
+CIRSOC 104-2005 (snow and ice) has no later edition and is still the one in force. INPRES-CIRSOC 103 Part II-2005
+(seismic concrete) was followed by the 2021 edition, Anexo XVII of Res. MOP 112/2023 as Res. 170/2023 corrected it.
 
 ## Why the earlier editions still matter
 
@@ -65,7 +65,7 @@ checked against the 2005 generation. One designed before 2013 may be on the firs
 
 ## What Stabileo has today
 
-- **Bound by default:** the third generation, plus 104-2005 and 103 Part II-2005.
+- **Bound by default:** the third generation, plus 104-2005.
 - **The registry knows the editions.** `web/src/lib/codes/regulation.ts` lists 101, 102 and 201 of 2005, marks
   them as not applied, and forbids mixing clause numbers between editions.
 - **CIRSOC 201-2005 φ.** The Basic mode's section calculator computes φ by 201-2005 §9.3.2: spiral 0.70,
@@ -140,7 +140,8 @@ CIRSOC 201-2005 follows ACI 318-05; 201-2025 follows ACI 318-19. The numbering c
 | Development length, straight bars | (12/25, 3/5, 18/25, 9/10)·fy/√f'c·db (§12.2.2) | Tabla 25.4.2.3 | between −2 % and +1 % |
 | Torsion threshold | φ·(1/12)·√f'c·Acp²/pcp, with the 1/3 axial term (§11.6.1) | φ·0.083·√f'c·Acp²/pcp·√(1 + Nu/(0.33·Ag·√f'c)) (Tabla 22.7.4.1) | equivalent |
 
-Seismic concrete detailing stays in INPRES-CIRSOC 103 Part II-2005 in both generations.
+Seismic concrete detailing stays in INPRES-CIRSOC 103 Part II in both generations: the 2005 edition in the second, that
+of 2021 in the third. The concrete sheets design with either.
 
 ### Steel: CIRSOC 301-2005 and 301-2018
 
@@ -193,7 +194,7 @@ The first generation is listed for completeness. The values below were read in t
 |---|---|---|
 | CIRSOC 101, 102, 201, 301 and INPRES-CIRSOC 103 Part II, Edición Julio 2005, with their commentaries | official (3) | INTI, `vigencia-2013/` folder |
 | CIRSOC 101-2025, 102-2025, 201-2025 and 301-2018 | official (3) | INTI and the Boletín Oficial annexes |
-| Res. 247/2012 with its annex list; Res. 11/2026; Res. MOP 112/2023 and 302/2023 | legal (2) | INTI legal folder; Boletín Oficial |
+| Res. 247/2012 with its annex list; Res. 11/2026; Res. MOP 112/2023, 170/2023 and 302/2023 | legal (2) | INTI legal folder; Boletín Oficial |
 | Provincial and municipal adhesion instruments | legal (2), listed and not read | INTI legal folder |
 | CIRSOC 101-1982, 102-1982, 301 (1984), 201-1982 and 103 (1983) | official (3) where read | INTI, `area100`, `area200` and `area300` folders |
 | ACI 318-05 and 318-19, AISC LRFD 1999 and 360-10 | mother codes (2) | through the audits in this folder |

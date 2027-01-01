@@ -43,7 +43,10 @@ export interface SlabDemand {
   openings?: Array<Array<{ x: number; y: number }>>;
 }
 
-export interface SlabComboForces { combo: string; bottomX: number; bottomY: number; topX: number; topY: number; qx: number; qy: number }
+export interface SlabComboForces { combo: string; bottomX: number; bottomY: number; topX: number; topY: number; qx: number; qy: number;
+  /** The two shears of the element where |qx| + |qy| is largest, d or more from every support's face; absent in a slab on columns, whose shears are averaged along the wide-beam section. */
+  qBoth?: { x: number; y: number };
+}
 
 /** A panel the level's plan reads as a cantilever: spanning `dir` from its one support, `length` m clear. */
 export interface SlabSpan { kind: 'cantilever'; dir: 'x' | 'y'; length: number }

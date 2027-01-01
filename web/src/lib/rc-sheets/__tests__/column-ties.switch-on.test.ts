@@ -96,9 +96,11 @@ describe('column ties along the storey', () => {
     expect(held.notes).toContain('rcSheets.elev.n.shearHolds');
   });
 
-  it('TS 500: one spacing along the storey', () => {
+  it('TS 500: one spacing along the storey, closer over a lap: a quarter of the side, 200 mm and six of them (9.2.5a)', () => {
     const seg = tieSegments(columnTieLayout(row({ s: 0.15, lap: 0.6, joint: 0 }), 'ts500-2000'));
-    expect(seg.map((z) => [z.kind, z.spacing, z.clause])).toEqual([['lap', 0.15, '9.3'], ['middle', 0.15, '7.4.1']]);
+    expect(seg.map((z) => [z.kind, z.spacing, z.clause])).toEqual([['lap', 0.1, '9.2.5a, 9.2.6a'], ['middle', 0.15, '7.4.1']]);
+    const short = tieSegments(columnTieLayout(row({ s: 0.15, lap: 0.3, joint: 0 }), 'ts500-2000'));
+    expect(short.find((z) => z.kind === 'lap')!.spacing).toBeCloseTo(0.3 / 5, 9);
   });
 });
 
@@ -129,7 +131,7 @@ describe('the end zone the project asks for', () => {
   });
 });
 
-it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'] as const)('known wrong result: #2670 distributes residual space and closes both sides of the joint under %s', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'] as const)('known wrong result: #2670 distributes residual space and closes both sides of the joint under %s', code => {
   const r = row({ s: 0.2, joint: 0.6, tieMax: 0.2 });
   r.demand.lu = 3.001;
   const l = columnTieLayout(r, code);

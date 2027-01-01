@@ -21,7 +21,7 @@ const demand = (o: Partial<BeamDemand> = {}): BeamDemand => ({
   start: sec(0, 0, 90), span: sec(2.8, 60, 0), end: sec(6, 0, 130),
   negAny: { value: 130 }, nNegAny: 0, vu: { value: 120 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
 });
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 
 describe('a combination\'s peak moment is carried by the bars where it acts', () => {
   it('maps the peak to the nearest of the three sections', () => {
@@ -92,16 +92,26 @@ describe('a beam\'s bars anchored in an end column', () => {
     }
   });
 
+  it('trades a bar that does not anchor for a thinner one sized on the moment, not on what the short hooks left out', () => {
+    for (const code of ['ts500-2000', 'cirsoc201-2025'] as const) for (const half of [0.15, 0.175]) {
+      const l = frameSpan(code, { half }), area = l.bars.filter((b) => b.face === 'top' && b.from < 0).reduce((s, b) => s + b.bars.count * barArea(b.bars.dia), 0);
+      expect(anchor(l).ok, `${code} ${half}`).toBe(true);
+      expect(l.utilization, `${code} ${half}`).toBeLessThanOrEqual(1 + 1e-6);
+      expect(area, `${code} ${half}`).toBeLessThan(13);
+    }
+  });
+
   it('reads the along-the-bar reach from the room, the bend\'s quarter arc and the tail', () => {
     const code = ec2LineCode(EC2_SET);
     expect(code.alongBar).toBe(true);
-    expect(TS500_LINE.alongBar).toBe(true);
+    expect(TS500_LINE.alongBar, 'Fig. 9.1 measures ℓbk to the outside of the hook').toBeUndefined();
+    expect(TS500_LINE.alongFallback).toBeDefined();
     expect(CIRSOC_LINE.alongBar).toBeUndefined();
   });
 
   it('under chapter 18 a hook in the joint takes ldh = fy·db/(5.4·√f\'c) (§18.8.5.1), not §25.4.3\'s', () => {
-    expect(CIRSOC_LINE.jointHooked!(ctx, 16)).toBeCloseTo((420 * 16) / (5.4 * 5) / 1000, 9);
-    expect(CIRSOC_LINE.jointHooked!({ ...ctx, mat: { fc: 64, fy: 420 } }, 10)).toBeCloseTo(0.15, 9);
+    expect(CIRSOC_LINE.jointHooked!(ctx, 16, 0.5)).toBeCloseTo((420 * 16) / (5.4 * 5) / 1000, 9);
+    expect(CIRSOC_LINE.jointHooked!({ ...ctx, mat: { fc: 64, fy: 420 } }, 10, 0.5)).toBeCloseTo(0.15, 9);
     const l = frameSpan('cirsoc201-2025', { seismic: true });
     const v = anchor(l);
     expect(v.ok).toBe(true);
@@ -144,7 +154,7 @@ describe('the neutral axis limit without redistribution (5.5(4), δ = 1)', () =>
   });
 });
 
-const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService']);
+const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService']);
 
 describe('a TS 500 slab proposal', () => {
   const slab = (m: number, h = 0.15) => ({
@@ -161,7 +171,7 @@ describe('a TS 500 slab proposal', () => {
       const bad = r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label);
       if (bad.length) failing.push(m);
       if (bad.includes('rcSheets.ts500.v.rhoBal')) past.push(m);
-      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
+      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.v.deflectionNoService'] : []);
     }
     expect(failing[0], 'from here no mesh carries it within 0.85·ρb (7.3): the slab needs more depth').toBe(51.5);
     expect(past).toEqual(failing);

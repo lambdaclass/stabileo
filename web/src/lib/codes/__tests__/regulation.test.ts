@@ -38,9 +38,10 @@ describe('regulation registry', () => {
     expect(findRegulation('cirsoc-201', '2005')?.inForce).toBeNull();
   });
 
-  it('records INPRES-CIRSOC 103 Parte II as the 2005 edition that was supplied', () => {
-    // An earlier audit assumed 2021. The supplied document says Edición Julio 2005.
-    expect(editionsOf('inpres-cirsoc-103-ii')).toEqual(['2005']);
+  it('records INPRES-CIRSOC 103 Parte II in both editions, the 2021 one in force by Resolución MOP 112/2023', () => {
+    expect(editionsOf('inpres-cirsoc-103-ii')).toEqual(['2021', '2005']);
+    expect(findRegulation('inpres-cirsoc-103-ii', '2021')?.inForce?.instrument).toMatch(/112\/2023.*170\/2023/);
+    expect(findRegulation('inpres-cirsoc-103-ii', '2005')?.inForce).toBeNull();
   });
 
   it('has a converted text for every regulation that claims one', () => {

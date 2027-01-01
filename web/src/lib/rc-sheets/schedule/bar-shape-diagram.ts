@@ -73,6 +73,8 @@ export interface RcShapeLeg {
   at: Pt2;
   /** True when the leg runs more across the diagram than up it. Drives label placement. */
   horizontal: boolean;
+  /** Not a leg but the diameter of a hoop or a spiral, out to out. */
+  diameter?: true;
 }
 
 /** A hook, as the schedule dimensions it: by the angle turned and the tail left. */

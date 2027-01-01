@@ -50,7 +50,7 @@
 import { NBR7190_CLASSES, nbr7190Label } from '../engine/codes/brazil/nbr7190/classes';
 
 export type NonMetalFamily = 'concrete' | 'timber';
-export type NonMetalRegion = 'AR' | 'EU' | 'US' | 'BR' | 'IN';
+export type NonMetalRegion = 'AR' | 'EU' | 'US' | 'BR' | 'IN' | 'VN';
 
 export interface ConcreteGrade {
   id: string;
@@ -111,11 +111,21 @@ const eIs = (fckCube: number) => Math.round(5000 * Math.sqrt(fckCube));
 const eNbr = (fck: number) => Math.round(Math.min(1, 0.8 + 0.2 * fck / 80)
   * (fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * Math.cbrt(fck / 10 + 1.25)));
 
+/** TCVN 5574:2018 Table 10: Eb of heavy concrete by class B, the 150 mm cube strength in MPa. */
+const TCVN_EB: ReadonlyArray<readonly [number, number]> = [[15, 24000], [20, 27500], [25, 30000], [30, 32500], [35, 34500], [40, 36000], [45, 37000], [50, 38000], [55, 39000], [60, 39500]];
+const eTcvn = (cube: number) => {
+  const i = TCVN_EB.findIndex(([b]) => b >= cube - 1e-9);
+  if (i <= 0) return TCVN_EB.at(i)![1];
+  const [b1, e1] = TCVN_EB[i - 1]!, [b2, e2] = TCVN_EB[i]!;
+  return Math.round(e1 + (e2 - e1) * (cube - b1) / (b2 - b1));
+};
+
 /** The elastic modulus the concrete code of a region gives for a cylinder strength, MPa; ACI 318's where the region has none of its own. */
 export function concreteModulus(region: string | undefined, fck: number): number {
   if (region === 'EU') return eEn(fck);
   if (region === 'BR') return eNbr(fck);
   if (region === 'IN') return eIs(fck / 0.8);
+  if (region === 'VN') return eTcvn(fck / 0.8);
   return eAci(fck);
 }
 
@@ -147,6 +157,10 @@ export const CONCRETE: ConcreteGrade[] = [
   ...[20, 25, 30, 35, 40, 45, 50].map((cube) =>
     concrete(`is-m${cube}`, `M${cube}`, 'IN', 'IS 456', 0.8 * cube, eIs(cube), 25, cube,
       'IS 456: M is the 150 mm cube strength; fck = 0.8 fck,cube. Ec = 5000 √fck,cube.')),
+
+  ...TCVN_EB.map(([cube, e]) =>
+    concrete(`tcvn-b${cube}`, `B${cube}`, 'VN', 'TCVN 5574', 0.8 * cube, e, 25, cube,
+      'TCVN 5574: B is the 150 mm cube strength; fck = 0.8 B. Eb of Table 10.')),
 
   // ── Brazil, NBR 6118. Modulus for granite aggregate; NBR scales it by the
   //    aggregate type, which no other code here does. ──

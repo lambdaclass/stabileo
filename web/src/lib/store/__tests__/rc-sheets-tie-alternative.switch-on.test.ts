@@ -15,6 +15,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, seismicAdvice, setRcOption, setSheetCode } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { alternatives, lineAlternatives, widerTieLists } from '../rc-sheets-resize';
 import { applyAlternative, canApply } from '../rc-sheets-apply';
 import { designData, patchDesignData } from '../design-data';
@@ -53,7 +54,7 @@ describe('stirrups the project does not allow', () => {
   it('are offered where chapter 18 cannot be met with the allowed ones, and applied they change the design data the frame then verifies with', () => {
     solvedFrame();
     setSheetCode('cirsoc201-2025');
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     patchDesignData({ stirrupDiametersMm: [6] });
     expect(widerTieLists()[0]).toEqual({ dia: 8, list: [6, 8] });
     expect(widerTieLists().every((k) => k.dia > 6 && k.dia <= 16 && k.list.join() === `6,${k.dia}`)).toBe(true);
@@ -93,7 +94,7 @@ describe('chapter 18 against the loads', () => {
   it('is recommended with seismic loads and off, questioned on without them (the empty earthquake case of a new model is none), and silent when both agree or the code has no such chapter', () => {
     setSheetCode('cirsoc201-2025');
     expect(seismicAdvice()).toBeNull();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     expect(seismicAdvice()).toBe('withoutLoads');
     const quake = modelStore.model.loadCases.find((c) => c.type === 'E')!.id;
     expect(seismicAdvice()).toBe('withoutLoads');

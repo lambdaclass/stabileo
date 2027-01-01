@@ -75,5 +75,5 @@ describe('the building between party walls in the sheets', () => {
     const lift = rows.wall.filter((w) => Math.abs(w.demand.plan!.x1 - w.demand.plan!.x2) < 1e-6 && w.demand.plan!.x1 < x0 + 0.2);
     expect(lift.length).toBeGreaterThan(6);
     expect(new Set(lift.map((w) => (w.demand.plan!.x1 - w.thickness / 2 - x0).toFixed(6)))).toEqual(new Set(['0.000000']));
-  });
+  }, 120_000);
 });

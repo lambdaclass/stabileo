@@ -15,9 +15,9 @@ export interface WallShort { inPlane: boolean; vertical: boolean; horizontal: bo
 const MOST_STEPS = 150;
 
 /** The first bars that leave nothing short, a step at a time from `start`; the last ones reached where no larger bar fits. */
-export function settleWall<E>(d: WallDemand, c: WallContext, start: WallAdopted, evaluate: (a: WallAdopted) => E, shortOf: (e: E, a: WallAdopted) => WallShort, bars: { boundary: readonly number[]; mesh: readonly number[] } = { boundary: boundaryBars(c.diameters), mesh: c.diameters }): { a: WallAdopted; e: E; iterations: number } {
+export function settleWall<E>(d: WallDemand, c: WallContext, start: WallAdopted, evaluate: (a: WallAdopted) => E, shortOf: (e: E, a: WallAdopted) => WallShort, bars: { boundary: readonly number[]; mesh: readonly number[]; pitch?: (dia: number) => number; corner?: true; allows?: (b: NonNullable<WallAdopted['boundary']>, a: WallAdopted) => boolean } = { boundary: boundaryBars(c.diameters), mesh: c.diameters }): { a: WallAdopted; e: E; iterations: number } {
   const steel = (b: { count: number; diameter: number }) => b.count * barArea(b.diameter);
-  const boundaries = bars.boundary.flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter }))).sort((p, q) => steel(p) - steel(q));
+  const boundaries = bars.boundary.flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter, ...(bars.pitch ? { pitch: bars.pitch(diameter) } : {}), ...(bars.corner ? { corner: true as const } : {}) }))).sort((p, q) => steel(p) - steel(q));
   const closer = (a: WallAdopted, mesh: 'vertical' | 'horizontal'): WallAdopted => {
     const { diameter, spacing } = a[mesh];
     if (spacing > 0.1 + 1e-9) return { ...a, [mesh]: { diameter, spacing: roundDown(spacing - 0.025) } };
@@ -30,7 +30,7 @@ export function settleWall<E>(d: WallDemand, c: WallContext, start: WallAdopted,
     if (!short.inPlane && !short.vertical && !short.horizontal) break;
     if (short.inPlane) {
       const now = a.boundary ? steel(a.boundary) : 0;
-      const next = boundaries.find((b) => steel(b) > now + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...before, boundary: b }));
+      const next = boundaries.find((b) => steel(b) > now + 1e-9 && (bars.allows?.(b, before) ?? true) && wallBoundaryFits(d.length, d.thickness, c.cover, { ...before, boundary: b }));
       a = next ? { ...a, boundary: next } : closer(a, 'vertical');
     }
     if (short.vertical) a = closer(a, 'vertical');

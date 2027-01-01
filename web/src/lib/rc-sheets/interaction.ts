@@ -3,12 +3,16 @@ import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-ba
 import { biaxialExponent, momentAt, sectionResistance, type PlaneSection } from '../engine/design/eurocode/ec2-column';
 import { columnBars, type ColumnRow } from './column-row';
 import { EC2_SET, matOf, momentCapacity, UK_SET, type Ec2Set, type Layer } from './ec2/basis';
+import { roundCapacity } from './round';
 import { is456Mat } from './is456/basis';
 import * as is456 from './is456/biaxial';
 import { nbrMat } from './nbr6118/basis';
 import * as nbr6118 from './nbr6118/biaxial';
+import { tcvnMat } from './tcvn5574/basis';
 import { ts500Mat } from './ts500/basis';
 import * as ts500 from './ts500/biaxial';
+import { aci08Mat, aci08SetOf, reducedOf } from './aci318-08/basis';
+import * as aci08 from './aci318-08/biaxial';
 import type { ForceState, Materials, SheetCode } from './types';
 import { wallStripBars, wallVerticalBars } from './wall-member';
 import type { WallRow } from './wall-row';
@@ -32,8 +36,6 @@ export interface Capacity {
 }
 
 const EC2: Partial<Record<SheetCode, Ec2Set>> = { 'en1992-1-1': EC2_SET, 'bs-en1992-1-1': UK_SET };
-const RECT = { 'ts500-2000': ts500, 'is456-2000': is456, 'nbr6118-2023': nbr6118 } as const;
-const isRect = (code: SheetCode): code is keyof typeof RECT => code in RECT;
 
 /** §22.2.2.1. */
 const CRUSHING = 0.003;
@@ -68,11 +70,23 @@ function rayOn(points: ReadonlyArray<MomentPoint & { alpha: number }>, mx: numbe
   return Math.hypot(near.mx, near.my);
 }
 
-function rectCapacity(code: keyof typeof RECT, section: ts500.RectSection, mat: Materials): Capacity {
-  const read = code === 'ts500-2000' ? (() => { const t = ts500Mat(mat); return { limits: ts500.axialLimits(section, t), contour: (n: number) => ts500.contour(section, t, n) }; })()
-    : code === 'is456-2000' ? (() => { const t = is456Mat(mat); return { limits: is456.axialLimits(section, t), contour: (n: number) => is456.contour(section, t, n) }; })()
-    : (() => { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(section, t), contour: (n: number) => nbr6118.contour(section, t, n) }; })();
-  const at = new Map<number, ReturnType<typeof read.contour>>();
+interface Reading { limits: AxialLimits; contour(n: number): Array<MomentPoint & { alpha: number }> }
+
+function readingOf(code: SheetCode, s: ts500.RectSection, mat: Materials): Reading | null {
+  if (code === 'ts500-2000') { const t = ts500Mat(mat); return { limits: ts500.axialLimits(s, t), contour: (n) => ts500.contour(s, t, n) }; }
+  if (code === 'is456-2000') { const t = is456Mat(mat); return { limits: is456.axialLimits(s, t), contour: (n) => is456.contour(s, t, n) }; }
+  if (code === 'nbr6118-2023') { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(s, t), contour: (n) => nbr6118.contour(s, t, n) }; }
+  if (code === 'tcvn5574-2018') { const t = tcvnMat(mat, true); return { limits: nbr6118.axialLimits(s, t), contour: (n) => nbr6118.contour(s, t, n) }; }
+  const set = aci08SetOf(code);
+  if (!set) return null;
+  const t = aci08Mat(mat, set);
+  return { limits: aci08.axialLimits(s, t), contour: (n) => aci08.contour(s, t, n) };
+}
+
+function rectCapacity(code: SheetCode, section: ts500.RectSection, mat: Materials): Capacity | null {
+  const read = readingOf(code, section, mat);
+  if (!read) return null;
+  const at = new Map<number, ReturnType<Reading['contour']>>();
   return {
     limits: read.limits,
     along(n, mx, my) {
@@ -112,11 +126,14 @@ function ec2ColumnCapacity(row: ColumnRow, mat: Materials, set: Ec2Set): Capacit
 
 export function columnCapacity(row: ColumnRow, code: SheetCode): Capacity | null {
   if (!row.mat || row.pier) return null;
+  if (row.demand.round) {
+    const cap = roundCapacity(row, row.mat, code);
+    return { limits: { max: cap.max, min: cap.min }, along: (n) => (n > cap.max || n < cap.min ? null : cap.momentAt(n)) };
+  }
   const set = EC2[code];
   if (set) return ec2ColumnCapacity(row, row.mat, set);
   const bars = columnBars(row, row.adopted, row);
-  if (isRect(code)) return rectCapacity(code, { b: row.b, h: row.h, bars }, row.mat);
-  return kernelCapacity(prepareSection({ kind: 'rect', b: row.b, h: row.h }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
+  return rectCapacity(code, { b: row.b, h: row.h, bars }, row.mat) ?? kernelCapacity(prepareSection({ kind: 'rect', b: row.b, h: row.h }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
 
 /** A wall in its own plane: the moment is about the axis across its thickness, so it is `my` of a length × thickness section. */
@@ -139,14 +156,15 @@ export function wallCapacity(row: WallRow, code: SheetCode): Capacity | null {
       },
     };
   }
-  if (isRect(code)) return rectCapacity(code, { b: row.length, h: row.thickness, bars }, row.mat);
-  return kernelCapacity(prepareSection({ kind: 'rect', b: row.length, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
+  const old = aci08SetOf(code), h = old ? reducedOf(aci08Mat(row.mat, old), row.thickness) : row.thickness;
+  return rectCapacity(code, { b: row.length, h, bars }, row.mat) ?? kernelCapacity(prepareSection({ kind: 'rect', b: row.length, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
 
 /** A metre of a wall bent out of its plane, about the axis along its length. */
 export function wallStripCapacity(row: WallRow, code: SheetCode): Capacity | null {
-  if (!row.mat || EC2[code] || isRect(code)) return null;
-  const bars = wallStripBars(row.thickness, row.cover, row.adopted);
+  if (!row.mat || EC2[code] || code === 'ts500-2000' || code === 'is456-2000' || code === 'nbr6118-2023' || code === 'tcvn5574-2018') return null;
+  const bars = wallStripBars(row.thickness, row.cover, row.adopted), old = aci08SetOf(code);
+  if (old) return rectCapacity(code, { b: 1, h: reducedOf(aci08Mat(row.mat, old), row.thickness), bars }, row.mat);
   return kernelCapacity(prepareSection({ kind: 'rect', b: 1, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
 
@@ -154,7 +172,8 @@ export function wallStripCapacity(row: WallRow, code: SheetCode): Capacity | nul
 export interface SectionShape { outer: P[]; bars: Array<P & { area: number }> }
 const rectOf = (b: number, h: number): P[] => [{ x: -b / 2, y: -h / 2 }, { x: b / 2, y: -h / 2 }, { x: b / 2, y: h / 2 }, { x: -b / 2, y: h / 2 }];
 
-export const columnShape = (row: ColumnRow): SectionShape => ({ outer: rectOf(row.b, row.h), bars: columnBars(row, row.adopted, row) });
+const discOf = (D: number, sides = 48): P[] => Array.from({ length: sides }, (_, i) => ({ x: (D / 2) * Math.cos((2 * Math.PI * i) / sides), y: (D / 2) * Math.sin((2 * Math.PI * i) / sides) }));
+export const columnShape = (row: ColumnRow): SectionShape => ({ outer: row.demand.round ? discOf(row.b) : rectOf(row.b, row.h), bars: columnBars(row, row.adopted, row) });
 export const wallShape = (row: WallRow): SectionShape => ({ outer: rectOf(row.length, row.thickness), bars: wallVerticalBars(row.length, row.thickness, row.cover, row.adopted) });
 export const pierShape = (s: PierSection): SectionShape => ({ outer: s.outline.outer, bars: [...s.bars] });
 

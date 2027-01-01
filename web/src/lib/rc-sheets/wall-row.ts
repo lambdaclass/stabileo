@@ -9,6 +9,10 @@ import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
+import { HELD_103, verticalRatios } from '../codes/inpres103/wall';
+import type { WallLaps103 } from './inpres103/laps';
+import { edgeDensity103 } from './inpres103/edge';
+import { edgePitch103, wallBars103, wallInpres103, wallStart103 } from './inpres103/wall';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
 import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, type ForceState, isGenerous } from './types';
@@ -71,8 +75,10 @@ export interface WallContext extends TransverseList {
   wallHeight?: number;
   /** Where this storey stands in the whole wall (E.060 21.9.5.3). */
   place?: import('./e060-seismic/wall').WallPlace;
+  /** Where this storey stands in its system under INPRES-CIRSOC 103, and its critical section as designed. */
+  wall103?: import('./inpres103/types').WallPlace103;
   /** A wall of a pier: its in-plane axial force and bending are the pier's, and `boundary` the least end bars the pier asks of it. */
-  pier?: { boundary?: { count: number; diameter: number } };
+  pier?: { boundary?: NonNullable<WallAdopted['boundary']> };
 }
 
 export interface WallRow {
@@ -99,6 +105,8 @@ export interface WallRow {
   hLap: number;
   /** The lap of each vertical bar diameter, m, and whether it is a tension lap: what the bars of the storey above, or the footing's dowels, overlap them by. */
   vLaps?: Array<{ dia: number; lap: number; tension?: boolean }>;
+  /** How the verticals of a hinge zone are spliced over its floor, where the code spreads them. */
+  laps?: WallLaps103;
   /** The bottom storey, on a footing whose dowels its verticals lap with. */
   onFooting?: true;
   /** Chapter 18, where the sheets apply it. */
@@ -135,7 +143,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const acv = d.length * d.thickness;
   const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
   const rhoL = rhoOf(a.vertical, a.curtains, d.thickness), rhoT = rhoOf(a.horizontal, a.curtains, d.thickness);
-  const min = minimumWallRatios(a.vertical.diameter, c.mat.fy, EDITION, { horizontalDiameterMm: a.horizontal.diameter, shear: { vu: vuMax, fc: c.mat.fc, acv, hw: d.height, lw: d.length, rhoTProvided: rhoT } });
+  const min = minimumWallRatios(a.vertical.diameter, c.mat.fy, EDITION, { horizontalDiameterMm: a.horizontal.diameter, shear: { vu: vuMax, fc: c.mat.fc, acv, hw: c.seismic?.inpres ? c.wallHeight ?? d.height : d.height, lw: d.length, rhoTProvided: rhoT } });
   const shearSteel = d.combos.some(k => k.vu > PHI_WALL_SHEAR * wallConcreteShear(k.pu, acv, c.mat.fc));
   const s0 = maxWallSpacing(d.thickness, EDITION).spacing;
   const sMaxV = shearSteel ? Math.min(s0, d.length / 3) : s0, sMaxH = shearSteel ? Math.min(s0, d.length / 5) : s0;
@@ -164,20 +172,24 @@ export function wallShearGoverning(combos: ReadonlyArray<{ combo: string; vu: nu
   return { combo: combos[i]?.combo ?? '', vu: combos[i]?.vu ?? 0, capacity: capacities[i] ?? 0, ratio: ratios[i] ?? 0 };
 }
 
+/** The same steel in bars of `diameter`, no farther apart than a held bar lets its neighbours be. */
+const thicker = (m: WallAdopted['vertical'], diameter: number): WallAdopted['vertical'] => ({ diameter, spacing: roundDown(Math.min(HELD_103.apart, (m.spacing * barArea(diameter)) / barArea(m.diameter))) });
+
 export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt, code: 'aci318-19' | 'cirsoc201-2025' = 'cirsoc201-2025'): WallRow {
   const acv = d.length * d.thickness;
   const concrete = d.combos.map(k => wallConcreteShear(k.pu, acv, c.mat.fc));
   const shearOverConcrete = d.combos.some((k, i) => k.vu > concrete[i]!);
+  const inpres = c.seismic?.inpres, start103 = inpres ? wallStart103(d, c) : null, of103 = (list: readonly number[]) => (inpres ? wallBars103(list, inpres, d.thickness) : list);
   // §18.10.2.2 under chapter 18, §11.7.2.3 always.
-  const curtains: 1 | 2 = d.thickness > 0.25 || (c.seismic && (shearOverConcrete || wallAspect(d, c) >= 2)) ? 2 : 1;
+  let curtains: 1 | 2 = d.thickness > 0.25 || (start103 ? start103.curtains === 2 : c.seismic && (shearOverConcrete || wallAspect(d, c) >= 2)) ? 2 : 1;
   const rhoTShear = Math.max(0, ...d.combos.map((k, i) => k.vu / PHI_WALL_SHEAR - concrete[i]!)) / (shearFy(c.mat.fy) * 1000 * acv);
 
   const meshFor = (dia: number, rho: number, sMax: number) => ({ diameter: dia, spacing: roundDown(Math.max(0.075, Math.min(sMax, curtains * barArea(dia) * 1e-4 / Math.max(rho * d.thickness, 1e-9)))) });
-  const meshes = c.meshDiameters?.length ? [...c.meshDiameters].sort((p, q) => p - q) : null;
-  const bars = meshes ?? c.diameters;
+  const meshes = c.meshDiameters?.length ? [...of103(c.meshDiameters)].sort((p, q) => p - q) : null;
+  const bars = meshes ?? of103(c.diameters);
   const meshesOf = (dia: number) => {
     const e0 = evaluate(d, c, { vertical: { diameter: dia, spacing: 0.2 }, horizontal: { diameter: dia, spacing: 0.2 }, curtains });
-    return { vertical: meshFor(dia, e0.rhoLMin, e0.sMaxV), horizontal: meshFor(dia, Math.max(e0.rhoTMin, rhoTShear), e0.sMaxH) };
+    return { vertical: meshFor(dia, Math.max(e0.rhoLMin, start103?.rhoL ?? 0), Math.min(e0.sMaxV, start103?.sMaxV ?? Infinity)), horizontal: meshFor(dia, Math.max(e0.rhoTMin, rhoTShear, start103?.rhoT ?? 0), Math.min(e0.sMaxH, start103?.sMaxH ?? Infinity)) };
   };
   const roomy = (m: ReturnType<typeof meshesOf>) => Math.min(m.vertical.spacing, m.horizontal.spacing) >= critOf(c).wallMeshSpacing - 1e-9;
   const firstRoomy = (list: readonly number[]) => {
@@ -185,18 +197,42 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     for (const dia of list.slice(1)) { if (roomy(m)) break; m = meshesOf(dia); }
     return m;
   };
-  const start = firstRoomy(meshes ?? [c.barDia]);
-  let { a, e, iterations } = settleWall(d, c, { ...start, curtains, ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}) }, (x) => evaluate(d, c, x), (x) => ({
-    inPlane: !all(x.pmOk), vertical: !all(x.outVOk) || x.rhoL < x.rhoLMin - 1e-9, horizontal: !all(x.shearOk) || !all(x.outHOk) || x.rhoT < x.rhoTMin - 1e-9,
-  }), { boundary: boundaryBars(c.diameters), mesh: bars });
-  const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
+  const ends = boundaryBars(of103(c.diameters));
+  const shortOf = (x: Eval, now: WallAdopted) => {
+    const own = inpres && wallInpres103(d, c, now, fmt).short;
+    return {
+      inPlane: !all(x.pmOk) || !!own?.inPlane, vertical: !all(x.outVOk) || x.rhoL < x.rhoLMin - 1e-9 || !!own?.vertical,
+      horizontal: !all(x.shearOk) || !all(x.outHOk) || x.rhoT < x.rhoTMin - 1e-9 || !!own?.horizontal,
+    };
+  };
+  const first: WallAdopted = { ...firstRoomy(meshes ?? of103([c.barDia])), curtains, ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}) };
+  let thinnestEnd = 0;
+  const settle = () => settleWall(d, c, { ...first, curtains }, (x) => evaluate(d, c, x), shortOf, {
+    boundary: ends.filter((x) => x >= thinnestEnd), mesh: bars,
+    ...(inpres ? { pitch: edgePitch103(c.mat.fy, d.thickness, curtains), corner: true as const, allows: (b: NonNullable<WallAdopted['boundary']>, now: WallAdopted) => edgeDensity103({ ...now, boundary: b }, d.thickness) <= verticalRatios(inpres.edition, c.mat.fc, c.mat.fy).most + 1e-9 } : {}),
+  });
+  let { a, e, iterations } = settle();
+  if (inpres && curtains === 1 && wallInpres103(d, c, a, fmt).twoCurtains) { curtains = 2; ({ a, e, iterations } = settle()); }
+  const seisOf = (x: WallAdopted) => inpres ? wallInpres103(d, c, x, fmt).seismic : wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
   // Hoops the code spaces closer than the project allows: the thinnest of the bars they hold grows, so 6·db (8·db) lifts the spacing.
   for (let guard = 0; c.seismic && !adopted && guard < 8; guard++) {
-    if (!seisOf(a).underFloor?.byBars) break;
+    const under = seisOf(a).underFloor;
+    if (!under?.byBars) break;
     const ext = a.boundary && a.boundary.count > 0 ? a.boundary : null;
-    const thinner = ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical';
+    const thinner = under.bar ?? (ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical');
+    // Thicker bars at the same steel, designed anew: added to the wall they would raise the shear it is designed for.
+    if (inpres) {
+      const was = JSON.stringify(a);
+      if (thinner === 'boundary') thinnestEnd = ends.find((x) => x > ext!.diameter) ?? Infinity;
+      else first.vertical = thicker(first.vertical, nextWallBar(bars, a.vertical.diameter));
+      if (thinnestEnd === Infinity) break;
+      const again = settle();
+      if (JSON.stringify(again.a) === was) break;
+      ({ a, e } = again); iterations += again.iterations;
+      continue;
+    }
     const grown = thinner === 'boundary'
-      ? { ...a, boundary: { ...ext!, diameter: boundaryBars(c.diameters).sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
+      ? { ...a, boundary: { ...ext!, diameter: [...ends].sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
       : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(bars, a.vertical.diameter));
     if (JSON.stringify(grown) === JSON.stringify(a) || !wallBoundaryFits(d.length, d.thickness, c.cover, grown)) break;
     a = grown; iterations++;
@@ -262,7 +298,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
         { label: 'rcSheets.s.wallOut', formula: 'Mv, Mh ≤ φMn (b = 1 m)', value: `${fmt(Math.max(0, ...ev.out), 3)}`, ok: all(ev.outVOk) && all(ev.outHOk) },
       ],
     },
-    ...(seis ? [{ title: 'rcSheets.g.seismic', steps: seis.steps }] : []),
+    ...(seis ? [{ title: inpres ? 'rcSheets.g.seismic103' : 'rcSheets.g.seismic', steps: seis.steps }] : []),
     {
       title: 'rcSheets.g.proposal',
       steps: [

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { defaultDesignData, migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
-import { beamFaceWithBars, minClearSpacing, setBeamAggregate } from '../bars';
+import { beamFaceWithBars, faceLayout, minClearSpacing, setBeamAggregate } from '../bars';
 import { columnLayout, rowClear } from '../column-layout';
 import { columnRow, type ColumnDemand } from '../column-row';
 import { minClear } from '../ec2/basis';
@@ -25,10 +25,23 @@ describe('the largest aggregate of the design data', () => {
     expect(migrateStoredDesignData({ maxAggregateMm: 25 })).toMatchObject({ maxAggregateMm: 25 });
   });
 
-  it('cites its clause under each code, and says it is not applied under TS 500', () => {
+  it('cites its clause under each code', () => {
     expect(optionRule('aggregate', 'cirsoc201-2025').clause).toContain('§25.2.1, §25.2.3');
     expect(optionRule('aggregate', 'en1992-1-1').clause).toContain('8.2(2)');
-    expect(optionRule('aggregate', 'ts500-2000').off).toBe('designData.opt.off.aggregateTs500');
+    expect(optionRule('aggregate', 'ts500-2000')).toMatchObject({ clause: 'TS 500 7.4.1, 9.5.2' });
+    expect(optionRule('aggregate', 'ts500-2000').off).toBeUndefined();
+  });
+
+  it('lays a face out again when the clear spacing in force changes', () => {
+    const bars = [{ dia: 16, count: 5 }], laid = () => faceLayout(bars, 0.3, 0.025, 8);
+    const usual = laid();
+    setBeamAggregate(40);
+    const coarse = laid();
+    expect(coarse.centroidFromFace).toBeGreaterThan(usual.centroidFromFace + 0.005);
+    setBeamAggregate(DEFAULT_AGGREGATE_MM, 4 / 3, 0.05);
+    expect(laid().centroidFromFace).toBeGreaterThan(usual.centroidFromFace + 0.005);
+    setBeamAggregate(DEFAULT_AGGREGATE_MM);
+    expect(laid()).toEqual(usual);
   });
 
   it('keeps a beam\'s bars 4/3·dagg apart where that passes 25 mm and db (§25.2.1)', () => {
@@ -77,7 +90,7 @@ it('known wrong result: #2670 all five beam bars and four aggregate gaps must fi
   expect(select(exact)).toEqual([{ count: 5, dia: 20 }]);
 });
 
-it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
   const a = { corner: 20, nx: 0, dx: 20, ny: 0, dy: 20, tieDia: 10, tieSpacing: 0.15 };
   const ctx = {mat: {fc: 25, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20]};
   const row = rulesFor(code).columnRow(col, ctx, a, fmt);

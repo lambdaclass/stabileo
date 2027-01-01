@@ -16,13 +16,15 @@ import { liftedHolds, liftedRatios, liftedTop, proposeTops, topDepth } from './f
 import { lapOffset } from './column-stack';
 import { critOf, withCriterion } from './criteria';
 import { criteriaOf } from './criteria';
+import type { HookSite } from './aci318-19/hook';
 
 const EDITION = '2025' as const;
 
 /** How a code develops and laps the footing's bars, m: the mesh in tension straight or hooked, the dowels in compression, their laps with the column's bars. */
 export interface FootingAnchorage {
   ld(mat: Materials, dia: number, h: number, layout: { cover: number; spacing: number }): number;
-  ldh(mat: Materials, dia: number): number;
+  /** `site`, how the hooked bars stand, for a code whose hooks read it; without it, its worst case. */
+  ldh(mat: Materials, dia: number, site?: HookSite): number;
   hookRise(dia: number): number;
   ldc(mat: Materials, dia: number): number;
   lap(mat: Materials, dia: number, tension: boolean): number;
@@ -234,7 +236,7 @@ export function columnDowels(
   if (!an || !dw || !(dw.count > 0) || !(dw.dia > 0)) return null;
   const required = Math.max(col.column.dowelMin ?? 0.005 * (col.area ?? col.column.area ?? col.b * col.h) * 1e4, (10 * Math.max(0, pu - phiBn)) / (0.65 * c.fy));
   const tension = bars?.tension ?? false, mat = { fc: c.fc, fy: c.fy };
-  const ldc = an.ldc(mat, dw.dia), ldh = tension ? an.ldh(mat, dw.dia) : 0;
+  const ldc = an.ldc(mat, dw.dia), ldh = tension ? an.ldh(mat, dw.dia, { pitch: 0, side: Infinity }) : 0;
   const lap = dowelLap(an, bars, { fc: columnFc, fy: c.fy }, dw.dia, tension);
   return { ...dw, area: dowelArea(bars, dw), required, ldc, ldh, available: a.h - cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(bars, dw.dia, lever - a.h) };
 }
@@ -329,7 +331,7 @@ export function proposeFooting(d: FootingDemand, c: FootingContext, code: Footin
   const pre = presizeFooting({ kind: 'isolated', loads: [{ x: 0, y: 0, axial: service.N }], allowableKPa: soil.allowable, thickness: h, column: { x: col.b, y: col.h }, ...(held ? { anchor } : {}) });
   let B = 'refused' in pre ? Math.max(0.6, ceilTo(col.b + 0.4)) : pre.B, L = 'refused' in pre ? Math.max(0.6, ceilTo(col.h + 0.4)) : pre.L;
   const first = (k: 'x' | 'y') => (c.preferred && c.diameters.includes(c.preferred[k]) ? c.preferred[k] : Math.min(...c.diameters));
-  const hook = code.anchorage && c.diameters.length ? code.anchorage.ldh({ fc: c.fc, fy: c.fy }, Math.max(first('x'), first('y'))) + c.cover : 0;
+  const hook = code.anchorage && c.diameters.length ? code.anchorage.ldh({ fc: c.fc, fy: c.fy }, Math.max(first('x'), first('y')), { pitch: 0.1, side: c.cover }) + c.cover : 0;
   if (alone && anchor![0] && !anchor![1]) B = Math.max(0.6, ceilTo(1.5 * col.b), ceilTo(col.b + hook));
   if (alone && anchor![1] && !anchor![0]) L = Math.max(0.6, ceilTo(1.5 * col.h), ceilTo(col.h + hook));
   if (c.sizing === 'minimum' && m) { B = Math.max(B, m.B); L = Math.max(L, m.L); }

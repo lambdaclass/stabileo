@@ -387,7 +387,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const bandList = across ? cols.map((p, i) => {
     const width = Math.min(g.axis === 'x' ? a.B : a.L, (g.axis === 'x' ? p.b : p.h) + dOf(across)), dens = bottomPerM[across], w = bandWorst[i]!, over = a.tops?.[across];
     const asReq = Math.max(asOf(w.mu, width, dOf(across)), prov.AsMin * width), asProvided = dens * width;
-    return { column: p.demand.name, width, mu: w.mu, vu: w.vu, asReq, asProvided, phiMn: capOf(asProvided, width, dOf(across)), phiVc: vcOf(asProvided, width, dOf(across)), lifted: liftedTop(c, code.anchorage, strip, a.h, reach[i]!, topLayerZ(a, c.cover, across, over?.dia || 12), over, topPerM[across] * reach[i]!, w) };
+    return { column: p.demand.name, width, mu: w.mu, vu: w.vu, asReq, asProvided, phiMn: capOf(asProvided, width, dOf(across)), phiVc: vcOf(asProvided, width, dOf(across)), lifted: liftedTop(c, code.anchorage, strip, a.h, reach[i]!, topLayerZ(a, c.cover, across, over?.dia || 12), over && a.extra?.length ? { ...over, spacing: 0 } : over, topPerM[across] * reach[i]!, w) };
   }) : [];
   perCombo.forEach((k, j) => {
     const own = comboReads[j]!;
@@ -407,7 +407,8 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   const minSteel = { x: minOf('x'), y: minOf('y'), xProvided: (bottomPerM.x + topPerM.x) * a.L + all('x'), yProvided: (bottomPerM.y + topPerM.y) * a.B + all('y') };
   const an = code.anchorage;
   const dia = Math.max(a.x.dia, a.y.dia, a.tops?.x?.dia ?? 0, a.tops?.y?.dia ?? 0, ...(a.extra ?? []).map((e) => e.mesh.dia));
-  const ld = an && dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, dia) : 0;
+  const pitch = a.extra?.length ? 0 : Math.min(...[a.x, a.y, a.tops?.x, a.tops?.y].flatMap((m) => (m && m.dia > 0 ? [m.spacing] : [])));
+  const ld = an && dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, dia, { pitch, side: c.cover }) : 0;
   const available = groupRoom(cols, a, c.cover);
   const tall = an && dia > 0 ? hookOver(an, dia, a.h, c.cover) : undefined;
   const anchorage = { ld, available, ok: !an || (ld <= available + 1e-9 && !tall), ...(tall ? { tall } : {}) };

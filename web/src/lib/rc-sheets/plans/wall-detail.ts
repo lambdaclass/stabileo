@@ -30,36 +30,40 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   const clear = 6 + Math.max(0, ...d.columns.flatMap((c) => c.outline.map((q) => -q.x * K))) / s;
   const face = d.verticals.filter((q) => Math.abs(q.y - y0) < 1e-6);
   const up = wallAbove(all, row), joint = up ? wallJoint(row, up, o.code) : null, bends = rulesFor(o.code).bends;
-  const laps: Array<{ x: number; lap: number }> = [];
+  const laps: Array<{ x: number; lap: number; from: number }> = [], butted = !!up?.laps?.coupled;
+  const coupler = (x: number, y: number, dia: number, layer: string) => ps.push(seg(layer, pt(x, y - 1.5 * dia), pt(x, y + 1.5 * dia), 2 * dia));
   d.verticals.forEach((v, i) => {
     if (Math.abs(v.y - y0) >= 1e-6) return;
-    const layer = arm(v.boundary ? 'BORDE' : 'VERT', v.dia), x = v.x * K, at = joint?.bars[i];
-    if (!up || !at) return void ps.push(seg(layer, pt(x, 0), pt(x, H), v.dia));
-    if (at.mate === null) return void ps.push(seg(layer, pt(x, 0), pt(x, H - cov), v.dia));
-    const { reach, crank } = wallVerticalPieces(row, up, v.dia, v.boundary, d.horizontals.dia, bends, at);
-    const top = x + at.offset[0] * K, l = reach * K, run = (crank * K) / CRANK_SLOPE;
-    if (crank > 1e-6) ps.push(seg(layer, pt(x, 0), pt(x, H - run), v.dia), seg(layer, pt(x, H - run), pt(top, H), v.dia), seg(layer, pt(top, H), pt(top, H + l), v.dia));
-    else ps.push(seg(layer, pt(x, 0), pt(x, H + l), v.dia));
-    laps.push({ x: top, lap: l });
+    const layer = arm(v.boundary ? 'BORDE' : 'VERT', v.dia), x = v.x * K, at = joint?.bars[i], z0 = (v.rise ?? 0) * K;
+    if (!up || !at) return void ps.push(seg(layer, pt(x, z0), pt(x, H), v.dia));
+    if (at.mate === null) return void ps.push(seg(layer, pt(x, z0), pt(x, H - cov), v.dia));
+    const { reach, crank } = wallVerticalPieces(row, up, v.dia, v.boundary, d.horizontals.dia, bends, at, v.rise);
+    const top = x + at.offset[0] * K, z1 = H + (at.rise ?? 0) * K, l = reach * K, run = (crank * K) / CRANK_SLOPE;
+    if (crank > 1e-6) ps.push(seg(layer, pt(x, z0), pt(x, z1 - run), v.dia), seg(layer, pt(x, z1 - run), pt(top, z1), v.dia), seg(layer, pt(top, z1), pt(top, z1 + l), v.dia));
+    else ps.push(seg(layer, pt(x, z0), pt(x, z1 + l), v.dia));
+    if (butted) coupler(top, z1, v.dia, layer);
+    laps.push({ x: top, lap: l, from: z1 });
   });
   for (const dw of joint?.dowels ?? []) {
     if (Math.abs(dw.at[1] - y0) > dw.dia / K + 1e-6) continue;
-    const { lap, reach } = wallDowel(row, up!, dw.dia, d.horizontals.dia, bends);
+    const { lap, reach } = wallDowel(row, up!, dw.dia, d.horizontals.dia, bends, dw.rise);
     ps.push(seg(arm('LONG', dw.dia), pt(dw.at[0] * K, H - lap * K), pt(dw.at[0] * K, H + reach * K), dw.dia));
   }
   const first = laps.reduce<(typeof laps)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
-  if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), clear + first.x / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
+  if (first && first.lap > 0) ps.push(dim(pt(first.x, first.from), pt(first.x, first.from + first.lap), clear + first.x / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
   if (row.onFooting) {
     const foot = FOOT * K;
+    const footLap = (dia: number) => (row.laps?.coupled ? 0 : (row.vLaps?.find((x) => x.dia === dia)?.lap ?? 0) * K);
     ps.push(rect(HORM, -FOOT_OUT, -foot, L + FOOT_OUT, 0));
     for (const v of face) {
-      const lap = (row.vLaps?.find((x) => x.dia === v.dia)?.lap ?? 0) * K, x = v.x * K + v.dia;
-      ps.push(seg(arm('LONG', v.dia), pt(x, -foot + cov), pt(x, Math.min(H, lap)), v.dia));
+      const x = v.x * K + (row.laps?.coupled ? 0 : v.dia), z0 = (v.rise ?? 0) * K;
+      ps.push(seg(arm('LONG', v.dia), pt(x, -foot + cov), pt(x, Math.min(H, z0 + footLap(v.dia))), v.dia));
+      if (row.laps?.coupled) coupler(x, z0, v.dia, arm('LONG', v.dia));
     }
     const f0 = face[0];
     if (f0) {
-      const lap = (row.vLaps?.find((x) => x.dia === f0.dia)?.lap ?? 0) * K;
-      ps.push(dim(pt(f0.x * K, 0), pt(f0.x * K, Math.min(H, lap)), clear + (f0.x * K) / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lap / K) })));
+      const lap = footLap(f0.dia), z0 = (f0.rise ?? 0) * K;
+      if (lap > 0) ps.push(dim(pt(f0.x * K, z0), pt(f0.x * K, Math.min(H, z0 + lap)), clear + (f0.x * K) / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lap / K) })));
       ps.push(label(pt(L / 2, -foot / 2), o.tr('rcSheets.elev.footDowels', { off: o.fmt(f0.dia / 10, 1) }), 2.2));
     }
   }
@@ -81,6 +85,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   if (d.crossTies) for (const y of wallLevels(row.height, d.crossTies.up, Infinity, firstLevel(row, d.crossTies.up))) for (const x of wallLevels(d.length, d.crossTies.along)) {
     ps.push({ kind: 'circle', layer: arm('EST', d.crossTies.dia), c: pt(x * K, y * K), r: 0.8 * s, dia: d.crossTies.dia });
   }
+  for (const [x, z] of d.lapTies?.at ?? []) ps.push({ kind: 'circle', layer: arm('EST', d.lapTies!.dia), c: pt(x * K, z * K), r: 0.8 * s, dia: d.lapTies!.dia });
   for (const c of d.columns) {
     const xs = c.outline.map((q) => q.x * K);
     ps.push(rect(HORM, Math.min(...xs), 0, Math.max(...xs), H));

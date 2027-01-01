@@ -41,24 +41,27 @@ const nextReleaseAdvisories = [
   'SA-2026-145-colour-map-2d-member-ends.md',
   'SA-2026-146-member-stress-turned-or-asymmetric-sections.md',
   'SA-2026-147-wall-in-plane-moment.md',
+  'SA-2026-148-columns-bent-about-both-axes.md',
+  'SA-2026-149-members-that-are-not-rectangles.md',
   'SA-2026-150-supports-off-their-nodes.md',
+  'SA-2026-151-ts500-sheets.md',
   'SA-2026-152-beams-with-their-section-turned.md',
   'SA-2026-153-members-reversed.md',
+  'SA-2026-154-side-bars-of-beams.md',
+  'SA-2026-155-hooked-bars-of-aci-318-19.md',
   'SA-2026-156-footings-off-their-base.md',
+  'SA-2026-157-diagonals-of-coupling-beams.md',
   'SA-2026-158-concrete-beams-pulled-along-their-axis.md',
 ];
 
-export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {
-  return nextReleaseAdvisories.flatMap<Block>((filename) => {
-    const id = filename.split('-', 3).join('-');
-    return [
-      { k: 'note', t: `${id} — ${status}` },
-      {
-        k: 'ext',
-        href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${filename}`,
-        label: id,
-        t: linkText,
-      },
-    ];
-  });
+export function nextReleaseAdvisoryBlocks(status: string, contents: string, lead: string): Block[] {
+  return [
+    { k: 'note', t: `${status}${status.endsWith('。') ? '' : ' '}${contents}` },
+    ...nextReleaseAdvisories.map<Block>((filename) => ({
+      k: 'ext',
+      href: `https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/${filename}`,
+      label: filename.split('-', 3).join('-'),
+      t: lead,
+    })),
+  ];
 }

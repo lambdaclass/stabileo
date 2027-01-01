@@ -1,6 +1,7 @@
 <!-- The steel members made composite: filled or encased columns, beams under a slab. -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import CompositeHogging from './CompositeHogging.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
@@ -9,6 +10,7 @@
   import { steelMembers } from '../../../../lib/store/composite-members';
   import { compositeRegulation } from '../../../../lib/store/composite-check';
   import { castingCases } from '../../../../lib/store/composite-stage';
+  import { hoggingFields, hoggingOf, HOGGING_BLANK } from '../../../../lib/store/composite-hogging-fields';
   import type { CompositeSpec } from '../../../../lib/engine/design/materials/composite';
 
   let { open: startsOpen = false, onsaved }: { open?: boolean; onsaved?: (memberId: number) => void } = $props();
@@ -18,12 +20,12 @@
   const nbrComposite = $derived(compositeRegulation().code === 'nbr-8800');
   let member = $state<number | null>(null);
   let ckind = $state<'none' | CompositeSpec['kind']>('none');
-  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hF: '', ribs: 'perpendicular', perRib: '1', asT: '', construction: '' });
+  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hF: '', ribs: 'perpendicular', perRib: '1', asT: '', construction: '', ...HOGGING_BLANK });
   function pick(id: number) {
     member = id;
     const c = (modelStore.elements.get(id) as { composite?: CompositeSpec } | undefined)?.composite;
     ckind = c?.kind ?? 'none';
-    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hF: c.deck ? String(c.deck.hF) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '', construction: c.construction ?? '' } : {}) };
+    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hF: c.deck ? String(c.deck.hF) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '', construction: c.construction ?? '', ...hoggingFields(c.hogging) } : {}) };
   }
   const casting = $derived(castingCases());
   function setCasting(id: number, on: boolean) {
@@ -37,7 +39,7 @@
       : ckind === 'filled' ? { kind: 'filled', fc }
       : ckind === 'encased' ? { kind: 'encased', fc, b: num(cf.b!) ?? 0.4, h: num(cf.h!) ?? 0.4, ...(num(cf.as!) ? { rebar: { as: num(cf.as!)! / 1e4, fy: num(cf.fy!) ?? 420 } } : {}) }
       : { kind: 'beam', fc, bEff: num(cf.bEff!) ?? 1, tc: num(cf.tc!) ?? 0.1, ...(num(cf.n!) ? { studs: { count: Math.round(num(cf.n!)!), d: (num(cf.d!) ?? 19) / 1000, fu: num(cf.fu!) ?? 450 } } : {}),
-        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}), ...(cf.construction ? { construction: cf.construction as 'shored' | 'unshored' } : {}) };
+        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}), ...(cf.construction ? { construction: cf.construction as 'shored' | 'unshored' } : {}), ...(nbrComposite ? hoggingOf(cf) : {}) };
     modelStore.setElementDesign(member, { composite: spec });
     onsaved?.(member);
   }
@@ -73,6 +75,7 @@
           {/if}
           {#if nbrComposite}<label>{t('mat.composite.asT')} <input inputmode="decimal" bind:value={cf.asT} data-testid="mat-composite-ast" /></label>
             <label>{t('mat.composite.construction')} <select bind:value={cf.construction} data-testid="mat-composite-construction"><option value="">{t('mat.composite.unstated')}</option><option value="shored">{t('mat.composite.shored')}</option><option value="unshored">{t('mat.composite.unshored')}</option></select></label>
+            <CompositeHogging bind:cf />
             {#if cf.construction === 'unshored'}
               <fieldset class="me-cases"><legend>{t('mat.composite.casting')}</legend>
                 {#each modelStore.loadCases as c (c.id)}

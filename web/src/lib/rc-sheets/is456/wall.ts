@@ -140,7 +140,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     {
       title: 'rcSheets.g.wallFlexure',
       steps: [
-        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); 0.36·fck·xu (38.1); σs by Fig. 23', value: '' },
+        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); C = ∫σc dA (Fig. 21); σs by Fig. 23', value: '' },
         { label: 'rcSheets.s.wallBoundary', formula: 'As (Pu, Mu)', value: boundaryLabel },
         { label: 'rcSheets.s.wallPM', formula: 'Mu,r(Pu) ≥ Mu', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: ev.pm.every(ok1) },
         { label: 'rcSheets.s.wallOut', formula: 'Mv, Mh ≤ Mu,r (b = 1 m)', value: `${fmt(Math.max(0, ...ev.out), 3)}`, ok: ev.out.every(ok1) },

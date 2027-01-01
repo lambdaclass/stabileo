@@ -315,3 +315,49 @@ def cantilever_moments(push, axial, stiffness, height, line=0.0):
 def strut_moment(end_moment, axial, stiffness, length):
     """A pin-ended strut bent in single curvature by equal end moments: the moment at mid-length."""
     return end_moment / math.cos(math.sqrt(axial / stiffness) * length / 2)
+
+
+def plastic_shape_with_force(h, b, tf, tw, fyd, force_kn, z):
+    """Plastic moment, kN·m, of a doubly symmetric I of three plates (mm, MPa) that balances a horizontal
+    force acting at the height `z` over its underside: a pull (positive) or a push (negative). The neutral
+    axis comes from the balance of forces, searched by bisection over the depth."""
+    plates = ((0.0, tf, b), (tf, h - tf, tw), (h - tf, h, b))
+    top = 1.0 if force_kn > 0 else -1.0
+
+    def resultants(y):
+        n = m = 0.0
+        for lo, hi, w in plates:
+            cut = min(max(y, lo), hi)
+            for a, c, sign in ((lo, cut, -top), (cut, hi, top)):
+                f = sign * w * (c - a) * fyd
+                n += f
+                m += f * (a + c) / 2
+        return n, m
+
+    lo, hi, target = 0.0, h, -force_kn * 1e3
+    for _ in range(200):
+        y = (lo + hi) / 2
+        if (resultants(y)[0] - target) * top > 0:
+            lo = y
+        else:
+            hi = y
+    return abs(resultants((lo + hi) / 2)[1] + force_kn * 1e3 * z) / 1e6
+
+
+def nbr8800_composite_beam(h, b, tf, tw, fy, fck, width, slab, studs, stud_d, stud_fu):
+    """NBR 8800:2024 L.2.3.1.1 and L.4.2.1, solid slab, fck up to 40 MPa: design sagging moment and degree of interaction."""
+    fyd, fcd = fy / 1.1, fck / 1.4
+    ec = (0.8 + 0.2 * fck / 80) * 5600 * math.sqrt(fck)
+    shank = math.pi * stud_d ** 2 / 4
+    stud = min(0.5 * shank * math.sqrt(fck * ec), 0.75 * shank * stud_fu) / 1.25 / 1e3
+    whole = min((2 * b * tf + (h - 2 * tf) * tw) * fyd, 0.85 * fcd * width * slab) / 1e3
+    push = min(whole, studs * stud)
+    depth = push * 1e3 / (0.85 * fcd * width)
+    return plastic_shape_with_force(h, b, tf, tw, fyd, -push, h + slab - depth / 2), push / whole
+
+
+def nbr8800_hogging_beam(h, b, tf, tw, fy, bars, bars_height, fys=500.0):
+    """NBR 8800:2024 L.2.4.1: design hogging moment of the shape with the bars of the slab (mm², mm over the shape)."""
+    fyd = fy / 1.1
+    pull = min(bars * fys / 1.15, (2 * b * tf + (h - 2 * tf) * tw) * fyd) / 1e3
+    return plastic_shape_with_force(h, b, tf, tw, fyd, pull, h + bars_height)

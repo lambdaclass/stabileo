@@ -105,13 +105,13 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
-  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'cubeGradesUnderIs456', 'columnsUnderParabolaRectangle', 'ts500Sheets', 'hookedBarsBySize', 'concreteMembersNotRectangles', 'roundConcreteColumns', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure', 'is456ConcreteDesign', 'nbr6118ConcreteDesign',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'seismicWallsCirsoc', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -267,6 +267,8 @@ export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureCon
 interface Offset3 { x?: number; y?: number; z?: number }
 
 const byId = <T>(e: Entries<T>) => new Map(Array.isArray(e) ? e : []);
+const adoptedBarOver = (v: unknown, dia: number): boolean => !!v && typeof v === 'object'
+  && Object.entries(v).some(([key, x]) => (key === 'dia' && typeof x === 'number' && x > dia) || adoptedBarOver(x, dia));
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
 const turns = (path: readonly { x: number; y: number }[]): boolean => path.slice(2).some((c, i) => { const a = path[i]!, b = path[i + 1]!, u = [b.x - a.x, b.y - a.y], v = [c.x - b.x, c.y - b.y]; return Math.abs(u[0]! * v[1]! - u[1]! * v[0]!) > 1e-3 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!); });
 const nonZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v !== 0;
@@ -955,7 +957,15 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   })) f.add('unreviewedLoadRoleStamp');
   const steelCode = roles.steel?.adapterId ?? null;
   const concreteCode = roles.concrete?.adapterId ?? null;
+  if ((concreteCode ?? s.designData?.rcSheets?.code) === 'is456-2000'
+    && [...materials.values()].some((m) => /^(is-m|en-c)\d/.test((m as { gradeId?: string }).gradeId ?? ''))) f.add('cubeGradesUnderIs456');
   const loadsCode = roles.loads?.adapterId ?? null;
+  if ([concreteCode, s.designData?.rcSheets?.code].includes('is456-2000')) f.add('is456ConcreteDesign');
+  if ([concreteCode, s.designData?.rcSheets?.code].includes('nbr6118-2023')) f.add('nbr6118ConcreteDesign');
+  if ([concreteCode, s.designData?.rcSheets?.code].some((code) => code === 'nbr6118-2023' || code === 'is456-2000')) f.add('columnsUnderParabolaRectangle');
+  if ([concreteCode, s.designData?.rcSheets?.code].includes('ts500-2000')) f.add('ts500Sheets');
+  const sheetsUnder = s.designData?.rcSheets?.code ?? concreteCode ?? 'cirsoc201-2025';
+  if (['aci318-19', 'aci-aisc'].includes(sheetsUnder) || (sheetsUnder.startsWith('cirsoc') && adoptedBarOver(s.designData?.rcSheets?.adopted, 25))) f.add('hookedBarsBySize');
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
   if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: unknown; rule?: unknown } } | null)?.origin; return by?.code === 'en1990' && typeof by.rule === 'string' && by.rule.startsWith('6.10b'); })) f.add('euroReducedPermanent');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
@@ -976,6 +986,13 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const sections = values(s.sections);
   const sectionShape = new Map(sections.map(section =>
     [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
+  const nodeAt = new Map(Array.isArray(s.nodes) ? s.nodes : []);
+  const isUpright = (e: { nodeI: number; nodeJ: number }) => {
+    const a = nodeAt.get(e.nodeI), b = nodeAt.get(e.nodeJ);
+    return !a || !b || Math.abs((a.z ?? 0) - (b.z ?? 0)) >= Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const designedAsItsBox = (shape: unknown, e: { nodeI: number; nodeJ: number }) =>
+    shape === undefined || shape === 'rect' || shape === 'generic' || (shape === 'T' && !isUpright(e));
   const solidRound = new Set(sections.filter((x) => isSolidCircle(x as never)).map((x) => x.id));
   const sheared = new Set(sections.filter((x) => x.shearAreas != null).map((x) => x.id));
   const fiberSections = new Set(Object.entries(s.fiberSections ?? {})
@@ -1045,6 +1062,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (e.sectionId !== undefined && solidRound.has(e.sectionId)) steelSolidRound++;
       if ((e as { steelSlenderness?: { pretensioned?: boolean } }).steelSlenderness?.pretensioned) steelPretensioned++;
     } else if (fam === 'concrete' || e.reinforcement) {
+      if (!designedAsItsBox(e.sectionId === undefined ? undefined : sectionShape.get(e.sectionId), e)) f.add('concreteMembersNotRectangles');
+      if (e.sectionId !== undefined && solidRound.has(e.sectionId) && isUpright(e)) f.add('roundConcreteColumns');
       concrete++;
       if (f.has('space3D') && e.type !== 'truss' && e.type !== 'cable' && (e.reinforcement || seismicFrameSetup)) f.add('seismicFrameAssessment');
     }
@@ -1165,6 +1184,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
+  if (f.has('seismicSheetDesign') && f.has('shells') && (sheetConcrete === undefined || sheetConcrete.startsWith('cirsoc'))) f.add('seismicWallsCirsoc');
   if (shellsBesideWalls(s) && NO_STEEL_LIMIT_IN_SLABS.has(concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code)) f.add('slabsWithoutSteelLimit');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
   const physicalPlates = new Set<number>();

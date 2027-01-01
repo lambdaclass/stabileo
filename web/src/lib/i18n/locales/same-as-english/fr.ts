@@ -45,6 +45,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
   'regulations.name.is456Concrete',
+  'regulations.name.tcvn5574',
   'regulations.name.nbr6118Concrete',
   'regulations.name.nsr10Concrete',
   'regulations.name.ds60Concrete',
@@ -1059,4 +1060,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'c301.t302.pn',
   'c301.t302.phiMn',
   'c301.t302.torsion',
+  'fat.title',
+  'rcSheets.mc.hardening',
+  'rcSheets.mc.section',
+  'designData.opt.short.seismic103',
+  'designData.inpres103.basis.2021',
+  'designData.inpres103.basis.2005',
 ];

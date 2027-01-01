@@ -8,7 +8,9 @@ import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
-import { analyseCap, CAP_SECONDARY, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, strapForce, type CapAnalysis } from './pile-cap';
+import { pileChecks103 } from './inpres103/pile';
+import { pileHoopText } from './pile-cap-detail';
+import { analyseCap, CAP_SECONDARY, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_COVER, PILE_EMBED, PILE_PHI, upCap, strapForce, type CapAnalysis } from './pile-cap';
 import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult } from './footing-types';
 
@@ -49,11 +51,11 @@ export function proposeCap(d: FootingDemand, c: FootingContext, code: FootingRow
   const volume = (a: CapAdopted) => a.B * a.L * a.h + a.piles.at.length * Math.PI * a.piles.diameter ** 2 / 4 * a.piles.length;
   let last: CapAdopted | null = null, best: CapAdopted | null = null, holding = 0;
   const barred = (plan: Pick<CapAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: Array<[number, number]> }, h: number): CapAdopted => {
-    const bars0 = pileBars(spec.diameter, 0, c);
+    const bars0 = pileBars(spec.diameter, 0, c, 0, d.inpres?.settings);
     const base: CapAdopted = { B: plan.B, L: plan.L, h, ex: plan.ex, ey: plan.ey, x: { dia: 12, spacing: 0.2 }, y: { dia: 12, spacing: 0.2 }, ...dowels,
       piles: { diameter: spec.diameter, length: spec.length, at: plan.piles, bars: { count: bars0.count, dia: bars0.dia }, hoop: bars0.hoop } };
     const probe = analyseCap(d, c, base, code);
-    const pb = pileBars(spec.diameter, probe.result.section.pu, c, probe.result.tension.factored);
+    const pb = pileBars(spec.diameter, probe.result.section.pu, c, probe.result.tension.factored, d.inpres?.settings);
     const meshed: CapAdopted = { ...base, ...capMeshes(d, c, base, code), piles: { ...base.piles, bars: { count: pb.count, dia: pb.dia }, hoop: pb.hoop } };
     const tops = capTops(d, c, meshed, code);
     return tops ? { ...meshed, tops } : meshed;
@@ -106,7 +108,7 @@ function capEdge(d: FootingDemand, r: CapAnalysis, a: CapAdopted): FootingEdgeRe
   return { position: d.edge.anchor[0] && d.edge.anchor[1] ? 'corner' : 'edge', balance: d.edge.balance, anchor: d.edge.anchor, source: d.edge.source, straps, ties: [], columnMoment: 0, unpartnered: [] };
 }
 
-function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: FootingRowCode, fmt: Fmt): CheckLine[] {
+function verifications(d: FootingDemand, r: CapAnalysis, a: CapAdopted, c: FootingContext, code: FootingRowCode, fmt: Fmt): CheckLine[] {
   const k = r.result, cr = critOf(c), out: CheckLine[] = [];
   const kn = (v: number) => `${fmt(v, 1)} kN`, mpa = (v: number) => `${fmt(v, 3)} MPa`, cm = (v: number) => `${fmt(v * 100, 1)} cm`, cm2 = (v: number) => `${fmt(v, 2)} cm²`;
   const n = k.piles.length, maxS = Math.max(...k.piles.map((p) => p.service)), minS = Math.min(...k.piles.map((p) => p.service));
@@ -124,6 +126,7 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
   const gap = n > 1 ? Math.min(...a.piles.at.flatMap((p, i) => a.piles.at.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) : Infinity;
   out.push(check('rcSheets.v.pileSpacing', n >= cr.footingPileMinCount && gap >= cr.footingPileSpacing * k.diameter - 2e-3, { clause: CRITERION, demand: `${n} · ${Number.isFinite(gap) ? cm(gap) : '—'}`, capacity: `≥ ${cr.footingPileMinCount} · ${fmt(cr.footingPileSpacing, 2)}·Ø = ${cm(cr.footingPileSpacing * k.diameter)}` }));
   out.push(check('rcSheets.v.pileSection', k.section.pu <= k.section.phiPn + 1e-6 && k.section.as >= k.section.asMin - 1e-6 && pileCageFits(k.section.cage), { clause: withCriterion('§22.4.2.1, §13.4.3.2, §25.2.3'), demand: `${kn(k.section.pu)} · ${cm2(k.section.asMin)} · s ≥ ${cm(k.section.cage.least)}`, capacity: `${kn(k.section.phiPn)} · ${a.piles.bars.count} Ø${a.piles.bars.dia} (${cm2(k.section.as)}) · s = ${Number.isFinite(k.section.cage.clear) ? cm(k.section.cage.clear) : '—'}`, ratio: ratioOf(k.section.pu, k.section.phiPn) }));
+  if (d.inpres) out.push(...pileChecks103({ D: k.diameter, cover: PILE_COVER, pu: k.section.pu, fc: c.fc, fy: c.fy, settings: d.inpres.settings }, a.piles, fmt));
   for (const p of k.punching) out.push(check(p.at.startsWith('P') && !r.cols.some((x) => x.demand.name === p.at) ? 'rcSheets.v.pilePunching' : 'rcSheets.v.footPunching', p.vu <= p.phiVc + 1e-6, { clause: `§13.4.6.7, §22.6 · ${p.at}`, demand: mpa(p.vu), capacity: mpa(p.phiVc), ratio: ratioOf(p.vu, p.phiVc) }));
   for (const s of k.shear) out.push(check(`rcSheets.v.footShear${s.dir.toUpperCase()}`, s.vu <= s.phiVc + 1e-6, { clause: `§13.4.6.5, ${code.oneWayClause}`, demand: kn(s.vu), capacity: kn(s.phiVc), ratio: ratioOf(s.vu, s.phiVc) }));
   if (k.stm) {
@@ -172,7 +175,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
     { label: 'rcSheets.s.pileLoads', formula: 'Pi = ΣN/n ± Σ(N·e + w)·xi/Σx²', value: `${k.piles.length} × ${fmt(Math.min(...k.piles.map((p) => p.service)), 0)}…${fmt(Math.max(...k.piles.map((p) => p.service)), 0)} kN` },
     { label: 'rcSheets.s.footSize', formula: 'B × L × h', value: `${cm(a.B)} × ${cm(a.L)} × ${cm(a.h)} cm`, ...(reached !== null ? { ok: reached } : {}) },
     { label: 'rcSheets.s.footGroupMesh', formula: planPair(' · '), value: `${meshText(a.x)} · ${meshText(a.y)}` },
-    { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · eØ${a.piles.hoop.dia} c/${cm(a.piles.hoop.spacing)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
+    { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · ${pileHoopText(a.piles.hoop, fmt)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
   ];
   const shear: Step[] = [
     ...k.punching.map((p) => ({ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 })),
@@ -195,7 +198,7 @@ export function capRow(d: FootingDemand, c: FootingContext, adopted: FootingAdop
   if (!a) return null;
   const r = analyseCap(d, c, a, code);
   const edge = capEdge(d, r, a);
-  const v = [...verifications(r, a, c, code, fmt), ...strapPullChecks(edge?.straps ?? [], fmt)];
+  const v = [...verifications(d, r, a, c, code, fmt), ...strapPullChecks(edge?.straps ?? [], fmt)];
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
   const k = r.result;
   const ratios = [...k.punching.map((p) => ratioOf(p.vu, p.phiVc)), ...k.shear.map((s) => ratioOf(s.vu, s.phiVc)), ratioOf(Math.max(...k.piles.map((p) => p.service)), k.capacity), ratioOf(k.section.pu, k.section.phiPn), ...(k.stm ? [ratioOf(k.stm.strut.stress, k.stm.strut.capacity)] : []), ratioOf(r.x.mu, r.x.phiMn), ratioOf(r.y.mu, r.y.phiMn)];

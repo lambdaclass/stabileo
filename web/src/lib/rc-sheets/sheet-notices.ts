@@ -11,7 +11,7 @@ export interface RcNoticeInput {
   applyCovers: () => void;
   seismic: 'recommend' | 'withoutLoads' | null;
   /** E.060's chapter 21 is worded apart from the ACI family's 18. */
-  chapter21: boolean;
+  seismicTexts: '' | '21' | '103';
   setSeismic: (on: boolean) => void;
   left: readonly LeftOut[];
   /** What the rows were read from, when it is not the design combinations. */
@@ -81,7 +81,7 @@ export function rcSheetNotices(i: RcNoticeInput): SheetNotice[] {
   if (i.seismic) {
     const on = i.seismic === 'recommend';
     out.push({
-      id: 'seismic', tone: on ? 'warning' : 'info', text: t(`rcSheets.seismicAdvice.${i.seismic}${i.chapter21 ? '21' : ''}`),
+      id: 'seismic', tone: on ? 'warning' : 'info', text: t(`rcSheets.seismicAdvice.${i.seismic}${i.seismicTexts}`),
       action: { id: 'rc-seismic-advice-apply', label: t(`rcSheets.seismicAdvice.${i.seismic}Button`), run: () => i.setSeismic(on) },
     });
   }

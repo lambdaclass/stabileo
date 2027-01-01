@@ -4,7 +4,7 @@
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
-  import { downloadRcSheets, meshWallsForSheets, rcSheetsData, sheetsHavePhysical, wallsToMeshForSheets, type SheetRow } from '../../../lib/store/rc-sheets.svelte';
+  import { downloadRcSheets, meshWallsForSheets, rcSheetsData, seismicTexts, sheetsHavePhysical, wallsToMeshForSheets, type SheetRow } from '../../../lib/store/rc-sheets.svelte';
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { runGlobalSolve } from '../../../lib/engine/live-calc';
   import { rcSheetsNav } from '../../../lib/store/rc-sheets-nav.svelte';
@@ -110,7 +110,7 @@
       <button type="button" class="rcs-btn" onclick={() => downloadRcSheets(rows, t)} disabled={stale} title={stale ? t('rcSheets.exportStale') : undefined} data-testid="rc-export-workbook">{t('rcSheets.export')}</button>
     </div>
     <RcRebar3d {rows} onopen={openAt} />
-    {#if seismicOn}<p class="rcp-note">{t(code === 'e060-2009' ? 'rcSheets.scopeNoteSeismic21' : 'rcSheets.scopeNoteSeismic')}</p>{/if}
+    {#if seismicOn}<p class="rcp-note">{t(`rcSheets.scopeNoteSeismic${seismicTexts()}`)}</p>{/if}
   {/if}
   <details class="rcp-more" data-testid="rc-design-data">
     <summary class="rcp-dd-btn" title={t('rcSheets.ddEdit')} data-testid="rc-dd-edit"><Icon name="settings" size={14} /><span>{t('designData.title')}</span><span class="rcp-dd-caret" aria-hidden="true">›</span></summary>

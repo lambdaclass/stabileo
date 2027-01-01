@@ -15,14 +15,14 @@
     runSeismicChecks, seismicState,
   } from '../../../../lib/store/seismic-design.svelte';
   import { SEISMIC_CATEGORIES, type SoftKind } from '../../../../lib/model/seismic-design';
-  import { capacitySettings, sheetCode } from '../../../../lib/store/rc-sheets.svelte';
+  import { capacitySettings, seismicTexts } from '../../../../lib/store/rc-sheets.svelte';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
   /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
   let { sheets = false }: { sheets?: boolean } = $props();
   const s = $derived.by(() => { void modelStore.designData; return capacitySettings(); });
-  /** E.060 fixes both factors (21.7.2.1, 21.6.2.2). */
-  const own = $derived.by(() => { void modelStore.designData; return sheetCode() === 'e060-2009'; });
+  /** E.060 fixes both factors (21.7.2.1, 21.6.2.2), and so does INPRES-CIRSOC 103 Parte II. */
+  const own = $derived.by(() => { void modelStore.designData; return seismicTexts() !== ''; });
   const seismic = $derived.by(() => { void modelStore.model.loadCases; return isSeismicProject(); });
   const storeys = $derived.by(() => { void modelStore.model.loads; return modelStoreyStiffness(); });
   const rep = $derived(seismicState.report);

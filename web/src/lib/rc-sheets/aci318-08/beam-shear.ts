@@ -81,7 +81,7 @@ export function torsionState(t: Aci08Mat, c: Pick<BeamContext, 'cover' | 'stirru
   return { tu, tuDesign, design, threshold, cracking, aoh, ph, atS, al, alMin, stress, stressMax, sMax: design ? Math.min(ph / 8, 0.3) : Infinity, sectionOk: !design || stress <= stressMax + 1e-9 };
 }
 
-/** The longitudinal bars torsion asks: at most 300 mm apart round the hoop, one at each corner (11.5.6.2). */
-export const torsionBars = (ph: number): number => Math.max(4, 2 * Math.ceil(ph / 0.3 / 2 - 1e-9));
+/** The farthest apart torsion's longitudinal bars stand round the hoop, m (11.5.6.2). */
+export const TORSION_GAP = 0.3;
 /** 11.5.6.2: at least 0.042 times the stirrup spacing and 10 mm. */
 export const torsionBarDia = (spacing: number): number => Math.max(10, 42 * spacing);

@@ -1,26 +1,31 @@
 import { confinementOf, deriveSheetDevelopment } from '../codes/cirsoc201/sheet-development';
 import { checkSlender, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { COLUMN_STEEL_RATIO, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
-import { withSection, type Bar } from '../engine/codes/argentina/cirsoc201-section';
+import { withSection } from '../engine/codes/argentina/cirsoc201-section';
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { ACI_BENDS, barArea, roundDown, mainCoverCheck } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
+import { ringChord } from './round/geometry';
+import { columnRho } from '../codes/inpres103/column';
+import { columnBars103, columnInpres103, confineColumn103, short103 } from './inpres103/column';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
 
 export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
-import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
-import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
+import { columnAxialRange, columnConfinementOf, columnSeismic, type Seismic } from './seismic';
+import { bracedFaceBars, columnArea, columnBars, confinedFaceBars, confinedOptions, confinedTies, coverToBar, innerRowsOf } from './column-section';
+
+export { bracedFaceBars, columnArea, columnBars, confinedFaceBars, confinedOptions, confinedTies };
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
 import { centimetres, type Fmt } from './format';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified, type CaseSway } from './column-sway';
 import { SWAY_Q_LIMIT } from '../engine/design/sway';
 import { CRITERION, critOf, type Criteria } from './criteria';
-import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, columnBarsClear, columnLayout, growColumn, growSymmetric, heldBars, heldOptions, innerTies, layoutDias, pickPractical, startCounts, tiedRule, type InnerRow } from './column-layout';
+import { COLUMN_PITCH, COLUMN_PRACTICAL_CLEAR, columnBarsClear, columnLayout, growColumn, growSymmetric, innerTies, layoutDias, pickPractical, startCounts, type InnerRow } from './column-layout';
 import { COLUMN_BAR_RANGE, allowedTie, check, missingForceCheck, listIn, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type TransverseList, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, isGenerous } from './types';
 
 const EDITION = '2025' as const;
@@ -63,6 +68,8 @@ export interface ColumnDemand {
   key: string; name: string; level?: string;
   /** m: width (along the section's x) and depth (along y). */
   b: number; h: number;
+  /** A round column: b and h are both its diameter. */
+  round?: true;
   /** Storey height and clear height, m. */
   length: number; lu: number;
   psiTop: number; psiBot: number;
@@ -79,6 +86,8 @@ export interface ColumnDemand {
   missing?: string[];
   /** Absent where no combination was read for it: the storey is then taken as braced. */
   sway?: ColumnSway;
+  /** What INPRES-CIRSOC 103 Parte II reads from the frame. */
+  inpres?: import('./inpres103/types').ColumnFrame103;
   /** Its foot in plan and elevation, m, and the plan directions of its section's b (local y) and h (local z). */
   plan?: { x: number; y: number; z: number; ey: [number, number]; ez: [number, number] };
 }
@@ -93,10 +102,14 @@ export interface ColumnContext extends TransverseList {
   coverTable?: { control: boolean };
   /** The least nominal moment its joints ask of it for the strong-column rule (§18.7.3.2), kN·m, as `columnLeastMn` reads it. */
   minMn?: number;
+  /** What capacity design asks of it under INPRES-CIRSOC 103 Parte II. */
+  capacity?: import('./inpres103/types').ColumnActions103;
   /** The nominal size of the largest aggregate, mm: the 4/3·dagg of the bars' clear spacing (§25.2.3). Absent: not read. */
   aggregate?: number;
   /** The Stabileo criteria in force; absent, their defaults. */
   criteria?: Criteria;
+  /** Round columns are proposed in a spiral instead of hoops. */
+  spiral?: boolean;
 }
 
 interface AxisResult { klr: number; lim: number; slender: boolean; m1: number; m2: number; delta: number; mc: number; k: number; cm: number }
@@ -136,7 +149,9 @@ export interface ColumnRow {
   step?: StackStep;
   /** Chapter 18: the length lo from each joint face and the hoop spacing so in it. */
   /** Chapter 18's column confinement; `lapAtFloor` for a column outside the seismic system, which laps from the floor (§18.14) instead of in the middle half (§18.7.4.3). */
-  confinement?: { lo: number; so: number; lapAtFloor?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
+  confinement?: { lo: number; so: number; lapAtFloor?: true; /** The room between the hinges for a lap centred in the storey, m; absent, its middle half. */ lapRoom?: number; /** Past lo the hoops keep the crossties of the ends. */ tied?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
+  /** A round column in a spiral: where its code gives the pitch, the turns that anchor each end and the spacing of the hoops through the joint above it, m. */
+  winding?: { clause: string; anchor: number; hoops: number };
   /** The closest spacing its ties were proposed at, m (`TransverseList`). */
   tieFloor?: number;
   /** The largest aggregate its bars were laid for, mm (`ColumnContext`): the drawing and the schedule lay them alike. */
@@ -144,25 +159,14 @@ export interface ColumnRow {
   pier?: { key: string; name: string; walls: string[]; host: string };
 }
 
-const coverToBar = (c: Pick<ColumnContext, 'cover'>, tie: number, dia: number) => c.cover + tie / 1000 + dia / 2000;
-
-const innerRowsOf = (a: ColumnAdopted) => (a.inner && (a.inner.nx > 0 || a.inner.ny > 0) ? Math.max(1, a.inner.rows ?? 1) : 0);
-
 /** The rows inside the faces, outermost first, from the section's centre, m (`columnLayout`). */
 export const innerRows = (d: { b: number; h: number }, a: ColumnAdopted, c: Pick<ColumnContext, 'cover' | 'aggregate'>): InnerRow[] => columnLayout(d, a, c.cover, c.aggregate).rows;
 
 /** The crossties that hold the inner rows (`innerTies`). */
 export const innerCrossties = (d: { b: number; h: number }, a: ColumnAdopted, c: Pick<ColumnContext, 'cover' | 'aggregate'>) => innerTies(d, a, c.cover, c.aggregate);
 
-/** The bars of a column's section with their areas, m and m², in `columnLayout`'s order: corners, b faces, h faces, inner rows. */
-export function columnBars<C extends { cover: number; aggregate?: number }>(d: { b: number; h: number }, a: ColumnAdopted, c: C): Bar[] {
-  return columnLayout(d, a, c.cover, c.aggregate).bars.map((p) => ({ x: p.x, y: p.y, area: barArea(p.dia) * 1e-4 }));
-}
-
-export const columnArea = (a: ColumnAdopted): number => 4 * barArea(a.corner) + 2 * a.nx * barArea(a.dx) + 2 * a.ny * barArea(a.dy)
-  + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) * barArea(a.inner.dia) : 0);
-
 export const columnLabel = (a: ColumnAdopted): string => {
+  if (a.ring) return `${a.ring} Ø${a.corner}`;
   const parts = [`4 Ø${a.corner}`];
   if (a.nx > 0) parts.push(`2×${a.nx} Ø${a.dx} (b)`);
   if (a.ny > 0) parts.push(`2×${a.ny} Ø${a.dy} (h)`);
@@ -172,8 +176,13 @@ export const columnLabel = (a: ColumnAdopted): string => {
   return parts.join(' + ');
 };
 
-export const tieLabel = (a: Pick<ColumnAdopted, 'tieDia' | 'tieSpacing'>, fmt?: Fmt): string =>
-  `Ø${a.tieDia} c/${centimetres(a.tieSpacing, fmt)}`;
+/** A section as the sheets write it, cm: b×h, or the diameter of a round one. */
+export const sectionSize = (r: { b: number; h: number; demand?: { round?: true } }, cm: (m: number) => string): string =>
+  r.demand?.round ? `⌀${cm(r.b)}` : `${cm(r.b)}×${cm(r.h)}`;
+
+/** A spiral's spacing is its pitch, `p`. */
+export const tieLabel = (a: Pick<ColumnAdopted, 'tieDia' | 'tieSpacing' | 'spiral'>, fmt?: Fmt): string =>
+  `Ø${a.tieDia} ${a.spiral ? 'p=' : 'c/'}${centimetres(a.tieSpacing, fmt)}`;
 
 
 /** The crossties along b · along h, the inner rows' added, and lo's where chapter 18 asks more there: what the table, the drawing and the workbook say alike. */
@@ -181,7 +190,7 @@ export const crosstiesText = (ct: ColumnRow['checks']['crossties']): string =>
   `${ct.x} · ${ct.y}${ct.inner ? ` + ${ct.inner.x + ct.inner.y}` : ''}${ct.confined ? ` (lo: ${ct.confined.x} · ${ct.confined.y})` : ''}`;
 
 /** The bars a layout holds. */
-export const barCount = (a: ColumnAdopted): number => 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) : 0);
+export const barCount = (a: ColumnAdopted): number => a.ring ?? 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) : 0);
 
 function axis(d: ColumnDemand, c: ColumnContext, cs: ColumnCase, about: 'x' | 'y'): AxisResult {
   const top = about === 'x' ? cs.mxTop : cs.myTop, bot = about === 'x' ? cs.mxBot : cs.myBot;
@@ -227,42 +236,7 @@ export function placedColumnTies(row: ColumnRow, confined: boolean, bends: BendR
   return tiePaths(row, a, row.cover, { held, extension: angle => bends.extension(a.tieDia, angle, 'transverse'), hooks: bends.crossTieHooks }, row.aggregate);
 }
 
-const facePitch = (side: number, n: number, cornerDia: number, c: { cover: number }, tie: number) => (side - 2 * (c.cover + tie / 1000 + cornerDia / 2000)) / (n + 1);
-
-/** The face bars (1 … n, between the corners) crossties hold under §25.7.2.3, symmetric about the face's middle (`heldBars`). */
-export function bracedFaceBars(side: number, n: number, dia: number, cornerDia: number, c: { cover: number }, tie: number): number[] {
-  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedRule(unbracedClearLimit(tie)));
-}
-
 const crossties = (side: number, n: number, dia: number, cornerDia: number, c: ColumnContext, tie: number): number => bracedFaceBars(side, n, dia, cornerDia, c, tie).length;
-
-/** The face bars crossties hold in the confinement zones: §25.7.2.3's, or the symmetric set of `count` or more that spreads them most evenly. */
-export function confinedFaceBars(side: number, n: number, dia: number, cornerDia: number, c: { cover: number }, tie: number, count: number): number[] {
-  return heldBars(n, facePitch(side, n, cornerDia, c, tie), dia, tiedRule(unbracedClearLimit(tie), count));
-}
-
-/** The counts of crossties along b and along h the confinement zones can take, symmetric on each face, fewest first. */
-export function confinedOptions(d: { b: number; h: number }, a: ColumnAdopted, c: { cover: number }): Array<{ x: number; y: number }> {
-  const along = (side: number, n: number, dia: number) => heldOptions(n, facePitch(side, n, a.corner, c, a.tieDia), dia, tiedRule(unbracedClearLimit(a.tieDia))).map((x) => x.length);
-  const xs = along(d.b, a.nx, a.dx), ys = along(d.h, a.ny, a.dy);
-  const out = xs.flatMap((x) => ys.map((y) => ({ x, y })));
-  return out.sort((p, q) => p.x + p.y - (q.x + q.y) || Math.max(p.x, p.y) - Math.max(q.x, q.y));
-}
-
-/** The crossties in the confinement zones, each face's bars held and the widest run between held bars, hx (§18.7.5.2), m. */
-export function confinedTies(d: { b: number; h: number }, a: ColumnAdopted, c: { cover: number }): ConfinedTies & { along: { b: number[]; h: number[] } } {
-  const alongB = confinedFaceBars(d.b, a.nx, a.dx, a.corner, c, a.tieDia, a.confined?.x ?? 0);
-  const alongH = confinedFaceBars(d.h, a.ny, a.dy, a.corner, c, a.tieDia, a.confined?.y ?? 0);
-  const run = (side: number, n: number, held: number[]) => {
-    const pitch = (side - 2 * coverToBar(c, a.tieDia, a.corner)) / (n + 1), at = [0, ...held, n + 1];
-    return Math.max(...at.slice(1).map((x, i) => (x - at[i]!) * pitch));
-  };
-  return {
-    x: alongB.length, y: alongH.length, along: { b: alongB, h: alongH },
-    hx: Math.max(run(d.b, a.nx, alongB), run(d.h, a.ny, alongH)),
-    held: 4 + 2 * (alongB.length + alongH.length), perimeter: 4 + 2 * (a.nx + a.ny),
-  };
-}
 
 /** Table 25.7.2.2 of CIRSOC 201-2025: Ø6 up to Ø16, Ø8 up to Ø25, Ø10 up to Ø32, Ø12 above and for bundles. */
 export const tieDiaFor = (longDia: number): number => (longDia <= 16 ? 6 : longDia <= 25 ? 8 : longDia <= 32 ? 10 : 12);
@@ -354,7 +328,7 @@ function shearRatios(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, ct: { 
 
 /** Where the storey sits in its stack: the pattern the bars below keep, whether bars come up from below, and how far its faces step in, m. */
 export interface StackPlace {
-  pattern?: { nx: number; ny: number; maxDia: number; inner?: { nx: number; ny: number; rows?: number } }; fromBelow?: boolean; offset?: number;
+  pattern?: { nx: number; ny: number; ring?: number; maxDia: number; inner?: { nx: number; ny: number; rows?: number } }; fromBelow?: boolean; offset?: number;
   /** The largest bar of the storey below, mm, which the lap with this storey's reads. */
   belowDia?: number;
   /** The bottom storey, on a footing whose dowels its bars lap with. */
@@ -363,7 +337,7 @@ export interface StackPlace {
 
 /** The pattern a storey's bars set for the storey above: its counts on each face and inside, and its thickest bar. */
 export const stackPattern = (a: ColumnAdopted): NonNullable<StackPlace['pattern']> => ({
-  nx: a.nx, ny: a.ny, maxDia: Math.max(...layoutDias(a)),
+  nx: a.nx, ny: a.ny, maxDia: Math.max(...layoutDias(a)), ...(a.ring ? { ring: a.ring } : {}),
   ...(a.inner && a.inner.nx + a.inner.ny > 0 ? { inner: { nx: a.inner.nx, ny: a.inner.ny, ...(a.inner.rows && a.inner.rows > 1 ? { rows: a.inner.rows } : {}) } } : {}),
 });
 
@@ -382,6 +356,10 @@ export const tensionLap = (mat: Materials, dia: number, layout?: LapLayout): num
 
 /** A column's lap layout: its outer bars' cover and pitch, and Ktr = 40·Atr/(s·n) of the tie's two legs over the face with the most bars. */
 export function columnLapLayout(d: { b: number; h: number }, c: Pick<ColumnContext, 'cover'>, a: ColumnAdopted): LapLayout {
+  if (a.ring) return {
+    clearCoverMm: c.cover * 1000 + a.tieDia, spacingMm: ringChord(d.b, a, c.cover) * 1000,
+    ktrMm: a.tieSpacing > 0 ? (40 * 2 * barArea(a.tieDia) * 100) / (a.tieSpacing * 1000 * a.ring) : 0,
+  };
   const pitch = (side: number, n: number) => (side - 2 * coverToBar(c, a.tieDia, a.corner)) / (n + 1);
   const n = Math.max(a.nx, a.ny) + 2;
   return {
@@ -453,7 +431,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const compressionDominated = puMax > 0.1 * c.mat.fc * 1000 * Ag;
   const klrMax = Math.max(0, ...results.flatMap((r) => [r.x.klr, r.y.klr]), ...(sways ? [klrSway.x, klrSway.y] : []));
 
-  const ownDias = listIn(c.diameters, COLUMN_BAR_RANGE);
+  const ownDias = c.seismic?.inpres ? columnBars103(listIn(c.diameters, COLUMN_BAR_RANGE), c.capacity) : listIn(c.diameters, COLUMN_BAR_RANGE);
   const dias = ownDias.length ? ownDias : [...c.diameters].sort((p, q) => p - q);
   const tieOf = (longDia: number): number => allowedTie(c, tieDiaFor(longDia)) ?? tieDiametersOf(c).at(-1)!;
   const refDia = dias.includes(16) ? 16 : dias[0] ?? 16;
@@ -477,19 +455,23 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const mnOf = axial && ((layout: ColumnAdopted) => columnLeastMn(
     { outline: { kind: 'rect', b: d.b, h: d.h }, bars: columnBars(d, layout, c) }, c.mat.fc, c.mat.fy, axial,
   ));
-  const rhoTop = c.seismic ? SEISMIC_RHO_MAX : COLUMN_STEEL_RATIO.max;
-  const shortOf = (target: number) => (a: ColumnAdopted) => mnOf !== undefined && mnOf(a) < target - 1e-6;
+  const inpres = !!c.seismic?.inpres;
+  const rhoTop = inpres ? columnRho(c.mat.fy).most : c.seismic ? SEISMIC_RHO_MAX : COLUMN_STEEL_RATIO.max;
+  const shortOf = (target: number) => (inpres ? (a: ColumnAdopted) => short103(d, c, a, fmt) : (a: ColumnAdopted) => mnOf !== undefined && mnOf(a) < target - 1e-6);
   const proposeFor = (target: number) => {
     const first = proposeColumn(d, c, ast, dias, all, stack.pattern, tieOf, { short: shortOf(target), rhoMax: rhoTop });
     let layout = first.layout, iterations = first.iterations;
     if (c.seismic) {
-      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6;
-      let confined = confineColumn(d, c, layout, fmt, fits);
-      for (const dia of dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q)) {
+      const confine = inpres ? confineColumn103 : confineColumn;
+      const held = inpres && !shortOf(target)(layout);
+      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6 && !(held && shortOf(target)(a));
+      let confined = confine(d, c, layout, fmt, fits);
+      const thicker = dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q);
+      for (const pool of [...(stack.pattern ? [dias] : []), ...thicker.map((dia) => dias.filter((x) => x >= dia))]) {
         if (confined.ok) break;
-        const thicker = proposeColumn(d, c, ast, dias.filter((x) => x >= dia), all, undefined, tieOf, { short: shortOf(target), rhoMax: rhoTop });
-        if (thicker.exhausted) break;
-        const again = confineColumn(d, c, thicker.layout, fmt, fits);
+        const other = proposeColumn(d, c, ast, pool, all, undefined, tieOf, { short: shortOf(target), rhoMax: rhoTop });
+        if (other.exhausted) break;
+        const again = confine(d, c, other.layout, fmt, fits);
         if (again.ok) confined = { ...again, iterations: confined.iterations + again.iterations };
       }
       layout = confined.layout; iterations += confined.iterations;
@@ -532,7 +514,8 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ? deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, edition: EDITION, confinement: { ...confinementOf(dia, lapLayout.clearCoverMm, lapLayout.spacingMm), ktrMm: lapLayout.ktrMm } }).ldM
     : deriveCompressionDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldcM)) };
   const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
-  const seis = c.seismic && cct ? columnSeismic(d, { ...c, overstrength: c.seismic.overstrength }, a, columnBars(d, a, c), cct, fmt) : null;
+  const quake = inpres ? columnInpres103(d, c, a, fmt) : null;
+  const seis = c.seismic && cct && !quake ? columnSeismic(d, { ...c, overstrength: c.seismic.overstrength }, a, columnBars(d, a, c), cct, fmt) : null;
 
   const verifications: CheckLine[] = [
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '§22.4, §22.2', demand: gov?.c.combo ?? '', capacity: '', ratio }),
@@ -557,7 +540,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     check('rcSheets.v.crossties', true, { clause: '§25.7.2.3', capacity: ctText }),
     ...(stack.fromBelow ? [check(splice.tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', true, { clause: `${splice.tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (splice.tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`, capacity: `${fmt(splice.length * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...((x) => (x ? [x] : []))(stepCheck(step, fmt, '§10.7.4.1, §10.7.4.2')),
-    ...(seis?.checks ?? []),
+    ...((quake ?? seis)?.checks ?? []),
     ...(mnOf ? [((mn) => check('rcSheets.v.seisColMn', mn >= minMn - 1e-6, { clause: '§18.7.3.2', demand: `Mn ≥ ${fmt(minMn)} kN·m`, capacity: `Mn = ${fmt(mn)} kN·m`, ratio: ratioOf(minMn, mn) }))(mnOf(a))] : []),
   ];
   const ok = verifications.every((v) => v.ok);
@@ -606,7 +589,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
         { label: 'rcSheets.s.colShear', formula: 'φVn = φ·(Vc(Nu) + Av·fyt·d/s)', value: `${fmt(Math.max(shearX, shearY), 3)}`, ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
       ],
     },
-    ...(seis ? [{ title: 'rcSheets.g.seismic', steps: seis.steps }] : []),
+    ...((x) => (x ? [{ title: inpres ? 'rcSheets.g.seismic103' : 'rcSheets.g.seismic', steps: x.steps }] : []))(quake ?? seis),
     {
       title: 'rcSheets.g.proposal',
       steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mx, My) ≤ φ; V ≤ φVn', value: String(iterations) }],
@@ -624,6 +607,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
+    ...(quake?.confinement ? { confinement: quake.confinement } : {}),
     ...(seis?.mpr ? { confinement: { lo: seis.lo, so: seis.so, ...(c.seismic?.gravity ? { lapAtFloor: true as const } : {}) } } : {}),
     tieFloor: floor,
     ...(c.aggregate !== undefined ? { aggregate: c.aggregate } : {}),
@@ -700,13 +684,13 @@ function secondOrderShare(d: ColumnDemand, r: CaseResult): number {
 }
 
 /** How the storey reads for sway: not read, braced, swaying with its δs, or already second order. */
-function swayStep(d: ColumnDemand, results: readonly CaseResult[], sways: boolean, k: number, klr: { x: number; y: number }, kMin: number, f: Fmt): Step {
+export function swayStep(d: ColumnDemand, results: ReadonlyArray<Pick<CaseResult, 'c' | 'sway'>>, sways: boolean, k: number, klr: { x: number; y: number }, kMin: number, f: Fmt): Step {
   const s = d.sway;
   if (!s) return { label: 'rcSheets.s.nonSway', value: '' };
   const q = `Q = ${f(s.Q, 3)}${s.combo ? ` (${s.combo})` : ''}`;
   if (!sways) return { label: 'rcSheets.s.storeyBraced', formula: 'Q = ΣPu·Δo/(Vus·lc) ≤ 0.05 (§6.6.4.3(a))', value: q, ok: true };
   if (s.secondOrder) return { label: 'rcSheets.s.storeySecondOrder', formula: 'Q > 0.05 (§6.6.4.3(a)); P-Delta (§6.6.4.6.2)', value: q };
-  const worst = results.reduce<CaseResult | undefined>((w, r) => (!w || r.sway.deltaS > w.sway.deltaS ? r : w), undefined);
+  const worst = results.reduce<Pick<CaseResult, 'c' | 'sway'> | undefined>((w, r) => (!w || r.sway.deltaS > w.sway.deltaS ? r : w), undefined);
   const kText = `k = ${f(k, 2)}${kMin > 1 ? ` ≥ ${f(kMin, 2)} (${CRITERION})` : ''}`;
   const delta = worst && Number.isFinite(worst.sway.deltaS) ? `δs = ${f(worst.sway.deltaS, 3)} (${worst.c.combo})` : 'δs = ∞';
   return {

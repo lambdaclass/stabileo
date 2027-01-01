@@ -34,7 +34,7 @@ export type RegulationId =
   | 'asce-7' | 'ts-498' | 'ts-500' | 'tbdy';
 
 /** An edition is part of the regulation's identity, never a modifier of it. */
-export type RegulationEdition = '2005' | '2018' | '2024' | '2025';
+export type RegulationEdition = '2005' | '2018' | '2021' | '2024' | '2025';
 
 /**
  * Whether an edition can be used for production design, and if not, why not.
@@ -88,8 +88,8 @@ export interface RegulationInfo {
    */
   inForce: {
     instrument: string;
-    /** ISO date the edition became legally operative. */
-    effectiveFrom: string;
+    /** ISO date the edition became legally operative, where the instrument says it. */
+    effectiveFrom?: string;
     /** Where that was published. */
     published: string;
   } | null;
@@ -186,8 +186,15 @@ export const REGULATIONS: readonly RegulationInfo[] = [
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-i',
   },
   {
-    // Edición Julio 2005. INTI also publishes an Edición Abril 2021 marked APROBADO, written for CIRSOC 201-2005
-    // and put in force by no resolution found; no 2021 clause number is used anywhere.
+    id: 'inpres-cirsoc-103-ii', edition: '2021', name: 'INPRES-CIRSOC 103 Parte II',
+    title: 'Reglamento Argentino para Construcciones Sismorresistentes — Parte II: Construcciones de Hormigón Armado',
+    inForce: {
+      instrument: 'Resolución MOP 112/2023, art. 1, Anexo XVII, rectificada por la 170/2023',
+      published: 'Boletín Oficial de la República Argentina, 25-07-2023',
+    },
+    textAvailable: false,
+  },
+  {
     id: 'inpres-cirsoc-103-ii', edition: '2005', name: 'INPRES-CIRSOC 103 Parte II',
     title: 'Reglamento Argentino para Construcciones Sismorresistentes — Parte II: Construcciones de Hormigón Armado',
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-ii',

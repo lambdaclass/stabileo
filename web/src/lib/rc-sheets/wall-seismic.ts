@@ -33,7 +33,12 @@ export interface WallSeismic {
   /** The horizontals must hook round the edge bars or meet U-bars (§18.10.6.5(b)). */
   anchorEnds: boolean;
   /** The hoops' or edge ties' spacing the code allows is under the project's closest: whether thicker bars (6·db or 8·db) would lift it. */
-  underFloor?: { byBars: boolean };
+  underFloor?: { byBars: boolean; bar?: 'boundary' | 'vertical' };
+  /** By INPRES-CIRSOC 103: where it anchors the horizontals, laps the verticals and holds or confines them; and what the storey gives the ones over it and its system. */
+  basis103?: { ends: string; laps: string; confinement: string };
+  capacity?: import('./inpres103/wall').WallCapacity103;
+  /** Ties across the bars between the ends, m and mm. */
+  web?: { along: number; up: number; dia: number; clause: string };
   checks: CheckLine[];
   steps: Step[];
 }

@@ -36,6 +36,7 @@
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
+  import SteelFatigue from './SteelFatigue.svelte';
   import SteelVibration from './SteelVibration.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
   import CompositeEditor from '../desk/materials/CompositeEditor.svelte';
@@ -52,10 +53,10 @@
   let level = $state('');
   let failingOnly = $state(false);
   $effect(() => {
-    const role = steelFailingNav.pending;
-    if (!role) return;
+    const asked = steelFailingNav.pending;
+    if (!asked) return;
     steelFailingNav.clear();
-    untrack(() => { tab = role; failingOnly = true; proposedOnly = false; level = ''; openKey = null; });
+    untrack(() => { tab = asked; failingOnly = isRoleTab(asked); proposedOnly = false; level = ''; openKey = null; });
   });
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
@@ -235,6 +236,8 @@
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
       {:else if tab === 'vibration'}
         <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
+      {:else if tab === 'fatigue'}
+        <SteelFatigue pieces={sheet.pieces} {validated} onopen={openPiece} />
       {:else if tab === 'joints'}
         <ProConnectionsTab />
       {:else if tab === 'composite'}

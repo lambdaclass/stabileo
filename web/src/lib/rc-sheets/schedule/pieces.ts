@@ -14,8 +14,10 @@ import { columnHoopShape, columnCrossTieShape } from '../column-tie-path';
 import { placedColumnTies, type ColumnRow } from '../column-row';
 import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { wallJoint, type WallJointBar } from '../wall-joint';
+import { sideBarsPlaced } from '../side-bars';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
+import { roundHoop, spiralShape } from '../round/ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
 import { layerPositions, slabBarRun } from '../view-helpers';
 import type { LevelPlan, SlabPackage } from '../slab-plan';
@@ -34,7 +36,7 @@ import { closedHoop, crankedBar, crossTie, developedLength, hookLeg, hookedStrai
 import type { SheetCode, SheetFamily, Stirrups } from '../types';
 import type { StairBarRole, StairRow } from '../stair-row';
 
-export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'crossTie'
+export type PieceKind = LineBar['kind'] | 'side' | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'spiral' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
   | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar' | 'ribBottom' | 'ribTop' | 'couplingDiagonal';
 
@@ -121,7 +123,7 @@ function stirrupPieces(line: LineLayout, R: BendRules): Piece[] {
 }
 
 function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
-  const bars: Piece[] = line.bars.flatMap(b => {
+  const bars = line.bars.flatMap((b): Piece[] => {
     if (!b.shape.laps) return [{ kind: b.kind, count: b.bars.count, shape: b.shape, elevation: b.mark }];
     const cuts = lineBarCuts(line, b);
     if (!cuts) throw new Error('rcSheets.bbs.unresolvedCuts');
@@ -129,10 +131,12 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
       kind: b.kind, count: c.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
     })));
   });
+  for (const s of line.sides ?? []) s.cuts.forEach((shape, part) => bars.push({ kind: 'side', count: s.count, shape, elevation: s.cuts.length > 1 ? `${s.mark}.1.${part + 1}` : s.mark }));
   return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && (v.label === 'rcSheets.v.lineFit' || v.label === 'rcSheets.v.lineSplices' || v.label === 'rcSheets.s.lineCutoff'))?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
 
 const columnDias = (r: ColumnRow): Array<{ dia: number; count: number }> => {
+  if (r.adopted.ring) return [{ dia: r.adopted.corner, count: r.adopted.ring }];
   const a = r.adopted, m = new Map<number, number>();
   const add = (dia: number, n: number) => { if (n > 0 && dia > 0) m.set(dia, (m.get(dia) ?? 0) + n); };
   add(a.corner, 4); add(a.dx, 2 * a.nx); add(a.dy, 2 * a.ny);
@@ -167,7 +171,13 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, s.down, dia, R, o.code).shape });
   const t = r.adopted.tieDia;
   const layout = columnTieLayout(r, o.code, { endZones: o.endZones });
-  const n = layout.ties.length, nc = confinedTieCount(layout);
+  const n = layout.ties.length, nc = confinedTieCount(layout), element = { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  if (r.adopted.ring) {
+    const a = { ...r.adopted, eurocodeBends: R.eurocodeBends };
+    if (layout.spiral) pieces.push({ kind: 'spiral', count: 1, shape: spiralShape(r.b, a, r.cover, layout.spiral.to - layout.spiral.from, r.winding?.anchor) });
+    if (n) pieces.push({ kind: 'hoop', count: n, shape: roundHoop(r.b, a, r.cover, R).shape });
+    return element;
+  }
   const plain = placedColumnTies(r, false, R);
   pieces.push({ kind: 'hoop', count: n, shape: columnHoopShape(plain.hoop, t, R) });
   const append = (ties: typeof plain.crossties, count: number) => {
@@ -175,7 +185,7 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   };
   append(plain.crossties, n - nc);
   if (nc) append(placedColumnTies(r, true, R).crossties, nc);
-  return { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  return element;
 }
 
 export function slabLayerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {
@@ -237,6 +247,7 @@ const wallUpDia = (up: WallRow, boundary: boolean) => (boundary ? up.adopted.bou
 
 /** The lap of a wall's vertical into the storey above: the longer of its own and the bar above's (`upDia`, else the storey's own size for the kind), each by its own storey's lap rules. */
 export function wallVerticalLap(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, upDia?: number): number {
+  if (up?.laps?.coupled) return 0;
   const own = r.vLaps?.find((x) => x.dia === dia)?.lap ?? r.hLap * dia / Math.max(1, horizontalDia);
   return up ? Math.max(own, up.vLaps?.find((x) => x.dia === (upDia ?? wallUpDia(up, boundary)))?.lap ?? 0) : own;
 }
@@ -250,24 +261,24 @@ const reachAbove = (up: WallRow, lap: number): number => (up.stack && !up.stack.
  * mate over the larger lap of the two, or stopped straight when no bar above laps it. Without `at`,
  * the bar above stands right over it and the crank is one bar's diameter.
  */
-export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules, at?: WallJointBar): { lap: number; reach: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
+export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules, at?: WallJointBar, rise = 0): { lap: number; reach: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
   if (up && at?.mate === null) {
     const own = wallVerticalLap(r, undefined, dia, boundary, horizontalDia);
-    return { lap: own, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover, own, dia, R, false) };
+    return { lap: own, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover - rise, own, dia, R, false) };
   }
   const upDia = up ? at?.mateDia ?? wallUpDia(up, boundary) : 0;
   const lap = wallVerticalLap(r, up, dia, boundary, horizontalDia, up ? upDia : undefined);
-  if (!up) return { lap, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover, lap, dia, R, true) };
+  if (!up) return { lap, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover - rise, lap, dia, R, true) };
   const crank = at ? at.crank : lapOffset(dia, upDia), mandrel = R.mandrel(dia, 'longitudinal');
   const reach = reachAbove(up, lap);
   const top = (l: number) => (crank > 1e-6 ? crankedBar(l - reach, crank, reach, dia, mandrel, 1 / CRANK_SLOPE) : straightBar(l, dia, R));
-  return { lap, reach, crank, pieces: runPieces(r.height + reach, lap, dia, R, top) };
+  return { lap, reach, crank, pieces: runPieces(r.height - rise + (at?.rise ?? 0) + reach, lap, dia, R, top) };
 }
 
 /** A dowel lapping an upper vertical of `dia` that no lower bar laps: straight, the governing lap below the floor and above it (`reachAbove`). */
-export function wallDowel(r: WallRow, up: WallRow, dia: number, horizontalDia: number, R: BendRules): { lap: number; reach: number; shape: BarShape } {
-  const lap = wallVerticalLap(r, up, dia, false, horizontalDia, dia);
-  const reach = reachAbove(up, lap);
+export function wallDowel(r: WallRow, up: WallRow, dia: number, horizontalDia: number, R: BendRules, rise = 0): { lap: number; reach: number; shape: BarShape } {
+  const lap = wallVerticalLap(r, { ...up, laps: undefined }, dia, false, horizontalDia, dia);
+  const reach = rise + (up.laps?.coupled ? 0 : reachAbove(up, lap));
   return { lap, reach, shape: straightBar(lap + reach, dia, R) };
 }
 
@@ -298,6 +309,9 @@ export const wallHoop = (r: WallRow, det: WallDetail, R: BendRules): BarShape | 
 export const wallTie = (r: WallRow, det: WallDetail, R: BendRules): BarShape | null =>
   (det.crossTies ? tieAcross(r.thickness - 2 * r.cover - det.horizontals.dia / 1000, det.crossTies.dia, R) : null);
 
+export const wallLapTie = (r: WallRow, det: WallDetail, R: BendRules): BarShape | null =>
+  (det.lapTies?.at.length ? tieAcross(r.thickness - 2 * r.cover - det.horizontals.dia / 1000, det.lapTies.dia, R) : null);
+
 export function wallGrid(r: WallRow, det: WallDetail): { horizontals: number[]; hoops: number[]; ties: { along: number[]; up: number[] } } {
   return {
     horizontals: wallLevels(r.height, det.horizontals.spacing, Infinity, firstLevel(r, det.horizontals.spacing)),
@@ -313,7 +327,7 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
   const joint = up ? wallJoint(r, up, o.code) : null;
   const groups = new Map<string, { kind: 'boundary' | 'vertical'; shape: BarShape; count: number }>();
   det.verticals.forEach((v, i) => {
-    for (const pc of wallVerticalPieces(r, up, v.dia, v.boundary, det.horizontals.dia, R, joint?.bars[i]).pieces) {
+    for (const pc of wallVerticalPieces(r, up, v.dia, v.boundary, det.horizontals.dia, R, joint?.bars[i], v.rise).pieces) {
       const kind = v.boundary ? 'boundary' as const : 'vertical' as const, k = `${kind}|${JSON.stringify(pc.shape)}`;
       const g = groups.get(k) ?? { kind, shape: pc.shape, count: 0 };
       g.count += pc.count;
@@ -321,9 +335,12 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
     }
   });
   for (const g of groups.values()) pieces.push({ kind: g.kind, count: g.count, shape: g.shape });
-  const dowels = new Map<number, number>();
-  for (const d of joint?.dowels ?? []) dowels.set(d.dia, (dowels.get(d.dia) ?? 0) + 1);
-  for (const [dia, count] of dowels) pieces.push({ kind: 'dowel', count, shape: wallDowel(r, up!, dia, det.horizontals.dia, R).shape });
+  const dowels = new Map<string, { dia: number; rise: number; count: number }>();
+  for (const d of joint?.dowels ?? []) {
+    const rise = d.rise ?? 0, k = `${d.dia}|${rise}`;
+    dowels.set(k, { dia: d.dia, rise, count: (dowels.get(k)?.count ?? 0) + 1 });
+  }
+  for (const { dia, rise, count } of dowels.values()) pieces.push({ kind: 'dowel', count, shape: wallDowel(r, up!, dia, det.horizontals.dia, R, rise).shape });
   const grid = wallGrid(r, det), levels = grid.horizontals.length;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   pieces.push({ kind: 'horizontal', count: levels * (ubar ? det.horizontals.y.length : 1), shape: horizontal });
@@ -332,6 +349,8 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
   if (h) pieces.push({ kind: 'hoop', count: 2 * grid.hoops.length, shape: h });
   const tie = wallTie(r, det, R);
   if (tie) pieces.push({ kind: 'wallTie', count: grid.ties.along.length * grid.ties.up.length, shape: tie });
+  const lapTie = wallLapTie(r, det, R);
+  if (lapTie) pieces.push({ kind: 'wallTie', count: det.lapTies!.at.length, shape: lapTie });
   pieces.push(...openingPieces(r, R), ...lintelPieces(r, R));
   return { key: r.key, name: r.name, level: r.level, family: 'wall', pieces };
 }
@@ -351,15 +370,17 @@ export function openingPieces(r: WallRow, R: BendRules): Piece[] {
   });
 }
 
-/** A lintel's bars: its top and bottom bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
+/** A lintel's bars: its top, bottom and side bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
 export function lintelPieces(r: WallRow, R: BendRules): Piece[] {
   return (r.lintels ?? []).flatMap((l) => {
-    const length = l.demand.length + 2 * r.hLap;
+    const hold = l.diagonal?.held, length = l.demand.length + 2 * (hold?.enters ?? r.hLap);
     const st = l.adopted.stirrups, d = st.dia / 1000;
-    const n = Math.floor(l.demand.length / st.spacing) + 1;
+    const n = Math.floor(l.demand.length / st.spacing) + 1, sides = sideBarsPlaced(l.adopted);
     return [
       ...[...l.adopted.bottom, ...l.adopted.top].map((g) => ({ kind: 'continuous' as const, count: g.count, shape: straightBar(length, g.dia, R) })),
+      ...(sides.perSide > 0 ? [{ kind: 'side' as const, count: 2 * sides.perSide, shape: straightBar(length, sides.dia, R) }] : []),
       { kind: 'stirrup' as const, count: n, shape: hoop(l.demand.b - 2 * r.cover - d, l.demand.h - 2 * r.cover - d, st.dia, R) },
+      ...(hold?.ties ? [{ kind: 'wallTie' as const, count: n * hold.ties, shape: tieAcross(l.demand.b - 2 * r.cover, hold.dia, R) }] : []),
       ...(l.diagonal ? [{ kind: 'couplingDiagonal' as const, count: 2 * l.diagonal.bars, shape: straightBar(l.diagonal.length, l.diagonal.dia, R) }] : []),
     ];
   });

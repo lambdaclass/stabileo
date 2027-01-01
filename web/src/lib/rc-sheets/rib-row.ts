@@ -88,8 +88,9 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const top = barsFor(Math.max(topReq ?? 0, minT, barArea(10) * 1e-4), d.spacing, c.cover, c.diameters, 4);
   const avsReq = R.stirrups(d.vu.value, d.bw, dBot(bottom.dia), area(bottom), m);
   const legs: 1 | 2 = d.bw >= 0.12 ? 2 : 1;
-  const sMaxSt = R.stirrupSpacing(dBot(bottom.dia));
-  const stirrups = avsReq && avsReq > 0 ? { dia: c.stirrupDia, legs, spacing: Math.max(0.05, roundDown(Math.min(sMaxSt, (legs * barArea(c.stirrupDia) * 1e-4) / avsReq))) } : undefined;
+  const sMaxSt = R.stirrupSpacing(dBot(bottom.dia), d.vu.value, R.vc(d.bw, dBot(bottom.dia), area(bottom), m));
+  const stirrups = avsReq && avsReq > 0 ? { dia: c.stirrupDia, legs, spacing: Math.max(0.05, roundDown(Math.min(sMaxSt, (legs * barArea(c.stirrupDia) * 1e-4) / avsReq))) }
+    : R.openStirrups && avsReq === 0 ? { dia: c.stirrupDia, legs, spacing: R.openStirrups.spacing } : undefined;
   const tp = c.topping ? R.topping(d.hf, m) : null;
   const toppingReq = tp && c.topping ? Math.max(tp.asMin, ribSteel(R, Math.abs(c.topping.m), { bw: 1, h: d.hf, hf: d.hf, bf: 1 }, d.hf / 2, false, m) ?? tp.asMin) : undefined;
   const head = c.heads ? { tp: R.topping(c.heads.h, m), dh: c.heads.h - c.cover - 0.006 } : null;
@@ -111,7 +112,9 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const bars = (b: { count: number; dia: number }) => `${b.count}Ø${b.dia}`;
   const limits = R.limits({ bw: d.bw, h: d.h, hf: d.hf, spacing: d.spacing, clear: d.clear, waffle: d.typology === 'waffle' });
   const depth = R.depth({ span: d.span.length, ends: d.span.ends, h: d.h, d: db, bw: d.bw, bf: d.spacing, asReq: Math.max(bottomReq ?? asB, asMin), asProv: asB, m, ...(d.otherSpan !== undefined ? { other: d.otherSpan } : {}), heq: equivalentDepth(shape) });
-  const shearOk = avs !== null && avsProv >= avs - 1e-12 && (!a.stirrups || a.stirrups.spacing <= R.stirrupSpacing(db) + 1e-9);
+  const open = avs !== null && avs <= 1e-12 ? R.openStirrups : undefined;
+  const spacingOk = open ? !!a.stirrups && a.stirrups.spacing <= open.spacing + 1e-9 : !a.stirrups || a.stirrups.spacing <= R.stirrupSpacing(db, d.vu.value, vc) + 1e-9;
+  const shearOk = avs !== null && avsProv >= avs - 1e-12 && spacingOk;
   const v: CheckLine[] = [
     ...limits.map((l) => check(l.label, l.ok, { clause: l.clause, demand: l.demand, capacity: l.capacity })),
     check('rcSheets.v.ribFlexPos', d.mPos.value <= pos.phiMn + 1e-6 && pos.ductile, { clause: R.clause.flexure, demand: knm(d.mPos.value), capacity: `${bars(a.bottom)} · φMn = ${knm(pos.phiMn)}`, ratio: ratioOf(d.mPos.value, pos.phiMn) }),
@@ -119,7 +122,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
     check('rcSheets.v.ribMin', asB >= asMin - 1e-12, { clause: R.clause.min, demand: cm2(asMin), capacity: cm2(asB), ratio: ratioOf(asMin, asB) }),
     check('rcSheets.v.ribShear', shearOk, avs === null
       ? { clause: R.clause.stirrups, demand: kn(d.vu.value), capacity: '—' }
-      : avs <= 1e-12 ? { clause: R.clause.shear, demand: kn(d.vu.value), capacity: `φVc = ${kn(vc)}`, ratio: ratioOf(d.vu.value, vc) }
+      : avs <= 1e-12 ? { clause: open ? `${R.clause.shear}, ${open.clause}` : R.clause.shear, demand: kn(d.vu.value), capacity: `φVc = ${kn(vc)}`, ratio: ratioOf(d.vu.value, vc) }
         : { clause: R.clause.stirrups, demand: `Av/s ≥ ${fmt(avs * 1e4, 2)} cm²/m`, capacity: a.stirrups ? `${a.stirrups.legs}·Ø${a.stirrups.dia} c/${fmt(a.stirrups.spacing * 100, 1)} (${fmt(avsProv * 1e4, 2)} cm²/m)` : '—', ratio: ratioOf(avs, avsProv) }),
     ...(depth ? [check('rcSheets.v.ribDepthSpan', depth.ok, { clause: depth.clause, demand: depth.demand, capacity: depth.capacity, ratio: depth.ratio })] : []),
     ...(tp && toppingReq !== undefined ? [check('rcSheets.v.ribToppingMesh', !!a.topping && (barArea(a.topping.dia) * 1e-4) / a.topping.spacing >= toppingReq - 1e-12 && a.topping.spacing <= tp.sMax + 1e-9, { clause: tp.clause, demand: `${fmt(toppingReq * 1e4, 2)} cm²/m · ≤ ${fmt(tp.sMax * 100, 0)} cm`, capacity: a.topping ? `Ø${a.topping.dia} c/${fmt(a.topping.spacing * 100, 1)}` : '—' })] : []),
@@ -128,6 +131,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
       return check('rcSheets.v.ribHeads', !!hm && need !== null && c.heads!.m <= cap.phiMn + 1e-6 && cap.ductile, { clause: R.clause.flexure, demand: `${fmt(c.heads!.m, 1)} kN·m/m`, capacity: hm ? `Ø${hm.dia} c/${fmt(hm.spacing * 100, 1)} · φMn = ${fmt(cap.phiMn, 1)} kN·m/m` : '—', ratio: ratioOf(c.heads!.m, cap.phiMn) });
     })(headsReq, a.heads)] : []),
   ];
+  const cross = d.typology === 'waffle' ? undefined : R.crossRibs?.(d.span.length);
   const missing = missingForceCheck(d.missing, 1);
   if (missing) v.unshift(missing);
   const steps: StepGroup[] = [{
@@ -138,6 +142,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
       { label: 'rcSheets.s.ribMoment', formula: 'Mu = Mrib + Nrib·e', value: `${knm(d.mPos.value)} · −${knm(d.mNeg.value)}` },
       { label: 'rcSheets.s.ribSteel', formula: 'As,req', value: `${bottomReq === null ? '—' : cm2(bottomReq)} · ${topReq === null ? '—' : cm2(topReq)}` },
       { label: 'rcSheets.s.ribShear', formula: 'Vu · Vc', value: `${kn(d.vu.value)} · ${kn(vc)}` },
+      ...(cross?.count ? [{ label: 'rcSheets.s.crossRibs', formula: cross.clause, value: String(cross.count) }] : []),
     ],
   }];
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';

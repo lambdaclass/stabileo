@@ -329,7 +329,7 @@ export default {
     inUse: 'En uso',
     share: 'Cuantía',
     steelAmount: 'Acero',
-    sideBars: 'Con esta altura, el reglamento pide además barras finas en las caras laterales. No están dibujadas ni contadas.',
+    sideBars: 'Con esta altura, el reglamento pide además barras en las caras laterales: {bars} en cada una.',
     curve: 'Costo según la altura',
     score: 'Economía',
     'about.score': 'El costo de la altura más económica que encontramos con este ancho, sobre el costo de la tuya. Cuenta hormigón, acero y encofrado, donde un metro cuadrado vale como un cuarto de metro cúbico de hormigón.',

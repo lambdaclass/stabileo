@@ -6,6 +6,7 @@ import { E_STEEL } from './composite-column';
 import { inp, Rows, shearRow, steelMember, type NbrCompositeDemand, type NbrCompositeGeometry } from './composite-rows';
 import { elasticBeam, LONG_TERM_RATIO, slabStress, undersideStress, type StageMoment } from './composite-service';
 import { flexureStrength } from './flexure';
+import { hoggingRows } from './composite-hogging-rows';
 import { GAMMA_A1 } from './section';
 
 const SMALL_AXIAL = 0.05;
@@ -53,15 +54,15 @@ export function beamRows(s: SteelShape, spec: BeamSpec, geo: NbrCompositeGeometr
   const web = m.sec.h / m.sec.tw, root = Math.sqrt(E_STEEL / s.fy), elastic = web > 3.76 * root;
   if (web > 5.7 * root) { rows.hold('beamShape', 'Composite beam', 'L.2.3.1.2', `h/tw = ${web.toFixed(1)} > 5,70·√(E/fy) = ${(5.7 * root).toFixed(1)}`, 'unsupported'); return rows.list(); }
   if (spec.deck && (spec.deck.hF > 0.075 || spec.tc < 0.05)) { rows.hold('beamShape', 'Composite beam', 'L.2.6.1', 'hF ≤ 75 mm; tc ≥ 50 mm', 'unsupported'); return rows.list(); }
-  const b = beamStrength(s, spec), sag = Math.max(0, ...demands.map((d) => d.mStrong));
+  const full = beamStrength(s, spec), b = spec.hogging?.joint ? { ...full, Mrd: spec.hogging.joint.betaVm * full.Mrd } : full, sag = Math.max(0, ...demands.map((d) => d.mStrong));
   const steps = [
     `fyd = ${(s.fy / GAMMA_A1).toFixed(1)} MPa, ηc·fcd = ${b.fcd.toFixed(2)} MPa`, `Fhd = min(Aa·fyd; 0,85·ηc·fcd·b·tc) = ${b.Fhd.toFixed(0)} kN`,
     ...(spec.studs ? [`QRd = ${b.Qrd.toFixed(1)} kN (L.4.2.1), ηi = ${b.eta.toFixed(2)}`] : ['ηi = 1']), `a = ${(b.a * 100).toFixed(1)} cm`,
   ];
-  const hog = flexureStrength(m.p, m.sec, 'strong', []);
+  const hog = flexureStrength(m.p, m.sec, 'strong', []), withBars = hoggingRows(rows, s, spec, geo, full, demands);
   for (const dm of demands) {
-    if (dm.mStrong > 0 && !elastic) rows.add('beamPositive', 'Positive flexure, composite', 'L.2.3.1.1.1', 'MSd ≤ MRd (γa1 = 1,10; γc = 1,40)', dm.mStrong, b.Mrd, 'kN·m', [inp('b', spec.bEff, 'm'), inp('tc', spec.tc * 100, 'cm'), inp('fck', spec.fc, 'MPa'), inp('ηi', b.eta)], dm, steps);
-    if (dm.mStrong < 0) {
+    if (dm.mStrong > 0 && !elastic) rows.add('beamPositive', 'Positive flexure, composite', 'L.2.3.1.1.1', 'MSd ≤ MRd (γa1 = 1,10; γc = 1,40)', dm.mStrong, b.Mrd, 'kN·m', [inp('b', spec.bEff, 'm'), inp('tc', spec.tc * 100, 'cm'), inp('fck', spec.fc, 'MPa'), inp('ηi', b.eta), ...(spec.hogging?.joint ? [inp('βvm', spec.hogging.joint.betaVm)] : [])], dm, steps);
+    if (dm.mStrong < 0 && !withBars) {
       if ('refused' in hog) rows.hold('beamNegative', 'Negative flexure, steel section', hog.clause, 'MSd ≤ MRd', 'unsupported');
       else rows.add('beamNegative', 'Negative flexure, steel section', `L.2.4, ${hog.clause}`, 'MSd ≤ MRd (steel)', -dm.mStrong, hog.Mrd, 'kN·m', [inp('Lb', geo.Lb, 'm')], dm);
     }

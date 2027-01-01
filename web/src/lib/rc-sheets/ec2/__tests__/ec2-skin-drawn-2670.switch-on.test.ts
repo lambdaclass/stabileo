@@ -4,14 +4,7 @@ import { makeFmt } from '../../format';
 import type { Serviceable } from '../../deflection';
 import { EC2_SET, UK_SET } from '../basis';
 import { makeBeamRow } from '../beam-row';
-import es from '../../../i18n/locales/es';
-import en from '../../../i18n/locales/en';
-import pt from '../../../i18n/locales/pt';
-import de from '../../../i18n/locales/de';
-import fr from '../../../i18n/locales/fr';
-import tr from '../../../i18n/locales/tr';
-import hu from '../../../i18n/locales/hu';
-import zh from '../../../i18n/locales/zh';
+import { sideBarsPlaced } from '../../side-bars';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 500 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
@@ -29,21 +22,26 @@ const beam = (h: number): BeamDemand => {
 };
 const labels = (r: { verifications: Array<{ label: string; ok: boolean }> }) => r.verifications.map((v) => [v.label, v.ok] as const);
 
-describe('#2670 EC2 skin reinforcement the drawings and the schedule do not carry', () => {
-  it.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('%s: a 1.2 m deep beam asks for skin bars and fails them as not on the drawings', (_n, set) => {
+describe('#2670 EC2 skin reinforcement on the side faces', () => {
+  it.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('%s: a 1.2 m deep beam carries it and holds', (_n, set) => {
     const r = makeBeamRow(set)(beam(1.2), ctx, undefined, f);
-    expect(r.req.skin).not.toBeNull();
-    expect(labels(r)).toContainEqual(['rcSheets.ec2.u.skinNotDrawn', false]);
-    expect(r.status).toBe('fail');
+    const placed = sideBarsPlaced(r.adopted);
+    expect(placed.perSide).toBeGreaterThan(0);
+    expect(labels(r)).toContainEqual(['rcSheets.ec2.v.skin', true]);
+    expect(r.status).not.toBe('fail');
   });
 
-  it.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('%s: a 0.6 m deep beam needs no skin bars and has no such line (negative)', (_n, set) => {
+  it('fails without the bars', () => {
+    const r = makeBeamRow(EC2_SET)(beam(1.2), ctx, undefined, f);
+    const { torsionLong: _, ...bare } = r.proposed;
+    const without = makeBeamRow(EC2_SET)(beam(1.2), ctx, bare, f);
+    expect(labels(without)).toContainEqual(['rcSheets.ec2.v.skin', false]);
+    expect(without.status).toBe('fail');
+  });
+
+  it.each([['EN', EC2_SET], ['BS EN', UK_SET]] as const)('%s: a 0.6 m deep beam needs none and has no such line', (_n, set) => {
     const r = makeBeamRow(set)(beam(0.6), ctx, undefined, f);
-    expect(r.req.skin).toBeNull();
-    expect(r.verifications.some((v) => v.label === 'rcSheets.ec2.u.skinNotDrawn')).toBe(false);
-  });
-
-  it('the line reads in every offered locale', () => {
-    for (const [l, dict] of Object.entries({ es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>)) expect(dict['rcSheets.ec2.u.skinNotDrawn'], l).toBeTruthy();
+    expect(sideBarsPlaced(r.adopted).perSide).toBe(0);
+    expect(labels(r).some(([l]) => l === 'rcSheets.ec2.v.skin')).toBe(false);
   });
 });

@@ -20,7 +20,7 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   pakistan: 'aci318-19',
   chile: 'ds60-2011',
   bolivia: 'aci318-19',
-  vietnam: 'en1992-1-1',
+  vietnam: 'tcvn5574-2018',
   indonesia: 'sni2847-2019',
 };
 const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };

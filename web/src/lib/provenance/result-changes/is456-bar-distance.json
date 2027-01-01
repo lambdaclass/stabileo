@@ -1,0 +1,57 @@
+{
+  "id": "is456-bar-distance",
+  "date": "2026-12-29",
+  "prs": [
+    3179
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "is456ConcreteDesign"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Distance between the bars of beams under IS 456",
+    "es": "Distancia entre las barras de vigas con la IS 456",
+    "pt": "Distância entre as barras de vigas pela IS 456",
+    "de": "Stababstand in Balken nach IS 456",
+    "fr": "Distance entre les barres des poutres selon l'IS 456",
+    "hu": "Gerendák betéteinek távolsága az IS 456 szerint",
+    "tr": "IS 456'ya göre kirişlerde donatı aralığı",
+    "it": "Distanza tra le barre delle travi secondo l'IS 456",
+    "nl": "Afstand tussen de staven van balken volgens IS 456",
+    "zh": "IS 456 下梁的钢筋净距",
+    "ru": "Расстояние между стержнями балок по IS 456",
+    "id": "Jarak antar batang balok menurut IS 456",
+    "ja": "IS 456 における梁の鉄筋のあき",
+    "vi": "Khoảng cách giữa các thanh của dầm theo IS 456",
+    "ko": "IS 456에 따른 보의 철근 순간격",
+    "pl": "Odległość między prętami belek według IS 456"
+  },
+  "explanation": {
+    "en": "Review the beams designed under IS 456, above all those 300 mm wide or more. To control cracks, 26.3.3(a) limits the clear distance between the bars of a face in tension to 300, 180 or 150 mm for Fe 250, Fe 415 or Fe 500. The sheets named that rule but did not check it, and could leave two or three bars too far apart. They now check it at every section, also where bars are cut off, and add bars where needed. Strength does not change.",
+    "es": "Revisá las vigas diseñadas con la IS 456, sobre todo las de 30 cm de ancho o más. Para controlar la fisuración, 26.3.3(a) limita la distancia libre entre las barras de una cara traccionada a 300, 180 o 150 mm con Fe 250, Fe 415 o Fe 500. Las planillas nombraban esa regla pero no la verificaban, y podían dejar dos o tres barras demasiado separadas. Ahora la verifican en cada sección, también donde se cortan barras, y agregan barras donde hacen falta. La resistencia no cambia.",
+    "pt": "Revise as vigas dimensionadas pela IS 456, sobretudo as de 30 cm de largura ou mais. Para controlar a fissuração, 26.3.3(a) limita a distância livre entre as barras de uma face tracionada a 300, 180 ou 150 mm com Fe 250, Fe 415 ou Fe 500. As planilhas citavam essa regra, mas não a verificavam, e podiam deixar duas ou três barras afastadas demais. Agora a verificam em cada seção, também onde há barras interrompidas, e acrescentam barras onde faltam. A resistência não muda.",
+    "de": "Prüfen Sie die nach IS 456 bemessenen Balken, vor allem solche ab 300 mm Breite. Zur Rissbegrenzung beschränkt 26.3.3(a) den lichten Abstand der Stäbe auf der Zugseite auf 300, 180 oder 150 mm bei Fe 250, Fe 415 oder Fe 500. Die Blätter nannten diese Regel, prüften sie aber nicht und konnten zwei oder drei Stäbe zu weit auseinander lassen. Jetzt wird sie in jedem Querschnitt geprüft, auch wo Stäbe enden, und bei Bedarf werden Stäbe ergänzt. Die Tragfähigkeit ändert sich nicht.",
+    "fr": "Vérifiez les poutres dimensionnées selon l'IS 456, surtout celles de 300 mm de largeur ou plus. Pour maîtriser la fissuration, 26.3.3(a) limite la distance libre entre les barres d'une face tendue à 300, 180 ou 150 mm pour Fe 250, Fe 415 ou Fe 500. Les feuilles citaient cette règle sans la vérifier et pouvaient laisser deux ou trois barres trop éloignées. Elles la vérifient maintenant dans chaque section, y compris là où des barres s'arrêtent, et ajoutent des barres si nécessaire. La résistance ne change pas.",
+    "hu": "Ellenőrizze az IS 456 szerint tervezett gerendákat, főleg a legalább 300 mm széleseket. A repedések korlátozására a 26.3.3(a) a húzott oldali betétek szabad távolságát 300, 180, illetve 150 mm-ben maximálja Fe 250, Fe 415 és Fe 500 esetén. A lapok hivatkoztak erre a szabályra, de nem ellenőrizték, és két-három betétet túl távol hagyhattak egymástól. Most minden keresztmetszetben ellenőrzik, az elhagyott betéteknél is, és szükség esetén betétet adnak hozzá. A teherbírás nem változik.",
+    "tr": "IS 456 ile tasarlanan kirişleri, özellikle 300 mm ve daha geniş olanları gözden geçirin. Çatlakları sınırlamak için 26.3.3(a), çekme yüzündeki çubuklar arasındaki net aralığı Fe 250, Fe 415 ve Fe 500 için 300, 180 ve 150 mm ile sınırlar. Tablolar bu kuralı anıyor ama kontrol etmiyordu; iki veya üç çubuk birbirinden fazla uzak kalabiliyordu. Artık her kesitte, çubukların kesildiği yerlerde de kontrol ediliyor ve gerektiğinde çubuk ekleniyor. Dayanım değişmiyor.",
+    "it": "Riveda le travi progettate con l'IS 456, soprattutto quelle larghe 300 mm o più. Per controllare la fessurazione, 26.3.3(a) limita la distanza libera tra le barre di un lembo teso a 300, 180 o 150 mm con Fe 250, Fe 415 o Fe 500. I fogli citavano questa regola ma non la verificavano, e potevano lasciare due o tre barre troppo distanti. Ora la verificano in ogni sezione, anche dove le barre si interrompono, e aggiungono barre dove servono. La resistenza non cambia.",
+    "nl": "Controleer de balken die zijn ontworpen volgens IS 456, vooral die van 300 mm breed of meer. Om scheuren te beheersen beperkt 26.3.3(a) de vrije afstand tussen de staven van een getrokken zijde tot 300, 180 of 150 mm bij Fe 250, Fe 415 of Fe 500. De bladen noemden die regel maar toetsten hem niet, en konden twee of drie staven te ver uit elkaar laten. Nu wordt hij in elke doorsnede getoetst, ook waar staven eindigen, en worden waar nodig staven toegevoegd. De sterkte verandert niet.",
+    "zh": "请复核按 IS 456 设计的梁，尤其是宽度 300 mm 及以上的梁。为控制裂缝，26.3.3(a) 规定受拉面钢筋的净距在 Fe 250、Fe 415、Fe 500 时分别不超过 300、180、150 mm。此前表单提到该规定但未验算，可能使两三根钢筋间距过大。现在在每个截面验算，包括钢筋截断处，并在需要时增加钢筋。承载力不变。",
+    "ru": "Проверьте балки, рассчитанные по IS 456, прежде всего шириной 300 мм и более. Для ограничения трещин 26.3.3(a) ограничивает расстояние в свету между стержнями растянутой грани до 300, 180 или 150 мм при Fe 250, Fe 415 или Fe 500. Листы упоминали это правило, но не проверяли его и могли оставить два-три стержня слишком далеко друг от друга. Теперь оно проверяется в каждом сечении, в том числе в местах обрыва стержней, и при необходимости добавляются стержни. Прочность не меняется.",
+    "id": "Tinjau kembali balok yang dirancang menurut IS 456, terutama yang lebarnya 300 mm atau lebih. Untuk mengendalikan retak, 26.3.3(a) membatasi jarak bersih antar batang pada sisi tarik menjadi 300, 180, atau 150 mm untuk Fe 250, Fe 415, atau Fe 500. Lembar menyebut aturan itu tetapi tidak memeriksanya, sehingga dua atau tiga batang bisa terlalu berjauhan. Kini aturan itu diperiksa di setiap penampang, juga di tempat batang dihentikan, dan batang ditambahkan bila perlu. Kekuatan tidak berubah.",
+    "ja": "IS 456 で設計した梁、特に幅 300 mm 以上の梁を見直してください。ひび割れを制御するため、26.3.3(a) は引張側の鉄筋のあきを Fe 250、Fe 415、Fe 500 でそれぞれ 300、180、150 mm 以下とします。シートはこの規定に触れながら検定しておらず、2～3 本の鉄筋が離れすぎることがありました。現在は鉄筋を止める位置も含めて各断面で検定し、必要なら鉄筋を追加します。耐力は変わりません。",
+    "vi": "Hãy xem lại các dầm thiết kế theo IS 456, nhất là các dầm rộng từ 300 mm trở lên. Để kiểm soát vết nứt, 26.3.3(a) giới hạn khoảng cách thông thủy giữa các thanh ở mặt chịu kéo là 300, 180 hoặc 150 mm với Fe 250, Fe 415 hoặc Fe 500. Các bảng có nhắc quy định này nhưng không kiểm tra, nên có thể để hai hoặc ba thanh quá xa nhau. Nay quy định được kiểm tra ở mọi tiết diện, kể cả nơi cắt thanh, và thêm thanh khi cần. Khả năng chịu lực không đổi.",
+    "ko": "IS 456으로 설계한 보, 특히 폭 300 mm 이상인 보를 다시 검토하십시오. 균열을 제어하기 위해 26.3.3(a)는 인장면 철근의 순간격을 Fe 250, Fe 415, Fe 500에서 각각 300, 180, 150 mm로 제한합니다. 시트는 이 규정을 언급하면서도 검토하지 않아 두세 개의 철근이 너무 멀리 떨어질 수 있었습니다. 이제 철근을 끊는 위치를 포함한 모든 단면에서 검토하고 필요하면 철근을 추가합니다. 강도는 변하지 않습니다.",
+    "pl": "Sprawdź belki zaprojektowane według IS 456, zwłaszcza o szerokości 300 mm i większej. Aby ograniczyć rysy, 26.3.3(a) ogranicza odległość w świetle między prętami strony rozciąganej do 300, 180 lub 150 mm dla Fe 250, Fe 415 lub Fe 500. Arkusze przywoływały tę zasadę, ale jej nie sprawdzały i mogły zostawić dwa lub trzy pręty zbyt daleko od siebie. Teraz jest sprawdzana w każdym przekroju, także tam, gdzie pręty są urywane, a w razie potrzeby dodawane są pręty. Nośność się nie zmienia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-is456-bar-distance.md",
+    "heading": "Distance between the bars of beams under IS 456"
+  }
+}

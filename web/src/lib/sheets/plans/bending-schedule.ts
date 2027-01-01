@@ -18,13 +18,13 @@ export const ROWS_PER_TABLE = 12;
 const STOCK = 12;
 
 /** The bent shape of a mark in model units (a 60 × 30 box), its legs labelled in cm. */
-export function shapeFigure(points: readonly { x: number; y: number }[], legs: ReadonlyArray<{ lengthM: number; at: { x: number; y: number }; horizontal: boolean }>, extent: { min: { x: number; y: number }; max: { x: number; y: number } }): Primitive[] {
+export function shapeFigure(points: readonly { x: number; y: number }[], legs: ReadonlyArray<{ lengthM: number; at: { x: number; y: number }; horizontal: boolean; diameter?: true }>, extent: { min: { x: number; y: number }; max: { x: number; y: number } }): Primitive[] {
   const w = extent.max.x - extent.min.x || 1e-6, h = extent.max.y - extent.min.y || 1e-6;
   const k = Math.min(60 / w, 30 / h);
   const P = (p: { x: number; y: number }) => ({ x: (p.x - extent.min.x) * k, y: (p.y - extent.min.y) * k });
   const out: Primitive[] = [{ kind: 'polyline', layer: 'RC-BAR', points: points.map(P) }];
   for (const l of legs) {
-    const at = P(l.at), text = String(Math.round(l.lengthM * 100));
+    const at = P(l.at), text = `${l.diameter ? '⌀' : ''}${Math.round(l.lengthM * 100)}`;
     const i = points.findIndex((p, j) => j > 0 && Math.hypot((p.x + points[j - 1]!.x) / 2 - l.at.x, (p.y + points[j - 1]!.y) / 2 - l.at.y) < 1e-9);
     const a = P(points[i - 1] ?? l.at), b = P(points[i] ?? l.at), closed = points.length > 4 && h > 1e-3;
     const low = closed && at.y < (h * k) / 2, left = closed && at.x < (w * k) / 2;

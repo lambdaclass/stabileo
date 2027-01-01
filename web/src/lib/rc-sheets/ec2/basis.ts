@@ -162,7 +162,6 @@ export const EC2_BENDS: BendRules = {
   clause: '8.3, 8.4.1, 8.5',
 };
 
-const T72: ReadonlyArray<[number, number]> = [[160, 32], [200, 25], [240, 16], [280, 12], [320, 10], [360, 8], [400, 6], [450, 5]];
 const T73: ReadonlyArray<[number, number]> = [[160, 300], [200, 250], [240, 200], [280, 150], [320, 100], [360, 50]];
 
 function interp(t: ReadonlyArray<[number, number]>, s: number): number {
@@ -174,10 +173,7 @@ function interp(t: ReadonlyArray<[number, number]>, s: number): number {
   return 0;
 }
 
-export const maxBarDia = (sigma: number) => interp(T72, sigma);
 export const maxBarSpacing = (sigma: number) => interp(T73, sigma);
-
-export const modifiedMaxDia = (sigma: number, m: Mat, h: number, d: number) => maxBarDia(sigma) * (m.fctm / 2.9) * (0.4 * (h / 2)) / (2 * Math.max(h - d, 1e-3));
 
 export const GAMMA_G = 1.35;
 

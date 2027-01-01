@@ -1,6 +1,6 @@
 import { columnArea, columnBars, tiesClear, type ColumnCase, type ColumnContext, type ColumnDemand } from '../column-row';
 import { ratioOf, type ColumnAdopted } from '../types';
-import { NBR_BENDS, minEccentricity, type NbrMat } from './basis';
+import { NBR_BENDS, minEccentricity, type NbrMat, type SectionMat } from './basis';
 import { utilisation, type RectSection } from './biaxial';
 import { shearState, vrOf } from './beam-shear';
 import { columnBarsClear, heldBars } from '../column-layout';
@@ -46,7 +46,7 @@ export function axis(d: ColumnDemand, t: NbrMat, cs: ColumnCase, about: 'x' | 'y
   return { le, lambda, lambda1, alphaB, slender, m1, m2, m1min, curvature, total, e, depth };
 }
 
-export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult, gn: number): Tuple[] {
+export function tuplesOf(cs: ColumnCase, x: Pick<AxisResult, 'slender' | 'total' | 'e'>, y: Pick<AxisResult, 'slender' | 'total' | 'e'>, gn: number): Tuple[] {
   const scaled = (q: Tuple): Tuple => ({ pu: gn * q.pu, mx: gn * q.mx, my: gn * q.my });
   const raise = (n: number, mx: number, my: number): Tuple[] => {
     const nc = Math.max(0, n);
@@ -69,7 +69,7 @@ export function governing(tuples: Tuple[]): Tuple[] {
 
 export const sectionOf = (d: ColumnDemand, a: ColumnAdopted, c: ColumnContext): RectSection => ({ b: d.b, h: d.h, bars: columnBars(d, a, c) });
 
-export const utilOf = (sec: RectSection, t: NbrMat, demands: Tuple[]): number =>
+export const utilOf = (sec: RectSection, t: SectionMat, demands: Tuple[]): number =>
   demands.reduce((w, q) => Math.max(w, utilisation(sec, t, q.pu, q.mx, q.my)), 0);
 
 export function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, tie: number, pitch: number): ColumnAdopted {

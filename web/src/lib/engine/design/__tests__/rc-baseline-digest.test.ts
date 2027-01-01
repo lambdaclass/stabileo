@@ -90,8 +90,8 @@ describe('RC design baseline — the flagship frame, member by member', () => {
       return createHash('sha256').update(result).digest('hex');
     };
     // #2213 changes the governing ductility evidence and two search counts, with the same member verdicts.
-    expect(digest(false), 'raw secondary shear demand').toBe('6800e84dc4b0d7d9eb1b9fb37936ac819766616c4ace0e4a8226bd52ed0d7c1e');
-    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('dc754ecb8e66aa807de4e5169432364921a2b02cb548e042b93904cc7135ab52');
+    expect(digest(false), 'raw secondary shear demand').toBe('d28fd8dcfe35899e9bfd28ea6ea24b15ecbba84e31e312f4c634a1bcd9d79259');
+    expect(digest(true), 'secondary shear demand rounded to 0.01').toBe('ab1630a8f5b0062a1eded6acd640f76ff9acc2b288938633d384baa39ce46555');
   });
 
   it('#2338 shear-depth containment never reopens an exhausted flagship search', () => {

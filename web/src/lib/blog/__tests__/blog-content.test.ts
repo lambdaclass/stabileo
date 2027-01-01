@@ -395,14 +395,13 @@ describe('the safety-advisories post quotes the advisories', () => {
     const expected = advisories.flatMap(([, id, filename], i) => {
       expect(rows[i]?.[0], `${locale}: ${id} summary row`).toBe(id);
       expect(existsSync(new URL(filename!, advisoryDirectory)), id).toBe(true);
-      return [
-        { k: 'note', t: id + ' — ' + nextRelease + ((locale === 'zh' || locale === 'ja') ? '。' : '.') },
-        { k: 'ext', label: id, href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/' + filename },
-      ];
+      return [{ k: 'ext', label: id, href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/' + filename }];
     });
     expect(rows, locale).toHaveLength(advisories.length);
-    const start = blocks.findIndex((block) => block.k === 'note' && block.t.startsWith(firstId + ' — '));
-    expect(start, locale).toBeGreaterThanOrEqual(0);
+    const start = blocks.findIndex((block) => block.k === 'ext' && block.label === firstId);
+    expect(start, locale).toBeGreaterThan(0);
+    const status = blocks[start - 1]!;
+    expect(status.k === 'note' && status.t.startsWith(nextRelease + ((locale === 'zh' || locale === 'ja') ? '。' : '.')), `${locale}: the version over the group`).toBe(true);
     expect(blocks.slice(start, start + expected.length), locale).toMatchObject(expected);
   }
 

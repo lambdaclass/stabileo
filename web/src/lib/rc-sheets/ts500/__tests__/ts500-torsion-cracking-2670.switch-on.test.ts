@@ -11,10 +11,10 @@ describe('TS 500 torsion cracking interaction', () => {
   it('shear on a section whose axial tension leaves no cracking shear capacity triggers torsion design', () => {
     const sh = shearState(C25, b, h, d, 50, -1000);
     expect(sh.vcr).toBe(0);
-    const t = torsionState(C25, ctx, b, h, sh, 0.25 * tcrOf(), 'equilibrium');
+    const t = torsionState(C25, ctx, b, h, sh, 0.6 * tcrOf(), 'equilibrium');
     expect(t.interaction).toBeGreaterThan(1);
-    expect(t.design).toBe(true);
-    expect(t.aoS).toBeGreaterThan(0);
+    expect(t.cracked).toBe(true);
+    expect(t.aot).toBeGreaterThan(0);
   });
 
   it('compatibility torsion above the cracking torque is designed, for the cracking torque', () => {
@@ -23,7 +23,7 @@ describe('TS 500 torsion cracking interaction', () => {
     expect(t.interaction).toBeCloseTo(4, 9);
     expect(t.design).toBe(true);
     expect(t.tdDesign).toBeCloseTo(tcr, 9);
-    expect(t.aoS).toBeGreaterThan(0);
+    expect(t.aoMin).toBeGreaterThan(0);
   });
 
   it('equilibrium torsion above the cracking torque is designed for itself', () => {

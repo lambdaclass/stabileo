@@ -7,6 +7,7 @@ import '../index';
 import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
+import { setSeismicBasis } from '../inpres103-settings';
 import { buildSheetRows, setRcOption, setSheetCode } from '../rc-sheets.svelte';
 import { designData, patchDesignData } from '../design-data';
 
@@ -47,7 +48,7 @@ describe('#2670 c61: the joints of a seismic frame read each member\'s own cover
   it('a cover set on every column element weighs in the joints as that kind cover would', () => {
     solvedFrame();
     setSheetCode('cirsoc201-2025');
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const base = jointLines();
     expect(base.length).toBeGreaterThan(0);
     const columns = [...modelStore.elements.values()].filter((e) => modelStore.nodes.get(e.nodeI)!.x === modelStore.nodes.get(e.nodeJ)!.x).map((e) => e.id);
@@ -65,7 +66,7 @@ describe('#2670 c61: the joints of a seismic frame read each member\'s own cover
   it('a cover set on every beam element weighs in the joints as that kind cover would', () => {
     solvedFrame();
     setSheetCode('cirsoc201-2025');
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const base = jointLines();
     const beams = [...modelStore.elements.values()].filter((e) => modelStore.nodes.get(e.nodeI)!.z === modelStore.nodes.get(e.nodeJ)!.z).map((e) => e.id);
     expect(beams.length).toBe(4);

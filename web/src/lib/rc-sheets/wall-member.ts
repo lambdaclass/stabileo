@@ -24,16 +24,17 @@ function boundaryLayout(length: number, thickness: number, cover: number, r: Wal
   const hd = r.horizontal.diameter / 1000, vd = r.vertical.diameter / 1000;
   const centres = wallCurtainLayout(thickness, cover, r);
   const span = length - 2 * (cover + hd + vd / 2);
-  const clear = (bd: number) => Math.max(0.025, vd, bd);
+  const clear = (bd: number) => Math.max(0.025, vd, bd, r.boundary?.pitch ? r.boundary.pitch - bd : 0);
   const edge: Array<Bar & { mark: string; boundary: true }> = [];
   if (r.boundary && (!Number.isSafeInteger(r.boundary.count) || r.boundary.count < 0)) {
     throw new EngineMessageError(msg('wall.boundaryBarCount'));
   }
   if (r.boundary && r.boundary.count > 0) {
-    const bd = r.boundary.diameter / 1000, pitch = Math.max(0.05, 2 * bd), curtains = centres.vertical.length;
+    const bd = r.boundary.diameter / 1000, pitch = r.boundary.pitch ?? Math.max(0.05, 2 * bd), curtains = centres.vertical.length;
+    const first = r.boundary.corner ? length / 2 - cover - hd - bd / 2 : span / 2 - pitch;
     for (const end of [-1, 1]) for (const [curtain, y] of centres.verticalAt(r.boundary.diameter).entries()) for (let bar = curtain; bar < r.boundary.count; bar += curtains) {
       const i = Math.floor(bar / curtains);
-      edge.push({ x: end * (span / 2 - (i + 1) * pitch), y, area: area(r.boundary.diameter), boundary: true, mark: `b${end < 0 ? 0 : 1}${curtain}-${i}` });
+      edge.push({ x: end * (first - i * pitch), y, area: area(r.boundary.diameter), boundary: true, mark: `b${end < 0 ? 0 : 1}${curtain}-${i}` });
     }
   }
   const bd = r.boundary ? r.boundary.diameter / 1000 : 0;

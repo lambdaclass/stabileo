@@ -1,4 +1,4 @@
-export const STEEL_SHEET_TABS = ['column', 'beam', 'brace', 'joints', 'composite', 'order', 'cut', 'vibration'] as const;
+export const STEEL_SHEET_TABS = ['column', 'beam', 'brace', 'joints', 'composite', 'order', 'cut', 'vibration', 'fatigue'] as const;
 export type SteelSheetTab = (typeof STEEL_SHEET_TABS)[number];
 
 let pending = $state<SteelSheetTab | null>(null);

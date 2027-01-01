@@ -1,23 +1,25 @@
-import { barArea, beamAggregateMm, groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from '../bars';
+import { barArea, beamAggregateMm, groupsArea, groupsLabel, meshLabel, stirrupsLabel } from '../bars';
 import { axialOnlyChecks, peakSection, zeroMomentRatio, type BeamComboForces, type BeamContext, type BeamDemand, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
+import { flexuralCage, sideBarsPlaced, sidesLabel, skinCheck, torsionOnFace } from '../side-bars';
 import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type Signed, type Step, type StepGroup } from '../types';
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
+import { CRACK_LIMIT, crackWidthSteps } from './crack-width';
 import { ruleTexts } from './rules';
 import { shearDepth } from '../beam-row';
 import { ec2FlangeWidth } from './flange';
-import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
+import { linkSpacingLimit, shearSteel, webSkin, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
 type ReqItem = BeamReq['items'][number];
 
-export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, m: Mat, fmt: Fmt): CheckLine[] {
+export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, c: BeamContext, m: Mat, fmt: Fmt): CheckLine[] {
   const f2 = (v: number) => fmt(v);
   const faceMax = Math.max(...(['start', 'span', 'end'] as const).flatMap((s) => [groupsArea(barsAt(a, s).bottom), groupsArea(barsAt(a, s).top)]));
   const read = [e.crackBottom, e.crackTop].filter((x) => !x.noService);
-  const cr = read.length ? read.reduce((w, x) => (!x.ok ? x : w)) : null;
+  const cr = read.filter((x) => x.read).sort((x, y) => y.read!.wk - x.read!.wk)[0];
   return [
     ...e.flex.filter((x) => x.mu > 1e-6).map((x) => check(x.sign === 'pos' ? `rcSheets.v.flexPos.${x.section}` : `rcSheets.v.flexNeg.${x.section}`, x.ok, {
       clause: '6.1, 3.1.7(3)', demand: `${f2(x.mu)} kN·m`, capacity: `${f2(x.phiMn)} kN·m`, ratio: ratioOf(x.mu, x.phiMn),
@@ -30,9 +32,9 @@ export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: B
     check('rcSheets.ec2.v.asMax', e.maxOk, { clause: '9.2.1.1(3)', demand: `${f2(faceMax)} cm²`, capacity: `≤ ${f2(req.asMax)} cm²`, ratio: ratioOf(faceMax, req.asMax) }),
     check('rcSheets.v.fitBottom', e.fitBottom, { clause: '8.2(2)' }),
     check('rcSheets.v.fitTop', e.fitTop, { clause: '8.2(2)' }),
-    ...(e.crackBottom.noService || e.crackTop.noService ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
+    ...(e.crackBottom.noService || e.crackTop.noService ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.4' })] : []),
     ...(cr ? [check('rcSheets.ec2.v.crack', read.every((x) => x.ok), {
-      clause: '7.3.3(2)', demand: `σs = ${fmt(cr.sigma, 0)} MPa; s = ${fmt(cr.s, 0)} mm; Ø${cr.dia}`, capacity: `s ≤ ${fmt(cr.sMax, 0)} mm | Ø ≤ ${fmt(cr.diaMax, 1)} mm`,
+      clause: '7.3.4, 7.3.1(5)', demand: `wk = ${fmt(cr.read!.wk, 2)} mm; σs = ${fmt(cr.sigma, 0)} MPa`, capacity: `≤ ${fmt(CRACK_LIMIT, 1)} mm`, ratio: ratioOf(cr.read!.wk, CRACK_LIMIT),
     })] : []),
     check('rcSheets.v.shear', e.shearOk, { clause: '6.2.2(1), 6.2.3(3)', demand: `${f2(req.vEd)} kN`, capacity: `${f2(e.vrd)} kN`, ratio: ratioOf(req.vEd, e.vrd) }),
     check('rcSheets.ec2.v.linkMin', e.ok.linkMin, { clause: '9.2.2(5)', demand: `ρw,min = ${fmt(req.shear.rhoWMin * 1000, 3)} ‰`, capacity: `ρw = ${fmt(e.rhoW * 1000, 3)} ‰`, ratio: ratioOf(req.shear.rhoWMin, e.rhoW) }),
@@ -40,7 +42,7 @@ export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: B
     check('rcSheets.ec2.v.legs', e.ok.legs, { clause: '9.2.2(8)', demand: String(a.stirrups.legs), capacity: `≥ ${req.legs} (st ≤ ${fmt(req.stMax * 100, 1)} cm)` }),
     ...axialOnlyChecks(e.flex, '6.1', fmt),
     ...torsionLines(d, req, e, fmt),
-    ...(req.skin ? [check('rcSheets.ec2.v.skin', req.skin.ok, { clause: '7.3.3(3)', demand: `${f2(req.skin.perFace)} cm²/m; s ≤ ${fmt(req.skin.sMax * 100, 1)} cm`, capacity: `${meshLabel(req.skin.mesh)} (${f2(meshArea(req.skin.mesh))} cm²/m)`, ratio: ratioOf(req.skin.perFace, meshArea(req.skin.mesh)) }), check('rcSheets.ec2.u.skinNotDrawn', false, { clause: '7.3.3(3)', capacity: meshLabel(req.skin.mesh) })] : []),
+    ...(req.skin ? [skinCheck('rcSheets.ec2.v.skin', '7.3.3(3)', a, webSkin(req.skin, d, c), fmt)] : []),
   ];
 }
 
@@ -58,17 +60,17 @@ function torsionLines(d: BeamDemand, req: BeamReq, e: BeamEval, fmt: Fmt): Check
 
 export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, req: BeamReq, m: Mat, fmt: Fmt): { headers: string[]; rows: Array<ComboTable['rows'][number] & { short: { bottom: boolean; top: boolean; stirrups: boolean } }> } {
   const g = geomOf(d), sd = a.stirrups.dia, p = set.p;
-  const S = barsAt(a, 'start'), M = barsAt(a, 'span'), E = barsAt(a, 'end');
+  const own = flexuralCage(a), S = barsAt(own, 'start'), M = barsAt(own, 'span'), E = barsAt(own, 'end');
   const cap = (t: typeof S.top, k: typeof S.top, sag: boolean, n: number) => beamCapacity(g, c.cover, sd, t, k, sag, n, m, p).mrd;
   const peakCap = (sec: SectionName, sag: boolean, k: BeamComboForces) => {
-    const bars = barsAt(a, sec), n = sec === 'start' ? k.nStart : sec === 'end' ? k.nEnd : k.nSpan;
+    const bars = barsAt(own, sec), n = sec === 'start' ? k.nStart : sec === 'end' ? k.nEnd : k.nSpan;
     return sag ? cap(bars.bottom, bars.top, true, n) : cap(bars.top, bars.bottom, false, n);
   };
   const legs = Math.max(1, a.stirrups.legs), ab = barArea(sd);
   const perLegProvided = a.stirrups.spacing > 0 ? ab / a.stirrups.spacing : 0;
   const asl = shearSteel(a, req.top > 0);
   const fywd = m.fyd * KPA;
-  const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
+  const alProvided = sideBarsPlaced(a).area + 2 * torsionOnFace(a.torsionLong);
   const vMax = strutMax(d.b, req.shear, m);
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));
@@ -207,7 +209,7 @@ function torsionSteps(d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, 
       { label: 'rcSheets.s.legReq', formula: 'Asw/(n·s) + Asw,T/s', value: `${f(req.perLeg)} cm²/m` },
       { label: 'rcSheets.s.legProv', formula: `${stirrupsLabel(a.stirrups)}: Ab/s`, value: `${f(e.perLegProvided)} cm²/m`, ok: e.ok.stirrups },
       { label: 'rcSheets.s.alReq', formula: 'ΣAsl = TEd·uk·cotθ/(2·Ak·fyd) (6.28)', value: `${f(req.alReq)} cm²` },
-      { label: 'rcSheets.s.alProv', formula: a.torsionLong ? `${groupsLabel([a.torsionLong])}, s ≤ 350 mm (9.2.3(4))` : '—', value: `${f(e.alProvided)} cm²`, ok: e.ok.al && e.ok.alSpacing },
+      { label: 'rcSheets.s.alProv', formula: `${sidesLabel(a.torsionLong, f)}, s ≤ 350 mm (9.2.3(4))`, value: `${f(e.alProvided)} cm²`, ok: e.ok.al && e.ok.alSpacing },
     );
   }
   return { title: 'rcSheets.g.torsion', steps };
@@ -219,8 +221,7 @@ function crackSteps(req: BeamReq, e: BeamEval, f: Fmt): StepGroup {
     { label: 'rcSheets.ec2.s.crackNoService', value: '' },
   ] : [
     { label, formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm', value: `${f(c.sigma, 0)} MPa` },
-    { label: 'rcSheets.ec2.s.crackSpacing', formula: `s ≤ s,max (Tab. 7.3N, wk = 0.3 mm)`, value: `${f(c.s, 0)} ≤ ${f(c.sMax, 0)} mm`, ok: c.s <= c.sMax + 1e-6 },
-    { label: 'rcSheets.ec2.s.crackDia', formula: 'Ø ≤ φs*·(fct,eff/2.9)·kc·hcr/(2(h − d)) (Tab. 7.2N, 7.6N)', value: `Ø${c.dia} ≤ ${f(c.diaMax, 1)} mm`, ok: c.dia <= c.diaMax + 1e-6 },
+    ...(c.read ? crackWidthSteps(c.read, c, f) : []),
   ]);
   return {
     title: 'rcSheets.ec2.g.crack',

@@ -11,7 +11,7 @@ import { barsArea, nominalMoment } from './nominal-section';
 const fmt = makeFmt('.');
 const RUNS = { seed: 2219, numRuns: Number(process.env.SOUNDNESS_RUNS ?? 12) };
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
-const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415 };
+const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415, 'tcvn5574-2018': 400 };
 const matOf = (code: SheetCode, concrete: number) => ({ fc: concrete, fy: STEEL[code] ?? 420 });
 const said = <T>(x: T, run: () => void) => { try { run(); } catch (e) { throw new Error(`${JSON.stringify(x)}\n${(e as Error).message}`); } };
 
@@ -68,7 +68,8 @@ describe.each(SHEET_CODE_LIST)('%s: walls', (code) => {
       const r = rulesFor(code).wallRow(wallDemand(x), ctx(x), undefined, fmt);
       // No bars at all hold some of these 20 cm walls under EN 1992 without the links 9.6.4 asks for past 2 %.
       const short = r.verifications.filter((v) => !v.ok && v.label !== 'rcSheets.ec2.v.wallLinks').map((v) => v.label);
-      expect(short).toEqual([]);
+      // 12.2: under seven times its thickness TS 500 has no wall but a column.
+      expect(short).toEqual(code === 'ts500-2000' && x.l < 7 * x.t - 1e-9 ? ['rcSheets.ts500.v.wallAspect'] : []);
       expect(verifies(r.status)).toBe(r.verifications.every((v) => v.ok));
       const a = r.adopted, m = wallDemand(x).combos[0]!, n = Math.floor(x.l / a.vertical.spacing);
       const layers = Array.from({ length: n + 1 }, (_, i) => ({ depth: Math.min(x.l - 0.03, 0.03 + i * (x.l - 0.06) / n), area: barsArea(a.curtains, a.vertical.diameter) }));

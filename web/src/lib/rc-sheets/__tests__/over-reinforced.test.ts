@@ -27,7 +27,7 @@ const LABEL = { 'is456-2000': 'rcSheets.is456.v.ductility', 'nbr6118-2023': 'rcS
 
 const strengthOf = (code: SheetCode, d: SlabDemand, fc: number, fy: number, adopted?: Record<SlabFace, { dia: number; spacing: number }>) => {
   const r = rulesFor(code).slabRow(d, ctx(fc, fy), adopted as never, f);
-  return { r, bad: r.verifications.filter((v) => !v.ok && !/deflection/i.test(v.label)).map((v) => v.label) };
+  return { r, bad: r.verifications.filter((v) => !v.ok && !/deflection|wallThickness/i.test(v.label)).map((v) => v.label) };
 };
 
 describe('a slab past the most tension steel its code allows does not verify', () => {

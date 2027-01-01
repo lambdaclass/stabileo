@@ -20,9 +20,10 @@ import { SHEET_CODE_LIST, type SheetCode } from '../../rc-sheets/types';
 import { settleReports } from '../../../__tests__/worker-yield';
 import { setFoundationSystem } from '../rc-sheets-footings';
 
-export async function solveExample(id: string): Promise<void> {
+export async function solveExample(id: string, before?: () => void): Promise<void> {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample(id).load();
+  before?.();
   ensurePhysicalModel();
   meshBeforeAnalysis.value = true;
   preparePlatesForAnalysis();
@@ -67,20 +68,20 @@ export const CODES = SHEET_CODE_LIST;
 export type Refusals = Record<string, string[]>;
 export const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
-const FIT = 'rcSheets.v.lineFit', CRACK_FIT = 'rcSheets.ec2.v.crack + rcSheets.v.lineFit';
-const CUTOFF_FIT = 'rcSheets.ec2.v.crack + rcSheets.s.lineCutoff + rcSheets.v.lineFit';
-const CENTRAL = { [FIT]: lines(1), [CRACK_FIT]: lines(2, 6, 7) };
-const NATIONAL = { [FIT]: lines(1, 2), [CRACK_FIT]: lines(6), [CUTOFF_FIT]: lines(7) };
 /**
- * Its lines of a 50 cm span and a 60 cm one: straight bars do not run through the step of the
- * soffit. One depth along the line verifies, except under TS 500, where 65 cm asks for the side
- * bars the sheets do not carry yet (#2745).
+ * The lines of a 50 cm span and a 60 cm one in `rc-qa-diagnostic`: straight bars do not run through
+ * the step of the soffit. One depth along the line verifies.
  */
-const STEPPED: Partial<Record<SheetCode, Refusals>> = {
-  'en1992-1-1': CENTRAL,
-  'ce2021-concrete': CENTRAL,
-  'bs-en1992-1-1': NATIONAL,
-  'ntc2018-concrete': NATIONAL,
-  'ts500-2000': { [`${FIT}: no alternative`]: lines(1, 2, 6, 7) },
+export const STEPPED: Refusals = { 'rcSheets.v.lineFit': lines(1, 2, 6, 7) };
+
+const CEILING = 'rcSheets.aci08.v.ceiling + rcSheets.v.everyCombo + rcSheets.v.lineShear + rcSheets.v.shear';
+/**
+ * A ribbed mat on soil springs. The ribs under its heaviest columns are 20 cm wide, too narrow for
+ * their shear or torsion under some codes; one under the NTC ends 10 cm past its crossing rib,
+ * where no bar can hold its torsion.
+ */
+export const MAT: Partial<Record<SheetCode, Refusals>> = {
+  'is456-2000': { 'rcSheets.is456.v.shearMax + rcSheets.v.everyCombo + rcSheets.v.shear': lines(3, 6, 11, 15) },
+  'ntc-concreto-2023': { [`${CEILING} + rcSheets.v.torsionSection`]: lines(3), [CEILING]: lines(6, 11, 15), 'rcSheets.v.lineEnvelope + rcSheets.v.lineHooks + rcSheets.v.sideAnchor': lines(10) },
+  'ntc2018-concrete': { 'rcSheets.v.everyCombo + rcSheets.v.torsionSection': lines(3) },
 };
-export const steppedRefusals = (code: SheetCode): Refusals => STEPPED[code] ?? { [FIT]: lines(1, 2, 6, 7) };

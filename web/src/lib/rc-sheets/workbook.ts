@@ -5,6 +5,8 @@ import { groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from './b
 import type { BeamRow } from './beam-row';
 import type { LineLayout } from './beam-line';
 import { columnLabel, crosstiesText, tieLabel, type ColumnRow } from './column-row';
+import { barsText, sideBarsOf } from './line-geometry';
+import { sidesLabel } from './side-bars';
 import { SLAB_FACES, type SlabRow } from './slab-row';
 import { wallLabel, type WallRow } from './wall-row';
 import type { CheckLine } from './types';
@@ -48,7 +50,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     beams.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), r2(r.length),
       r2(Math.max(d.start.pos.value, d.span.pos.value, d.end.pos.value)), r2(Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value, d.negAny.value)), r2(d.vu.value), r2(d.tu.value),
       r2(r.req.bottom), `${groupsLabel(r.adopted.bottom)} (${r2(groupsArea(r.adopted.bottom))})`, r2(r.req.top), `${groupsLabel(r.adopted.top)} (${r2(groupsArea(r.adopted.top))})`,
-      stirrupsLabel(r.adopted.stirrups), r.req.torsionNeglected ? '—' : groupsLabel(r.adopted.torsionLong ? [r.adopted.torsionLong] : []), ...decides(r), state(r.status)]);
+      stirrupsLabel(r.adopted.stirrups), sidesLabel(r.adopted.torsionLong, fmtOf), ...decides(r), state(r.status)]);
   }
   const columns: WorkbookSheet['rows'] = [head, [
     name, level, 'b (cm)', 'h (cm)', 'Pu (kN)', `ρ ${req} (%)`, `As ${req} (cm²)`,
@@ -56,7 +58,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   ]];
   for (const r of rows.column) {
     if (r.pier) { columns.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), '—', '—', '—', `→ ${safeText(r.pier.name)}`, '—', '—', '—', '—', ...decides(r), state(r.status)]); continue; }
-    columns.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), r2(Math.max(0, ...r.demand.cases.map((c) => c.pu))), r2(r.req.rho * 100), r2(r.req.ast),
+    columns.push([safeText(r.name), safeText(r.level ?? ''), r.demand.round ? `⌀${cm(r.b)}` : cm(r.b), r.demand.round ? '' : cm(r.h), r2(Math.max(0, ...r.demand.cases.map((c) => c.pu))), r2(r.req.rho * 100), r2(r.req.ast),
       columnLabel(r.adopted), r2(r.checks.area), tieLabel(r.adopted), crosstiesText(r.checks.crossties), r.lap ? cm(r.lap.length) : '—', ...decides(r), state(r.status)]);
   }
   const slabs: WorkbookSheet['rows'] = [head, [
@@ -85,7 +87,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   for (const l of rows.line ?? []) {
     if (unverified.left.has(l.key)) continue;
     const mark = unverified.marked.has(l.key) ? [tr('rcSheets.fig.unverified')] : [];
-    for (const b of l.bars) schedule.push([safeText(l.name), safeText(l.level ?? ''), b.mark, `${tr(`rcSheets.line.kind.${b.kind}`)} (${tr(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})`, `${b.bars.count} Ø${b.bars.dia}`, r2(b.from), r2(b.to), r2(b.length), Math.round(b.weight * 10) / 10, ...mark]);
+    for (const b of [...l.bars, ...sideBarsOf(l)]) schedule.push([safeText(l.name), safeText(l.level ?? ''), b.mark, b.kind === 'side' ? tr('rcSheets.line.kind.side') : `${tr(`rcSheets.line.kind.${b.kind}`)} (${tr(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})`, barsText(b), r2(b.from), r2(b.to), r2(b.length), Math.round(b.weight * 10) / 10, ...mark]);
   }
   const punch: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.s.punchPosition'), 'Vu (kN)', 'φVc (kN)', ratio, governs, status]];
   for (const r of rows.punching ?? []) punch.push([safeText(r.name), safeText(r.level ?? ''), r.position === '—' ? '—' : tr(`rcSheets.punchPos.${r.position}`), r2(r.vu), r2(r.phiVc), ...decides(r), state(r.status)]);
@@ -116,11 +118,11 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     ribs.push([safeText(r.name), safeText(r.level ?? ''), `${cm(d.bw)} × ${cm(d.h)} · ${cm(d.hf)} · ${cm(d.spacing)}`, d.lines.length, r2(d.span.length), r2(d.mPos.value), r2(d.mNeg.value), r2(d.vu.value),
       `${a.bottom.count} Ø${a.bottom.dia}`, `${a.top.count} Ø${a.top.dia}`, a.stirrups ? `${a.stirrups.legs} Ø${a.stirrups.dia} c/${cm1(a.stirrups.spacing)}` : '—', stairBar(a.topping), ...decides(r), state(r.status)]);
   }
-  const lintels: WorkbookSheet['rows'] = [head, [name, level, 'b × h (cm)', 'ℓ (m)', 'Mu (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.ribs.stirrups'), ratio, governs, status]];
+  const lintels: WorkbookSheet['rows'] = [head, [name, level, 'b × h (cm)', 'ℓ (m)', 'Mu (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.line.kind.side'), tr('rcSheets.ribs.stirrups'), ratio, governs, status]];
   for (const w of rows.wall) for (const l of w.lintels ?? []) {
     const groups = (g: readonly { count: number; dia: number }[]) => g.filter((x) => x.count > 0).map((x) => `${x.count} Ø${x.dia}`).join(' + ') || '—';
     lintels.push([safeText(l.name), safeText(l.level ?? w.level ?? ''), `${cm(l.demand.b)} × ${cm(l.demand.h)}`, r2(l.demand.length), r2(Math.max(l.demand.span.pos.value, l.demand.negAny.value)), r2(l.demand.vu.value),
-      groups(l.adopted.bottom), groups(l.adopted.top), `${l.adopted.stirrups.legs} Ø${l.adopted.stirrups.dia} c/${cm1(l.adopted.stirrups.spacing)}`, ...decides(l), state(l.status)]);
+      groups(l.adopted.bottom), groups(l.adopted.top), sidesLabel(l.adopted.torsionLong, (v, d = 2) => v.toFixed(d)), `${l.adopted.stirrups.legs} Ø${l.adopted.stirrups.dia} c/${cm1(l.adopted.stirrups.spacing)}`, ...decides(l), state(l.status)]);
   }
   const notice = tr('rcSheets.testingNotice');
   return [
@@ -145,6 +147,7 @@ function orderSheet(o: PurchaseOrder, tr: Tr): WorkbookSheet {
   const dias = o.total.bars.map((b) => b.dia);
   const rows: WorkbookSheet['rows'] = [[tr('rcSheets.order.title'), `${o.stockLength} m · ${Math.round(o.waste * 100)} %`], [tr('rcSheets.col.level'), tr('rcSheets.order.concrete'), 'kg', 'kg/m³', ...dias.map((d) => `Ø${d}`)]];
   for (const l of [...o.levels, o.total]) rows.push([l === o.total ? tr('rcSheets.order.total') : safeText(l.level || '—'), Math.round(l.concrete * 100) / 100, Math.round(l.withWaste), l.ratio === null ? '—' : Math.round(l.ratio), ...dias.map((d) => l.bars.find((b) => b.dia === d)?.stockBars ?? 0)]);
+  if (o.total.bars.some((b) => b.coil)) rows.push([tr('rcSheets.order.coil'), '', Math.round(o.total.bars.reduce((t, b) => t + (b.coil ?? 0), 0)), '', ...o.total.bars.map((b) => Math.round(b.coil ?? 0))]);
   for (const u of o.unlapped) rows.push([tr('rcSheets.bbs.unresolvedCuts'), safeText(u.element), `Ø${u.dia}`, Math.round(u.length * 100) / 100]);
   return { name: tr('rcSheets.order.title'), rows };
 }

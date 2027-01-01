@@ -1,15 +1,22 @@
 import type { Materials } from '../types';
-import { ACI_BENDS } from '../bars';
 import type { BendRules } from '../shape';
 
 export const GAMMA_MC = 1.5;
 export const GAMMA_MS = 1.15;
 export const ES = 2e5;
 export const EPS_CU = 0.003;
-export const toConfirm = (label: string): string => `rcSheets.ts500.u.${label.split('.').slice(2).join('.')}`;
 
-/** ACI 318-19's mandrels and hooks (§25.3), assumed until TS 500's own are read. */
-export const TS500_BENDS: BendRules = { ...ACI_BENDS, clause: 'ACI 318-19 §25.3', confirm: 'rcSheets.bbs.confirmTs500' };
+/** 9.1.4, 9.3 and 9.4. The 90° hook of a stirrup is a rib's only (9.1.4a), so a cross tie is hooked at 135° at both ends. */
+export const TS500_BENDS: BendRules = {
+  mandrel: (dia, use) => ((use === 'longitudinal' ? 6 : 4) * dia) / 1000,
+  extension: (dia, angle, use) => {
+    const phi = dia / 1000;
+    if (use === 'longitudinal') return 12 * phi;
+    return angle === 90 ? Math.max(10 * phi, 0.07) : Math.max(6 * phi, 0.05);
+  },
+  crossTieHooks: [135, 135],
+  clause: '9.3.1, 9.3.2',
+};
 
 export interface Ts500Mat {
   fck: number; fyk: number;
@@ -46,23 +53,31 @@ export const vmaxOf = (t: Ts500Mat, bw: number, d: number): number => 0.22 * t.f
 /** Minimum shear reinforcement of 8.1.5, cm²/m over all legs. */
 export const swMinOf = (t: Ts500Mat, bw: number): number => 0.3 * t.fctd / t.fyd * bw * 1e4;
 
+/** The tail of a 180° hook, m: 6Ø, as Fig. 9.1 draws it over 9.3.1's 4Ø. */
+export const hook180Tail = (dia: number): number => Math.max((6 * dia) / 1000, 0.06);
+
+/** What lengthens a bar's anchorage (9.1.2a): `top`, cast in position I, in the upper half and within 300 mm of the free top face; `tight`, under 1.5Ø clear of its neighbour or a cover under Ø. */
+export interface Bond { top?: boolean; tight?: boolean }
+
 /** Straight anchorage of a ribbed bar in tension (9.1), m. */
-export function lbOf(t: Ts500Mat, dia: number, top = false): number {
+export function lbOf(t: Ts500Mat, dia: number, bond: Bond = {}): number {
   const phi = dia / 1000;
-  const base = Math.max(0.12 * (t.fyd / t.fctd) * phi, 20 * phi);
-  return top ? 1.4 * base : base;
+  return Math.max(0.12 * (t.fyd / t.fctd) * phi, 20 * phi) * (dia > 32 ? 100 / (132 - dia) : 1) * (bond.top ? 1.4 : 1) * (bond.tight ? 1.2 : 1);
 }
 
-export function alpha1(share: number): number {
-  if (share <= 0.25 + 1e-9) return 1.2;
-  if (share <= 1 / 3 + 1e-9) return 1.4;
-  if (share <= 0.5 + 1e-9) return 1.6;
-  return 1.8;
-}
+/** A bar ending in a standard hook (9.1.2b), m to the hook's outside. */
+export const lbkOf = (t: Ts500Mat, dia: number, bond: Bond = {}): number => 0.75 * lbOf(t, dia, bond);
 
-export const lapOf = (t: Ts500Mat, dia: number, top: boolean, share = 1): number => alpha1(share) * lbOf(t, dia, top);
+/** Whether bars `clear` m apart, their own cover `cover` m, need the 1.2 of 9.1.2a. */
+export const tightBond = (dia: number, clear: number, cover: number): boolean => clear < (1.5 * dia) / 1000 - 1e-9 || cover < dia / 1000 - 1e-9;
 
-export const isTopBar = (h: number, cover: number, stirrupDia: number, dia: number): boolean =>
-  h - cover - stirrupDia / 1000 - dia / 2000 > 0.3;
+/** A lap in tension of the `share` of the steel spliced at one section (9.2), m; `tie`, a member wholly in tension. */
+export const lapOf = (t: Ts500Mat, dia: number, bond: Bond = {}, share = 1, tie = false): number => (tie ? 1.8 : 1 + 0.5 * share) * lbOf(t, dia, bond);
+
+/** The lap of a column's bars at the foot of its storey, all of them there (9.2.6, 9.2.7), m. */
+export const columnLapOf = (t: Ts500Mat, dia: number, tension: boolean): number => (tension ? 1.5 * lbOf(t, dia) : Math.max(lbOf(t, dia), 0.3));
+
+/** 9.2.6: no lap of a bar thicker than this. */
+export const LAP_MAX_DIA = 30;
 
 export const minEccentricity = (h: number): number => 0.015 + 0.03 * h;

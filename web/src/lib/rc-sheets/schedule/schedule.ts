@@ -8,8 +8,8 @@
  * project marks are numbered. Elements of one family holding the same marks in the same numbers are
  * one row group ("C3 = C7").
  */
+import { developedLength, fromCoil, shapeKey, shapeWeight, type BarShape } from '../shape';
 import type { MidStorey } from '../storeys';
-import { developedLength, shapeKey, shapeWeight, type BarShape } from '../shape';
 import { rulesFor } from '../codes';
 import { SHEET_FAMILIES, type MarkScope, type SheetFamily } from '../types';
 import { scheduleElements, type PieceKind, type PieceOptions, type PieceRows, type ScheduleElement } from './pieces';
@@ -67,8 +67,6 @@ export interface BendingSchedule {
   waste: number;
   scope: MarkScope;
   clause: string;
-  /** An i18n key, when the code's bending rules are assumed. */
-  confirm?: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
   mid?: MidStorey;
@@ -145,13 +143,14 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
         element: labelOf(g), key: m.key, elements: g.map((e) => e.key), family: first.family, level: levels.join(', ') || undefined,
         mark: m.mark, elevation: m.elevation.length > 1 ? [...new Set(m.elevation)] : [], kind: m.kind, kinds: m.kinds, dia: m.shape.dia,
         perElement: m.count, equal: g.length, total, shape: m.shape,
-        unitLength, totalLength: unitLength * total, kg: shapeWeight(m.shape, total), long: unitLength > STOCK_LENGTH + 1e-9,
+        unitLength, totalLength: unitLength * total, kg: shapeWeight(m.shape, total), long: !fromCoil(m.shape) && unitLength > STOCK_LENGTH + 1e-9,
       });
     }
   }
 
   const stockMarks = new Map<string, { mark: string; diameterMm: number; cuttingLength: number; quantity: number; shape: string; massKg: number; pieces?: number }>();
   out.forEach((r, i) => {
+    if (fromCoil(r.shape)) return;
     const k = scope === 'element' ? `${i}` : `${scope === 'level' ? r.level ?? '' : ''}|${r.mark}`;
     const s = stockMarks.get(k) ?? { mark: r.mark, diameterMm: r.dia, cuttingLength: r.unitLength, quantity: 0, shape: shapeKey(r.shape), massKg: 0, ...(r.shape.laps ? { pieces: r.shape.laps.count + 1 } : {}) };
     s.quantity += r.total; s.massKg += r.kg;
@@ -177,6 +176,6 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
     fabricationBlock: elements.find(e => e.fabricationBlock)?.fabricationBlock,
     rows: out, marked: marked.filter((e) => e.marks.length), byDiameter, byFamily,
     total: { length: out.reduce((s, r) => s + r.totalLength, 0), kg, withWaste: kg * (1 + waste) },
-    waste, scope, clause: bends.clause, ...(bends.confirm ? { confirm: bends.confirm } : {}),
+    waste, scope, clause: bends.clause,
   };
 }

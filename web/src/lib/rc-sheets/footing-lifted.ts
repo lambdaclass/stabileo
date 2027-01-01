@@ -12,7 +12,7 @@ export const topDepth = (h: number, cover: number, m: FootingMesh | undefined, o
 /** The side that lifts against its top bars: `area` cm² of them over a `width`, no fewer than the minimum of the face in tension (§8.6.1.1), hooked at the edge. */
 export function liftedTop(c: FootingContext, an: FootingAnchorage | undefined, { asOf, capOf, vcOf }: StripReading, h: number, width: number, depth: number, m: FootingMesh | undefined, area: number, k: Pick<BandReading, 'top' | 'up' | 'room'>): LiftedTop {
   const laid = !!m && m.dia > 0 && area > 0;
-  const ld = laid && an ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia) : 0, available = Math.max(0, (Number.isFinite(k.room) ? k.room : 0) - c.cover);
+  const ld = laid && an ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia, { pitch: m.spacing, side: c.cover }) : 0, available = Math.max(0, (Number.isFinite(k.room) ? k.room : 0) - c.cover);
   const held = laid && k.top > LIFTS, tall = held && an ? hookOver(an, m.dia, h, c.cover) : undefined, fits = !held || (!!an && !tall);
   return {
     mu: k.top, vu: k.up, asReq: Math.max(asOf(k.top, width, depth), slabProvisions('2025', c.fy, h).AsMin * width), asProvided: laid ? area : 0,

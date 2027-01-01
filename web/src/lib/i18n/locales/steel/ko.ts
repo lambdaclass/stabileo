@@ -348,6 +348,7 @@ const steelKo: Translations = {
   "steel.grades.region.IN": "인도",
   "steel.grades.region.JP": "일본",
   "steel.grades.region.CN": "중국",
+  "steel.grades.region.CL": "칠레",
   "steel.grades.region.ZA": "남아프리카",
   "steel.grades.noAuthority": "금속 설계 기준 없음: 선택은 모델을 정의할 뿐 검토 결과를 만들지 않습니다.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "벽체 가새: 가새가 설치된 경간에서 각 기둥의 외측 현재 평면에 있는 양단 핀 X자 가새. 기둥 열에 길이 방향 구속을 주는 요소이며 접합부는 설계하지 않습니다.",

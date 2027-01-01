@@ -5,7 +5,7 @@ import { stripAtAxial } from '../aci318-08/section';
 import { barArea, faceLayout, groupsArea } from '../bars';
 import type { Fmt } from '../format';
 import { throughColumn } from '../seismic';
-import { COLUMN_BAR } from '../beam-line';
+import { COLUMN_BAR } from '../support-post';
 import { extentOf } from '../support-end';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { check, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type Step } from '../types';

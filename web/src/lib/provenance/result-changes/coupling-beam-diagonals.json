@@ -1,0 +1,53 @@
+{
+  "id": "coupling-beam-diagonals",
+  "date": "2026-12-31",
+  "prs": [
+    3223
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "seismicWallsCirsoc"
+    ]
+  },
+  "title": {
+    "en": "Diagonal bars and lintels of walls with openings",
+    "es": "Barras diagonales y dinteles de tabiques con aberturas",
+    "pt": "Barras diagonais e vergas de paredes com aberturas",
+    "de": "Diagonalstäbe und Stürze von Wänden mit Öffnungen",
+    "fr": "Barres diagonales et linteaux des voiles avec ouvertures",
+    "hu": "Nyílásos falak átlós betétei és áthidalói",
+    "tr": "Boşluklu perdelerin çapraz donatıları ve lentoları",
+    "it": "Barre diagonali e architravi delle pareti con aperture",
+    "nl": "Diagonale staven en lateien van wanden met openingen",
+    "zh": "带洞口墙的斜向钢筋与连梁",
+    "ru": "Диагональные стержни и перемычки стен с проёмами",
+    "id": "Tulangan diagonal dan ambang dinding berbukaan",
+    "ja": "開口付き壁の斜め鉄筋とまぐさ",
+    "vi": "Thép chéo và lanh tô của vách có lỗ mở",
+    "ko": "개구부가 있는 벽체의 대각 철근과 인방보",
+    "pl": "Pręty ukośne i nadproża ścian z otworami"
+  },
+  "explanation": {
+    "en": "In the reinforcement sheets under CIRSOC 201 with seismic design, the diagonal bars of the beams that couple two walls entered each wall 1.25 times their development length. INPRES-CIRSOC 103 Part II asks for 1.50 times. The drawings and the bar schedule now have the longer bars. Lintels also stop failing only because their axial force differs from one end to the other. Design the walls again and issue their drawings again.",
+    "es": "En las planillas de armado con CIRSOC 201 y diseño sísmico, las barras diagonales de las vigas que acoplan dos tabiques entraban en cada uno 1,25 veces su longitud de anclaje. INPRES-CIRSOC 103 Parte II pide 1,50 veces. Los planos y la planilla de doblado ya tienen las barras más largas. Los dinteles tampoco fallan más sólo porque su esfuerzo axil cambie de un extremo al otro. Volvé a diseñar los tabiques y a emitir sus planos.",
+    "pt": "Nas planilhas de armadura com CIRSOC 201 e projeto sísmico, as barras diagonais das vigas que acoplam duas paredes entravam em cada uma 1,25 vez o comprimento de ancoragem. INPRES-CIRSOC 103 Parte II pede 1,50 vez. Os desenhos e a lista de barras já têm as barras mais longas. As vergas também não falham mais só porque o esforço normal muda de uma extremidade à outra. Dimensione as paredes novamente e emita os desenhos de novo.",
+    "de": "In den Bewehrungsblättern nach CIRSOC 201 mit Erdbebenbemessung reichten die Diagonalstäbe der Koppelbalken das 1,25-Fache ihrer Verankerungslänge in jede Wand. INPRES-CIRSOC 103 Teil II verlangt das 1,50-Fache. Pläne und Stabliste enthalten jetzt die längeren Stäbe. Stürze gelten auch nicht mehr als nicht erfüllt, nur weil sich ihre Normalkraft zwischen den Enden unterscheidet. Bemessen Sie die Wände erneut und geben Sie ihre Pläne neu aus.",
+    "fr": "Dans les feuilles de ferraillage selon CIRSOC 201 avec calcul sismique, les barres diagonales des poutres de couplage entraient dans chaque voile de 1,25 fois leur longueur d'ancrage. INPRES-CIRSOC 103 Partie II demande 1,50 fois. Les plans et la nomenclature ont désormais les barres plus longues. Les linteaux n'échouent plus non plus parce que leur effort normal change d'une extrémité à l'autre. Recalculez les voiles et rééditez leurs plans.",
+    "hu": "A CIRSOC 201 szerinti vasalási lapokon földrengési méretezéssel a falakat összekapcsoló gerendák átlós betétei a lehorgonyzási hosszuk 1,25-szörösével nyúltak a falakba. Az INPRES-CIRSOC 103 II. része 1,50-szeres hosszat kér. A rajzok és a betétkimutatás már a hosszabb betéteket tartalmazza. Az áthidalók sem buknak el többé csak azért, mert a normálerejük a két végükön eltér. Méretezze újra a falakat, és adja ki újra a rajzaikat.",
+    "tr": "CIRSOC 201 ve deprem tasarımı ile donatı sayfalarında, iki perdeyi bağlayan kirişlerin çapraz donatıları her perdeye kenetlenme boylarının 1,25 katı giriyordu. INPRES-CIRSOC 103 Bölüm II 1,50 katını ister. Çizimler ve donatı metrajı artık daha uzun çubukları içeriyor. Lentolar da yalnızca eksenel kuvvetleri bir uçtan diğerine değiştiği için yetersiz sayılmıyor. Perdeleri yeniden tasarlayın ve çizimlerini yeniden çıkarın.",
+    "it": "Nei fogli d'armatura secondo CIRSOC 201 con progetto sismico, le barre diagonali delle travi di accoppiamento entravano in ogni parete 1,25 volte la loro lunghezza di ancoraggio. INPRES-CIRSOC 103 Parte II chiede 1,50 volte. I disegni e la distinta delle barre hanno ora le barre più lunghe. Inoltre gli architravi non risultano più non verificati solo perché lo sforzo normale cambia da un estremo all'altro. Riprogetta le pareti ed emetti di nuovo i disegni.",
+    "nl": "In de wapeningsbladen volgens CIRSOC 201 met seismisch ontwerp liepen de diagonale staven van de koppelbalken 1,25 keer hun verankeringslengte door in elke wand. INPRES-CIRSOC 103 Deel II vraagt 1,50 keer. De tekeningen en de buigstaat bevatten nu de langere staven. Lateien worden ook niet meer afgekeurd alleen omdat hun normaalkracht aan beide uiteinden verschilt. Ontwerp de wanden opnieuw en geef hun tekeningen opnieuw uit.",
+    "zh": "在按 CIRSOC 201 并开启抗震设计的配筋计算表中，连梁的斜向钢筋伸入每侧墙内的长度为锚固长度的 1.25 倍，而 INPRES-CIRSOC 103 第二部分要求 1.50 倍。图纸和钢筋表现已采用更长的钢筋。连梁也不再仅因两端轴力不同而判为不通过。请重新设计这些墙并重新出图。",
+    "ru": "В листах армирования по CIRSOC 201 с сейсмическим расчётом диагональные стержни балок, соединяющих две стены, заходили в каждую стену на 1,25 длины анкеровки. INPRES-CIRSOC 103, часть II, требует 1,50. В чертежах и спецификации теперь более длинные стержни. Перемычки также больше не считаются непрошедшими лишь потому, что продольная сила на их концах разная. Подберите армирование стен заново и выпустите их чертежи снова.",
+    "id": "Di lembar tulangan menurut CIRSOC 201 dengan desain gempa, tulangan diagonal balok perangkai masuk ke tiap dinding 1,25 kali panjang penyalurannya. INPRES-CIRSOC 103 Bagian II meminta 1,50 kali. Gambar dan daftar tulangan kini memuat batang yang lebih panjang. Ambang juga tidak lagi dinyatakan gagal hanya karena gaya aksialnya berbeda di kedua ujung. Desain ulang dindingnya dan terbitkan lagi gambarnya.",
+    "ja": "CIRSOC 201 で耐震設計を有効にした配筋シートでは、連結梁の斜め鉄筋が各壁に定着長さの 1.25 倍だけ入っていました。INPRES-CIRSOC 103 第 II 部は 1.50 倍を求めます。図面と鉄筋表は長い鉄筋に変わりました。まぐさも、両端で軸力が異なるだけで不合格になることはなくなりました。壁を再設計し、図面を出し直してください。",
+    "vi": "Trong các bảng cốt thép theo CIRSOC 201 có thiết kế kháng chấn, thép chéo của dầm nối hai vách ăn vào mỗi vách 1,25 lần chiều dài neo. INPRES-CIRSOC 103 Phần II yêu cầu 1,50 lần. Bản vẽ và bảng thống kê thép nay có các thanh dài hơn. Lanh tô cũng không còn bị coi là không đạt chỉ vì lực dọc ở hai đầu khác nhau. Hãy thiết kế lại các vách và xuất lại bản vẽ.",
+    "ko": "내진 설계를 켠 CIRSOC 201 배근 시트에서 두 벽체를 잇는 연결보의 대각 철근은 각 벽체에 정착길이의 1.25배만큼 들어갔습니다. INPRES-CIRSOC 103 제2부는 1.50배를 요구합니다. 도면과 철근 일람표에는 이제 더 긴 철근이 들어갑니다. 인방보도 양단의 축력이 다르다는 이유만으로 불만족이 되지 않습니다. 벽체를 다시 설계하고 도면을 다시 발행하세요.",
+    "pl": "W arkuszach zbrojenia według CIRSOC 201 z projektowaniem sejsmicznym pręty ukośne belek sprzęgających wchodziły w każdą ścianę na 1,25 długości zakotwienia. INPRES-CIRSOC 103 część II wymaga 1,50. Rysunki i wykaz stali mają teraz dłuższe pręty. Nadproża nie są też już odrzucane tylko dlatego, że ich siła podłużna różni się na końcach. Zaprojektuj ściany ponownie i wydaj ponownie ich rysunki."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-coupling-beam-diagonals.md",
+    "heading": "Diagonal bars and lintels of walls with openings"
+  }
+}

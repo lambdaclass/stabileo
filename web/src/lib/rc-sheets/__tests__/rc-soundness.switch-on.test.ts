@@ -13,7 +13,7 @@ import { barsArea, nominalMoment, type Layer } from './nominal-section';
 const fmt = makeFmt('.');
 const RUNS = { seed: 318, numRuns: Number(process.env.SOUNDNESS_RUNS ?? 40) };
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
-const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415 };
+const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415, 'tcvn5574-2018': 400 };
 const matOf = (code: SheetCode, concrete: number) => ({ fc: concrete, fy: STEEL[code] ?? 420 });
 const ctxOf = (code: SheetCode, concrete: number) => ({ mat: matOf(code, concrete), cover: 0.03, stirrupDia: 8, tieDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const });
 
@@ -41,17 +41,19 @@ describe.each(SHEET_CODE_LIST)('%s: beams', (code) => {
     each((_x, r) => { expect(failing(r.verifications)).toEqual([]); if (r.verifications.every((l) => l.ok)) expect(verifies(r.status)).toBe(true); });
   });
 
-  it('no design moment passes what equilibrium gives the bars, nor falls under six tenths of it', () => {
+  it('no design moment passes what equilibrium gives the bars, nor falls under six tenths of what it gives the tension face alone', () => {
     each((x, r) => {
       expect(r.flexure.some((f) => f.mu > 0)).toBe(true);
       for (const f of r.flexure.filter((q) => q.mu > 1e-6)) {
         const bars = r.adopted.at?.[f.section] ?? r.adopted;
         const [tension, compression] = f.sign === 'pos' ? [bars.bottom, bars.top] : [bars.top, bars.bottom];
         const bar = (g: readonly BarGroup[]) => faceBars(g, x.b, 0.03, r.adopted.stirrups.dia);
-        const layers = [...bar(tension).map((q) => ({ depth: x.h - q.depth, area: barsArea(1, q.dia) })), ...bar(compression).map((q) => ({ depth: q.depth, area: barsArea(1, q.dia) }))];
+        const face = bar(tension).map((q) => ({ depth: x.h - q.depth, area: barsArea(1, q.dia) }));
+        const layers = [...face, ...bar(compression).map((q) => ({ depth: q.depth, area: barsArea(1, q.dia) }))];
         const nominal = nominalMoment(x.b, x.h, layers, x.fc, matOf(code, x.fc).fy)!;
         expect(f.phiMn / nominal, `${f.section} ${f.sign}`).toBeLessThan(1);
-        expect(f.phiMn / nominal, `${f.section} ${f.sign}`).toBeGreaterThan(0.6);
+        const alone = nominalMoment(x.b, x.h, face, x.fc, matOf(code, x.fc).fy)!;
+        expect(f.phiMn / Math.min(nominal, alone), `${f.section} ${f.sign}`).toBeGreaterThan(0.6);
         expect(f.ok).toBe(f.mu <= f.phiMn * (1 + 1e-6));
       }
     });

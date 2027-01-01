@@ -1,6 +1,7 @@
 /** Deflections of the sheets' beams and slabs: the depth that spares the calculation, and the cracked, long-term deflection against each code's limit. */
 import { describe, it, expect } from 'vitest';
-import { aciDeflection, cantileverRoot, chordCurve, chordDeflectionEI, cirsocShrinkFailsDeflection, governingChordStations, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, type DeflectionInput, type ServiceSpan } from '../deflection';
+import { creepShrinkage } from '../../bridge/ec2';
+import { aciDeflection, cantileverRoot, chordCurve, chordDeflectionEI, cirsocShrinkFailsDeflection, governingChordStations, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, ts500Inertia, type DeflectionInput, type ServiceSpan } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
 import { slabRow, type SlabDemand } from '../slab-row';
@@ -141,24 +142,54 @@ describe('EN 1992-1-1 §7.4', () => {
     const z = 1 - 0.5 * (Mcr / 92) ** 2;
     const dq = (460 / Eeff) * (z / III + (1 - z) / Ig);
     expect(o.computed).toBe(true);
-    expect(o.line.ratio).toBeCloseTo(dq / (6 / 250), 4);
+    const ecs = creepShrinkage(30, 50, (300 * 600) / 900, 28).eps;
+    const cs = 0.063 * 36 * ecs * n * ((z * As * (d - kd)) / III + ((1 - z) * As * (d - 0.3)) / Ig);
+    expect(cs).toBeGreaterThan(0.001);
+    expect(o.line.ratio).toBeCloseTo((dq + cs) / (6 / 250), 4);
     expect(o.group.steps.some((s) => s.label === 'rcSheets.s.defl.shrinkage')).toBe(true);
   });
 });
 
 describe('TS 500', () => {
   const TS = ts500Deflection(MECH);
-  it('always calculates a beam, labelled to be confirmed, with λ = 2 − 1.2·A′s/As', () => {
-    const o = TS.check(beamInput({ settings: {} }), f);
-    expect(o.computed).toBe(true);
-    expect(o.line.label).toBe('rcSheets.ts500.u.deflection');
-    expect(TS.check(beamInput({ settings: {}, section: { ...beamInput().section, AsPrime: 5e-4 } }), f).group.steps.find((s) => s.label === 'rcSheets.s.defl.longTerm')!.value).toBe('λ = 1.40');
+  it('spares a beam at the depth of Table 13.1: ℓ/10, ℓ/12, ℓ/15 and ℓ/5', () => {
+    for (const [ends, over] of [['simple', 10], ['oneEnd', 12], ['both', 15], ['cantilever', 5]] as const) {
+      const at = (h: number) => TS.check(beamInput({ settings: {}, ends, L: 6, section: { ...beamInput().section, h, d: h - 0.05 } }), f);
+      const enough = at(6 / over + 0.001);
+      expect(enough.computed, ends).toBe(false);
+      expect(enough.line).toMatchObject({ label: 'rcSheets.v.deflectionDepth', ok: true, clause: '13.2.1, Çizelge 13.1' });
+      expect(at(6 / over - 0.01).computed, ends).toBe(true);
+    }
   });
-  it('spares a two-way slab at h ≥ ℓsn/(15 + 20/m)·(1 − αs/4) and 80 mm', () => {
+
+  it('calculates under fragile partitions with Mcr = 2.5·fctd·Ic/y and λ = γt/(1 + 50ρ′), against ℓ/480', () => {
+    const Ec = (3250 * 5 + 14000) * 1000, n = 200000 / (Ec / 1000), Ig = (0.3 * 0.6 ** 3) / 12, As = 10e-4, d = 0.55;
+    const Mcr = ((2.5 * 0.35 * 5) / 1.5) * 1000 * Ig / 0.3;
+    expect(Mcr).toBeCloseTo(52.5, 6);
+    const kd = (-n * As + Math.sqrt((n * As) ** 2 + 2 * 0.3 * n * As * d)) / 0.3;
+    const Icr = (0.3 * kd ** 3) / 3 + n * As * (d - kd) ** 2;
+    const Ie = (Mcr / 120) ** 3 * Ig + (1 - (Mcr / 120) ** 3) * Icr;
+    const delta = (600 + 2 * 460) / (Ec * Ie);
+    const o = TS.check(beamInput(), f);
+    expect(o.computed).toBe(true);
+    expect(o.line).toMatchObject({ label: 'rcSheets.v.deflection', clause: '13.2, Çizelge 13.3' });
+    expect(o.line.ratio).toBeCloseTo(delta / (6 / 480), 4);
+    const compressed = TS.check(beamInput({ section: { ...beamInput().section, AsPrime: 8.25e-4 } }), f);
+    expect(compressed.group.steps.find((x) => x.label === 'rcSheets.s.defl.longTerm')!.value).toBe('λ = 1.60');
+  });
+
+  it('averages midspan\'s inertia with the mean of its supports\' (13.2.2)', () => {
+    expect(ts500Inertia(4, [])).toBe(4);
+    expect(ts500Inertia(4, [2])).toBe(3);
+    expect(ts500Inertia(4, [2, 6])).toBe(4);
+    expect(ts500Inertia(4, [1, 2])).toBe((4 + 1.5) / 2);
+  });
+
+  it('spares a two-way slab at ℓn/35 of its shorter span where it is continuous all round, and one-way at ℓn/30', () => {
     const tw = { lnLong: 6, lnShort: 4, alphaFm: 2.5, exterior: true, edgeBeams: true, bareEdges: 0, flat: false, continuousShare: 0.5 };
-    const o = TS.check({ member: 'slab', section: { b: 1, h: 0.14, d: 0.11, dPrime: 0.03, As: 3e-4, AsPrime: 0, AsReq: 2e-4 }, L: 4, ends: 'both', twoWay: tw, fc: 25, fy: 420, settings: {} }, f);
-    expect(o.line.label).toBe('rcSheets.ts500.u.deflectionDepth');
-    expect(o.line.demand).toBe(`${f((4 / (15 + 20 / 1.5)) * (1 - 0.5 / 4) * 100, 1)} cm`);
+    const slab = { member: 'slab' as const, section: { b: 1, h: 0.14, d: 0.11, dPrime: 0.03, As: 3e-4, AsPrime: 0, AsReq: 2e-4 }, L: 4, ends: 'both' as const, fc: 25, fy: 420, settings: {} };
+    expect(TS.check({ ...slab, twoWay: tw }, f).line).toMatchObject({ label: 'rcSheets.v.deflectionDepth', ok: true, demand: `${f((4 / 35) * 100, 1)} cm` });
+    expect(TS.check(slab, f).line.demand).toBe(`${f((4 / 30) * 100, 1)} cm`);
   });
 });
 
@@ -412,7 +443,7 @@ it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500
     const input = beamInput({ section, settings: { always: true, supports: 'none', creep: 0 }, service: svc({ k: sign * 500, m: sign * 300 }, zero) });
     const result = rules.check(input, f);
     const E = code === 'EC2' ? 22000 * (33 / 10) ** 0.3 : code === 'TS500' ? 3250 * 5 + 14000 : 4700 * 5;
-    const fr = code === 'EC2' ? 0.3 * 25 ** (2 / 3) : code === 'TS500' ? 0.35 * 5 : 0.62 * 5;
+    const fr = code === 'EC2' ? 0.3 * 25 ** (2 / 3) : code === 'TS500' ? (2.5 * 0.35 * 5) / 1.5 : 0.62 * 5;
     const yc = (0.3 * 0.6 * 0.3 + 0.6 * 0.12 * 0.06) / (0.3 * 0.6 + 0.6 * 0.12);
     const Ig = 0.3 * 0.6 ** 3 / 12 + 0.3 * 0.6 * (0.3 - yc) ** 2 + 0.6 * 0.12 ** 3 / 12 + 0.6 * 0.12 * (0.06 - yc) ** 2;
     const Mcr = fr * 1000 * Ig / (sign > 0 ? 0.6 - yc : yc);

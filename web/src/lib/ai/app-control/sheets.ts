@@ -1,4 +1,5 @@
 import { t } from '../../i18n';
+import { crossWelded, detailId, MEMBER_DETAILS, memberDetail, onNetArea, type MemberFatigue } from '../../model/fatigue';
 import { FLOOR_USES } from '../../model/floor-vibration';
 import { SEISMIC_CATEGORIES, type SoftKind } from '../../model/seismic-design';
 import { BRACED_FRAMES, MOMENT_FRAMES, steelSeismicOf } from '../../model/steel-seismic';
@@ -9,6 +10,7 @@ import type { CompositeSpec } from '../../engine/design/materials/composite';
 import { activeCombinations, activePerCombo3D, activeResultSet3D, designCombinationsWithheld, solvedInSecondOrder } from '../../store/active-results';
 import { designData, patchDesignData } from '../../store/design-data';
 import { fireSettings, patchFire } from '../../store/fire';
+import { fatigueRows, fatigueSettings, setFatigue, setFatigueDetail } from '../../store/fatigue-check';
 import { floorSettings, floorVibration, setFloorSettings } from '../../store/floor-vibration';
 import { jointDesignStore } from '../../store/joint-design.svelte';
 import { equalizeJointPlates, jointsReport, proposeAllJoints, steelJoints } from '../../store/joint-typology';
@@ -54,6 +56,7 @@ export const readOn = () => ({
     : modelStore.model.analysis?.perCombination === 'pdelta' ? 'first order: P-Δ is chosen, but members or supports that work in one sense only are solved without it' : 'first order',
 });
 const NBR_FLOORS = 'floor vibration under walking is read by NBR 8800 Annex I, with Brazil\'s codes in force';
+const NBR_FATIGUE = 'fatigue is read by NBR 8800 Annex H, with Brazil\'s codes in force';
 /** Ids that end in a number, told once per stem: a-b1, a-b2 as a-b{1|2}; any other id as it is. */
 export function packed(ids: readonly string[]): string {
   const by = new Map<string, string[]>();
@@ -109,6 +112,10 @@ const COMPOSITE = {
   beam: {
     fc: mpa, bEff: m, tc: m, studs: object({ count: int('between zero and largest moment', 1), d: m, fu: mpa }, ['count', 'd', 'fu']),
     deck: object({ hF: m, ribs: oneOf('perpendicular', 'parallel'), perRib: int('studs in a rib', 1) }, ['hF', 'ribs', 'perRib']), asT: num('As/s of the bars across the slab, m²/m', { above: 0 }), construction: oneOf('shored', 'unshored'),
+    hogging: object({
+      as: num('m² of bars over the support', { above: 0 }), d: m, y: num('m from the shape to the bars', { above: 0 }), studs: int('from the support to zero moment', 1), wk: num('mm', { above: 0 }),
+      joint: object({ kind: oneOf('endPlate', 'webAngles', 'finPlate', 'seat'), ha: num('m, support width along the beam', { above: 0 }), betaVm: oneOf(0.85, 0.9, 0.95), loading: oneOf('uniform', 'thirds'), bolts: object({ d: m, grade: oneOf('8.8', '10.9'), rows: int('of two bolts', 1), s: m }, ['d', 'grade', 'rows', 's']), seat: object({ t: m, b: m, fy: mpa, fu: mpa }, ['t', 'b', 'fy', 'fu']) }, ['kind', 'ha', 'betaVm', 'loading']),
+    }, ['as', 'd', 'y', 'studs']),
   },
 } satisfies Record<CompositeSpec['kind'], Record<string, Kind>>;
 const COMPOSITE_NEEDS = { filled: ['fc'], encased: ['fc', 'b', 'h'], beam: ['fc', 'bEff', 'tc'] } as const;
@@ -181,6 +188,31 @@ async function floorWalking(s: S): Promise<CommandEnd> {
   if (s.settings) asOneStep(levels.filter((l) => s.level === undefined || l === s.level).map((l) => () => setFloorSettings(l, s.settings as object)));
   const rows = floorVibration(pieces).filter((r) => s.level === undefined || r.level === s.level);
   return { ok: true, data: { levels: levels.map((l) => ({ level: l, use: floorSettings(l).use })), bays: rows.slice(0, 20).map((r) => ({ level: r.level, span: r.bay.Lb, spacing: r.bay.b, mass: r.mass, frequency: r.governing?.f0, ratio: r.governing?.ratio, verdict: r.verdict, ...(r.missing ? { missing: r.missing } : {}) })), testing: t('rcSheets.testingNotice') } };
+}
+
+async function fatigue(s: S): Promise<CommandEnd> {
+  if (!usesNbrStability()) return refuse(NBR_FATIGUE);
+  if (!solved()) return unsolved();
+  const known = new Set(modelStore.loadCases.map((c) => c.id)), cases = s.cases as number[] | undefined;
+  if (cases?.some((c) => !known.has(c))) return nothing();
+  if (s.detail !== undefined && s.where === undefined) return refuse('say which members have the detail');
+  const d = memberDetail((s.detail as string | undefined) ?? '');
+  if (d && onNetArea(d) && s.net === undefined) return refuse('this detail needs net, the net over the gross area');
+  if (d && crossWelded(d) && !s.weld) return refuse('this detail needs weld');
+  const still = onThisProject();
+  if (!steelSheets.sheet || steelSheets.outOfDate) await steelSheets.verify();
+  if (!still()) return left();
+  const pieces = steelSheets.sheet?.pieces ?? [], changes: Array<() => void> = [];
+  if (d) {
+    const wanted = new Set(membersWhere(s.where)), ids = pieces.flatMap((p) => p.elementIds).filter((id) => wanted.has(id));
+    if (!ids.length) return nothing();
+    changes.push(() => setFatigueDetail(ids, { detail: s.detail as string, ...(onNetArea(d) ? { net: s.net as number } : {}), ...(crossWelded(d) ? { weld: s.weld as unknown as MemberFatigue['weld'] } : {}) } as MemberFatigue));
+  }
+  const patch = { ...(s.cycles !== undefined ? { cycles: s.cycles as number } : {}), ...(cases ? { cases } : {}), ...(s.exclusive !== undefined ? { exclusive: s.exclusive as boolean } : {}) };
+  if (Object.keys(patch).length) changes.push(() => setFatigue(patch));
+  asOneStep(changes);
+  const rows = fatigueRows(pieces), state = fatigueSettings();
+  return { ok: true, data: { cycles: state.cycles, cases: state.cases, pieces: rows.length, fail: rows.filter((r) => r.verdict === 'fail').length, missing: rows.filter((r) => r.verdict === 'missing').length, worst: rows.slice(0, 12).map((r) => ({ members: r.piece.elementIds, detail: r.detail, range: r.range, admissible: r.admissible, ratio: r.ratio, verdict: r.verdict, ...(r.missing ? { missing: r.missing } : {}) })), testing: t('rcSheets.testingNotice') } };
 }
 
 const RIB = object({ h: m, c: m, spacingX: m, spacingY: m, ribBottom: m, ribTop: m, filler: oneOf('permanent', 'removable') }, ['h', 'c', 'spacingX', 'ribBottom', 'filler']);
@@ -330,6 +362,7 @@ function openSheet(s: S): CommandEnd {
   const sheet = s.sheet as keyof typeof PLACES, tabs = PLACES[sheet] as readonly string[], tab = (s.tab as string | undefined) ?? tabs[0]!;
   if (!tabs.includes(tab)) return refuse(`${sheet} has ${tabs.join(', ')}`);
   if (tab === 'vibration' && !usesNbrStability()) return refuse(NBR_FLOORS);
+  if (tab === 'fatigue' && !usesNbrStability()) return refuse(NBR_FATIGUE);
   uiStore.rightDrawerOpen = true;
   uiStore.proPanelVisible = true;
   uiStore.proActiveTab = sheet === 'steel' ? 'steelSheets' : sheet === 'concrete' ? 'rcSheets' : 'otherSheets';
@@ -344,6 +377,7 @@ export const sheetCommands = (): AppCommand[] => [
   { id: 'check_sheet', label: t('otherSheet.cmd'), says: 'read a design sheet: what fails and why; composite holds the composite members and deck slabs, elements the corbels, coupling beams, openings, masonry, infills and tubes', takes: { sheet: oneOf(...CHECKED_SHEETS) }, needs: ['sheet'], onModel: true, run: readSheet, reads: true },
   { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the joints of nodes, over what they have'), equalize: bool('one plate for joints alike, among nodes when given, over what they have; only when asked') }, onModel: true, run: designJoints, reads: true },
   { id: 'check_floor_vibration', label: t('vib.title'), says: 'steel floors under walking, NBR 8800 Annex I', takes: { level: text(), settings: object({ use: oneOf(...FLOOR_USES), criterion: oneOf('peak', 'response'), ceiling: bool(), partitions: bool(), openPlan: bool(), light: bool('lightweight concrete'), tc: num('m', { min: 0.03, max: 1 }), hF: num('m', { min: 0, max: 0.5 }), mass: num('kg/m²', { min: 20, max: 5000 }) }) }, onModel: true, run: floorWalking, reads: true },
+  { id: 'check_fatigue', label: t('fat.title'), says: 'fatigue of steel members, NBR 8800 Annex H: give members a detail of Table H.1, the cycles and the load cases that repeat, and read the result', takes: { where: MEMBERS_OF, detail: oneOf(...MEMBER_DETAILS.map(detailId)), net: num('net over gross area', { min: 0.1, max: 1 }), weld: object({ tp: num('mm', { min: 1, max: 200 }), w: num('mm', { min: 0, max: 100 }), root: num('mm unwelded', { min: 0 }) }, ['tp', 'w']), cycles: num('stress cycles in the life of the structure', { min: 1, max: 1e10 }), cases: list(int('load case id', 1)), exclusive: bool('the cases never act together') }, onModel: true, run: fatigue, reads: true },
   { id: 'set_composite', label: t('mat.composite.title'), says: `make steel members composite; with takes filled ${object(COMPOSITE.filled, ['fc']).doc}, encased ${object(COMPOSITE.encased, COMPOSITE_NEEDS.encased).doc}, beam ${object(COMPOSITE.beam, COMPOSITE_NEEDS.beam).doc}`, takes: { where: MEMBERS_OF, as: oneOf('filled', 'encased', 'beam', 'none'), with: { doc: 'as said', read: (v) => v }, before_hardening: list(text('load case acting before the concrete hardens')) }, onModel: true, run: setComposite },
   { id: 'set_timber', label: t('mat.timber.title'), says: 'the timber of a material, by its strength class (Brazil) or its reference values, and the service condition', takes: { material: int('material id', 1), class: TIMBER_CLASS, kind: oneOf('sawn', 'glulam'), values: object({ fb: mpa, ft: mpa, fc: mpa, fv: mpa, e: mpa, emin: mpa }, ['fb', 'ft', 'fc', 'fv', 'e']), humidity: oneOf(1, 2, 3, 4), wet: bool() }, onModel: true, run: setTimber },
   { id: 'set_slab_system', label: t('desk.tab.special'), says: 'what a ribbed, hollow-core, composite-deck or post-tensioned slab is made of, and the drop or capital over a column', takes: { slab, ribbed: RIB, plank: PLANK, deck: DECK, tendon_system: TENDONS, tendons_x: LAYOUT, tendons_y: LAYOUT_Y, head: object({ node: int('node id', 1), drop: object({ bx: m, by: m, depth: m }, ['bx', 'by', 'depth']), capital: m }, ['node']) }, onModel: true, run: slabSystem },

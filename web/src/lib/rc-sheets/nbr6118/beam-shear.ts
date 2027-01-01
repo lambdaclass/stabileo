@@ -38,6 +38,8 @@ export interface TorsionState {
   interaction: number;
   /** cm²/m of one leg, cm² of longitudinal steel, and its least by 17.5.1.2. */
   aoS: number; asl: number; aslMin: number;
+  /** The torsion that works all of `asl`, kN·m. */
+  tdFull: number;
   sectionOk: boolean;
 }
 
@@ -54,6 +56,6 @@ export function torsionState(t: NbrMat, c: BeamContext, b: number, h: number, sh
   const interaction = sh.vd / sh.vrd2 + tdDesign / trd2;
   const aoS = design ? tdDesign / (2 * ae * fywd * 1000) * 1e4 : 0;
   const aslMin = design ? 0.2 * t.fctm / Math.min(t.fyk, 500) * he * ue * 1e4 : 0;
-  const asl = design ? Math.max(tdDesign * ue / (2 * ae * fywd * 1000) * 1e4, aslMin) : 0;
-  return { td: Math.abs(td), tdDesign, design, he, ae, ue, trd2, interaction, aoS, asl, aslMin, sectionOk: !design || interaction <= 1 + 1e-9 };
+  const twisted = tdDesign * ue / (2 * ae * fywd * 1000) * 1e4, asl = design ? Math.max(twisted, aslMin) : 0;
+  return { td: Math.abs(td), tdDesign, design, he, ae, ue, trd2, interaction, aoS, asl, aslMin, tdFull: design ? tdDesign * asl / twisted : 0, sectionOk: !design || interaction <= 1 + 1e-9 };
 }

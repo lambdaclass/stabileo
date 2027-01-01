@@ -12,6 +12,7 @@ import '../index';
 import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
+import { setSeismicBasis } from '../inpres103-settings';
 import { buildSheetRows, redesignerOf, setRcOption, setSheetCode } from '../rc-sheets.svelte';
 import { resizeHints } from '../rc-sheets-resize';
 
@@ -48,7 +49,7 @@ function frame(col: number, q: number) {
   resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
   publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
   setSheetCode('cirsoc201-2025');
-  setRcOption('seismic', true);
+  setRcOption('seismic', true); setSeismicBasis('aci');
 }
 
 const scwb = (r: { verifications: Array<{ label: string; ok: boolean }> }) => r.verifications.find((v) => v.label === 'rcSheets.v.seisScwb');

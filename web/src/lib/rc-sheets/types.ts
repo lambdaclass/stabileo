@@ -10,9 +10,9 @@ export const SHEET_TABS: readonly SheetTab[] = ['beam', 'vertical', 'slab', 'pun
 export const TAB_FAMILIES: Record<SheetTab, readonly SheetFamily[]> = { beam: ['beam'], vertical: ['column', 'wall'], slab: ['slab'], punching: ['punching'], footing: ['footing'], stair: ['stair'] };
 export const tabOf = (f: SheetFamily): SheetTab => (f === 'column' || f === 'wall' ? 'vertical' : f);
 
-export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009' | 'ntc-concreto-2023' | 'bnbc2020-concrete' | 'sni2847-2019' | 'ce2021-concrete' | 'ntc2018-concrete';
+export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009' | 'ntc-concreto-2023' | 'bnbc2020-concrete' | 'sni2847-2019' | 'ce2021-concrete' | 'ntc2018-concrete' | 'tcvn5574-2018';
 /** The codes the sheets design to, in the order they are offered. */
-export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
+export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete', 'tcvn5574-2018'];
 /** `validated`: checked against the code's published worked examples; `provisional`: implemented and tested, not yet. */
 /** `option` is the project's concrete role option (`codes/roles.ts`) the sheet code stands for. */
 export const SHEET_CODES: Record<SheetCode, { name: string; country: string; maturity: 'validated' | 'provisional'; option: string }> = {
@@ -31,6 +31,7 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string; mat
   'sni2847-2019': { name: 'SNI 2847:2019', country: 'ID', maturity: 'provisional', option: 'sni2847-2019' },
   'ce2021-concrete': { name: 'Código Estructural, Anejo 19', country: 'ES', maturity: 'provisional', option: 'ce2021-concrete' },
   'ntc2018-concrete': { name: 'NTC 2018', country: 'IT', maturity: 'provisional', option: 'ntc2018-concrete' },
+  'tcvn5574-2018': { name: 'TCVN 5574:2018', country: 'VN', maturity: 'provisional', option: 'tcvn5574-2018' },
 };
 
 export const sheetCodeOfOption = (adapterId: string | null | undefined): SheetCode | undefined =>
@@ -79,20 +80,31 @@ export const listIn = (list: readonly number[], r: { min: number; max: number })
 /** Diameters in mm, spacings in m. */
 export interface BarGroup { count: number; dia: number }
 
+/**
+ * The bars on a beam's side faces, `count` on both and `perSide` on each, for torsion and for a deep
+ * web's skin; `onFace`, the torsion steel each of the top and bottom faces holds besides flexure's,
+ * cm², and `faceLeast`, the bars torsion's spacing asks of each. The two are the design's own, written
+ * again whenever the beam is.
+ */
+export interface PerimeterBars extends BarGroup { perSide?: number; onFace?: number; faceLeast?: number }
+
 export interface Stirrups { dia: number; legs: number; spacing: number }
 
 export interface MeshBars { dia: number; spacing: number }
 
 /** The first group of each face is the outer layer; the second sits above it. */
+/** The whole bars that stand at a section, developed there or not. */
+export interface PlacedBars { top: BarGroup[]; bottom: BarGroup[] }
+
 export interface BeamAdopted {
   bottom: BarGroup[];
   top: BarGroup[];
   stirrups: Stirrups;
-  torsionLong?: BarGroup;
+  torsionLong?: PerimeterBars;
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
   /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */
-  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[] }>;
+  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[]; placed?: PlacedBars }>;
 }
 
 /** Four corner bars, `nx` more on each face along b and `ny` on each face along h. */
@@ -106,6 +118,10 @@ export interface ColumnAdopted {
   inner?: { nx: number; ny: number; dia: number; rows?: number };
   /** Crossties in the confinement zones of chapter 18 (lo and the joint), `x` holding bars along b and `y` along h, where more than §25.7.2.3's. */
   confined?: { x: number; y: number };
+  /** The bars of a round column, all of `corner`'s diameter and evenly round one ring; nx and ny are then 0. */
+  ring?: number;
+  /** One continuous spiral at a pitch of `tieSpacing` in place of separate hoops. */
+  spiral?: true;
 }
 
 export interface SlabAdopted { bottomX: MeshBars; bottomY: MeshBars; topX: MeshBars; topY: MeshBars }
@@ -136,6 +152,8 @@ export interface RcSheetsData {
   bentLines?: Record<string, boolean>;
   /** Slabs whose span bars, every other one, rise over both supports in the level plan. */
   slabBentBars?: boolean;
+  /** Round columns wound in a spiral instead of tied with circular hoops. */
+  spiral?: boolean;
   /** How the footings are sized: from the loads, never under the modelled footing ('minimum' when absent), or as modelled with only their bars designed. */
   footingSizing?: import('./footing-types').FootingSizing;
   /** The foundation layout adopted for the building; absent: none yet, or the recommendation where the model holds footings; null: none, cleared by hand. Without one the superstructure stands alone and no footing enters the drawings, the schedule or the 3D view. */
@@ -163,7 +181,7 @@ export interface RcSheetsData {
 }
 
 /** The sheets' data as the project stores it: the options the design takes before it starts live in the design data (`design-options.ts`). */
-export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars'>;
+export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars' | 'spiral'>;
 
 /** Raised whenever what the proposals propose changes, so the proposals adopted before it are proposed again. */
 export const RC_SHEETS_LOGIC = 27;

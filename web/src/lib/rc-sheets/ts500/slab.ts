@@ -3,44 +3,48 @@ import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { proposalWithin, SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
-import { toConfirm as U, ts500Mat, vcrOf, type Ts500Mat } from './basis';
+import { withCriterion } from '../criteria';
+import { ts500Mat, vcrOf } from './basis';
 import { balancedArea, designFlexure, stripCapacity } from './section';
+import { crossesShortBeams, edgeOfContinuous, leastThickness, slabMinima } from './slab-rules';
 import { materialSteps } from './steps';
 
-function minima(t: Ts500Mat): { main: number; dist: number; each: number; sum: number } {
-  const mild = t.fyk < 400;
-  return { main: mild ? 0.003 : 0.002, dist: 0.2, each: 0.0015, sum: mild ? 0.004 : 0.0035 };
-}
+type Given = Partial<Record<SlabFace, number>>;
 
 export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt): SlabRow {
   const t = ts500Mat(c.mat);
   const short = Math.min(d.lx, d.ly), long = Math.max(d.lx, d.ly);
   const sp = slabSpan(d, c, fmt), oneWay = sp.oneWay;
   const mainIsX = sp.mainIsX;
-  const mins = minima(t);
+  const cantilever = c.span?.kind === 'cantilever' ? { dir: c.span.dir, length: c.span.length } : undefined;
+  const mins = slabMinima(t);
+  const thickness = (d as { serviceOff?: true }).serviceOff ? null : leastThickness(d, { oneWay, mainIsX, ...(cantilever ? { cantilever } : {}) }, fmt);
+  const overShortBeams = oneWay && !cantilever && crossesShortBeams(d.edges, mainIsX);
+  const overEdge = oneWay && !cantilever && edgeOfContinuous(d.edges, mainIsX);
   const isMain = (face: SlabFace) => face.endsWith('X') === mainIsX;
-  const sMaxOf = (face: SlabFace) => (oneWay ? (isMain(face) ? Math.min(1.5 * d.h, 0.2) : 0.3) : (isMain(face) ? Math.min(1.5 * d.h, 0.2) : 0.25));
+  const sMaxOf = (face: SlabFace) => (oneWay ? (isMain(face) ? Math.min(1.5 * d.h, 0.2) : 0.3) : Math.min(1.5 * d.h, isMain(face) ? 0.2 : 0.25));
   const depthOf = (face: SlabFace, outerDia: number, innerDia: number) => d.h - c.cover - (face.endsWith('X') ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000);
   const strength = (face: SlabFace, depth: number) => {
     const mu = Math.max(0, d.m[face].value);
     return { mu, as: mu > 1e-6 ? designFlexure({ b: 1, h: d.h }, t, mu, 0, depth, d.h - depth).as : 0 };
   };
   const mainOf = (face: SlabFace): SlabFace => (face.startsWith('bottom') ? (mainIsX ? 'bottomX' : 'bottomY') : (mainIsX ? 'topX' : 'topY'));
-  const reqOf = (face: SlabFace, outerDia: number, innerDia: number, providedMain = 0): Omit<SlabFaceResult, 'phiMn' | 'ok'> => {
+  const [spanFace, crossTop]: [SlabFace, SlabFace] = mainIsX ? ['bottomX', 'topY'] : ['bottomY', 'topX'];
+  const reqOf = (face: SlabFace, outerDia: number, innerDia: number, given: Given = {}): Omit<SlabFaceResult, 'phiMn' | 'ok'> => {
     const depth = depthOf(face, outerDia, innerDia);
     const { mu, as } = strength(face, depth);
-    const distribution = oneWay && !isMain(face);
-    const main = mainOf(face);
-    const mainCarries = distribution && (main.startsWith('bottom') || Math.max(0, d.m[main].value) > 1e-6 || providedMain > 1e-9);
-    const needsSteel = face.startsWith('bottom') || mu > 1e-6 || mainCarries;
+    const mainMin = mins.main * d.h * 1e4;
+    const required = (f: SlabFace) => Math.max(strength(f, depthOf(f, outerDia, innerDia)).as, mainMin, given[f] ?? 0);
     let asMin = 0;
-    if (needsSteel) {
-      if (!oneWay) asMin = mins.each * d.h * 1e4;
-      else if (isMain(face)) asMin = mins.main * d.h * 1e4;
-      else {
-        const mainReq = Math.max(strength(main, depthOf(main, outerDia, innerDia)).as, mins.main * d.h * 1e4);
-        asMin = mins.dist * Math.max(mainReq, providedMain);
-      }
+    if (!oneWay) asMin = face.startsWith('bottom') || mu > 1e-6 ? mins.each * d.h * 1e4 : 0;
+    else if (isMain(face)) {
+      asMin = face.startsWith('bottom') || mu > 1e-6 ? mainMin : 0;
+      if (overEdge && face.startsWith('top')) asMin = Math.max(mainMin, 0.5 * required(spanFace));
+    } else {
+      const main = mainOf(face);
+      const carries = main.startsWith('bottom') || mu > 1e-6 || Math.max(0, d.m[main].value) > 1e-6 || (given[main] ?? 0) > 1e-9;
+      if (carries) asMin = mins.distribution * required(main);
+      if (overShortBeams && face === crossTop) asMin = Math.max(asMin, mins.crossTop, 0.6 * required(spanFace));
     }
     return { mu, d: depth, asStrength: as, asMin, asReq: Math.max(as, asMin), sMax: sMaxOf(face) };
   };
@@ -49,15 +53,19 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
   const sumMin = oneWay ? 0 : mins.sum * d.h * 1e4;
   const shortBottom: SlabFace = mainIsX ? 'bottomX' : 'bottomY';
   const proposeWith = (bars: number[], dia: (f: SlabFace) => number): SlabAdopted => {
-    const reqAt = (f: SlabFace, providedMain = 0) => reqOf(f, dia(f.startsWith('bottom') ? 'bottomX' : 'topX'), dia(f.startsWith('bottom') ? 'bottomY' : 'topY'), providedMain);
+    const reqAt = (f: SlabFace, given: Given = {}) => reqOf(f, dia(f.startsWith('bottom') ? 'bottomX' : 'topX'), dia(f.startsWith('bottom') ? 'bottomY' : 'topY'), given);
     const pre = Object.fromEntries(SLAB_FACES.map((f) => [f, reqAt(f)])) as Record<SlabFace, ReturnType<typeof reqOf>>;
     const shortfall = Math.max(0, sumMin - pre.bottomX.asReq - pre.bottomY.asReq);
     const target = (f: SlabFace) => pre[f].asReq + (f === shortBottom ? shortfall : 0);
     const meshFor = (f: SlabFace): MeshBars => (target(f) > 0 ? proposeMesh(target(f), pre[f].sMax, bars) : { dia: 0, spacing: 0 });
-    const out = withBase({ bottomX: meshFor('bottomX'), bottomY: meshFor('bottomY'), topX: meshFor('topX'), topY: meshFor('topY') }, c.base);
+    let out = withBase({ bottomX: meshFor('bottomX'), bottomY: meshFor('bottomY'), topX: meshFor('topX'), topY: meshFor('topY') }, c.base);
     if (!oneWay) return out;
-    for (const f of SLAB_FACES.filter((x) => !isMain(x))) pre[f] = reqAt(f, meshArea(out[mainOf(f)]));
-    return withBase({ ...out, ...Object.fromEntries(SLAB_FACES.filter((x) => !isMain(x)).map((x) => [x, meshFor(x)])) }, c.base);
+    for (const faces of [[mainIsX ? 'topX' : 'topY'], SLAB_FACES.filter((x) => !isMain(x))] as SlabFace[][]) {
+      const given: Given = { [spanFace]: meshArea(out[spanFace]), [mainOf(faces[0]!)]: meshArea(out[mainOf(faces[0]!)]), [mainOf(crossTop)]: meshArea(out[mainOf(crossTop)]) };
+      for (const f of faces) pre[f] = reqAt(f, given);
+      out = withBase({ ...out, ...Object.fromEntries(faces.map((x) => [x, meshFor(x)])) }, c.base);
+    }
+    return out;
   };
   const propose = (bars: number[]): SlabAdopted => {
     let proposed = proposeWith(bars, () => guessDia);
@@ -72,9 +80,10 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
   const read = (a: SlabAdopted) => {
     const faces = {} as Record<SlabFace, SlabFaceResult>;
     const over: Partial<Record<SlabFace, { as: number; most: number }>> = {};
+    const provided: Given = { [spanFace]: meshArea(a[spanFace]), [mainOf(crossTop)]: meshArea(a[mainOf(crossTop)]) };
     for (const f of SLAB_FACES) {
       const side = f.startsWith('bottom') ? 'bottom' : 'top';
-      const r = reqOf(f, a[`${side}X` as SlabFace].dia || guessDia, a[`${side}Y` as SlabFace].dia || guessDia, meshArea(a[mainOf(f)]));
+      const r = reqOf(f, a[`${side}X` as SlabFace].dia || guessDia, a[`${side}Y` as SlabFace].dia || guessDia, provided);
       const as = meshArea(a[f]);
       const strip = { b: 1, h: d.h, layers: [{ depth: r.d, area: as * 1e-4 }] };
       const phiMn = as > 0 ? stripCapacity(strip, t, 0) : 0;
@@ -94,15 +103,16 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     return vcrOf(t, 1, Math.min(faces[face].d, faces[`bottom${dir}`].d), 0, d.h);
   };
   const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearCap('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearCap('Y') } };
-  const minClause = oneWay ? 'TS 500 (one-way slabs)' : 'TS 500 (two-way slabs)';
-  const label = (k: string) => (oneWay ? U(k) : k);
+  const minClause = oneWay ? '11.2.3' : '11.4.5';
+  const minClauseOf = (f: SlabFace) => (oneWay && f === crossTop && !overShortBeams ? withCriterion() : minClause);
   const sumProvided = meshArea(a.bottomX) + meshArea(a.bottomY);
   const verifications: CheckLine[] = [
+    ...(thickness ? [check('rcSheets.v.wallThickness', d.h >= thickness.h - 1e-6, { clause: thickness.clause, demand: `${fmt(thickness.h * 100, 1)} cm`, capacity: `h = ${fmt(d.h * 100, 1)} cm` })] : []),
     ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6).map((f) => check(`rcSheets.v.slab.${f}`, faces[f].phiMn >= faces[f].mu - 1e-6, { clause: '7.1', demand: `${fmt(faces[f].mu)} kN·m/m`, capacity: `${fmt(faces[f].phiMn)} kN·m/m`, ratio: ratioOf(faces[f].mu, faces[f].phiMn) })),
     ...SLAB_FACES.flatMap((f) => (over[f] ? [{ ...over[f]!, d: faces[f].d }] : [])).map((x) => check('rcSheets.ts500.v.rhoBal', false, { clause: '7.3', demand: `ρ = ${fmt(x.as / x.d / 100, 3)} %`, capacity: `≤ 0.85·ρb = ${fmt(x.most / x.d / 100, 3)} %`, ratio: ratioOf(x.as, x.most) })),
-    ...SLAB_FACES.filter((f) => faces[f].asReq > 0).map((f) => check(label(`rcSheets.v.slabMin.${f}`), meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: minClause, demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
+    ...SLAB_FACES.filter((f) => faces[f].asReq > 0).map((f) => check(`rcSheets.v.slabMin.${f}`, meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: minClauseOf(f), demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
     ...(oneWay ? [] : [check('rcSheets.ts500.v.slabSum', sumProvided >= sumMin - 1e-6, { clause: minClause, demand: `${fmt(sumMin)} cm²/m`, capacity: `${fmt(sumProvided)} cm²/m`, ratio: ratioOf(sumMin, sumProvided) })]),
-    check(label('rcSheets.v.slabSpacing'), SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: minClause, capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
+    check('rcSheets.v.slabSpacing', SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: minClause, capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
     ...(d.q ? [
       ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '8.1.3', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
       ...(sp.shear.y ? [check('rcSheets.v.slabShearY', shear.y.vu <= shear.y.phiVc + 1e-6, { clause: '8.1.3', demand: `${fmt(shear.y.vu)} kN/m`, capacity: `${fmt(shear.y.phiVc)} kN/m`, ratio: ratioOf(shear.y.vu, shear.y.phiVc) })] : []),
@@ -128,9 +138,10 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
         sp.step ?? { label: oneWay ? 'rcSheets.s.oneWay' : 'rcSheets.s.twoWay', formula: 'ℓl/ℓs > 2', value: fmt(short > 0 ? long / short : 0) },
         ...materialSteps(t, fmt),
         oneWay
-          ? { label: U('rcSheets.s.slabMin'), formula: `ρ ≥ ${fmt(mins.main, 3)}; As⊥ ≥ As/5; ρ = As/(b·h)`, value: `${fmt(mins.main * d.h * 1e4)} cm²/m` }
+          ? { label: 'rcSheets.s.slabMin', formula: `ρ ≥ ${fmt(mins.main, 3)}; As⊥ ≥ As/5${overShortBeams ? `; As⊥,sup ≥ max(0.6·As; ${fmt(mins.crossTop)} cm²/m)` : ''}${overEdge ? '; As,sup ≥ As/2' : ''}; ρ = As/(b·h) (11.2.3)`, value: `${fmt(mins.main * d.h * 1e4)} cm²/m` }
           : { label: 'rcSheets.s.slabMin', formula: `ρx + ρy ≥ ${fmt(mins.sum, 4)}; ρx, ρy ≥ ${fmt(mins.each, 4)}; ρ = As/(b·h)`, value: `${fmt(sumMin)} · ${fmt(mins.each * d.h * 1e4)} cm²/m` },
-        { label: oneWay ? U('rcSheets.s.sMax') : 'rcSheets.s.sMax', formula: oneWay ? 'ℓs ≤ min(1.5·h; 200 mm); ℓl ≤ 300 mm' : 'ℓs ≤ min(1.5·h; 200 mm); ℓl ≤ 250 mm', value: '' },
+        { label: 'rcSheets.s.sMax', formula: oneWay ? 'ℓs ≤ min(1.5·h; 200 mm); ℓl ≤ 300 mm (11.2.3)' : 'ℓs ≤ min(1.5·h; 200 mm); ℓl ≤ min(1.5·h; 250 mm) (11.4.5)', value: '' },
+        ...(thickness ? [{ label: 'rcSheets.v.wallThickness', formula: `h ≥ ${thickness.formula} (${thickness.clause})`, value: `${fmt(d.h * 100, 1)} ≥ ${fmt(thickness.h * 100, 1)} cm`, ok: d.h >= thickness.h - 1e-6 }] : []),
       ],
     },
     ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt)),

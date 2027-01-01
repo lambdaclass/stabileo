@@ -307,6 +307,8 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(await run('open_sheet', { sheet: 'steel', tab: 'joints' })).toMatchObject({ ok: true });
     expect(uiStore.proActiveTab).toBe('steelSheets');
     expect(steelSheetsNav.take()).toBe('joints');
+    expect(await run('open_sheet', { sheet: 'steel', tab: 'fatigue' })).toMatchObject({ ok: true });
+    expect(steelSheetsNav.take()).toBe('fatigue');
     expect(await run('open_sheet', { sheet: 'other', tab: 'fire' })).toMatchObject({ ok: true });
     expect(uiStore.proActiveTab).toBe('otherSheets');
     expect(otherSheets).toMatchObject({ open: true, tab: 'fire' });

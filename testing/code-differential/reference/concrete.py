@@ -23,11 +23,12 @@ LAW = {
     'nbr6118-2023': dict(law='nbr', source='nbr-6118-2023', fy=500),
     'ts500-2000': dict(law='ts500', source='ts-500-2000', fy=420),
     'is456-2000': dict(law='is456', source='is-456-2000', fy=415),
+    'tcvn5574-2018': dict(law='tcvn', source='moc-862-2022', fy=400),
 }
 ALL_CODES = list(LAW)
 
 CLAUSE = {
-    'aci19': dict(flexure='22.2, 21.2.2', shear='22.5.5.1, 22.5.8.5', pm='22.4, 21.2.2', pmax='22.4.2.1', slab='22.2, 21.2.2'),
+    'aci19': dict(flexure='22.2, 21.2.2', shear='22.5.5.1, 22.5.8.5', threshold='22.7.1.1, 22.7.4.1 (a)', torsion='22.7.6.1, 9.6.4.3', pm='22.4, 21.2.2', pmax='22.4.2.1', slab='22.2, 21.2.2'),
     'aci08': dict(flexure='10.2, 9.3.2', shear='11.2.1.1, 11.4.7.2', pm='10.3, 9.3.2', pmax='10.3.6.2', slab='10.2, 9.3.2'),
     'e060': dict(flexure='10.2, 9.3.2.1', shear='11.3.1.1, 11.5.7.2, 9.3.2.3', pm='10.3, 9.3.2.2', pmax='10.3.6.2', slab='10.2, 9.3.2.1'),
     'ntcmx': dict(flexure='5.1, 3.6', shear='5.3', pm='5.2, 3.6', pmax='5.2', slab='5.1, 3.6'),
@@ -35,7 +36,31 @@ CLAUSE = {
     'nbr': dict(flexure='17.2.2', shear='17.4.2.2', pm='17.2.2', pmax='17.2.2', slab='17.2.2'),
     'ts500': dict(flexure='7.1', shear='8.1.3, 8.1.4', pm='7.1', pmax='7.4.1', slab='7.1'),
     'is456': dict(flexure='38.1, Annex G-1.1', shear='40', pm='39', pmax='39.3', slab='38.1, Annex G-1.1'),
+    'tcvn': dict(flexure='TCVN 5574 8.1.2 (guide 5-1 to 5-7, 3-1 to 3-3)', shear='TCVN 5574 8.1.3 (guide 5-37 to 5-41)', pm='TCVN 5574 8.1.2 (guide 5-1 to 5-7, 3-1 to 3-3)', pmax='-',
+                 slab='TCVN 5574 8.1.2 (guide 5-1 to 5-7, 3-1 to 3-3)'),
 }
+
+TCVN_CONCRETE = {20: (11.5, 0.90, 27500.0), 25: (14.5, 1.05, 30000.0), 30: (17.0, 1.15, 32500.0), 35: (19.5, 1.30, 34500.0), 40: (22.0, 1.40, 36000.0)}
+TCVN_LONG_TERM = 0.9
+TCVN_BARS = {400: (350.0, 280.0)}
+
+
+def tcvn_compression(b, h, c, rb, eb):
+    """Resultant and first moment about the compressed edge of the three-line diagram of heavy concrete up to B60
+    with 0,0035 at that edge and the neutral axis at `c`. N, N·mm."""
+    corner, plateau = c * 0.6 * rb / eb / 0.0035, c * 0.002 / 0.0035
+    dry = max(0.0, c - h)
+    force = moment = 0.0
+    for lo, hi, s_lo, s_hi in ((0.0, corner, 0.0, 0.6 * rb), (corner, plateau, 0.6 * rb, rb), (plateau, c, rb, rb)):
+        a = max(lo, dry)
+        if a >= hi:
+            continue
+        s_a = s_lo + (s_hi - s_lo) * (a - lo) / (hi - lo)
+        size = hi - a
+        for part, arm in ((s_a * size, a + size / 2), ((s_hi - s_a) * size / 2, a + 2 * size / 3)):
+            force += part * b
+            moment += part * b * (c - arm)
+    return force, moment
 
 
 def clause(code, check):
@@ -101,7 +126,28 @@ def column_layers(b, h, cover, tie, corner, nx, dx, ny, dy):
     return out
 
 
+def tcvn_curve(b, h, layers, fck, fyk, npts):
+    rb, _, eb = TCVN_CONCRETE[fck]
+    rb, rs = TCVN_LONG_TERM * rb, TCVN_BARS[fyk][0]
+    out = []
+    for i in range(1, npts + 1):
+        c = h * 3.0 * i / npts
+        n, first = tcvn_compression(b, h, c, rb, eb)
+        m = n * h / 2 - first
+        for d, area in layers:
+            eps = 0.0035 * (c - d) / c
+            fs = max(-rs, min(rs, eps * ES))
+            if fs > 0:
+                fs -= min(rb, eps * eb) if eps * eb <= 0.6 * rb else min(rb, 0.6 * rb + 0.4 * rb * (eps - 0.6 * rb / eb) / (0.002 - 0.6 * rb / eb))
+            n += fs * area
+            m += fs * area * (h / 2 - d)
+        out.append((n / 1e3, m / 1e6))
+    return out
+
+
 def curve(code, b, h, layers, fck, fyk, npts=6000):
+    if LAW[code]['law'] == 'tcvn':
+        return tcvn_curve(b, h, layers, fck, fyk, npts)
     blk = block(code, fck, fyk)
     ag = b * h
     dt = max(d for d, _ in layers)
@@ -215,7 +261,28 @@ def shear(code, bw, d, fck, fyk, legs, dia, spacing):
         vw = asw_s * (fyk / 1.15) * d
         vmax = 0.22 * (fck / 1.5) * bw * d
         return min(0.8 * vcr + vw, vmax) / 1e3, None
+    if law == 'tcvn':
+        rb, rbt, _ = TCVN_CONCRETE[fck]
+        whole, qsw = TCVN_LONG_TERM * rbt * bw * d, TCVN_BARS[fyk][1] * asw_s
+        worst = min(max(0.5, min(2.5, 1.5 / k)) * whole + 0.75 * qsw * min(k, 2.0) * d for k in (1 + i / 1000 for i in range(2001)))
+        return min(worst, 0.3 * TCVN_LONG_TERM * rb * bw * d) / 1e3, None
     return None, None
+
+
+def torsion_threshold(b, h, fck, axial_kn=0.0):
+    """Torsion a solid section may neglect, kN·m, with a design axial force in kN, compression positive."""
+    root = math.sqrt(fck)
+    relief = 1 + axial_kn * 1e3 / (0.33 * b * h * root)
+    return 0.75 * 0.083 * root * (b * h) ** 2 / (2 * (b + h)) * math.sqrt(max(0.0, relief)) / 1e6
+
+
+def torsion_bars(b, h, cover, stirrup, fck, fyk, torsion_knm):
+    """Longitudinal steel for a design torsion that is not neglected, mm²: the strength at 45 degrees and the minimum."""
+    x, y = b - 2 * cover - stirrup, h - 2 * cover - stirrup
+    ph, a_o = 2 * (x + y), 0.85 * x * y
+    at_s = torsion_knm * 1e6 / (0.75 * 2 * a_o * fyk)
+    cracking = 0.42 * math.sqrt(fck) * b * h / fyk
+    return max(at_s * ph, min(cracking - at_s * ph, cracking - 0.175 * b / fyk * ph))
 
 
 def slab_moment(code, h, cover, dia, spacing, fck, fyk):

@@ -91,7 +91,7 @@
   {"case": "steel/beam/HEB200-L5-fy275/is800-2007", "observed": 0},
   {"case": "steel/beam/IPE300-L2-fy275/is800-2007", "observed": 0}
  ]},
-{"id": "shear-depth.capacity", "quantity": "shear.capacity", "outcome": "conservative", "classification": "different-hypothesis", "note": "These routes take the shallowest tension face of the member for the links (shearDepth). At a support under hogging moment the top bars are the tension steel; where their depth is the larger one the sheet shows less resistance: 3,4 % with two rows of bottom bars.", "seeded": {"case": "concrete/beam-shear/*", "codes": ["nsr10-c-2010", "ds60-2011", "bnbc2020-concrete", "sni2847-2019", "e060-2009", "en1992-1-1", "bs-en1992-1-1", "ce2021-concrete", "ntc2018-concrete", "nbr6118-2023", "ts500-2000"], "diff": [-0.08, -0.015], "why": "the shallower tension face against the face in tension at the support: the ratio of two effective depths"}, "rows": [
+{"id": "shear-depth.capacity", "quantity": "shear.capacity", "outcome": "conservative", "classification": "different-hypothesis", "note": "These routes take the shallowest tension face of the member for the links (shearDepth). At a support under hogging moment the top bars are the tension steel; where their depth is the larger one the sheet shows less resistance: 3,4 % with two rows of bottom bars.", "seeded": {"case": "concrete/beam-shear/*", "codes": ["nsr10-c-2010", "ds60-2011", "bnbc2020-concrete", "sni2847-2019", "e060-2009", "en1992-1-1", "bs-en1992-1-1", "ce2021-concrete", "ntc2018-concrete", "nbr6118-2023", "ts500-2000", "tcvn5574-2018"], "diff": [-0.08, -0.015], "why": "the shallower tension face against the face in tension at the support: the ratio of two effective depths"}, "rows": [
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/nsr10-c-2010", "observed": 225.16},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ds60-2011", "observed": 225.16},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/bnbc2020-concrete", "observed": 225.16},
@@ -103,6 +103,7 @@
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ntc2018-concrete", "observed": 315.98},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/nbr6118-2023", "observed": 279.93},
   {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/ts500-2000", "observed": 237.76},
+  {"case": "concrete/beam-shear/b300x600-8d20-fc30/half/tcvn5574-2018", "observed": 233.81},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/nsr10-c-2010", "observed": 160.8},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ds60-2011", "observed": 160.8},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/bnbc2020-concrete", "observed": 160.8},
@@ -113,7 +114,8 @@
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ce2021-concrete", "observed": 209.69},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ntc2018-concrete", "observed": 235.9},
   {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/nbr6118-2023", "observed": 197.07},
-  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000", "observed": 170.56}
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/ts500-2000", "observed": 170.56},
+  {"case": "concrete/beam-shear/b300x450-4d25-fc25/half/tcvn5574-2018", "observed": 169.16}
  ]},
 {"id": "D-1.shear-capacity", "quantity": "shear.capacity", "outcome": "unsafe", "classification": "product-defect", "record": "D-1 (differential round of 2026-12-30)", "note": "With a demand that carries no station actions the ACI 318-19 and CIRSOC 201-2025 route checks shear with a nominal one-row depth (554 mm) whatever bars are adopted. A simply supported beam with eight 20 mm bars in two rows has d = 535 mm: the sheet shows 3,6 % more shear resistance than 22.5 gives. A solved model does not reach that route: it brings its stations and the sheet takes the depth of the bars in tension (journeys/concrete-beam-two-rows/AR and US agree with the reference). Only a demand entered without stations does.", "rows": [
   {"case": "concrete/beam-shear-sagging-end/b300x600-8d20-fc30/aci318-19", "observed": 233.1},
@@ -168,11 +170,11 @@
 {"id": "frame-thrust.capacity", "quantity": "beam.flexure.capacity", "outcome": "unsafe", "classification": "different-hypothesis", "note": "The sheet checks the span moment together with the axial compression the frame puts in the beam under the same combination, which raises φMn by 2,0 %. The reference takes the beam with no axial force. Whether a thrust that depends on the stiffness of the columns may be counted on is an engineering decision.", "rows": [
   {"case": "journeys/concrete-frame/PE", "observed": 124.77955263293303}
  ]},
-{"id": "column-eccentricity.capacity", "quantity": "pm.moment-capacity", "outcome": "conservative", "classification": "pending-review", "note": "The first-order end moment these three routes accept at constant axial force is 3,5 to 7,7 % below the interaction curve of the reference, which adds no accidental eccentricity, minimum moment or imperfection for them. The biaxial cases of the same column agree. The clause each route applies was not read. Under a high axial load the gap reaches 28 % and the route fails a column the reference passes (column-eccentricity.verdict).", "seeded": {"case": "concrete/column-pm/*", "codes": ["is456-2000", "nbr6118-2023", "ts500-2000"], "diff": [-0.32, -0.03], "why": "the gap grows with the axial load, as a minimum eccentricity the reference does not apply would: from 3 % at 400 kN to 28 % at 2200 kN on a 400 mm column in six seeds of thirty. Bounded there so that a larger gap is looked at; the cause is not settled"}, "rows": [
-  {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023", "observed": 235.6890550068495},
+{"id": "column-eccentricity.capacity", "quantity": "pm.moment-capacity", "outcome": "conservative", "classification": "pending-review", "note": "The first-order end moment these three routes accept at constant axial force is 3,5 to 7,7 % below the interaction curve of the reference, which adds no accidental eccentricity, minimum moment or imperfection for them. The biaxial cases of the same column agree. The clause each route applies was not read. Under a high axial load the gap reaches 28 % and the route fails a column the reference passes (column-eccentricity.verdict). Settled since for IS 456 and NBR 6118: the sheet adds the least moment about the other axis (IS 456 25.4, NBR 6118 11.3.3.4.3), so the column is checked in biaxial bending; the values of those two moved when their biaxial check took the parabola-rectangle of the concrete instead of a block.", "seeded": {"case": "concrete/column-pm/*", "codes": ["is456-2000", "nbr6118-2023", "ts500-2000"], "diff": [-0.32, -0.03], "why": "the gap grows with the axial load, as a minimum eccentricity the reference does not apply would: from 3 % at 400 kN to 28 % at 2200 kN on a 400 mm column in six seeds of thirty. Bounded there so that a larger gap is looked at; the cause is not settled"}, "rows": [
+  {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/nbr6118-2023", "observed": 231.92728754765284},
   {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/ts500-2000", "observed": 205.41585261124965},
-  {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000", "observed": 161.4610846938197},
-  {"case": "concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000", "observed": 173.52742574180536}
+  {"case": "concrete/column-pm/c400x400-8d20-fc30-N1500/below/is456-2000", "observed": 161.57573583873707},
+  {"case": "concrete/column-pm/c400x400-8d20-fc30-N300/below/is456-2000", "observed": 173.74317259313628}
  ]},
 {"id": "column-eccentricity.verdict", "quantity": "pm.verdict", "outcome": "conservative", "classification": "pending-review", "note": "The same gap as column-eccentricity.capacity, where it is wide enough to turn the verdict: the route fails a column that the reference passes with a margin of four tolerances.", "seeded": {"case": "concrete/column-pm/*", "codes": ["is456-2000", "nbr6118-2023", "ts500-2000"], "observed": "fail", "why": "follows from the capacity gap of column-eccentricity.capacity once it passes the margin of the case"}, "rows": []},
 {"id": "column-curve-aci.capacity", "quantity": "pm.moment-capacity", "outcome": "conservative", "classification": "pending-review", "note": "One seeded column of the ACI family (450 mm, 8 Ø20, 25 MPa, 900 kN) gives a moment capacity 3,3 % under the reference, against a tolerance of 3 %. Every other column of the family agrees. Not investigated.", "seeded": {"case": "concrete/column-pm/*", "codes": ["aci318-19", "cirsoc201-2025", "nsr10-c-2010", "ds60-2011", "bnbc2020-concrete", "sni2847-2019"], "diff": [-0.035, -0.03], "why": "half a point beyond the tolerance and no more: anything larger is a new difference"}, "rows": []},
@@ -269,5 +271,11 @@
   {"case": "journeys/strut-second-order/concrete-upwards/PE", "observed": 199.99999999999997},
   {"case": "journeys/cantilever-second-order-line-load/concrete-downwards/PE", "observed": 125.41046907138436},
   {"case": "journeys/strut-second-order/concrete-downwards/PE", "observed": 199.99999999999997}
+ ]},
+ {"id": "seismic-103-2005-axial-cap.vc", "quantity": "seismic.column.vc-critical", "outcome": "conservative", "classification": "different-hypothesis", "note": "INPRES-CIRSOC 103 Part II, edition 2005: expressions (2.3-24) and (2.3-25) put no limit on Pu/(f'c Ag). The product keeps in both editions the 0,30 that 2.3.8.3.1 of 2021 sets, so above it a column checked to 2005 counts on less concrete shear: 18 % less at 0,40 in the critical zone.", "rows": [
+  {"case": "concrete/seismic-column/2005/n0.4/cirsoc201-2025", "observed": 1.2737346662472526}
+ ]},
+ {"id": "seismic-103-2005-axial-cap.vc-normal", "quantity": "seismic.column.vc-normal", "outcome": "conservative", "classification": "different-hypothesis", "note": "The same 0,30 outside the critical zone: 14 % less at 0,40.", "rows": [
+  {"case": "concrete/seismic-column/2005/n0.4/cirsoc201-2025", "observed": 1.3528747170377602}
  ]}
 ]}

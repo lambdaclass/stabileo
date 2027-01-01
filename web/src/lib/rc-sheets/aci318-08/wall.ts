@@ -76,7 +76,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(e.pm[i] ?? 0, e.shear[i] ?? 0, e.out[i] ?? 0, e.slender[i] ?? 0);
-      return { combo: k.combo, values: [k.pu, k.mu, k.vu, k.muV, k.muH].map((x) => fmt(x, 1)), ratio, ok: ok1(ratio) };
+      return { combo: k.combo, values: [k.pu, k.mu, k.vu, k.muV, k.muH].map((x) => fmt(x, 1)), ratio, ok: ok1(ratio), state: { n: k.pu, mx: 0, my: e.inPlane[i]!, ratio: e.pm[i]! } };
     }),
   };
   const labelOf = (x: WallAdopted) => (x.boundary && x.boundary.count > 0 ? `${x.boundary.count} Ø${x.boundary.diameter}` : '—');
@@ -118,7 +118,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
   ];
   const lapOf = (dia: number, over300 = false) => tensionLapOf(ldOf(t, dia, over300, c.cover * 1000 >= dia));
   return {
-    family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
+    family: 'wall', key: d.key, mat: c.mat, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
     req: { rhoL: lim.rhoL, rhoT: rhoTNeed, sMaxV: lim.sMaxV, sMaxH: lim.sMaxH, curtains: lim.curtains, boundary: labelOf(found.a) },
     proposed: found.a, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : found.iterations, verifications, combos,
     utilization: Math.max(0, ...e.pm, ...e.shear, ...e.out, ...e.slender),

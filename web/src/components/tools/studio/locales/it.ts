@@ -329,7 +329,7 @@ export default {
     inUse: 'In uso',
     share: 'Percentuale di armatura',
     steelAmount: 'Acciaio',
-    sideBars: 'Con questa altezza la norma chiede anche barre sottili sulle facce laterali. Non sono disegnate né contate.',
+    sideBars: 'Con questa altezza la norma chiede anche barre sulle facce laterali: {bars} su ciascuna.',
     curve: 'Costo per ogni altezza',
     score: 'Economia',
     'about.score': 'Il costo dell’altezza più economica trovata con questa larghezza, diviso per il costo della tua. Conta calcestruzzo, acciaio e casseforme, di cui un metro quadrato vale un quarto di metro cubo di calcestruzzo.',

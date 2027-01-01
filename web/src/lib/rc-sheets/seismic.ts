@@ -15,6 +15,8 @@ export interface Seismic {
   gravity?: true;
   /** Under E.060 chapter 21 in place of chapter 18: the building's lateral system. */
   e060?: import('./e060-seismic/rules').E060System;
+  /** Under INPRES-CIRSOC 103 Parte II in place of chapter 18, as the project sets it. */
+  inpres?: import('../codes/inpres103/basis').Settings103;
 }
 
 /**

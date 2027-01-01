@@ -7,9 +7,10 @@
  * diameter allowed is the project's design data, not the model: the sheets design again with it.
  */
 import { modelStore, type Material, type Section } from './model.svelte';
+import { isSolidCircle } from '../section/solid-circle';
 import { plateOfShell, setPlateProperties } from './physical-plates';
 import { rectJ } from '../cad/draft';
-import { concreteClassOf, concreteModulus } from '../rc-sheets/concrete-classes';
+import { concreteClassOf, concreteModulus, cubeGradeOf, sheetStrength } from '../rc-sheets/concrete-classes';
 import { rcSheetsData, sheetCode, type SheetRow } from './rc-sheets.svelte';
 import { setFootingSetup } from './rc-sheets-footings';
 import type { FootingBalance } from '../rc-sheets/footing-types';
@@ -48,6 +49,13 @@ export function canApply(row: SheetRow | LineLayout, alt: Alternative): boolean 
   return t.members.length + t.plates.length > 0;
 }
 
+function discFor(D: number, name: string): { id: number; name: string; created: boolean } {
+  const same = [...modelStore.sections.values()].find((s) => isSolidCircle(s) && Math.abs(s.h! - D) < 1e-6);
+  if (same) return { id: same.id, name: same.name, created: false };
+  const i = (Math.PI * D ** 4) / 64;
+  return { id: modelStore.addSection({ name, shape: 'CHS', b: D, h: D, a: (Math.PI * D ** 2) / 4, iy: i, iz: i, j: 2 * i }), name, created: true };
+}
+
 function sectionFor(old: Section, b: number, h: number, name: string): { id: number; name: string; created: boolean } {
   const same = [...modelStore.sections.values()].find((s) => s.shape === 'rect' && Math.abs((s.b ?? 0) - b) < 1e-6 && Math.abs((s.h ?? 0) - h) < 1e-6 && (s.rotation ?? 0) === (old.rotation ?? 0));
   if (same) return { id: same.id, name: same.name, created: false };
@@ -61,9 +69,10 @@ function sectionFor(old: Section, b: number, h: number, name: string): { id: num
 function materialFor(old: Material | undefined, fc: number): { id: number; name: string; created: boolean } {
   const code = sheetCode();
   const name = concreteClassOf(code, fc).name;
-  const same = [...modelStore.materials.values()].find((m) => (m.fc ?? m.fy) !== undefined && Math.abs((m.fc ?? m.fy)! - fc) < 0.05 && m.name === name);
+  const same = [...modelStore.materials.values()].find((m) => Math.abs((sheetStrength(code, m) ?? Infinity) - fc) < 0.05 && m.name === name);
+  const grade = cubeGradeOf(code, fc);
   if (same) return { id: same.id, name: same.name, created: false };
-  const id = modelStore.addMaterial({ name, e: concreteModulus(code, fc), nu: old?.nu ?? 0.2, rho: old?.rho ?? 25, fc, ...(old?.maxAggregateSizeMm !== undefined ? { maxAggregateSizeMm: old.maxAggregateSizeMm } : {}) });
+  const id = modelStore.addMaterial({ name, e: concreteModulus(code, fc), nu: old?.nu ?? 0.2, rho: old?.rho ?? 25, fc: grade?.fck ?? fc, ...(grade ? { gradeId: grade.id } : {}), ...(old?.maxAggregateSizeMm !== undefined ? { maxAggregateSizeMm: old.maxAggregateSizeMm } : {}) });
   return { id, name, created: true };
 }
 
@@ -108,7 +117,7 @@ export function applyAlternative(row: SheetRow | LineLayout, alt: Alternative): 
       if (!e || !old) continue;
       const turned = old.b !== undefined && old.h !== undefined && Math.abs(old.b - (from1 ?? 0)) < 1e-6 && Math.abs(old.h - (from0 ?? 0)) < 1e-6 && Math.abs(old.b - old.h) > 1e-6;
       const [sb, sh] = turned ? [h, b] : [b, h];
-      const s = made.get(old.id) ?? sectionFor(old, sb, sh, `${row.name} ${cm(sb)}×${cm(sh)}`);
+      const s = made.get(old.id) ?? (isSolidCircle(old) ? discFor(b, `${row.name} ⌀${cm(b)}`) : sectionFor(old, sb, sh, `${row.name} ${cm(sb)}×${cm(sh)}`));
       made.set(old.id, s);
       modelStore.updateElementSection(id, s.id);
     }

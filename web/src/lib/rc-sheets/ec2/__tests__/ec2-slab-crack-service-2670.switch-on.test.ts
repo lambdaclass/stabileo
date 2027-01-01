@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { SlabDemand } from '../../slab-row';
 import type { Serviceable, ServiceSpan } from '../../deflection';
-import { DEFAULT_CREEP, DEFAULT_SUSTAINED } from '../../deflection';
+import { ec2CreepCoefficient } from '../../../engine/design/eurocode/ec2-params';
+import { DEFAULT_SUSTAINED } from '../../deflection';
 import { makeFmt } from '../../format';
 import { meshArea } from '../../bars';
 import { EC2_SET, matOf } from '../basis';
@@ -31,7 +32,7 @@ describe('EC2 slab crack control reads σs from the stored service moment (#2670
     const r = row(slab({ service: { ...service(18, 10), faces: { dead: { a: [18, 0, 0] }, live: { a: [10, 0, 0] }, roof: {} } } }), ctx, adopted, f);
     const m = matOf(25, 500, EC2_SET.p);
     const ms = 18 + DEFAULT_SUSTAINED * 10;
-    const hand = crackedSteelStress(ms, meshArea(adopted.bottomX) * 1e-4, 1, r.faces.bottomX.d, m, DEFAULT_CREEP);
+    const hand = crackedSteelStress(ms, meshArea(adopted.bottomX) * 1e-4, 1, r.faces.bottomX.d, m, ec2CreepCoefficient(25, 1000 * r.h));
     expect(hand).toBeGreaterThan(ms / (meshArea(adopted.bottomX) * 1e-4 * r.faces.bottomX.d) / 1000);
     const face = r.faces.bottomX as typeof r.faces.bottomX & { crack: { sigma: number } | null };
     expect(face.crack!.sigma).toBeCloseTo(hand, 9);
@@ -85,7 +86,7 @@ describe('EC2 slab crack control reads every face from its own quasi-permanent m
   const m = matOf(25, 500, EC2_SET.p);
   type Cracked = { crack: { sigma: number; noService: boolean } | null };
   const crackOf = (r: ReturnType<typeof row>, face: 'bottomX' | 'topX') => (r.faces[face] as typeof r.faces[typeof face] & Cracked).crack!;
-  const hand = (r: ReturnType<typeof row>, face: 'bottomX' | 'topX', ms: number) => crackedSteelStress(ms, meshArea(bars[face]) * 1e-4, 1, r.faces[face].d, m, DEFAULT_CREEP);
+  const hand = (r: ReturnType<typeof row>, face: 'bottomX' | 'topX', ms: number) => crackedSteelStress(ms, meshArea(bars[face]) * 1e-4, 1, r.faces[face].d, m, ec2CreepCoefficient(25, 1000 * r.h));
 
   it('reads the top face over the middle support of two equal spans at the quasi-permanent wL²/8', () => {
     const r = row(slab({ ...twoSpan, service: continuous() }, 0.22), ctx, bars, f);
@@ -210,9 +211,9 @@ describe('an EC2 slab whose cracks cannot be read says what it needs', () => {
   });
 
   it('beside the cracks of a face that can be read, which still fail', () => {
-    const root: ServiceSpan = { ...service(60, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const root: ServiceSpan = { ...service(75, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
     const thin = { bottomX: mesh(12, 0.1), bottomY: mesh(8, 0.25), topX: mesh(20, 0.3), topY: mesh(0, 0) };
-    const r = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 60 }, topY: { value: 0 } } }), ctx, thin, f);
+    const r = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 75 }, topY: { value: 0 } } }), ctx, thin, f);
     expect(failed(r)).toContain('rcSheets.ec2.v.crackNoService');
     expect(failed(r)).toContain('rcSheets.ec2.v.crack');
     expect(rowNeeds(r)).toBeNull();

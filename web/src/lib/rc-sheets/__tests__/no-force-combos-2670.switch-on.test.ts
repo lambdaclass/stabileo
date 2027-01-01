@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { rulesFor } from '../codes';
 import { withMissingForces, type SheetCode } from '../types';
 
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 const wall = (combos: Array<{ combo: string; pu: number; mu: number; vu: number; muV: number; muH: number }>) =>
   ({ key: 'wall:1', name: 'W', length: 3, height: 3, thickness: 0.2, combos });
 const context = { mat: { fc: 25, fy: 420 }, cover: 0.03, barDia: 10, diameters: [8, 10, 12] };
@@ -23,7 +23,7 @@ it.each(CODES)('a %s wall with one light combination read is not withheld for mi
     expect(row.verifications.filter((v) => !v.ok).map((v) => v.label), 'A19 9.6.3 asks 0.004 of horizontal steel for fyk 400, over the 0.0039 of this mesh').toEqual(['rcSheets.v.wallRhoT']);
     return;
   }
-  expect(row.status, 'verified; NBR 6118 reads the 10 mm mesh as generous against its lower minimums').toBe(code === 'nbr6118-2023' ? 'warn' : 'ok');
+  expect(row.status, 'verified; NBR 6118 and TS 500 read the 10 mm mesh as generous against their lower minimums').toBe(code === 'nbr6118-2023' || code === 'ts500-2000' ? 'warn' : 'ok');
 });
 
 it('a row whose combinations were read but some are named missing still fails with them named', () => {

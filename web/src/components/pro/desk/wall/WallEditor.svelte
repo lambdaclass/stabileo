@@ -111,7 +111,7 @@
           {@const r = w.wallId === sel ? draft : w.reinforcement}
           <rect x={20} y={y} width={box.L * box.sc} height={gw.height * box.sc} class="we-wall" class:on={w.wallId === sel} onclick={() => (sel = w.wallId)} role="button" tabindex="0" onkeydown={() => (sel = w.wallId)} />
           {#if r.boundary}
-            {@const bw = Math.max(0.15, r.boundary.count / r.curtains * Math.max(0.05, 2 * r.boundary.diameter / 1000)) * box.sc}
+            {@const bw = Math.max(0.15, r.boundary.count / r.curtains * (r.boundary.pitch ?? Math.max(0.05, 2 * r.boundary.diameter / 1000))) * box.sc}
             <rect x={20} y={y} width={bw} height={gw.height * box.sc} class="we-bnd" /><rect x={20 + box.L * box.sc - bw} y={y} width={bw} height={gw.height * box.sc} class="we-bnd" />
           {/if}
           {#each gw.openings ?? [] as o}

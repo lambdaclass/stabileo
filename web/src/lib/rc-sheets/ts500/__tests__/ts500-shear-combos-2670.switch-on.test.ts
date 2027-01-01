@@ -33,7 +33,7 @@ describe('TS 500 beam shear limits per combination', () => {
     expect(s).toBeLessThan(peak.sMax);
     expect(s).toBeGreaterThan(b.sMax);
     const r = ts500Rules.beamRow(demand(150, 0, [combo('A', 150, 0, 0), combo('B', 100, -1600, 0)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 4, spacing: s } }, f);
-    const spacing = r.verifications.find((v) => v.label === 'rcSheets.ts500.u.stirrupSpacing')!;
+    const spacing = r.verifications.find((v) => v.label === 'rcSheets.v.stirrupSpacing')!;
     expect(spacing.ok).toBe(false);
     expect(spacing.capacity).toBe(`≤ ${f(b.sMax * 100, 1)} cm`);
     expect(r.combos.rows.find((x) => x.combo === 'B')!.ok).toBe(false);
@@ -41,23 +41,23 @@ describe('TS 500 beam shear limits per combination', () => {
 
   it('torsion that cracks only under the tension combination needs its longitudinal steel', () => {
     const peak = shearState(C25, 0.3, 0.5, dEff, 60, 0), b = shearState(C25, 0.3, 0.5, dEff, 50, -1000);
-    expect(torsionState(C25, ctx, 0.3, 0.5, peak, 10, 'equilibrium', 10).design).toBe(false);
-    const tb = torsionState(C25, ctx, 0.3, 0.5, b, 10, 'equilibrium', 10);
-    expect(tb.design).toBe(true);
-    const r = ts500Rules.beamRow(demand(60, 10, [combo('A', 60, 0, 10), combo('B', 50, -1000, 10)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 2, spacing: 0.1 } }, f);
-    const al = r.verifications.find((v) => v.label === 'rcSheets.ts500.u.al')!;
-    expect(al.ok).toBe(false);
+    expect(torsionState(C25, ctx, 0.3, 0.5, peak, 12, 'equilibrium', { stirrup: 10, corner: 12 }).cracked).toBe(false);
+    const tb = torsionState(C25, ctx, 0.3, 0.5, b, 12, 'equilibrium', { stirrup: 10, corner: 12 });
+    expect(tb.cracked).toBe(true);
+    const r = ts500Rules.beamRow(demand(60, 12, [combo('A', 60, 0, 12), combo('B', 50, -1000, 12)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 2, spacing: 0.1 } }, f);
+    const al = r.verifications.find((v) => v.label === 'rcSheets.v.al')!;
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toContain('rcSheets.v.alSpacing');
     expect(al.demand).toBe(`${f(tb.asl)} cm²`);
     expect(r.req.torsionNeglected).toBe(false);
-    expect(r.combos.rows.find((x) => x.combo === 'B')!.ok).toBe(false);
+    expect(r.status).toBe('fail');
   });
 
   it('combinations no worse than the peak forces keep the peak\'s limits', () => {
     const peak = shearState(C25, 0.3, 0.5, dEff, 150, 0);
     const r = ts500Rules.beamRow(demand(150, 0, [combo('A', 150, 0, 0), combo('B', 100, 0, 0)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 2, spacing: 0.15 } }, f);
-    const spacing = r.verifications.find((v) => v.label === 'rcSheets.ts500.u.stirrupSpacing')!;
+    const spacing = r.verifications.find((v) => v.label === 'rcSheets.v.stirrupSpacing')!;
     expect(spacing.ok).toBe(true);
     expect(spacing.capacity).toBe(`≤ ${f(peak.sMax * 100, 1)} cm`);
-    expect(r.verifications.some((v) => v.label === 'rcSheets.ts500.u.al')).toBe(false);
+    expect(r.verifications.some((v) => v.label === 'rcSheets.v.al')).toBe(false);
   });
 });

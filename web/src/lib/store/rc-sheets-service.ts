@@ -293,7 +293,7 @@ export function beamService(d: BeamDemand, own: Partial<Record<Group, BeamDemand
   const xm = root === 'start' ? 0 : root === 'end' ? d.length : peaks.moment;
   const knots = [...new Set(active.flatMap((c) => c.xs))].sort((a, b) => a - b);
   const momentsOf = (i: number) => knots.map((x) => curves[i]?.at(x).moment ?? 0);
-  const along = root ? undefined : { dead: momentsOf(0), live: momentsOf(1), roof: momentsOf(2) };
+  const along = root ? undefined : { dead: momentsOf(0), live: momentsOf(1), roof: momentsOf(2), x: knots };
   const reading = (xd: number): ServiceSpan => {
     const state = (i: number): LoadState => {
       const c = curves[i];

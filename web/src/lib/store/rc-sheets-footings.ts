@@ -1,10 +1,13 @@
+import { namedCombinations } from '../axes/case-names';
 import { PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, within } from '../model/sheet-design-assumptions';
 import { modelStore } from './model.svelte';
+import { beamRectangle, footprintScale } from '../rc-sheets/section-shape';
 import { criteriaOf } from '../rc-sheets/criteria';
 import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
 import { designData } from './design-data';
-import { concreteFc, pileLayerStrata, presumedPileOf } from '../model/design-data';
+import { sheetStrength } from '../rc-sheets/concrete-classes';
+import { pileLayerStrata, presumedPileOf } from '../model/design-data';
 import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
@@ -22,7 +25,7 @@ import { designStrap, strapDemand, type StrapLoad } from '../rc-sheets/footing-s
 import type { BeamContext, BeamDemand, BeamRow } from '../rc-sheets/beam-row';
 import type { LineLayout } from '../rc-sheets/beam-line';
 import type { SheetRules } from '../rc-sheets/codes';
-import type { ColumnRow } from '../rc-sheets/column-row';
+import { barCount, type ColumnRow } from '../rc-sheets/column-row';
 import type { DemandSet } from '../rc-sheets/demands';
 import type { Fmt } from '../rc-sheets/format';
 import { FOOTING_BAR_RANGE, listIn, type Adopted, type SheetCode } from '../rc-sheets/types';
@@ -39,7 +42,7 @@ export const FOOTING_DIAMETERS: readonly number[] = [10, 12, 16, 20, 25];
 export const footingDiameters = (list: readonly number[]): number[] => { const own = listIn(list, FOOTING_BAR_RANGE); return own.length ? own : [...list].sort((p, q) => p - q); };
 
 const fcOfMaterial = (id: number | null | undefined): number | undefined =>
-  id === null || id === undefined ? undefined : concreteFc(modelStore.materials.get(id) as never);
+  id === null || id === undefined ? undefined : sheetStrength(sheetCode(), modelStore.materials.get(id));
 
 /** The soil a footing stands on: its profile's allowable pressure, else the design data's presumed one. */
 export function soilOf(profileId: number | null): FootingSoil | null {
@@ -149,8 +152,9 @@ function columnAt(nodeId: number, atNode: (node: number) => readonly number[], s
   if (id === undefined || !half) return null;
   const g = physicalGroups().find((x) => x.physical.kind === 'column' && (x.members.elements ?? []).includes(id));
   const storey = storeyAbove(nodeId, id, atNode, shellAt);
+  const sec = modelStore.sections.get(modelStore.elements.get(id)!.sectionId), k = footprintScale(sec);
   const o = memberOffsetAt(modelStore.elements.get(id)! as never, nodeId, modelStore.nodes as never, modelStore.sections as never);
-  return { b: 2 * half[0], h: 2 * half[1], ...(o.x || o.y ? { off: [o.x, o.y] as const } : {}), name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
+  return { b: 2 * half[0] * k, h: 2 * half[1] * k, ...(k < 1 && sec?.a ? { area: sec.a } : {}), ...(o.x || o.y ? { off: [o.x, o.y] as const } : {}), name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
 }
 
 /** The model's strap beams, one bar each between two nodes: their physical member and section. */
@@ -165,7 +169,8 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
     const tips = [...ends].filter(([, k]) => k === 1).map(([n]) => n);
     const sec = modelStore.sections.get(els[0]!.sectionId);
     if (tips.length !== 2 || !sec?.b || !sec?.h) continue;
-    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width: sec.b, depth: sec.h });
+    const { b: width, h: depth } = beamRectangle(sec) ?? { b: sec.b, h: sec.h };
+    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width, depth });
   }
   return out;
 }
@@ -178,8 +183,14 @@ function codedSoilOf(profileId: number | null): FootingSoil | null {
   return soil && leastContact ? { ...soil, leastContact } : soil;
 }
 
-/** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
-export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
+/** Each combination with its earthquake cases apart. */
+function withQuakes(sets: readonly DemandSet[]) {
+  const quakes = new Set(modelStore.model.loadCases.filter((c) => c.type === 'E').map((c) => c.id)), named = new Map(namedCombinations(modelStore.combinations).map((c) => [c.name, c.factors]));
+  return sets.map((s) => ({ ...s, quakes: (named.get(s.name) ?? []).flatMap((f) => { const result = quakes.has(f.caseId) && f.factor !== 0 && resultsStore.perCase3D.get(f.caseId); return result ? [{ name: String(f.caseId), factor: f.factor, result }] : []; }) }));
+}
+
+/** The footings the sheets design, read from the model's supports and footings and the results the other families read; `apart` where the design takes the earthquake's part of each combination by itself. */
+export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[], apart = false): FootingDemand[] {
   const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type ?? 'D']));
   const cases = [...resultsStore.perCase3D].filter(([id]) => id !== SETTLEMENT_CASE_ID).map(([id, result]) => ({ type: types.get(id) ?? 'D', result }));
@@ -187,7 +198,7 @@ export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: 
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets: apart ? withQuakes(sets) : sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
   const [first] = demands, held = new Set(first ? [first.nodeId, ...(first.carried ? [first.carried.nodeId] : []), ...(first.pier?.nodes ?? [])] : []);
   const alone = demands.length === 1 && [...modelStore.supports.values()].every((s) => held.has(s.nodeId));
@@ -235,7 +246,7 @@ const columnBarsOf = (d: FootingDemand, columns: readonly ColumnRow[]): FootingC
   const col = d.column?.rowKey ? columns.find((r) => r.key === d.column!.rowKey) : undefined;
   const a = col?.adopted;
   return a && col ? {
-    count: 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * Math.max(1, a.inner.rows ?? 1) * (a.inner.nx + a.inner.ny) : 0),
+    count: barCount(a),
     dia: Math.max(a.corner, a.dx, a.dy, a.inner?.dia ?? 0), tension: col.req.barsTension ?? !col.req.compressionDominated,
     ...(col.lap ? { lap: col.lap.length, lapFrom: (col.demand.joints?.bottom ?? 0) / 2 + (col.lap.from ?? 0) } : {}),
   } : undefined;

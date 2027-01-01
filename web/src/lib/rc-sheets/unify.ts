@@ -52,7 +52,13 @@ function joinInner(a: Inner, b: Inner): Inner {
   return { nx: each('nx'), ny: each('ny'), dia, ...(a.rows ?? b.rows ? { rows } : {}) };
 }
 
+function joinRing(a: ColumnAdopted, b: ColumnAdopted): ColumnAdopted {
+  const { count, dia } = moreBars({ count: a.ring!, dia: a.corner }, { count: b.ring!, dia: b.corner });
+  return { ...a, ring: count, corner: dia, dx: dia, dy: dia, tieDia: Math.max(a.tieDia, b.tieDia), tieSpacing: Math.min(a.tieSpacing, b.tieSpacing) };
+}
+
 function joinColumn(a: ColumnAdopted, b: ColumnAdopted): ColumnAdopted {
+  if (a.ring && b.ring) return joinRing(a, b);
   const x = moreBars({ count: a.nx, dia: a.dx }, { count: b.nx, dia: b.dx }), y = moreBars({ count: a.ny, dia: a.dy }, { count: b.ny, dia: b.dy });
   const inner = a.inner && b.inner ? joinInner(a.inner, b.inner) : a.inner ?? b.inner;
   const confined = a.confined || b.confined ? { x: Math.max(a.confined?.x ?? 0, b.confined?.x ?? 0), y: Math.max(a.confined?.y ?? 0, b.confined?.y ?? 0) } : undefined;
@@ -102,6 +108,7 @@ export const barsKey = (a: Adopted): string => JSON.stringify(canonical(a));
 
 const columnKg = (r: ColumnRow) => (x: Adopted): number => {
   const a = x as ColumnAdopted, i = a.inner;
+  if (a.ring) return a.ring * kgPerM(a.corner) * r.length + kgPerM(a.tieDia) * Math.PI * (r.b - 2 * r.cover) * (r.length / a.tieSpacing);
   const main = 4 * kgPerM(a.corner) + 2 * a.nx * kgPerM(a.dx) + 2 * a.ny * kgPerM(a.dy) + (i ? 2 * (i.nx + i.ny) * (i.rows ?? 1) * kgPerM(i.dia) : 0);
   return main * r.length + kgPerM(a.tieDia) * 2 * (r.b + r.h) * (r.length / a.tieSpacing);
 };
@@ -135,7 +142,7 @@ export function unifyItems(rows: UnifyRows, edited: ReadonlySet<string>, familie
   const at = (level: string | undefined) => (level !== undefined ? { level } : {});
   const out: UnifyItem[] = [];
   if (families.includes('column')) for (const r of rows.column) {
-    if (free(r) && !r.pier) out.push({ key: r.key, name: r.name, family: 'column', ...at(r.level), set: `column|${r.level ?? ''}|${cm(r.b)}x${cm(r.h)}|${near(r.length)}`, own: r.adopted, cost: columnKg(r) });
+    if (free(r) && !r.pier) out.push({ key: r.key, name: r.name, family: 'column', ...at(r.level), set: `column|${r.level ?? ''}|${r.demand.round ? `⌀${cm(r.b)}${r.adopted.spiral ? 'S' : ''}` : `${cm(r.b)}x${cm(r.h)}`}|${near(r.length)}`, own: r.adopted, cost: columnKg(r) });
   }
   if (families.includes('line')) for (const r of rows.line) {
     if (!free(r) || r.adopted.cuts) continue;

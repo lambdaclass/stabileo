@@ -34,6 +34,7 @@ export const CIRSOC201_CLAUSES: Record<RegulationEdition, string[]> = {
   // The 2005 edition numbers the same subject matter entirely differently.
   '2005': ['§10.2', '§10.3', '§10.5', '§10.9.1', '§11.2', '§11.5', '§7.6.1', '§7.10.5', '§12.2'],
   '2018': [],
+  '2021': [],
   '2024': [],
 };
 

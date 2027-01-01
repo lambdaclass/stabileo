@@ -1,0 +1,5 @@
+### BREAKING (results)
+
+#### Concrete columns and beams that are not rectangles (2026-12-29)
+
+Check again every round, tubular, L or T column of concrete, and every inverted L, box, round or I beam. The reinforcement sheets designed them as the full rectangle round their section. A round column was given 16 to 25 % more axial capacity and 13 to 75 % more moment than it has; an inverted L beam was checked in shear with the width of its flange. Footings and slabs under round columns took too long a critical perimeter. The sheets now design rectangular columns, and rectangular, T and inverted L beams, these with their web; they list any other member as left out. [Results change](../docs/results-changes/2026-12-sheet-members-by-their-shape.md)

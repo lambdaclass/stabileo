@@ -33,7 +33,16 @@ export interface SteelShape {
 export type CompositeSpec =
   | { kind: 'filled'; fc: number }
   | { kind: 'encased'; fc: number; b: number; h: number; rebar?: { as: number; fy: number; i?: number } }
-  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number; construction?: 'shored' | 'unshored' };
+  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number; construction?: 'shored' | 'unshored'; hogging?: HoggingSlab };
+
+/** The bars of the slab over a support, all of them inside the effective width: area (m²), diameter (m), height of their centre over the shape (m), and the studs between that support and the point of no moment. */
+export interface HoggingSlab { as: number; d: number; y: number; studs: number; wk?: number; joint?: CompositeJointSpec }
+
+/** A composite joint of NBR 8800 Annex O: how the steel is joined, the support's width along the beam (m), and the seat angle with its bolts (m, MPa), two in each row. */
+export interface CompositeJointSpec {
+  kind: 'endPlate' | 'webAngles' | 'finPlate' | 'seat'; ha: number; betaVm: 0.95 | 0.9 | 0.85; loading: 'uniform' | 'thirds';
+  bolts?: { d: number; grade: '8.8' | '10.9'; rows: number; s: number }; seat?: { t: number; b: number; fy: number; fu: number };
+}
 
 /** A steel deck under the concrete: its rib height (m), how the ribs run over the beam and the studs in each. */
 export interface SteelDeck { hF: number; ribs: 'perpendicular' | 'parallel'; perRib: number }

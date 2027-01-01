@@ -12,6 +12,7 @@ import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, setRcOption } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { slabSpanKind } from '../../rc-sheets/slab-plan';
 import { DEFLECTION_ROOF_SERVICE } from '../../rc-sheets/missing-input';
@@ -58,16 +59,27 @@ describe('the seven-storey example in the sheets', () => {
   }, 600_000);
 });
 
-it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing, its balconies but for the roof live load no service combination reads', async () => {
+async function seismicRows() {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample('pro-edificio-7p').load();
   ensurePhysicalModel();
   meshBeforeAnalysis.value = true;
   expect(preparePlatesForAnalysis()).toMatchObject({ ok: true });
   solve(true);
-  setRcOption('seismic', true);
-  try {
-    const rows = buildSheetRows();
+  setRcOption('seismic', true); setSeismicBasis('aci');
+  try { return buildSheetRows(); } finally { setRcOption('seismic', false); }
+}
+
+describe('the seven-storey example with seismic detailing', () => {
+  let rows: Awaited<ReturnType<typeof seismicRows>>;
+  beforeAll(async () => { rows = await seismicRows(); }, 600_000);
+
+  it('verifies every beam line, column and wall, torsion\'s bars in the edge beams among them', () => {
+    expect(rows.line.flatMap((l) => l.sides).length).toBeGreaterThan(0);
+    for (const row of [...rows.line, ...rows.column, ...rows.wall]) expect.soft(row.verifications.filter((v) => !v.ok).map((v) => v.label), row.key).toEqual([]);
+  });
+
+  it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing, its balconies but for the roof live load no service combination reads', () => {
     expect([rows.line.length, rows.column.length, rows.wall.length, rows.slab.length]).toEqual([49, 84, 21, 49]);
     const balconies = rows.slab.filter(row => slabSpanKind(row, rows.slabPlan) === 'cantilever');
     expect(balconies.map(row => row.name)).toEqual(['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46']);
@@ -79,10 +91,8 @@ it('known wrong result: #2670 all seven-storey gallery members verify with seism
       expect.soft(row.verifications.filter(check => !check.ok).map(check => check.label), row.key).toEqual([]);
       expect.soft(['ok', 'warn'], row.key).toContain(row.status);
     }
-  } finally {
-    setRcOption('seismic', false);
-  }
-}, 600_000);
+  });
+});
 
 describe('a wall plate taller than a storey, with no grid', () => {
   it('is read a storey at a time, at the elevations the members span', () => {

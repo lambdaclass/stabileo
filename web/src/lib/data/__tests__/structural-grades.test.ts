@@ -247,13 +247,13 @@ describe('what Basic offers versus PRO', () => {
     expect(basic.some((g) => g.id === 'iram-f24')).toBe(true);
   });
 
-  it('PRO loses nothing, and adds the Australian, Indian and Japanese grades', () => {
+  it('PRO loses nothing, and adds the Australian, Chilean, Chinese, Indian and Japanese grades', () => {
     const basic = gradesForMode(ALL_GRADES, false);
     const pro = gradesForMode(ALL_GRADES, true);
     expect(pro.length).toBe(ALL_GRADES.length);
     for (const g of basic) expect(pro).toContain(g);
     const withheld = new Set(pro.filter((g) => !basic.includes(g)).map((g) => g.region));
-    expect([...withheld].sort()).toEqual(['AU', 'CN', 'IN', 'JP']);
+    expect([...withheld].sort()).toEqual(['AU', 'CL', 'CN', 'IN', 'JP']);
     expect(basic.every((g) => BASIC_REGIONS.includes(g.region))).toBe(true);
   });
 
@@ -706,5 +706,21 @@ describe('every grade declares whether it was checked against its standard', () 
     // a signal.
     const verified = ALL_GRADES.filter((g) => g.verification === 'standard');
     expect(verified.length).toBeGreaterThan(20);
+  });
+});
+
+describe('Chile, NCh 203:2006', () => {
+  it('reads the bands of Table 2, and none for the seismic grades of Table 3', () => {
+    const fy = (id: string, mm: number) => strengthAtThickness(gradeById(id)!, mm).fy;
+    expect([10, 16, 17, 32, 33, 50].map((t) => fy('nch-a270es', t))).toEqual([270, 270, 260, 260, 250, 250]);
+    expect(fy('nch-a345es', 40)).toBe(325);
+    expect([10, 40].map((t) => fy('nch-a345esp', t))).toEqual([345, 345]);
+    for (const id of ['nch-a250esp', 'nch-a345esp']) expect(gradeById(id)!.fy / gradeById(id)!.fu).toBeLessThanOrEqual(0.85);
+  });
+
+  it('are the first ones NCh 427 offers', () => {
+    const nch = MATERIAL_DESIGN_CODES.find((c) => c.id === 'nch-427')!, ids = gradesForCode(nch, 'hot-rolled').map((g) => g.id);
+    expect(ids.filter((id) => id.startsWith('nch-'))).toHaveLength(7);
+    expect(ids).toContain('astm-a36');
   });
 });

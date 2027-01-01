@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { BeamDemand, SectionEnv } from '../../beam-row';
 import { makeFmt } from '../../format';
+import { sideBarsPlaced } from '../../side-bars';
 import { ts500Rules } from '..';
 
 const f = makeFmt('.');
@@ -16,14 +17,19 @@ const demand = (h: number): BeamDemand => ({
   line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'K' },
 });
 
-describe('TS 500 skin steel the cage does not carry', () => {
-  it('a web deeper than 600 mm cannot pass its skin line, since the adopted bars have no side-face steel', () => {
+describe('TS 500 web steel past 600 mm (7.3)', () => {
+  it('a deeper web carries a thousandth of itself on its sides, no farther apart than 300 mm', () => {
     const r = ts500Rules.beamRow(demand(0.8), ctx, undefined, f);
     const skin = r.verifications.find((v) => v.label === 'rcSheets.ts500.v.skin')!;
-    expect(skin.ok).toBe(false);
-    const mesh = r.req.skin!;
-    expect(skin.capacity).toBe(`Ø${mesh.dia} c/${f(mesh.spacing * 100, 1)} cm`);
-    expect(r.status).toBe('fail');
+    const s = sideBarsPlaced(r.adopted);
+    expect(skin.ok).toBe(true);
+    expect(s.area).toBeGreaterThanOrEqual(0.001 * 0.3 * 0.72 * 1e4 - 1e-6);
+    expect(s.dia).toBeGreaterThanOrEqual(10);
+    expect((0.8 - 2 * 0.025) / (s.perSide + 1)).toBeLessThanOrEqual(0.3);
+    expect(r.status).not.toBe('fail');
+
+    const { torsionLong: _, ...bare } = r.proposed;
+    expect(ts500Rules.beamRow(demand(0.8), ctx, bare, f).verifications.find((v) => v.label === 'rcSheets.ts500.v.skin')!.ok).toBe(false);
   });
 
   it('a web of 600 mm or less asks no skin steel', () => {

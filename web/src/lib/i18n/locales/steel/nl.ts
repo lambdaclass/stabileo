@@ -348,6 +348,7 @@ const steelNl: Translations = {
   "steel.grades.region.BR": "Brazilië",
   "steel.grades.region.AU": "Australië",
   "steel.grades.region.IN": "India",
+  "steel.grades.region.CL": "Chili",
   "steel.grades.region.ZA": "Zuid-Afrika",
   "steel.grades.noAuthority": "Geen metaalnorm: de keuze definieert het model en levert geen toetsing.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Wandverband: scharnierende kruisen in het vlak van de buitengordel van elke kolom, in de verbonden vakken. Dit is het element dat de kolomlijn langsstabiliteit geeft; er wordt geen verbinding gedimensioneerd.",

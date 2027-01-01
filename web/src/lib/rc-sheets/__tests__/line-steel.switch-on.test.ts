@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
-import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum } from '../line-steel';
+import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, withMinimumBeside } from '../line-steel';
 import { barArea, faceLayout, groupsArea } from '../bars';
 import { makeFmt } from '../format';
 
@@ -57,6 +57,14 @@ describe('the steel area along a line', () => {
     expect(withMinimum(2, 2.4, memberMinimumRoute([true, false]))).toBeCloseTo(2.4, 9);
     expect(withMinimum(4, 3, memberMinimumRoute([false, true]))).toBe(4);
     expect(withMinimum(0, 3, memberMinimumRoute([]))).toBe(0);
+  });
+
+  it('counts torsion\'s bars towards the ordinary minimum, and not towards the third more than the moment asks', () => {
+    expect(withMinimumBeside(1, 1.5, 3, 'ordinary')).toBe(3);
+    expect(withMinimumBeside(2, 1.5, 3, 'ordinary')).toBe(3.5);
+    expect(withMinimumBeside(0, 1.5, 3, 'ordinary')).toBe(1.5);
+    expect(withMinimumBeside(1.5, 1, 3, 'surplus')).toBeCloseTo(3, 12);
+    expect(withMinimumBeside(2, 0, 3, 'ordinary')).toBe(withMinimum(2, 3, 'ordinary'));
   });
 
   it('known wrong result: #2670 every tension station retains the beam minimum if one lacks the one-third surplus', () => {

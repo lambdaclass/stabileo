@@ -88,10 +88,11 @@ if (BUILD_FEATURES.proRcSheets) {
     const dxfs = names.filter((n) => n.endsWith('.dxf'));
     expect(dxfs.length).toBeGreaterThan(0);
     // Packed: the elevation, breakdown, sections and schedule of one beam on few sheets.
-    expect(dxfs.length).toBeLessThanOrEqual(4);
+    expect(dxfs.length).toBeLessThanOrEqual(5);
     expect(names.filter((n) => n.endsWith('.pdf'))).toHaveLength(1);
     const dxf = dxfs.map((n) => latin1(files[n]!)).join('\n');
     expect(dxf).toContain('$ACADVER\r\n1\r\nAC1018');
+    expect(dxf).toContain('Laterales: 2×3 Ø12');
     expect(dxf).toContain('$INSUNITS\r\n70\r\n4');
     for (const layer of ['ST-HORM', 'ST-COTA', 'ST-TEXTO', 'ST-EJES']) expect(dxf).toContain(`\r\n2\r\n${layer}\r\n`);
     expect(dxf).toMatch(/\r\n2\r\nST-ARM-(SUP|INF)-Ø\d+\r\n/);

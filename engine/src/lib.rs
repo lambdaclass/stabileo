@@ -1800,6 +1800,16 @@ pub fn check_ec2_members(json: &str) -> Result<String, JsValue> {
     to_json(&results)
 }
 
+/// Moment–curvature of a concrete section under a constant axial force. JSON `MomentCurvatureInput` in →
+/// JSON `MomentCurvature`.
+#[wasm_bindgen]
+pub fn section_moment_curvature(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::moment_curvature::MomentCurvatureInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let curve = postprocess::moment_curvature::moment_curvature(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&curve)
+}
+
 #[wasm_bindgen]
 pub fn check_cfs_members(json: &str) -> Result<String, JsValue> {
     let input: postprocess::cfs_check::CfsCheckInput = serde_json::from_str(json)

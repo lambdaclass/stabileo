@@ -465,6 +465,7 @@
     "recover_member": {"scope": "postprocess"},
     "review_model_sanity": {"scope": "utility"},
     "section_geometry_digest": {"scope": "section"},
+    "section_moment_curvature": {"scope": "section"},
     "solve_2d": {"scope": "solve", "calls": "linear::solve_2d_typed", "invariances": {
       "units": {"metamorphic": "pr_2d", "analysis": "linear (WASM typed path)"},
       "relabel": {"metamorphic": "pr_2d", "analysis": "linear (WASM typed path)"},

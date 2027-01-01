@@ -43,6 +43,7 @@ describe('the code and edition pickers of a role', () => {
       ['NTC-Concreto CDMX', 'ntc-concreto-2023', true],
       ['BNBC', 'bnbc2020-concrete', true],
       ['SNI 2847', 'sni2847-2019', true],
+      ['TCVN 5574', 'tcvn5574-2018', true],
     ]);
   });
 

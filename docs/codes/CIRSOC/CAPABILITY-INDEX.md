@@ -83,10 +83,10 @@ Provenance identifiers used in code are `<code> <edition> §<clause>`, e.g.
 | Serviceability | Ch. 24 | *unsupported* | |
 | Construction documents | Ch. 26 | *partially* | Drawing content requirements land in PR17 |
 
-## INPRES-CIRSOC 103 (Parte I 2018 · Parte II 2005) — seismic
+## INPRES-CIRSOC 103 (Parte I 2018 · Parte II 2021 and 2005) — seismic
 
-Every row is *unsupported* at PR16. They are listed so the capability model can name them
-and so the UI can explain precisely what is missing. PR19 implements them.
+The rows of Parte I are those of PR16. Parte II is in the concrete sheets under CIRSOC 201-2025
+(`web/src/lib/codes/inpres103/`, `web/src/lib/rc-sheets/inpres103/`), in both editions.
 
 | Capability | Clause | Status |
 |---|---|---|
@@ -96,9 +96,9 @@ and so the UI can explain precisely what is missing. PR19 implements them.
 | Static method | I Ch. 6 | *unsupported* |
 | Dynamic methods | I Ch. 7 | *unsupported* |
 | Structural analysis / drift | I Ch. 8 | *unsupported* |
-| RC seismic frames | II Ch. 2 | *unsupported* |
-| RC seismic walls | II Ch. 3 | *unsupported* |
-| Frame-wall systems | II Ch. 4 | *unsupported* |
-| Diaphragms | II Ch. 5 | *unsupported* |
-| Foundations | II Ch. 6 | *unsupported* |
-| Limited-ductility structures | II Ch. 7 | *unsupported* |
+| RC seismic frames | II Ch. 2 | implemented: beams, columns, joints, splices, slab steel in tension; the diagonal bars of beams are asked for, not drawn |
+| RC seismic walls | II Ch. 3 | implemented: cantilever and coupled walls, base sliding, confinement, stability of the edges, coupling beams |
+| Frame-wall systems | II Ch. 4 | implemented |
+| Diaphragms | II Ch. 5 | *not checked*: the slabs are designed for gravity |
+| Foundations | II Ch. 6 | implemented: capacity forces on footings and caps, steel and hoops of piles; not walls that rock, nor piles bent by the ground |
+| Limited-ductility structures | II Ch. 7 | implemented |

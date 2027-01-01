@@ -43,7 +43,7 @@ const down25 = (v: number) => Math.floor(v / 0.025 + 1e-9) * 0.025;
 export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<FootingAdopted, 'x' | 'y'>, code: FootingRowCode): Pick<FootingAdopted, 'x' | 'y' | 'tops' | 'extra'> {
   const pick = (k: Axis) => preferredDiameters(c, k);
   const room = groupRoom(placeMembers(g, size), size, c.cover);
-  const anchored = (k: Axis, within: number) => { const all = pick(k), ok = all.filter((dia) => !code.anchorage || code.anchorage.ldh({ fc: c.fc, fy: c.fy }, dia) <= within + 1e-9); return ok.length ? ok : all; };
+  const anchored = (k: Axis, within: number) => { const all = pick(k), ok = all.filter((dia) => !code.anchorage || code.anchorage.ldh({ fc: c.fc, fy: c.fy }, dia, { pitch: 0.1, side: c.cover }) <= within + 1e-9); return ok.length ? ok : all; };
   const bottomPick = (k: Axis) => anchored(k, room);
   const flat = { B: size.B, L: size.L, ex: 0, ey: 0 };
   const prov = slabProvisions('2025', c.fy, size.h);

@@ -348,6 +348,7 @@ const steelId: Translations = {
   "steel.grades.region.IN": "India",
   "steel.grades.region.JP": "Jepang",
   "steel.grades.region.CN": "Tiongkok",
+  "steel.grades.region.CL": "Cile",
   "steel.grades.region.ZA": "Afrika Selatan",
   "steel.grades.noAuthority": "Tidak ada peraturan desain logam: pilihan ini menentukan model dan tidak menghasilkan verifikasi.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Bresing dinding: silang bersendi di ujungnya pada bidang batang tepi luar tiap kolom, pada petak yang diberi bresing. Inilah elemen yang memberi kekangan memanjang pada baris kolom; tidak ada sambungan yang didesain.",

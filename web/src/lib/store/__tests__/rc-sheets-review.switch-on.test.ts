@@ -8,6 +8,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, setAdopted, setRcOption } from '../rc-sheets.svelte';
+import { setSeismicBasis } from '../inpres103-settings';
 import { setMemberLateral } from '../lateral-system';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -103,7 +104,7 @@ describe('chapter 18 in the sheets', () => {
   it('checks the shear of a roof joint, which only the strong-column rule leaves out', () => {
     const { top } = twoStoreys();
     solve();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const rows = buildSheetRows();
     const roof = rows.column.filter((r) => top.includes(r.demand.nodes!.top));
     expect(roof).toHaveLength(2);
@@ -114,7 +115,7 @@ describe('chapter 18 in the sheets', () => {
   it('applies to the beams of the lateral system: one declared outside it takes the ordinary rules, one not declared is read as part of it', () => {
     const { beams } = twoStoreys();
     solve();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     setMemberLateral([beams[0]!], 'gravity');
     const rows = buildSheetRows();
     const byElement = (e: number) => rows.beam.find((r) => r.demand.line && modelStore.model.groups.get(r.demand.line.group)!.members.elements!.includes(e))!;
@@ -129,7 +130,7 @@ describe('chapter 18 in the sheets', () => {
   it('fails the strong-column rule, the joint shear and a beam capacity shear where the adopted bars fall short, and the rows with them', () => {
     twoStoreys();
     solve();
-    setRcOption('seismic', true);
+    setRcOption('seismic', true); setSeismicBasis('aci');
     const first = buildSheetRows();
     const lowCol = first.column.find((r) => has(r, 'rcSheets.v.seisScwb'))!;
     for (const c of first.column) setAdopted(c.key, { corner: 12, nx: 0, dx: 12, ny: 0, dy: 12, tieDia: 10, tieSpacing: 0.1 });

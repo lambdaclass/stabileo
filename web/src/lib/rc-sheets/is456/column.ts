@@ -153,7 +153,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     ...(!tieDiaOk && allowedTie(c, tieDiaFor(longest)) === null ? [check('rcSheets.v.tieList', false, { clause: '26.5.3.2(c)(2)', demand: `≥ Ø${tieDiaFor(longest)}`, capacity: tieDiametersOf(c).map((x) => `Ø${x}`).join(' ') })] : []),
     check('rcSheets.v.tieSpacing', tiesSpaced, { clause: '26.5.3.2(c)(1)', demand: `${fmt(a.tieSpacing * 100, 1)} cm`, capacity: `${fmt(tieFloorOf(c) * 100, 1)} ≤ s ≤ ${fmt(tieMax * 100, 1)} cm` }),
     check('rcSheets.v.crossties', ct.ok, { clause: '26.5.3.1(g), 26.5.3.2(b)', demand: '≤ 30 cm; 75 mm', capacity: ctText }),
-    ...(stack.fromBelow ? [check(tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', true, { clause: '26.2.5.1', capacity: `${fmt(splice * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
+    ...(stack.fromBelow ? [check(tension ? 'rcSheets.v.colSpliceTension' : 'rcSheets.v.colSpliceC', true, { clause: '26.2.5.1', capacity: `${fmt(splice * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...((x) => (x ? [x] : []))(stepCheck(step, fmt, CRITERION)),
   ];
   const ok = verifications.every((v) => v.ok);
@@ -185,7 +185,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); 0.36·fck·xu (38.1); σs by Fig. 23', value: '' },
+        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); C = ∫σc dA (Fig. 21); σs by Fig. 23', value: '' },
         { label: 'rcSheets.s.tuples', formula: (gov?.x.slender || gov?.y.slender) ? '(Pu, Mx + Max, My + May), M ≥ Pu·emin' : '(Pu, Mx, My) i · j, M ≥ Pu·emin', value: String(all.length) },
         { label: 'rcSheets.is456.s.emin', formula: 'emin = ℓ/500 + D/30 ≥ 20 mm (25.4)', value: `${fmt((gov?.x.emin ?? 0) * 1000, 0)} · ${fmt((gov?.y.emin ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = Asc/Ag (Pu, Mux, Muy)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
@@ -202,7 +202,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
         { label: 'rcSheets.s.tieSpacing', formula: 's ≤ min(b; 16·Øl,min; 300 mm) (26.5.3.2(c)(1))', value: `${tieLabel(a)} ≤ ${fmt(tieMax * 100, 0)} cm`, ok: a.tieSpacing <= tieMax + 1e-6 },
         { label: 'rcSheets.s.crossties', formula: 'sℓ ≤ 75 mm → ½; sℓ > 75 mm → 1 (26.5.3.2(b))', value: ctText, ok: ct.ok },
         { label: 'rcSheets.s.colShear', formula: 'Vu,r = τc·δ·b·d + 0.87·fy·Asv·d/sv ≤ τc,max·b·d', value: `${fmt(Math.max(shearX, shearY), 3)}`, ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
-        { label: tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', formula: tension ? 'max(Ld; 30·Ø) (26.2.5.1(c))' : 'max(Ld,c; 24·Ø) (26.2.5.1(d))', value: `${fmt(splice * 100, 0)} cm` },
+        { label: tension ? 'rcSheets.v.colSpliceTension' : 'rcSheets.v.colSpliceC', formula: tension ? 'max(Ld; 30·Ø) (26.2.5.1(c))' : 'max(Ld,c; 24·Ø) (26.2.5.1(d))', value: `${fmt(splice * 100, 0)} cm` },
       ],
     },
     {

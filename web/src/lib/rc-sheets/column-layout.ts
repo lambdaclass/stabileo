@@ -9,6 +9,7 @@
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { minMandrelDiameter } from '../codes/cirsoc201/bar-geometry';
 import { mandrel } from './ec2/mandrel';
+import { ringBars, ringFits } from './round/geometry';
 import type { ColumnAdopted } from './types';
 
 /** The widest centre-to-centre spacing of a column's bars along a face under chapter 18, m; otherwise the Stabileo criterion's. */
@@ -58,6 +59,8 @@ export interface HeldRule { limit?: number; alternate?: boolean; maxRun?: number
 
 /** CIRSOC 201-2025 and ACI 318-19 §25.7.2.3: every corner and alternate bar held (a), none farther than `limit` clear from a held one (b). */
 export const tiedRule = (limit: number, minCount = 0): HeldRule => ({ limit, alternate: true, minCount });
+/** The rule of §25.7.2.3 for a tie of `tie` mm. */
+export const tiedBy = (tie: number, minCount = 0): HeldRule => tiedRule(unbracedClearLimit(tie), minCount);
 
 /**
  * The bars 1 … n between a face's corners a crosstie holds, symmetric about the face's middle and
@@ -151,7 +154,7 @@ export function setRowClearFactor(f: number): void { rowFactor = f; }
 export const rowClear = (dia: number, aggregate = 0): number => Math.max((1.5 * dia) / 1000, 0.04, rowFactor * aggregate / 1000);
 
 /** A bar of a column's section, from its centre, m; `dia` in mm. */
-export interface PlacedBar { x: number; y: number; dia: number; row: 'corner' | 'b' | 'h' | 'inner' }
+export interface PlacedBar { x: number; y: number; dia: number; row: 'corner' | 'b' | 'h' | 'inner' | 'ring' }
 
 /** A row inside the faces, from the section's centre, m: bars along b at `xs` and ±`yIn`, along h at ±`xIn` and `ys`; `aligned` when each stands behind a bar of the face. */
 export interface InnerRow { xIn: number; yIn: number; xs: number[]; ys: number[]; aligned: boolean }
@@ -191,13 +194,14 @@ export function columnBarOffset(a: ColumnAdopted, cover: number, dia: number, co
 }
 
 export function columnLayout(d: { b: number; h: number }, a: ColumnAdopted, cover: number, aggregate = 0): { bars: PlacedBar[]; rows: InnerRow[] } {
+  if (a.ring) return { bars: ringBars(d.b, a, cover).map(({ x, y }) => ({ x, y, dia: a.corner, row: 'ring' })), rows: [] };
   const toBar = (dia: number) => columnBarOffset(a, cover, dia);
   const xc = d.b / 2 - columnBarOffset(a, cover, a.corner, true), yc = d.h / 2 - columnBarOffset(a, cover, a.corner, true);
   const faceX = facePositions(2 * xc, a.nx), faceY = facePositions(2 * yc, a.ny);
   const depthOnFace = (side: number, n: number, diameter: number, confined: number) => {
     const offset = cover + a.tieDia / 1000 + a.corner / 2000;
     const pitch = (side - 2 * offset) / (n + 1);
-    const rule = tiedRule(unbracedClearLimit(a.tieDia));
+    const rule = tiedBy(a.tieDia);
     const held = new Set([...heldBars(n, pitch, diameter, rule), ...(confined ? heldBars(n, pitch, diameter, { ...rule, minCount: confined }) : [])]);
     return (index: number) => held.has(index + 1) ? toBar(diameter) : cover + a.tieDia / 1000 + diameter / 2000;
   };
@@ -242,6 +246,7 @@ export function barClearance(d: { b: number; h: number }, bars: readonly PlacedB
 }
 
 export function columnBarsClear(d: { b: number; h: number }, a: ColumnAdopted, cover: number, aggregate: number | undefined, minimum: (dia: number) => number): boolean {
+  if (a.ring) return ringFits(d.b, a, cover, minimum(a.corner));
   const diameters = new Set(layoutDias(a));
   if (!innerRowCount(a) && diameters.size === 1) {
     const offset = columnBarOffset(a, cover, a.corner, true);
