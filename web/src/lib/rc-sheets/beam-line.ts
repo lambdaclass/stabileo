@@ -1361,8 +1361,9 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         seen.add(from);
         bars = layout(proposed); env = verify(proposed, bars);
         designFrom();
+        if (endsShort(bars) > ends || worstOf(env) > Math.max(1, worstOf(kept.env)) + 1e-9 || !fitsFaces(proposed, bars)) return [];
         const left = runsShort();
-        return left < short - 1e-6 && endsShort(bars) <= ends && flaws() <= flawed && worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && fitsFaces(proposed, bars) ? (carried = left < 1e-6, [{ proposed, floor, left, weight: lineWeight(bars) }]) : [];
+        return left < short - 1e-6 && flaws() <= flawed ? (carried = left < 1e-6, [{ proposed, floor, left, weight: lineWeight(bars) }]) : [];
       }).sort((x, y) => x.left - y.left || x.weight - y.weight)[0];
       ({ proposed, bars, env, iterations, allow180, floor } = kept);
       if (tried) { ({ proposed, floor } = tried); short = tried.left; iterations++; }
@@ -1671,6 +1672,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (!moved) break;
     zones = zonesOf(); along = shearAlong(zones);
   }
+  /** Whether other stirrups clear the worst combination of a span that fails in nothing else, read without the others. Alone it is never worse than beside them, whose torsion takes bars from it. */
+  const clearsWorst = (k: number, sa: BeamAdopted): ((st: Stirrups) => boolean) | null => {
+    const row = spanRowOf(k, sa), failed = row.verifications.filter((v) => !v.ok && !SECTION_103.has(v.label)), demand = spans[k]!.row.demand;
+    if (failed.length !== 1 || failed[0]!.label !== 'rcSheets.v.everyCombo' || !row.combos) return null;
+    const worst = row.combos.rows.reduce((w, x) => (x.ratio > w.ratio ? x : w)), alone = { ...demand, combos: demand.combos.filter((x) => x.combo === worst.combo) };
+    return (st) => code.spanRow!(alone, given, { ...sa, stirrups: st }, fmt).combos?.rows.every((x) => x.ok) ?? true;
+  };
   /** Closer stirrups in every span whose own checks ask for them with the line's bars. */
   const tighten = () => {
     if (adopted || !code.spanRow || !a.stirrups) return;
@@ -1678,10 +1686,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     let moved = false;
     spans.forEach((_, k) => {
       let best = a.stirrups![k]!, least = failing(k, best), st = best;
+      const clears = least > 0 ? clearsWorst(k, { ...spanAdopted[k]!, stirrups: best }) : null;
       for (let guard = 0; least > 0 && guard < 12; guard++) {
         const more = moreStirrup(st, c, 0.15);
         if (!more) break;
         st = more;
+        if (clears && !clears(st)) continue;
         const n = failing(k, st);
         if (n < least) { best = st; least = n; }
       }
