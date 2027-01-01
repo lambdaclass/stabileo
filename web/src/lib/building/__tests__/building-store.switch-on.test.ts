@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
-import { applyWallLoads, architecture } from '../../store/architecture';
+import { architecture } from '../../store/architecture';
 import { serializeProject, loadFile } from '../../store/file';
 import { currentBuilding, startBuilding } from '../project';
-import { addFloor, addOpening, addRoof, addRoomAt, addRoomsEverywhere, addWall, moveCorner, moveWalls, removeArchitecture, saveOpeningType, splitWall, updateWall } from '../edit-architecture';
+import { addOpening, addRoof, addRoomAt, addRoomsEverywhere, addWall, moveCorner, moveWalls, removeArchitecture, saveOpeningType, splitWall, updateWall } from '../edit-architecture';
 import { copyStorey } from '../copy-storey';
-import { addBeam, addBearingOpening, addColumn, addSlab, clearWeights, makeBearing, makePartition, moveStructure, removeStructure, sendWeights } from '../edit-structure';
+import { addBeam, addBearingOpening, addColumn, makeBearing, makePartition, moveStructure, removeStructure } from '../edit-structure';
 import { volumeOf } from '../solids';
 import { replaceBeam } from '../../model/building/edit-physical';
 import { physicalGroups } from '../../store/physical';
@@ -225,47 +225,6 @@ describe('the building and the calculation model', () => {
     expect(modelStore.modelVersion).toBe(version);
     addColumn({ x: 6, y: 0 }, levels()[0]!.id, 0.3, 0.3);
     expect(modelStore.modelVersion).not.toBe(version);
-  });
-
-  it('sends the exact weight of its walls and floors to the beams and the slab, once however often it is asked', () => {
-    for (const [x, y] of [[0, 0], [6, 0], [6, 4], [0, 4]] as const) addColumn({ x, y }, levels()[0]!.id, 0.3, 0.3);
-    const c = [[0, 0], [6, 0], [6, 4], [0, 4]] as const;
-    c.forEach(([x, y], i) => { const [u, v] = c[(i + 1) % 4]!; addBeam({ x, y }, { x: u, y: v }, levels()[1]!.id, 0.2, 0.5); });
-    expect(addSlab(c.map(([x, y]) => ({ x, y })), levels()[1]!.id, 0.15)).toHaveProperty('groupId');
-    house(1);
-    wall(3, 1, 3, 3, W10, 1);
-    addFloor({ levelId: levels()[1]!.id, outline: [{ x: 1, y: 1 }, { x: 2.5, y: 1 }, { x: 2.5, y: 3 }, { x: 1, y: 3 }], role: 'floor', constructionId: 'bim-f1', offset: 0.06 });
-    const r = sendWeights((m) => m);
-    if ('problem' in r) throw new Error(r.problem);
-    expect(r.left).toEqual([]);
-    expect(r.sent.map((s) => s.on).sort()).toEqual(['beam', 'beam', 'beam', 'beam', 'slab', 'slab']);
-    const w20 = (1900 * 0.015 + 900 * 0.18 + 1000 * 0.015) * 9.81 / 1000, finish = (1900 * 0.05 + 2000 * 0.01) * 9.81 / 1000 * 3;
-    const w10 = (1000 * 0.01 + 900 * 0.08 + 1000 * 0.01) * 9.81 / 1000 * 2 * 3;
-    expect(r.total).toBeCloseTo(w20 * 20 * 3 + w10 + finish, 4);
-    const onBeams = () => modelStore.loads.filter((l) => l.type === 'distributed3d').reduce((s, l) => { const d = l.data as { qZI: number; a?: number; b?: number; elementId: number }; const e = modelStore.elements.get(d.elementId)!, p = modelStore.nodes.get(e.nodeI)!, q = modelStore.nodes.get(e.nodeJ)!; const L = Math.hypot(p.x - q.x, p.y - q.y); return s - d.qZI * ((d.b ?? L) - (d.a ?? 0)); }, 0);
-    expect(onBeams()).toBeCloseTo(w20 * 20 * 3, 4);
-    const again = sendWeights((m) => m);
-    expect(again).toEqual(r);
-    expect(onBeams()).toBeCloseTo(w20 * 20 * 3, 4);
-    applyWallLoads(); expect(onBeams(), 'PRO replaces what BIM put on the beams').toBeLessThan(w20 * 20 * 3 * 1.01);
-    sendWeights((m) => m); expect(onBeams()).toBeCloseTo(w20 * 20 * 3, 4);
-    clearWeights();
-    expect(onBeams()).toBe(0);
-    expect([...modelStore.model.groups.values()].some((g) => g.kind === 'floorLoad')).toBe(false);
-  });
-
-  it('what it sends is a load the calculation takes', () => {
-    const c = [[0, 0], [6, 0], [6, 4], [0, 4]] as const;
-    c.forEach(([x, y], i) => { const [u, v] = c[(i + 1) % 4]!; addColumn({ x, y }, levels()[0]!.id, 0.3, 0.3); addBeam({ x, y }, { x: u, y: v }, levels()[1]!.id, 0.2, 0.5); });
-    house(1);
-    expect(sendWeights((m) => m)).toMatchObject({ left: [] });
-    expect(modelStore.buildSolverInput3D()!.loads.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it('lists what finds no support instead of dropping it', () => {
-    wall(0, 0, 6, 0, W20, 1);
-    const r = sendWeights((m) => m);
-    expect(r).toMatchObject({ sent: [], total: 0, left: [{ mark: 'MA1', why: 'noSupport' }] });
   });
 
   it('removes and moves what it drew in the calculation model', () => {

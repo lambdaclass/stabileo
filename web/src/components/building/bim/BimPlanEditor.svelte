@@ -21,7 +21,8 @@
   import { osnapUnderlays, type OsnapMode } from '../../../lib/model/osnap';
   import { layoutCirculation } from '../../../lib/model/building/circulation';
   import { addDimension, addFloor, addOpening, addRoof, addRoomAt, addSection, addSeparator, addWall, moveCorner, moveWalls, updateOpening, wallWasAdded } from '../../../lib/building/edit-architecture';
-  import { addBeam, addBearingOpening, addColumn, addSlab, addStair, moveStructure, stairSpec } from '../../../lib/building/edit-structure';
+  import { addBeam, addBearingOpening, addColumn, addSlab, moveStructure } from '../../../lib/building/edit-structure';
+  import { addStair, stairSpec } from '../../../lib/building/stairs';
   import BuildingPlan from '../BuildingPlan.svelte';
 
   const b = $derived(currentBuilding());
