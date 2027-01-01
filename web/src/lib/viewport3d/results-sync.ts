@@ -14,6 +14,7 @@ import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
 import { diagramSides } from '../store/diagram-sides.svelte';
+import { displayUnits } from '../store/display-units.svelte';
 import { t, tp } from '../i18n';
 import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
@@ -300,7 +301,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   const sigVer = modelStore.modelVersion;
   const sigHand = uiStore.axisConvention3D === 'leftHand';
   // The labels' text depends on the unit system too: a change rebuilds them.
-  const sigLabels = staticDeformed && resultsStore.showDeformedValues ? uiStore.unitSystem : false;
+  const sigLabels = staticDeformed && resultsStore.showDeformedValues ? `${uiStore.unitSystem} ${displayUnits.decimals.displacement ?? ''}` : false;
   const field = { displacements, forces: sigForces ?? [] };
   const surfaceColor = modeColor ?? shapeColors().shell;
   const solidsKey = `${DeformedSolids.key(projectFlag())}|${surfaceColor}`;

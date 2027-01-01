@@ -3,9 +3,9 @@
  * section property in a catalogue row: significant figures, so a small one keeps its digits in
  * inches as it does in centimetres.
  */
-import { describe, it, expect } from 'vitest';
-import { bareNumber, significantNumber, extraDecimals, fixedNumber, fixedQuantity, plainQuantity, smallDisplacement, displacementText } from '../unit-format';
-import { plainNumber } from '../units';
+import { afterEach, describe, it, expect } from 'vitest';
+import { bareNumber, significantNumber, extraDecimals, fixedNumber, fixedQuantity, ownDecimals, plainQuantity, smallDisplacement, displacementText } from '../unit-format';
+import { plainNumber, setDisplayDecimals } from '../units';
 
 describe('the same resolution in every system', () => {
   it('a larger unit takes more decimals', () => {
@@ -70,5 +70,35 @@ describe('a figure without the zeros that only fill', () => {
         expect(bareNumber(v / scale, q, 2, 'SI')).toBe(plainNumber((v / scale) * scale, 2));
       }
     }
+  });
+});
+
+describe('the decimals a project sets for a quantity', () => {
+  afterEach(() => setDisplayDecimals({}));
+
+  it('a displacement takes them in the unit it is written in, millimetres included', () => {
+    for (const [us, text] of [['SI', '12.3456 mm'], ['SImm', '12.3456 mm'], ['MKS', '1.2346 cm'], ['Imperial', '0.4860 in']] as const) {
+      setDisplayDecimals({});
+      const auto = displacementText(0.0123456, 1, us);
+      expect(displacementText(0.0123456, 1, us, 4)).toBe(text);
+      setDisplayDecimals({ displacement: 4 });
+      expect(displacementText(0.0123456, 1, us)).toBe(text);
+      setDisplayDecimals({ force: 4, length: 4 });
+      expect(displacementText(0.0123456, 1, us)).toBe(auto);
+    }
+  });
+  it('the ones given and the ones on screen write the same figure', () => {
+    for (let d = 0; d <= 8; d++) for (const v of [0, 12.3456789, -0.00004, 98765.4321]) {
+      setDisplayDecimals({});
+      const given = [fixedNumber(v, 'force', 2, 'MKS', d), bareNumber(v, 'force', 2, 'MKS', d)];
+      setDisplayDecimals({ force: d });
+      expect([fixedNumber(v, 'force', 2, 'MKS'), bareNumber(v, 'force', 2, 'MKS')]).toEqual(given);
+    }
+  });
+  it('a figure that rounds to nothing has no sign, and without a choice it is written as before', () => {
+    expect(ownDecimals(-0.0004, 4, 2)).toBe('0.00');
+    expect(ownDecimals(-0.0004, 2, 4)).toBe('-0.0004');
+    expect(ownDecimals(12.345, 4, 0)).toBe('12');
+    for (const v of [0, -0, 1e-9, -1e-9, 12.345, -98765.4321]) expect(ownDecimals(v, 4, undefined)).toBe(v.toFixed(4));
   });
 });

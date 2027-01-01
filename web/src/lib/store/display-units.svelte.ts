@@ -10,7 +10,7 @@ import { setTextUnits, type TextUnit } from '../i18n/text-units';
 import { chosenUnits, systemOf, type UnitChoice } from '../utils/unit-choice';
 import { formatValue, formatCoordinate, fromDisplay, isUnitSystem, plainNumber, unitLabel, toDisplay, type Quantity } from '../utils/units';
 import { unitInputText } from '../utils/unit-input';
-import { displacementText, bareNumber, fixedNumber, shellUnitIn, significantNumber, smallDisplacement, toShellIn, type ShellQuantity } from '../utils/unit-format';
+import { displacementText, bareNumber, fixedNumber, ownDecimals, shellUnitIn, significantNumber, smallDisplacement, toShellIn, type ShellQuantity } from '../utils/unit-format';
 import { elasticToDisplay, type DisplayQuantities } from '../engine/unit-types';
 
 export const displayUnits = {
@@ -69,10 +69,11 @@ export const fmtFine = (m: number, mm = 0): string => {
 };
 
 /** A table's cell: `si` decimals in SI, as many more as a larger unit needs, and no unit. */
-export const fmtAt = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : fixedNumber(v, q, si, uiStore.unitSystem));
+export const fmtAt = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : fixedNumber(v, q, si, uiStore.unitSystem, projectSetup.decimals[q]));
+
 
 /** `fmtAt` without the zeros that only fill. */
-export const fmtBare = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : bareNumber(v, q, si, uiStore.unitSystem));
+export const fmtBare = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : bareNumber(v, q, si, uiStore.unitSystem, projectSetup.decimals[q]));
 
 /** `fmtAt` with the reader's decimal and thousands marks; `fixed` keeps the trailing zeros. */
 export function localQ(v: number, q: Quantity, si: number, fixed = false): string {
@@ -94,7 +95,7 @@ export const areaSaid = (m2: number, si = 2): string => `${fmtAt(m2, 'planArea',
 /** A structure's displacement, in the unit its size asks for (`smallDisplacement`): the number, its unit, and the factor a column of them is exported with. */
 export const smallUnit = (): string => smallDisplacement(uiStore.unitSystem).unit;
 export const toSmall = (m: number): number => m * smallDisplacement(uiStore.unitSystem).factor;
-export const fmtSmall = (m: number, mm = 2): string => displacementText(m, mm, uiStore.unitSystem).split(' ')[0]!;
+export const fmtSmall = (m: number, mm = 2): string => displacementText(m, mm, uiStore.unitSystem, projectSetup.decimals.displacement).split(' ')[0]!;
 
 /** A peak to three significant figures, which never reads 0 when it is not one. */
 export const fmtPeak = (m: number): string => {
@@ -133,3 +134,8 @@ setTextUnits(statedIn, () => (1.1).toLocaleString(i18n.locale).charAt(1));
 export type { ShellQuantity };
 export const shellUnit = (q: ShellQuantity): string => shellUnitIn(q, uiStore.unitSystem);
 export const toShell = (v: number, q: ShellQuantity): number => toShellIn(v, q, uiStore.unitSystem);
+/** A shell's result with the decimals set for a stress, a moment or a force, or as `auto` writes it. */
+export function fmtShell(v: number, q: ShellQuantity, auto: (shown: number) => string): string {
+  const own = projectSetup.decimals[q === 'shear' ? 'force' : q], x = toShell(v, q);
+  return own === undefined ? auto(x) : ownDecimals(x, own, own);
+}
