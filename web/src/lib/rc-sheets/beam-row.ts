@@ -2,6 +2,7 @@ import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { phiMnOf, sectionQuery } from './beam-section-query';
+import { relievedFaceRatio } from './pulled-through';
 export { phiMnOf, sectionQuery } from './beam-section-query';
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
@@ -22,7 +23,7 @@ import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
 import { BEAM_BAR_RANGE, check, flangeUnknownCheck, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
 
 const EDITION = '2025' as const;
-const PHI_V = 0.75;
+const PHI_V = 0.75, PHI_T = 0.9;
 const MAX_ITERATIONS = 12;
 /** The factor the compression steel a doubly reinforced section asks is raised by before bars are chosen (FIUBA §8.9). */
 export const compressionMargin = (c: { criteria?: Criteria }): number => 1 + critOf(c).beamCompressionMargin;
@@ -272,8 +273,19 @@ const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };
 
-function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction) {
-  const all = barsAtX(d, a, p.x), own = flexuralCage(a), bars = own === a ? all : barsAtX(d, own, p.x);
+/** The stations of every combination in which the code asks steel for the torsion somewhere along the span. */
+function twistedStations(d: BeamDemand, c: BeamContext): Set<BeamStationAction> {
+  const params = paramsOf(d, c, c.stirrupDia), read = new Map<string, boolean>();
+  const asks = (p: BeamStationAction) => {
+    const key = `${p.t}|${p.n}`;
+    if (!read.has(key)) read.set(key, !checkTorsion(params, shearTorsion(0, p.t, p.n), EDITION).neglect);
+    return read.get(key)!;
+  };
+  return new Set(d.combos.flatMap((k) => (k.stations?.some(asks) ? k.stations : [])));
+}
+
+function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, twisted: () => Set<BeamStationAction>) {
+  const all = barsAtX(d, a, p.x), shared = flexuralCage(a), own = shared !== a && !twisted().has(p) ? a : shared, bars = own === a ? all : barsAtX(d, own, p.x);
   const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
   const st = a.stirrups, params = paramsOf(d, c, st.dia);
   const q = sectionQuery(c, d, tension, comp, st.dia, p.n, st, sag);
@@ -282,6 +294,7 @@ function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStat
   const capacity = phiMnOf(result);
   const active = p.m !== 0 || p.n !== 0;
   const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), capacity);
+  const relieved = relievedFaceRatio(p.n, Math.abs(p.m), { b: d.b, h: d.h, cover: c.cover, stirrupDia: st.dia }, tension, comp, PHI_T * c.mat.fy);
   const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: depth, AsTensionCm2: groupsArea(main) }, st);
   const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: depth } } };
   const demand = (tu: number) => shearTorsion(p.shear ? p.v : 0, tu, p.n);
@@ -291,7 +304,7 @@ function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStat
   const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, depth);
   const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
   const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
-  return { p, sh, tor, original, tu, perLeg, flex, stir, ratio: Math.max(flex, stir) };
+  return { p, sh, tor, original, tu, perLeg, flex, relieved, stir, ratio: Math.max(flex, relieved, stir) };
 }
 
 type StationCheck = (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>;
@@ -522,12 +535,13 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
   const stationCache = new WeakMap<BeamAdopted, Map<BeamStationAction, ReturnType<typeof stationCheck>>>();
+  let twisted: Set<BeamStationAction> | undefined;
   const read: StationCheck = (cage, action) => {
     let cache = stationCache.get(cage);
     if (!cache) { cache = new Map(); stationCache.set(cage, cache); }
     const cached = cache.get(action);
     if (cached) return cached;
-    const result = stationCheck(d, c, cage, action);
+    const result = stationCheck(d, c, cage, action, () => (twisted ??= twistedStations(d, c)));
     cache.set(action, result);
     return result;
   };
@@ -750,7 +764,7 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
       const worst = checked.reduce<typeof checked[number] | undefined>((w, r) => !w || r.ratio > w.ratio ? r : w, undefined);
       const ratio = worst?.ratio ?? Infinity;
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
-        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => r.p.m >= 0 && r.flex > 1), top: checked.some(r => r.p.m < 0 && r.flex > 1), stirrups: checked.some(r => r.stir > 1) } };
+        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => (r.p.m >= 0 ? r.flex : r.relieved) > 1), top: checked.some(r => (r.p.m < 0 ? r.flex : r.relieved) > 1), stirrups: checked.some(r => r.stir > 1) } };
     }
     if (ambiguousSummary(k)) return { combo: k.combo, values: [k.mStart, k.mSpan, k.mEnd, k.v, k.t, k.nV].map(v => fmt(v, 1)),
       ratio: Infinity, ok: false, short: { bottom: false, top: false, stirrups: false } };
