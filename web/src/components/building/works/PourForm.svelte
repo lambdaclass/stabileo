@@ -7,6 +7,7 @@
   import { recordPour, today, works } from '../../../lib/building/works/records';
   import { isPour, statusOf } from '../../../lib/building/works/state';
   import { SAMPLES_PER_LOT } from '../../../lib/building/works/strength';
+  import { concreteStrength } from '../../../lib/building/works/recalculate';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
   import type { Pour } from '../../../lib/building/works/types';
   import UnitInput from '../../UnitInput.svelte';
@@ -18,7 +19,7 @@
   const was = untrack(() => works().records.find((r): r is Pour => r.id === replaces && isPour(r)));
   const chosen = $derived([...worksUi.selected].map((u) => b.byUid.get(u)).filter((e): e is NonNullable<typeof e> => !!e));
   const modelVolume = $derived(chosen.reduce((s, e) => s + e.volume, 0));
-  const specified = untrack(() => { const id = chosen[0]?.piece?.materialId, m = id === undefined ? undefined : modelStore.materials.get(id); return m?.fc ?? 30; });
+  const specified = untrack(() => { const id = chosen[0]?.piece?.materialId, m = id === undefined ? undefined : modelStore.materials.get(id); return concreteStrength(m) ?? 30; });
 
   let date = $state(was?.date ?? today()), fc = $state(was?.fc ?? specified), age = $state(was?.age ?? 28);
   let sector = $state(was?.sector ?? ''), supplier = $state(was?.supplier ?? untrack(() => [...works().records].reverse().find((r): r is Pour => isPour(r) && !!r.supplier)?.supplier ?? '')), weather = $state(was?.weather ?? ''), note = $state(was?.note ?? '');

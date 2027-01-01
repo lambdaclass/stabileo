@@ -81,7 +81,7 @@
     <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={worksUi.view === v} class:on={worksUi.view === v} onclick={() => (worksUi.view = v)} data-testid="works-view-{v}">{t(`works.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
     <div class="menu">
-      <button class="main" onclick={() => (menu = !menu)} aria-expanded={menu} data-testid="works-menu">{t('bim.actions')} ▾</button>
+      <button class="main" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label={t('bim.actions')} data-testid="works-menu"><span class="long">{t('bim.actions')} ▾</span><span class="short" aria-hidden="true">⋯</span></button>
       {#if menu}<div class="pop" role="menu">
         <button role="menuitem" onclick={() => { menu = false; go({ kind: 'issue' }); }}>{t('works.act.issue')}</button>
         <button role="menuitem" onclick={report} data-testid="works-report">{t('works.exportReport')}</button>
@@ -146,7 +146,7 @@
 {/if}
 
 <style>
-  .grow { flex: 1; } .seg { display: flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; flex: none; }
+  .short { display: none; } .grow { flex: 1; } .seg { display: flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; flex: none; }
   button, select { min-height: 30px; padding: 3px 11px; font: inherit; font-size: 0.78rem; color: var(--st-text); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }
   button:hover:not(:disabled) { background: var(--st-surface-3); } button:disabled { opacity: 0.4; cursor: default; }
   .seg button { border: none; border-radius: 0; color: var(--st-text-2); } .seg button + button { border-left: 1px solid var(--st-hair); } .seg .on { background: var(--st-selected-bg); color: var(--st-accent); font-weight: 600; }
@@ -180,6 +180,7 @@
     button, select { min-height: 42px; font-size: 0.84rem; } .seg { order: 5; flex: 1 1 100%; } .seg button { flex: 1; } .ic { width: 42px; } .strip, .legend { padding: 6px 8px; }
     .panel { position: absolute; inset: 0; width: auto; border: none; z-index: 12; padding: 0 14px calc(30px + env(safe-area-inset-bottom, 0px)); } .x { min-width: 44px; }
     .wf :global(input:not([type='checkbox']):not([type='radio'])), .wf :global(select), .wf :global(textarea) { min-height: 44px; font-size: 16px; } .wf :global(button:not(.line):not(.x):not(.link):not(.mini)) { min-height: 46px; font-size: 0.88rem; } .wf :global(.link) { min-height: 36px; } .body :global(.line) { min-height: 50px; } .wf :global(.three) { grid-template-columns: 1fr 1fr; } .wf :global(input[type='checkbox']) { width: 20px; height: 20px; }
-    .actions { left: 8px; right: 8px; transform: none; max-width: none; }
+    .actions { left: 8px; right: 8px; bottom: 8px; transform: none; max-width: none; display: grid; grid-template-columns: 1fr 1fr; } .actions span { grid-column: 1 / -1; }
+    .long { display: none; } .short { display: inline; } .main { width: 46px; padding: 0; } .grow { display: none; } .menu { order: 6; } .seg { flex: 1 1 0; min-width: 0; } .seg button { padding: 3px 4px; }
   }
 </style>

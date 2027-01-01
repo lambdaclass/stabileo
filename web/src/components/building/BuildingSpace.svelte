@@ -5,6 +5,7 @@
   import type { BuildingElement } from '../../lib/building/building';
   import { bodyEdges, bodySurface, boundsOf, prism, triangulate, type Vec3 } from '../../lib/building/solids';
   import { toneOf, type Tone } from '../../lib/building/views';
+  import { t } from '../../lib/i18n';
   import { theme } from '../../lib/store/theme.svelte';
 
   interface Props {
@@ -124,7 +125,7 @@
 </script>
 
 <div class="space" bind:this={host} role="application" aria-label={label} data-testid="building-space" data-solids={elements.reduce((n, e) => n + e.solids.length, 0)}>
-  {#if failed}<p>WebGL</p>{/if}
+  {#if failed}<p>{t('bim.noWebgl')}</p>{/if}
   <button onclick={fit} aria-label="⤢">⤢</button>
 </div>
 

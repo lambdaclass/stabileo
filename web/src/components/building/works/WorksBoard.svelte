@@ -14,7 +14,7 @@
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short' });
   const say = (v: number) => `${fmtAt(v, 'stress', 1)} ${unitQ('stress')}`;
   const share = $derived(s.concrete > 0 ? s.poured / s.concrete : 0);
-  const pct = (v: number) => (v > 0 && v < 0.1 ? (v * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) : String(Math.floor(v * 100 + 1e-9)));
+  const pct = (v: number) => (v > 0 && v < 0.1 ? (v * 100).toFixed(1) : String(Math.floor(v * 100 + 1e-9)));
   const byLevel = $derived(b.levels.map((l) => {
     const es = b.elements.filter((e) => e.levelId === l.id && concreteToBuild(e)), all = es.reduce((n, e) => n + e.volume, 0), done = es.filter((e) => statusOf(e.uid, d, b, today()).pours.length).reduce((n, e) => n + e.volume, 0);
     return { l, all, done };

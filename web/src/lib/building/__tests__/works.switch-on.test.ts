@@ -183,4 +183,21 @@ describe('the records of the site', () => {
     expect(modelStore.materials.size).toBe(2);
     expect(JSON.parse(JSON.stringify(same()))).toEqual(before);
   });
+  it('does the same where the concrete keeps its strength as an older project does, and opens nothing where it has none', async () => {
+    await modelStore.loadExample('pro-edificio-7p');
+    startBuilding({ storeys: 1, height: 3, baseName: 'PB', storeyName: (n) => `P${n}` }, (k) => k);
+    tabManager.init();
+    const c = currentBuilding().elements.find((e) => e.kind === 'column')!, bars = c.piece!.elements, old = modelStore.materials.get(c.piece!.materialId!)!, tabs = tabManager.tabs.length;
+    expect([old.fc, old.fy]).toEqual([undefined, 30]);
+    expect(openWithStrength([c.uid], 25.5, 'Copia', 'medido')).toMatchObject({ members: bars.length });
+    for (const b of bars) expect(modelStore.materials.get(modelStore.elements.get(b)!.materialId)).toMatchObject({ fy: 25.5, name: 'medido' });
+    expect(tabManager.tabs).toHaveLength(tabs + 1);
+    modelStore.clear();
+    const steel = modelStore.addMaterial({ name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 240 });
+    const n = [0, 3].map((z) => modelStore.addNode(0, 0, z)), e = modelStore.addElement(n[0]!, n[1]!);
+    modelStore.updateElement(e, { materialId: steel } as never);
+    const post = currentBuilding().elements.find((x) => x.kind === 'column')!;
+    expect(openWithStrength([post.uid], 25, 'No', 'No')).toBeNull();
+    expect(tabManager.tabs).toHaveLength(tabs + 1);
+  });
 });

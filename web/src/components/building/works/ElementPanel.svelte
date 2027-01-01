@@ -22,7 +22,7 @@
   function tryStrength() {
     const v = Math.min(...low.map((x) => x.status.result!.mean)), uids = b.elements.filter((x) => statusOf(x.uid, d, b, today()).samples.some((q) => low.some((l) => l.sampleId === q.sampleId))).map((x) => x.uid), rounded = Math.round(v * 10) / 10;
     const r = openWithStrength(uids, rounded, tp('works.copyName', { n: modelStore.model.name || t('tabBar.newStructure'), f: say(rounded) }), tp('works.measuredMaterial', { f: say(rounded) }));
-    if (!r) return;
+    if (!r) { uiStore.toast(t('works.refused.unknownConcrete'), 'error'); return; }
     uiStore.toast(tp('works.copyOpened', { f: say(rounded), n: uids.length }), 'success');
     buildingMode.leave('pro');
   }
