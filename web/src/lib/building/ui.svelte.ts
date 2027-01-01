@@ -29,7 +29,7 @@ class BimUi {
   side = $state<'' | 'background' | 'copy' | 'weights' | 'storey'>('');
   /** A picture being scaled or moved by two points marked on the plan. */
   lay = $state<{ id: string; what: 'scale' | 'move'; a: P2 | null; b: P2 | null } | null>(null);
-  sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0 });
+  sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number; /** The issue on screen, and the one it is compared with. */ seen: string; against: string }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0, seen: '', against: '' });
   inspectorOpen = $state(false);
 
   pick(uids: Iterable<string>): void { this.selected = new Set(uids); this.inspectorOpen = this.selected.size > 0; }

@@ -78,7 +78,7 @@
   .wrap { overflow-x: auto; margin: 0 12px; } section > .wrap { margin: 0; }
   table { border-collapse: collapse; font-size: 0.78rem; min-width: 100%; } th { text-align: left; color: var(--st-text-2); font-weight: 500; padding: 4px 6px; white-space: nowrap; } td { padding: 3px 6px; }
   input, select, .types :global(td input) { height: 28px; padding: 0 7px; font: inherit; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); width: 100%; min-width: 64px; box-sizing: border-box; }
-  td:first-child input { min-width: 150px; } .op td:nth-child(2) input { min-width: 100px; }
+  td:first-child input { min-width: 150px; } .op td:nth-child(2) input { min-width: 100px; } .op td:nth-child(7) select { min-width: 124px; }
   .u { white-space: nowrap; } .types .u :global(input) { width: 78px; min-width: 0; } .u :global(.unit-label) { color: var(--st-text-2); }
   .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 12px 0; }
   button { min-height: 28px; padding: 3px 11px; font: inherit; font-size: 0.77rem; color: var(--st-text); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }

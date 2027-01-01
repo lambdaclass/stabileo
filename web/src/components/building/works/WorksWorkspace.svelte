@@ -26,6 +26,7 @@
   import DayForm from './DayForm.svelte';
   import ElementPanel from './ElementPanel.svelte';
   import IssueForm from './IssueForm.svelte';
+  import SheetsView from './SheetsView.svelte';
   import MeasuresView from './MeasuresView.svelte';
   import PhaseForm from './PhaseForm.svelte';
   import PourForm from './PourForm.svelte';
@@ -38,7 +39,7 @@
 
   const b = $derived(currentBuilding()), d = $derived(works());
   const ready = $derived(b.levels.length > 1 && b.elements.length > 0);
-  const VIEWS: WorksView[] = ['board', 'schedule', 'plan', 'space', 'measures', 'records'];
+  const VIEWS: WorksView[] = ['board', 'schedule', 'plan', 'space', 'measures', 'records', 'sheets'];
   const status = $derived(worksUi.view === 'plan' || worksUi.view === 'space' ? new Map(b.elements.filter((e) => e.kind !== 'room' && !e.opening).map((e) => [e.uid, statusOf(e.uid, d, b, today()).state])) : new Map<string, ElementState>());
   const paint = (uid: string) => { const s = status.get(uid); return s ? STATE_COLOUR[s] : undefined; };
   const drawing = $derived(storeyDrawing(b, worksUi.levelId));
@@ -139,6 +140,7 @@
       {#if worksUi.view === 'board'}<WorksBoard {go} />
       {:else if worksUi.view === 'schedule'}<div class="fill wf"><ScheduleView {go} save={(f) => write(['schedule'], 'schedule', f)} /></div>
       {:else if worksUi.view === 'measures'}<div class="fill wf"><MeasuresView {go} save={writeMeasure} /></div>
+      {:else if worksUi.view === 'sheets'}<div class="fill wf"><SheetsView /></div>
       {:else if worksUi.view === 'records'}
         <div class="list">
           <div class="strip"><select bind:value={kind} aria-label={t('works.kind')}><option value="">{t('works.allKinds')}</option>{#each ['day', 'pour', 'rebar', 'query', 'order', 'request', 'progress', 'measure'] as k (k)}<option value={k}>{t(`works.kinds.${k}`)}</option>{/each}</select><button onclick={() => go({ kind: 'day' })} data-testid="new-day">{t('works.panel.day')}</button></div>
@@ -199,7 +201,7 @@
   .fill { flex: 1; min-height: 0; display: flex; } .pop hr { width: 100%; margin: 4px 0; border: none; border-top: 1px solid var(--st-hair); } .gist { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .stage { flex: 1; min-height: 0; display: flex; position: relative; }
   .actions { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 10px; max-width: calc(100% - 20px); box-sizing: border-box; overflow-x: auto; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius-lg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); } .actions span { font-size: 0.78rem; color: var(--st-text-2); white-space: nowrap; margin-right: 4px; } .actions button { white-space: nowrap; }
-  .list { display: flex; flex-direction: column; flex: 1; min-height: 0; } .scroll { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 6px; align-content: start; max-width: 860px; } .off { opacity: 0.55; text-decoration: line-through; }
+  .list { display: flex; flex-direction: column; flex: 1; min-height: 0; } .scroll { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 6px; align-content: start; grid-auto-rows: max-content; max-width: 860px; } .off { opacity: 0.55; text-decoration: line-through; }
   .none { flex: 1; display: grid; place-items: center; padding: 20px; } .none div { max-width: 430px; text-align: center; display: grid; gap: 13px; justify-items: center; } .none h2 { margin: 0; font-family: var(--st-display); } .none p { margin: 0; color: var(--st-text-2); font-size: 0.86rem; line-height: 1.5; }
   .panel { width: 400px; flex: none; overflow-y: auto; border-left: 1px solid var(--st-hair); background: var(--st-surface); padding: 0 16px 24px; display: flex; flex-direction: column; gap: 10px; }
   .panel header { position: sticky; top: 0; z-index: 2; background: var(--st-surface); display: flex; justify-content: space-between; align-items: center; padding: 12px 0 9px; border-bottom: 1px solid var(--st-hair); } .panel header strong { font-size: 0.95rem; font-family: var(--st-display); } .x { border: none; background: none; font-size: 1.3rem; min-width: 32px; padding: 0; }

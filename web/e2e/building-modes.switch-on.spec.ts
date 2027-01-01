@@ -150,6 +150,43 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke BIM revisions', () => {
+    test('what is issued stays, the next one marks what changed, and the site says which copy holds', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await page.getByTestId('bim-view-sheets').click();
+      const issue = async (why: string) => { await page.getByTestId('rev-start').click(); await page.getByTestId('rev-reason').fill(why); await page.getByTestId('who-name').fill('L. Paz'); await page.getByTestId('rev-issue').click(); await expect(page.getByTestId('rev-what')).toContainText(why); };
+      await issue('For construction');
+      const first = (await project(page)).issuedSheets;
+      expect(first.issues[0]).toMatchObject({ code: 'A', by: 'L. Paz', reason: 'For construction' });
+
+      await page.getByTestId('rev-today').click();
+      await page.getByTestId('bim-view-plan').click();
+      const window = (await project(page)).designData.architecture.walls.flatMap((w: { a: { x: number; y: number }; b: { x: number; y: number }; openings?: Array<{ typeId: string; at: number }> }) => (w.openings ?? []).map((o) => ({ w, o }))).find((x: { o: { typeId: string } }) => x.o.typeId.startsWith('bim-v'));
+      const L = Math.hypot(window.w.b.x - window.w.a.x, window.w.b.y - window.w.a.y), k = window.o.at / L;
+      await click(page, window.w.a.x + (window.w.b.x - window.w.a.x) * k, window.w.a.y + (window.w.b.y - window.w.a.y) * k);
+      await page.keyboard.press('Delete');
+      await page.getByTestId('bim-view-sheets').click();
+      await page.getByTestId('rev-against').selectOption({ index: 1 });
+      await expect(page.getByTestId('rev-changes')).toHaveAttribute('data-count', '2');
+      await page.getByTestId('sheet-pick').selectOption({ index: 1 });
+      await expect(page.getByTestId('rev-places')).toHaveAttribute('data-places', /^[1-9]/);
+      await issue('One window less');
+      const both = (await project(page)).issuedSheets;
+      expect(both.issues.map((i: { code: string }) => i.code)).toEqual(['A', 'B']);
+      expect(both.issues[0]).toEqual(first.issues[0]);
+      expect(both.issues[1].sheets.length).toBeLessThan(both.issues[0].sheets.length);
+
+      await page.getByTestId('mode-works').click();
+      await page.getByTestId('works-view-sheets').click();
+      await page.getByTestId('copy-number').selectOption(both.issues[1].sheets[1].number);
+      await page.getByTestId('copy-code').fill('a');
+      await expect(page.getByTestId('copy-state')).toContainText('One window less');
+      await page.getByTestId('copy-code').fill('b');
+      await expect(page.getByTestId('copy-state')).toHaveClass(/inForce/);
+    });
+  });
+
   test.describe('@smoke BIM weights', () => {
     test('the walls\' weight is solved with the structure: the reactions are the two together', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();

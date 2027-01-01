@@ -39,8 +39,9 @@
   export function fit(): void {
     const b = around() ?? extent ?? { x0: -1, y0: -1, x1: 11, y1: 9 };
     const w = Math.max(b.x1 - b.x0, 1) + 2 * margin, h = Math.max(b.y1 - b.y0, 1) + 2 * margin, edge = size.w < 600 ? 44 : 150;
-    scale = Math.max(4, Math.min(400, Math.min((size.w - edge) / w, (size.h - edge) / h)));
-    centre = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+    const said = Math.max(0, ...drawing.labels.filter((l) => l.kind === 'level').map((l) => l.text.length + 9)) * 6.2, aside = Math.max(0, said - edge / 2 + 8);
+    scale = Math.max(4, Math.min(400, Math.min((size.w - edge - aside) / w, (size.h - edge) / h)));
+    centre = { x: (b.x0 + b.x1) / 2 + aside / 2 / scale, y: (b.y0 + b.y1) / 2 };
   }
   export function zoom(k: number, at?: P2): void {
     const next = Math.max(4, Math.min(800, scale * k)), c = at ?? centre;
