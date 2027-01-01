@@ -24,6 +24,7 @@ ends of the slope, as the generator states it. Worst ratio of the beams:
 | 16 m, IPE 300 beams | IPE 160 | 8.06 m, no change | 1.812 | 2.382 |
 | 12 m, IPE 240 beams | IPE 240 | 1.52 → 6.08 m | 0.674 → 1.683 | 0.775 → 2.208 |
 
-It reached projects with lateral bracing stated by hand since December 7, 2026, and portals with
-solid-web beams from the generator or Stabileo AI since December 26, 2026, when their purlins were as
-heavy as their beams or heavier.
+It reached portals with solid-web beams from the generator or Stabileo AI since December 26, 2026, when
+their purlins were as heavy as their beams or heavier. Bracing chosen in the steel sheet's editor was
+not affected: it states a hold at both ends of each piece. Bracing written otherwise, in a project file
+or by Stabileo AI, was open to it since December 7, 2026.
