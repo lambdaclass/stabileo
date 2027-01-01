@@ -5,7 +5,7 @@ import { BUILD_FEATURES } from './build-features';
  * a building calculated in PRO, and opens the copy to solve with the strength it measured.
  */
 import { readFileSync } from 'node:fs';
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, solveModel } from './fixtures';
 import type { Page } from '@playwright/test';
 
 if (BUILD_FEATURES.buildingModes) {
@@ -50,6 +50,30 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('mode-pro').click();
       await expect(page.getByTestId('building-mode-bim')).toHaveCount(0);
       expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(1);
+    });
+  });
+
+  test.describe('@smoke BIM weights', () => {
+    test('the walls\' weight is solved with the structure: the reactions are the two together', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-storeys').fill('2');
+      await page.getByTestId('bim-begin').click();
+      const corners = [[0, 0], [6, 0], [6, 4], [0, 4]] as const;
+      await page.getByTestId('tool-column').click();
+      for (const c of corners) await click(page, ...c);
+      await page.getByTestId('bim-level').selectOption({ index: 1 });
+      await page.getByTestId('tool-beam').click();
+      for (const c of [...corners, corners[0]]) await click(page, ...c);
+      await page.getByTestId('tool-slab').click();
+      await click(page, 0, 0); await click(page, 6, 4);
+      await page.getByTestId('tool-wall').click();
+      for (const c of [...corners, corners[0]]) await click(page, ...c);
+      const reaction = async () => { await page.getByTestId('mode-pro').click(); await solveModel(page); const r = await page.evaluate(() => window.__stabileo.caseReactions()); await page.getByTestId('ws-bim').click(); return r.find((c) => c.type === 'D')!.fz; };
+      const bare = await reaction();
+      await page.getByTestId('bim-menu').click(); await page.getByTestId('bim-weights').click();
+      await expect(page.getByTestId('bim-report')).toBeVisible();
+      const walls = ((1900 * 0.015 + 900 * 0.18 + 1000 * 0.015) * 9.81 / 1000) * 20 * 3;
+      expect(await reaction() - bare).toBeCloseTo(walls, 1);
     });
   });
 
