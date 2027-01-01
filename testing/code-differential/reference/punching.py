@@ -15,6 +15,7 @@ RULE = {
     'is456': dict(phi=1.0, clause='31.6.1, 31.6.2.2, 31.6.3.1'),
     'ts500': dict(phi=1.0, clause='8.3.1'),
     'ec2': dict(phi=1.0, clause='6.4.2'),
+    'nbr': dict(phi=1.0, clause='19.5.2.1, 19.5.2.2, 19.5.3.1, 19.5.3.2'),
 }
 
 
@@ -97,6 +98,42 @@ def allowed(law, c1, c2, d, bo, edges, fck):
     alpha = {0: 40, 1: 30, 2: 20}[edges]
     size = min(1.0, math.sqrt(2 / (1 + 0.004 * d * 1000))) if law == 'aci19' else 1.0
     return RULE[law]['phi'] * size * min(0.33, 0.17 * (1 + 2 / beta), 0.083 * (2 + alpha * d / bo)) * math.sqrt(fck)
+
+
+def walk_closed(c1, c2, off):
+    """Pieces (x, y, length) of the contour off from a column c1 by c2, quarter circles at its corners."""
+    out = []
+    for a, b in (((-c1 / 2, c2 / 2 + off), (c1 / 2, c2 / 2 + off)), ((-c1 / 2, -c2 / 2 - off), (c1 / 2, -c2 / 2 - off)),
+                 ((c1 / 2 + off, -c2 / 2), (c1 / 2 + off, c2 / 2)), ((-c1 / 2 - off, -c2 / 2), (-c1 / 2 - off, c2 / 2))):
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.dist(a, b) / PIECES))
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)) if off > 0 else ():
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES * math.pi / 2
+            out.append((sx * (c1 / 2 + off * math.cos(t)), sy * (c2 / 2 + off * math.sin(t)), math.pi * off / 2 / PIECES))
+    return out
+
+
+def between(table, x):
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def nbr_interior(c1, c2, d, fck, ex, ey):
+    """The shear an interior column's slab carries without stirrups under NBR 6118, kN, with the 2 % of steel the clause counts at most; and its contour at 2d, m. The plastic moduli are the contours' own, summed."""
+    k = ((0.5, 0.45), (1.0, 0.60), (2.0, 0.70), (3.0, 0.80))
+    loads = []
+    for off, limit in ((2 * d, 0.13 * min(2.0, 1 + math.sqrt(0.20 / d)) * (100 * 0.02 * fck) ** (1 / 3)), (0.0, 0.27 * (1 - fck / 250) * fck / 1.4)):
+        pieces = walk_closed(c1, c2, off)
+        u = sum(p[2] for p in pieces)
+        wx, wy = sum(abs(p[0]) * p[2] for p in pieces), sum(abs(p[1]) * p[2] for p in pieces)
+        loads.append(limit * 1000 * d / (1 / u + between(k, c1 / c2) * abs(ex) / wx + between(k, c2 / c1) * abs(ey) / wy))
+    return min(loads), sum(p[2] for p in walk_closed(c1, c2, 2 * d))
 
 
 def capacity(law, c1, c2, d, slab, fck, ex, ey):

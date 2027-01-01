@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 4824 rows for the fast tier: 4810 are compared and 14 are kept for the record only. Of the 4541 comparisons of loads, steel and concrete, 4351 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 189 checks of the code a project designs to: 189 agree. 80 checks along whole routes: 67 agree.
+The reference writes 4893 rows for the fast tier: 4879 are compared and 14 are kept for the record only. Of the 4586 comparisons of loads, steel and concrete, 4396 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 213 checks of the code a project designs to: 213 agree. 80 checks along whole routes: 67 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,15 +18,15 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 875 |
+| fail → fail | 881 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 1387 |
+| ok → ok | 1399 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
-| withheld → withheld | 46 |
+| withheld → withheld | 55 |
 
 ## basis
 
@@ -153,7 +153,7 @@ What the reference expects of each verdict row and what the product answered. A 
 | `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 6 of 17 | 95 of 101 |  |  | 6 |
 | `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 6 of 17 | 168 of 171 |  |  | 3 |
 | `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 5 of 17 | 279 of 281 |  |  | 2 |
-| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 5 of 17 | 98 of 101 |  |  | 3 |
+| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 6 of 17 | 143 of 146 |  |  | 3 |
 | `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 7 of 17 | 301 of 303 |  |  | 2 |
 | `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 7 of 17 | 301 of 303 |  |  | 2 |
 | `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 7 of 17 | 301 of 303 |  |  | 2 |
@@ -458,7 +458,7 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `ntc2018-concrete` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `ts500-2000` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `is456-2000` | beam.effective-depth, beam.shear, beam.torsion, column.axial-cap, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `nbr6118-2023` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, punching, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `nbr6118-2023` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `nsr10-c-2010` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `ds60-2011` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `e060-2009` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |

@@ -583,6 +583,24 @@ def punching_cases():
                     cases.append(dict(common, id='concrete/punching/%s-%s/%s/%s' % (tag, moments, label, code),
                                       hypotheses=['no stirrups', 'load inside the perimeter not deducted', 'the slab alone brings the load, at (ex, ey) from the column: the moment about the centroid of the section is its statics'],
                                       load=dict(V_kN=v, ex_m=ex, ey_m=ey), expect=expect, required=['punching']))
+    code = 'nbr6118-2023'
+    src, clause, band = concrete.source(code), punching.RULE['nbr']['clause'], VERDICT_BAND * TOL['rc.punching'][0]
+    for tag, cx, cy, past_x, past_y in PUNCHING_JOINTS + (('interior-oblong', 0.60, 0.30, None, None), ('edge-clear-of-the-contour', 0.35, 0.35, 1.30, None)):
+        slab = (-(bay if past_x is None else past_x), -(bay if past_y is None else past_y), bay, bay)
+        common = dict(area='concrete', code=code, tier='fast', seed=None, group='punching', required=['punching'],
+                      inputs=dict(column_x_m=cx, column_y_m=cy, slab_m=list(slab), h_mm=h * 1000, clear_cover_mm=cover * 1000, top_bar_dia_mm=dia, fck_MPa=fck, fyk_MPa=concrete.steel_grade(code)))
+        vn, u = punching.nbr_interior(cx, cy, d, fck, 0.0, 0.0)
+        if punching.rounded(cx, cy, 2 * d, slab) < u * (1 - 1e-6):
+            cases.append(dict(common, id='concrete/punching/%s/edge-withheld/%s' % (tag, code), load=dict(V_kN=round(0.2 * vn, 4), ex_m=0.0, ey_m=0.0),
+                              hypotheses=['the contour at 2d runs out to an edge, where the clause asks for the reduced contour u* and its own modulus: with neither offered, no verdict may be given'],
+                              expect=[verdict('punching.verdict', 'withheld', '19.5.2.3, 19.5.2.4', src)]))
+            continue
+        for moments, ex, ey in (('shear', 0.0, 0.0), ('eccentric', 0.10, -0.05)):
+            vn, u = punching.nbr_interior(cx, cy, d, fck, ex, ey)
+            for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                cases.append(dict(common, id='concrete/punching/%s-%s/%s/%s' % (tag, moments, label, code), load=dict(V_kN=round(factor * vn, 4), ex_m=ex, ey_m=ey),
+                                  hypotheses=['no stirrups', 'load inside the contour not deducted', 'the top steel is what the check asks for, up to the 2 % the clause counts'],
+                                  expect=[row('punching.perimeter', 'resistance', 'm', u, 'rc.punching', clause, src), verdict('punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]))
     return cases
 
 

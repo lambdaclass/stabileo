@@ -61,6 +61,9 @@ def cases():
         out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/steel-role-absent/%s' % country, group='absent-role',
                         inputs=dict(country=country, unset=['steel']), hypotheses=['the project of the country with its steel role left unbound, as an older or imported project may be'], load={},
                         expect=[presence('steel.sheet', c['steel'], 'the steel code a new project of the country designs to, never another country\'s')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/concrete-role-absent/%s' % country, group='absent-role',
+                        inputs=dict(country=country, unset=['concrete']), hypotheses=['the project of the country with its concrete role left unbound, as an older or imported project may be'], load={},
+                        expect=[presence('concrete.sheet', c['concrete'], 'the concrete code a new project of the country designs to, never another country\'s')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):
