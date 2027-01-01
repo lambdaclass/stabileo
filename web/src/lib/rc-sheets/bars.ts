@@ -35,6 +35,9 @@ export function setBeamAggregate(mm: number, share = 4 / 3, least = 0): void {
 
 export const beamAggregateMm = (): number => beamAggregate;
 
+/** What a beam's layout depends on besides its bars, cover and width. */
+export const clearSpacingKey = (): string => `${beamAggregate}/${aggregateShare}/${leastClear}`;
+
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
 export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000, leastClear);
 

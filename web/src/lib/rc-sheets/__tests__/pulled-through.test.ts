@@ -4,8 +4,9 @@
  * Expected values by hand, 25×55 cm, cover 3 cm, Ø8 stirrups, φ·fy = 0,9 · 420 MPa.
  */
 import { describe, it, expect } from 'vitest';
-import { beamRow, type BeamAdopted, type BeamDemand } from '../beam-row';
+import { beamRow, type BeamDemand } from '../beam-row';
 import { relievedFaceRatio } from '../pulled-through';
+import type { BeamAdopted } from '../types';
 import { fmt } from './fixtures/pulled-line';
 
 const sec = { b: 0.25, h: 0.55, cover: 0.03, stirrupDia: 8 };

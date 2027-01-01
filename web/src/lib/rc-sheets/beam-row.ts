@@ -3,6 +3,7 @@ import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel
 import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { phiMnOf, sectionQuery } from './beam-section-query';
 import { relievedFaceRatio } from './pulled-through';
+import { keptReadings } from './kept-readings';
 export { phiMnOf, sectionQuery } from './beam-section-query';
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { beta1, minFlexuralSteelCm2, ductilityStrain, phiFromStrain, shearSqrtFc, tensionControlledStrain } from '../engine/codes/argentina/cirsoc201-basis';
@@ -11,7 +12,7 @@ import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
 import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concurrent-demand';
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, mainCoverCheck, moreStirrup, oneBarMore, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
+import { barArea, beamFaceWithBars, clearSpacingKey, faceBars, faceLayout, groupsArea, groupsLabel, mainCoverCheck, moreStirrup, oneBarMore, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
 import type { TwistAlong } from './torsion-along';
 import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from './side-bars';
@@ -284,30 +285,68 @@ function twistedStations(d: BeamDemand, c: BeamContext): Set<BeamStationAction> 
   return new Set(d.combos.flatMap((k) => (k.stations?.some(asks) ? k.stations : [])));
 }
 
-function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, twisted: () => Set<BeamStationAction>) {
-  const all = barsAtX(d, a, p.x), shared = flexuralCage(a), own = shared !== a && !twisted().has(p) ? a : shared, bars = own === a ? all : barsAtX(d, own, p.x);
-  const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
-  const st = a.stirrups, params = paramsOf(d, c, st.dia);
-  const q = sectionQuery(c, d, tension, comp, st.dia, p.n, st, sag);
-  const main = sag ? all.bottom : all.top, depth = own === a ? q.d : d.h - faceLayout(main, d.b, c.cover, st.dia).centroidFromFace;
-  const result = evaluateBeamSections([q])?.[0];
-  const capacity = phiMnOf(result);
-  const active = p.m !== 0 || p.n !== 0;
-  const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), capacity);
-  const relieved = relievedFaceRatio(p.n, Math.abs(p.m), { b: d.b, h: d.h, cover: c.cover, stirrupDia: st.dia }, tension, comp, PHI_T * c.mat.fy);
-  const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: depth, AsTensionCm2: groupsArea(main) }, st);
-  const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: depth } } };
-  const demand = (tu: number) => shearTorsion(p.shear ? p.v : 0, tu, p.n);
-  const torque = p.shear ? p.t : 0;
-  const original = checkTorsion(params, demand(torque), EDITION, undefined, evidence, depth);
-  const tu = c.torsion === 'compatibility' ? Math.min(torque, PHI_V * original.Tcr) : torque;
-  const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, depth);
-  const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
-  const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
-  return { p, sh, tor, original, tu, perLeg, flex, relieved, stir, ratio: Math.max(flex, relieved, stir) };
+type FaceBars = Pick<BeamAdopted, 'top' | 'bottom'>;
+/** The bars at a section, all of them and those bending counts on where torsion takes its share, with what tells each face apart. */
+interface StationBars { all: FaceBars; shared: FaceBars; whole: FaceKeys; less: FaceKeys; hoops: string; material: string }
+interface FaceKeys { top: string; bottom: string }
+
+function stationBars(d: BeamDemand, c: BeamContext, a: BeamAdopted, x: number): StationBars {
+  const own = flexuralCage(a), all = barsAtX(d, a, x), shared = own === a ? all : barsAtX(d, own, x), st = a.stirrups;
+  const face = (groups: readonly BarGroup[]) => groups.map((g) => `${g.count}x${g.dia}`).join('+');
+  const keys = (bars: FaceBars): FaceKeys => ({ top: face(bars.top), bottom: face(bars.bottom) });
+  const whole = keys(all), material = [st.dia, c.mat.fc, c.mat.fy, c.cover, clearSpacingKey()].join('|');
+  return { all, shared, whole, less: shared === all ? whole : keys(shared), hoops: `${st.legs}|${st.spacing}|${c.torsion}`, material };
 }
 
-type StationCheck = (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>;
+/** Bending and the axial force at a station, with the bars it counts on. */
+function bendingCheck(d: BeamDemand, c: BeamContext, st: Stirrups, p: BeamStationAction, bars: FaceBars) {
+  const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
+  const result = evaluateBeamSections([sectionQuery(c, d, tension, comp, st.dia, p.n, undefined, sag)])?.[0];
+  const active = p.m !== 0 || p.n !== 0;
+  const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), phiMnOf(result));
+  return { flex, relieved: relievedFaceRatio(p.n, Math.abs(p.m), { b: d.b, h: d.h, cover: c.cover, stirrupDia: st.dia }, tension, comp, PHI_T * c.mat.fy) };
+}
+
+/** Shear and torsion at a station that reads them, over the depth of the bars of the face in tension. */
+function hoopCheck(d: BeamDemand, c: BeamContext, st: Stirrups, p: BeamStationAction, main: BarGroup[]) {
+  const params = paramsOf(d, c, st.dia), depth = d.h - faceLayout(main, d.b, c.cover, st.dia).centroidFromFace;
+  const sh = checkShear(params, p.v, p.n, { edition: EDITION, effectiveDepth: depth, AsTensionCm2: groupsArea(main) }, st);
+  const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: depth } } };
+  const torsion = (tu: number) => checkTorsion(params, shearTorsion(p.v, tu, p.n), EDITION, undefined, evidence, depth);
+  const original = torsion(p.t), tu = c.torsion === 'compatibility' ? Math.min(p.t, PHI_V * original.Tcr) : p.t, tor = tu === p.t ? original : torsion(tu);
+  const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
+  const stir = Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio);
+  const limits = transverseSpacingLimits(EDITION, { VsRequired: sh.Vs, bw: d.b, d: sh.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: st.dia });
+  return { p, sh, tor, original, tu, perLeg, stir, limits };
+}
+
+const bendingReadings = keptReadings<BeamDemand, BeamStationAction, ReturnType<typeof bendingCheck>>();
+const hoopReadings = keptReadings<BeamDemand, BeamStationAction, ReturnType<typeof hoopCheck>>();
+
+/** Reads the stations of one span with any cage, calculating only what its bars and stirrups change. */
+function stationReader(d: BeamDemand, c: BeamContext) {
+  const bending = bendingReadings(d), hoops = hoopReadings(d), barsOf = new WeakMap<BeamAdopted, Map<number, StationBars>>();
+  let twisted: Set<BeamStationAction> | undefined;
+  const barsAlong = (cage: BeamAdopted, x: number) => {
+    let along = barsOf.get(cage);
+    if (!along) barsOf.set(cage, along = new Map());
+    let at = along.get(x);
+    if (!at) along.set(x, at = stationBars(d, c, cage, x));
+    return at;
+  };
+  return {
+    bending(cage: BeamAdopted, p: BeamStationAction) {
+      const at = barsAlong(cage, p.x), less = at.shared !== at.all && (twisted ??= twistedStations(d, c)).has(p), keys = less ? at.less : at.whole;
+      return bending(p, `${keys.top}|${keys.bottom}|${at.material}`, () => bendingCheck(d, c, cage.stirrups, p, less ? at.shared : at.all));
+    },
+    hoops(cage: BeamAdopted, p: BeamStationAction) {
+      const at = barsAlong(cage, p.x), main = p.m >= 0 ? 'bottom' : 'top';
+      return hoops(p, `${at.whole[main]}|${at.hoops}|${at.material}`, () => hoopCheck(d, c, cage.stirrups, p, at.all[main]));
+    },
+  };
+}
+
+type StationCheck = ReturnType<typeof stationReader>;
 
 function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requirement, read: StationCheck): Evaluation {
   const sd = a.stirrups.dia;
@@ -320,10 +359,10 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
     return { s, max: crackMax, ok: !used || (outer.length > 0 && s <= crackMax + 1e-6) };
   };
   const hogUsed = req.top > 0;
-  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read(a, p));
+  const actions = d.combos.flatMap(k => k.stations ?? []).filter(p => p.shear).map(p => read.hoops(a, p));
   const governing = actions.reduce<typeof actions[number] | undefined>((w, x) => !w || x.sh.ratio > w.sh.ratio ? x : w, undefined);
   const shear = governing?.sh ?? checkShear(paramsOf(d, c, sd), d.vu.value, d.nAtV, { edition: EDITION, AsTensionCm2: groupsArea(a.bottom) }, { legs: a.stirrups.legs, spacing: a.stirrups.spacing });
-  const limits = (actions.length ? actions.map(r => r.sh) : [shear]).map(sh => transverseSpacingLimits(EDITION, { VsRequired: sh.Vs, bw: d.b, d: sh.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd }));
+  const limits = actions.length ? actions.map(r => r.limits) : [transverseSpacingLimits(EDITION, { VsRequired: shear.Vs, bw: d.b, d: shear.d, fc: c.mat.fc, cover: c.cover, stirrupDiaMm: sd })];
   const requiredLegs = Math.max(...limits.map(l => l.requiredLegs));
   const supportedLegs = Math.min(...SECTION_NAMES.map(s => faceBars(barsAt(a, s).bottom, d.b, c.cover, sd).filter(b => b.row === 0).length));
   const ab = barArea(sd);
@@ -534,17 +573,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   const skin = webSkin(d, c);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
-  const stationCache = new WeakMap<BeamAdopted, Map<BeamStationAction, ReturnType<typeof stationCheck>>>();
-  let twisted: Set<BeamStationAction> | undefined;
-  const read: StationCheck = (cage, action) => {
-    let cache = stationCache.get(cage);
-    if (!cache) { cache = new Map(); stationCache.set(cage, cache); }
-    const cached = cache.get(action);
-    if (cached) return cached;
-    const result = stationCheck(d, c, cage, action, () => (twisted ??= twistedStations(d, c)));
-    cache.set(action, result);
-    return result;
-  };
+  const read = stationReader(d, c);
 
   const flexReq = (mu: number, nc: number, sagging = false) => checkSheetFlexure(p, mu, nc, sagging ? d.flange : undefined);
   const posReq = SECTION_NAMES.map((s) => ({ s, r: flexReq(sectionOf(d, s).pos.value, sectionOf(d, s).nPos, true), env: sectionOf(d, s).pos, n: sectionOf(d, s).nPos }));
@@ -760,7 +789,10 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
   const tcr = checkTorsion(p, shearTorsion(0, 0), EDITION).Tcr;
   const rows = d.combos.map((k, i) => {
     if (k.stations) {
-      const checked = k.stations.map(p => read(a, p));
+      const checked = k.stations.map((p) => {
+        const b = read.bending(a, p), stir = p.shear ? read.hoops(a, p).stir : 0;
+        return { p, ...b, stir, ratio: Math.max(b.flex, b.relieved, stir) };
+      });
       const worst = checked.reduce<typeof checked[number] | undefined>((w, r) => !w || r.ratio > w.ratio ? r : w, undefined);
       const ratio = worst?.ratio ?? Infinity;
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
