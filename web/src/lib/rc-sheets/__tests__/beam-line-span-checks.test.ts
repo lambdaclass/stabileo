@@ -1,6 +1,6 @@
 /**
- * How many times a line reads one of its spans whole, every combination at every section. Each
- * reading costs as much as designing the span again, so a building's time follows this count.
+ * What a line costs: how many times it reads one of its spans whole, every combination at every
+ * section, and how many section strengths it asks of the code. A building's time follows them.
  */
 import { describe, it, expect } from 'vitest';
 import { beamLine, CIRSOC_LINE } from '../beam-line';
@@ -19,5 +19,15 @@ describe('a line some combinations pull reads its spans whole', () => {
     expect(line.proposed).toEqual(beamLine(rows, bctx as never, undefined, fmt).proposed);
     expect(whole).toBeGreaterThan(spans);
     expect(whole).toBeLessThanOrEqual(most);
+  });
+
+  it('and asks for each section strength once', () => {
+    const rows = pulled(3, 5, 0.4, 0.125, [{ sag: 120, hog: 60, n: 40 }, { sag: 72, hog: 36, n: -450 }, { sag: 60, hog: 40, n: -225 }], 8);
+    const asked: string[] = [];
+    const counted: typeof CIRSOC_LINE = { ...CIRSOC_LINE, moments: (c, qs) => { asked.push(...qs.map(({ demand, ...q }) => `${rows.findIndex((r) => r.demand === demand)}|${JSON.stringify(q)}`)); return CIRSOC_LINE.moments(c, qs); } };
+    const line = beamLine(rows, bctx as never, undefined, fmt, counted);
+    expect(line.proposed).toEqual(beamLine(rows, bctx as never, undefined, fmt).proposed);
+    expect(asked.length).toBeGreaterThan(50);
+    expect(asked.length - new Set(asked).size).toBe(0);
   });
 });

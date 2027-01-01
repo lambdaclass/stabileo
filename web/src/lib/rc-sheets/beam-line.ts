@@ -474,7 +474,19 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return { bottom, top, supportTop, spanBottom, bent, stirrups: sorted.map((r) => r.proposed.stirrups) };
   };
 
-  const capQueries = (qs: LineQuery[]) => code.moments(c, qs);
+  const strengths = new Map<string, number>(), demandIds = new Map<LineQuery['demand'], number>();
+  /** Design strengths, each asked of the code once: the bars tried on a line ask for the same sections over and over. */
+  const capQueries = (qs: LineQuery[]): number[] => {
+    const keys = qs.map(({ demand, ...rest }) => {
+      if (!demandIds.has(demand)) demandIds.set(demand, demandIds.size);
+      return `${demandIds.get(demand)}|${JSON.stringify(rest)}`;
+    });
+    const asked = new Map(qs.flatMap((q, i) => (strengths.has(keys[i]!) ? [] : [[keys[i]!, q] as const])));
+    const got = asked.size ? code.moments(c, [...asked.values()]) : [];
+    if (got.length < asked.size) return code.moments(c, qs);
+    [...asked.keys()].forEach((key, i) => strengths.set(key, got[i]!));
+    return keys.map((key) => strengths.get(key)!);
+  };
   const shearQuery = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => ({ demand: s.row.demand, tension, compression, sd, sagging, nc });
   /** What torsion takes of each face of a span, cm²: flexure does not count on it. */
   const torsionShare = (s: Span) => torsionOnFace(s.row.proposed.torsionLong);
@@ -1334,7 +1346,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   /** What the runs leave short: combinations, and for a twisted or pulled line faces under the area their span asks and metres under the minimum, a point as one combination. */
   const runsShort = () => combosShort() + (twistedOrPulled ? areasShort() + 100 * minShortOf(proposed, bars).length : 0);
   /** What else fails in the line as laid out: bars that do not fit, cuts the code does not allow, hooks too long for the depth. */
-  const flaws = () => lastCuts.filter((x) => x.legality === 'illegal').length + lastMisfits.length + spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + spanRowOf(k, closed(sa)).verifications.filter((v) => !v.ok && !RAISED_FOR.has(v.label)).length, 0);
+  const flaws = () => lastCuts.filter((x) => x.legality === 'illegal').length + lastMisfits.length + spanAdoptedOf(proposed, bars).reduce((n, sa, k) => n + (spanRowOf(k, sa).verifications.every((v) => v.ok) ? 0 : spanRowOf(k, closed(sa)).verifications.filter((v) => !v.ok && !RAISED_FOR.has(v.label)).length), 0);
   /** Heavier runs where a combination that pulls the line, or the minimum of a twisted or pulled one, leaves them short and one more bar at a support or in a span does not do. */
   const raiseRuns = () => {
     if (!code.spanRow || !(pulledShort() || runsShort() > combosShort())) return;
