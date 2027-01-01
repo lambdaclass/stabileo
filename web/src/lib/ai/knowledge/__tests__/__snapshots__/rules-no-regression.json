@@ -6062,6 +6062,100 @@
       ]
      },
      {
+      "label": "Solid-web portal with stays at the purlins",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 14,
+        "bayM": 6,
+        "frames": 7,
+        "clearHeightM": 6,
+        "columnKind": "solid",
+        "column": {
+         "widthM": 0.6,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 14,
+         "endDepthM": 0.7,
+         "riseM": 1.4,
+         "depthM": 1.2,
+         "plateauM": 0,
+         "panelsPerHalf": 5,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss",
+         "rafterPanels": 5,
+         "rafterStays": true
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "rafter": "IPE 270",
+        "column": "IPE 330",
+        "beam": "IPE 200",
+        "purlin": "UPN 100",
+        "bracing": "L 50x50x5"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.35,
+       "liveLoad": 0.5,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 14 m span, 7 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Solid web. 198 members.",
+      "members": 198,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 14,
+        "bay_m": 6,
+        "frames": 7,
+        "clear_height_m": 6,
+        "dead_load": 0.35,
+        "live_load": 0.5,
+        "truss": {
+         "kind": "rolledPortal",
+         "flange_stays": true
+        },
+        "columns": {
+         "kind": "solid"
+        },
+        "profiles": {
+         "rafter": "IPE 270",
+         "column": "IPE 330",
+         "purlin": "UPN 100"
+        },
+        "interpretation": "Solid-web portal with stays at the purlins"
+       }
+      },
+      "startingKgM2": 28.231787226022234,
+      "source": "rules",
+      "rules": [
+       "steel.shed.portal.or.truss",
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     },
+     {
       "label": "Pratt L/15, usual depth",
       "spec": {
        "kind": "generated",
@@ -6984,6 +7078,100 @@
       ]
      },
      {
+      "label": "Solid-web portal with stays at the purlins",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 24,
+        "bayM": 6,
+        "frames": 26,
+        "clearHeightM": 6,
+        "columnKind": "solid",
+        "column": {
+         "widthM": 1,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 24,
+         "endDepthM": 1.2,
+         "riseM": 2.4,
+         "depthM": 2,
+         "plateauM": 0,
+         "panelsPerHalf": 8,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss",
+         "rafterPanels": 8,
+         "rafterStays": true
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "rafter": "IPE 450",
+        "column": "IPE 550",
+        "beam": "IPE 200",
+        "purlin": "UPN 120",
+        "bracing": "L 50x50x5"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 24 m span, 26 frames every 6 m, 6 m clear height. Truss: Solid-web portal. Columns: Solid web. 965 members.",
+      "members": 965,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 24,
+        "bay_m": 6,
+        "frames": 26,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "rolledPortal",
+         "flange_stays": true
+        },
+        "columns": {
+         "kind": "solid"
+        },
+        "profiles": {
+         "rafter": "IPE 450",
+         "column": "IPE 550",
+         "purlin": "UPN 120"
+        },
+        "interpretation": "Solid-web portal with stays at the purlins"
+       }
+      },
+      "startingKgM2": 34.20511801015155,
+      "source": "rules",
+      "rules": [
+       "steel.shed.portal.or.truss",
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     },
+     {
       "label": "Pratt L/15, usual depth",
       "spec": {
        "kind": "generated",
@@ -7731,6 +7919,100 @@
          "purlin": "UPN 160"
         },
         "interpretation": "Solid-web portal"
+       }
+      },
+      "startingKgM2": 39.8267676590326,
+      "source": "rules",
+      "rules": [
+       "steel.shed.portal.or.truss",
+       "steel.portal.rafter.depth",
+       "steel.portal.column.inertia",
+       "steel.purlin.span"
+      ]
+     },
+     {
+      "label": "Solid-web portal with stays at the purlins",
+      "spec": {
+       "kind": "generated",
+       "generator": "shed",
+       "params": {
+        "spanM": 30,
+        "bayM": 7.5,
+        "frames": 9,
+        "clearHeightM": 6,
+        "columnKind": "solid",
+        "column": {
+         "widthM": 1.2,
+         "divisions": 6,
+         "lacing": "zigzag",
+         "fixedBase": false
+        },
+        "longitudinalBeams": true,
+        "roof": true,
+        "truss": {
+         "kind": "rolledPortal",
+         "spanM": 30,
+         "endDepthM": 1.5,
+         "riseM": 3,
+         "depthM": 2.5,
+         "plateauM": 0,
+         "panelsPerHalf": 10,
+         "halfTruss": false,
+         "archCurve": "semiArch",
+         "webPattern": "pratt",
+         "subdivideDiagonals": false,
+         "chordContinuity": "frame",
+         "webContinuity": "truss",
+         "rafterPanels": 10,
+         "rafterStays": true
+        },
+        "purlins": true,
+        "wallBracing": true,
+        "roofBracing": true,
+        "trussBracing": true,
+        "bracingBays": "end",
+        "fixedBase": true,
+        "crane": null,
+        "spans": 1
+       },
+       "profiles": {
+        "rafter": "IPE 550",
+        "column": "IPE 750 x 134",
+        "beam": "IPE 200",
+        "purlin": "UPN 160",
+        "bracing": "L 50x50x5"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Shed of 30 m span, 9 frames every 7.5 m, 6 m clear height. Truss: Solid-web portal. Columns: Solid web. 454 members.",
+      "members": 454,
+      "call": {
+       "name": "create_shed",
+       "input": {
+        "span_m": 30,
+        "bay_m": 7.5,
+        "frames": 9,
+        "clear_height_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "truss": {
+         "kind": "rolledPortal",
+         "flange_stays": true
+        },
+        "columns": {
+         "kind": "solid"
+        },
+        "profiles": {
+         "rafter": "IPE 550",
+         "column": "IPE 750 x 134",
+         "purlin": "UPN 160"
+        },
+        "interpretation": "Solid-web portal with stays at the purlins"
        }
       },
       "startingKgM2": 39.8267676590326,

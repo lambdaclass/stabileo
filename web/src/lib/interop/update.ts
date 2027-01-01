@@ -2,6 +2,7 @@ import { modelStore, uiStore } from '../store';
 import type { LoadCaseType, Release } from '../store/model.svelte';
 import { loadFixture, replayLoad, replaySupport, type FixtureLoader } from '../templates/load-fixture';
 import { jsonLoad, jsonMaterial, jsonSection, memberLengths, supportRow, toJSONModel } from './to-json-model';
+import { levelShells } from './shell-pressure';
 import { exchangeFromModel, sectionToExchange } from './from-model';
 import { diffModels, sameMaterial, sameSection, type Change, type ModelDiff } from './diff';
 import { emptyLink, findLink, linkGroup, LINK_KIND, type InteropLink } from './link';
@@ -241,6 +242,7 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
     }
     const shellIds = new Map([...shells].map(([ext, id]) => [ext, Math.abs(id)]));
     const incomingLengths = memberLengths(incoming);
+    const level = levelShells(incoming);
     const triangles = new Set([...shells].filter(([, id]) => id < 0).map(([ext]) => ext));
     const replaceLoads = (ext: string, caseId: number): number => {
       const ownNodes = new Set(nodes.values()), ownMembers = new Set(members.values()), ownShells = new Set(shells.values());
@@ -260,7 +262,7 @@ export function applyChanges(incoming: ExchangeModel, diff: ModelDiff, accepted:
       let lost = placeAreaLoads(incoming.loads.filter((l): l is AreaLoad => l.case === ext && l.kind === 'area'), () => caseId, target);
       for (const l of incoming.loads) {
         if (l.case !== ext || l.kind === 'area') continue;
-        const row = jsonLoad(l, caseId, { nodes, members, shells: shellIds, triangles, lengths: incomingLengths });
+        const row = jsonLoad(l, caseId, { nodes, members, shells: shellIds, triangles, lengths: incomingLengths, level });
         if (row) replayLoad(row, api, identityMaps); else lost++;
       }
       return lost;

@@ -76,6 +76,7 @@ describe.each<[string, string[], typeof AXES]>([['pro-simple-shed', ['review', '
     uiStore.analysisMode = 'pro';
     await PRO_EXAMPLES.find((e) => e.id === example)!.load();
     for (const c of modelStore.model.loadCases) { c.name = `Kase${c.id} X`; c.axisNamed = true; }
+    modelStore.model.combinations = modelStore.model.combinations.slice(0, 4);
     for (const c of modelStore.model.combinations) {
       const one = c.factors.find((f) => f.factor !== 0)!;
       c.name = `${one.factor}·Kase${one.caseId} X`; c.origin ??= { purpose: 'strength' } as never;

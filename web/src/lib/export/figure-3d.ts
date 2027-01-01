@@ -31,11 +31,7 @@ import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
 import { hasUnsignedForces, computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind, type ElementDiagram3D } from '../engine/diagrams-3d';
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
-import { computeDeformedShape3DPair, type ElementEI } from '../three/deformed-shape-3d';
-import { eiOf } from '../engine/member-deflection';
-import { movedMemberEnds } from '../engine/member-offsets';
-import { solveStiffnessFactors } from '../engine/member-behaviour';
-import { takesNoBending } from '../engine/member-loads';
+import { memberCurves, refinedPeak } from './member-curves';
 import { displayedLoads3D, despieceNote3D, despieceDrawsActions, despieceNoteText } from '../store/displayed-loads-3d';
 import { drawFreeBody, type P3 } from '../canvas/free-body';
 import { createLabelCollector } from '../canvas/label-layout';
@@ -98,6 +94,9 @@ const COLORS: Record<string, { fill: string; stroke: string }> = {
   shearZ: { fill: 'rgba(40, 160, 150, 0.22)', stroke: '#28a096' },
   axial: { fill: 'rgba(217, 164, 65, 0.22)', stroke: '#d9a441' },
 };
+/** Past this many members a diagram writes only its largest values: one label per member hides the structure. */
+const MANY_MEMBERS = 30;
+const MOST_LABELS = 12;
 const SYM: Record<Diagram3DKind, string> = { momentY: 'My', momentZ: 'Mz', shearY: 'Vy', shearZ: 'Vz', axial: 'N', torsion: 'T' };
 
 /**
@@ -321,37 +320,20 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         drawMembers('#8fa3b3', 1.2, [5, 4]);
         const pts = [...modelStore.nodes.values()].map((n) => projectNodeToScene(n, flat()));
         const disp = new Map(r3d.displacements.map((d) => [d.nodeId, d]));
-        const efMap = new Map(r3d.elementForces.map((f) => [f.elementId, f]));
         // Compute the actual member curves once at unit scale. Their interior movement counts
         // even when all node translations are zero (a simple span or a fixed-fixed beam).
-        const curves: Array<{ p0: P3[]; p1: P3[] }> = [];
+        const curves = opts.curves ?? memberCurves(r3d, flat(), opts.modeShape);
         let memberDisplacement = 0;
-        for (const e of modelStore.elements.values()) {
-          const nI = modelStore.nodes.get(e.nodeI), nJ = modelStore.nodes.get(e.nodeJ);
-          const jointI = disp.get(e.nodeI), jointJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
-          if (!nI || !nJ || !jointI || !jointJ) continue;
-          const sceneI = projectNodeToScene(nI, flat()), sceneJ = projectNodeToScene(nJ, flat());
-          const { pI, pJ, dI, dJ } = flat()
-            ? { pI: sceneI, pJ: sceneJ, dI: jointI, dJ: jointJ }
-            : movedMemberEnds(e, sceneI, sceneJ, jointI, jointJ, modelStore.sections.get(e.sectionId)?.rotation);
-          const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id));
-          const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
-          const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
-          const pair = takesNoBending(e) || !ef || !ei ? {
-            p0: [pI, pJ], p1: [
-              { x: pI.x + dI.ux, y: pI.y + dI.uy, z: (pI.z ?? 0) + dI.uz },
-              { x: pJ.x + dJ.ux, y: pJ.y + dJ.uy, z: (pJ.z ?? 0) + dJ.uz },
-            ],
-          } : computeDeformedShape3DPair(
-            { id: e.nodeI, x: pI.x, y: pI.y, z: pI.z ?? 0 }, { id: e.nodeJ, x: pJ.x, y: pJ.y, z: pJ.z ?? 0 },
-            dI, dJ, ef, ei, localY, roll || undefined,
-          );
-          for (let k = 0; k < pair.p0.length; k++) {
-            const p = pair.p0[k]!, q = pair.p1[k]!;
-            memberDisplacement = Math.max(memberDisplacement, Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)));
-          }
-          curves.push(pair);
+        let inner: { p: P3; q: P3; d: number } | null = null;
+        for (const pair of curves) {
+          const moved = pair.p0.map((p, k) => { const q = pair.p1[k]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); });
+          for (const d of moved) memberDisplacement = Math.max(memberDisplacement, d);
+          if (pair.p0.length < 3) continue;
+          const first = pair.p0[0]!;
+          const peak = refinedPeak(pair.p0.map((p) => Math.hypot(p.x - first.x, p.y - first.y, (p.z ?? 0) - (first.z ?? 0))), moved);
+          if (peak.index > 0 && peak.index < pair.p0.length - 1 && (!inner || peak.value > inner.d)) inner = { p: pair.p0[peak.index]!, q: pair.p1[peak.index]!, d: peak.value };
         }
+        memberDisplacement = Math.max(memberDisplacement, inner?.d ?? 0);
         const scale = deformedFigureScale(pts, r3d.displacements, resultsStore.deformedScale, memberDisplacement);
         drawShells(undefined, (id) => {
           const n = modelStore.nodes.get(id), d = disp.get(id);
@@ -373,7 +355,14 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         }
         ctx.restore();
         if (opts.values) {
-          const top = [...r3d.displacements].sort((a, b) => Math.hypot(b.ux, b.uy, b.uz) - Math.hypot(a.ux, a.uy, a.uz)).slice(0, 4);
+          const size = (d: { ux: number; uy: number; uz: number }) => Math.hypot(d.ux, d.uy, d.uz);
+          const top = [...r3d.displacements].sort((a, b) => size(b) - size(a)).slice(0, 4)
+            .filter((d) => size(d) > 0.01 * memberDisplacement);
+          const nodalTop = top.length ? size(top[0]!) : 0;
+          if (inner && inner.d > 1.001 * nodalTop) {
+            const s = toScreen({ x: inner.p.x + (inner.q.x - inner.p.x) * scale, y: inner.p.y + (inner.q.y - inner.p.y) * scale, z: (inner.p.z ?? 0) + ((inner.q.z ?? 0) - (inner.p.z ?? 0)) * scale });
+            labels.add({ text: displacementText(inner.d, 2, uiStore.unitSystem), colour: '#7fd4cc', font: 'bold 10.5px sans-serif', box: { x: s.x + 6, y: s.y + 8, width: 0, height: 0, dirX: 0, dirY: 1, priority: inner.d, anchorX: 'left', sweep: 'any' } });
+          }
           for (const d of top) {
             const n = modelStore.nodes.get(d.nodeId); if (!n) continue;
             const p = projectNodeToScene(n, flat());
@@ -443,24 +432,36 @@ export function createFigure3DRenderer(): Figure2DRenderer {
       if ((content === 'moment' || content === 'shear' || content === 'axial') && r3d) {
         drawMembers();
         const kinds = components3D(content, r3d);
+        const placed = new Set<string>();
+        const written = (kind: Diagram3DKind, dg: ElementDiagram3D, pI: P3, pJ: P3) => {
+          const at = dg.points.find((p) => p.value === dg.maxAbsValue) ?? dg.points[0]!;
+          const where = toScreen({ x: pI.x + (pJ.x - pI.x) * at.t, y: pI.y + (pJ.y - pI.y) * at.t, z: (pI.z ?? 0) + ((pJ.z ?? 0) - (pI.z ?? 0)) * at.t });
+          const cell = [where.x, where.y].map((px) => Math.round(px / 4)).join();
+          const key = `${kind}:${dg.maxAbsValue.toPrecision(4)}@${cell}`;
+          if (placed.has(key)) return true;
+          placed.add(key);
+          return false;
+        };
         // Every member's diagram on one scale per component, standing about 45 px off the member.
         for (const kind of kinds) {
           const gmax = diagramMax(r3d, kind);
           if (!(gmax > 1e-9)) continue;
+          const ofMember = new Map(r3d.elementForces.map((f) => [f.elementId, figureDiagrams(r3d, f, kind)]));
+          const peaks = [...ofMember.values()].map((ds) => Math.max(...ds.map((d) => Math.abs(d.maxAbsValue)))).sort((a, b) => b - a);
+          const labelled = peaks.length > MANY_MEMBERS ? peaks[MOST_LABELS - 1] ?? 0 : 0;
           const pxPerUnit = 45 / gmax;
           const col = COLORS[kind] ?? COLORS.axial!;
           const perpDir = getDiagramLocalDirection(kind);
           const isMoment = kind === 'momentY' || kind === 'momentZ';
           for (const e of modelStore.elements.values()) {
-            const ef = r3d.elementForces.find((f) => f.elementId === e.id);
+            const diagrams = ofMember.get(e.id);
             const pI = scenePos(e.nodeI), pJ = scenePos(e.nodeJ);
-            if (!ef || !pI || !pJ) continue;
+            if (!diagrams || !pI || !pJ) continue;
             const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
             const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
             let axes;
             try { axes = computeLocalAxes3D({ id: 0, x: pI.x, y: pI.y, z: pI.z ?? 0 }, { id: 0, x: pJ.x, y: pJ.y, z: pJ.z ?? 0 }, localY, roll || undefined, leftHand); } catch { continue; }
             const { perpVec, sign } = computeDiagramDisplayDirection(axes, perpDir, diagramSides.towardLocal, diagramSides.isInverted(kind));
-            const diagrams = figureDiagrams(r3d, ef, kind);
             // The offset in world units that stands `pxPerUnit` px per kN on the page.
             const sI = toScreen(pI), probe = toScreen({ x: pI.x + perpVec.x, y: pI.y + perpVec.y, z: (pI.z ?? 0) + perpVec.z });
             const pxPerMetre = Math.hypot(probe.x - sI.x, probe.y - sI.y);
@@ -477,7 +478,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
               ctx.beginPath();
               dg.points.forEach((p, i) => { const s = toScreen(tip(p.t, p.value)); if (i) ctx.lineTo(s.x, s.y); else ctx.moveTo(s.x, s.y); });
               ctx.strokeStyle = col.stroke; ctx.lineWidth = 1.4; ctx.stroke();
-              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax) {
+              if ((opts.values || dg.extrema === 'bounded') && Math.abs(dg.maxAbsValue) > 0.02 * gmax && (dg.extrema === 'bounded' || Math.abs(dg.maxAbsValue) >= labelled) && !written(kind, dg, pI, pJ)) {
                 const at = dg.points.find((p) => p.value === dg.maxAbsValue) ?? dg.points[0]!;
                 const s = toScreen(tip(at.t, at.value)), sb = toScreen(base(at.t));
                 const dx = s.x - sb.x, dy = s.y - sb.y, l = Math.hypot(dx, dy) || 1;

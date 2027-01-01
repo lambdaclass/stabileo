@@ -11,7 +11,7 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  */
 import { computeStationDemands } from '../../verification-service';
 import { firstOrderOf } from './sway';
-import { steelLengthsOnLocalZ, steelRuns } from '../../steel/flange-bracing';
+import { staysAssumed, STAYS_REASON, steelLengthsOnLocalZ, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
@@ -180,6 +180,9 @@ export function runOtherCode(code: OtherCode, contexts: MemberContext[], opts: R
   return runCompleteOtherCode(code, completeMemberCases(completeMemberDemands(contexts, opts.memberIds)), opts);
 }
 
+/** What the member's check leaves to confirm whatever its demands: the code's own, and stays nobody has designed. */
+const flagsOf = (code: OtherCode, ctx: MemberContext, m: { unevaluated?: string[] }): string[] => [...gapsOf(code, ctx, m.unevaluated), ...(staysAssumed(ctx.flanges) ? [STAYS_REASON] : [])];
+
 function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts, opts: RunOptions): OtherCodeRun {
   const contexts = [...new Set(complete.values.map(r => r.member))];
   const byMember = complete.partition(r => r.member);
@@ -195,7 +198,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     const seen = new Set(governing.map(d => `${d.comboId}|${d.stationT}`));
     const rest = converted.filter(r => !r.governing).map(r => r.demand).filter(d => { const k = `${d.comboId}|${d.stationT}`; if (seen.has(k)) return false; seen.add(k); return true; });
     const straight = [...governing, ...rest], bent = onOwnDeflection(code, ctx, straight);
-    ready.push({ ctx, data: m.data, flags: [...gapsOf(code, ctx, m.unevaluated), ...(bent?.unbounded ? [UNBOUNDED_DEFLECTION] : [])], list: bent?.demands ?? straight });
+    ready.push({ ctx, data: m.data, flags: [...flagsOf(code, ctx, m), ...(bent?.unbounded ? [UNBOUNDED_DEFLECTION] : [])], list: bent?.demands ?? straight });
   }
   /*
    * The member's reading is its worst ratio, and it carries every check the engine left out at
@@ -318,7 +321,7 @@ async function certifyCompleteOtherCode(
   for (const ctx of contexts) {
     const m = code.member(ctx);
     if ('skip' in m || ctx.demands.length === 0) continue;
-    if (gapsOf(code, ctx, m.unevaluated).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
+    if (flagsOf(code, ctx, m).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
     const all = ConcurrentDemand.fromCompleteTuples(byMember.get(ctx)!.forMembers([ctx.elementId])).values.map(r => r.demand), bent = onOwnDeflection(code, ctx, all);
     if (bent && (bent.demands !== all || bent.unbounded)) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
     ready.push({ ctx, data: m.data, all });

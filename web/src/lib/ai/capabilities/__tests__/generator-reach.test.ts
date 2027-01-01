@@ -20,7 +20,7 @@ const CRANE: Readonly<Record<keyof NonNullable<ShedParams['crane']>, string>> = 
 };
 const TRUSS: Readonly<Record<keyof TrussParams, string>> = {
   spanM: 'span_m', kind: 'kind', webPattern: 'web', archCurve: 'arch_curve', riseM: 'rise_m', endDepthM: 'end_depth_m', depthM: 'depth_m', plateauM: 'plateau_m', panelsPerHalf: 'panels_per_half', rafterPanels: 'panels_per_half',
-  halfTruss: 'monopitch', subdivideDiagonals: 'subdivide_diagonals', chordContinuity: 'chords', webContinuity: 'web_ends', variableSection: 'taper',
+  halfTruss: 'monopitch', subdivideDiagonals: 'subdivide_diagonals', chordContinuity: 'chords', webContinuity: 'web_ends', variableSection: 'taper', rafterStays: 'flange_stays',
 };
 const FOOTBRIDGE: Readonly<Record<keyof FootbridgeParams, string>> = { spanM: 'span_m', widthM: 'width_m', depthM: 'depth_m', panels: 'panels', web: 'web', deck: 'deck' };
 

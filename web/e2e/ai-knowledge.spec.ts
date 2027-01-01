@@ -150,4 +150,33 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(sent.match(/^\d\. /gm)).toHaveLength(3);
     expect(sent).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
   });
+
+  test('a solid-web portal is compared as it stands and with stays, says that they are not in the model and claims no saving while the second order is to confirm, never recommends them, and the one taken keeps them as an assumption when it is opened again', async ({ pro: page }) => {
+    test.setTimeout(300_000);
+    const shed = { kind: 'shed', span_m: 16, length_m: 12, clear_height_m: 6, spacing_m: 6, live_load: 0.5, dead_load: 0.25, objective: 'weight', interpretation: 'A 16 m shed.' };
+    const bodies = await openWithAnswers(page, [() => toolUseStream('knowledge_brief', shed)]);
+    await page.getByTestId('ai-knowledge-compare').click({ timeout: 20_000 });
+    await page.getByTestId('ai-knowledge-confirm-yes').click();
+    await expect(page.getByTestId('ai-compare-take-0')).toBeEnabled({ timeout: 240_000 });
+    await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: 'The stays are not in the model' })).toHaveCount(1);
+    await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: 'With stays the portal goes from' })).toHaveCount(0);
+    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="ai-compare-row-"]').filter({ hasText: 'Solid-web portal' })).toHaveCount(2);
+    const portal = page.locator('[data-testid^="ai-compare-row-"]').filter({ hasText: 'Solid-web portal with stays' });
+    await expect(portal).toHaveCount(1);
+    await expect(portal).not.toHaveClass(/best/);
+    await expect(portal.locator('[data-testid^="ai-compare-pending-"]')).toHaveCount(1);
+    await portal.locator('[data-testid^="ai-compare-take-"]').click();
+    const held = () => page.evaluate(() => {
+      const { snapshot: s } = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { elements: Array<[number, { bracing?: { bottom?: unknown } }]>; provenance?: { assumptions: string[] } } };
+      return { stays: s.elements.filter(([, e]) => e.bracing?.bottom === 'stays').length, assumed: s.provenance?.assumptions ?? [] };
+    });
+    await expect.poll(async () => (await held()).stays, { timeout: 30_000 }).toBeGreaterThan(0);
+    const applied = await held();
+    expect(applied.assumed).toEqual(expect.arrayContaining(['generator.assume.rafterStays', 'knowledge.tubeJoints']));
+    const saved = await page.evaluate(() => window.__stabileo.serializeProject());
+    expect(await page.evaluate((json) => window.__stabileoActions.loadProject(JSON.parse(json)), saved)).toBe(true);
+    expect(await held()).toEqual(applied);
+    expect(bodies).toHaveLength(1);
+  });
 });

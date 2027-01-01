@@ -625,4 +625,27 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn a_multi_case_certificate_gives_shell_bounds_per_unit_of_displacement() {
+        use super::super::combinations::certify_multi_case_3d;
+        use crate::solver::load_cases::{CombinationDef, LoadCase3D, MultiCaseInput3D};
+        let strip = shell_strip(Shell::Mitc4);
+        let loads = strip.loads.clone();
+        assert!(!loads.is_empty());
+        let solver = SolverInput3D { loads: vec![], ..strip };
+        let case = |name: &str| LoadCase3D { name: name.into(), loads: loads.clone() };
+        let combination = CombinationDef { name: "C".into(), factors: HashMap::from([("A".into(), 1.2), ("B".into(), 1.6)]) };
+        let input = MultiCaseInput3D { solver: solver.clone(), load_cases: vec![case("A"), case("B")], combinations: vec![combination] };
+        let out = certify_multi_case_3d(&input).unwrap();
+        let b = out.combinations[0].disp_abs_bound.expect("the combination is certified");
+        let whole = shell_bounds_3d(&solver, b);
+        assert_eq!(out.shell_unit_bounds.len(), solver.quads.len());
+        for (unit, all) in out.shell_unit_bounds.iter().zip(&whole) {
+            assert_eq!((&unit.kind, unit.element_id), (&all.kind, all.element_id));
+            for (u, w) in [(unit.mx, all.mx), (unit.sigma_xx, all.sigma_xx), (unit.qy.unwrap(), all.qy.unwrap())] {
+                assert!(w > 0.0 && (u * b - w).abs() <= 4.0 * f64::EPSILON * w, "{u} × {b} against {w}");
+            }
+        }
+    }
 }

@@ -1050,6 +1050,8 @@ export interface MultiCaseCertificate<F = ForceBound2D | ForceBound3D, S = Stati
   cases: CaseCertificate<F>[];
   combinations: CombinationCertificate<F, S>[];
   envelope: CombinationCertificate<F, S>;
+  /** 3D: shell bounds per unit of displacement bound, for every certified case and combination of the bundle. */
+  shellUnitBounds?: ShellBound[];
 }
 
 /**

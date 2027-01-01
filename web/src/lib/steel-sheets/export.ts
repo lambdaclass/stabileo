@@ -25,6 +25,8 @@ export function cutPiecesOf(pieces: readonly SheetPiece[], t: T): CutPiece[] {
   }));
 }
 
+const countsOnStays = (p: SheetPiece): boolean => p.flanges.top.source === 'assumed' || p.flanges.bottom.source === 'assumed';
+
 /** `state` words a verdict as the sheet shows it: a pass is provisional while the code is not validated. */
 export function piecesCsv(pieces: readonly SheetPiece[], role: SteelRole, proposals: ReadonlyMap<string, Proposal | null>, t: T, state: (v: CutMark['verdict']) => string): string {
   const { header, rows } = piecesTable(pieces, role, proposals, t, state);
@@ -39,7 +41,7 @@ function piecesTable(pieces: readonly SheetPiece[], role: SteelRole, proposals: 
     const prop = proposals.get(p.groupKey);
     const g = p.governing?.governing;
     return [pieceName(p, t), p.level ?? '', p.sectionName, p.gradeName, r3(p.length), r3(p.flanges.top.Lb), r3(p.flanges.bottom.Lb), ...SHEET_COLUMNS.map((c) => r3(ratios[c])), r3(p.ratio),
-      g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', state(p.verdict)];
+      g ? `${g.clause ?? ''} ${g.combination ?? ''}`.trim() : '', prop?.kind === 'change' ? prop.profile.name : '', countsOnStays(p) ? `${state(p.verdict)}. ${t('steelSheet.reason.assumedStays')}` : state(p.verdict)];
   });
   return { header, rows };
 }

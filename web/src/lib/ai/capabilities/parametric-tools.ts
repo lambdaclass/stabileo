@@ -35,6 +35,7 @@ const TRUSS_SHAPE = {
   subdivide_diagonals: { type: 'boolean', description: 'A strut from the middle of each diagonal to the top chord, which halves its panels: for heavy roofs and deep trusses. Default false' },
   ...CONTINUITY,
   taper: RAFTER_TAPER_SCHEMA,
+  flange_stays: { type: 'boolean', description: 'Solid web: stays from the purlins hold its inner flange; not drawn, to be detailed' },
 };
 
 /** The actions a site brings, each with the code it is computed by: "the wind (ASCE 7-22) and the snow (ASCE 7-22)". */
