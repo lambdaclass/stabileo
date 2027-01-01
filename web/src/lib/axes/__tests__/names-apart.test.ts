@@ -1,6 +1,7 @@
 /** A name in the axes chosen never spells another one: sheets, files and reports know a load by its name. */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { modelStore, resultsStore, uiStore } from '../../store';
+import { generateShareURL, loadFromURLHash } from '../../utils/url-sharing';
 import { designSets } from '../../store/rc-sheets.svelte';
 import { currentWorkbookSheets } from '../../store/project-workbook';
 import { unnamedFingerprint } from '../../store/design-fingerprint';
@@ -17,7 +18,7 @@ const origin = { code: 'cirsoc101', edition: '2025', rule: '2.3.2', purpose: 'st
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; axesStore.reset(); modelStore.clear({ newProject: true }); });
-afterEach(() => { axesStore.reset(); modelStore.clear(); resultsStore.clear(); });
+afterEach(() => { axesStore.reset(); modelStore.clear(); resultsStore.clear(); vi.unstubAllGlobals(); });
 
 /** A column with the winds Stabileo names and, under the same words, those a person typed: the six there can be. */
 function project(byHand = WAYS): { generated: number[]; typed: number[] } {
@@ -99,6 +100,31 @@ describe('a name the user typed over one of Stabileo\'s', () => {
     markGeneratedCases();
     expect(lc()).toMatchObject({ name: 'Viento de la calle X', nameTyped: true });
     for (const choice of allChoices()) { axesStore.choice = choice; expect(caseNameShown(lc())).toBe('Viento de la calle X'); }
+  });
+  it('is still theirs after undoing and redoing, and in a file or a link opened again', () => {
+    const { generated } = project();
+    const lc = () => modelStore.model.loadCases.find((c) => c.id === generated[0])!;
+    lc().generated = true;
+    const before = structuredClone(modelStore.snapshot());
+    modelStore.updateLoadCase(lc().id, 'Viento de la calle X');
+    const after = structuredClone(modelStore.snapshot());
+    modelStore.restore(before);
+    expect(lc()).toMatchObject({ name: 'Viento +X', axisNamed: true });
+    expect(lc().nameTyped).toBeUndefined();
+    modelStore.restore(after);
+    vi.stubGlobal('location', { hash: '', origin: 'https://stabileo.com', pathname: '/demo' });
+    vi.stubGlobal('history', { replaceState: () => {} });
+    vi.stubGlobal('window', { dispatchEvent: () => true });
+    const link = generateShareURL()!.url, file = JSON.parse(JSON.stringify(modelStore.snapshot()));
+    const opened = [() => modelStore.restore(file), () => { vi.stubGlobal('location', { hash: link.slice(link.indexOf('#')), origin: 'https://stabileo.com', pathname: '/demo' }); expect(loadFromURLHash()).toBe('data'); }];
+    for (const open of opened) {
+      axesStore.reset(); modelStore.clear({ newProject: true });
+      open();
+      const typed = modelStore.model.loadCases.find((c) => c.name === 'Viento de la calle X')!;
+      markGeneratedCases();
+      axesStore.choice = Y_UP;
+      expect(caseNameShown(typed)).toBe('Viento de la calle X');
+    }
   });
 });
 
