@@ -4,6 +4,7 @@
  * predimensioning; nothing is solved, and what a system leaves to decide goes with it.
  */
 import { msg, type EngineMessage } from '../../../codes/message';
+import { BUILDING_LIMITS } from '../../../pro/ai-building/spec';
 import type { PlanBeam, PlanBuildingSpec, PlanSlab, XY } from '../../../pro/ai-building/plan-spec';
 import { isSeismic } from '../building-sizes';
 import { rcColumn } from '../predimension';
@@ -114,7 +115,9 @@ function build(s: BuiltSystem, b: FloorBrief, code: KnowledgeCode, along?: 'x' |
     found = { floor, w: whole(floor) };
   } else {
     const p = paramsOf(s, code), most = floorTo(Math.max(...b.spansX, ...b.spansY) / p.maxColumnDivisor!, COLUMN_STEP);
-    for (const floor of beamlessDepths(s, x, y, param(RULES.rcColumnSimplified, 'minSideM', code), code)) {
+    const depths = beamlessDepths(s, x, y, param(RULES.rcColumnSimplified, 'minSideM', code), code);
+    if (!depths.length) return msg('floors.out.deep');
+    for (const floor of depths) {
       const w = whole(floor), punching = widenColumns(b, w.columns, floor.depthM, { dead: w.floorKnM2 + b.deadKnM2, live: b.liveKnM2 }, most, code);
       if (punching <= 1) { found = { floor, w, punching }; break; }
     }
@@ -154,6 +157,12 @@ function specOf(b: FloorBrief, deadLoad: number, o: { s: BuiltSystem; along: 'x'
   };
 }
 
+/** The bars it would be built with, a column on each storey, as the building tools count them against their limit. */
+const membersOf = (b: FloorBrief, s: BuiltSystem): number => {
+  const [nx, ny] = [b.spansX.length, b.spansY.length];
+  return b.storeys * ((nx + 1) * (ny + 1) + (s.beams ? nx * (ny + 1) + ny * (nx + 1) : 0));
+};
+
 export function floorOptions(b: FloorBrief, code: KnowledgeCode, systems: readonly FloorSystem[] = FLOOR_SYSTEMS): FloorAnswer {
   const out: FloorAnswer = { options: [], refused: [], conceptual: [] };
   const most = RULES.rcColumnArea.range.storeys![1];
@@ -165,6 +174,8 @@ export function floorOptions(b: FloorBrief, code: KnowledgeCode, systems: readon
       out.conceptual.push({ system, depthM: minDivisor && maxDivisor ? [round(long / maxDivisor, 2), round(long / minDivisor, 2)] : null });
       continue;
     }
+    const members = membersOf(b, system);
+    if (members > BUILDING_LIMITS.members) { out.refused.push({ system, reason: msg('ai.bld.tooBig', { n: members, max: BUILDING_LIMITS.members }) }); continue; }
     const oneWay = system.slab === 'joist' || system.slab === 'hollowCore';
     for (const along of oneWay ? (['x', 'y'] as const) : [undefined]) {
       const spans = along === 'y' ? b.spansY : b.spansX, short = along && Math.max(...spans) < system.spanM[0] - 1e-9;

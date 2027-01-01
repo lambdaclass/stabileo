@@ -1,6 +1,6 @@
 import { AiActionError } from '../../capabilities/limits';
 import { tp } from '../../../i18n';
-import type { SeismicZoneNumber } from '../../../pro/ai-building/spec';
+import { seismicDesignOf, seismicZoneOf, type SeismicZoneNumber } from '../../../pro/ai-building/spec';
 
 export const FLOOR_OBJECTIVES = ['concrete', 'depth', 'weight'] as const;
 export type FloorObjective = (typeof FLOOR_OBJECTIVES)[number];
@@ -24,6 +24,7 @@ export interface FloorBrief {
 }
 
 const DEFAULTS = { storeyM: 3, deadKnM2: 1.5, liveKnM2: 2 } as const;
+const told = (v: unknown) => v !== undefined && v !== null;
 const bad = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };
 
 function num(v: unknown, name: string, min: number, max: number): number {
@@ -39,20 +40,19 @@ function spans(v: unknown, name: string): number[] {
 export function parseFloorBrief(o: Record<string, unknown>): FloorBrief {
   const assumed: FloorBrief['assumed'] = [];
   const given = (key: 'storeyM' | 'deadKnM2' | 'liveKnM2', name: string, min: number, max: number) => {
-    if (o[name] !== undefined) return num(o[name], name, min, max);
+    if (told(o[name])) return num(o[name], name, min, max);
     assumed.push(key);
     return DEFAULTS[key];
   };
   const storeys = num(o.storeys, 'storeys', 1, 60);
   if (!Number.isInteger(storeys)) bad('storeys must be a whole number');
-  const zone = o.seismic_zone;
-  if (zone !== undefined && ![0, 1, 2, 3, 4].includes(zone as number)) bad('seismic_zone must be 0 to 4');
+  const seismicZone = seismicZoneOf(o.seismic_zone);
   return {
     spansX: spans(o.spans_x, 'spans_x'), spansY: spans(o.spans_y, 'spans_y'), storeys,
     storeyM: given('storeyM', 'storey_height_m', 2.2, 8),
     deadKnM2: given('deadKnM2', 'dead_load', 0, 15), liveKnM2: given('liveKnM2', 'live_load', 0, 20),
-    ...(o.max_depth_m !== undefined ? { maxDepthM: num(o.max_depth_m, 'max_depth_m', 0.1, 3) } : {}),
-    ...(zone !== undefined ? { seismicZone: zone as SeismicZoneNumber } : {}), ...(o.seismic_design === true ? { seismicDesign: true } : {}),
+    ...(told(o.max_depth_m) ? { maxDepthM: num(o.max_depth_m, 'max_depth_m', 0.1, 3) } : {}),
+    ...(seismicZone !== undefined ? { seismicZone } : {}), ...(seismicDesignOf(o.seismic_design) ? { seismicDesign: true } : {}),
     objective: FLOOR_OBJECTIVES.includes(o.objective as FloorObjective) ? o.objective as FloorObjective : 'concrete',
     assumed,
   };

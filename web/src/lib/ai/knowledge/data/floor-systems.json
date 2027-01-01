@@ -32,7 +32,7 @@
     },
     {
       "id": "floor.waffle", "family": "monolithic", "modality": "generates", "slab": "waffle", "beams": false,
-      "spanM": [7, 9.4], "params": { "divisor": 20, "maxRibDepthRatio": 3.5, "minDepthM": 0.3, "maxDepthM": 0.45, "stepM": 0.05, "maxColumnDivisor": 12, "maxAspect": 1.5, "maxNeighbourRatio": 1.5 },
+      "spanM": [7, 9], "params": { "divisor": 20, "maxRibDepthRatio": 3.5, "minDepthM": 0.3, "maxDepthM": 0.45, "stepM": 0.05, "maxColumnDivisor": 12, "maxAspect": 1.5, "maxNeighbourRatio": 1.5 },
       "excludes": ["seismic"], "needs": ["punching", "lateral"],
       "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
       "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },

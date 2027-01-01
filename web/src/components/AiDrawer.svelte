@@ -1084,16 +1084,26 @@
     scrollChatToBottom();
   }
 
+  /** The option of a card the draft on the canvas was made from, while it is pending. */
+  function floorDrafted(msg: ChatMessage): string | null {
+    const of = chat.pendingDraft ? chat.messages[chat.pendingIndex]?.floor : undefined;
+    return of && of.turn === msg.turn ? of.id : null;
+  }
+
   /** Drafts one of the floors proposed, as the app sized it; no AI call. */
   function takeFloor(index: number, id: string) {
     const msg = chat.messages[index], f = msg?.floors;
-    if (!msg || !f || f.taken || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (!msg || !f || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
     const got = floorTaken($state.snapshot(f), id);
     if (!got) return;
-    f.taken = id;
-    noteDraft(msg, got.note);
+    chat.history = [
+      ...chat.history,
+      { role: 'user', content: `[${got.note}]` },
+      { role: 'assistant', content: draftTurn(got.summary, got.call) },
+    ];
     keepBefore();
-    showBuildingDraft({ snapshot: null, building: got.spec, message: got.summary, changeSummary: got.summary, rawAiResponse: '' } as unknown as BuildModelResponse, msg.request ?? '', null);
+    showBuildingDraft({ snapshot: null, building: got.spec, message: got.summary, changeSummary: got.summary, rawAiResponse: `tool_call: ${got.call.name}(${JSON.stringify(got.call.input)})` } as unknown as BuildModelResponse, msg.request ?? '', null);
+    chat.messages[chat.pendingIndex]!.floor = { turn: msg.turn!, id };
   }
 
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {
@@ -1487,7 +1497,7 @@
             {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
             {#if __PUBLIC_FEATURES__.aiFloors && msg.floors}
-              <FloorCard brief={msg.floors.brief} code={msg.floors.code} objective={msg.floors.objective} taken={msg.floors.taken} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} onRank={(o) => { msg.floors!.objective = o; }} onTake={(id) => takeFloor(i, id)} />
+              <FloorCard brief={msg.floors.brief} code={msg.floors.code} objective={msg.floors.objective} taken={floorDrafted(msg)} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} onRank={(o) => { msg.floors!.objective = o; }} onTake={(id) => takeFloor(i, id)} />
             {/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
               <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />

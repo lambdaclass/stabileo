@@ -1,4 +1,5 @@
 /** Starting depths of the floors with no rule of their own yet, and the shear a slab takes about its columns. */
+import { PHI_SHEAR, punchingResistance } from '../../../engine/detailing/punching-shear';
 import { param, RULES, type KnowledgeCode } from '../rules';
 import { framedPanel, slabPanelThickness, type LineSpan } from '../rc-sizing';
 import { CONCRETE_UNIT_WEIGHT, hollowCore, HOLLOW_CORE_DEPTHS } from '../../../model/building/slab-catalogue';
@@ -9,10 +10,13 @@ export const GAMMA = CONCRETE_UNIT_WEIGHT;
 const RIB = DEFAULT_RIBS;
 /** From the face of a slab to the middle of its two layers of bars, m. */
 const TO_BARS = 0.035;
-/** Strength reduction in shear, and the factors of the combination the live load leads (ACI 318-19 21.2.1 and 5.3.1). */
-const PHI_V = 0.75, FACTORS = { dead: 1.2, live: 1.6 };
+/** The factors of the combination the live load leads (ACI 318-19 5.3.1). */
+const FACTORS = { dead: 1.2, live: 1.6 };
 /** What the moment a column takes from the slab adds to its shear, by position (EN 1992-1-1 6.4.3(6)). */
 const UNBALANCED = { interior: 1.15, edge: 1.4, corner: 1.5 } as const;
+
+/** The share of a column and of what surrounds it that the slab reaches: the floors end on the axes, through the middle of the outer columns. */
+const WITHIN = { interior: 1, edge: 1 / 2, corner: 1 / 4 } as const;
 
 export type Position = keyof typeof UNBALANCED;
 export interface FloorDepth { depthM: number; /** Its own weight, kN/m². */ ownKnM2: number }
@@ -25,11 +29,12 @@ export const ribbedKnM2 = (h: number, twoWay: boolean): number => GAMMA * (RIB.c
 
 export const isEurocode = (code: KnowledgeCode): boolean => code === 'en-1992-1-1';
 
-/** Under EN 1992 a panel is taken by its short span, which two-way action can only help. */
+/** Under EN 1992 a panel is taken by its short span, and a square one by the span with fewer continuous ends. */
 export function solidDepth(s: BuiltSystem, x: readonly LineSpan[], y: readonly LineSpan[], code: KnowledgeCode): FloorDepth | null {
   if (isEurocode(code)) {
     const p = paramsOf(s, code);
-    const depthM = upTo(Math.max(p.minDepthM!, ...x.flatMap((a) => y.map((b) => (a.spanM <= b.spanM ? a.spanM / byEnds(p, a.ends) : b.spanM / byEnds(p, b.ends))))), p.stepM!);
+    const asks = (a: LineSpan) => a.spanM / byEnds(p, a.ends);
+    const depthM = upTo(Math.max(p.minDepthM!, ...x.flatMap((a) => y.map((b) => (a.spanM === b.spanM ? Math.max(asks(a), asks(b)) : asks(a.spanM < b.spanM ? a : b))))), p.stepM!);
     return { depthM, ownKnM2: GAMMA * depthM };
   }
   const all = x.flatMap((a) => y.map((b) => {
@@ -57,25 +62,22 @@ export function plankDepth(s: BuiltSystem, along: readonly LineSpan[]): FloorDep
 
 export interface ColumnShear { position: Position; sideM: number; tributaryM2: number }
 
-/** Demand over capacity in shear about a square column, with no shear reinforcement: at d/2 with vc = 0.33 λs √f'c (ACI 318-19 22.6.5.2, 22.5.5.1.3), or at 2d (EN 1992-1-1 6.4.2, 6.4.4). */
+/** Demand over capacity in shear about a square column, with no shear reinforcement: at d/2 (ACI 318-19 22.6.4.1, 22.6.5.2), or at 2d (EN 1992-1-1 6.4.2, 6.4.4). */
 export function punchingRatio(c: ColumnShear, depthM: number, load: { dead: number; live: number }, fcMPa: number, code: KnowledgeCode): number {
   const d = depthM - TO_BARS;
   if (isEurocode(code)) return eurocodePunching(c, d, load, fcMPa);
-  const across = c.sideM + d, short = c.sideM + d / 2;
-  const [bo, inside] = c.position === 'interior' ? [4 * across, across ** 2] : c.position === 'edge' ? [2 * short + across, short * across] : [2 * short, short ** 2];
+  const across = c.sideM + d, bo = WITHIN[c.position] * 4 * across, inside = WITHIN[c.position] * across ** 2;
   const q = FACTORS.dead * load.dead + FACTORS.live * load.live;
-  const size = Math.min(1, Math.sqrt(2 / (1 + 4 * d)));
-  return (UNBALANCED[c.position] * q * (c.tributaryM2 - inside)) / (PHI_V * 0.33 * size * Math.sqrt(fcMPa) * 1000 * bo * d);
+  const { vc } = punchingResistance(fcMPa, { bo, beta: 1, d, enclosedArea: inside, refs: [], notes: [] }, c.position);
+  return (UNBALANCED[c.position] * q * (c.tributaryM2 - inside)) / (PHI_SHEAR * vc * 1000 * bo * d);
 }
 
 /** EN 1992-1-1: the factors of 6.10, the partial factor of concrete and half a percent of bars each way over the column. */
 const EC = { dead: 1.35, live: 1.5, gammaC: 1.5, bars: 0.005 };
-/** The sides of a column its perimeter runs along when its outer faces are flush with the slab's edge. */
-const FACES = { interior: 4, edge: 3, corner: 2 } as const, QUARTERS = { interior: 4, edge: 2, corner: 1 } as const;
 
 function eurocodePunching(c: ColumnShear, d: number, load: { dead: number; live: number }, fck: number): number {
-  const faces = FACES[c.position], quarters = QUARTERS[c.position], r = 2 * d, side = c.sideM;
-  const u1 = faces * side + (quarters * Math.PI * r) / 2, inside = side ** 2 + faces * side * r + (quarters * Math.PI * r ** 2) / 4;
+  const r = 2 * d, side = c.sideM, within = WITHIN[c.position];
+  const u1 = within * (4 * side + 2 * Math.PI * r), inside = within * (side ** 2 + 4 * side * r + Math.PI * r ** 2);
   const k = Math.min(2, 1 + Math.sqrt(0.2 / d)), shear = UNBALANCED[c.position] * (EC.dead * load.dead + EC.live * load.live);
   const vRdc = Math.max((0.18 / EC.gammaC) * k * Math.cbrt(100 * EC.bars * fck), 0.035 * k ** 1.5 * Math.sqrt(fck));
   return (shear * (c.tributaryM2 - inside)) / (1000 * vRdc * u1 * d);

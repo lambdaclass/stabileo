@@ -7,21 +7,31 @@ const cors = (route: Route) => ({
   'access-control-allow-headers': route.request().headers()['access-control-request-headers'] ?? '*', 'access-control-expose-headers': '*',
 });
 
-const stream = (input: unknown) => [
+const stream = (input: unknown, name = 'knowledge_brief') => [
   { type: 'message_start', message: { id: 'msg_floor', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, stop_details: null, usage: { input_tokens: 900, output_tokens: 1 } } },
-  { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_floor', name: 'knowledge_brief', input: {} } },
+  { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_floor', name, input: {} } },
   { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } },
   { type: 'content_block_stop', index: 0 },
   { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null, stop_details: null }, usage: { output_tokens: 120 } },
   { type: 'message_stop' },
 ].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 
-/** Asks for a building with the AI's answer given; returns how many calls it took so far. */
-async function ask(page: Page, brief: Record<string, unknown>) {
+interface PlanCall { columns: Array<{ b: number; h: number }>; beams: unknown[]; slabs: Array<{ thickness: number }> }
+
+/** Asks for a building with the AI's answer given; returns how many calls it took so far. From the second on, the AI sends back the building it was told of with `corrected` columns. */
+async function ask(page: Page, brief: Record<string, unknown>, corrected?: number, told: PlanCall[] = []) {
   let calls = 0;
   await page.route('https://api.anthropic.com/**', async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
     calls++;
+    if (calls > 1 && corrected) {
+      const { messages } = route.request().postDataJSON() as { messages: Array<{ role: string; content: string | Array<{ text?: string }> }> };
+      const text = messages.filter((m) => m.role === 'assistant').map((m) => (typeof m.content === 'string' ? m.content : m.content.map((c) => c.text ?? '').join(''))).join('\n');
+      const plan = JSON.parse(text.split('create_building_on_plan tool and these parameters.').at(-1)!.trim().split('\n')[0]!.replace(/\]$/, '')) as PlanCall;
+      told.push(plan);
+      const again = { ...plan, columns: plan.columns.map((c) => ({ ...c, b: corrected, h: corrected })), interpretation: 'The same floor with larger columns.' };
+      return route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: stream(again, 'create_building_on_plan') });
+    }
     await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body: stream({ kind: 'building', interpretation: 'A concrete building.', ...brief }) });
   });
   await page.getByTestId('ai-open').click();
@@ -80,6 +90,42 @@ if (BUILD_FEATURES.aiFloors) test.describe('@slow Stabileo AI proposes the floor
     expect(await page.evaluate(() => window.__stabileoActions.solve())).toMatchObject({ ok: true });
     expect(await reactions()).toEqual(first);
     expect(calls()).toBe(1);
+  });
+
+  test('a floor cancelled can be taken again or another in its place, and the AI corrects the one taken from what the app sized', async ({ pro: page }) => {
+    test.setTimeout(180_000);
+    const told: PlanCall[] = [], calls = await ask(page, { spans_x: [5, 5], spans_y: [5, 5], storeys: 2, storey_height_m: 3, dead_load: 1.5, live_load: 2 }, 0.55, told);
+    const card = page.getByTestId('ai-floors'), take = (name: RegExp) => card.getByRole('button', { name });
+    await take(/: Flat plate/).click();
+    await expect(card.getByText('On the canvas')).toHaveCount(1);
+    await expect(take(/: One-way joists/)).toBeDisabled();
+    await page.getByTestId('ai-discard').click();
+    await expect(card.getByText('On the canvas')).toHaveCount(0);
+    expect((await counts(page)).bars).toBe(0);
+    await expect(take(/: Flat plate/)).toBeEnabled();
+    await take(/: One-way joists/).click();
+    await expect.poll(async () => (await counts(page)).bars).toBe(2 * (9 + 12));
+    await page.getByTestId('ai-discard').click();
+    await take(/: Flat plate/).click();
+    await expect.poll(async () => (await counts(page)).bars).toBe(2 * 9);
+    expect(calls()).toBe(1);
+
+    await page.locator('.chat-input').fill('Make every column 55 by 55.');
+    await page.getByTestId('ai-send').click();
+    await expect(page.getByTestId('ai-draft-fate').last()).toHaveText('Replaced by the correction');
+    await expect(card.getByText('On the canvas')).toHaveCount(0);
+    expect(calls()).toBe(2);
+    expect(told[0]!.columns).toHaveLength(9);
+    expect([told[0]!.beams.length, told[0]!.slabs.length]).toEqual([0, 1]);
+    await page.getByTestId('ai-apply').click({ timeout: 20_000 });
+    await expect.poll(() => page.evaluate(() => window.__stabileo.hasAnalysisResults()), { timeout: 90_000 }).toBe(true);
+    const sections = await page.evaluate(() => {
+      const { snapshot: s } = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { sections: Array<[number, { b?: number; h?: number }]>; elements: Array<[number, { sectionId: number }]> } };
+      const used = new Set(s.elements.map(([, e]) => e.sectionId));
+      return s.sections.filter(([id]) => used.has(id)).map(([, x]) => [x.b, x.h]);
+    });
+    expect(sections).toEqual([[0.55, 0.55]]);
+    await expect(take(/: One-way joists/)).toBeEnabled();
   });
 
   test('where nothing it can build reaches, it says why and tells of what would need a producer, with nothing to take', async ({ pro: page }) => {

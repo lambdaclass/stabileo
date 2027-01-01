@@ -13,6 +13,7 @@
     brief: FloorBrief;
     code: KnowledgeCode;
     objective: FloorObjective;
+    /** The option the draft on the canvas is, while it is pending. */
     taken?: string | null;
     busy?: boolean;
     onRank: (o: FloorObjective) => void;
@@ -63,7 +64,7 @@
             <td class="n">{load(o.ownKnM2, 1)}</td>
             <td class="act">
               {#if taken === o.id}<span class="taken">{t('compare.taken')}</span>
-              {:else}<button type="button" class="take" disabled={busy || taken !== null} onclick={() => onTake(o.id)} aria-label="{t('compare.take')}: {nameOf(o.system, o.along)}" data-testid="ai-floors-take-{k}">{t('compare.take')}</button>{/if}
+              {:else}<button type="button" class="take" disabled={busy} onclick={() => onTake(o.id)} aria-label="{t('compare.take')}: {nameOf(o.system, o.along)}" data-testid="ai-floors-take-{k}">{t('compare.take')}</button>{/if}
             </td>
           </tr>
         {/each}

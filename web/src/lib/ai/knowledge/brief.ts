@@ -67,10 +67,10 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
 }
 
 const floorFields = (aids: ProjectAids) => ({
-  spans_x: { type: 'array', items: { type: 'number' }, description: 'A building, along X, m' },
-  spans_y: { type: 'array', items: { type: 'number' }, description: 'Along Y, m' },
-  storeys: { type: 'integer', description: 'Above the base' },
-  storey_height_m: { type: 'number' },
+  spans_x: { type: 'array', items: { type: 'number' }, description: 'Required for a building: its spans along X, m' },
+  spans_y: { type: 'array', items: { type: 'number' }, description: 'Required for a building: along Y, m' },
+  storeys: { type: 'integer', description: 'Required for a building: above the base' },
+  storey_height_m: { type: 'number', description: 'Default 3' },
   ...(aids.inpresZones ? { seismic_zone: { type: 'integer', description: 'INPRES-CIRSOC 103, 0 to 4' } }
     : aids.site.titles.seismic ? { seismic_design: { type: 'boolean', description: `${aids.site.titles.seismic} asks there for ductile concrete` } } : {}),
 });
@@ -84,12 +84,12 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, aid
       properties: {
         kind: { type: 'string', enum: ['shed', 'truss', ...(__PUBLIC_FEATURES__.aiFloors ? ['building'] : [])] },
         ...(__PUBLIC_FEATURES__.aiFloors ? floorFields(aids) : {}),
-        span_m: { type: 'number', description: 'Span, m' },
+        span_m: { type: 'number', description: 'Span, m' + (__PUBLIC_FEATURES__.aiFloors ? '. Required for a shed or a truss' : '') },
         length_m: { type: 'number', description: 'A shed\'s length, m' },
         clear_height_m: { type: 'number', description: 'A shed\'s clear height, m. Default 6' },
         spacing_m: { type: 'number', description: 'Between frames or trusses, m; leave it out for the app to choose' },
-        live_load: { type: 'number', description: `Roof live load of maintenance${aids.roofLive.code ? ` by ${aids.roofLive.code}` : ''}, kN/m². Default ${aids.roofLive.kNm2}` },
-        dead_load: { type: 'number', description: 'Superimposed dead load, kN/m². Default 0.25' },
+        live_load: { type: 'number', description: `Roof live load of maintenance${aids.roofLive.code ? ` by ${aids.roofLive.code}` : ''}, kN/m². Default ${aids.roofLive.kNm2}` + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: on its floors, 2 when it is left out' : '') },
+        dead_load: { type: 'number', description: 'Superimposed dead load, kN/m². Default 0.25' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: on its floors, 1.5 when it is left out' : '') },
         deflection: { type: 'number', description: 'Deflection limit as the divisor of the span (300 for L/300, 0 for none). Default 300' },
         wind_suction_kn_m2: { type: 'number', description: 'Net wind suction on the roof, kN/m², when known; leave it out for gravity alone' },
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
