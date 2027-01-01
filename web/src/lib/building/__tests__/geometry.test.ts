@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planIntersection, polygonArea, type PlanPolygon } from '../../engine/physical/physical-frame';
 import type { ArchOpening, OpeningType } from '../../engine/architecture/architecture';
-import { asPrism, cutSolid, prism, prismsOf, seenFaces, solidVolume, volumeOf, withoutPrisms, type Solid, type ViewPlane } from '../solids';
+import { asPrism, bodyEdges, cutSolid, prism, prismsOf, seenFaces, solidVolume, volumeOf, withoutPrisms, type Solid, type ViewPlane } from '../solids';
 import { openingBox, openingProblem, wallFootprints, wallLayers, type WallLine } from '../wall-bodies';
 import { findRooms, innerPoint, roomAt, separatorStrip } from '../rooms';
 import { roofFaces, roofMeasure, roofProblem, roofProfile, roofSolids } from '../roof';
@@ -189,6 +189,13 @@ describe('solids', () => {
     const beam = { polygon: { outer: [[-1, -0.1], [6, -0.1], [6, 0.3], [-1, 0.3]] as Array<[number, number]>, holes: [] }, z0: 2.5, z1: 3 };
     const column = { polygon: { outer: [[2, -0.1], [2.4, -0.1], [2.4, 0.3], [2, 0.3]] as Array<[number, number]>, holes: [] }, z0: 0, z1: 3 };
     expect(volumeOf(prismsOf(withoutPrisms(wall, [beam, column], planDifference)))).toBeCloseTo((5 - 0.4) * 0.2 * 2.5, 9);
+  });
+  it('draws no line across a wall where its layers meet, and all of the window', () => {
+    const w = line('w', 0, 0, 6, 0, 0.2), layers = wallLayers(w, wallFootprints([w]).get('w')!, [openingBox(w, open('1', 'v', 3), TYPES)!]);
+    const edges = bodyEdges(prismsOf(layers)), flat = (z: number) => edges.filter(([a, b]) => Math.abs(a[2] - z) < 1e-9 && Math.abs(b[2] - z) < 1e-9).reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1]), 0);
+    expect(flat(0)).toBeCloseTo(12.4, 6);
+    expect(flat(1)).toBeCloseTo(2 * (1.5 + 0.2), 6);
+    expect(flat(2.1)).toBeCloseTo(2 * (1.5 + 0.2), 6);
   });
   it('reads back a prism and refuses what is not one', () => {
     expect(asPrism(cube)).toMatchObject({ z0: 1, z1: 4 });

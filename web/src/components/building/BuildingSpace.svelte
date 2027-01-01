@@ -1,0 +1,130 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+  import type { BuildingElement } from '../../lib/building/building';
+  import { bodyEdges, boundsOf, triangulate, type Vec3 } from '../../lib/building/solids';
+  import { toneOf, type Tone } from '../../lib/building/views';
+  import { theme } from '../../lib/store/theme.svelte';
+
+  interface Props {
+    elements: readonly BuildingElement[];
+    selected: ReadonlySet<string>;
+    /** Changes when another building is shown, which is framed anew. */
+    frame: string;
+    paint?: (uid: string) => string | undefined;
+    onpick?: (uid: string | null, add: boolean) => void;
+    label: string;
+  }
+  let { elements, selected, frame, paint, onpick, label }: Props = $props();
+
+  let host = $state<HTMLDivElement>();
+  let failed = $state(false);
+  let view: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls; group: THREE.Group } | null = null;
+  let ready = $state(0);
+  let asked = 0;
+
+  const TONES: Record<Tone, [dark: number, light: number, opacity?: number]> = {
+    concrete: [0x9aa7b2, 0x8d98a3], masonry: [0xd8d3ca, 0xe4dfd5], light: [0xe6e6e2, 0xf0efea], steel: [0x5d86b3, 0x4d78a8], finish: [0xb58f6a, 0xc7a27c], room: [0x4a8fd4, 0x4a8fd4, 0.12], seen: [0xaaaaaa, 0xaaaaaa], glass: [0x8ec5e8, 0x9fd0ee, 0.45],
+  };
+  const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const colour = (c: string): THREE.Color => { const probe = document.createElement('span'); probe.style.color = c; document.body.append(probe); const v = getComputedStyle(probe).color; probe.remove(); const m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(v); return m ? new THREE.Color(+m[1]!, +m[2]!, +m[3]!) : new THREE.Color(v.replace(/rgba\(([^,]+),([^,]+),([^,]+),.*/, 'rgb($1,$2,$3)')); };
+
+  function draw() { if (asked) return; asked = requestAnimationFrame(() => { asked = 0; if (view) view.renderer.render(view.scene, view.camera); }); }
+
+  function geometryOf(e: BuildingElement): { mesh: THREE.BufferGeometry; edges: THREE.BufferGeometry } {
+    const pos: number[] = [], line: number[] = [];
+    const tri = (a: Vec3, b: Vec3, c: Vec3) => pos.push(...a, ...b, ...c);
+    for (const s of e.solids) {
+      const { points, triangles } = triangulate(s), up = (p: Vec3): Vec3 => [p[0] + s.extrude[0], p[1] + s.extrude[1], p[2] + s.extrude[2]];
+      for (const [i, j, k] of triangles as Array<[number, number, number]>) { tri(points[i]!, points[k]!, points[j]!); tri(up(points[i]!), up(points[j]!), up(points[k]!)); }
+      for (const r of [s.base, ...s.holes]) for (let i = 0; i < r.length; i++) {
+        const a = r[i]!, b = r[(i + 1) % r.length]!;
+        tri(a, b, up(b)); tri(a, up(b), up(a));
+      }
+    }
+    for (const [a, b] of bodyEdges(e.solids)) line.push(...a, ...b);
+    const mesh = new THREE.BufferGeometry(), edges = new THREE.BufferGeometry();
+    mesh.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    mesh.computeVertexNormals();
+    edges.setAttribute('position', new THREE.Float32BufferAttribute(line, 3));
+    return { mesh, edges };
+  }
+
+  const dispose = (o: THREE.Object3D) => o.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []).forEach((k) => k.dispose()); });
+
+  export function fit(): void {
+    if (!view) return;
+    const b = boundsOf(elements.flatMap((e) => e.solids)) ?? { min: [0, 0, 0] as Vec3, max: [10, 8, 3] as Vec3 };
+    const c = new THREE.Vector3(...b.min).add(new THREE.Vector3(...b.max)).multiplyScalar(0.5), r = Math.max(2, new THREE.Vector3(...b.max).distanceTo(new THREE.Vector3(...b.min)) / 2);
+    const far = (r * 0.82) / Math.sin((view.camera.fov * Math.PI) / 360) / Math.min(1, view.camera.aspect);
+    view.camera.position.copy(c).add(new THREE.Vector3(-0.62, -0.78, 0.55).normalize().multiplyScalar(far));
+    view.camera.near = far / 200; view.camera.far = far * 20; view.camera.updateProjectionMatrix();
+    view.controls.target.copy(c); view.controls.update();
+    draw();
+  }
+
+  onMount(() => {
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }); } catch { failed = true; return; }
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    host!.append(renderer.domElement);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000), group = new THREE.Group();
+    camera.up.set(0, 0, 1);
+    const sun = new THREE.DirectionalLight(0xffffff, 1.9), fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    sun.position.set(-3, -5, 8); fill.position.set(5, 4, 2);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.5), sun, fill, group);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.addEventListener('change', draw);
+    view = { renderer, scene, camera, controls, group };
+    const resize = () => { const r = host!.getBoundingClientRect(); if (!r.width || !r.height) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); draw(); };
+    const seen = new ResizeObserver(resize); seen.observe(host!); resize();
+    let at: { x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => { at = { x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => {
+      if (!at || Math.hypot(e.clientX - at.x, e.clientY - at.y) > 5) return;
+      const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const hit = ray.intersectObjects(group.children, false).find((h) => h.object.userData.uid);
+      onpick?.((hit?.object.userData.uid as string | undefined) ?? null, e.shiftKey || e.metaKey || e.ctrlKey);
+    };
+    renderer.domElement.addEventListener('pointerdown', down); renderer.domElement.addEventListener('pointerup', up);
+    ready++;
+    return () => { seen.disconnect(); cancelAnimationFrame(asked); controls.dispose(); dispose(scene); renderer.dispose(); renderer.forceContextLoss(); view = null; };
+  });
+
+  let framed = '';
+  $effect(() => {
+    void ready;
+    if (!view) return;
+    const light = theme.current === 'light';
+    view.scene.background = colour(css('--st-bg') || '#0c1620');
+    dispose(view.group); view.group.clear();
+    const chosen = colour(css('--st-selected') || '#e5482a');
+    for (const e of elements) {
+      if (!e.solids.length) continue;
+      const tone = TONES[toneOf(e)], stated = paint?.(e.uid), on = selected.has(e.uid), g = geometryOf(e), opacity = stated || on ? 1 : tone[2] ?? 1;
+      const material = new THREE.MeshStandardMaterial({ color: on ? chosen : stated ? colour(stated) : tone[light ? 1 : 0], roughness: 0.85, metalness: 0, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const mesh = new THREE.Mesh(g.mesh, material);
+      mesh.userData.uid = e.uid;
+      const edges = new THREE.LineSegments(g.edges, new THREE.LineBasicMaterial({ color: light ? 0x33424e : 0x0c1620, transparent: true, opacity: 0.45 }));
+      edges.raycast = () => {};
+      view.group.add(mesh, edges);
+    }
+    if (framed !== frame) { framed = frame; fit(); }
+    draw();
+  });
+</script>
+
+<div class="space" bind:this={host} role="application" aria-label={label} data-testid="building-space" data-solids={elements.reduce((n, e) => n + e.solids.length, 0)}>
+  {#if failed}<p>WebGL</p>{/if}
+  <button onclick={fit} aria-label="⤢">⤢</button>
+</div>
+
+<style>
+  .space { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+  .space :global(canvas) { display: block; width: 100%; height: 100%; touch-action: none; }
+  p { padding: 2rem; color: var(--st-text-2); }
+  button { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  button:hover { background: var(--st-surface-3); color: var(--st-text); }
+</style>

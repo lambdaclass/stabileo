@@ -64,6 +64,8 @@
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import { phoneBar } from './lib/ui/phone-bar';
   import ProViewer from './components/pro/ProViewer.svelte';
+  import BuildingModeHost from './components/building/BuildingModeHost.svelte';
+  import BuildingModeOptions from './components/building/BuildingModeOptions.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
   import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
@@ -1814,6 +1816,9 @@
 -->
 <div class="app-language" lang={t('file.htmlLang')} style="display: contents">
 {#if uiStore.viewerMode}<ProViewer />{/if}
+{#if __PUBLIC_FEATURES__.buildingModes}
+  <BuildingModeHost />
+{/if}
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
   <header class="app-header" bind:this={appHeader}>
     <div class="logo">
@@ -1854,6 +1859,9 @@
           <option value="plane">{t('appShell.modePlane')}</option>
           <option value="space">{t('appShell.modeSpace')}</option>
           <option value="pro">{t('appShell.modeProfessional')}</option>
+          {#if __PUBLIC_FEATURES__.buildingModes}
+            <BuildingModeOptions />
+          {/if}
           <!--
             Educational is not offered here any more; see the toggle below.
             The option is still RENDERED when that is where you already are,

@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three';
-import { planUnion, type PlanPolygon, type PrismLayer, type XY } from '../engine/physical/physical-frame';
+import { planDifference, planUnion, type PlanPolygon, type PrismLayer, type XY } from '../engine/physical/physical-frame';
 
 export type Vec3 = [number, number, number];
 
@@ -192,5 +192,30 @@ export function withoutPrisms(layers: readonly PrismLayer[], cutters: ReadonlyAr
       else out.push({ z0, z1, polygons });
     }
   }
+  return out;
+}
+
+/** The edges to draw of a body made of stacked prisms and other sweeps: none where one prism merely sits on another. */
+export function bodyEdges(solids: readonly Solid[]): Array<[Vec3, Vec3]> {
+  const out: Array<[Vec3, Vec3]> = [];
+  const loop = (r: readonly XY[], z: number) => r.forEach((p, i) => { const q = r[(i + 1) % r.length]!; out.push([[p[0], p[1], z], [q[0], q[1], z]]); });
+  const layers = new Map<string, { z0: number; z1: number; polygons: PlanPolygon[] }>();
+  for (const s of solids) {
+    const p = asPrism(s);
+    if (!p) {
+      const sweep = (r: readonly Vec3[]) => r.forEach((a, i) => { const b = r[(i + 1) % r.length]!, a2 = add(a, s.extrude), b2 = add(b, s.extrude); out.push([a, b], [a2, b2]); if (r.length <= 16) out.push([a, a2]); });
+      sweep(s.base); s.holes.forEach(sweep);
+      continue;
+    }
+    const k = `${p.z0.toFixed(5)}|${p.z1.toFixed(5)}`, l = layers.get(k) ?? { z0: p.z0, z1: p.z1, polygons: [] };
+    l.polygons.push(p.polygon); layers.set(k, l);
+  }
+  const at = (z: number, side: 'z0' | 'z1') => [...layers.values()].filter((l) => Math.abs(l[side] - z) < 1e-5).flatMap((l) => l.polygons);
+  for (const z of new Set([...layers.values()].flatMap((l) => [l.z0, l.z1].map((v) => Number(v.toFixed(5)))))) {
+    const under = at(z, 'z1'), over = at(z, 'z0');
+    const open = under.length && over.length ? [...planDifference(under, over), ...planDifference(over, under)] : [...under, ...over];
+    for (const p of open) for (const r of [p.outer, ...p.holes]) loop(r, z);
+  }
+  for (const l of layers.values()) for (const p of l.polygons) for (const r of [p.outer, ...p.holes]) if (r.length <= 24) for (const q of r) out.push([[q[0], q[1], l.z0], [q[0], q[1], l.z1]]);
   return out;
 }

@@ -1,0 +1,43 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { i18n, t } from '../../lib/i18n';
+  import { uiStore } from '../../lib/store';
+  import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
+  import { modeName } from '../../lib/building/mode-names';
+
+  let top = $state(0);
+
+  onMount(() => {
+    const asked = new URLSearchParams(location.search).get('building');
+    if (asked && (BUILDING_MODES as readonly string[]).includes(asked)) void buildingMode.enter(asked as BuildingMode);
+    const header = document.querySelector('.app-header');
+    const measure = () => { top = header?.getBoundingClientRect().bottom ?? 0; };
+    measure();
+    const seen = new ResizeObserver(measure);
+    if (header) seen.observe(header);
+    window.addEventListener('resize', measure);
+    return () => { seen.disconnect(); window.removeEventListener('resize', measure); };
+  });
+
+  $effect(() => { if (buildingMode.current) void ensureBuildingTexts(i18n.locale); });
+  $effect(() => { if (buildingMode.current && uiStore.appMode !== 'pro') buildingMode.leave(); });
+  $effect(() => { if (buildingMode.failed) uiStore.toast(t('landing.loadFailed'), 'error'); });
+  $effect(() => {
+    const name = buildingMode.current ? modeName(buildingMode.current, i18n.locale) : '';
+    if (name) document.documentElement.dataset.buildingMode = name; else delete document.documentElement.dataset.buildingMode;
+  });
+
+  const View = $derived(buildingMode.view);
+</script>
+
+{#if View}
+  <div class="building-mode" style:top="{top}px" role="dialog" aria-modal="true" aria-label={buildingMode.current ? modeName(buildingMode.current, i18n.locale) : ''} data-testid="building-mode-{buildingMode.current}">
+    <View />
+  </div>
+{/if}
+
+<style>
+  .building-mode { position: fixed; inset: 0; z-index: 60; background: var(--st-bg); color: var(--st-text); font-family: var(--st-sans); display: flex; flex-direction: column; overflow: hidden; }
+  :global(html[data-building-mode] .msm-face) { font-size: 0 !important; }
+  :global(html[data-building-mode] .msm-face::after) { content: attr(data-none) 'BIM'; font-size: 0.8rem; }
+</style>

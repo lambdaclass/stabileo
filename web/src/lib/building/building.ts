@@ -1,4 +1,4 @@
-import type { ArchFloor, ArchitectureData, ArchRoof, ArchWall, Construction, OpeningType, Room } from '../engine/architecture/architecture';
+import type { ArchFloor, ArchitectureData, ArchOpening, ArchRoof, ArchWall, Construction, OpeningType, Room } from '../engine/architecture/architecture';
 import { constructionProps } from '../engine/architecture/architecture';
 import { planDifference, planIntersection, polygonArea, type PlanPolygon, type PrismLayer, type XY } from '../engine/physical/physical-frame';
 import type { Level } from '../model/grid';
@@ -33,6 +33,8 @@ export interface BuildingElement {
   room?: Room; space?: FoundRoom | null;
   floor?: ArchFloor; roof?: ArchRoof;
   host?: string; opening?: OpeningBox;
+  /** Which side of the wall a door opens to and which end it hangs from. */
+  swing?: { side: 1 | -1; hand: 1 | -1 };
   /** Areas that the trade is measured by, m². */
   area?: number; grossArea?: number;
 }
@@ -122,11 +124,11 @@ function upToRoof(w: WallLine, roofs: readonly ArchRoof[], levels: readonly Leve
   return out;
 }
 
-function fillingElement(host: string, mark: string, levelId: string, w: WallLine, box: OpeningBox, type: OpeningType | undefined, source: BuildingElement['source']): BuildingElement {
+function fillingElement(host: string, mark: string, levelId: string, w: WallLine, box: OpeningBox, type: OpeningType | undefined, source: BuildingElement['source'], o?: ArchOpening): BuildingElement {
   const { u, n } = directionOf(w), t = Math.min(0.05, w.thickness), at = (s: number, k: number): XY => [w.a.x + u.x * s + n.x * k, w.a.y + u.y * s + n.y * k];
   const solids = prismsOf([{ z0: box.z0, z1: box.z1, polygons: [{ outer: [at(box.s0, -t / 2), at(box.s1, -t / 2), at(box.s1, t / 2), at(box.s0, t / 2)], holes: [] }] }]);
   const area = (box.s1 - box.s0) * (box.z1 - box.z0);
-  return { uid: box.id, source, ref: `${host}/${box.id}`, kind: type?.kind ?? box.kind, mark, levelId, solids, volume: 0, box: boxOf(solids), ...(type ? { typeName: type.name } : {}), host, opening: box, line: w, area };
+  return { uid: box.id, source, ref: `${host}/${box.id}`, kind: type?.kind ?? box.kind, mark, levelId, solids, volume: 0, box: boxOf(solids), ...(type ? { typeName: type.name } : {}), host, opening: box, line: w, area, swing: { side: o?.flipSide ? -1 : 1, hand: o?.flipHand ? -1 : 1 } };
 }
 
 /** The whole building read from its two sources: the calculation model's pieces and the project's architecture. */
@@ -148,7 +150,7 @@ export function assembleBuilding(a: ArchitectureData, levels: readonly Level[], 
       solids: p.solids, volume: volumeOf(p.solids), box: boxOf(p.solids), ...(p.section ? { typeName: p.section } : p.thickness ? { typeName: `${Math.round(p.thickness * ROUND) / 10} cm` } : {}),
       ...(p.material ? { material: p.material } : {}), piece: { ...p, openings }, ...(p.wall ? { line: p.wall, openings } : {}),
     });
-    if (p.wall) for (const b of openings) elements.push(fillingElement(uid, hosted.find((h) => h.id === b.id)?.mark ?? typeOf(b.typeId)?.name ?? '', p.levelId, p.wall, b, typeOf(b.typeId), 'structure'));
+    if (p.wall) for (const b of openings) { const o = hosted.find((h) => h.id === b.id); elements.push(fillingElement(uid, o?.mark ?? typeOf(b.typeId)?.name ?? '', p.levelId, p.wall, b, typeOf(b.typeId), 'structure', o)); }
   }
 
   const structure = cutters(pieces), roofs = a.roofs ?? [];
@@ -168,7 +170,7 @@ export function assembleBuilding(a: ArchitectureData, levels: readonly Level[], 
       solids, uncut, volume, box: boxOf(solids), typeName: c?.name ?? '', ...(c?.layers.length === 1 ? { material: c.layers[0]!.name } : {}),
       wall: w, line, footprint, openings: boxes, area: volume / line.thickness, grossArea: directionOf(line).length * (line.z1 - line.z0),
     });
-    for (const b of boxes) elements.push(fillingElement(w.id, (w.openings ?? []).find((o) => o.id === b.id)?.mark ?? typeOf(b.typeId)?.name ?? '', w.levelId, line, b, typeOf(b.typeId), 'architecture'));
+    for (const b of boxes) { const o = (w.openings ?? []).find((x) => x.id === b.id); elements.push(fillingElement(w.id, o?.mark ?? typeOf(b.typeId)?.name ?? '', w.levelId, line, b, typeOf(b.typeId), 'architecture', o)); }
   }
 
   for (const f of a.floors ?? []) {

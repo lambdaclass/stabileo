@@ -9,6 +9,7 @@ export type BuildFeatures = Readonly<{
   aiKnowledge: boolean;
   aiSayOnce: boolean;
   shedCrane: boolean;
+  buildingModes: boolean;
   aiRequestCheck: boolean;
   planReading: boolean;
 }>;

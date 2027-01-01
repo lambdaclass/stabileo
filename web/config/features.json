@@ -11,7 +11,8 @@
     "aiSayOnce": false,
     "planReading": true,
     "shedCrane": false,
-    "aiRequestCheck": false
+    "aiRequestCheck": false,
+    "buildingModes": false
   },
   "development": {
     "accounts": true,
@@ -25,7 +26,8 @@
     "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true,
-    "aiRequestCheck": true
+    "aiRequestCheck": true,
+    "buildingModes": true
   },
   "test": {
     "accounts": true,
@@ -39,6 +41,7 @@
     "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true,
-    "aiRequestCheck": true
+    "aiRequestCheck": true,
+    "buildingModes": true
   }
 }
