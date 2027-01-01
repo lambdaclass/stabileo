@@ -124,6 +124,20 @@ function sameFile(root, path, ino, dev, birth) {
   } catch { return false; }
 }
 
+/** A temporary whose worker stopped before writing down its identity: files.ts names it at random in the record first, and gives it content only after. */
+function neverWritten(root, path) {
+  try {
+    const st = lstatSync(path);
+    return st.isFile() && st.size === 0 && inside(realpathSync(root), realpathSync(path));
+  } catch { return false; }
+}
+
+function readRecord(file) {
+  const rec = {};
+  for (const line of readFileSync(file, 'utf8').split('\n')) { try { Object.assign(rec, JSON.parse(line)); } catch { break; } }
+  return rec;
+}
+
 function run() {
   const kept = process.env.STABILEO_MCP_STATE_HOME?.trim() || null;
   const from = kept ? openKept(kept) : { last: 0, resumed: false };
@@ -170,7 +184,7 @@ function run() {
     return { ...msg, result: { ...msg.result, content, ...(structured ? { structuredContent: { supervisor_notices: list, ...structured } } : {}) } };
   }
 
-  /** Temporaries a stopped worker wrote down (files.ts): removed only while still the very file it made. */
+  /** Temporaries a stopped worker wrote down (files.ts): removed only while still the very file it made, or while empty if it had no time to say which. */
   function removeTemporaries(pid) {
     const dir = join(state, 'temporaries');
     let records = [];
@@ -180,10 +194,10 @@ function run() {
     for (const r of records) {
       if (!r.startsWith(`${pid}-`)) continue;
       try {
-        const rec = JSON.parse(readFileSync(join(dir, r), 'utf8'));
+        const rec = readRecord(join(dir, r));
         const name = typeof rec.path === 'string' ? basename(rec.path) : '';
         if (rec.pid === pid && name.startsWith('.') && name.endsWith('.tmp') && name.includes(`.${pid}.`)) {
-          if (sameFile(filesRoot, rec.path, rec.ino, rec.dev, rec.birth)) { unlinkSync(rec.path); removed.push(rec.path); } else if (existsSync(rec.path)) left.push(rec.path);
+          if (sameFile(filesRoot, rec.path, rec.ino, rec.dev, rec.birth) || (rec.ino === undefined && neverWritten(filesRoot, rec.path))) { unlinkSync(rec.path); removed.push(rec.path); } else if (existsSync(rec.path)) left.push(rec.path);
         }
       } catch { /* a record it could not finish */ }
       try { unlinkSync(join(dir, r)); } catch { /* gone */ }

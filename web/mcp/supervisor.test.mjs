@@ -15,6 +15,14 @@ const dirArg = process.argv.slice(2).find((a) => !a.startsWith('-') && existsSyn
 const SUPERVISOR = resolve(process.env.STABILEO_SUPERVISOR ?? (dirArg ? join(dirArg, 'supervisor.mjs') : join(here, 'supervisor.mjs')));
 const WORKER = process.env.STABILEO_MCP_WORKER ?? (existsSync(join(dirname(SUPERVISOR), 'server.js')) ? join(dirname(SUPERVISOR), 'server.js') : join(here, 'dist/server.js'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (ready, ms = 15_000) => {
+  const t0 = Date.now();
+  for (;;) {
+    try { if (ready()) return; } catch { /* not there yet, or half written */ }
+    if (Date.now() - t0 > ms) throw new Error(`waited ${ms} ms for ${ready}`);
+    await sleep(10);
+  }
+};
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 // Every folder these tests make, the supervisors' state folders included, is inside TEMP, made for this run
@@ -584,7 +592,7 @@ test('what a stopped or cancelled call did is told, never undone and never denie
   const s = fake({ STABILEO_MCP_CALL_TIMEOUT_S: '1' });
   await s.ready;
   const confirmed = s.request('tools/call', { name: 'confirm_then_hang', arguments: { file: 'confirmed.txt' } });
-  await sleep(300);
+  await until(() => JSON.parse(readFileSync(join(stateOf(s), 'session.json'), 'utf8')).done === confirmed.id);
   s.cancel(confirmed.id);
   const after = await s.call('ping');
   const n1 = noticesOf(after);
@@ -599,7 +607,7 @@ test('what a stopped or cancelled call did is told, never undone and never denie
   assert.ok(existsSync(join(s.folder, 'published.txt')));
 
   const replaced = s.request('tools/call', { name: 'publish_then_hang', arguments: { file: 'other.txt' } });
-  await sleep(300);
+  await until(() => existsSync(join(s.folder, 'other.txt')));
   rmSync(join(s.folder, 'other.txt'));
   writeFileSync(join(s.folder, 'other.txt'), 'written by someone else meanwhile');
   s.cancel(replaced.id);
@@ -612,8 +620,9 @@ test('what a stopped or cancelled call did is told, never undone and never denie
   assert.match(texts(overwritten), /It had already written files, which stay as it left them: files it replaced \(their previous content is not restored\): .*previous\.txt/s);
   assert.equal(readFileSync(join(s.folder, 'previous.txt'), 'utf8'), 'written by the call');
 
+  writeFileSync(join(s.folder, 'previous.txt'), 'the previous content');
   const replacing = s.request('tools/call', { name: 'publish_then_hang', arguments: { file: 'previous.txt', replace: true } });
-  await sleep(300);
+  await until(() => readFileSync(join(s.folder, 'previous.txt'), 'utf8') === 'written by the call');
   s.cancel(replacing.id);
   const n4 = noticesOf(await s.call('ping'));
   assert.equal(n4[0].outcome, 'cancelled_incomplete');
@@ -649,6 +658,22 @@ test('a temporary is removed only while it is still the file the worker made', {
   assert.equal(existsSync(gone.temporary), false);
   assert.equal(readFileSync(kept.temporary, 'utf8'), 'another program put a file at this path');
   assert.match(s.stderr(), /left in place, as they are no longer the files process/);
+  await s.close();
+});
+
+test('a temporary whose worker stopped before writing down which file it was is removed while it is empty, and only then', { timeout: 60_000 }, async () => {
+  const s = fake({});
+  await s.ready;
+  const empty = [await s.ok('temp_then_hang', { file: 'before.txt', cut: 'before' }), await s.ok('temp_then_hang', { file: 'while.txt', cut: 'while' })];
+  const filled = [await s.ok('temp_then_hang', { file: 'before-filled.txt', cut: 'before' }), await s.ok('temp_then_hang', { file: 'while-filled.txt', cut: 'while' })];
+  for (const f of filled) writeFileSync(f.temporary, 'another program wrote here');
+  const hang = s.request('tools/call', { name: 'hang', arguments: {} });
+  s.cancel(hang.id);
+  await s.ok('ping');
+  for (const f of empty) assert.equal(existsSync(f.temporary), false, f.temporary);
+  for (const f of filled) assert.equal(readFileSync(f.temporary, 'utf8'), 'another program wrote here');
+  assert.match(s.stderr(), /left in place.*before-filled/);
+  assert.deepEqual(readdirSync(join(stateOf(s), 'temporaries')), []);
   await s.close();
 });
 

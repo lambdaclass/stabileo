@@ -7,7 +7,8 @@
 //   publish_then_hang {file, replace, birth}  writes a file and its journal entry as files.ts does (replacing an
 //                              existing one when `replace`; `birth: '0'` as on a file system without creation
 //                              times), then never answers
-//   temp_then_hang {file}      makes a temporary and its record as files.ts does, then never answers
+//   temp_then_hang {file, cut}  makes a temporary and its record as files.ts does; `cut` leaves the record as a worker
+//                              stopped before ('before') or while ('while') writing down the temporary's identity does
 //   staged {file, stop, replace, birth}  goes through a call as the real worker does (temporary written down, file
 //                              published, session confirmed, answer written) and stops at `stop`: started,
 //                              writing (the file is published, nothing confirmed), confirmed, transit (half the
@@ -86,7 +87,7 @@ process.stdin.on('data', (d) => {
       const st = fstatSync(fd, { bigint: true });
       closeSync(fd);
       mkdirSync(join(state, 'temporaries'), { recursive: true });
-      writeFileSync(join(state, 'temporaries', `${process.pid}-${basename(target)}.json`), JSON.stringify({ pid: process.pid, path: tmp, ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }));
+      writeFileSync(join(state, 'temporaries', `${process.pid}-${basename(target)}.json`), `${JSON.stringify({ pid: process.pid, path: tmp })}${args.cut === 'before' ? '' : `\n${JSON.stringify({ ino: String(st.ino), dev: String(st.dev), birth: String(st.birthtimeNs) }).slice(0, args.cut ? 12 : undefined)}`}`);
       ok(m.id, { temporary: tmp });
     }
   }
