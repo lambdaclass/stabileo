@@ -15,11 +15,12 @@ import type { Fmt } from './format';
 import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './seismic';
 import { ACI_COLUMN, CIRSOC_COLUMN } from './column-row';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed, type HeldRule } from './held-bars';
+import { relievedFaces } from './pulled-through';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
 import { BEAM_BAR_RANGE, check, flangeUnknownCheck, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type MeshBars, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
 
 const EDITION = '2025' as const;
-const PHI_V = 0.75;
+const PHI_V = 0.75, PHI_T = 0.9;
 const MAX_ITERATIONS = 12;
 /** The factor the compression steel a doubly reinforced section asks is raised by before bars are chosen (FIUBA §8.9). */
 export const compressionMargin = (c: { criteria?: Criteria }): number => 1 + critOf(c).beamCompressionMargin;
@@ -267,6 +268,11 @@ const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number) => {
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };
 
+/** The sections a combination is read at, every station or the three of a summary, with the bars of `a` at each. */
+export const sectionsRead = (d: BeamDemand, k: BeamComboForces, a: BeamAdopted) =>
+  (k.stations ?? [{ x: d.start.x, m: k.mStart, n: k.nStart }, { x: d.span.x, m: k.mSpan, n: k.nSpan }, { x: d.end.x, m: k.mEnd, n: k.nEnd }])
+    .map(({ x, m, n }) => ({ m, n, bars: barsAtX(d, a, x) }));
+
 function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction) {
   const bars = barsAtX(d, a, p.x);
   const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
@@ -285,7 +291,8 @@ function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStat
   const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, q.d);
   const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
   const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
-  return { p, sh, tor, original, tu, perLeg, flex, stir, ratio: Math.max(flex, stir) };
+  const relieved = relievedFaces([{ m: p.m, n: p.n, bars }], { b: d.b, h: d.h, cover: c.cover, stirrupDia: st.dia }, PHI_T * c.mat.fy);
+  return { p, sh, tor, original, tu, perLeg, flex, relieved, stir, ratio: Math.max(flex, relieved.bottom, relieved.top, stir) };
 }
 
 type StationCheck = (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>;
@@ -742,7 +749,7 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
       const worst = checked.reduce<typeof checked[number] | undefined>((w, r) => !w || r.ratio > w.ratio ? r : w, undefined);
       const ratio = worst?.ratio ?? Infinity;
       return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(worst?.p.v ?? 0, 1), fmt(worst?.p.t ?? 0, 1), fmt(worst?.p.n ?? 0, 1)],
-        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => r.p.m >= 0 && r.flex > 1), top: checked.some(r => r.p.m < 0 && r.flex > 1), stirrups: checked.some(r => r.stir > 1) } };
+        ratio, ok: ratio <= 1 + 1e-6, short: { bottom: checked.some(r => (r.p.m >= 0 && r.flex > 1) || r.relieved.bottom > 1), top: checked.some(r => (r.p.m < 0 && r.flex > 1) || r.relieved.top > 1), stirrups: checked.some(r => r.stir > 1) } };
     }
     if (ambiguousSummary(k)) return { combo: k.combo, values: [k.mStart, k.mSpan, k.mEnd, k.v, k.t, k.nV].map(v => fmt(v, 1)),
       ratio: Infinity, ok: false, short: { bottom: false, top: false, stirrups: false } };
@@ -757,9 +764,10 @@ function comboTable(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt, rea
     const t = c.torsion === 'compatibility' ? Math.min(k.t, PHI_V * tcr) : k.t;
     const tor = checkTorsion(p, shearTorsion(k.v, t), EDITION);
     const stir = ratioOf((sh.AvOverSReq ?? 0) / legs + (tor.neglect ? 0 : tor.AtOverS), perLegProvided);
-    const ratio = Math.max(flex, stir, ratioOf(k.v, sh.phiVn));
+    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, PHI_T * c.mat.fy);
+    const ratio = Math.max(flex, thin.bottom, thin.top, stir, ratioOf(k.v, sh.phiVn));
     const sag = Math.max(mRatio(Math.max(0, k.mStart), o + 3, o + 1), mRatio(Math.max(0, k.mSpan), o, o + 5), mRatio(Math.max(0, k.mEnd), o + 4, o + 2), ratioOf(k.mPos, cap(posAt[sp])));
-    const short = { bottom: sag > 1 + 1e-6, top: flex > 1 + 1e-6 && sag <= flex - 1e-9, stirrups: Math.max(stir, ratioOf(k.v, sh.phiVn)) > 1 + 1e-6 };
+    const short = { bottom: Math.max(sag, thin.bottom) > 1 + 1e-6, top: thin.top > 1 + 1e-6 || (flex > 1 + 1e-6 && sag <= flex - 1e-9), stirrups: Math.max(stir, ratioOf(k.v, sh.phiVn)) > 1 + 1e-6 };
     return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(k.v, 1), fmt(k.t, 1), fmt(k.nSpan, 1)], ratio, ok: ratio <= 1 + 1e-6, short };
   });
   return { headers: ['M i', 'M x*', 'M j', 'V', 'T', 'N'], rows };

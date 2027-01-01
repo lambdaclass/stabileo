@@ -180,6 +180,19 @@ def pulled_moment(code, b, h, layers, fck, fyk, pull_kn):
     return moment_at(curve(code, b, h, layers, fck, fyk, npts=24000), -pull_kn)
 
 
+def least_moment(code, b, h, layers, fck, fyk, pull_kn):
+    """
+    Least sagging moment that balances a design pull once the top bars reach their design strength, kN·m, read twice:
+    with the concrete beyond the pulled bars in compression, as the strain diagram at failure allows, and with the
+    section cracked through, where the two faces of bars hold the pull alone.
+    """
+    with_concrete = -pulled_moment(code, b, h, [(h - d, a) for d, a in layers], fck, fyk, pull_kn)
+    strength = (0.90 if LAW[code]['law'] in ('aci19', 'aci08', 'e060', 'ntcmx') else 1.0) * block(code, fck, fyk)['fyd']
+    (top, a_top), (bottom, _) = layers
+    cracked = pull_kn * (bottom - h / 2) / 1e3 - a_top * strength * (bottom - top) / 1e6
+    return with_concrete, cracked
+
+
 def shear(code, bw, d, fck, fyk, legs, dia, spacing):
     """Design one-way shear resistance with vertical links, kN. Returns (value, ceiling)."""
     p = LAW[code]
