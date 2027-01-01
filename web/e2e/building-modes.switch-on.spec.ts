@@ -90,6 +90,26 @@ if (BUILD_FEATURES.buildingModes) {
     });
   });
 
+  test.describe('@smoke BIM round trip', () => {
+    test('the sample house leaves as IFC and comes back whole into an empty project', async ({ pro: page }) => {
+      const count = (s: { designData: { architecture: { walls: unknown[]; rooms: unknown[] } }; elements: unknown[] }) => [s.designData.architecture.walls.length, s.designData.architecture.rooms.length, s.elements.length];
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      const was = count(await project(page));
+      await page.getByTestId('bim-menu').click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bim-export-ifc').click()]), path = await file.path();
+      await page.goto('/app/pro?building=bim&e2e=1');
+      await page.getByTestId('bim-begin').click();
+      await page.getByTestId('bim-menu').click();
+      await page.getByTestId('bim-import-ifc').setInputFiles({ name: 'house.ifc', mimeType: 'application/x-step', buffer: readFileSync(path) });
+      await expect(page.getByTestId('bim-report')).toContainText('Structure: 29 elements.', { timeout: 30_000 });
+      expect(count(await project(page))).toEqual(was);
+      await page.getByTestId('bim-view-tables').click();
+      await expect(page.getByTestId('takeoff-row').filter({ hasText: 'Stair' })).toHaveCount(1);
+    });
+  });
+
   test.describe('@smoke BIM on a phone', () => {
     test('tables, types and sheets open at their start and scroll to their end', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
