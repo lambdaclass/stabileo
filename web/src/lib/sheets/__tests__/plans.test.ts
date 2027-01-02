@@ -130,7 +130,7 @@ describe('construction drawings', () => {
     expect(texts(lv.primitives)).toEqual(expect.arrayContaining(['V1 IPE 300', 'V3 IPE 330', 'P1 HEB 200']));
     const fr = steelFrameElevation('A', { x: 0, y: 0 }, { x: 1, y: 0 }, steel, 50, 'Frame A')!;
     expect(texts(fr.primitives)).toEqual(expect.arrayContaining(['D1 L 2½', 'P3 HEB 200']));
-    const an = anchorPlan([{ name: 'PB1', at: { x: 0, y: 0 }, N: 350, B: 300, t: 20, anchorD: 20, kind: 'Fixed base', anchors: [{ x: -0.125, y: -0.1 }, { x: 0.125, y: -0.1 }, { x: 0.125, y: 0.1 }, { x: -0.125, y: 0.1 }] }], axes, 20, tr);
+    const an = anchorPlan([{ name: 'PB1', at: { x: 0, y: 0 }, N: 350, B: 300, t: 20, anchorD: 20, label: '4 Ø20 × 300', kind: 'Fixed base', anchors: [{ x: -0.125, y: -0.1 }, { x: 0.125, y: -0.1 }, { x: 0.125, y: 0.1 }, { x: -0.125, y: 0.1 }] }], axes, 20, tr);
     expect(an[0]!.primitives.filter((p) => p.layer === 'ST-ANCHOR')).toHaveLength(4);
     expect(texts(an[1]!.primitives)).toContain('350×300×20');
     const plate = { kind: 'plate', center: { x: 0, y: 0, z: 0.01 }, u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 }, size: [0.35, 0.3, 0.02] as [number, number, number] };

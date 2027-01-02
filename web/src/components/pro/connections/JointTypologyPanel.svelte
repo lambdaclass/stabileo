@@ -26,7 +26,7 @@
     if (!choice) return;
     const ctx = typologyContext(nodeId, elementIds);
     if (!ctx) return;
-    const d = sizeTypology(choice.kind, ctx, choice.mainId);
+    const d = sizeTypology(choice.kind, ctx, choice.mainId, choice.params?.anchorEdge ? { anchorEdge: choice.params.anchorEdge } : {});
     jointDesignStore.set(nodeId, { typology: { ...choice, params: d.params } });
     note = d.state === 'designed' ? t('joint.typ.sized') : jointReason(d.unresolvedKey ?? 'joint.typ.unresolved.limits', d.unresolvedMoment);
   }
@@ -49,7 +49,7 @@
     {#if choice}<button class="jt-btn" onclick={size} data-testid="joint-typ-size">{t('joint.typ.size')}</button>{/if}
     {#if design}<span class="jt-state" data-state={design.state} data-testid="joint-typ-state">{t(`joint.typ.state.${design.state}`)}</span>{/if}
   </div>
-  {#each design?.assumptions ?? [] as a (a)}<p class="jt-n" data-testid="joint-typ-assumption">{t(a)}</p>{/each}
+  {#each design?.assumptions ?? [] as a (a)}<p class="jt-n" data-testid="joint-typ-assumption">{tp(a, design?.assumptionValues ?? {})}</p>{/each}
   {#if note}<p class="jt-note" role="status" data-testid="joint-typ-note">{note}</p>{/if}
 
   {#if choice && params}
@@ -60,9 +60,15 @@
         <label>{t('joint.typ.p.grade')}<select value={params.boltGrade} onchange={(e) => setParam({ boltGrade: e.currentTarget.value as TypologyParams['boltGrade'] })}>{#each BOLT_GRADES as g}<option value={g}>{g}</option>{/each}</select></label>
         <label>{t('joint.typ.p.rows')}<input type="number" min="1" max="8" value={params.rows} onchange={(e) => setParam({ rows: +e.currentTarget.value })} /></label>
       {:else}
-        <label>N (mm)<input type="number" min="100" step="10" value={params.plateN ?? design?.params.plateN ?? ''} onchange={(e) => setParam({ plateN: +e.currentTarget.value })} /></label>
-        <label>B (mm)<input type="number" min="100" step="10" value={params.plateB ?? design?.params.plateB ?? ''} onchange={(e) => setParam({ plateB: +e.currentTarget.value })} /></label>
-        <label>{t('joint.typ.p.anchorD')}<input type="number" min="12" step="2" value={params.anchorD ?? 20} onchange={(e) => setParam({ anchorD: +e.currentTarget.value })} /></label>
+        <label>N (mm)<input type="number" min="100" step="10" value={design?.params.plateN ?? params.plateN ?? ''} onchange={(e) => setParam({ plateN: +e.currentTarget.value })} /></label>
+        <label>B (mm)<input type="number" min="100" step="10" value={design?.params.plateB ?? params.plateB ?? ''} onchange={(e) => setParam({ plateB: +e.currentTarget.value })} /></label>
+        <label>{t('joint.typ.p.anchorD')}<input type="number" min="12" step="2" value={design?.params.anchorD ?? params.anchorD ?? 20} onchange={(e) => setParam({ anchorD: +e.currentTarget.value })} /></label>
+        <label>{t('joint.typ.p.anchors')}<select value={params.anchors ?? 4} onchange={(e) => setParam({ anchors: +e.currentTarget.value })} data-testid="joint-typ-anchors">{#each [4, 6, 8] as n}<option value={n}>{n}</option>{/each}</select></label>
+        {#if design?.params.anchorEmbed}
+          <label>{t('joint.typ.p.anchorEmbed')}<input type="number" min="100" step="50" value={design.params.anchorEmbed} onchange={(e) => setParam({ anchorEmbed: +e.currentTarget.value || undefined })} data-testid="joint-typ-embed" /></label>
+          <label>{t('joint.typ.p.anchorHead')}<input type="number" min="0" step="10" placeholder="—" value={params.anchorHead ?? ''} onchange={(e) => setParam({ anchorHead: +e.currentTarget.value || undefined })} data-testid="joint-typ-head" /></label>
+          <label>{t('joint.typ.p.anchorEdge')}<input type="number" min="50" step="50" placeholder={String(design.assumptionValues?.edge ?? '')} value={params.anchorEdge ?? ''} onchange={(e) => setParam({ anchorEdge: +e.currentTarget.value || undefined })} data-testid="joint-typ-edge" /></label>
+        {/if}
       {/if}
       <label>{t('joint.typ.p.weldLeg')}<input type="number" min="3" max="16" value={params.weldLeg} onchange={(e) => setParam({ weldLeg: +e.currentTarget.value })} /></label>
       {#if choice.kind === 'endPlate' || choice.kind === 'knee'}

@@ -15,19 +15,21 @@
  *   bends over x for the line pulled most.
  *   Anchors (J.9 → Tabla J.3.2, threaded parts): φ = 0,75, Fnt = 0,75·Fu, Fnv = 0,40·Fu; those
  *   pulled and sheared at once, J.3.7: F'nt = 1,3·Fnt − (Fnt/(φ·Fnv))·fv ≤ Fnt.
- *   Concrete breakout (CIRSOC 201 Cap. 17): φ = 0,70, Ncbg = (ANc/ANco)·kc·√f'c·hef^1,5, kc = 10,
- *   the group's projected area without edges, at most 3·hef between anchors; when both lines pull, the area of the two together
- *   against twice the line pulled most. Pryout under shear (17.7.3): φ = 0,70, kcp·Ncpg of every
- *   anchor, kcp = 2 from hef = 65 mm. The two together (17.8): where each passes 0,2 of what
- *   governs it, in the steel or in the concrete, their ratios add up to 1,2 at most.
+ *   Anchors in the concrete (CIRSOC 201 Cap. 17, `anchor-concrete.ts`): the steel, the breakout, the
+ *   pullout of the head, the side face, and under shear the breakout and the pryout. When both lines
+ *   pull, the area of the two together against twice the line pulled most. Tension and shear together
+ *   (17.8): where each passes 0,2 of what governs it, in the steel or in the concrete, their ratios add
+ *   up to 1,2 at most.
  *
  * N along the column depth, B along its flanges; mm, MPa, kN, kN·m.
  */
+import { breakoutShear, breakoutTension, pryout, pullout, sideFace, steelShear, steelTension, type AnchorGroup } from './anchor-concrete';
+
 export interface BasePlateInput {
   column: { d: number; bf: number; tf: number };
   plate: { N: number; B: number; t: number; Fy: number };
   concrete: { fc: number; /** Area of the support under the plate, mm²; absent, the plate's own (J.8: √(A2/A1) = 1 unless a larger support is described). */ A2?: number };
-  anchors: { count: number; diameter: number; Fu: number; /** Distance of the anchor line from the plate edge, mm. */ edge: number; hef?: number; spacing?: number };
+  anchors: { count: number; diameter: number; Fu: number; /** Distance of the anchor line from the plate edge, mm. */ edge: number; hef?: number; spacing?: number; Fy?: number; /** Side of the square plate under the nut of each anchor, mm; absent, the nut alone. */ headPlate?: number; /** From the outer anchors to the edge of the concrete, mm; absent, far from it. */ concreteEdge?: number };
   /** Compression; negative, the base is lifted. */
   Pu: number; Mu?: number; Vu?: number;
 }
@@ -75,12 +77,21 @@ export function checkBasePlate(i: BasePlateInput): { checks: BasePlateCheck[]; a
   const V = Math.abs(i.Vu ?? 0), ratio = (...keys: string[]) => Math.max(0, ...checks.filter((c) => keys.includes(c.key)).map((c) => c.ratio));
   if (T > 0) row('J.9 tracción', T / nt, phiRnt * Math.max(0, Math.min(1, 1.3 - V / i.anchors.count / phiRnv)), 'kN');
   if (V) row('J.9 corte', V / i.anchors.count, phiRnv, 'kN');
-  const hef = i.anchors.hef ?? 300, s = i.anchors.spacing ?? B - 2 * i.anchors.edge;
-  const along = nt > 1 ? Math.min(s, 3 * hef * (nt - 1)) : 0, across = Math.min(2 * f, 3 * hef);
-  const cone = (lines: number) => 0.7 * Math.min(lines * nt, ((along + 3 * hef) * ((lines - 1) * across + 3 * hef)) / (9 * hef * hef)) * 10 * Math.sqrt(fc) * Math.pow(hef, 1.5) / 1000;
-  if (T > 0) row('201 §17.6.2', (both ? 2 : 1) * T, cone(both ? 2 : 1), 'kN');
-  if (V) row('201 §17.7.3', V, (hef < 65 ? 1 : 2) * cone(2), 'kN');
-  const rN = Math.max(T / nt / phiRnt, ratio('201 §17.6.2')), rV = ratio('J.9 corte', '201 §17.7.3');
+  const g: AnchorGroup = { fc, perLine: nt, width: i.anchors.spacing ?? B - 2 * i.anchors.edge, gap: 2 * f, diameter: i.anchors.diameter, Fu: i.anchors.Fu, Fy: i.anchors.Fy, hef: i.anchors.hef ?? 300, headPlate: i.anchors.headPlate, edge: i.anchors.concreteEdge };
+  if (T > 0) {
+    row('201 §17.6.1', T / nt, steelTension(g), 'kN');
+    row('201 §17.6.2', (both ? 2 : 1) * T, breakoutTension(g, both ? 2 : 1), 'kN');
+    row('201 §17.6.3', T / nt, pullout(g), 'kN');
+    const side = sideFace(g);
+    if (side !== null) row('201 §17.6.4', T / nt, side, 'kN');
+  }
+  if (V) {
+    row('201 §17.7.1', V / i.anchors.count, steelShear(g), 'kN');
+    const edge = breakoutShear(g);
+    if (edge !== null) row('201 §17.7.2', V, edge, 'kN');
+    row('201 §17.7.3', V, pryout(g), 'kN');
+  }
+  const rN = Math.max(T / nt / phiRnt, ratio('201 §17.6.1', '201 §17.6.2', '201 §17.6.3', '201 §17.6.4')), rV = ratio('J.9 corte', '201 §17.7.1', '201 §17.7.2', '201 §17.7.3');
   if (rN > 0.2 && rV > 0.2) row('201 §17.8.3', rN + rV, 1.2, '');
   return { checks, anchorTensionKN: T, bearingLengthMm: Y };
 }

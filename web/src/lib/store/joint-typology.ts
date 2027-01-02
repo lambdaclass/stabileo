@@ -142,7 +142,7 @@ export function equalizeJointPlates(nodeIds?: readonly number[]): number {
   for (const g of groups.values()) {
     if (g.length < 2) continue;
     const max: Partial<TypologyParams> = {};
-    for (const k of ['plateT', 'boltD', 'rows', 'weldLeg', 'plateN', 'plateB', 'anchorD', 'anchors'] as const) {
+    for (const k of ['plateT', 'boltD', 'rows', 'weldLeg', 'plateN', 'plateB', 'anchorD', 'anchors', 'anchorEmbed', 'anchorHead'] as const) {
       const vals = g.map((x) => x.params[k]).filter((v): v is number => typeof v === 'number');
       if (vals.length) (max as Record<string, number>)[k] = Math.max(...vals);
     }
@@ -166,5 +166,5 @@ export function jointState(j: { nodeId: number; elementIds: number[] }) {
   const c = jointDesignStore.choicesFor(j.nodeId);
   const d = c.typology ? jointDesignStore.designFor(j.nodeId, j.elementIds) : null;
   const worst = d?.typology ? Math.max(0, ...d.typology.checks.map((x) => x.ratio)) : null;
-  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null, assumptions: d?.typology?.assumptions ?? [], ...(d?.typology?.unresolvedMoment ? { unresolvedMoment: d.typology.unresolvedMoment } : {}) };
+  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null, assumptions: d?.typology?.assumptions ?? [], assumptionValues: d?.typology?.assumptionValues ?? {}, ...(d?.typology?.unresolvedMoment ? { unresolvedMoment: d.typology.unresolvedMoment } : {}) };
 }

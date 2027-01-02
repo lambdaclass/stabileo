@@ -70,21 +70,56 @@ describe('a base with a brace', () => {
     expect(check(d, 'base.bearing')).toBeUndefined();
     expect(check(d, 'base.interaction')).toBeDefined();
   });
-  it('is sized for it and left open: the heads of the anchors and the edges are not read, nor the weld of the brace', () => {
-    const { foot } = braced(200), d = proposed(foot);
-    expect([d.kind, d.state, d.unresolvedKey]).toEqual(['basePinned', 'unresolved', 'joint.typ.unresolved.baseUplift']);
+  it('is designed for it, and says what concrete it counts on and that the weld of the brace is not', () => {
+    const { foot } = braced(100), d = proposed(foot);
+    expect([d.kind, d.state, d.unresolvedKey]).toEqual(['basePinned', 'designed', undefined]);
     expect(Math.max(...d.checks.map((c) => c.ratio))).toBeLessThanOrEqual(1);
-    expect(d.params.anchorD! * d.params.anchors!).toBeGreaterThan(80);
-    expect(d.assumptions).toContain('joint.typ.assume.baseOthers');
+    for (const k of ['uplift', 'breakout', 'pullout', 'anchorSteelShear', 'breakoutShear']) expect(check(d, `base.${k}`), k).toBeDefined();
+    expect(d.assumptions).toEqual(expect.arrayContaining(['joint.typ.assume.anchorage', 'joint.typ.assume.anchorNut', 'joint.typ.assume.baseOthers']));
+    expect(d.assumptionValues).toMatchObject({ embed: d.params.anchorEmbed, edge: 1.5 * d.params.anchorEmbed! });
+  });
+  it('does not pass with more shear than that concrete takes towards its edge', () => {
+    const d = proposed(braced(200).foot);
+    expect([d.state, d.unresolvedKey]).toEqual(['exceeded', 'joint.typ.unresolved.limits']);
+    expect(check(d, 'base.breakoutShear')!.ratio).toBeGreaterThan(1);
   });
   it('without the push is the base of its column, and designed', () => {
     const { foot, column } = braced(0);
     expect(proposed(foot).state).toBe('designed');
-    expect(check(designTypology('basePinned', read(foot), P, column), 'base.bearing')!.demand).toBeCloseTo(50000 / 300 ** 2, 2);
+    expect(check(designTypology('basePinned', read(foot), P, column), 'base.bearing')!.demand).toBeCloseTo(50000 / (370 * 300), 2);
   });
   it('and by NBR 8800 it is lifted too', () => {
     const { foot, column } = braced(200), d = designTypology('basePinned', { ...read(foot), code: 'nbr8800' }, { ...P, plateT: 30 }, column);
     expect(check(d, 'base.anchorTension')!.demand).toBeCloseTo(150 / 4, 1);
+  });
+});
+
+describe('a base turned about the vertical', () => {
+  /** An HEB 200 of 4 m held at its foot, 10 kN across its head and `twist` kN·m about its axis, `roll` degrees from X. */
+  const twisted = (twist: number, roll = 0, anchors = 4) => {
+    fresh();
+    const foot = node(0, 0, 0), head = node(0, 0, 4), column = bar(foot, head, heb);
+    modelStore.updateElement(column, { rollAngle: roll } as never);
+    modelStore.addSupport(foot, 'fixed3d'); modelStore.addNodalLoad3D(head, 10, 0, -50, 0, 0, twist, caseOf(0)); solve();
+    return designTypology('baseFixed', read(foot), { ...P, anchors }, column);
+  };
+  it('adds the turn to the shear of the anchor it shears most, and to every check of the group', () => {
+    const plain = twisted(0), d = twisted(6), pr = d.params, a = (pr.plateN! / 2 - 50) / 1000, b = (pr.plateB! / 2 - 50) / 1000;
+    const each = 10 / 4 + 6 / (4 * Math.hypot(a, b));
+    expect(check(plain, 'base.anchorShear')!.demand).toBeCloseTo(2.5, 6);
+    for (const k of ['anchorShear', 'anchorSteelShear']) expect(check(d, `base.${k}`)!.demand).toBeCloseTo(each, 6);
+    for (const k of ['breakoutShear', 'pryout']) expect(check(d, `base.${k}`)!.demand).toBeCloseTo(4 * each, 6);
+    // Six in two lines of three: the corners at √(a² + b²) and the middle ones at a.
+    const six = twisted(6, 0, 6), q = six.params, A = (q.plateN! / 2 - 50) / 1000, B = (q.plateB! / 2 - 50) / 1000, r = Math.hypot(A, B);
+    expect(check(six, 'base.anchorShear')!.demand).toBeCloseTo(10 / 6 + (6 * r) / (4 * r * r + 2 * A * A), 6);
+  });
+  it('is drawn as its column is turned, with its anchors where they are checked', () => {
+    for (const anchors of [4, 6, 8]) for (const roll of [0, 30, 90]) {
+      const d = twisted(0, roll, anchors), plate = d.parts.find((q) => q.kind === 'plate')!, placed = d.parts.filter((q) => q.kind === 'anchor'), depth = read([...modelStore.nodes.keys()][0]!).members[0]!.depth!;
+      expect(Math.abs(plate.u.x * depth.x + plate.u.y * depth.y)).toBeCloseTo(1, 9);
+      const f = d.params.plateN! / 2000 - 0.05, along = placed.map((q) => q.center.x * plate.u.x + q.center.y * plate.u.y);
+      expect([along.filter((x) => Math.abs(x - f) < 1e-9).length, along.filter((x) => Math.abs(x + f) < 1e-9).length]).toEqual([anchors / 2, anchors / 2]);
+    }
   });
 });
 
@@ -108,8 +143,26 @@ describe('the combinations of a base', () => {
   it('a small uplift is not hidden by a larger compression', () => {
     const p = post(300, 0, [[1.4, 1], [-0.1, 1]]), d = designTypology('basePinned', { ...read(p.foot), support: 'pinned' }, P, p.column);
     expect(check(d, 'base.uplift')!.demand).toBeCloseTo(30 / 4, 6);
-    expect(check(d, 'base.bearing')!.demand).toBeCloseTo(420000 / 300 ** 2, 6);
-    for (const code of ['cirsoc301', 'nbr8800'] as const) expect(sizeTypology('basePinned', { ...read(p.foot), support: 'pinned', code }, p.column)).toMatchObject({ state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.baseUplift' });
+    expect(check(d, 'base.bearing')!.demand).toBeCloseTo(420000 / (370 * 300), 6);
+    for (const code of ['cirsoc301', 'nbr8800'] as const) expect(sizeTypology('basePinned', { ...read(p.foot), support: 'pinned', code }, p.column)).toMatchObject({ state: 'designed' });
+  });
+});
+
+describe('the sheets of a base', () => {
+  it('say how deep its anchors go and the concrete it was checked with, as the joint has them', () => {
+    const foot = node(0, 0, 0), head = node(0, 0, 4), far = node(4, 0, 4), other = node(4, 0, 0);
+    bar(foot, head, heb); bar(other, far, heb); bar(head, far, heb); bar(foot, far, heb, 'truss');
+    for (const n of [foot, other]) modelStore.addSupport(n, 'pinned3d');
+    for (const n of [head, far]) modelStore.addSupport(n, 'custom3d', undefined, inY);
+    push(head, [60, 0, -50]); solve();
+    const written = () => [...workDrawings(null, new Set(['anchors', 'joints']), planContext('en', 'A1')).values()].flat().flatMap((d) => d.primitives).flatMap((q) => (q.kind === 'text' ? [q.text] : []));
+    proposeAllJoints([foot]);
+    expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300', '≥ 450 / ≥ 400', '4 Ø20 × 300', '≥ 450 / ≥ 400']);
+    expect([...workDrawings(null, new Set(['anchors']), planContext('en', 'A1')).values()].flat().map((d) => d.title)).toContain('Base plates · Seismic, anchors: not checked');
+    expect(written()).toContain('not checked');
+    const t = jointDesignStore.choicesFor(foot).typology!;
+    jointDesignStore.set(foot, { typology: { ...t, params: { ...t.params, anchorEdge: 250, anchorHead: 60 } } });
+    expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400', '4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400']);
   });
 });
 
@@ -182,15 +235,10 @@ describe('a column that hangs from its support', () => {
     modelStore.addSupport(held, 'fixed3d'); push(free, [0, 0, -down]); solve();
     return designTypology('basePinned', { ...read(held), support: 'pinned' }, P, column);
   };
-  it('pulls the plate off where a standing one presses it, and the other way', () => {
-    for (const [way, down] of [[1, -100], [-1, 100]] as const) {
-      expect(check(hung(way, down), 'base.uplift')!.demand).toBeCloseTo(100 / 4, 6);
-      expect(check(hung(way, down), 'base.bearing')).toBeUndefined();
-    }
-    for (const [way, down] of [[1, 100], [-1, -100]] as const) {
-      expect(check(hung(way, down), 'base.bearing')!.demand).toBeCloseTo(100000 / 300 ** 2, 6);
-      expect(check(hung(way, down), 'base.uplift')).toBeUndefined();
-    }
+  it('is left open with its own reason, whichever way it is loaded', () => {
+    for (const down of [100, -100]) expect(hung(-1, down)).toMatchObject({ state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.baseHanging', checks: [], parts: [] });
+    expect(check(hung(1, 100), 'base.bearing')).toBeDefined();
+    expect(check(hung(1, -100), 'base.uplift')!.demand).toBeCloseTo(100 / 4, 6);
   });
   it('without results has a weld that carries nothing, not one of minus infinity', () => {
     const held = node(0, 0, 0), column = bar(held, node(0, 0, 4), heb);

@@ -49,3 +49,11 @@ describe('who is told that a base takes the whole reaction', () => {
     expect(base({ joints: false, element: { variableSection: { sectionJ: 2 } } })).toBe(false);
   });
 });
+
+describe('who is told that the anchors of a base changed', () => {
+  it('a project with a base of its own, and no other', () => {
+    for (const kind of ['basePinned', 'baseFixed']) expect(told({ kind, beam: true }, 'joint-base-anchors'), kind).toBe(true);
+    expect(told({ kind: 'endPlate', element: { variableSection: { sectionJ: 2 } } }, 'joint-base-anchors')).toBe(false);
+    expect(told({ joints: false }, 'joint-base-anchors')).toBe(false);
+  });
+});

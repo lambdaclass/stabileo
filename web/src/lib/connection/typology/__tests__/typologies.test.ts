@@ -58,11 +58,11 @@ describe('end plate', () => {
 });
 
 describe('base plate', () => {
-  // HEB 240 on 340 × 340 × 20, 800 kN: l = n = 74, t = 74·√(2·800000/(0,9·240·115600)) = 18,73 mm.
+  // HEB 240 on 400 × 340 × 20, 800 kN: l = m = 86, t = 86·√(2·800000/(0,9·240·136000)) = 20,07 mm.
   const d = designTypology('basePinned', ctx([M({ id: 1, kind: 'column', section: HEB240, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -800, V: 30 })], 'pinned'), { ...P, plateT: 20 }, 1);
   it('bears on the concrete and bends the plate', () => {
-    expect(get(d, 'joint.typ.check.base.plate').demand).toBeCloseTo(18.73, 1);
-    expect(get(d, 'joint.typ.check.base.bearing').demand).toBeCloseTo(800000 / (340 * 340), 3);
+    expect(get(d, 'joint.typ.check.base.plate').demand).toBeCloseTo(20.07, 1);
+    expect(get(d, 'joint.typ.check.base.bearing').demand).toBeCloseTo(800000 / (400 * 340), 3);
     expect(get(d, 'joint.typ.check.base.anchorShear').capacity).toBeCloseTo(34.87, 1);
   });
 });

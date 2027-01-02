@@ -47,6 +47,8 @@ describe('a base plate', () => {
     expect(of('J.9 tracción')!.demand).toBeCloseTo(45, 9);
     expect(of('placa')!.demand).toBeCloseTo(12.68, 2);
     expect(of('201 §17.6.2')).toMatchObject({ demand: expect.closeTo(180, 9), capacity: expect.closeTo(323.3, 1) });
+    expect(of('201 §17.6.3')).toMatchObject({ demand: expect.closeTo(45, 9), capacity: expect.closeTo(65.14, 2) });
+    expect(of('201 §17.6.4')).toBeUndefined();
   });
   it('lifted and turned, bears on one edge in equilibrium', () => {
     const r = checkBasePlate({ ...base, Pu: -120, Mu: 150 }), C = 25.5 * 400 * r.bearingLengthMm / 1000;
@@ -55,14 +57,15 @@ describe('a base plate', () => {
     expect(r.anchorTensionKN * 150 + C * (200 - r.bearingLengthMm / 2)).toBeCloseTo(150000, 3);
   });
   it('takes tension and shear at once in the anchors and in the concrete', () => {
-    // 120 kN up and 100 kN across: 30 and 25 kN per anchor. Steel (J.3.7): 65,38·(1,3 − 25/34,87) = 38,1 kN left.
-    // Pryout (17.7.3): 2·323,3 = 646,6 kN. Together (17.8.3): 30/65,38 + 25/34,87 = 1,176 ≤ 1,2.
+    // 120 kN up and 80 kN across: 30 and 20 kN per anchor. Steel (J.3.7): 65,38·(1,3 − 20/34,87) = 47,5 kN left.
+    // Pryout (17.7.3): 2·323,3 = 646,6 kN. Together (17.8.3), the nut and the steel in shear of CIRSOC 201,
+    // the least of each: 30/65,14 + 20/27,97 = 1,176 ≤ 1,2.
     const at = (Pu: number, Vu: number) => { const r = checkBasePlate({ ...base, Pu, Vu }); return (key: string) => r.checks.find((c) => c.key === key); };
-    const of = at(-120, 100);
-    expect(of('J.9 tracción')).toMatchObject({ demand: expect.closeTo(30, 9), capacity: expect.closeTo(38.12, 1) });
-    expect(of('201 §17.7.3')).toMatchObject({ demand: 100, capacity: expect.closeTo(646.6, 0) });
+    const of = at(-120, 80);
+    expect(of('J.9 tracción')).toMatchObject({ demand: expect.closeTo(30, 9), capacity: expect.closeTo(47.5, 1) });
+    expect(of('201 §17.7.3')).toMatchObject({ demand: 80, capacity: expect.closeTo(646.6, 0) });
     expect(of('201 §17.8.3')).toMatchObject({ demand: expect.closeTo(1.176, 3), capacity: 1.2 });
-    expect(at(-120, 110)('201 §17.8.3')!.ratio).toBeGreaterThan(1);
+    expect(at(-120, 90)('201 §17.8.3')!.ratio).toBeGreaterThan(1);
     // 17.8.2: with a fifth or less of either there is nothing to add.
     expect(at(-40, 100)('201 §17.8.3')).toBeUndefined();
     expect(at(-120, 20)('201 §17.8.3')).toBeUndefined();

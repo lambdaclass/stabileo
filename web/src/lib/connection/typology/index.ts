@@ -13,7 +13,9 @@ import { designSplice } from './splice';
 import { proposeTypology } from './propose';
 import { arriving, passing } from './meeting';
 import { endMoment, governing, laid, stateOf } from './shared';
-import type { JointMember, Typology, TypologyContext, TypologyDesign, TypologyParams } from './types';
+import { NBR_ANCHORS } from '../base-plate-nbr8800';
+import { nutFlats } from '../anchor-concrete';
+import type { JointMember, Typology, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 export * from './types';
 export { proposeTypology } from './propose';
@@ -87,7 +89,8 @@ function designFor(kind: Typology, ctx: TypologyContext, main: JointMember, p: T
     case 'splice': return need(main) ? designSplice(ctx, main, p) : unresolved(kind, 'joint.typ.unresolved.noSection', p);
     case 'gusset': return designGusset(ctx, main, p);
     case 'basePinned': case 'baseFixed': {
-      const c = ctx.members.find((m) => m.kind === 'column') ?? main;
+      const c = ctx.members.find((m) => m.kind === 'column' && m.dir.z > 0) ?? ctx.members.find((m) => m.kind === 'column') ?? main;
+      if (c.kind === 'column' && c.dir.z < 0) return unresolved(kind, 'joint.typ.unresolved.baseHanging', p);
       return need(c) ? designBase(ctx, c, p, kind === 'baseFixed') : unresolved(kind, 'joint.typ.unresolved.noSection', p);
     }
   }
@@ -95,22 +98,40 @@ function designFor(kind: Typology, ctx: TypologyContext, main: JointMember, p: T
 
 
 /** Size a typology: from `start` (or the defaults), the first arrangement that holds. */
+const ANCHORS = [20, 24, 30, 36];
+const DEEPEST = 600;
+
+/** The next anchors of a base whose own do not hold: by what governs them, the head, the depth, the diameter or their number; null when none fails or nothing is left. */
+function nextAnchors(ctx: TypologyContext, p: TypologyParams, checks: readonly TypologyCheck[]): Partial<TypologyParams> | null {
+  const of = (...names: string[]) => Math.max(0, ...checks.filter((c) => names.includes(c.labelKey.replace('joint.typ.check.base.', ''))).map((c) => c.ratio));
+  const steel = of('anchorTension', 'uplift', 'anchorShear', 'anchorSteelTension', 'anchorSteelShear'), head = of('pullout', 'sideFace'), cone = of('breakout', 'pryout', 'breakoutShear');
+  const fails = Math.max(steel, head, cone, of('interaction'));
+  if (fails <= 1 + 1e-9) return null;
+  const sizes = ctx.code === 'nbr8800' ? NBR_ANCHORS.map((r) => r.d) : ANCHORS, d = p.anchorD ?? 20, flats = nutFlats(d), deep = p.anchorEmbed ?? 300;
+  const wider = (p.anchorHead ?? flats) + 10, larger = sizes.find((x) => x > d);
+  if (ctx.code !== 'nbr8800') {
+    if (head >= steel && head >= cone && wider <= 3 * flats) return { anchorHead: Math.ceil(wider / 10) * 10 };
+    if (cone >= steel && deep < DEEPEST) return { anchorEmbed: deep + 50 };
+  }
+  if (larger) return { anchorD: larger, ...(p.anchorHead ? { anchorHead: Math.max(p.anchorHead, Math.ceil((nutFlats(larger) + 10) / 10) * 10) } : {}) };
+  return (p.anchors ?? 4) < 8 ? { anchors: (p.anchors ?? 4) + 2 } : null;
+}
+
 export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: number, start?: Partial<TypologyParams>): TypologyDesign {
   let p: TypologyParams = { ...defaultParams(kind), ...start };
   let d = designTypology(kind, ctx, p, mainId);
-  for (let k = 0; k < 60 && d.state === 'exceeded'; k++) {
+  for (let k = 0; k < 90 && d.state === 'exceeded'; k++) {
     const fail = d.checks.filter((c) => c.ratio > 1 + 1e-9).map((c) => c.labelKey);
     const has = (s: string) => fail.some((f) => f.includes(s));
     if (fail.every((f) => f.endsWith('.panelZone'))) break;
     const next = { ...p };
     const base = kind === 'basePinned' || kind === 'baseFixed';
     if (base) {
-      const anchored = ['anchor', 'uplift', 'breakout', 'pryout', 'interaction'].some((k) => has(`base.${k}`));
+      const anchors = nextAnchors(ctx, p, d.checks);
       // A base: the concrete by a larger plan, the plate by thickness, the anchors by diameter.
       if (has('base.bearing') && (d.params.plateN ?? 0) < 1200) { next.plateN = (d.params.plateN ?? 300) + 50; next.plateB = (d.params.plateB ?? 300) + 50; }
       else if (has('base.plate') && p.plateT < 60) next.plateT = p.plateT + 5;
-      else if (anchored && (p.anchorD ?? 20) < 36) next.anchorD = (p.anchorD ?? 20) + 4;
-      else if (anchored && (p.anchors ?? 4) < 8) next.anchors = (p.anchors ?? 4) + 2;
+      else if (anchors) Object.assign(next, anchors);
       else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
       else break;
       p = next; d = designTypology(kind, ctx, p, mainId); continue;
