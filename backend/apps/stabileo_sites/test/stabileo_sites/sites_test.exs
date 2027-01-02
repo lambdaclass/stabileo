@@ -105,6 +105,7 @@ defmodule StabileoSites.SitesTest do
     assert {:error, :site_conflict} =
              Sites.update(account, scope.site.id, %{"revision" => 1, "name" => "Segunda"})
 
+    assert {:error, :site_conflict} = Sites.update(account, scope.site.id, %{"revision" => 1})
     assert Repo.get!(Site, scope.site.id).name == "Primera"
 
     assert {:error, {:validation, %{revision: ["can't be blank"]}}} =
