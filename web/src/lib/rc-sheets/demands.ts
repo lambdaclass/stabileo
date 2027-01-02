@@ -7,6 +7,7 @@ import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel }
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
+import { beamRectangle, isRectangle } from './section-shape';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
@@ -67,7 +68,7 @@ export interface DemandSet {
 export interface DemandInput {
   nodes: ReadonlyMap<number, Pt>;
   elements: ReadonlyMap<number, El>;
-  sections: ReadonlyMap<number, { id: number; b?: number; h?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
+  sections: ReadonlyMap<number, { id: number; b?: number; h?: number; a?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
   supportNodes: ReadonlySet<number>;
   /** Nodes something other than a member or a shell gives a moment to. */
   actedNodes?: ReadonlySet<number>;
@@ -262,18 +263,20 @@ function shearJumps(by: Map<number, ElementForces3D>, left: { e: El; forward: bo
   });
 }
 
-/** The least width and depth among a run's pieces: a piece of smaller section is checked with no more than it has. Null where one has no rectangle. */
+/** The least width and depth among a column's pieces: a piece of smaller section is checked with no more than it has. Null where one is no rectangle. */
 function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
   const secs = run.map(({ e }) => m.sections.get(e.sectionId));
-  if (!secs.every((x) => x?.b && x?.h)) return null;
+  if (!secs.every(isRectangle)) return null;
   return { b: Math.min(...secs.map((x) => x!.b!)), h: Math.min(...secs.map((x) => x!.h!)) };
 }
 
-const turnOf = (m: DemandInput, e: El): number => {
+type Turned = Pick<DemandInput, 'nodes' | 'sections'>;
+const turnOf = (m: Turned, e: El): number => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   return (((a && b ? sectionTurn(e, a, b, m.sections) : memberRoll(e, m.sections)) % 360) + 360) % 360;
 };
-const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
+const upsideDown = (m: DemandInput, e: El): boolean => { const r = turnOf(m, e); return r > 90 && r < 270; };
+const quarterOf = (m: Turned, e: El): 'upright' | 'turned' | null => {
   const r = turnOf(m, e) % 180;
   return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
 };
@@ -285,12 +288,15 @@ export function bending(m: DemandInput, e: El, f: StationForces): StationForces 
   return { ...f, my: c * f.my - s * f.mz + 0, mz: s * f.my + c * f.mz + 0, vy: c * f.vy - s * f.vz + 0, vz: s * f.vy + c * f.vz + 0 };
 }
 
+/** The rectangle a beam is designed with as its section stands; null for a shape the sheets do not design, a T or an inverted L on its side among them. */
+export function sectionAsBent(m: Turned, e: El): { b: number; h: number } | null {
+  const s = m.sections.get(e.sectionId), r = beamRectangle(s);
+  if (!r || quarterOf(m, e) !== 'turned') return r;
+  return isRectangle(s) ? { b: r.h, h: r.b } : null;
+}
+
 function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
-  const secs = run.map(({ e }) => {
-    const s = m.sections.get(e.sectionId);
-    if (!s?.b || !s?.h) return null;
-    return quarterOf(m, e) === 'turned' ? { b: s.h, h: s.b } : { b: s.b, h: s.h };
-  });
+  const secs = run.map(({ e }) => sectionAsBent(m, e));
   if (!secs.every((x) => x)) return null;
   return { b: Math.min(...secs.map((x) => x!.b)), h: Math.min(...secs.map((x) => x!.h)) };
 }
@@ -481,7 +487,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const quarters = span.map(({ e }) => quarterOf(m, e));
       const turned = quarters.includes('turned');
       const oblique = span.filter((_, i) => quarters[i] === null).map(({ e }) => `e${e.id}`);
-      const tee = turned ? null : teeOf(m, span);
+      const tee = turned || span.some(({ e }) => upsideDown(m, e)) ? null : teeOf(m, span);
       const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
       const stations = m.sets.map((set) => runStations(m, span, set, bending));
@@ -1406,7 +1412,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         key: `punching:${g.id}:${i}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(p)) : g.level,
         thickness, slab,
         joint: withSlabEdges({
-          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
+          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(isRectangle(sec) ? {} : { notRectangular: true as const }), ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
           ...(Math.hypot(centre.x - p.x, centre.y - p.y) > 1e-9 ? { centre } : {}), ...(plan.turn ? { turn: plan.turn } : {}),
           elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces,
         }, contourOf(slab), thickness, zOf(p)),

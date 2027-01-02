@@ -124,6 +124,8 @@ export interface SlabColumnJoint {
   /** Column plan dimensions along x and y, m, or along its own axes nearest them where it stands turned. */
   b: number;
   h: number;
+  /** Its section does not fill `b` × `h`, and the perimeter round that box is longer than its own. */
+  notRectangular?: true;
   /** Where the column's section is centred, m, where that is off the node, and how far its axes turn from x and y, degrees. */
   centre?: { x: number; y: number };
   turn?: number;
@@ -158,7 +160,9 @@ export type JointPattern =
   /** A coverage angle that is none of 90 / 180 / 270 / 360 within tolerance. */
   | 'skewed'
   /** The slab's edge runs askew of the column. */
-  | 'askewEdge';
+  | 'askewEdge'
+  /** A round, hollow, T or L column: its control perimeter is none of a rectangle's. */
+  | 'columnShape';
 
 export interface JointPositionResult {
   position: ColumnPosition | null;
@@ -344,6 +348,7 @@ export function withSlabEdges<T extends SlabColumnJoint>(joint: T, contour: read
  */
 export function jointPosition(joint: SlabColumnJoint, adjoining: readonly AdjoiningShell[], off: number, rounded = false): JointPositionResult {
   const p = slabJointPosition(joint.nodeId, adjoining);
+  if (joint.notRectangular) return { ...p, position: null, truncatedSides: 0, pattern: 'columnShape' };
   if (!p.position || !joint.edges?.length || !(off > 0)) return p;
   const open = openSides(joint.edges, joint.b, joint.h, off, rounded);
   if (cutAskew(joint.edges, open, joint.b, joint.h, off)) return { ...p, position: null, open, truncatedSides: 0, pattern: 'askewEdge' };
@@ -501,7 +506,9 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
             ? 'detailing.slabPunching.disjointRuns'
             : position.pattern === 'askewEdge'
               ? 'detailing.slabPunching.askewEdge'
-              : 'detailing.slabPunching.skewed';
+              : position.pattern === 'columnShape'
+                ? 'detailing.slabPunching.columnShape'
+                : 'detailing.slabPunching.skewed';
     return unsupportedResult(input, [msg(key, {
       panel: panelId, node: joint.nodeId, column: joint.columnElementId,
       coverage: position.coverageDeg,

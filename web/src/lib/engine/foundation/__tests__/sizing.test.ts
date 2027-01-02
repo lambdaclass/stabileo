@@ -34,6 +34,12 @@ describe('sizing a footing', () => {
     expect((1000 + 25 * f.thickness * B * B) / (B * B)).toBeGreaterThan(200);
   });
 
+  it.each(['minimum', 'full', 'reinforce'] as const)('is refused under a column that is not a rectangle, its own or one it carries (%s)', (mode) => {
+    const round = { elementId: 5, b: 0.4, h: 0.4, notRectangular: true as const }, square = { elementId: 6, b: 0.4, h: 0.4 };
+    expect(sizeFooting({ ...input(base()), columnAt: () => round, mode })).toMatchObject({ size: {}, reached: false, reason: 'refused' });
+    expect(sizeFooting({ ...input(base({ supportedNodeIds: [2] })), columnAt: (n: number) => (n === 2 ? round : square), mode })).toMatchObject({ size: {}, reached: false, reason: 'refused' });
+  });
+
   it('never goes under the size it is given in minimum mode', () => {
     const r = sizeFooting({ ...input(base({ B: 3.5, L: 3.5, thickness: 0.8 })), mode: 'minimum' });
     expect(r.reached).toBe(true);
