@@ -74,7 +74,7 @@ export function sheetsToPdf(pages: ReadonlyArray<{ width: number; height: number
   const pagesId = objs.length + pages.length * 2 + 1;
   const kids = pages.map((p, i) => {
     if (__PUBLIC_FEATURES__.buildingModes && pictures[i]?.length) {
-      const drawn = `${pictures[i]!.map(({ i: m, n }) => `q ${f(m.w * PT)} 0 0 ${f(m.h * PT)} ${f(m.x * PT)} ${f(m.y * PT)} cm /I${n} Do Q`).join('\n')}\n${contents[i]}`, c = add(`<< /Length ${drawn.length} >>\nstream\n${drawn}\nendstream`);
+      const drawn = `${pictures[i]!.map(({ i: { w, h, x, y }, n }) => `q ${[w, 0, 0, h, x, y].map((v) => f(v * PT)).join(' ')} cm /I${n} Do Q`).join('\n')}\n${contents[i]}`, c = add(`<< /Length ${drawn.length} >>\nstream\n${drawn}\nendstream`);
       return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(p.width * PT)} ${f(p.height * PT)}] /Resources << /Font ${fonts} /XObject << ${pictures[i]!.map(({ n }) => `/I${n} ${n} 0 R`).join(' ')} >> >> /Contents ${c} 0 R >>`);
     }
     const c = add(`<< /Length ${contents[i]!.length} >>\nstream\n${contents[i]}\nendstream`);
