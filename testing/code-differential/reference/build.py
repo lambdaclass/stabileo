@@ -49,7 +49,7 @@ CHECKS = {
                  'slab.flexure', 'punching', 'walls', 'footings', 'footings.punching', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
-    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening'],
+    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening', 'beam-torsion'],
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {

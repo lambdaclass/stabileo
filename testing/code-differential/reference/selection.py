@@ -54,6 +54,10 @@ def presence(quantity, value, note=None, source='national-practice'):
     return out
 
 
+def c_of(country):
+    return COUNTRIES[country]['concrete']
+
+
 def cases():
     out = []
     for country, c in COUNTRIES.items():
@@ -80,6 +84,12 @@ def cases():
                         hypotheses=['a slab on nine columns meshed in shells, with one shell left out beside the middle column, solved and taken to the sheets of the project\'s code',
                                     'no stress crosses an opening: the two-way shear of the column beside it has less section for it, and that of a corner column a bay away keeps its own'], load={},
                         expect=[presence('beside.punching', 'reduced', source='statics'), presence('corner.punching', 'not-reduced', source='statics')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/beam-torsion/%s' % country, group='beam-torsion',
+                        inputs=dict(country=country, twisted=dict(side_mm=500, span_m=5.0, height_m=3.0, load_kNm=5.0, torque_kNm=100.0)),
+                        hypotheses=['a portal of concrete with a light load on its beam and a torque at midspan, which each half carries to its column, solved and taken to the sheets of the project\'s code',
+                                    'bending pulls the bottom face at midspan and not the top one; IS 456 holds torsion with the bending bars and designs the top one too, for Mt - Mu (41.4.2.1), where Mt = Tu (1 + D/b) / 1.7 is the larger: 82 against less than 22 kN m',
+                                    'the other standards give torsion longitudinal bars of its own, apart from the ones of bending'], load={},
+                        expect=[presence('midspan.top-bending', 'from-torsion' if c_of(country) == 'is456-2000' else 'none', source='statics')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):
