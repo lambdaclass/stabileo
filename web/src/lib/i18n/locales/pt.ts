@@ -13393,7 +13393,7 @@ const pt: Translations = {
   'pro.modalAuto': "Até 90 % da massa",
   'pro.modalAutoReached': "{n} modos: participa {x} % da massa em X e {y} % em Y.",
   'pro.modalAutoShort': "O modelo tem {n} modos e não chega a 90 %: {x} % em X, {y} % em Y.",
-  "advanced.modalTautMembers": "Há {n} barras protendidas: estes modos não contam a rigidez da sua tração.",
+  "advanced.modalTautMembers": "Barras protendidas: {n}. Estes modos não contam a rigidez da sua tração.",
   "advanced.modalTautMembersTip": "Os modos são os do modelo sem cargas. Em uma estrutura de cabos ou uma ponte pênsil a tração dá rigidez, e os períodos reais são mais curtos.",
   'spectral.xiHint': "Amortecimento da combinação CQC entre modos. O espectro é o do regulamento, para 5 %; ξ não o reescala.",
   'pro.th.none': 'Sem movimento do solo',

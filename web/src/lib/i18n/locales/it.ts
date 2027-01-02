@@ -13615,7 +13615,7 @@ const it: Translations = {
   'pro.modalAuto': "Fino al 90% della massa",
   'pro.modalAutoReached': "{n} modi: partecipa il {x} % della massa in X e il {y} % in Y.",
   'pro.modalAutoShort': "Il modello ha {n} modi e non raggiunge il 90 %: {x} % in X, {y} % in Y.",
-  "advanced.modalTautMembers": "{n} aste sono pretese: questi modi non contano la rigidezza della loro trazione.",
+  "advanced.modalTautMembers": "Aste pretese: {n}. Questi modi non contano la rigidezza della loro trazione.",
   "advanced.modalTautMembersTip": "I modi sono quelli del modello senza carichi. In una struttura di cavi o in un ponte sospeso la trazione irrigidisce e i periodi reali sono più brevi.",
   'spectral.xiHint': "Smorzamento nella combinazione CQC tra i modi. Lo spettro è quello della normativa, per il 5 %; ξ non lo ridimensiona.",
   'pro.th.none': "Nessun moto del suolo",

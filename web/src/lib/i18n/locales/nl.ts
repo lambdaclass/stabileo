@@ -13296,7 +13296,7 @@ const nl: Translations = {
   "pro.modalAuto": "Tot 90% van de massa",
   "pro.modalAutoReached": "{n} eigenvormen: {x} % van de massa doet mee in X en {y} % in Y.",
   "pro.modalAutoShort": "Het model heeft {n} eigenvormen en haalt de 90 % niet: {x} % in X, {y} % in Y.",
-  "advanced.modalTautMembers": "{n} staven zijn voorgespannen: deze eigenvormen tellen de stijfheid van hun trek niet mee.",
+  "advanced.modalTautMembers": "Voorgespannen staven: {n}. Deze eigenvormen tellen de stijfheid van hun trek niet mee.",
   "advanced.modalTautMembersTip": "De eigenvormen zijn die van het onbelaste model. In een kabelconstructie of een hangbrug geeft trek stijfheid, en de werkelijke perioden zijn korter.",
   "spectral.xiHint": "Demping in de CQC-combinatie tussen eigenvormen. Het spectrum is dat van de norm, voor 5 %; ξ schaalt het niet opnieuw.",
   "pro.th.none": "Geen grondbeweging",

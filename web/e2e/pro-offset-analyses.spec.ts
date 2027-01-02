@@ -51,7 +51,7 @@ test('@smoke the modes of a guyed tower say in one line that its tensioned cable
   await openProAnalysis(page, 'modal');
   await page.getByTestId('adv-run-modal').click();
   const note = page.getByTestId('modal-taut-members');
-  await expect(note).toHaveCount(1, { timeout: 60_000 });
+  await expect(note).toHaveCount(1, { timeout: 40_000 });
   await expect(note).toContainText('9');
   await note.getByRole('button').click();
   await expect(page.getByRole('tooltip')).toBeVisible();

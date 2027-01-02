@@ -12638,7 +12638,7 @@ const hu: Translations = {
   "pro.modalAuto": "A tömeg 90%-áig",
   "pro.modalAutoReached": "{n} rezgésalak: a tömeg {x} %-a vesz részt X irányban és {y} %-a Y irányban.",
   "pro.modalAutoShort": "A modellnek {n} rezgésalakja van, és nem éri el a 90 %-ot: {x} % X irányban, {y} % Y irányban.",
-  "advanced.modalTautMembers": "{n} rúd elő van feszítve: ezek a rezgésalakok nem tartalmazzák a húzásukból adódó merevséget.",
+  "advanced.modalTautMembers": "Előfeszített rudak: {n}. Ezek a rezgésalakok nem tartalmazzák a húzásukból adódó merevséget.",
   "advanced.modalTautMembersTip": "A rezgésalakok a terheletlen modellre vonatkoznak. Kábelszerkezetnél vagy függőhídnál a húzás merevít, ezért a valódi periódusidők rövidebbek.",
   "spectral.xiHint": "Csillapítás a rezgésalakok közötti CQC-kombinációban. A spektrum a szabványé, 5 %-ra; a ξ nem skálázza át.",
   "pro.th.none": "Nincs talajmozgás",

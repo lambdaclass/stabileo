@@ -13840,7 +13840,7 @@ const zh: Translations = {
   "pro.modalAuto": "直至 90% 的质量",
   "pro.modalAutoReached": "{n} 个振型：X 向参与质量为 {x} %，Y 向为 {y} %。",
   "pro.modalAutoShort": "模型共有 {n} 个振型，未达到 90 %：X 向 {x} %，Y 向 {y} %。",
-  "advanced.modalTautMembers": "有 {n} 根杆件施加了预拉力：这些振型未计入其拉力的刚度。",
+  "advanced.modalTautMembers": "施加了预拉力的杆件：{n}。这些振型未计入其拉力的刚度。",
   "advanced.modalTautMembersTip": "振型是未加载模型的振型。在索结构或悬索桥中，拉力会增加刚度，实际周期更短。",
   "spectral.xiHint": "CQC 组合中振型之间的阻尼。谱采用规范给出的 5 % 阻尼谱；ξ 不会对其进行缩放。",
   "pro.th.none": "无地震动",

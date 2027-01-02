@@ -14073,7 +14073,7 @@ const en: Record<string, string> = {
   'pro.modalAuto': 'Up to 90% of the mass',
   'pro.modalAutoReached': "{n} modes: {x} % of the mass participates in X and {y} % in Y.",
   'pro.modalAutoShort': "The model has {n} modes and does not reach 90 %: {x} % in X, {y} % in Y.",
-  "advanced.modalTautMembers": "{n} members are pretensioned: these modes leave out the stiffness of their tension.",
+  "advanced.modalTautMembers": "Pretensioned members: {n}. These modes leave out the stiffness of their tension.",
   "advanced.modalTautMembersTip": "The modes are those of the unloaded model. In a cable structure or a suspension bridge the tension stiffens it, so the real periods are shorter.",
   'spectral.xiHint': "Damping in the CQC combination between modes. The spectrum is the code’s, for 5 %; ξ does not rescale it.",
   'pro.th.none': 'No ground motion',
