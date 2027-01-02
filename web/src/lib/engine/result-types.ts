@@ -4,7 +4,7 @@
 // Types are still needed by stores, canvas drawing, and UI components.
 
 import type { AnalysisResults, Displacement } from './types';
-import type { AnalysisResults3D } from './types-3d';
+import type { AnalysisResults3D, SolverNodalLoad3D } from './types-3d';
 import type { SolverDiagnostic, StructuredDiagnostic } from './types';
 import type { BucklingCertificate } from './wasm-solver';
 
@@ -154,6 +154,8 @@ export interface ModeShape3D {
   massRatioX: number;
   massRatioY: number;
   massRatioZ: number;
+  /** With constraints only: the nodal loads, ω²·M·φ, that hold the tied structure in this shape. */
+  inertia?: SolverNodalLoad3D[];
 }
 
 export interface ModalResult3D {

@@ -762,6 +762,11 @@ pub struct ModeShape3D {
     pub mass_ratio_x: f64,
     pub mass_ratio_y: f64,
     pub mass_ratio_z: f64,
+    /// ω²·M·φ at each node, for the published φ and in global axes: the loads that hold the tied
+    /// structure in the mode, so that its static solve gives what each support takes. Zero where a
+    /// support holds the node through a link, as at the support itself. Only with constraints.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inertia: Vec<SolverNodalLoad3D>,
 }
 
 /// The modal solves run inside `f` condense the massless coordinates of a sparse model before
@@ -937,9 +942,15 @@ pub fn solve_modal_3d(
         let gamma_z = gamma_z * shape_scale;
 
         let displacements = super::linear::build_displacements_3d(&dof_num, &u_mode);
+        let inertia = cs.as_ref().map_or_else(Vec::new, |cs| {
+            let scale = eigenvalue / shape_scale;
+            let mut forces: Vec<f64> = m_sparse_ff.sym_mat_vec(&phi_f[..nf]).iter().map(|v| v * scale).collect();
+            for i in cs.held_dofs() { forces[i] = 0.0; }
+            nodal_loads_3d(&dof_num, &to_global(&forces, n, its))
+        });
 
         modes.push(ModeShape3D {
-            frequency: freq, period, omega, displacements,
+            inertia, frequency: freq, period, omega, displacements,
             participation_x: gamma_x, participation_y: gamma_y, participation_z: gamma_z,
             effective_mass_x: meff_x, effective_mass_y: meff_y, effective_mass_z: meff_z,
             mass_ratio_x: mrx, mass_ratio_y: mry, mass_ratio_z: mrz,
@@ -984,6 +995,15 @@ pub fn solve_modal_3d(
         structured_diagnostics,
         null_modes,
     })
+}
+
+fn nodal_loads_3d(dof_num: &DofNumbering, forces: &[f64]) -> Vec<SolverNodalLoad3D> {
+    super::linear::build_displacements_3d(dof_num, forces)
+        .into_iter()
+        .map(|f| SolverNodalLoad3D {
+            node_id: f.node_id, fx: f.ux, fy: f.uy, fz: f.uz, mx: f.rx, my: f.ry, mz: f.rz, bw: f.warping,
+        })
+        .collect()
 }
 
 fn finite_spectrum_diagnostic(requested: usize, returned: usize) -> Option<String> {

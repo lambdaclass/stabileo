@@ -291,7 +291,6 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
   let run: ReturnType<typeof modalUntilMass<{ modes: Array<Record<string, any>>; totalMass?: number }>>;
   let insideModal: unknown = null;
   let meshedSub: Subdivision | null = null;
-  let constrained = false;
   let addedMass: Array<[number, number]> = [], pointMass = 0;
   let left: { nodal: number; upward: number } = { nodal: 0, upward: 0 };
   try {
@@ -299,10 +298,9 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
     left = { nodal: sig(report.excludedNodalKN), upward: sig(report.excludedUpwardKN) };
     addedMass = [...report.addedT];
     pointMass = report.pointT;
-    constrained = (input.constraints?.length ?? 0) > 0;
     meshedSub = sub;
     const solveN = (n: number) => { const r = solveModal3D(input, densities, n); insideModal = r; return onMembers(r, sub) as { modes: Array<Record<string, any>>; totalMass?: number } | string; };
-    run = untilMass && !constrained
+    run = untilMass
       ? modalUntilMass(solveN, Math.max(want, 12), 0.9, MAX_MODES, ['x', 'y'])
       : modalUntilMass(solveN, Math.max(want, 12), 0, Math.max(want, 12), []);
   } finally {
@@ -361,11 +359,10 @@ export async function runModal(m: StoredModel, want: number, massFrom?: Record<s
     data: {
       model: m.id, revision: m.revision, total_mass_t: r4(res.totalMass), mass_source: ['members by density', ...massSource], modes_computed: all.length,
       local_modes_left_out: all.length - global.length, mass_captured: { x: r4(run.x), y: r4(run.y), z: r4(run.z) },
-      ...(untilMass ? { mass_target: constrained ? 'not run: participation is not reliable with constraints' : run.reached ? '90 % in X and Y reached' : `90 % in X and Y not reached in ${MAX_MODES} modes` } : {}),
+      ...(untilMass ? { mass_target: run.reached ? '90 % in X and Y reached' : `90 % in X and Y not reached in ${MAX_MODES} modes` } : {}),
       first_global_mode: first, global_modes: shown, verification,
       eigen_divisions_per_member: eigenDivisionsOf(modelStore.model.analysis),
       ...(left.nodal > 0 || left.upward > 0 ? { mass_left_out: { ...(left.nodal > 0 ? { nodal_loads_kN: left.nodal } : {}), ...(left.upward > 0 ? { upward_loads_kN: left.upward } : {}), reading: 'Weight of those cases that is not in the mass: point loads on nodes have no member to carry their mass, and loads upward are no weight. If it is real mass, the frequencies here are too high: give it in node_masses, or put the load on the members.' } } : {}),
-      ...(constrained ? { note: 'The model has constraints: mass participation ratios are not reliable with them.' } : {}),
       limitation: 'Each member is cut into the project\'s eigen divisions, as the app\'s modal analysis does.',
     },
     view,
