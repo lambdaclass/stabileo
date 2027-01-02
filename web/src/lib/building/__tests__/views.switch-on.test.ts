@@ -34,6 +34,8 @@ describe('the plan', () => {
     const d = plan(), [l] = d.labels;
     expect(l).toMatchObject({ text: '001 Estar', area: expect.closeTo(7.79 * 4.79, 6) });
     expect(l!.at[0]).toBeGreaterThan(0.105); expect(l!.at[0]).toBeLessThan(7.895);
+    expect(l!.at[1] - l!.tall![0]).toBeCloseTo(0.105, 6); expect(l!.at[1] + l!.tall![1]).toBeCloseTo(4.895, 6);
+    expect(l!.wide! / 2).toBeCloseTo(Math.min(l!.at[0] - 0.105, 7.895 - l!.at[0]), 6);
   });
   it('draws the beams of its ceiling dashed, and none of another storey', () => {
     addColumn({ x: 0, y: 0 }, levels()[0]!.id, 0.3, 0.3); addColumn({ x: 8, y: 0 }, levels()[0]!.id, 0.3, 0.3);

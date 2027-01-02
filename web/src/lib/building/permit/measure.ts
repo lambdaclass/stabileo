@@ -115,7 +115,7 @@ export function subjectsOf(b: Building, a: ArchitectureData, code: PermitCode): 
   for (const l of occupied) {
     const { mass } = masses.get(l.id)!, here = places.filter((p) => p.levelId === l.id && closed(p)), next = levels.find((x) => x.z > l.z + 1), pts = points(mass);
     const lids = next ? overhead.filter((f) => f.e.kind !== 'ceiling' && Math.abs(f.z1 - next.z) < 0.6 && mass.some((m) => insideArea(f.polygon, m) > 0.01)).map((f) => f.z1) : [], tops = [...lids, ...sloped.filter((e) => e.levelId === (next ?? l).id).map((e) => e.box![5]), ...(lids.length ? [] : masses.get(l.id)!.walls.map((f) => f.z1))];
-    const uids = here.map((p) => p.e.uid), gap = (i: 0 | 1): Known => (frame ? is(Math.max(0, Math.min(...pts.map((p) => fromSide(frame.sides[i], p))))) : missing('lot')), far = (pick: (v: number[]) => number): Known => (frame ? is(pick(pts.map((p) => depthFrom(frame, p)))) : missing('lot'));
+    const uids = here.map((p) => p.e.uid), gap = (i: 0 | 1): Known => (frame ? is(Math.min(...pts.map((p) => fromSide(frame.sides[i], p)))) : missing('lot')), far = (pick: (v: number[]) => number): Known => (frame ? is(pick(pts.map((p) => depthFrom(frame, p)))) : missing('lot'));
     if (under(l)) { out.push({ kind: 'basement', id: l.id, name: l.name, levelId: l.id, uids, facts: { rear: far((v) => Math.max(...v)), parking: here.every((p) => p.room.purpose) ? is(here.some((p) => p.room.purpose === 'parking')) : missing('purpose') } }); continue; }
     const serves = here.every((p) => p.room.purpose) ? is(here.every((p) => ['plant', 'stair', 'lift'].includes(p.room.purpose!))) : here.some((p) => p.room.purpose && !['plant', 'stair', 'lift'].includes(p.room.purpose)) ? is(false) : missing('purpose');
     const free = here.filter((p) => !['plant', 'stair', 'lift'].includes(p.room.purpose ?? '')).map((p) => heights(p).height), known = free.flatMap((h) => ('value' in h ? [h.value as number] : []));
@@ -147,7 +147,7 @@ export function subjectsOf(b: Building, a: ArchitectureData, code: PermitCode): 
     const sum = (on: string[], of: 'light' | 'air'): Known => (settled ? { value: mine.filter((w) => on.includes(w.look.on)).reduce((s, w) => s + w[of], 0), at: mine.map((w) => w.uid) } : missing('looks')), k = dwellingOf(p), known = mine.flatMap((w) => (w.look.on === 'unknown' ? [] : [w.look]));
     const loss = permit.doorLoss?.width, gaps = doors.get(p.e.uid) ?? [];
     out.push({
-      ...base, facts: {
+      ...base, ...(settled ? {} : { unseen: mine.filter((w) => w.look.on === 'unknown').map((w) => w.uid) }), facts: {
         purpose: given(r.purpose, 'purpose'), class: klass(p), area: is(polygonArea(p.polygon)), side: is(sideOf(p.polygon)), width: x.whole ? is(x.short) : { person: 'irregularRoom' }, ratio: is(x.long / x.short), base: is(z - datum),
         ...(h ? { height: h.height, underBeams: h.underBeams, uneven: is(h.uneven) } : {}),
         litOpen: sum(['open'], 'light'), litCovered: sum(['covered'], 'light'), litCourt: sum(['court'], 'light'), airOpen: sum(['open', 'covered'], 'air'), airCourt: sum(['court'], 'air'),

@@ -1,5 +1,6 @@
 import type { Num, Test } from '../logic';
 import type { Check, PermitCode, Rule, Source } from '../rules';
+import { AR_CABA_WORDS } from './ar-caba-words';
 
 const CU = '2024-12-26', CE = '2021-08-17';
 const cu = (article: string, page: string): Source => ({ doc: 'cu', article, page }), ce = (article: string, page: string): Source => ({ doc: 'ce', article, page });
@@ -13,7 +14,8 @@ const HEIGHT = byUnit(38, 31.2, 22.8, 17.2, 14.6, 12, 9);
 const LIMIT_PLANE: Num = ['+', HEIGHT, byUnit(7, 7, 7, 7, 0, 0, 0)];
 const NARROW: Test = ['<=', 'lotWidth', 8.66];
 const PERMANENT: Test = ['is', 'purpose', 'living', 'bedroom', 'study'];
-const INDOORS: Test = ['not', ['is', 'purpose', 'court', 'open']];
+/** A stair is measured by the headroom over its flights and a lift by its shaft, not as rooms. */
+const INDOORS: Test = ['not', ['is', 'purpose', 'court', 'open', 'stair', 'lift']];
 const SECOND_SETBACK: Test = ['and', ['>=', 'front', 4], ['or', ['<=', 'rearLine', 16], ['>=', ['-', 'rearLine', 'rear'], 4]]];
 const OVER_HEIGHT: Test = ['>=', 'base', HEIGHT];
 /** Light and air a first-class room may count: from urban space, and from a court too over the maximum height. */
@@ -31,7 +33,7 @@ const rules: Rule[] = [
   { id: 'frontLine', source: cu('6.4.1.2', '148'), from: CU, of: 'storey', when: ['is', 'ground', true], ways: [[length('front', 'front', { most: 0 })]], yields: [{ when: ['>', 'front', 0], why: 'frontSetback' }] },
   { id: 'rear', source: cu('6.4.2', '152'), from: CU, of: 'storey', ways: [[length('rear', 'rear', { most: 'rearLine' })], [length('top', 'top', { most: byUnit(6, 6, 0, 0, 0, 0, 0) }), length('rear', 'rear', { most: 'podiumLine' })]] },
   { id: 'basement', source: cu('6.6', '182'), from: CU, of: 'basement', ways: [[length('rear', 'rear', { most: 'basementLine' })]], yields: [{ when: ['is', 'parking', true], why: 'councilParking' }] },
-  { id: 'sides', source: cu('6.5.1', '171'), from: CU, of: 'storey', when: ['<', 'front', 2], ways: [[length('left', 'left', { most: 0 }), length('right', 'right', { most: 0 })]] },
+  { id: 'sides', source: cu('6.5.1', '171'), from: CU, of: 'storey', when: ['<', 'front', 2], ways: [[length('left', 'left', { least: 0, most: 0 }), length('right', 'right', { least: 0, most: 0 })]] },
   { id: 'court', source: cu('6.4.4.4.1', '165'), from: CU, of: 'court', ways: [[area('area', 'area', { least: byUnit(26, 26, 26, 26, 20, 20, 20) }), length('side', 'side', { least: 4 })]] },
   { id: 'frontBalcony', source: cu('6.3.2 a', '145'), from: CU, of: 'balcony', when: ['is', 'faces', 'street'], ways: [[length('out', 'reach', { most: ['min', { if: ['<', 'street', 30], then: 1.5, else: 2 }, ['/', 'street', 12]] }), length('toSide', 'toSide', { least: 0.3 })]] },
   { id: 'rearBalcony', source: cu('6.3.2 b', '145'), from: CU, of: 'balcony', when: ['and', ['is', 'faces', 'rear'], ['>', 'reach', 'rearLine']], ways: [[length('out', ['-', 'reach', 'rearLine'], { most: { if: ['<', 'inner', 'lotDepth'], then: 1.5, else: 0 } }), length('toBack', 'toBack', { least: 3 }), length('toSide', 'toSide', { least: 0.3 })]] },
@@ -68,7 +70,9 @@ const rules: Rule[] = [
 
 /** Housing between party walls in the City of Buenos Aires: its urban planning and building codes, as read from the official texts. */
 export const AR_CABA: PermitCode = {
-  id: 'ar-caba',
+  id: 'ar-caba', place: 'Ciudad Autónoma de Buenos Aires', lang: 'es',
+  units: { ca: 'Corredor Alto (CA)', cm: 'Corredor Medio (CM)', usaa: 'Altura Alta (USAA)', usam: 'Altura Media (USAM)', usab2: 'Altura Baja 2 (USAB2)', usab1: 'Altura Baja 1 (USAB1)', usab0: 'Altura Baja 0 (USAB0)' },
+  words: AR_CABA_WORDS,
   docs: {
     cu: { title: 'Código Urbanístico', edition: 'Ley 6.099, con la Ley 6.776 (BOCBA 7.026)', url: 'https://static.buenosaires.gob.ar/sites/default/files/2026-05/cu_cuerpo_principal.pdf', read: '2027-01-01' },
     ce: { title: 'Código de Edificación', edition: 'Ley 6.100, con la Ley 6.438 (BOCBA 6.194)', url: 'https://buenosaires.gob.ar/sites/default/files/2026-07/C%C3%B3digo%20de%20Edificaci%C3%B3n.pdf', read: '2027-01-01' },

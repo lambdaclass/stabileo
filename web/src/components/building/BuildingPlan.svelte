@@ -103,11 +103,15 @@
   const box = $derived(drawingBox(drawing) ?? extent);
   const roomSize = $derived(Math.min(0.32, 13 * px));
   /** A room's name in the width it has: whole, its number over it, or smaller. */
-  function named(l: { text: string; wide?: number }): { lines: string[]; size: number } {
+  function named(l: { text: string; area?: number; wide?: number; tall?: [number, number] }): { lines: string[]; size: number; up: number } {
     const fits = (lines: string[]) => (l.wide ? (l.wide * 0.94) / (0.58 * Math.max(...lines.map((x) => x.length))) : Infinity), gap = l.text.indexOf(' ');
-    if (fits([l.text]) >= roomSize || gap < 1 || !/^\d/.test(l.text)) return { lines: [l.text], size: Math.min(roomSize, fits([l.text])) };
-    const two = [l.text.slice(0, gap), l.text.slice(gap + 1)];
-    return { lines: two, size: Math.min(roomSize, fits(two)) };
+    const sized = (lines: string[]) => {
+      const high = lines.length * 1.15 + (l.area === undefined ? 0 : 1.1), size = Math.min(roomSize, fits(lines), l.tall ? ((l.tall[0] + l.tall[1]) * 0.94) / high : Infinity), half = (high * size) / 2;
+      if (!l.tall) return { lines, size, up: 0 };
+      return { lines, size, up: Math.max(half - l.tall[0], Math.min(l.tall[1] - half, 0)) + half - size * (0.575 + (lines.length - 1) * 1.15) };
+    };
+    if (fits([l.text]) >= roomSize || gap < 1 || !/^\d/.test(l.text)) return sized([l.text]);
+    return sized([l.text.slice(0, gap), l.text.slice(gap + 1)]);
   }
 </script>
 
@@ -139,8 +143,8 @@
         <text class="mark-t" x={l.at[0]} y={-l.at[1]} font-size={Math.min(0.34, 12 * px)}>{l.text}</text>
       {:else}
         {@const n = named(l)}
-        {#each n.lines as line, k (k)}<text class="room-t" x={l.at[0]} y={-l.at[1] + (k - n.lines.length + 1) * n.size * 1.15} font-size={n.size}>{line}</text>{/each}
-        {#if l.area !== undefined}<text class="room-a" x={l.at[0]} y={-l.at[1] + n.size * 1.25} font-size={n.size * 0.85}>{sayArea(l.area)}</text>{/if}
+        {#each n.lines as line, k (k)}<text class="room-t" x={l.at[0]} y={-l.at[1] - n.up + (k - n.lines.length + 1) * n.size * 1.15} font-size={n.size}>{line}</text>{/each}
+        {#if l.area !== undefined}<text class="room-a" x={l.at[0]} y={-l.at[1] - n.up + n.size * 1.2} font-size={n.size * 0.85}>{sayArea(l.area)}</text>{/if}
       {/if}
     {/each}
     {@render over?.(px)}

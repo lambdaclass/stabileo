@@ -44,7 +44,7 @@ export class ReportPaper {
   facts(rows: ReadonlyArray<readonly [string, string]>): void {
     const shown = rows.filter(([, v]) => v), half = ROOM / 2 - 3;
     for (let i = 0; i < shown.length; i += 2) {
-      const pair = shown.slice(i, i + 2), high = Math.max(...pair.map(([, v]) => this.height(v, 'text', half - 30)));
+      const pair = shown.slice(i, i + 2), high = Math.max(...pair.flatMap(([k, v]) => [this.height(k, 'text', 29), this.height(v, 'text', half - 30)]));
       this.keep(high);
       pair.forEach(([k, v], j) => { const x = EDGE + j * (half + 6); this.write(x, this.y, k, { ink: 'soft', width: 29 }); this.write(x + 30, this.y, v, { width: half - 30 }); });
       this.y -= high + 0.6;

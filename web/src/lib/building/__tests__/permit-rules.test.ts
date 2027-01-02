@@ -47,7 +47,7 @@ const LIMITS: Array<[string, SubjectKind, Record<string, Scalar>, Record<string,
   ['rear', 'storey', { unit: 'cm', blockDepth: 90 }, { rear: 30, top: 6 }, { rear: 30.01, top: 6 }],
   ['rear', 'storey', { unit: 'cm', blockDepth: 90 }, { rear: 30, top: 6 }, { rear: 30, top: 6.01 }],
   ['basement', 'basement', { blockDepth: 90 }, { rear: 30 }, { rear: 30.01 }],
-  ['sides', 'storey', {}, { left: 0 }, { left: 0.01 }], ['sides', 'storey', {}, { right: 0 }, { right: 0.01 }],
+  ['sides', 'storey', {}, { left: 0 }, { left: 0.01 }], ['sides', 'storey', {}, { left: 0 }, { left: -0.01 }], ['sides', 'storey', {}, { right: 0 }, { right: 0.01 }],
   ['court', 'court', {}, { area: 26, side: 4 }, { area: 25.98, side: 4 }], ['court', 'court', {}, { area: 26, side: 4 }, { area: 30, side: 3.99 }],
   ['court', 'court', { unit: 'usab2' }, { area: 20 }, { area: 19.98 }],
   ['frontBalcony', 'balcony', { street: 29.9 }, { reach: 1.5 }, { reach: 1.51 }], ['frontBalcony', 'balcony', { street: 30 }, { reach: 2 }, { reach: 2.01 }],
@@ -100,7 +100,7 @@ describe('the rules of the City of Buenos Aires', () => {
     const step = fc.record({ r: cm(0.14, 0.2), t: cm(0.24, 0.32) });
     const own: Record<SubjectKind, fc.Arbitrary<Record<string, Scalar>>> = {
       project: fc.constant({}),
-      storey: fc.record({ top: cm(2.5, 50), base: cm(-0.3, 1), ground: fc.boolean(), serves: fc.boolean(), front: cm(-1, 6), rear: cm(10, 45), left: fc.constantFrom(0, 0.1), right: fc.constantFrom(0, 0.1) }),
+      storey: fc.record({ top: cm(2.5, 50), base: cm(-0.3, 1), ground: fc.boolean(), serves: fc.boolean(), front: cm(-1, 6), rear: cm(10, 45), left: fc.constantFrom(0, 0.1, -0.1), right: fc.constantFrom(0, 0.1, -0.1) }),
       basement: fc.record({ rear: cm(10, 50) }),
       balcony: fc.record({ reach: cm(0.1, 2.5), toSide: cm(0, 1) }),
       court: fc.record({ area: cm(10, 40), side: cm(3, 6) }),
