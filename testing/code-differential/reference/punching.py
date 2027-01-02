@@ -307,13 +307,15 @@ def capacity(law, c1, c2, d, slab, fck, ex, ey, holes=()):
     return limit / eccentric_stress(pieces, d, 1.0, ex, ey, segments), length(pieces)
 
 
-def round_a_footing_column(base, column, at, d, pressed, off):
+def round_a_footing_column(base, column, at, d, pressed, off, loads=None):
     """The sections `off` from a column that may punch its footing: each one's stress under a force of 1 kN, its length, how many edges it
     runs out to, which, and the turn of the plan it was read in.
 
     The footing is base = (B, L), rigid and wholly in contact, its column of column = (c1, c2) at `at` from its middle. The
     force and the moments the column brings have their resultant at `pressed` from the middle, which gives the soil's pressure.
     What punches is the force less the soil inside the section, and its moment about the section's centroid that of the two.
+    Where more than one column shares the force, `loads` gives each one's size, place, share and where its own resultant stands.
+    A section takes the share of every column that stands whole inside it, and is none where its line would cut one.
     22.6.4.1 asks for the section of least perimeter, and its commentary lets it reach an edge the column is near. The one
     closed on every side the edges leave, and each that reaches an edge and would be longer closed there, are all admissible.
     One that reaches two edges belongs to a column near both: where the room to an edge is under half the room across, or
@@ -339,14 +341,23 @@ def round_a_footing_column(base, column, at, d, pressed, off):
             segments = sides(c1, c2, off, plan, *to)
             x0, x1 = (f(p[0] for s in segments for p in s) for f in (min, max))
             y0, y1 = (f(p[1] for s in segments for p in s) for f in (min, max))
+            share, own_x, own_y, cuts = (1.0, rx - xc, ry - yc, False) if loads is None else (0.0, 0.0, 0.0, False)
+            for size, place, part, acts in loads or ():
+                x, y, wide, deep = sx * place[0] - xc, sy * place[1] - yc, size[0] / 2, size[1] / 2
+                if x - wide >= x0 - 1e-9 and x + wide <= x1 + 1e-9 and y - deep >= y0 - 1e-9 and y + deep <= y1 + 1e-9:
+                    share, own_x, own_y = share + part, own_x + part * (sx * acts[0] - xc), own_y + part * (sy * acts[1] - yc)
+                elif x - wide < x1 - 1e-9 and x + wide > x0 + 1e-9 and y - deep < y1 - 1e-9 and y + deep > y0 + 1e-9:
+                    cuts = True
+            if cuts:
+                continue
             n, inside, turn_x, turn_y = 400, 0.0, 0.0, 0.0
             for i in range(n):
                 for j in range(n):
                     x, y = x0 + (i + 0.5) * (x1 - x0) / n, y0 + (j + 0.5) * (y1 - y0) / n
                     push = (1 + 12 * rx * (x + xc) / B ** 2 + 12 * ry * (y + yc) / L ** 2) / (B * L) * (x1 - x0) * (y1 - y0) / n ** 2
                     inside, turn_x, turn_y = inside + push, turn_x + push * x, turn_y + push * y
-            v = 1 - inside
-            stress = eccentric_stress(segments, d, v, (rx - xc - turn_x) / v, (ry - yc - turn_y) / v)
+            v = share - inside
+            stress = eccentric_stress(segments, d, v, (own_x - turn_x) / v, (own_y - turn_y) / v)
             found.append((stress, bo, to, (sx, sy)))
     if not found:
         raise ValueError('edges that face each other cut the section')
@@ -356,6 +367,25 @@ def round_a_footing_column(base, column, at, d, pressed, off):
 def footing(law, base, column, at, d, fck, pressed):
     """The force a column may bring a footing before it punches it, kN, and the control section that decides it, m: the first of them to give."""
     return min((allowed(law, *column, d, bo, sum(to), fck, on_ground=True) / stress, bo) for stress, bo, to, _ in round_a_footing_column(base, column, at, d, pressed, d / 2))
+
+
+def two_columns(law, base, columns, d, fck, pressed):
+    """The force two columns may bring a footing between them, kN, the control section that decides it, m, and whether it goes round both.
+
+    Each of `columns` is its size, where it stands from the middle and its share of the force; each brings a moment of its own in
+    that share, so that the resultant of all is at `pressed`. The sections are those round each column and those round the rectangle
+    that holds both, since the ones d/2 from each overlap (C 13.2.7.2), and each takes the columns that stand inside it.
+    """
+    moved = [pressed[i] - sum(share * at[i] for _, at, share in columns) for i in (0, 1)]
+    (size_a, at_a, _), (size_b, at_b, _) = columns
+    gaps = [abs(at_a[i] - at_b[i]) - (size_a[i] + size_b[i]) / 2 for i in (0, 1)]
+    if not d / 2 < max(gaps) < d:
+        raise ValueError('the sections do not overlap, or one holds the other column')
+    low, high = ([pick(at[i] + side * size[i] / 2 for size, at, _ in columns) for i in (0, 1)] for pick, side in ((min, -1), (max, 1)))
+    round_both = tuple(b - a for a, b in zip(low, high)), tuple((a + b) / 2 for a, b in zip(low, high))
+    loads = [(size, at, share, tuple(at[i] + moved[i] for i in (0, 1))) for size, at, share in columns]
+    return min((allowed(law, *size, d, bo, sum(to), fck, on_ground=True) / stress, bo, both)
+               for size, at, both in ((size_a, at_a, False), (size_b, at_b, False), (*round_both, True)) for stress, bo, to, _ in round_a_footing_column(base, size, at, d, pressed, d / 2, loads))
 
 
 def legs_as_drawn(base, column, at, d, cover, lines, legs, first, spacing):

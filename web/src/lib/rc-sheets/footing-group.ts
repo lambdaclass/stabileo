@@ -3,7 +3,8 @@ import { stripField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
 import { tiedAction } from './footing-balance';
-import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, columnRect, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import type { OtherLoad } from './footing-shared-sections';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookOver, meshArea, meshSpan } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
@@ -324,6 +325,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     if (!at || (!(N > 0) && !leanOf(plan, at, lever, weight))) continue;
     const f = factoredField(plan, at, lever, weight), ownWeight = weightFactor(at) * weight.base / (a.B * a.L), lean = stands(whole) ? leanOf(plan, at, lever, weight) : null;
     const acts = cols.map((p) => p.demand.combos.find((x) => x.combo === name)!);
+    const loads = cols.map((p, i): OtherLoad => ({ name: p.demand.name, area: columnRect(columnPlan(a, p)), a: tied ? tiedAction(acts[i]!, tied, tied === 'x' ? p.x : p.y) : acts[i]! }));
     const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => UNLOADED) };
     bands.forEach((b, i) => {
       const placed = b.cols.map((p) => { const j = cols.indexOf(p), q = acts[j]!; return { ...p, N: q.N + pulls[j]!, w: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) }; });
@@ -340,7 +342,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
         own.bands[i] = bandAcross(q.N + pulls[i]!, transverseMoment(q, t, across, lever, pulls[i]!), W, t, (across === 'x' ? p.b : p.h) / 2, dOf(across), ownWeight * W * reach[i]!, lean && lean[across]);
         bandWorst[i] = worseOf(bandWorst[i]!, own.bands[i]!);
       }
-      if (p.demand.column) cases[i]!.push({ f, a: tied ? tiedAction(q, tied, tied === 'x' ? p.x : p.y) : q, combo: name });
+      if (p.demand.column) cases[i]!.push({ f, a: loads[i]!.a, combo: name, ...(cols.length > 1 ? { others: loads.filter((_, j) => j !== i) } : {}) });
       if (tied) {
         const H = p.demand.column!.storey! + lever, e = Math.abs(tied === 'x' ? p.x : p.y);
         const w = tied === 'x' ? q.My + lever * q.Vx : q.Mx - lever * q.Vy;
@@ -357,7 +359,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   });
   const punching: Array<GroupColumn['punching']> = cols.map((p, i) => {
     const pr = punchingReading(cases[i]!, sites[i]!, a.punching?.[p.demand.key]);
-    return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sectionChecked: pr.sectionChecked, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, legs: pr.legs } : {}) } : null;
+    return pr ? { vu: pr.vu, phiVc: pr.phiVc, utilization: pr.utilization, bo: pr.bo, position: pr.position, combo: pr.combo, sectionChecked: pr.sectionChecked, sections: pr.sections, ...(pr.fix ? { fix: pr.fix } : {}), ...(pr.vs !== undefined ? { vs: pr.vs, ceiling: pr.ceiling, peak: pr.peak, legs: pr.legs } : {}) } : null;
   });
   const strip = stripReading(c, a.h, code), { asOf, capOf, vcOf } = strip;
   const flat = { B: a.B, L: a.L, ex: 0, ey: 0 };

@@ -52,9 +52,28 @@ The sections round a column and round a pile near the edge of its cap follow the
 
 The share of the moment that goes by shear depends on the extents of the section along the moment and across it (§8.4.4.2.2). In strips, mats and pile caps the sheets took them no shorter than d, which the standard does not say. They are now the section's own. Where a section is shorter than d one way the stress read changes by −9 % to +5 %, in most cases downwards.
 
+## Columns that stand together
+
+In strips, mats and combined footings each column was punched alone, whatever stood beside it. §22.6.4.1 puts the section round the columns as well as round the concentrated loads, and where the sections of two columns overlap the commentary to §13.2.7.2 asks for the least envelope that resists them together. A section now holds every column it reaches, whole: none is cut, since the concrete of a column does not shear through. What punches is the sum of their loads, with its moment, less the soil inside.
+
+Two columns of 30 × 30 cm, 0.70 m apart, near a corner of a 5 × 5 m mat with d = 0.50 m, bring 800 and 300 kN. Until now each was read alone, and they took 0.47 of the strength at most. Together, on the section that runs out to both edges, they take 1.11, and the mat no longer verifies. Columns further apart than d between faces, with no section of one reaching the other, keep their result.
+
+2,500 mats of 5 to 8 m drawn at random, with two columns close together near a corner, read by the program before and now and by a free body of each section worked out apart from it, 11,677 columns in all:
+
+| | Told to verify and do not hold | Stress read below the free body's |
+|---|---|---|
+| Before | 982 | 8,577 |
+| Now | 0 | 66 |
+
+**Known limit.** The 66 are sections closed on their four sides, read up to 14 % low, and none crosses its strength. Round a whole section the check takes the moment of the column and its shear times the distance to the section's middle, and leaves out the moment of the soil under the section. It was so before this change.
+
 ## Stirrups
 
-Each section counts only the legs it crosses. One that runs out to an edge does not cross those between the column and that edge, which until now counted.
+Each section counts only the legs it crosses. One that runs out to an edge does not cross those between the column and that edge, which until now counted. The ceiling of §22.6.6.3 is checked on the largest stress of any section, and the sheet shows that one: it can be another than the section that governs against φVn. The legs the sheet gives for each line are those placed on it.
+
+## Drops
+
+Under a drop, a section that runs out to an edge leaves the drop on the way. Each side has the depth of the drop inside it and that of the base outside.
 
 ## Who is asked to check again
 
@@ -64,5 +83,6 @@ The eleven examples of the gallery that stand on foundations were proposed befor
 - 52 change the punching they read. None that was under its strength goes over it: the largest rise is from 0.61 to 0.95 of it. Two were over it already, and read 1.9 times as much.
 - One comes out 10 cm thicker: the footing of the wall pier in the house between party walls, with a property line on every side.
 - 16 have a column off the middle and clear of the edges, and all 16 change. Of 248 with a column at an edge, 24 change: footings narrow along that edge. The other 224 keep their result. 12 of the 584 centred ones with no property line change: their footings are small for their depth.
+- Reading columns together changes 6 of the 438 foundations of five of those examples, the same two of the house between party walls in each arrangement and code. The footing that carries a column and the walls of the lift, which already failed at 3.04 times its strength, reads 3.07, and the column beside the walls goes from 0.42 to the same 3.07. In its mats that column goes from 0.03 to 0.32, and from 0.15 to 0.39 with property lines. None changes size and none that verified stops verifying.
 
 The re-check notice is shown to projects with a foundation in the sheets under CIRSOC 201 or ACI 318-19.

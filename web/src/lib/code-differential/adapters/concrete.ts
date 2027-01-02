@@ -142,7 +142,16 @@ function punching(code: SheetCode, c: BankCase): Observed {
   return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 + 1e-9 ? 'ok' : 'fail' };
 }
 
-interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number; stirrups?: { dia_mm: number; lines: number; legs: number; first_mm: number; spacing_mm: number } }
+interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number; stirrups?: { dia_mm: number; lines: number; legs: number; first_mm: number; spacing_mm: number }; columns?: Array<{ x_m: number; y_m: number; at_m: [number, number]; share: number }> }
+
+function pairFooting(i: FootingInputs & { columns: NonNullable<FootingInputs['columns']> }, N: number): Observed {
+  const [rx, ry] = i.resultant_at_m, f = pressureField(i.B_m, i.L_m, N, N * rx, N * ry), h = i.h_mm / 1000, cover = i.clear_cover_mm / 1000;
+  const moved = [0, 1].map((k) => i.resultant_at_m[k]! - i.columns.reduce((t, c) => t + c.share * c.at_m[k]!, 0));
+  const loads = i.columns.map((c) => ({ area: { x0: c.at_m[0] - c.x_m / 2, x1: c.at_m[0] + c.x_m / 2, y0: c.at_m[1] - c.y_m / 2, y1: c.at_m[1] + c.y_m / 2 }, a: { combo: 'U', N: c.share * N, Mx: -c.share * N * moved[1]!, My: c.share * N * moved[0]!, Vx: 0, Vy: 0 } }));
+  const read = i.columns.map((c, k) => punchingReading([{ f, a: loads[k]!.a, combo: 'U', others: loads.filter((_, j) => j !== k) }], { plan: { B: i.B_m, L: i.L_m, xc: c.at_m[0], yc: c.at_m[1], b: c.x_m, h: c.y_m }, d: h - cover - i.bar_dia_mm / 1000, stub: 0, fc: i.fck_MPa, fy: i.fyk_MPa, h, cover, reach: 0 })!);
+  const worst = read.reduce((a, b) => (b.utilization > a.utilization ? b : a));
+  return { 'footing.punching.perimeter': worst.bo, 'footing.punching.capacity': N / worst.utilization, 'footing.punching.verdict': worst.sectionChecked ? passes(worst.utilization <= 1 + 1e-9) : 'withheld' };
+}
 
 interface CapInputs { side_m: number; other_side_m?: number; other_pile_spacing_m?: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; bars_each_way: number; column_m: number; pile_dia_m: number; pile_spacing_m: number; fck_MPa: number; fyk_MPa: number }
 
@@ -160,7 +169,9 @@ function pileCap(code: SheetCode, c: BankCase): Observed {
 }
 
 function footing(code: SheetCode, c: BankCase): Observed {
-  const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!, [x, y] = i.column_at_m, [rx, ry] = i.resultant_at_m;
+  const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!;
+  if (i.columns) return pairFooting({ ...i, columns: i.columns }, N);
+  const [x, y] = i.column_at_m, [rx, ry] = i.resultant_at_m;
   const act = { combo: 'U', N, Mx: -N * (ry - y), My: N * (rx - x), Vx: 0, Vy: 0 };
   if (i.stirrups) {
     const { dia_mm: dia, lines, legs, first_mm, spacing_mm } = i.stirrups, h = i.h_mm / 1000, cover = i.clear_cover_mm / 1000;

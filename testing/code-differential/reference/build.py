@@ -778,6 +778,32 @@ def stirrup_footing_cases():
     return cases
 
 
+# tag, the footing's size, each column's size, where it stands from the middle and its share of the force, where the resultant of both does
+PAIR_FOOTINGS = (('pair-corner', (4.0, 4.0), (((0.30, 0.30), (-1.00, -1.40), 0.6), ((0.30, 0.30), (-1.70, -1.40), 0.4)), ((0.0, 0.0), (-0.20, -0.20))),
+                 ('pair-edge', (4.0, 4.0), (((0.40, 0.30), (-0.40, -1.50), 0.5), ((0.40, 0.30), (0.45, -1.50), 0.5)), ((0.0, 0.0), (0.10, -0.30))),
+                 ('pair-middle', (4.0, 4.0), (((0.30, 0.30), (-0.35, 0.0), 0.5), ((0.30, 0.30), (0.35, 0.0), 0.5)), ((0.0, 0.0),)),
+                 ('pair-uneven', (4.0, 3.0), (((0.40, 0.40), (-1.60, 0.0), 0.7), ((0.30, 0.30), (-0.85, 0.10), 0.3)), ((0.0, 0.0), (-0.30, 0.05))))
+
+
+def pair_footing_cases():
+    cases, h, cover, dia, fck = [], 0.60, 0.05, 16, 25
+    d, band = h - cover - dia / 1000, VERDICT_BAND * TOL['rc.punching'][0]
+    for code in FOOTING_CODES:
+        law, src, clause = concrete.LAW[code]['law'], concrete.source(code), 'C 13.2.7.2, 13.2.6.2, 22.6.4.1, 22.6.5.2, 8.4.4.2'
+        for tag, base, columns, resultants in PAIR_FOOTINGS:
+            for k, pressed in enumerate(resultants):
+                n, bo, both = punching.two_columns(law, base, columns, d, fck, pressed)
+                inputs = dict(B_m=base[0], L_m=base[1], h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, columns=[dict(x_m=size[0], y_m=size[1], at_m=list(at), share=share) for size, at, share in columns], resultant_at_m=list(pressed), fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+                for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                    expect = [row('footing.punching.perimeter', 'resistance', 'm', bo, 'rc.punching', clause, src), verdict('footing.punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]
+                    if label == 'half':
+                        expect.append(row('footing.punching.capacity', 'resistance', 'kN', n, 'rc.punching', clause, src, note='the force of the two columns, %s; bo = %.3f m, d = %.0f mm' % ('punching together' if both else 'one of them punching alone', bo, d * 1000)))
+                    cases.append(dict(area='concrete', code=code, tier='fast', seed=None, group='footing', id='concrete/footing/%s-%d/%s/%s' % (tag, k + 1, label, code), required=['footings.punching'],
+                                      hypotheses=['rigid footing wholly in contact, its own weight left out', 'the soil inside the section deducted with its moment', 'each column brings its share of the force with a moment in that share'],
+                                      inputs=inputs, load=dict(N_kN=round(factor * n, 4)), expect=expect))
+    return cases
+
+
 def footing_cases():
     """A tie at the column's head turns the column until the soil pushes evenly along the axis it holds, so what the column brings has its resultant at the footing's middle there, whatever the frame's own moment."""
     loose = [(tag, base, column, at, '', k, pressed, pressed) for tag, base, column, at, resultants in FOOTINGS for k, pressed in enumerate(resultants)]
@@ -988,7 +1014,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + stirrup_footing_cases() + cap_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + stirrup_footing_cases() + pair_footing_cases() + cap_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')
