@@ -3,6 +3,8 @@ import { activeResultSet3D, designCombinationsWithheld } from '../../store/activ
 import { resolveConcreteProperties } from '../../store/concrete-properties';
 import { jointDesignStore } from '../../store/joint-design.svelte';
 import { modelStore } from '../../store';
+import { tensionStrength } from '../../connection/connecting-elements';
+import { holeOf } from '../../connection/typology/shared';
 import { sizeTypology, type JointMember, type JointSection, type Typology, type TypologyContext, type TypologyDesign } from '../../connection/typology';
 
 interface EndForces { N: number; V: number; M: number; Mw: number }
@@ -38,6 +40,17 @@ function sectionAt(id: number, atI: boolean): JointSection | null {
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(r ? { r: r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
 }
 export const solved = (): boolean => forces() !== null;
+
+/** How much of what a bar holds in tension across a hole of `d` mm through a wall of `t` m is used by its largest axial force, pulled or pushed; null where its section is not known. */
+export function netTension(b: { elements: readonly number[] }, t: number, d: number): number | null {
+  const all = forces(), each = b.elements.map((id) => {
+    const s = sectionAt(id, true);
+    if (!s?.A) return null;
+    const N = Math.max(...(all?.get(id) ?? []).map((e) => Math.abs(e.N)), 0);
+    return N / tensionStrength({ Ag: s.A / 100, An: (s.A - holeOf(d) * t * 1000) / 100, Fy: s.Fy, Fu: s.Fu, code: jointCode() }).phiRn;
+  });
+  return each.some((v) => v === null) ? null : Math.max(...(each as number[]));
+}
 
 /** The members of a node as the joint typologies read them; without results, with no forces. */
 export function contextAt(nodeId: number, elementIds: readonly number[]): TypologyContext {

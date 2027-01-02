@@ -1,7 +1,7 @@
 import type { XY } from '../../engine/physical/physical-frame';
 import { add, cross, dot, length, sub, unit, type Vec3 } from '../solids';
 import { nodePoint, reachTo, type Bar } from './bars';
-import { contextAt, layoutFor, type Layout } from './design';
+import { contextAt, layoutFor, netTension, solved, type Layout } from './design';
 import { acrossOf, along, clipped, fromPlate, flip, k3, stopAt, without, type FabBar, type Plate } from './fab';
 import { axisAt, byGusset, faceOf, normalOf, profileHere } from './face';
 import { bolt, made, mm, part, type Bars, type Made } from './frames';
@@ -182,6 +182,11 @@ export function crossed(c: ReturnType<typeof crossingsOf>[number], bars: Bars): 
   const ya = da + way * fa.d, yb = db - way * fb.d, t = (yb - ya) * way, out: Made = { kind: 'crossing', parts: [], bolts: [], welds: [] };
   if (t < 0.002 || t > 0.06) out.why = 'passes';
   else { const mid = add(c.at, k3(n, (ya + yb) / 2)), u = a.x, v = cross(n, u), s = 0.03; out.parts.push(part('filler', mid, u, v, t, [[-s, -s], [s, -s], [s, s], [-s, s]])); bolt(out, mid, n, 0.016, t + fa.t + fb.t, [a, b], out.parts); }
-  return made(id, null, c.at, null, ids, out);
+  const joint = made(id, null, c.at, null, ids, out);
+  if (!out.bolts.length) return joint;
+  const pulls = [netTension(c.a, fa.t, 16), netTension(c.b, fb.t, 16)];
+  if (pulls.some((p) => p === null)) return joint;
+  const ratio = Math.max(...(pulls as number[]));
+  return solved() ? { ...joint, ratio, state: ratio > 1 ? 'over' : 'holds' } : { ...joint, state: 'unread' };
 }
 const closest = (b: FabBar, p: Vec3): Vec3 => along(b.a, [b.x, dot(sub(p, b.a), b.x)]);

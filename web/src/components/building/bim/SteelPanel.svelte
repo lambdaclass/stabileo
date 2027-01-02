@@ -56,6 +56,7 @@
         {#if joint.off !== undefined}<dt>{t('bim.steel.off')}</dt><dd>{saySize(joint.off)}</dd>{/if}
         {#if joint.ratio !== undefined}<dt>{t('bim.steel.ratio')}</dt><dd>{Math.round(joint.ratio * 100)} %</dd>{/if}
       </dl>
+      {#if joint.kind === 'crossing' && joint.state !== 'unchecked'}<p>{t('bim.steel.crossingNote')}</p>{/if}
       {#if joint.state === 'unread'}<p>{t('bim.steel.solveFirst')}</p>{/if}
     </section>
   {:else if bar}
