@@ -15884,6 +15884,7 @@ const fr: Translations = {
   'joint.typ.unresolved.shearTabMoment': 'La barre {bar} apporte un moment de {m} à ce nœud, qu’une platine de cisaillement ne reprend pas. Utilisez une platine d’about, ou articulez cette extrémité dans le modèle.',
   'joint.typ.unresolved.shearTabMomentNoColumn': 'La barre {bar} apporte un moment de {m} à ce nœud, qu’une platine de cisaillement ne reprend pas. Aucune typologie ici ne le transmet à une autre poutre : articulez cette extrémité dans le modèle, ou dimensionnez le nœud à la main.',
   'joint.typ.unresolved.basePinnedMoment': 'Le poteau {bar} apporte un moment de {m} à son pied, qu’un pied articulé ne reprend pas. Utilisez un pied encastré, ou libérez la rotation de l’appui dans le modèle.',
+  'joint.typ.unresolved.baseHanging': 'Le poteau est suspendu à cet appui : le béton serait au-dessus, et les ancrages dans un plafond ou une console ne sont pas dimensionnés ici. Dimensionnez l’assemblage à la main.',
   'joint.typ.check.boltShear': 'Boulons au cisaillement',
   'joint.typ.check.bearing': 'Pression diamétrale au trou',
   'joint.typ.check.plateShear': 'Platine au cisaillement',

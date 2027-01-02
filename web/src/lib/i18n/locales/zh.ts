@@ -16481,6 +16481,7 @@ const zh: Translations = {
   "joint.typ.unresolved.shearTabMoment": "杆件 {bar} 向该节点传递 {m} 的弯矩，剪切板连接不能承受。请改用端板连接，或在模型中释放该杆端。",
   "joint.typ.unresolved.shearTabMomentNoColumn": "杆件 {bar} 向该节点传递 {m} 的弯矩，剪切板连接不能承受。此处没有任何类型可将其传给另一根梁：请在模型中释放该杆端，或手工设计节点。",
   "joint.typ.unresolved.basePinnedMoment": "柱 {bar} 向柱脚传递 {m} 的弯矩，铰接柱脚不能承受。请改用刚接柱脚，或在模型中释放支座的转动。",
+  'joint.typ.unresolved.baseHanging': '柱子悬挂在该支座上：混凝土应在其上方，而顶板或牛腿中的锚栓不在此处设计。请手工设计该节点。',
   "joint.typ.check.boltShear": "螺栓抗剪",
   "joint.typ.check.bearing": "孔壁承压",
   "joint.typ.check.plateShear": "钢板抗剪",

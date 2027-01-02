@@ -15216,6 +15216,7 @@ const ko: Translations = {
   'joint.typ.unresolved.shearTabMoment': "부재 {bar}이(가) 이 접합부에 {m}의 모멘트를 전달하지만 전단 탭은 이를 받지 못합니다. 엔드 플레이트를 사용하거나 모델에서 그 단부를 핀으로 해제하십시오.",
   'joint.typ.unresolved.shearTabMomentNoColumn': "부재 {bar}이(가) 이 접합부에 {m}의 모멘트를 전달하지만 전단 탭은 이를 받지 못합니다. 여기에는 이를 다른 보로 전달하는 유형이 없습니다. 모델에서 그 단부를 핀으로 해제하거나 접합부를 직접 설계하십시오.",
   'joint.typ.unresolved.basePinnedMoment': "기둥 {bar}이(가) 기초에 {m}의 모멘트를 전달하지만 핀 기초는 이를 받지 못합니다. 고정 기초를 사용하거나 모델에서 지점의 회전을 해제하십시오.",
+  'joint.typ.unresolved.baseHanging': '기둥이 이 지점에 매달려 있습니다. 콘크리트가 위쪽에 있게 되며, 천장이나 브래킷의 앵커는 여기서 설계하지 않습니다. 접합부를 수계산으로 설계하세요.',
   'joint.typ.check.boltShear': "볼트 전단",
   'joint.typ.check.bearing': "구멍 지압",
   'joint.typ.check.plateShear': "플레이트 전단",

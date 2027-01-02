@@ -16581,6 +16581,7 @@ const pt: Translations = {
   'joint.typ.unresolved.shearTabMoment': 'A barra {bar} traz um momento de {m} a este nó, e uma chapa de cisalhamento não o resiste. Use uma chapa de topo, ou rotule essa extremidade no modelo.',
   'joint.typ.unresolved.shearTabMomentNoColumn': 'A barra {bar} traz um momento de {m} a este nó, e uma chapa de cisalhamento não o resiste. Nenhuma tipologia daqui o passa a outra viga: rotule essa extremidade no modelo, ou dimensione o nó à mão.',
   'joint.typ.unresolved.basePinnedMoment': 'O pilar {bar} traz um momento de {m} à sua base, e uma base articulada não o resiste. Use uma base engastada, ou libere a rotação do apoio no modelo.',
+  'joint.typ.unresolved.baseHanging': 'O pilar pende deste apoio: o concreto ficaria acima, e chumbadores em um teto ou consolo não são dimensionados aqui. Dimensione a ligação à mão.',
   'joint.typ.check.boltShear': 'Parafusos ao cisalhamento',
   'joint.typ.check.bearing': 'Pressão de contato no furo',
   'joint.typ.check.plateShear': 'Chapa ao cisalhamento',

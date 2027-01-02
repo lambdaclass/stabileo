@@ -420,6 +420,7 @@ const overlay: Record<string, string> = {
   "joint.typ.check.base.sideFace": "Ruptura lateral do betão",
   "joint.typ.check.bearing": "Pressão de contacto no furo",
   "joint.typ.p.anchorEdge": "Até a borda do betão (mm)",
+  "joint.typ.unresolved.baseHanging": "O pilar pende deste apoio: o betão ficaria acima, e chumbadores em um teto ou consolo não são dimensionados aqui. Dimensione a ligação à mão.",
   "joist.blockKind.concrete": "de betão",
   "knowledge.basis.noConcreteBound": "O projeto não tem norma de betão: as dimensões vêm de proporções usuais e são um ponto de partida.",
   "knowledge.review.needsJoints": "Edifício de {length} m de comprimento: em betão moldado in loco as juntas de dilatação vão a cada 25 a {limit} m (experimental).",

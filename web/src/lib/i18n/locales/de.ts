@@ -15884,6 +15884,7 @@ const de: Translations = {
   'joint.typ.unresolved.shearTabMoment': 'Stab {bar} bringt ein Moment von {m} in diesen Knoten, das ein Fahnenblech nicht überträgt. Verwenden Sie eine Stirnplatte, oder geben Sie dieses Stabende im Modell frei.',
   'joint.typ.unresolved.shearTabMomentNoColumn': 'Stab {bar} bringt ein Moment von {m} in diesen Knoten, das ein Fahnenblech nicht überträgt. Keine Typologie hier leitet es in einen anderen Träger: Geben Sie dieses Stabende im Modell frei, oder bemessen Sie den Knoten von Hand.',
   'joint.typ.unresolved.basePinnedMoment': 'Stütze {bar} bringt ein Moment von {m} in ihren Fußpunkt, das ein gelenkiger Fußpunkt nicht überträgt. Verwenden Sie einen eingespannten Fußpunkt, oder geben Sie die Verdrehung des Auflagers im Modell frei.',
+  'joint.typ.unresolved.baseHanging': 'Die Stütze hängt an diesem Auflager: Der Beton läge darüber, und Anker in einer Decke oder Konsole werden hier nicht bemessen. Bemessen Sie den Anschluss von Hand.',
   'joint.typ.check.boltShear': 'Schrauben auf Abscheren',
   'joint.typ.check.bearing': 'Lochleibung',
   'joint.typ.check.plateShear': 'Blech auf Schub',

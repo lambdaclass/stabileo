@@ -15217,6 +15217,7 @@ const id: Translations = {
   'joint.typ.unresolved.shearTabMoment': "Batang {bar} membawa momen {m} ke sambungan ini, dan pelat geser tidak memikulnya. Gunakan pelat ujung, atau lepaskan ujung itu di model.",
   'joint.typ.unresolved.shearTabMomentNoColumn': "Batang {bar} membawa momen {m} ke sambungan ini, dan pelat geser tidak memikulnya. Tidak ada tipologi di sini yang meneruskannya ke balok lain: lepaskan ujung itu di model, atau desain sambungan secara manual.",
   'joint.typ.unresolved.basePinnedMoment': "Kolom {bar} membawa momen {m} ke dasarnya, dan dasar sendi tidak memikulnya. Gunakan dasar jepit, atau bebaskan rotasi tumpuan di model.",
+  'joint.typ.unresolved.baseHanging': 'Kolom menggantung pada tumpuan ini: betonnya berada di atas, dan angkur pada langit-langit atau konsol tidak dirancang di sini. Rancang sambungan ini secara manual.',
   'joint.typ.check.boltShear': "Baut dalam geser",
   'joint.typ.check.bearing': "Tumpu pada lubang",
   'joint.typ.check.plateShear': "Pelat dalam geser",

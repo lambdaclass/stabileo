@@ -16939,6 +16939,7 @@ const en: Record<string, string> = {
   'joint.typ.unresolved.shearTabMoment': 'Member {bar} brings a moment of {m} to this joint, and a shear tab does not carry it. Use an end plate, or release that end in the model.',
   'joint.typ.unresolved.shearTabMomentNoColumn': 'Member {bar} brings a moment of {m} to this joint, and a shear tab does not carry it. No typology here passes it to another beam: release that end in the model, or design the joint by hand.',
   'joint.typ.unresolved.basePinnedMoment': 'Column {bar} brings a moment of {m} to its base, and a pinned base does not carry it. Use a fixed base, or let the support turn in the model.',
+  'joint.typ.unresolved.baseHanging': 'The column hangs from this support: the concrete would be above it, and anchors in a ceiling or a bracket are not designed here. Design the joint by hand.',
   'joint.typ.check.boltShear': 'Bolts in shear',
   'joint.typ.check.bearing': 'Bearing at the hole',
   'joint.typ.check.plateShear': 'Plate in shear',

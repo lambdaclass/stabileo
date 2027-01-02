@@ -596,9 +596,9 @@ const anchorConcrete = (d: TypologyDesign) => (d.assumptionValues?.edge ? `≥ $
 function anchors(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
   const up = uprightJoint();
   const bases: SteelBase[] = jointDesigns().filter((j) => j.design!.kind === 'basePinned' || j.design!.kind === 'baseFixed').map((j, i) => {
-    const n = up(nodeAt(j.nodeId)), p = j.design!.params;
+    const n = up(nodeAt(j.nodeId)), p = j.design!.params, u = up(j.design!.parts.find((q) => q.kind === 'plate')?.u ?? { x: 1, y: 0, z: 0 });
     return {
-      name: `PB${i + 1}`, at: { x: n.x, y: n.y }, N: p.plateN ?? 300, B: p.plateB ?? 300, t: p.plateT, anchorD: p.anchorD ?? 20, label: anchorLabel(j.design!.parts.filter((q) => q.kind === 'anchor').length, p), concrete: anchorConcrete(j.design!),
+      name: `PB${i + 1}`, at: { x: n.x, y: n.y }, N: p.plateN ?? 300, B: p.plateB ?? 300, rotDeg: (Math.atan2(u.y, u.x) * 180) / Math.PI, t: p.plateT, anchorD: p.anchorD ?? 20, label: anchorLabel(j.design!.parts.filter((q) => q.kind === 'anchor').length, p), concrete: anchorConcrete(j.design!),
       anchors: j.design!.parts.filter((q) => q.kind === 'anchor').map((q) => { const o = up(q.center); return { x: o.x, y: o.y }; }), kind: c.tr(`joint.typ.kind.${j.design!.kind}`),
     };
   });

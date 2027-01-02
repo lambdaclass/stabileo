@@ -16207,6 +16207,7 @@ const it: Translations = {
   'joint.typ.unresolved.shearTabMoment': "L’asta {bar} porta un momento di {m} in questo nodo, e un piatto di taglio non lo trasmette. Usa una piastra di estremità, oppure svincola quell’estremità nel modello.",
   'joint.typ.unresolved.shearTabMomentNoColumn': "L’asta {bar} porta un momento di {m} in questo nodo, e un piatto di taglio non lo trasmette. Nessuna tipologia qui lo passa a un’altra trave: svincola quell’estremità nel modello, oppure progetta il nodo a mano.",
   'joint.typ.unresolved.basePinnedMoment': "La colonna {bar} porta un momento di {m} alla sua base, e una base incernierata non lo trasmette. Usa una base incastrata, oppure libera la rotazione del vincolo nel modello.",
+  'joint.typ.unresolved.baseHanging': 'La colonna pende da questo vincolo: il calcestruzzo starebbe sopra, e i tirafondi in un soffitto o in una mensola non si dimensionano qui. Dimensionare il nodo a mano.',
   'joint.typ.check.boltShear': "Bulloni a taglio",
   'joint.typ.check.bearing': "Rifollamento del foro",
   'joint.typ.check.plateShear': "Piastra a taglio",

@@ -15115,6 +15115,7 @@ const vi: Translations = {
   'joint.typ.unresolved.shearTabMoment': "Thanh {bar} truyền mô men {m} vào nút này, và bản tai chịu cắt không chịu được mô men đó. Hãy dùng bản mã đầu, hoặc đặt khớp ở đầu thanh đó trong mô hình.",
   'joint.typ.unresolved.shearTabMomentNoColumn': "Thanh {bar} truyền mô men {m} vào nút này, và bản tai chịu cắt không chịu được mô men đó. Không kiểu mối nối nào ở đây truyền nó sang dầm khác: hãy đặt khớp ở đầu thanh đó trong mô hình, hoặc thiết kế nút bằng tay.",
   'joint.typ.unresolved.basePinnedMoment': "Cột {bar} truyền mô men {m} vào chân cột, và chân cột khớp không chịu được mô men đó. Hãy dùng chân cột ngàm, hoặc giải phóng góc xoay của gối trong mô hình.",
+  'joint.typ.unresolved.baseHanging': 'Cột treo vào gối này: bê tông sẽ nằm phía trên, và bu lông neo trong trần hoặc công xôn không được thiết kế ở đây. Hãy thiết kế nút bằng tay.',
   'joint.typ.check.boltShear': "Bu lông chịu cắt",
   'joint.typ.check.bearing': "Ép mặt tại lỗ",
   'joint.typ.check.plateShear': "Bản mã chịu cắt",

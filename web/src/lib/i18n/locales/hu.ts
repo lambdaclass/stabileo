@@ -15277,6 +15277,7 @@ const hu: Translations = {
   "joint.typ.unresolved.shearTabMoment": "A(z) {bar} rúd {m} nyomatékot visz ebbe a csomópontba, amelyet a nyírólemez nem ad át. Használjon homloklemezt, vagy tegye csuklóssá azt a rúdvéget a modellben.",
   "joint.typ.unresolved.shearTabMomentNoColumn": "A(z) {bar} rúd {m} nyomatékot visz ebbe a csomópontba, amelyet a nyírólemez nem ad át. Itt egyetlen típus sem adja tovább másik gerendának: tegye csuklóssá azt a rúdvéget a modellben, vagy méretezze a csomópontot kézzel.",
   "joint.typ.unresolved.basePinnedMoment": "A(z) {bar} oszlop {m} nyomatékot visz a lábába, amelyet a csuklós láb nem ad át. Használjon befogott lábat, vagy szabadítsa fel a támasz elfordulását a modellben.",
+  'joint.typ.unresolved.baseHanging': 'Az oszlop erről a támaszról lóg: a beton fölötte lenne, a födémbe vagy konzolba kerülő horgonyokat pedig itt nem méretezzük. Méretezze a csomópontot kézzel.',
   "joint.typ.check.boltShear": "Csavarok nyírásra",
   "joint.typ.check.bearing": "Palástnyomás a furatnál",
   "joint.typ.check.plateShear": "Lemez nyírásra",

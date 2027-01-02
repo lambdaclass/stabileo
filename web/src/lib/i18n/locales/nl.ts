@@ -15973,6 +15973,7 @@ const nl: Translations = {
   "joint.typ.unresolved.shearTabMoment": "Staaf {bar} brengt een moment van {m} in deze verbinding, en een lasplaat draagt dat niet over. Gebruik een kopplaat, of maak dat uiteinde vrij in het model.",
   "joint.typ.unresolved.shearTabMomentNoColumn": "Staaf {bar} brengt een moment van {m} in deze verbinding, en een lasplaat draagt dat niet over. Geen enkele typologie hier geeft het door aan een andere ligger: maak dat uiteinde vrij in het model, of dimensioneer de verbinding met de hand.",
   "joint.typ.unresolved.basePinnedMoment": "Kolom {bar} brengt een moment van {m} in haar voet, en een scharnierende voet draagt dat niet over. Gebruik een ingeklemde voet, of maak de rotatie van de oplegging vrij in het model.",
+  'joint.typ.unresolved.baseHanging': 'De kolom hangt aan deze oplegging: het beton zou erboven zitten, en ankers in een plafond of console worden hier niet gedimensioneerd. Dimensioneer de knoop met de hand.',
   "joint.typ.check.boltShear": "Bouten op afschuiving",
   "joint.typ.check.bearing": "Stuik bij het gat",
   "joint.typ.check.plateShear": "Plaat op afschuiving",

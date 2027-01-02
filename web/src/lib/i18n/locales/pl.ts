@@ -15114,6 +15114,7 @@ const pl: Translations = {
   'joint.typ.unresolved.shearTabMoment': "Pręt {bar} wnosi do tego węzła moment {m}, którego blacha węzłowa nie przenosi. Użyj blachy czołowej albo zwolnij ten koniec w modelu.",
   'joint.typ.unresolved.shearTabMomentNoColumn': "Pręt {bar} wnosi do tego węzła moment {m}, którego blacha węzłowa nie przenosi. Żadna typologia tutaj nie przekazuje go na inną belkę: zwolnij ten koniec w modelu albo zwymiaruj węzeł ręcznie.",
   'joint.typ.unresolved.basePinnedMoment': "Słup {bar} wnosi do swojej podstawy moment {m}, którego podstawa przegubowa nie przenosi. Użyj podstawy utwierdzonej albo zwolnij obrót podpory w modelu.",
+  'joint.typ.unresolved.baseHanging': 'Słup wisi na tej podporze: beton byłby nad nim, a kotew w stropie lub wsporniku tu się nie wymiaruje. Zaprojektuj węzeł ręcznie.',
   'joint.typ.check.boltShear': "Śruby na ścinanie",
   'joint.typ.check.bearing': "Docisk w otworze",
   'joint.typ.check.plateShear': "Blacha na ścinanie",

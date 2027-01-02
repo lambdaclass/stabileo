@@ -13,7 +13,7 @@ import type { Tr } from './details';
 
 type V3 = { x: number; y: number; z: number };
 export interface SteelMember { name: string; a: V3; b: V3; profile: string; role: 'column' | 'beam' | 'brace' }
-export interface SteelBase { name: string; at: { x: number; y: number }; N: number; B: number; t: number; anchors: Array<{ x: number; y: number }>; anchorD: number; /** What the table says of them. */ label: string; /** The concrete they were checked with. */ concrete?: string; kind: string }
+export interface SteelBase { name: string; at: { x: number; y: number }; N: number; B: number; /** From X to the side N, counterclockwise. */ rotDeg?: number; t: number; anchors: Array<{ x: number; y: number }>; anchorD: number; /** What the table says of them. */ label: string; /** The concrete they were checked with. */ concrete?: string; kind: string }
 export interface JointSheetPart { kind: string; center: V3; u: V3; v: V3; size: [number, number, number] }
 export interface SteelJointSheet { name: string; kind: string; parts: JointSheetPart[]; members: SteelMember[]; at: V3; params: Array<[string, string]> }
 
@@ -69,7 +69,7 @@ export function anchorPlan(bases: readonly SteelBase[], axes: readonly PlanAxis[
   const s = scale, out: Primitive[] = [], pts: P[] = [];
   for (const b of bases) {
     const c = { x: b.at.x * k, y: b.at.y * k };
-    const o = rectAt(c, b.N, b.B);
+    const o = rectAt(c, b.N, b.B, b.rotDeg ?? 0);
     pts.push(...o);
     out.push({ kind: 'polyline', layer: 'ST-PLATE', closed: true, points: o });
     for (const a of b.anchors) out.push({ kind: 'circle', layer: 'ST-ANCHOR', c: { x: a.x * k, y: a.y * k }, r: Math.max(b.anchorD, 12) / 2 });

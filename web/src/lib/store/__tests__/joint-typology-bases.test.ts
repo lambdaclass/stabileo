@@ -94,6 +94,35 @@ describe('a base with a brace', () => {
   });
 });
 
+describe('a base turned about the vertical', () => {
+  /** An HEB 200 of 4 m held at its foot, 10 kN across its head and `twist` kN·m about its axis, `roll` degrees from X. */
+  const twisted = (twist: number, roll = 0, anchors = 4) => {
+    fresh();
+    const foot = node(0, 0, 0), head = node(0, 0, 4), column = bar(foot, head, heb);
+    modelStore.updateElement(column, { rollAngle: roll } as never);
+    modelStore.addSupport(foot, 'fixed3d'); modelStore.addNodalLoad3D(head, 10, 0, -50, 0, 0, twist, caseOf(0)); solve();
+    return designTypology('baseFixed', read(foot), { ...P, anchors }, column);
+  };
+  it('adds the turn to the shear of the anchor it shears most, and to every check of the group', () => {
+    const plain = twisted(0), d = twisted(6), pr = d.params, a = (pr.plateN! / 2 - 50) / 1000, b = (pr.plateB! / 2 - 50) / 1000;
+    const each = 10 / 4 + 6 / (4 * Math.hypot(a, b));
+    expect(check(plain, 'base.anchorShear')!.demand).toBeCloseTo(2.5, 6);
+    for (const k of ['anchorShear', 'anchorSteelShear']) expect(check(d, `base.${k}`)!.demand).toBeCloseTo(each, 6);
+    for (const k of ['breakoutShear', 'pryout']) expect(check(d, `base.${k}`)!.demand).toBeCloseTo(4 * each, 6);
+    // Six in two lines of three: the corners at √(a² + b²) and the middle ones at a.
+    const six = twisted(6, 0, 6), q = six.params, A = (q.plateN! / 2 - 50) / 1000, B = (q.plateB! / 2 - 50) / 1000, r = Math.hypot(A, B);
+    expect(check(six, 'base.anchorShear')!.demand).toBeCloseTo(10 / 6 + (6 * r) / (4 * r * r + 2 * A * A), 6);
+  });
+  it('is drawn as its column is turned, with its anchors where they are checked', () => {
+    for (const anchors of [4, 6, 8]) for (const roll of [0, 30, 90]) {
+      const d = twisted(0, roll, anchors), plate = d.parts.find((q) => q.kind === 'plate')!, placed = d.parts.filter((q) => q.kind === 'anchor'), depth = read([...modelStore.nodes.keys()][0]!).members[0]!.depth!;
+      expect(Math.abs(plate.u.x * depth.x + plate.u.y * depth.y)).toBeCloseTo(1, 9);
+      const f = d.params.plateN! / 2000 - 0.05, along = placed.map((q) => q.center.x * plate.u.x + q.center.y * plate.u.y);
+      expect([along.filter((x) => Math.abs(x - f) < 1e-9).length, along.filter((x) => Math.abs(x + f) < 1e-9).length]).toEqual([anchors / 2, anchors / 2]);
+    }
+  });
+});
+
 describe('the combinations of a base', () => {
   /** An HEB 200 of 4 m held at its foot: `dead` kN down in one case and `wind` kN across its head in the other. */
   function post(dead: number, wind: number, combos: number[][]) {
@@ -181,5 +210,41 @@ describe('what the members bring to a joint', () => {
       const r = resultsStore.results3D!.reactions[0]!, x = read(a).members[0]!.actions![0]!;
       [x.force!.x, x.force!.y, x.force!.z, x.moment!.x, x.moment!.y, x.moment!.z].forEach((got, i) => expect(got).toBeCloseTo([r.fx, r.fy, r.fz, r.mx, r.my, r.mz][i]!, 6));
     }
+  });
+});
+
+describe('the points a bar is solved between', () => {
+  it('give the axes of its forces, with a different offset at each end', () => {
+    for (const frame of ['global', 'local'] as const) for (const reversed of [false, true]) for (const rollAngle of [0, 30]) {
+      fresh();
+      const a = node(0, 0, 0), b = node(0, 0, 3), id = reversed ? bar(b, a, heb) : bar(a, b, heb);
+      const near = frame === 'global' ? { x: 0.3, y: 0, z: 0 } : { x: 0, y: 0.3, z: 0 }, away = frame === 'global' ? { x: 0, y: -0.4, z: 0 } : { x: 0, y: 0, z: -0.4 };
+      modelStore.updateElement(id, { rollAngle, offset: { frame, ...(reversed ? { i: away, j: near } : { i: near, j: away }) } } as never);
+      modelStore.addSupport(a, 'fixed3d'); modelStore.addNodalLoad3D(b, 3, 5, -70, 1, 2, 4, caseOf(0)); solve();
+      const r = resultsStore.results3D!.reactions[0]!, x = read(a).members[0]!.actions![0]!;
+      [x.force!.x, x.force!.y, x.force!.z, x.moment!.x, x.moment!.y, x.moment!.z].forEach((got, i) => expect(got).toBeCloseTo([r.fx, r.fy, r.fz, r.mx, r.my, r.mz][i]!, 6));
+    }
+  });
+});
+
+describe('a column that hangs from its support', () => {
+  /** An HEB 200 of 4 m, standing on its support or hanging from it, with `down` kN at the free end. */
+  const hung = (way: 1 | -1, down: number) => {
+    fresh();
+    const held = node(0, 0, 0), free = node(0, 0, 4 * way), column = bar(held, free, heb);
+    modelStore.addSupport(held, 'fixed3d'); push(free, [0, 0, -down]); solve();
+    return designTypology('basePinned', { ...read(held), support: 'pinned' }, P, column);
+  };
+  it('is left open with its own reason, whichever way it is loaded', () => {
+    for (const down of [100, -100]) expect(hung(-1, down)).toMatchObject({ state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.baseHanging', checks: [], parts: [] });
+    expect(check(hung(1, 100), 'base.bearing')).toBeDefined();
+    expect(check(hung(1, -100), 'base.uplift')!.demand).toBeCloseTo(100 / 4, 6);
+  });
+  it('without results has a weld that carries nothing, not one of minus infinity', () => {
+    const held = node(0, 0, 0), column = bar(held, node(0, 0, 4), heb);
+    modelStore.addSupport(held, 'fixed3d'); push(held, [0, 0, -1]); solve();
+    const ctx = read(held), weld = (actions: unknown) => check(designTypology('basePinned', { ...ctx, members: ctx.members.map((m) => ({ ...m, N: 30, V: 40, actions: actions as never })) }, P, column), 'weld')!;
+    expect(weld([]).demand).toBeCloseTo(50, 9);
+    expect(weld([])).toEqual(weld(undefined));
   });
 });

@@ -15217,6 +15217,7 @@ const ja: Translations = {
   'joint.typ.unresolved.shearTabMoment': "部材 {bar} はこの接合部に {m} の曲げモーメントを伝えますが、シアプレートはそれを負担しません。エンドプレートを使うか、モデルでその端部をピンにしてください。",
   'joint.typ.unresolved.shearTabMomentNoColumn': "部材 {bar} はこの接合部に {m} の曲げモーメントを伝えますが、シアプレートはそれを負担しません。ここには別の梁へ伝える形式がありません。モデルでその端部をピンにするか、接合部を手作業で設計してください。",
   'joint.typ.unresolved.basePinnedMoment': "柱 {bar} は柱脚に {m} の曲げモーメントを伝えますが、ピン柱脚はそれを負担しません。固定柱脚を使うか、モデルで支点の回転を解放してください。",
+  'joint.typ.unresolved.baseHanging': 'この支点から柱が吊り下がっています。コンクリートは上側になり、天井やブラケットのアンカーはここでは設計しません。接合部は手計算で設計してください。',
   'joint.typ.check.boltShear': "ボルトのせん断",
   'joint.typ.check.bearing': "孔の支圧",
   'joint.typ.check.plateShear': "プレートのせん断",

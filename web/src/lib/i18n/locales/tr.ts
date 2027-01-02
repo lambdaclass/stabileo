@@ -15894,6 +15894,7 @@ const tr: Translations = {
   'joint.typ.unresolved.shearTabMoment': '{bar} çubuğu bu düğüme {m} moment getiriyor ve kesme levhası bunu aktarmaz. Alın levhası kullanın veya modelde o ucu mafsallayın.',
   'joint.typ.unresolved.shearTabMomentNoColumn': '{bar} çubuğu bu düğüme {m} moment getiriyor ve kesme levhası bunu aktarmaz. Buradaki hiçbir tipoloji bunu başka bir kirişe aktarmaz: modelde o ucu mafsallayın veya düğümü elle boyutlandırın.',
   'joint.typ.unresolved.basePinnedMoment': '{bar} kolonu tabanına {m} moment getiriyor ve mafsallı taban bunu aktarmaz. Ankastre taban kullanın veya modelde mesnedin dönmesini serbest bırakın.',
+  'joint.typ.unresolved.baseHanging': 'Kolon bu mesnetten sarkıyor: beton üstte kalırdı ve tavandaki ya da konsoldaki ankrajlar burada boyutlandırılmaz. Düğümü elle boyutlandırın.',
   'joint.typ.check.boltShear': 'Kesmede bulonlar',
   'joint.typ.check.bearing': 'Delikte ezilme',
   'joint.typ.check.plateShear': 'Kesmede levha',

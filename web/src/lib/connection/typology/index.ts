@@ -89,7 +89,8 @@ function designFor(kind: Typology, ctx: TypologyContext, main: JointMember, p: T
     case 'splice': return need(main) ? designSplice(ctx, main, p) : unresolved(kind, 'joint.typ.unresolved.noSection', p);
     case 'gusset': return designGusset(ctx, main, p);
     case 'basePinned': case 'baseFixed': {
-      const c = ctx.members.find((m) => m.kind === 'column') ?? main;
+      const c = ctx.members.find((m) => m.kind === 'column' && m.dir.z > 0) ?? ctx.members.find((m) => m.kind === 'column') ?? main;
+      if (c.kind === 'column' && c.dir.z < 0) return unresolved(kind, 'joint.typ.unresolved.baseHanging', p);
       return need(c) ? designBase(ctx, c, p, kind === 'baseFixed') : unresolved(kind, 'joint.typ.unresolved.noSection', p);
     }
   }

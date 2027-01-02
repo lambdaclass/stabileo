@@ -10,9 +10,9 @@
  *   With a moment: e = M/P against ecrit = N/2 − P/(2·qmax); beyond it the anchors at f from the
  *   centre take T = qmax·Y − P, Y = (f + N/2) − √((f + N/2)² − 2P(e + f)/qmax); the plate is
  *   checked on the bearing side for fp and on the anchor side for T over x = f − d/2 + tf/2.
- *   Lifted (P < 0) with M ≤ |P|·f, no part of the plate bears: each line of anchors takes |P|/2 ± M/(2f).
- *   Beyond that it bears on one edge, with the same Y and T. The plate bends over x for the line
- *   pulled most.
+ *   Lifted (P < 0) with 1000·M ≤ |P|·f, no part of the plate bears: each line of anchors takes
+ *   |P|/2 ± 1000·M/(2f). Beyond that it bears on one edge, with the same Y and T. The plate
+ *   bends over x for the line pulled most.
  *   Anchors (J.9 → Tabla J.3.2, threaded parts): φ = 0,75, Fnt = 0,75·Fu, Fnv = 0,40·Fu; those
  *   pulled and sheared at once, J.3.7: F'nt = 1,3·Fnt − (Fnt/(φ·Fnv))·fv ≤ Fnt.
  *   Anchors in the concrete (CIRSOC 201 Cap. 17, `anchor-concrete.ts`): the steel, the breakout, the

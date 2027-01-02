@@ -16928,6 +16928,7 @@ const es: Record<string, string> = {
   'joint.typ.unresolved.shearTabMoment': 'La barra {bar} trae un momento de {m} a este nudo y una chapa de corte no lo lleva. Usá una chapa de extremo, o articulá ese extremo en el modelo.',
   'joint.typ.unresolved.shearTabMomentNoColumn': 'La barra {bar} trae un momento de {m} a este nudo y una chapa de corte no lo lleva. Ninguna tipología de acá lo pasa a otra viga: articulá ese extremo en el modelo, o diseñá el nudo a mano.',
   'joint.typ.unresolved.basePinnedMoment': 'La columna {bar} trae un momento de {m} a su base y una base articulada no lo lleva. Usá una base empotrada, o liberá el giro del apoyo en el modelo.',
+  'joint.typ.unresolved.baseHanging': 'La columna cuelga de este apoyo: el hormigón estaría arriba, y los anclajes en un techo o en una ménsula no se diseñan acá. Diseñá el nudo a mano.',
   'joint.typ.check.boltShear': 'Bulones a corte',
   'joint.typ.check.bearing': 'Aplastamiento en el agujero',
   'joint.typ.check.plateShear': 'Chapa a corte',
