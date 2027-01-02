@@ -73,7 +73,7 @@ import {
 import type { CheckStatus } from './foundation-check';
 import { criticalGeometry } from './punching-moment';
 import type { PlanPoint } from './punching-cut';
-import { cuttingOpenings, type SlabOpening } from './slab-openings';
+import { cuttingOpenings, openArea, type SlabOpening } from './slab-openings';
 import { askewEnds, cutAskew, freeEdgesAt, openSides, positionOf, withEdgeBeams, type AskewEnds, type ContourEdge, type EdgeBeam, type EdgeDistances, type FreeEdge } from './slab-free-edge';
 
 // ─── What the store collects ─────────────────────────────────────
@@ -560,7 +560,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
   const critical = criticalSection(joint.b, joint.h, d, position.position, 'rect', position.open);
   const resistance = punchingResistance(input.fc, critical, position.position, 1, position.left);
   const phiVcForce = PHI_SHEAR * resistance.vc * critical.bo * critical.d * 1000;
-  const insideLoad = input.qu * critical.enclosedArea;
+  const insideLoad = input.qu * Math.max(0, critical.enclosedArea - openArea(position.openings, joint.b + d, joint.h + d, position.open));
 
   const assumptions: EngineMessage[] = [
     msg('detailing.slabPunching.averageMatDepth', {

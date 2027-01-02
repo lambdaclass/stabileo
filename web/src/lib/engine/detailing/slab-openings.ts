@@ -1,3 +1,4 @@
+import { clipHalfPlane } from '../shell-load-integration';
 import type { PlanPoint } from './punching-cut';
 import type { ColumnSide, ContourEdge, EdgeDistances } from './slab-free-edge';
 
@@ -65,20 +66,34 @@ export function holeLoops(contour: readonly ContourEdge[]): HoleLoop[] {
   return out;
 }
 
-/** The columns next to one, the nearest each way of the grid the closest of them sets, and how wide the strips to them are on each side, m. */
-function stripsFrom(at: PlanPoint, columns: readonly PlanPoint[]): { to: PlanPoint[]; half: number } {
-  const others = columns.map((c) => ({ c, l: Math.hypot(c.x - at.x, c.y - at.y) })).filter((k) => k.l > TOUCH).sort((p, q) => p.l - q.l);
-  const first = others[0];
-  if (!first) return { to: [], half: 0 };
-  const u = { x: (first.c.x - at.x) / first.l, y: (first.c.y - at.y) / first.l };
-  const ways: Array<(typeof others)[number] | undefined> = [undefined, undefined, undefined, undefined];
-  for (const k of others) {
-    const along = (k.c.x - at.x) * u.x + (k.c.y - at.y) * u.y, across = (k.c.y - at.y) * u.x - (k.c.x - at.x) * u.y;
-    const way = Math.abs(along) >= Math.abs(across) ? (along > 0 ? 0 : 1) : across > 0 ? 2 : 3;
-    ways[way] ??= k;
-  }
-  const span = (p: number, q: number) => Math.max(ways[p]?.l ?? 0, ways[q]?.l ?? 0), l1 = span(0, 1), l2 = span(2, 3);
-  return { to: ways.flatMap((k) => (k ? [k.c] : [])), half: STRIP * Math.min(l1, l2 || l1) };
+/** ACI 318-08 §13.6.1.4: a column off a line of columns by no more than this share of the span still stands on it. */
+const IN_LINE = 0.1;
+/** How far past square, as a cosine, the corners of a panel may see the two across it. */
+const SQUARE = Math.cos((80 * Math.PI) / 180);
+
+/**
+ * The columns a strip runs to from one, and half its width, m: every one with none on the line before
+ * it, but those across a panel, whose line passes between two others. A column off the line hides no
+ * other. Half the width is a quarter of that span or of the widest across it, whichever is less.
+ */
+function stripsFrom(at: PlanPoint, columns: readonly PlanPoint[]): Array<{ to: PlanPoint; half: number }> {
+  const others = columns.map((to) => ({ to, x: to.x - at.x, y: to.y - at.y, l: Math.hypot(to.x - at.x, to.y - at.y) })).filter((k) => k.l > TOUCH).sort((p, q) => p.l - q.l);
+  const next = others.filter((k, i) => {
+    let left = false, right = false;
+    for (let j = 0; j < i; j++) {
+      const p = others[j]!, along = (p.x * k.x + p.y * k.y) / k.l, across = (k.x * p.y - k.y * p.x) / k.l, far = Math.hypot(k.l - along, across);
+      if (along <= 0 || along >= k.l) continue;
+      if (Math.abs(across) <= IN_LINE * p.l) return false;
+      if (along * (k.l - along) - across * across < -SQUARE * p.l * far) continue;
+      if (across > 0) left = true; else right = true;
+      if (left && right) return false;
+    }
+    return true;
+  });
+  return next.map((k) => {
+    const over = Math.max(0, ...next.filter((p) => Math.abs(p.x * k.x + p.y * k.y) < Math.abs(k.x * p.y - k.y * p.x)).map((p) => p.l));
+    return { to: k.to, half: STRIP * Math.min(k.l, over || k.l) };
+  });
 }
 
 /** The straight edges of an opening a joint stands on, in the column's axes. */
@@ -108,7 +123,7 @@ export function openingsAt(joint: Standing, holes: readonly HoleLoop[], o: { z?:
   return holes.flatMap(({ outline: plan, z }) => {
     if (o.z !== undefined && z.length && !z.some((k) => Math.abs(k - o.z!) <= SAME_FLOOR)) return [];
     const outline = plan.map(own), edges = edgesUnder(outline, own(joint.at));
-    return [{ outline, inStrip: strips.to.some((k) => inStripOf(plan, joint.at, k, strips.half)), ...(edges.length ? { edges } : {}) }];
+    return [{ outline, inStrip: strips.some((k) => inStripOf(plan, joint.at, k.to, k.half)), ...(edges.length ? { edges } : {}) }];
   });
 }
 
@@ -140,4 +155,14 @@ export function withinReach<T extends { b: number; h: number; openings?: readonl
 export function cuttingOpenings(openings: readonly SlabOpening[] | undefined, open: EdgeDistances, b: number, h: number, off: number): PlanPoint[][] {
   const freeEdge = (k: SlabOpening) => !!k.edges?.some((e) => { const across = (e.side === 'px' || e.side === 'nx' ? h : b) / 2 + off; return open[e.side] !== undefined && e.from <= TOUCH - across && e.to >= across - TOUCH; });
   return (openings ?? []).filter((k) => !freeEdge(k)).map((k) => k.outline);
+}
+
+/** What openings take of the slab inside a control section of sides bx by hy about its column, which carries no load, m². */
+export function openArea(openings: ReadonlyArray<readonly PlanPoint[]> | undefined, bx: number, hy: number, open: EdgeDistances = {}): number {
+  const { px = bx / 2, nx = bx / 2, py = hy / 2, ny = hy / 2 } = open;
+  return (openings ?? []).reduce((sum, outline) => {
+    const inside = [([x]: [number, number]) => px - x, ([x]: [number, number]) => x + nx, ([, y]: [number, number]) => py - y, ([, y]: [number, number]) => y + ny]
+      .reduce((poly, g) => clipHalfPlane(poly, g), outline.map((p): [number, number] => [p.x, p.y]));
+    return sum + Math.abs(inside.reduce((s, [x, y], i) => { const [u, v] = inside[(i + 1) % inside.length]!; return s + x * v - u * y; }, 0)) / 2;
+  }, 0);
 }
