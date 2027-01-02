@@ -4,7 +4,7 @@ import type { SteelJoint, SteelModel } from './types';
 
 /** How far bolts and fillets are drawn from, m. */
 const NEAR = 45;
-export interface SteelLayer { group: THREE.Group; /** The parts that are picked. */ body: THREE.Mesh; ownerOf: (face: number) => string | null; /** Draws only the detail there is to see from there; whether anything changed. */ near: (eye: THREE.Vector3) => boolean; /** Paints its parts again where they are. */ tint: (look: SteelLook) => void; counts: { triangles: number; bolts: number; calls: number } }
+export interface SteelLayer { group: THREE.Group; /** The parts that are picked. */ body: THREE.Mesh; ownerOf: (face: number) => string | null; /** Draws only the detail there is to see from there; whether anything changed. */ near: (eye: THREE.Vector3) => boolean; /** Paints its parts again where they are. */ tint: (look: SteelLook) => void; /** Each part with its triangles. */ pieces: (each: (position: ArrayLike<number>, id: string, from: number, to: number) => void) => void; counts: { triangles: number; bolts: number; calls: number } }
 
 const HEX = () => { const g = new THREE.CylinderGeometry(0.5774, 0.5774, 1, 6); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5); return g; };
 const ROUND = () => { const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 8); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.5); return g; };
@@ -38,7 +38,7 @@ export function steelLayer(m: SteelModel, look: SteelLook, shown: (j: SteelJoint
     a.needsUpdate = true;
   };
   return {
-    group, body, tint, ownerOf: (face) => ownerOf(mesh, face),
+    group, body, tint, pieces: (each) => mesh.owners.forEach((o, i) => each(mesh.position, o.id, o.from, mesh.owners[i + 1]?.from ?? mesh.position.length / 9)), ownerOf: (face) => ownerOf(mesh, face),
     near: (eye) => { edges.material.opacity = ink * Math.min(1, Math.max(0.3, 18 / Math.max(1, middle.distanceTo(eye) - wide * 0.5))); return cells.reduce((changed, c) => { const on = c.at.distanceTo(eye) < NEAR + 8; if (c.part.visible === on) return changed; c.part.visible = on; return true; }, false); },
     counts: { triangles: mesh.position.length / 9, bolts: cells.reduce((t, c) => t + c.bolts, 0), calls: 2 + cells.length * 3 },
   };

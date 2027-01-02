@@ -16,6 +16,7 @@
   import UnitInput from '../../UnitInput.svelte';
   import BuildingPlan from '../BuildingPlan.svelte';
   import BimSpace from './BimSpace.svelte';
+  import SpaceRail from './SpaceRail.svelte';
   import ModeBar from '../ModeBar.svelte';
   import BimInspector from './BimInspector.svelte';
   import BimPermit from './permit/BimPermit.svelte';
@@ -37,7 +38,7 @@
   const known = $derived.by(() => { const n = modelStore.grid?.levels.length ?? 0; return n > 1 ? n : storeysOfModel().length; });
   const b = $derived(currentBuilding());
   const a = $derived(architecture());
-  let editor = $state<BimPlanEditor>();
+  let editor = $state<BimPlanEditor>(), space = $state<BimSpace>(), rail = $state<SpaceRail>();
   let storeys = $state(2), height = $state(3);
   let upTo = $state('');
   let menu = $state(false);
@@ -130,6 +131,10 @@
       if (!started) return;
       if (bimUi.view === 'plan' && editor?.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && bimUi.selected.size) { removeSelected(); e.preventDefault(); e.stopPropagation(); return; }
+      if (bimUi.view === 'space' && !mod && !e.altKey) {
+        if (e.key === 'Escape' ? bimUi.space.back() : !bimUi.space.walker && rail?.key(e.key.toUpperCase())) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
       if (bimUi.view !== 'plan') return;
       const tool = !mod && !e.altKey && TOOLS.find((x) => x.key === e.key.toUpperCase());
       if (tool) { bimUi.use(tool.id); e.preventDefault(); e.stopPropagation(); }
@@ -190,6 +195,7 @@
           <button class:on={bimUi.tool === x.id} onclick={() => bimUi.use(x.id)} title="{toolName(x.id)} ({x.key})" aria-pressed={bimUi.tool === x.id} data-testid="tool-{x.id}"><BimToolIcon name={x.id} /><span>{toolName(x.id)}</span></button>
         {/each}
       </nav>
+    {:else if bimUi.view === 'space'}<SpaceRail bind:this={rail} onact={(act) => space?.[act]()} />
     {/if}
     <div class="centre">
       {#if bimUi.view === 'plan' || bimUi.view === 'section' || bimUi.view === 'space'}
@@ -248,7 +254,7 @@
         {:else if bimUi.view === 'section'}
           {#if cut}<BuildingPlan drawing={cut} selected={bimUi.selected} frame={bimUi.sectionId} paint={runPaint} label={t('bim.view.section')} onrelease={(_p, uid, e, moved) => { if (!moved) { if (uid) { if (e.shiftKey) bimUi.toggle(uid); else bimUi.pick([uid]); } else bimUi.pick([]); } }} />
           {:else}<p class="empty">{t('bim.noSection')}</p>{/if}
-        {:else if bimUi.view === 'space'}<BimSpace elements={shown} paint={runPaint} faint={bimUi.through && nets.shown.length ? (uid) => !nets.runs.has(uid) : undefined} />
+        {:else if bimUi.view === 'space'}<BimSpace bind:this={space} elements={shown} paint={runPaint} faint={bimUi.through && nets.shown.length ? (uid) => !nets.runs.has(uid) : undefined} />
         {:else if bimUi.view === 'tables'}<BimTables />
         {:else if bimUi.view === 'sheets'}<BimSheets />
         {:else if bimUi.view === 'permit'}<BimPermit />
