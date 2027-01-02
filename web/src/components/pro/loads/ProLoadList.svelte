@@ -52,7 +52,7 @@
   });
   const visibleOrder = $derived(blocks.flatMap((b) => (open(b.key) ? b.tables.flatMap((tb) => tb.loads.map((l) => l.data.id)) : [])));
   // Thirty a frame: a distributed load's row is ten inputs, and a hundred took 50–80 ms a frame.
-  const budget = progressiveLimit(() => visibleOrder.length, 30, 30);
+  const budget = progressiveLimit(() => visibleOrder.length, 30, 30, 300);
 
   const selected = $derived(new Set([...uiStore.selectedLoads].filter((id) => byId.has(id))));
   const shownIds = $derived(filtered.map((r) => r.id));
@@ -202,6 +202,7 @@
     {:else if filtered.length === 0}
       <p class="ll-empty">{t('loadList.noMatch')}</p>
     {:else}
+      {#if budget.before}<div use:budget.top aria-hidden="true" style="height: 1px"></div>{/if}
       {#each blocks as b, bi (b.key)}
         {#if view.group !== 'none'}
           {@const all = b.rows.every((r) => selected.has(r.id))}
@@ -223,6 +224,7 @@
           {/each}
         {/if}
       {/each}
+      {#if budget.after}<div use:budget.end aria-hidden="true" style="height: 1px"></div>{/if}
     {/if}
   </div>
 
