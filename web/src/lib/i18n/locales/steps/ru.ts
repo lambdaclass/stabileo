@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/ru';
+import { galerkinRu } from './galerkin';
+import { ru as axialLoadRu } from './axial-load';
 
 const stepsRu: Translations = {
   "steps.dsm.classification": "Статическая классификация",
@@ -913,4 +915,4 @@ const stepsRu: Translations = {
   "steps.cuts.dia.M": "Изгибающий момент M [kN·m], со стороны растянутого волокна.",
 };
 
-export default { ...stepsRu, ...course };
+export default { ...stepsRu, ...galerkinRu, ...axialLoadRu, ...course };

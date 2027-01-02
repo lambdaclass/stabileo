@@ -123,8 +123,8 @@ export const ADV_FUNCTIONS: readonly AdvFunction[] = [
   },
   {
     id: 'stepsStiffness', group: 'learn', titleKey: 'steps.group.stiffness', thumb: 'stiffness', stepsGroup: 'stiffness',
-    steps: ['dsm'], requires: {},
-    keywords: ['stiffness', 'rigidez', 'Steifigkeit', 'rigidité', 'rijitlik', 'merevség', '刚度', 'DSM', 'direct stiffness', 'matrix', 'matriz', 'K', 'displacements method', 'método matricial'],
+    steps: ['dsm', 'galerkin'], requires: {},
+    keywords: ['stiffness', 'rigidez', 'Steifigkeit', 'rigidité', 'rijitlik', 'merevség', '刚度', 'DSM', 'direct stiffness', 'matrix', 'matriz', 'K', 'displacements method', 'método matricial', 'Galerkin', 'FEM', 'finite elements', 'elementos finitos'],
   },
   {
     id: 'stepsFlexibility', group: 'learn', titleKey: 'steps.group.flexibility', thumb: 'flexibility', stepsGroup: 'flexibility',

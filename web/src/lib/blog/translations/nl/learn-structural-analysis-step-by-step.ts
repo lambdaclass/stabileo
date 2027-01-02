@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Verplaatsingsmethode",
           courseMethodCounts.stiffness,
-          "Matrixmethode, als wizard"
+          "Matrixmethode, als wizard; Galerkin"
         ],
         [
           "Krachtenmethode",

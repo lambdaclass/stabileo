@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Metoda przemieszczeń",
           courseMethodCounts.stiffness,
-          "Metoda macierzowa jako kreator"
+          "Metoda macierzowa jako kreator; Galerkin"
         ],
         [
           "Metoda sił",

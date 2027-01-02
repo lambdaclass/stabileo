@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/vi';
+import { galerkinVi } from './galerkin';
+import { vi as axialLoadVi } from './axial-load';
 
 const stepsVi: Translations = {
   "steps.dsm.classification": "Phân loại tĩnh học",
@@ -913,4 +915,4 @@ const stepsVi: Translations = {
   "steps.cuts.dia.M": "Mô men uốn M [kN·m], về phía thớ chịu kéo.",
 };
 
-export default { ...stepsVi, ...course };
+export default { ...stepsVi, ...galerkinVi, ...axialLoadVi, ...course };

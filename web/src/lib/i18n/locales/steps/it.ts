@@ -1,6 +1,8 @@
 import { axialStrainEnergy } from './strain-energy-label';
 import type { Translations } from '../../types';
 import course from '../course/it';
+import { galerkinIt } from './galerkin';
+import { it as axialLoadIt } from './axial-load';
 
 const stepsIt: Translations = {
   "steps.dsm.classification": "Classificazione statica",
@@ -913,4 +915,4 @@ const stepsIt: Translations = {
   "steps.cuts.dia.M": "Momento flettente M [kN·m], dal lato della fibra tesa.",
 };
 
-export default { ...stepsIt, ...course };
+export default { ...stepsIt, ...galerkinIt, ...axialLoadIt, ...course };

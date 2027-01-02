@@ -49,7 +49,7 @@ const body: PostBody = {
       caption: 'Les méthodes de « Pas à pas expliqué », par groupe, dans l’ordre du catalogue.',
       head: ['Groupe', 'Nombre', 'Méthodes'],
       rows: [
-        ['Méthode des rigidités', courseMethodCounts.stiffness, 'Matricielle, en assistant'],
+        ['Méthode des rigidités', courseMethodCounts.stiffness, 'Matricielle, en assistant ; Galerkin'],
         ['Méthode des flexibilités', courseMethodCounts.flexibility, 'Méthode des forces, en assistant'],
         ['Poutres continues', courseMethodCounts.continuous, 'Trois moments (Clapeyron) ; Cross'],
         ['Portiques', courseMethodCounts.frames, 'Inconnues cinématiques ; Cross à nœuds fixes et déplaçables ; méthode des rotations'],

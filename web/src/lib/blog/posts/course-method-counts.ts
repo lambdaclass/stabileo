@@ -1,7 +1,7 @@
 import type { MethodGroup } from '../../engine/steps/registry';
 
 export const courseMethodCounts = {
-  stiffness: '1',
+  stiffness: '2',
   flexibility: '1',
   continuous: '2',
   frames: '4',

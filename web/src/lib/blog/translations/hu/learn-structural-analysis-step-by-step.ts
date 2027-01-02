@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Merevségi módszer",
           courseMethodCounts.stiffness,
-          "Mátrixos módszer, varázslóként"
+          "Mátrixos módszer, varázslóként; Galerkin"
         ],
         [
           "Erőmódszer",

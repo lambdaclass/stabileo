@@ -57,7 +57,7 @@ export const stepByStepCourse: Post = {
           caption: 'Los métodos de «Paso a paso explicado», por grupo, en el orden del catálogo.',
           head: ['Grupo', 'Cantidad', 'Métodos'],
           rows: [
-            ['Método de rigidez', courseMethodCounts.stiffness, 'Matricial, como asistente'],
+            ['Método de rigidez', courseMethodCounts.stiffness, 'Matricial, como asistente; Galerkin'],
             ['Método de flexibilidad', courseMethodCounts.flexibility, 'Método de las fuerzas, como asistente'],
             ['Vigas continuas', courseMethodCounts.continuous, 'Tres momentos (Clapeyron); Cross'],
             ['Pórticos', courseMethodCounts.frames, 'Incógnitas cinemáticas; Cross sin y con desplazamientos; pendiente-deflexión'],
@@ -121,7 +121,7 @@ export const stepByStepCourse: Post = {
           caption: 'The methods in “Explained step by step”, by group, in catalog order.',
           head: ['Group', 'Count', 'Methods'],
           rows: [
-            ['Stiffness method', courseMethodCounts.stiffness, 'Matrix method, as a wizard'],
+            ['Stiffness method', courseMethodCounts.stiffness, 'Matrix method, as a wizard; Galerkin'],
             ['Flexibility method', courseMethodCounts.flexibility, 'Force method, as a wizard'],
             ['Continuous beams', courseMethodCounts.continuous, 'Three moments (Clapeyron); moment distribution (Hardy Cross)'],
             ['Frames', courseMethodCounts.frames, 'Kinematic unknowns; moment distribution without and with sway; slope-deflection'],
@@ -185,7 +185,7 @@ export const stepByStepCourse: Post = {
           caption: 'Os métodos do «Passo a passo explicado», por grupo, na ordem do catálogo.',
           head: ['Grupo', 'Quantidade', 'Métodos'],
           rows: [
-            ['Método da rigidez', courseMethodCounts.stiffness, 'Matricial, como assistente'],
+            ['Método da rigidez', courseMethodCounts.stiffness, 'Matricial, como assistente; Galerkin'],
             ['Método da flexibilidade', courseMethodCounts.flexibility, 'Método das forças, como assistente'],
             ['Vigas contínuas', courseMethodCounts.continuous, 'Três momentos (Clapeyron); processo de Cross'],
             ['Pórticos', courseMethodCounts.frames, 'Método dos deslocamentos; Cross sem e com deslocamentos; método das rotações'],

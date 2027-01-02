@@ -131,7 +131,7 @@ const body: PostBody = {
         [
           "Метод жёсткости",
           courseMethodCounts.stiffness,
-          "Матричный метод, как мастер"
+          "Матричный метод, как мастер; Galerkin"
         ],
         [
           "Метод сил",
