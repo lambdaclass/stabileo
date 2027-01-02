@@ -75,6 +75,11 @@ def cases():
                             hypotheses=['a portal of concrete whose two columns and beam have this section, solved and taken to the sheets of the project\'s code',
                                         'a section has the strength of its own concrete: the sheets reckon a rectangle, so they design a rectangle, and a beam whose web is one by its web, and say of any other that they do not'], load={},
                             expect=[presence('column.sheet', column, source='statics'), presence('beam.sheet', beam, source='statics')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/slab-opening/%s' % country, group='slab-opening',
+                        inputs=dict(country=country, floor=dict(side_m=8.0, shell_m=0.5, slab_mm=250, column_mm=500, opening_m=[4.5, 4.0, 5.0, 4.5])),
+                        hypotheses=['a slab on nine columns meshed in shells, with one shell left out beside the middle column, solved and taken to the sheets of the project\'s code',
+                                    'no stress crosses an opening: the two-way shear of the column beside it has less section for it, and that of a corner column a bay away keeps its own'], load={},
+                        expect=[presence('beside.punching', 'reduced', source='statics'), presence('corner.punching', 'not-reduced', source='statics')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):

@@ -68,9 +68,12 @@ import type { Maturity } from '../../codes/maturity';
 import { msg, type EngineMessage } from '../../codes/message';
 import {
   PHI_SHEAR, checkPunchingShear, criticalSection, punchingResistance,
-  type ColumnPosition,
+  type ColumnPosition, type SidesLeft,
 } from './punching-shear';
 import type { CheckStatus } from './foundation-check';
+import { criticalGeometry } from './punching-moment';
+import type { PlanPoint } from './punching-cut';
+import { cuttingOpenings, type SlabOpening } from './slab-openings';
 import { askewEnds, cutAskew, freeEdgesAt, openSides, positionOf, withEdgeBeams, type AskewEnds, type ContourEdge, type EdgeBeam, type EdgeDistances, type FreeEdge } from './slab-free-edge';
 
 // ─── What the store collects ─────────────────────────────────────
@@ -132,6 +135,8 @@ export interface SlabColumnJoint {
   /** Where the slab ends round the column, and the concrete beams at the joint, one of which may run along that edge. */
   edges?: readonly FreeEdge[];
   edgeBeams?: readonly EdgeBeam[];
+  /** The slab's openings that count against the control perimeter (`slab-openings.ts`). */
+  openings?: readonly SlabOpening[];
   /** Nothing but the slab and the columns meets at the joint, so the step in the columns' forces is what the slab brings, sense and all. */
   alone?: boolean;
   elementBelow: number | null;
@@ -162,13 +167,19 @@ export type JointPattern =
   /** The slab's edge runs askew of the column. */
   | 'askewEdge'
   /** A round, hollow, T or L column: its control perimeter is none of a rectangle's. */
-  | 'columnShape';
+  | 'columnShape'
+  /** The openings near the column leave no two sides of the control perimeter square to each other. */
+  | 'openingSide';
 
 export interface JointPositionResult {
   position: ColumnPosition | null;
   /** The sides the control perimeter runs out to the slab's edge on, m from the column's centre. */
   open?: EdgeDistances;
   ends?: AskewEnds;
+  /** The openings whose tangents take part of the control perimeter, in the column's axes. */
+  openings?: PlanPoint[][];
+  /** What the openings leave of the perimeter, where they take a whole side of it. */
+  left?: SidesLeft;
   /** Total interior angle of slab meeting the joint, degrees. */
   coverageDeg: number;
   /** How many contiguous angular runs the slab arrives in. */
@@ -349,14 +360,26 @@ export function withSlabEdges<T extends SlabColumnJoint>(joint: T, contour: read
 export function jointPosition(joint: SlabColumnJoint, adjoining: readonly AdjoiningShell[], off: number, rounded = false): JointPositionResult {
   const p = slabJointPosition(joint.nodeId, adjoining);
   if (joint.notRectangular) return { ...p, position: null, truncatedSides: 0, pattern: 'columnShape' };
-  if (!p.position || !joint.edges?.length || !(off > 0)) return p;
+  if (!p.position || !(off > 0)) return p;
+  const withOpenings = (r: JointPositionResult): JointPositionResult => {
+    const openings = r.position ? cuttingOpenings(joint.openings, r.open ?? {}, joint.b, joint.h, off) : [];
+    if (!r.position || !openings.length) return r;
+    const { bo, left: { x, y } } = criticalGeometry(joint.b, joint.h, 2 * off, r.position, 'x', r.open, r.ends, openings);
+    if (!x || !y) return { ...r, position: null, truncatedSides: 0, pattern: 'openingSide' };
+    const byLeft = x + y === 4 ? 'interior' : x + y === 3 ? 'edge' : 'corner';
+    return { ...r, openings, ...(byLeft !== r.position ? { left: { position: byLeft, bo } } : {}) };
+  };
+  if (!joint.edges?.length) return withOpenings(p);
   const open = openSides(joint.edges, joint.b, joint.h, off, rounded);
   if (cutAskew(joint.edges, open, joint.b, joint.h, off)) return { ...p, position: null, open, truncatedSides: 0, pattern: 'askewEdge' };
   const position = positionOf(open), ends = askewEnds(joint.edges, open, joint.b, joint.h, off);
-  return { ...p, position, open, ...(ends ? { ends } : {}), truncatedSides: Object.keys(open).length, ...(position ? {} : { pattern: 'oppositeRuns' as const }) };
+  return withOpenings({ ...p, position, open, ...(ends ? { ends } : {}), truncatedSides: Object.keys(open).length, ...(position ? {} : { pattern: 'oppositeRuns' as const }) });
 }
 
 // ─── The check ───────────────────────────────────────────────────
+
+/** A position for a check that reads no section an opening takes a whole side of. */
+export const withEverySide = (p: JointPositionResult): JointPositionResult => (p.left ? { ...p, position: null, truncatedSides: 0, pattern: 'openingSide' } : p);
 
 /** One combination's contribution, kept whole so the governing choice is auditable. */
 export interface SlabPunchingContribution {
@@ -417,6 +440,8 @@ export interface SlabPunchingResult {
   reinforcement?: import('./punching-moment').PunchingReinforcement;
   /** The moment transfer's share of the governing stress, MPa (§8.4.4.2), when evaluated. */
   momentStress?: number;
+  /** What the openings near the column take off `perimeter.bo`, m; the stress is that of the section left. */
+  openingLoss?: number;
   maturity: Maturity;
   unsupported: EngineMessage[];
   assumptions: EngineMessage[];
@@ -508,7 +533,9 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
               ? 'detailing.slabPunching.askewEdge'
               : position.pattern === 'columnShape'
                 ? 'detailing.slabPunching.columnShape'
-                : 'detailing.slabPunching.skewed';
+                : position.pattern === 'openingSide'
+                  ? 'detailing.slabPunching.openingSide'
+                  : 'detailing.slabPunching.skewed';
     return unsupportedResult(input, [msg(key, {
       panel: panelId, node: joint.nodeId, column: joint.columnElementId,
       coverage: position.coverageDeg,
@@ -531,7 +558,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
   }
 
   const critical = criticalSection(joint.b, joint.h, d, position.position, 'rect', position.open);
-  const resistance = punchingResistance(input.fc, critical, position.position);
+  const resistance = punchingResistance(input.fc, critical, position.position, 1, position.left);
   const phiVcForce = PHI_SHEAR * resistance.vc * critical.bo * critical.d * 1000;
   const insideLoad = input.qu * critical.enclosedArea;
 
@@ -542,6 +569,9 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     }),
   ];
   const unsupported: EngineMessage[] = [];
+  const openings = position.openings;
+  const lost = openings ? criticalGeometry(joint.b, joint.h, d, position.position, 'x', position.open, position.ends, openings).lost : 0;
+  if (lost > 1e-9) assumptions.push(msg('detailing.slabPunching.openings', { panel: panelId, node: joint.nodeId, lost: +lost.toFixed(3), bo: +critical.bo.toFixed(3) }));
 
   // A missing column above or below is a real free-body boundary — a roof joint has no column
   // above and a joint at the lowest framed level has none below — so it is read as an open
@@ -664,8 +694,8 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
     return checkPunchingShear({
       fc: input.fc,
       columnB: joint.b, columnH: joint.h,
-      d, position: position.position!, ...(position.open ? { open: position.open } : {}), ...(position.ends ? { ends: position.ends } : {}),
-      ...(input.fy ? { fyt: input.fy } : {}),
+      d, position: position.position!, ...(position.left ? { left: position.left } : {}), ...(position.open ? { open: position.open } : {}), ...(position.ends ? { ends: position.ends } : {}),
+      ...(input.fy ? { fyt: input.fy } : {}), ...(openings ? { openings } : {}),
       demand: {
         axialBelow: c.axialBelow ?? 0,
         axialAbove: c.axialAbove ?? 0,
@@ -673,7 +703,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
         unbalancedMomentX: f.unbalancedMomentX,
         unbalancedMomentY: f.unbalancedMomentY,
       },
-      ...(joint.alone && position.open && f.directlyDelivered === 0 ? { resultant: { x: -f.unbalancedMomentY, y: f.unbalancedMomentX, inside: insideLoad } } : {}),
+      ...(joint.alone && (position.open || lost > 1e-9) && f.directlyDelivered === 0 ? { resultant: { x: -f.unbalancedMomentY, y: f.unbalancedMomentX, inside: insideLoad } } : {}),
     });
   };
   const runs = contributions.map((c) => ({ c, ck: engineFor(c) }));
@@ -728,6 +758,7 @@ export function checkSlabJointPunching(input: SlabPunchingInput): SlabPunchingRe
       halfY: joint.h / 2 + d / 2,
     },
     ...(status !== 'UNSUPPORTED' && engineCheck.reinforcement ? { reinforcement: engineCheck.reinforcement } : {}),
+    ...(lost > 1e-9 ? { openingLoss: lost } : {}),
     ...(engineCheck.eccentric ? { momentStress: engineCheck.eccentric.vMomentX + engineCheck.eccentric.vMomentY } : {}),
     // The demand is exact and the resistance is clause-grounded, but no worked example has
     // been reproduced against it, which is the same bar every other family row is held to. A

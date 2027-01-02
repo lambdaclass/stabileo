@@ -22,16 +22,35 @@ export const cantileverAcross = (p: { x: number; y: number; b: number; h: number
   return Math.max(W / 2 - (s + half), s - half + W / 2, 0);
 };
 
-/** The soil's push inside a rectangle of the plan, kN. */
 /** Either sense punches: a column loaded less than the soil or piles inside its perimeter is punched upward. */
 export const punchingShear = (N: number, inside: number): number => Math.abs(N - inside);
 
-export function soilInside(f: PressureField, r: { x0: number; x1: number; y0: number; y1: number }): number {
-  const n = 12, w = r.x1 - r.x0, l = r.y1 - r.y0;
-  if (!(w > 0) || !(l > 0)) return 0;
-  let q = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) q += f.at(r.x0 + ((i + 0.5) * w) / n, r.y0 + ((j + 0.5) * l) / n);
-  return (q / (n * n)) * w * l;
+/** A force across the plan, kN, and its moments about the plan's middle, kN·m: how far towards +x and towards +y it acts, times it. */
+export interface PlanForce { N: number; x: number; y: number }
+
+/** The soil's push inside a rectangle of the plan. */
+export function soilOn(f: PressureField, r: { x0: number; x1: number; y0: number; y1: number }): PlanForce {
+  const n = 12, w = r.x1 - r.x0, l = r.y1 - r.y0, out = { N: 0, x: 0, y: 0 };
+  if (!(w > 0) || !(l > 0)) return out;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = r.x0 + ((i + 0.5) * w) / n, y = r.y0 + ((j + 0.5) * l) / n, q = f.at(x, y);
+    out.N += q; out.x += q * x; out.y += q * y;
+  }
+  const cell = (w * l) / (n * n);
+  return { N: out.N * cell, x: out.x * cell, y: out.y * cell };
+}
+
+/**
+ * What punches the section around a column, `stub` below its node: the column's force less what
+ * pushes up inside, in the sense that punches, with its moments about the plan's middle, and the
+ * column's `own` moments. `held` where a strap beam crosses the
+ * section and takes part of the moment: the statics of column and soil do not close there.
+ */
+export interface Punch extends PlanForce { at: { x: number; y: number }; own: { x: number; y: number }; held: boolean }
+
+export function punched(a: Pick<FootingAction, 'N' | 'Mx' | 'My' | 'Vx' | 'Vy'>, stub: number, at: { x: number; y: number }, inside: PlanForce, held: boolean): Punch {
+  const N = a.N - inside.N, sense = N < 0 ? -1 : 1, own = { x: a.My + stub * a.Vx, y: stub * a.Vy - a.Mx };
+  return { N: sense * N, x: sense * (own.x + a.N * at.x - inside.x), y: sense * (own.y + a.N * at.y - inside.y), at, own, held };
 }
 
 /** vc of Table 22.6.5.2 with λs = 1 (§13.2.6.2(b)), MPa. */
@@ -152,19 +171,23 @@ export interface FootingPunching { vu: number; Vu: number; phiVc: number; vc: nu
 /**
  * Two-way shear at d/2 from the column (§22.6.4.1): the column load less the soil inside the
  * perimeter, its moments by eccentric shear (§8.4.4.2), vc of Table 22.6.5.2 with λs = 1
- * (§13.2.6.2(b)). A face within d/2 of an edge cuts the perimeter there.
+ * (§13.2.6.2(b)). A face within d/2 of an edge cuts the perimeter there, and the moment about what
+ * is left is the statics of the column and the soil inside, unless the footing is `held`.
  */
 const SIDES_OF: Record<ColumnPosition, number> = { interior: 4, edge: 3, corner: 2 };
+/** `criticalGeometry` draws a cut section with its edges on the + side. */
+const towards = (v: number, side: number): number => (side < 0 ? -v : v);
 
-export function footingPunching(f: PressureField, p: FootingPlan, d: number, a: FootingAction, stub: number, fc: number): FootingPunching {
+export function footingPunching(f: PressureField, p: FootingPlan, d: number, a: FootingAction, stub: number, fc: number, held = false): FootingPunching {
   const nearX = Math.min(p.B / 2 - (p.xc + p.b / 2), p.xc - p.b / 2 + p.B / 2) <= d / 2 + 1e-6;
   const nearY = Math.min(p.L / 2 - (p.yc + p.h / 2), p.yc - p.h / 2 + p.L / 2) <= d / 2 + 1e-6;
   const position: ColumnPosition = nearX && nearY ? 'corner' : nearX || nearY ? 'edge' : 'interior';
   const edgeAxis = nearX ? 'x' as const : 'y' as const;
   const g = criticalGeometry(p.b, p.h, d, position, edgeAxis);
-  const inside = soilInside(f, { x0: Math.max(-p.B / 2, p.xc - (p.b + d) / 2), x1: Math.min(p.B / 2, p.xc + (p.b + d) / 2), y0: Math.max(-p.L / 2, p.yc - (p.h + d) / 2), y1: Math.min(p.L / 2, p.yc + (p.h + d) / 2) });
-  const Vu = punchingShear(a.N, inside);
-  const ecc = eccentricShear({ b: p.b, h: p.h, d, position, edgeAxis, Vu, Mx: a.Mx - stub * a.Vy, My: a.My + stub * a.Vx });
+  const inside = soilOn(f, { x0: Math.max(-p.B / 2, p.xc - (p.b + d) / 2), x1: Math.min(p.B / 2, p.xc + (p.b + d) / 2), y0: Math.max(-p.L / 2, p.yc - (p.h + d) / 2), y1: Math.min(p.L / 2, p.yc + (p.h + d) / 2) });
+  const Vu = punchingShear(a.N, inside.N);
+  const s = punched(a, stub, { x: p.xc, y: p.yc }, inside, held);
+  const ecc = eccentricShear({ b: p.b, h: p.h, d, position, edgeAxis, Vu, Mx: a.Mx - stub * a.Vy, My: a.My + stub * a.Vx, ...(position === 'interior' || held ? {} : { resultant: { x: towards(s.x - Vu * p.xc, p.xc), y: towards(s.y - Vu * p.yc, p.yc), inside: 0 } }) });
   const beta = Math.max(p.b, p.h) / Math.max(1e-9, Math.min(p.b, p.h));
   const vc = plainPunchingVc(fc, beta, ALPHA_S[position], d, g.bo);
   const phiVc = PHI_SHEAR * vc;

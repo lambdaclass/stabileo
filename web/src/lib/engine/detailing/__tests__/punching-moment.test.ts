@@ -10,7 +10,7 @@
  *   + 0,5·0,2³/12 + 0,2·0,5·0,09375²) + 0,2·0,6·0,15625² = 0,0095208 m⁴.
  */
 import { describe, it, expect } from 'vitest';
-import { criticalGeometry, eccentricShear, gammaV, openingReduction, designPunchingReinforcement } from '../punching-moment';
+import { criticalGeometry, eccentricShear, gammaV, designPunchingReinforcement } from '../punching-moment';
 import { checkPunchingShear, criticalSection } from '../punching-shear';
 
 describe('punching with moment transfer', () => {
@@ -44,12 +44,13 @@ describe('punching with moment transfer', () => {
     expect(c.eccentric!.vMomentY).toBeGreaterThan(0);
   });
 
-  it('openings within 4h take their angular share of the perimeter', () => {
-    const g = criticalGeometry(0.4, 0.4, 0.2, 'interior');
+  it('an opening takes off the section what its tangents hide', () => {
     // An opening 0,30 wide, right of the column, centred on its axis: its corners at
-    // (0,50, ±0,15) and (0,80, ±0,15) cut the right side between y = ±0,15·0,30/0,50 = ±0,09.
-    expect(openingReduction(g, [{ x0: 0.5, y0: -0.15, x1: 0.8, y1: 0.15 }], 0.25, 0.2)).toBeCloseTo(0.18, 2);
-    expect(openingReduction(g, [{ x0: 3, y0: -0.15, x1: 3.3, y1: 0.15 }], 0.25, 0.2)).toBe(0);
+    // (0,50, ±0,15) cut the right side, at 0,30, between y = ±0,15·0,30/0,50 = ±0,09.
+    const hole = [{ x: 0.5, y: -0.15 }, { x: 0.8, y: -0.15 }, { x: 0.8, y: 0.15 }, { x: 0.5, y: 0.15 }];
+    const g = criticalGeometry(0.4, 0.4, 0.2, 'interior', 'x', undefined, undefined, [hole]);
+    expect(g.lost).toBeCloseTo(0.18, 12);
+    expect(g.bo).toBeCloseTo(2.22, 12);
   });
 
   it('stirrups for the shear the concrete does not carry', () => {
