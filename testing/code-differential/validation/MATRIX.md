@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 8833 rows for the fast tier: 8819 are compared and 14 are kept for the record only. Of the 8408 comparisons of loads, steel and concrete, 8218 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 325 checks of the code a project designs to: 325 agree. 86 checks along whole routes: 73 agree.
+The reference writes 8931 rows for the fast tier: 8917 are compared and 14 are kept for the record only. Of the 8506 comparisons of loads, steel and concrete, 8316 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 325 checks of the code a project designs to: 325 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 1656 |
+| fail → fail | 1670 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 2619 |
+| ok → ok | 2647 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -144,9 +144,9 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 8 of 18 | 892 of 894 | 1 |  | 1 |
+| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 8 of 18 | 941 of 943 | 1 |  | 1 |
 | `cirsoc-2005` | AR | cirsoc-201 | 2005 | reserved | reserved | — | 0 of 18 | — |  |  |  |
-| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 8 of 18 | 892 of 894 | 1 |  | 1 |
+| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 8 of 18 | 941 of 943 | 1 |  | 1 |
 | `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 18 | 251 of 255 |  |  | 4 |
 | `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 18 | 253 of 255 |  |  | 2 |
 | `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 18 | 251 of 255 |  |  | 4 |

@@ -45,7 +45,8 @@ export function punchingChecks(columns: readonly Punched[], fmt: Fmt): CheckLine
     }
     const c = fix.cage;
     if (c && p.ceiling !== undefined) {
-      out.push(check('rcSheets.v.footPunchCeiling', p.vu <= p.ceiling + 1e-6, { clause: `§22.6.6.3 · ${k.name}`, demand: mpa(p.vu), capacity: `φ·0,5·√f'c = ${mpa(p.ceiling)}`, ratio: ratioOf(p.vu, p.ceiling) }));
+      const peak = p.peak ?? p.vu;
+      out.push(check('rcSheets.v.footPunchCeiling', peak <= p.ceiling + 1e-6, { clause: `§22.6.6.3 · ${k.name}`, demand: mpa(peak), capacity: `φ·0,5·√f'c = ${mpa(p.ceiling)}`, ratio: ratioOf(peak, p.ceiling) }));
       const d = secs.find((s) => s.at === 'column')?.d ?? 0;
       const ok = d >= 0.15 - 1e-9 && d >= (16 * c.dia) / 1000 - 1e-9 && c.spacing <= d / 2 + 1e-9 && c.first <= d / 2 + 1e-9;
       out.push(check('rcSheets.v.footPunchDetail', ok, { clause: `§22.6.7.1, §8.7.6.3 · ${k.name}`, demand: `${cageText(k, fmt)} · s0 = ${cm(c.first)}`, capacity: `d = ${cm(d)} ≥ 15 cm, 16·db · s ≤ d/2 = ${cm(d / 2)}` }));
@@ -59,7 +60,7 @@ export function sectionSteps(told: readonly SectionTold[], fmt: Fmt, name = ''):
   if (told.length < 2) return [];
   return told.map((s, i) => ({
     label: !s.read ? 'rcSheets.s.footSecLeftOut' : `rcSheets.s.${i ? 'footSec' : 'footSecGoverns'}.${s.position}`,
-    ...(name ? { formula: name } : {}),
+    ...(name ? { formula: [name, ...(s.also ?? [])].join(' + ') } : {}),
     ...(s.use === null ? {} : { value: `bo = ${fmt(s.bo, 2)} m · vu/φvc = ${fmt(s.use, 2)}` }),
     ...(s.read ? {} : { tip: 'rcSheets.s.footSecLeftOutTip' }),
   }));
