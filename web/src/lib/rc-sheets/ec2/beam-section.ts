@@ -4,12 +4,22 @@ import type { BarGroup, BeamAdopted } from '../types';
 import { momentCapacity, xuLimit, type Layer, type Mat, type Shape } from './basis';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 
+/** The share of itself that each bar of a face works by, asked from the face in: of those of a size, the ones anchored least stand outermost. */
+function sharesOf(groups: readonly BarGroup[]): (dia: number) => number {
+  const by = new Map<number, number[]>();
+  for (const { count, dia } of groups) if (count > 0) by.set(dia, [...(by.get(dia) ?? []), ...Array<number>(Math.ceil(count)).fill(count / Math.ceil(count))]);
+  for (const shares of by.values()) shares.sort((p, q) => p - q);
+  return (dia) => by.get(dia)?.shift() ?? 1;
+}
+
 /** The face's rows as they are laid out and drawn, whatever groups name the bars. */
-export const faceLayers = (groups: readonly BarGroup[], b: number, cover: number, sd: number): Array<{ depth: number; area: number }> =>
-  barRows(faceBars(groups, b, cover, sd)).map((row) => {
-    const area = row.reduce((s, x) => s + barArea(x.dia), 0);
-    return { depth: row.reduce((s, x) => s + barArea(x.dia) * x.depth, 0) / area, area: area * 1e-4 };
+export const faceLayers = (groups: readonly BarGroup[], b: number, cover: number, sd: number): Array<{ depth: number; area: number }> => {
+  const share = groups.every((g) => Number.isInteger(g.count)) ? () => 1 : sharesOf(groups);
+  return barRows(faceBars(groups.map((g) => ({ ...g, count: Math.ceil(g.count) })), b, cover, sd)).map((row) => {
+    const bars = row.map((x) => ({ depth: x.depth, area: barArea(x.dia) * share(x.dia) })), area = bars.reduce((s, x) => s + x.area, 0);
+    return { depth: bars.reduce((s, x) => s + x.area * x.depth, 0) / area, area: area * 1e-4 };
   });
+};
 
 export interface BeamGeom { b: number; h: number; flange?: { bf: number; hf: number } }
 

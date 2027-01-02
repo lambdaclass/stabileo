@@ -16,7 +16,7 @@ import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './se
 import { ACI_COLUMN, CIRSOC_COLUMN } from './column-row';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed, type HeldRule } from './held-bars';
 import { faceReader, keptByPosition, type ReadFace } from './cage-reading';
-import { relievedFaces } from './pulled-through';
+import { relievedFaces, type FacePairs } from './pulled-through';
 import { withMomentAxis } from './moment-axis';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
 import { BEAM_BAR_RANGE, check, flangeUnknownCheck, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type MeshBars, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
@@ -98,7 +98,7 @@ export interface BeamDemand {
   /** The physical beam this span belongs to and its place in it. */
   line?: { group: number; index: number; spans: number; startNode: number; endNode: number; lineName: string };
   /** Envelope along the span over all combinations: largest sagging, hogging (kN·m) and shear (kN), each with its axial force (kN, + compression). */
-  env?: Array<{ x: number; pos: number; neg: number; v: number; vPos?: number; vNeg?: number; t?: number; nPos?: number; nNeg?: number; nV?: number }>;
+  env?: Array<{ x: number; pos: number; neg: number; v: number; vPos?: number; vNeg?: number; t?: number; nPos?: number; nNeg?: number; nV?: number; /** Moments under the largest with less compression, or more tension, than it. */ lesser?: FacePairs }>;
   /** Half the support's extent along the beam at each end, m. */
   supportHalf?: { start: number; end: number };
   /** The gravity shear 1,2D + L from the solved cases, kN, larger end; NaN where the cases are not solved. */
@@ -273,7 +273,7 @@ export function torsionLayout(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContex
 
 type Bars = { top: BarGroup[]; bottom: BarGroup[] };
 
-const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number): Bars => {
+export const barsAtX = (d: BeamDemand, a: BeamAdopted, x: number): Bars => {
   const sec = SECTION_NAMES.find(name => Math.abs(sectionOf(d, name).x - x) < 1e-9);
   return sec ? barsAt(a, sec) : a.stations?.find(s => Math.abs(s.x - x) < 1e-9) ?? a;
 };

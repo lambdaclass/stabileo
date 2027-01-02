@@ -13,6 +13,7 @@ import { columnUnit } from '../utils/column-units';
 import { detailingStore } from './detailing.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints } from './joint-typology';
+import { memberSectionAt } from '../section/variable';
 import { physicalGroups, physicalThickness } from './physical';
 import { memberNames, wallNames } from './member-names';
 import { coverOf, designData } from './design-data';
@@ -598,23 +599,29 @@ function anchors(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
   return anchorPlan(bases, axes, planScale({ x0: box.x0 - 1000, y0: box.y0 - 1000, x1: box.x1 + 1000, y1: box.y1 + 1000 }, c.format), c.tr);
 }
 
+/** A member's profile where it meets the joint. */
+function profileAt(id: number, nodeId: number): string {
+  const m = modelStore.model, e = m.elements.get(id);
+  return (e && memberSectionAt(m.sections, e, e.nodeI === nodeId ? 0 : 1)?.name) ?? '?';
+}
+
 /**
  * One sheet per TYPE of joint: joints with the same typology, parameters and member profiles are
  * the same piece of fabrication, drawn once and listed by node, the way a joint schedule is read.
  */
 function joints(c: PlanContext): DrawingInput[] {
-  const m = modelStore.model, ms = new Map(frames().map((f) => [f.id, f])), up = uprightJoint();
+  const ms = new Map(frames().map((f) => [f.id, f])), up = uprightJoint();
   const groups = new Map<string, Array<ReturnType<typeof jointDesigns>[number]>>();
   for (const j of jointDesigns()) {
     const d = j.design!;
-    const profiles = j.elementIds.map((id) => m.sections.get(ms.get(id)?.sectionId ?? -1)?.name ?? '?').sort();
+    const profiles = j.elementIds.map((id) => profileAt(id, j.nodeId)).sort();
     const key = JSON.stringify([d.kind, d.params, profiles]);
     groups.set(key, [...(groups.get(key) ?? []), j]);
   }
   return [...groups.values()].flatMap((g, i) => {
     const j = g[0]!, d = j.design!;
     const members = [d.mainId, ...j.elementIds.filter((x) => x !== d.mainId)].filter((x): x is number => x !== undefined).map((id) => ms.get(id)).filter((f): f is Frame => !!f)
-      .map((f) => ({ name: `${f.id}`, a: up(f.a), b: up(f.b), profile: m.sections.get(f.sectionId)?.name ?? '?', role: 'beam' as const }));
+      .map((f) => ({ name: `${f.id}`, a: up(f.a), b: up(f.b), profile: profileAt(f.id, j.nodeId), role: 'beam' as const }));
     const p = d.params;
     const params: Array<[string, string]> = [
       [c.tr('plan.steel.p.nodes'), g.length > 8 ? `${g.slice(0, 8).map((x) => x.nodeId).join(', ')} … (${g.length})` : g.map((x) => x.nodeId).join(', ')],

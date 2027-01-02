@@ -49,6 +49,7 @@
     {#if choice}<button class="jt-btn" onclick={size} data-testid="joint-typ-size">{t('joint.typ.size')}</button>{/if}
     {#if design}<span class="jt-state" data-state={design.state} data-testid="joint-typ-state">{t(`joint.typ.state.${design.state}`)}</span>{/if}
   </div>
+  {#each design?.assumptions ?? [] as a (a)}<p class="jt-n" data-testid="joint-typ-assumption">{t(a)}</p>{/each}
   {#if note}<p class="jt-note" role="status" data-testid="joint-typ-note">{note}</p>{/if}
 
   {#if choice && params}
@@ -72,7 +73,6 @@
 
   {#if design}
     {#if design.unresolvedKey}<p class="jt-why" data-testid="joint-typ-why">{jointReason(design.unresolvedKey, design.unresolvedMoment)}</p>{/if}
-    {#each design.assumptions ?? [] as a (a)}<p class="jt-n">{t(a)}</p>{/each}
     {#if design.checks.length}
       <table class="jt-t" data-testid="joint-typ-checks">
         <thead><tr><th></th><th>{t('joint.typ.clause')}</th><th class="num">{t('joint.typ.demand')}</th><th class="num">{t('joint.typ.capacity')}</th><th class="num">η</th></tr></thead>

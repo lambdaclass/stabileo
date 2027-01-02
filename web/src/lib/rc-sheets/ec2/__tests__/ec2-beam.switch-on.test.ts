@@ -15,8 +15,9 @@ const ctx = { mat: { fc: 25, fy: 500 }, cover: 0.025, stirrupDia: 8, diameters: 
 const bounding = (d: BeamDemand): BeamComboForces => {
   const at = (e: SectionEnv) => ({ x: e.x, m: e.pos.value >= e.neg.value ? e.pos.value : -e.neg.value, n: 0, v: d.vu.value, t: d.tu.value, shear: true });
   const stations = [at(d.start), at(d.span), at(d.end)];
+  const [xNeg, xPos] = [-1, 1].map((sign) => stations.reduce((w, p) => (p.m * sign > w.m * sign ? p : w)).x);
   return {
-    combo: 'U', stations, mStart: stations[0]!.m, mSpan: stations[1]!.m, mEnd: stations[2]!.m,
+    combo: 'U', stations, xPos, xNeg, mStart: stations[0]!.m, mSpan: stations[1]!.m, mEnd: stations[2]!.m,
     mPos: Math.max(0, ...stations.map((p) => p.m)), mNeg: Math.max(0, ...stations.map((p) => -p.m)),
     nStart: 0, nSpan: 0, nEnd: 0, v: d.vu.value, nV: 0, t: d.tu.value,
   };
@@ -36,6 +37,17 @@ const line = (r: { verifications: Array<{ label: string; ok: boolean }> }, label
 const D = 0.559;
 
 describe('EC2 beam row', () => {
+  it('reads a combination that does not say where its largest moments are against its weakest section', () => {
+    const d = beam({ end: env(6, 0, 180), negAny: { value: 180 } }), { xPos: _sag, xNeg: _hog, ...blind } = d.combos[0]!;
+    const known = makeBeamRow(EC2_SET)(d, ctx, undefined, f), a = known.adopted;
+    expect(line(known, 'rcSheets.v.everyCombo')).toMatchObject({ ok: true });
+    const cut = { ...a, at: { start: { bottom: a.bottom, top: [{ count: 2, dia: 10 }] }, span: { bottom: a.bottom, top: [{ count: 2, dia: 10 }] }, end: { bottom: a.bottom, top: a.top } } };
+    expect(line(makeBeamRow(EC2_SET)(d, ctx, cut, f), 'rcSheets.v.everyCombo')).toMatchObject({ ok: true });
+    const unread = makeBeamRow(EC2_SET)({ ...d, combos: [blind] }, ctx, cut, f);
+    expect(line(unread, 'rcSheets.v.everyCombo')).toMatchObject({ ok: false });
+    expect(unread.status).toBe('fail');
+  });
+
   it('designs the sagging steel by the rectangular block of 3.1.7(3)', () => {
     // η·fcd·b·λx·(d − λx/2) = M: 16 667·0.3·0.8·x·(0.559 − 0.4x) = 200 → x = 0.09605 m, z = d − 0.4x = 0.52058 m.
     // As = 200/(434.78·10³·0.52058) = 8.836 cm².
