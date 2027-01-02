@@ -12,12 +12,12 @@ const rules = rulesFor('cirsoc201-2025');
 const ctx: FootingContext = { fc: 30, fy: 420, cover: 0.055, sizing: 'full', diameters: [12, 16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } };
 const spec: PileSpec = { diameter: 0.5, length: 12, capacity: 600, source: 'presumed', efficiency: 0.7 };
 
-function demand(N: number, capacity = 600): FootingDemand {
+function demand(N: number, capacity = 600, diameter = 0.5): FootingDemand {
   return {
     key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: 0.5, h: 0.5 },
     service: { combo: 'D + L', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, lateralLeftOut: 0,
     combos: [{ combo: '1.2D+1.6L', N: 1.4 * N, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
-    soil: { name: 'S', allowable: 150 }, piles: { ...spec, capacity },
+    soil: { name: 'S', allowable: 150 }, piles: { ...spec, capacity, diameter },
   };
 }
 
@@ -39,7 +39,7 @@ describe('a deep cap\'s ties in bands over its piles', () => {
   });
 
   it('spaces a band\'s bars 10 cm apart or 7,5 cm, taking a thicker bar before crowding them', () => {
-    const b = rules.footingRow(demand(3000, 1300), ctx, undefined, fmt).adopted.x;
+    const b = rules.footingRow(demand(2700, 1300, 0.4), ctx, undefined, fmt).adopted.x;
     expect((b.bands!.width - b.dia / 1000) / (b.bands!.count - 1)).toBeGreaterThanOrEqual(0.075 - 1e-9);
   });
 
@@ -56,7 +56,7 @@ describe('a deep cap\'s ties in bands over its piles', () => {
   });
 
   it('gives a four-pile cap a band over each of its two lines in each direction', () => {
-    const r = rules.footingRow(demand(3000, 1300), ctx, undefined, fmt);
+    const r = rules.footingRow(demand(2700, 1300, 0.4), ctx, undefined, fmt);
     expect(r.cap!.piles).toHaveLength(4);
     expect(r.cap!.stm).not.toBeNull();
     const at = r.adopted.piles!.at;

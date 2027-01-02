@@ -16,6 +16,7 @@ import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
 import { plateLoops, plateSurfaceOf } from '../model/physical/plate';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { footingDemands, type FootingPier } from '../rc-sheets/footing-demands';
+import { deeperFounding, nextFounding, type FoundingLevels } from '../rc-sheets/founding-level';
 import { tiePulls, withPulls } from '../rc-sheets/footing-ties';
 import { strapDependencyOrder } from '../engine/foundation/strap-footing';
 import { withEdges } from '../rc-sheets/footing-edges';
@@ -325,6 +326,9 @@ export const solutionsOf = (setup: Readonly<Record<string, FootingSetup>> | unde
 /** How far a layout is: through its footings one by one, then grouping them into combined footings, strips and mats, on a pass that levels their founding level or not. */
 export interface FoundationStep { footing: number; footings: number; levelling: boolean; grouping?: true }
 
+/** The passes that may bring the founding level back up; those after them only take it down. */
+const LEVEL_REFINEMENTS = 3;
+
 export function* foundationRowsSteps(feet: readonly FootingDemand[], o: FoundationInput): Generator<FoundationStep, FootingRow[]> {
   const redesign = (d: FootingDemand) => {
     const f = footingRowOf(d, o.rules, o.adopted, o.sizing, o.columns, o.fmt);
@@ -339,13 +343,20 @@ export function* foundationRowsSteps(feet: readonly FootingDemand[], o: Foundati
     }) : rows;
     return balanceStrapPartners(tied, redesign);
   };
-  const rows = balance(yield* layoutSteps(feet, o));
+  const settled = function* (input: FoundationInput): Generator<FoundationStep, FootingRow[]> {
+    for (let from: FoundingLevels | null = null; ;) {
+      const rows = balance(yield* layoutSteps(feet, input, from));
+      from = o.founding === undefined ? deeperFounding(rows) : null;
+      if (!from) return rows;
+    }
+  };
+  const rows = yield* settled(o);
   if (o.system !== 'auto' || !rows.some((r) => r.sizing.needs !== undefined)) return rows;
-  const piled = balance(yield* layoutSteps(feet, { ...o, system: 'piles' }));
+  const piled = yield* settled({ ...o, system: 'piles' });
   return piled.map((r) => ({ ...r, verifications: [check('rcSheets.foundation.pilesChosen', true), ...r.verifications] }));
 }
 
-function* layoutSteps(feet: readonly FootingDemand[], o: FoundationInput): Generator<FoundationStep, FootingRow[]> {
+function* layoutSteps(feet: readonly FootingDemand[], o: FoundationInput, from: FoundingLevels | null): Generator<FoundationStep, FootingRow[]> {
   const ctx = (d: FootingDemand) => footingContext(d, o.sizing, o.columns);
   const design = (d: FootingDemand, adopted?: FootingAdopted) => o.rules.footingRow(d, ctx(d), adopted, o.fmt);
   const piles = o.system === 'piles' ? pileSpecs() : null;
@@ -377,16 +388,14 @@ function* layoutSteps(feet: readonly FootingDemand[], o: FoundationInput): Gener
     }
   };
   if (o.founding !== undefined) return yield* pass(() => o.founding);
-  let levels = new Map<string, number>();
-  let rows = yield* pass(() => undefined);
-  for (let k = 0; k < 3; k++) {
-    const need = new Map<string, number>();
-    for (const r of rows) if (!r.demand.footing && r.B > 0) { const lv = r.demand.level ?? ''; need.set(lv, Math.min(need.get(lv) ?? Infinity, r.demand.at.z - r.h)); }
-    if (rows.every((r) => r.demand.footing || r.B <= 0 || Math.abs(r.founding - (need.get(r.demand.level ?? '') ?? r.founding)) < 1e-6)) break;
-    levels = need;
-    rows = yield* pass((d) => levels.get(d.level ?? ''), true);
+  const short = new Map<string, number>();
+  let levels: FoundingLevels = from ?? new Map();
+  for (let k = from ? LEVEL_REFINEMENTS : 0; ; k++) {
+    const rows = yield* pass((d) => levels.get(d.level ?? ''), levels.size > 0);
+    const next = nextFounding(rows, levels, short, k < LEVEL_REFINEMENTS);
+    if (!next) return rows;
+    levels = next;
   }
-  return rows;
 }
 
 /** A pier's footing written to the model: one footing at its representative node carrying every other node of its base, a strip under a single wall, in place of any footing those nodes had. */

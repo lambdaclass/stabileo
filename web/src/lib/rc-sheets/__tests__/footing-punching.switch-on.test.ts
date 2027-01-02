@@ -10,7 +10,7 @@ describe('punching in a footing, by hand', () => {
   it('a section of four sides carries Vu/(bo·d) with no moment', () => {
     const sides = sidesIn({ x0: -0.45, x1: 0.45, y0: -0.45, y1: 0.45 }, 6, 6);
     expect(sides).toHaveLength(4);
-    const s = sectionStress(sides, 0.5, 1000, 0, 0, 0, 0);
+    const s = sectionStress(sides, 0.5, { N: 1000, x: 0, y: 0, at: { x: 0, y: 0 }, own: { x: 0, y: 0 }, held: false });
     expect(s.bo).toBeCloseTo(3.6, 9);
     expect(s.vu).toBeCloseTo(1000 / (3.6 * 0.5) / 1000, 9);
   });

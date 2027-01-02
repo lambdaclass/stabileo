@@ -22,7 +22,9 @@ export interface Balance {
   facePlan: FootingPlan;
   /** The action the soil sees. */
   soil(a: FootingAction, lever: number): FootingAction;
-  /** The action punching reads: the column's load, without the moments the structure takes. */
+  /** A strap's beam crosses the section at the column and takes the offset's moment; a tie leaves it to the column. */
+  held: boolean;
+  /** The action punching reads: the column's load, without the moments a strap takes, or with the one that brings it to the middle of a tied base. */
   punch(a: FootingAction): FootingAction;
   forces(a: FootingAction, lever: number): { force: number[]; moment: number[]; relief: number[] };
 }
@@ -30,6 +32,10 @@ export interface Balance {
 /** The shift a column's moment and shear give its load at the underside, kN·m, along X and along Y. */
 export const shiftAt = (a: Pick<FootingAction, 'Mx' | 'My' | 'Vx' | 'Vy'>, lever: number): { x: number; y: number } =>
   ({ x: a.My + lever * a.Vx, y: -(a.Mx - lever * a.Vy) });
+
+/** What a column tied at its head brings its base: its load and, along `axis`, the moment that carries it from `at` to the base's middle, where the soil pushes evenly. */
+export const tiedAction = (a: FootingAction, axis: Axis, at: number): FootingAction =>
+  (axis === 'x' ? { ...a, My: -a.N * at, Vx: 0 } : { ...a, Mx: a.N * at, Vy: 0 });
 
 export function balanceOf(d: FootingDemand, a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey' | 'straps'>, plan: FootingPlan, lever: number): Balance {
   const e = d.edge;
@@ -78,7 +84,8 @@ export function balanceOf(d: FootingDemand, a: Pick<FootingAdopted, 'B' | 'L' | 
       const s = strip(x);
       return strap ? { ...s, N: x.N + forces(x, lever).force.reduce((t, f) => t + f, 0) } : s;
     },
-    punch: strip,
+    held: strap && axes.length > 0,
+    punch: (x) => (strap ? strip(x) : axes.reduce((q, k) => tiedAction(q, k.axis, k.axis === 'x' ? plan.xc : plan.yc), x)),
     forces,
   };
 }

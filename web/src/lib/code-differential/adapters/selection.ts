@@ -1,5 +1,6 @@
 import { historyStore, modelStore, resultsStore, uiStore } from '../../store/index';
 import { publishCombinations3D } from '../../store/active-results';
+import { syncDefinedLoadsForAnalysis } from '../../store/defined-loads';
 import { recognizePhysicalElements } from '../../store/physical';
 import { regulationsForCountry } from '../../codes/country-defaults';
 import { loadFamilyOfRegulations } from '../../codes/families/stacks';
@@ -9,7 +10,8 @@ import { buildSheetRows, sheetCode } from '../../store/rc-sheets.svelte';
 import type { BankCase, Observed } from '../compare';
 
 interface Portal { shape: string; b_mm: number; h_mm: number; web_mm: number; flange_mm: number }
-interface SelectionInputs { country: string; portal?: Portal; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
+interface Floor { side_m: number; shell_m: number; slab_mm: number; column_mm: number; opening_m: [number, number, number, number] }
+interface SelectionInputs { country: string; portal?: Portal; floor?: Floor; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
 
 /** What the sheets do with the columns and the beam of a portal of one section. */
 function portal(p: Portal): Observed {
@@ -31,6 +33,31 @@ function portal(p: Portal): Observed {
   return { 'column.sheet': fate(rows.column.length, left('column'), 2), 'beam.sheet': fate(rows.beam.length, left('beam'), 1) };
 }
 
+/** Whether the sheets reduce the two-way shear section of a slab's columns, beside an opening in its mesh and at a corner. */
+function floor(f: Floor): Observed {
+  uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false;
+  const conc = modelStore.addMaterial({ name: 'C30', e: 30000, nu: 0.2, rho: 25, fy: 30, fc: 30 }), c = f.column_mm / 1000, n = Math.round(f.side_m / f.shell_m), dead = modelStore.model.loadCases.find((k) => k.type === 'D')!.id;
+  const sec = modelStore.addSection({ name: 'C', shape: 'rect', b: c, h: c, a: c * c, iy: c ** 4 / 12, iz: c ** 4 / 12, j: 0.141 * c ** 4 } as never), [x0, y0, x1, y1] = f.opening_m;
+  const at = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => modelStore.addNode(i * f.shell_m, j * f.shell_m, 3)));
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = (i + 0.5) * f.shell_m, y = (j + 0.5) * f.shell_m;
+    if (x > x0 && x < x1 && y > y0 && y < y1) continue;
+    modelStore.addSurfaceLoad3D(modelStore.addQuad([at[i]![j]!, at[i + 1]![j]!, at[i + 1]![j + 1]!, at[i]![j + 1]!], conc, f.slab_mm / 1000), 6, dead);
+  }
+  for (const i of [0, n / 2, n]) for (const j of [0, n / 2, n]) {
+    const foot = modelStore.addNode(i * f.shell_m, j * f.shell_m, 0), e = modelStore.addElement(foot, at[i]![j]!, 'frame');
+    modelStore.addSupport(foot, 'fixed3d'); modelStore.updateElementSection(e, sec); modelStore.updateElementMaterial(e, conc);
+  }
+  for (const k of [...modelStore.combinations]) modelStore.removeCombination(k.id);
+  modelStore.addCombination('U', [{ caseId: dead, factor: 1.4 }]);
+  syncDefinedLoadsForAnalysis();
+  recognizePhysicalElements();
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+  const rows = buildSheetRows().punching, on = (node: number) => { const r = rows.find((k) => k.demand.joint.nodeId === node); return !r ? 'no-check' : r.figure?.opening ? 'reduced' : 'not-reduced'; };
+  return { 'beside.punching': on(at[n / 2]![n / 2]!), 'corner.punching': on(at[0]![0]!) };
+}
+
 export function runSelection(c: BankCase): Observed | { error: string } {
   const input = c.inputs as unknown as SelectionInputs;
   try {
@@ -47,6 +74,7 @@ export function runSelection(c: BankCase): Observed | { error: string } {
     }
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles } as never;
     if (input.portal) return portal(input.portal);
+    if (input.floor) return floor(input.floor);
     const errors = input.validate ? validateStack(roles).problems.filter((p) => p.severity === 'error') : [];
     return { 'stack.validation': input.validate ? (errors.length ? 'refused' : 'accepted') : null, 'stack.problems': errors.map((p) => p.key).join(', ') || null, 'loads.family': loadFamilyOfRegulations(roles), 'steel.sheet': steelSheetCode(), 'concrete.sheet': sheetCode(), 'steel.role': roles.steel.adapterId ?? null, 'concrete.role': roles.concrete.adapterId ?? null };
   } catch (err) {

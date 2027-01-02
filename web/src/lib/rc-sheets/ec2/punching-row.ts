@@ -1,6 +1,7 @@
-import { checkSlabJointPunching, jointPosition, type JointPositionResult } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition, withEverySide, type JointPositionResult } from '../slab-punching';
 import type { Fmt } from '../format';
 import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { openingsTake } from '../opening-cut';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { matOf, type Ec2Set } from './basis';
 import { perimeterAt } from '../../engine/detailing/slab-free-edge';
@@ -33,16 +34,17 @@ const kOf = (ratio: number) => (ratio <= 0.5 ? 0.45 : ratio <= 1 ? 0.45 + 0.3 * 
  * β·VEd of one combination, in force units so that a transferred moment still counts where VEd is zero:
  * the moments read through 6.4.3(3), (6.43) inside the slab and VEd + k·MEd·u1/W1 (6.39, W1 of 6.41) at an
  * edge or a corner, never under Fig. 6.21N's β·VEd, whose conditions (a braced frame, spans within 25 %)
- * the sheets cannot establish.
+ * the sheets cannot establish. `more` is how many times over each moment counts where openings take
+ * more of W1 than of u1.
  */
-export function punchingForce(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number): number {
+export function punchingForce(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number, more = { alongB: 1, alongH: 1 }): number {
   const v = Math.max(0, vEd), floor = PUNCHING_BETA[pos] * v;
-  if (pos === 'interior') return Math.max(floor, v + 1.8 * Math.hypot(Math.abs(mx) / (h + 4 * d), Math.abs(my) / (b + 4 * d)));
+  if (pos === 'interior') return Math.max(floor, v + 1.8 * Math.hypot((more.alongH * Math.abs(mx)) / (h + 4 * d), (more.alongB * Math.abs(my)) / (b + 4 * d)));
   const along = (c1: number, c2: number, m: number) => {
     const u1 = 2 * (c1 + c2) + 4 * Math.PI * d, w1 = (c1 * c1) / 2 + c1 * c2 + 4 * c2 * d + 16 * d * d + 2 * Math.PI * d * c1;
     return v + kOf(c1 / c2) * Math.abs(m) * (u1 / w1);
   };
-  return Math.max(floor, along(h, b, mx), along(b, h, my));
+  return Math.max(floor, along(h, b, more.alongH * mx), along(b, h, more.alongB * my));
 }
 
 export function punchingBeta(pos: 'interior' | 'edge' | 'corner', b: number, h: number, d: number, vEd: number, mx: number, my: number): number {
@@ -52,7 +54,7 @@ export function punchingBeta(pos: 'interior' | 'edge' | 'corner', b: number, h: 
 export function makePunchingRow(set: Ec2Set) {
   return function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
     const p = set.p, m = matOf(c.fc, c.fy, p);
-    const position = jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true);
+    const position = withEverySide(jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true));
     const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
     const dd = d.thickness - c.cover - c.topBarDia / 1000;
     const unsupported = r.status === 'UNSUPPORTED' || position.position === null || !(dd > 0);
@@ -65,10 +67,12 @@ export function makePunchingRow(set: Ec2Set) {
       };
     }
     const pos = position.position!;
-    const g = punchingPerimeters(d.joint.b, d.joint.h, dd, position);
+    const whole = punchingPerimeters(d.joint.b, d.joint.h, dd, position);
+    const outline = { b: d.joint.b, h: d.joint.h, offset: 2 * dd, rounded: true, position: pos, ...(position.open ? { open: position.open } : {}) };
+    const take = openingsTake(outline, d.joint.openings), g = { ...whole, u0: whole.u0 * take.kept, u1: whole.u1 * take.kept };
     const forceOf = (x: (typeof contributions)[number]) => {
       const fo = d.joint.forces.find((y) => y.combinationId === x.combinationId);
-      return punchingForce(pos, d.joint.b, d.joint.h, dd, x.Vu, fo?.unbalancedMomentX ?? 0, fo?.unbalancedMomentY ?? 0);
+      return punchingForce(pos, d.joint.b, d.joint.h, dd, x.Vu, fo?.unbalancedMomentX ?? 0, fo?.unbalancedMomentY ?? 0, take);
     };
     const k = Math.min(1 + Math.sqrt(200 / (dd * 1000)), 2);
     const vmin = p.vminCoeff * k ** 1.5 * Math.sqrt(m.fckShear);
@@ -111,7 +115,7 @@ export function makePunchingRow(set: Ec2Set) {
         { label: 'rcSheets.s.punchSection', formula: 'c1 × c2 · h', value: `${fmt(d.joint.b * 100, 0)} × ${fmt(d.joint.h * 100, 0)} cm · ${fmt(d.thickness * 100, 0)} cm` },
         ...edgeStep(position.open, fmt),
         { label: 'rcSheets.ec2.s.punchDepth', formula: 'deff = h − c − Ø (6.4.2(1))', value: `${fmt(dd * 100, 1)} cm` },
-        { label: 'rcSheets.ec2.s.punchPerimeters', formula: pos === 'interior' ? 'u0 = 2(c1 + c2); u1 = 2(c1 + c2) + 4π·d' : pos === 'edge' ? 'u0 = min(c2 + 3d; c2 + 2·min(c1; a1)); u1 = c2 + 2·a1 + 2π·d; a1 = c1/2 + e1' : 'u0 = min(3d; min(c1; a1) + min(c2; a2)); u1 = a1 + a2 + π·d; ai = ci/2 + ei', value: `${fmt(g.u0, 3)} · ${fmt(g.u1, 3)} m` },
+        { label: 'rcSheets.ec2.s.punchPerimeters', formula: pos === 'interior' ? 'u0 = 2(c1 + c2); u1 = 2(c1 + c2) + 4π·d' : pos === 'edge' ? 'u0 = min(c2 + 3d; c2 + 2·min(c1; a1)); u1 = c2 + 2·a1 + 2π·d; a1 = c1/2 + e1' : 'u0 = min(3d; min(c1; a1) + min(c2; a2)); u1 = a1 + a2 + π·d; ai = ci/2 + ei', value: `${fmt(whole.u0, 3)} · ${fmt(whole.u1, 3)} m${take.kept < 1 ? ` → ${fmt(g.u0, 3)} · ${fmt(g.u1, 3)} m` : ''}` },
         { label: 'rcSheets.ec2.s.punchBeta', formula: pos === 'interior' ? 'β = max(1.15; 1 + 1.8·√((ey/bz)² + (ez/by)²)) (6.43, Fig. 6.21N)' : `β = max(${fmt(PUNCHING_BETA[pos], 2)}; 1 + k·(MEd/VEd)·u1/W1) (6.39, 6.41, Fig. 6.21N)`, value: fmt(beta, 2) },
         { label: 'rcSheets.ec2.s.punchVu', formula: 'VEd = ΔN − ΣVb; vEd = β·VEd/(u·d) (6.38)', value: `${fmt(gov.Vu)} kN (${gov.combinationName}) → ${fmt(vEd, 3)} MPa` },
         { label: 'rcSheets.ec2.s.punchVrdc', formula: 'vRd,c = CRd,c·k·(100·ρl·fck)^⅓ ≥ vmin = 0.035·k^1.5·√fck; ρl = √(ρly·ρlz) ≤ 0.02 (6.47)', value: `k = ${fmt(k, 3)}; vmin = ${fmt(vmin, 3)} MPa; ρl,req = ${fmt(rhoReq * 100, 3)} %`, ok: concreteOk },
@@ -128,7 +132,7 @@ export function makePunchingRow(set: Ec2Set) {
       family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: pos,
       vu: gov.Vu, phiVc: capForce, utilization: Math.max(ratioOf(vEd, concreteOk ? vrdc : vrdc2), ratioOf(vEd0, vrdMax)), verifications, combos,
       status: ok ? (rhoReq > 0 ? 'warn' : 'ok') : 'fail', steps, isAdopted: true,
-        figure: { b: d.joint.b, h: d.joint.h, d: dd, offset: 2 * dd, rounded: true, bo: g.u1, clause: '6.4.2', position: pos, openBearingDeg: position.openBearingDeg, ...(position.open ? { open: position.open } : {}) },
+        figure: { ...outline, d: dd, bo: whole.u1, clause: '6.4.2', openBearingDeg: position.openBearingDeg },
     };
   };
 }
