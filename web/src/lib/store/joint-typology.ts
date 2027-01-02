@@ -34,10 +34,13 @@ function sectionOf(elementId: number, nodeId: number): JointSection | null {
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(s.r ? { r: s.r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
 }
 
-/** Its local axes as it is solved, or null where two of its points coincide. */
-function axesOf(e: Element, i: At, j: At): ReturnType<typeof computeLocalAxes3D> | null {
-  const localY = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
-  try { return computeLocalAxes3D({ id: 0, ...i }, { id: 1, ...j }, localY, memberRoll(e, modelStore.sections)); } catch { return null; }
+/** Its local axes as it is solved, between the points its offsets move it to and turned as between its nodes, or null where two of its points coincide. */
+function axesOf(e: Element, i: At, j: At, nodeI: At, nodeJ: At): ReturnType<typeof computeLocalAxes3D> | null {
+  try {
+    const y = e.type === 'frame' ? computeLocalAxes3D({ id: 0, ...nodeI }, { id: 1, ...nodeJ }).ey : undefined;
+    const localY = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : y && { x: y[0], y: y[1], z: y[2] };
+    return computeLocalAxes3D({ id: 0, ...i }, { id: 1, ...j }, localY, memberRoll(e, modelStore.sections));
+  } catch { return null; }
 }
 
 /** Whether a support holds a turn about a level axis, by a restraint or a spring, as it is solved: in a flat model stood up, about the one across its plane. */
@@ -68,10 +71,11 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
     const d = { x: o.x - n.x, y: o.y - n.y, z: o.z - n.z }, L = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / L, y: d.y / L, z: d.z / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, dir.z))) * 180) / Math.PI;
     const kind: JointMember['kind'] = Math.abs(inclination) > 70 ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
-    const axes = atI ? axesOf(e, n, o) : axesOf(e, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
+    const offset = (id: number) => (flat ? { x: 0, y: 0, z: 0 } : memberOffsetAt(e, id, modelStore.nodes, modelStore.sections)), arm = offset(nodeId);
+    const here = add(n, arm), there = add(o, offset(atI ? e.nodeJ : e.nodeI));
+    const axes = atI ? axesOf(e, here, there, n, o) : axesOf(e, there, here, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
     const actions: JointActions[] = [], none = along([0, 0, 0], 0), s = atI ? 1 : -1;
     const whole = (a: number, b: number, c: number) => (axes ? along([0, 1, 2].map((k) => a * axes.ex[k]! + b * axes.ey[k]! + c * axes.ez[k]!), s) : none);
-    const arm = flat ? none : memberOffsetAt(e, nodeId, modelStore.nodes, modelStore.sections);
     let N = 0, V = 0, M = 0, Mw = 0;
     for (const r of forces) {
       const f = r.elementForces?.find((x) => x.elementId === id);

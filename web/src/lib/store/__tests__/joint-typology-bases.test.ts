@@ -159,3 +159,44 @@ describe('what the members bring to a joint', () => {
     }
   });
 });
+
+describe('the points a bar is solved between', () => {
+  it('give the axes of its forces, with a different offset at each end', () => {
+    for (const frame of ['global', 'local'] as const) for (const reversed of [false, true]) for (const rollAngle of [0, 30]) {
+      fresh();
+      const a = node(0, 0, 0), b = node(0, 0, 3), id = reversed ? bar(b, a, heb) : bar(a, b, heb);
+      const near = frame === 'global' ? { x: 0.3, y: 0, z: 0 } : { x: 0, y: 0.3, z: 0 }, away = frame === 'global' ? { x: 0, y: -0.4, z: 0 } : { x: 0, y: 0, z: -0.4 };
+      modelStore.updateElement(id, { rollAngle, offset: { frame, ...(reversed ? { i: away, j: near } : { i: near, j: away }) } } as never);
+      modelStore.addSupport(a, 'fixed3d'); modelStore.addNodalLoad3D(b, 3, 5, -70, 1, 2, 4, caseOf(0)); solve();
+      const r = resultsStore.results3D!.reactions[0]!, x = read(a).members[0]!.actions![0]!;
+      [x.force!.x, x.force!.y, x.force!.z, x.moment!.x, x.moment!.y, x.moment!.z].forEach((got, i) => expect(got).toBeCloseTo([r.fx, r.fy, r.fz, r.mx, r.my, r.mz][i]!, 6));
+    }
+  });
+});
+
+describe('a column that hangs from its support', () => {
+  /** An HEB 200 of 4 m, standing on its support or hanging from it, with `down` kN at the free end. */
+  const hung = (way: 1 | -1, down: number) => {
+    fresh();
+    const held = node(0, 0, 0), free = node(0, 0, 4 * way), column = bar(held, free, heb);
+    modelStore.addSupport(held, 'fixed3d'); push(free, [0, 0, -down]); solve();
+    return designTypology('basePinned', { ...read(held), support: 'pinned' }, P, column);
+  };
+  it('pulls the plate off where a standing one presses it, and the other way', () => {
+    for (const [way, down] of [[1, -100], [-1, 100]] as const) {
+      expect(check(hung(way, down), 'base.uplift')!.demand).toBeCloseTo(100 / 4, 6);
+      expect(check(hung(way, down), 'base.bearing')).toBeUndefined();
+    }
+    for (const [way, down] of [[1, 100], [-1, -100]] as const) {
+      expect(check(hung(way, down), 'base.bearing')!.demand).toBeCloseTo(100000 / 300 ** 2, 6);
+      expect(check(hung(way, down), 'base.uplift')).toBeUndefined();
+    }
+  });
+  it('without results has a weld that carries nothing, not one of minus infinity', () => {
+    const held = node(0, 0, 0), column = bar(held, node(0, 0, 4), heb);
+    modelStore.addSupport(held, 'fixed3d'); push(held, [0, 0, -1]); solve();
+    const ctx = read(held), weld = (actions: unknown) => check(designTypology('basePinned', { ...ctx, members: ctx.members.map((m) => ({ ...m, N: 30, V: 40, actions: actions as never })) }, P, column), 'weld')!;
+    expect(weld([]).demand).toBeCloseTo(50, 9);
+    expect(weld([])).toEqual(weld(undefined));
+  });
+});

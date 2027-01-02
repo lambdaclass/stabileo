@@ -67,6 +67,16 @@ describe('a base plate', () => {
     expect(at(-40, 100)('201 §17.8.3')).toBeUndefined();
     expect(at(-120, 20)('201 §17.8.3')).toBeUndefined();
   });
+  it('counts no concrete between lines of anchors more than 3·hef apart', () => {
+    // hef 100: each line reaches 150 mm, and the two at 400 mm do not meet.
+    const wide = { ...base, plate: { ...base.plate, N: 500 }, anchors: { ...base.anchors, hef: 100, spacing: 800 } };
+    const r = checkBasePlate({ ...wide, Pu: -120 }), one = (0.7 * 10 * Math.sqrt(base.concrete.fc) * 100 ** 1.5) / 1000;
+    expect(r.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo(one * base.anchors.count, 6);
+    const near = checkBasePlate({ ...wide, anchors: { ...wide.anchors, spacing: 300 }, Pu: -120 }), far = checkBasePlate({ ...wide, anchors: { ...wide.anchors, count: 6, spacing: 400 }, Pu: -120 });
+    expect(near.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo(4 * one, 6);
+    // Three at 200 mm in the line: (400 + 300)·(300 + 300)/90000 = 4,667 of one.
+    expect(far.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo((4.6667 * one), 1);
+  });
   it('goes from compression to uplift without a jump', () => {
     for (const Mu of [0, 40]) {
       const [down, up] = [1e-6, -1e-6].map((Pu) => checkBasePlate({ ...base, Pu, Mu }));

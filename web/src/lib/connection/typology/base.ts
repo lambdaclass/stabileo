@@ -14,7 +14,7 @@ import type { JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign,
 
 const NAME: Record<string, string> = { 'J.8': 'bearing', placa: 'plate', 'J.9 tracción': 'anchorTension', 'J.9 corte': 'anchorShear', '201 §17.6.2': 'breakout', '201 §17.7.3': 'pryout', '201 §17.8.3': 'interaction' };
 
-/** What the base passes to the concrete in one combination: `P` down (negative, it is lifted), `V` along the plate, kN, `M` about the column's strong axis, kN·m. */
+/** What the base passes to the concrete in one combination: `P` against it, down under a column that stands and up over one that hangs (negative, pulled off), `V` along the plate, kN, `M` about the column's strong axis, kN·m. */
 interface BaseLoad { P: number; V: number; M: number }
 
 /** The sum of a joint's forces and moments in each combination, or null where they were not read as vectors. */
@@ -36,7 +36,8 @@ const LIFT_FLOOR = 0.01;
 function baseLoads(ctx: TypologyContext, col: JointMember, fixed: boolean): BaseLoad[] {
   const all = sums(ctx), axis = strongAxis(col);
   if (!all || !axis) return [{ P: -col.N, V: col.V, M: fixed ? col.M : 0 }];
-  return all.map((r) => ({ P: r.force.z, V: Math.hypot(r.force.x, r.force.y), M: fixed ? Math.abs(dot(r.moment, axis)) : 0 }));
+  const stands = col.dir.z < 0 ? -1 : 1;
+  return all.map((r) => ({ P: stands * r.force.z, V: Math.hypot(r.force.x, r.force.y), M: fixed ? Math.abs(dot(r.moment, axis)) : 0 }));
 }
 
 /** Whether what reaches a fixed base also turns it about the column's weak axis, beyond the round-off of its strong one. */
@@ -76,7 +77,7 @@ export function designBase(ctx: TypologyContext, col: JointMember, p: TypologyPa
   const loads = baseLoads(ctx, col, fixed), lifted = loads.some((l) => l.P < -LIFT_FLOOR);
   const checks = governing(loads.map((load) => (nbr ? nbrBase(ctx, col, p, load, N, B, edge) : cirsocBase(ctx, col, p, load, N, B))));
   const perimeter = 2 * s.bf + 2 * (s.d - 2 * s.tf);
-  checks.push(...weldRows({ leg: p.weldLeg, length: perimeter, runs: 1, thicker: p.plateT, thinner: s.tf, demand: Math.max(...(col.actions ?? [{ N: col.N, V: col.V, M: v(0, 0, col.M) }]).map((a) => Math.hypot(a.V, Math.max(0, a.N) + (fixed ? Math.hypot(a.M.x, a.M.y, a.M.z) / (s.d / 1000) : 0)))), label: 'joint.typ.check.weld', code: ctx.code }));
+  checks.push(...weldRows({ leg: p.weldLeg, length: perimeter, runs: 1, thicker: p.plateT, thinner: s.tf, demand: Math.max(...(col.actions?.length ? col.actions : [{ N: col.N, V: col.V, M: v(0, 0, col.M) }]).map((a) => Math.hypot(a.V, Math.max(0, a.N) + (fixed ? Math.hypot(a.M.x, a.M.y, a.M.z) / (s.d / 1000) : 0)))), label: 'joint.typ.check.weld', code: ctx.code }));
   const parts: Part[] = [box('plate', add(ctx.origin, v(0, 0, -p.plateT / 2000)), v(1, 0, 0), v(0, 1, 0), [N / 1000, B / 1000, p.plateT / 1000])];
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].slice(0, p.anchors ?? 4)) {
     parts.push(box('anchor', add(ctx.origin, v((x! * (N / 2 - edge)) / 1000, (y! * (B / 2 - edge)) / 1000, -0.15)), v(1, 0, 0), v(0, 1, 0), [(p.anchorD ?? 20) / 1000, (p.anchorD ?? 20) / 1000, 0.32]));

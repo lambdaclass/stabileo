@@ -10,13 +10,13 @@
  *   With a moment: e = M/P against ecrit = N/2 − P/(2·qmax); beyond it the anchors at f from the
  *   centre take T = qmax·Y − P, Y = (f + N/2) − √((f + N/2)² − 2P(e + f)/qmax); the plate is
  *   checked on the bearing side for fp and on the anchor side for T over x = f − d/2 + tf/2.
- *   Lifted (P < 0) with M ≤ |P|·f, no part of the plate bears: each line of anchors takes |P|/2 ± M/(2f).
- *   Beyond that it bears on one edge, with the same Y and T. The plate bends over x for the line
- *   pulled most.
+ *   Lifted (P < 0) with 1000·M ≤ |P|·f, no part of the plate bears: each line of anchors takes
+ *   |P|/2 ± 1000·M/(2f). Beyond that it bears on one edge, with the same Y and T. The plate
+ *   bends over x for the line pulled most.
  *   Anchors (J.9 → Tabla J.3.2, threaded parts): φ = 0,75, Fnt = 0,75·Fu, Fnv = 0,40·Fu; those
  *   pulled and sheared at once, J.3.7: F'nt = 1,3·Fnt − (Fnt/(φ·Fnv))·fv ≤ Fnt.
  *   Concrete breakout (CIRSOC 201 Cap. 17): φ = 0,70, Ncbg = (ANc/ANco)·kc·√f'c·hef^1,5, kc = 10,
- *   the group's projected area without edges; when both lines pull, the area of the two together
+ *   the group's projected area without edges, at most 3·hef between anchors; when both lines pull, the area of the two together
  *   against twice the line pulled most. Pryout under shear (17.7.3): φ = 0,70, kcp·Ncpg of every
  *   anchor, kcp = 2 from hef = 65 mm. The two together (17.8): where each passes 0,2 of what
  *   governs it, in the steel or in the concrete, their ratios add up to 1,2 at most.
@@ -76,7 +76,8 @@ export function checkBasePlate(i: BasePlateInput): { checks: BasePlateCheck[]; a
   if (T > 0) row('J.9 tracción', T / nt, phiRnt * Math.max(0, Math.min(1, 1.3 - V / i.anchors.count / phiRnv)), 'kN');
   if (V) row('J.9 corte', V / i.anchors.count, phiRnv, 'kN');
   const hef = i.anchors.hef ?? 300, s = i.anchors.spacing ?? B - 2 * i.anchors.edge;
-  const cone = (lines: number) => 0.7 * Math.min(lines * nt, ((s * (nt - 1 > 0 ? 1 : 0) + 3 * hef) * ((lines - 1) * 2 * f + 3 * hef)) / (9 * hef * hef)) * 10 * Math.sqrt(fc) * Math.pow(hef, 1.5) / 1000;
+  const along = nt > 1 ? Math.min(s, 3 * hef * (nt - 1)) : 0, across = Math.min(2 * f, 3 * hef);
+  const cone = (lines: number) => 0.7 * Math.min(lines * nt, ((along + 3 * hef) * ((lines - 1) * across + 3 * hef)) / (9 * hef * hef)) * 10 * Math.sqrt(fc) * Math.pow(hef, 1.5) / 1000;
   if (T > 0) row('201 §17.6.2', (both ? 2 : 1) * T, cone(both ? 2 : 1), 'kN');
   if (V) row('201 §17.7.3', V, (hef < 65 ? 1 : 2) * cone(2), 'kN');
   const rN = Math.max(T / nt / phiRnt, ratio('201 §17.6.2')), rV = ratio('J.9 corte', '201 §17.7.3');
