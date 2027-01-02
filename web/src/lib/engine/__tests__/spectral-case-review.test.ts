@@ -25,7 +25,6 @@ import { uiStore } from '../../store/ui.svelte';
 import { regulationsStore } from '../../store/regulations.svelte';
 import '../../store';
 import { initSolver } from '../wasm-solver';
-import { dynamicInput } from '../../store/dynamic-input';
 import * as spectralCase from '../spectral-case';
 import { userSa, userSpectrumPointsInG, G, type UserSpectrum } from '../spectral-case';
 import * as spectralStore from '../../store/spectral-cases';
@@ -315,21 +314,16 @@ describe('the structure the mode shapes are imposed on', () => {
     for (const b of [b1, b2]) expect(ef(oneWay, b).nStart).toBeCloseTo(ef(linear, b).nStart, 9);
   });
 
-  it('member offsets: the spectral case is refused by name, not solved on the centerline', () => {
-    /*
-     * Changed with the design stack (`store/dynamic-input.ts`): the modes, the mass source and the
-     * spectral cases are built on the node lines, without the helper nodes and rigid arms that carry
-     * a declared insertion. This read the centred answer as the model's (and pinned that it equals
-     * the engine's spectral analysis of the same centred input); the dynamic input now refuses a
-     * model with member or shell offsets by name, as it refuses sliding and 3D joints, while the
-     * static solve and the combinations expand the offsets. The stricter reading is kept.
-     */
+  it('member offsets: the spectral case has them, as the modes do', () => {
     uiStore.analysisMode = '3d';
-    const grid = frame(2); flat();
+    frame(2); flat();
+    const e = spectral('E', { x: 1, y: 0, z: 0 }, { rule: 'srss' });
+    const shear = () => results().get(e)!.reactions.reduce((sum, r) => sum + Math.abs(r.fx), 0);
+    const centred = shear();
     modelStore.setElementsOffset([1, 2, 3, 4], { frame: 'global', i: { x: 0.2, y: 0, z: 0 }, j: { x: 0.2, y: 0, z: 0 } });
-    spectral('E', { x: 1, y: 0, z: 0 }, { rule: 'srss' });
-    expect(() => dynamicInput()).toThrow(t('advanced.offsetsUnsupported'));
-    void grid;
+    expect(shear()).toBeGreaterThan(0);
+    expect(shear()).not.toBeCloseTo(centred, 6);
+    expect(results().get(e)!.displacements.every((d) => modelStore.nodes.has(d.nodeId))).toBe(true);
   });
 });
 

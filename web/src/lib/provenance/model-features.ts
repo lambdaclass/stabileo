@@ -109,7 +109,7 @@ export const FEATURE_IDS = [
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
   'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteSheetsByAnotherCode', 'concreteSheetsByEurocode', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'slabOpenings', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
-  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
+  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'offsetsInBasic', 'massReadOnMemberPieces', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'supportsHoldingTurn', 'jointsOfNoMoment', 'jointsOfSeveralMembers', 'jointBases', 'planeModelInSpace', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
@@ -1259,6 +1259,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (shellsWithKeys.some(([key, sh]) => long(key, (sh as { nodes?: number[] } | undefined)?.nodes))) f.add('unifiedCoarseShellRemesh');
   }
   if ([...quads, ...values(s.plates)].some((q) => offsetMoves(q?.offset))) f.add('eccentricities');
+  if (mode !== 'pro' && is3DWorkspace(mode) && f.has('eccentricities')) f.add('offsetsInBasic');
 
   const supports = values(s.supports);
   if (supports.some(support => support.plateSpring === true)) f.add('physicalPlateSprings');
@@ -1316,6 +1317,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   if (f.has('space3D') && elements.some(e => e.behaviour === 'inactive')) f.add('inactiveSpatialMembers');
   const elementById = new Map(elements.map(e => [e.id, e]));
+  const weights = (s.massSource as { weights?: Array<{ on?: string; region?: { kind?: string } }> } | undefined)?.weights;
+  if (mode === 'pro' && (weights?.some((w) => w.on === 'members' && w.region?.kind === 'box')
+    || featureLoads(s.loads).some(({ data: d }) => typeof d?.carrier === 'number' && typeof d.nodeId === 'number' && elementById.get(d.carrier)?.nodeJ === d.nodeId))) f.add('massReadOnMemberPieces');
   const nodeById = new Map(Array.isArray(s.nodes) ? s.nodes : []);
   if (hasShortOffAxisStrap(s, nodeById)) f.add('shortOffAxisStrap');
   const axialMembers = new Set(elements.filter((e) => e.type === 'truss' || e.type === 'cable').map((e) => e.id));

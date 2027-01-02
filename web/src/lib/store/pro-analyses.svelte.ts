@@ -23,6 +23,13 @@ export function analysisGroupLabel(a: ProAnalysis): string {
   return PRO_ANALYSIS_GROUPS.find((g) => g.id === analysisGroup(a))!.labelKey;
 }
 
+const TAKES_OFFSETS: readonly ProAnalysis[] = ['modal', 'timeHistory', 'harmonic', 'buckling', 'movingLoads'];
+
+/** Whether an analysis solves the model with its member and shell offsets; the others refuse a model that has them. */
+export function analysisTakesOffsets(a: ProAnalysis, secondOrder: 'pdelta' | 'corotational'): boolean {
+  return TAKES_OFFSETS.includes(a) || (a === 'secondOrder' && secondOrder === 'pdelta');
+}
+
 const modelAt = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}`;
 
 let view = $state<ProAnalysis>('modal');

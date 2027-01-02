@@ -8,6 +8,8 @@
  */
 import type { AnalysisResults3D } from './types-3d';
 
+export interface Amplification { b2: number; stable: boolean }
+
 /**
  * Second- over first-order drift, read from the two sets of displacements, and whether the
  * second-order answer is a physical one.
@@ -20,8 +22,12 @@ import type { AnalysisResults3D } from './types-3d';
  * displacements would read as a B2 of 1. Here the displacement at the node that moves most in
  * first order is compared with its second-order counterpart: a reversed or vanishing one means no
  * equilibrium exists at this load.
+ *
+ * `drift` on the result is the one read before the nodes at the far end of the offsets were
+ * taken out of it: the node that moves most may be one of them.
  */
-export function amplification(r: { results: AnalysisResults3D; linearResults?: AnalysisResults3D; isStable?: boolean | null }): { b2: number; stable: boolean } {
+export function amplification(r: { results: AnalysisResults3D; linearResults?: AnalysisResults3D; isStable?: boolean | null; drift?: Amplification }): Amplification {
+  if (r.drift) return r.drift;
   if (r.isStable === false) return { b2: Infinity, stable: false };
   const lin = r.linearResults?.displacements ?? [];
   const second = new Map((r.results.displacements ?? []).map((d) => [d.nodeId, d]));

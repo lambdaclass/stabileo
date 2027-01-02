@@ -1,0 +1,61 @@
+{
+  "id": "dynamic-mass-on-drawn-members",
+  "date": "2027-01-02",
+  "prs": [
+    3286
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "massReadOnMemberPieces"
+      ],
+      [
+        "analysis:modal",
+        "analysis:spectral",
+        "analysis:timeHistory",
+        "analysis:harmonic"
+      ]
+    ]
+  },
+  "title": {
+    "en": "Mass of the dynamic analyses by region and at member ends",
+    "es": "Masa de los análisis dinámicos por zona y en los extremos de las barras",
+    "pt": "Massa das análises dinâmicas por região e nas extremidades das barras",
+    "de": "Masse der dynamischen Berechnungen nach Bereich und an Stabenden",
+    "fr": "Masse des analyses dynamiques par zone et aux extrémités des barres",
+    "hu": "A dinamikai számítások tömege terület szerint és a rúdvégeken",
+    "tr": "Dinamik analizlerde bölgeye göre ve eleman uçlarındaki kütle",
+    "it": "Massa delle analisi dinamiche per zona e alle estremità delle aste",
+    "nl": "Massa van de dynamische analyses per zone en aan staafeinden",
+    "zh": "动力分析中按区域和杆端计入的质量",
+    "ru": "Масса в динамических расчётах по области и на концах стержней",
+    "id": "Massa analisis dinamis per wilayah dan di ujung batang",
+    "ja": "動的解析における領域指定と部材端の質量",
+    "vi": "Khối lượng trong phân tích động theo vùng và tại đầu thanh",
+    "ko": "동적 해석의 영역별 질량과 부재 단부 질량",
+    "pl": "Masa w analizach dynamicznych według obszaru i na końcach prętów"
+  },
+  "explanation": {
+    "en": "The dynamic analyses cut each member into pieces and read two masses on the pieces. A weight per metre stated for the members of a region also counted the pieces of members that only cross it. A floor's load that a beam takes at its end node was left out when that node is the beam's second one. Both are now read on the members as you drew them. Run these analyses again.",
+    "es": "Los análisis dinámicos cortan cada barra en tramos y leían dos masas sobre los tramos. Un peso por metro indicado para las barras de una zona contaba también los tramos de barras que sólo la cruzan. La carga de losa que una viga toma en su nodo extremo quedaba afuera cuando ese nodo es el segundo de la viga. Ahora las dos se leen sobre las barras como las dibujaste. Volvé a correr estos análisis.",
+    "pt": "As análises dinâmicas cortam cada barra em trechos e liam duas massas nos trechos. Um peso por metro indicado para as barras de uma região contava também os trechos de barras que apenas a cruzam. A carga de laje que uma viga recebe em seu nó extremo ficava de fora quando esse nó é o segundo da viga. Agora as duas são lidas nas barras como você as desenhou. Rode essas análises de novo.",
+    "de": "Die dynamischen Berechnungen teilen jeden Stab in Stücke und lasen zwei Massen an den Stücken ab. Ein Gewicht pro Meter für die Stäbe eines Bereichs zählte auch die Stücke von Stäben mit, die ihn nur kreuzen. Die Deckenlast, die ein Träger an seinem Endknoten aufnimmt, fehlte, wenn dieser Knoten der zweite des Trägers ist. Beide werden jetzt an den Stäben gelesen, wie Sie sie gezeichnet haben. Führen Sie diese Berechnungen erneut aus.",
+    "fr": "Les analyses dynamiques découpent chaque barre en tronçons et lisaient deux masses sur les tronçons. Un poids par mètre indiqué pour les barres d'une zone comptait aussi les tronçons de barres qui ne font que la traverser. La charge de plancher qu'une poutre reprend à son nœud d'extrémité était omise quand ce nœud est le second de la poutre. Les deux sont désormais lues sur les barres telles que vous les avez dessinées. Relancez ces analyses.",
+    "hu": "A dinamikai számítások minden rudat szakaszokra vágnak, és két tömeget a szakaszokon olvastak le. Egy terület rúdjaira megadott méterenkénti súly a területet csak keresztező rudak szakaszait is beszámította. A födémteher, amelyet egy gerenda a végcsomópontján vesz fel, kimaradt, ha az a gerenda második csomópontja. Most mindkettőt a megrajzolt rudakon olvassa le a program. Futtassa újra ezeket a számításokat.",
+    "tr": "Dinamik analizler her elemanı parçalara böler ve iki kütleyi parçalar üzerinden okuyordu. Bir bölgenin elemanları için verilen metre başına ağırlık, bölgeyi yalnızca kesen elemanların parçalarını da sayıyordu. Bir kirişin uç düğümünde aldığı döşeme yükü, o düğüm kirişin ikinci düğümü olduğunda dışarıda kalıyordu. Artık ikisi de çizdiğiniz elemanlar üzerinden okunuyor. Bu analizleri yeniden çalıştırın.",
+    "it": "Le analisi dinamiche tagliano ogni asta in tratti e leggevano due masse sui tratti. Un peso al metro indicato per le aste di una zona contava anche i tratti di aste che la attraversano soltanto. Il carico di solaio che una trave prende nel suo nodo di estremità restava fuori quando quel nodo è il secondo della trave. Ora entrambe si leggono sulle aste come le avete disegnate. Eseguite di nuovo queste analisi.",
+    "nl": "De dynamische analyses delen elke staaf in stukken en lazen twee massa's op die stukken. Een gewicht per meter voor de staven van een zone telde ook de stukken mee van staven die de zone alleen kruisen. De vloerlast die een ligger op zijn eindknoop opneemt, ontbrak als die knoop de tweede van de ligger is. Beide worden nu gelezen op de staven zoals u ze hebt getekend. Voer deze analyses opnieuw uit.",
+    "zh": "动力分析会把每根杆件切成若干段，并曾在这些段上读取两类质量。为某区域内杆件指定的每米重量，也把仅穿过该区域的杆件段计算在内。梁在其端节点承受的楼面荷载，若该节点是梁的第二个节点，则被漏掉。现在两者都按您绘制的杆件读取。请重新运行这些分析。",
+    "ru": "Динамические расчёты делят каждый стержень на части и считывали две массы по этим частям. Вес на метр, заданный для стержней области, учитывал и части стержней, которые её только пересекают. Нагрузка от перекрытия, которую балка принимает в концевом узле, терялась, если этот узел у балки второй. Теперь обе массы читаются по стержням так, как вы их начертили. Выполните эти расчёты заново.",
+    "id": "Analisis dinamis memotong setiap batang menjadi beberapa bagian dan membaca dua massa pada bagian tersebut. Berat per meter yang ditetapkan untuk batang di suatu wilayah juga menghitung bagian dari batang yang hanya melintasinya. Beban lantai yang diterima balok di titik simpul ujungnya terlewat bila simpul itu adalah simpul kedua balok. Kini keduanya dibaca pada batang sebagaimana Anda menggambarnya. Jalankan ulang analisis ini.",
+    "ja": "動的解析は各部材を分割し、2種類の質量を分割片から読み取っていました。領域内の部材に指定した1メートルあたりの重量には、領域を横切るだけの部材の分割片も含まれていました。梁が端部節点で受ける床荷重は、その節点が梁の2番目の節点のとき抜けていました。現在はどちらも作図した部材のまま読み取ります。これらの解析を再実行してください。",
+    "vi": "Các phân tích động chia mỗi thanh thành nhiều đoạn và đã đọc hai loại khối lượng trên các đoạn đó. Trọng lượng trên mỗi mét khai báo cho các thanh trong một vùng cũng tính cả đoạn của những thanh chỉ đi ngang qua vùng. Tải sàn mà dầm nhận tại nút đầu bị bỏ sót khi nút đó là nút thứ hai của dầm. Nay cả hai được đọc trên các thanh như bạn đã vẽ. Hãy chạy lại các phân tích này.",
+    "ko": "동적 해석은 각 부재를 여러 조각으로 나누고 두 가지 질량을 조각에서 읽었습니다. 영역 안의 부재에 지정한 미터당 중량에는 영역을 가로지르기만 하는 부재의 조각도 포함되었습니다. 보가 단부 절점에서 받는 바닥 하중은 그 절점이 보의 두 번째 절점일 때 빠졌습니다. 이제 둘 다 그린 부재 그대로 읽습니다. 이 해석들을 다시 실행하세요.",
+    "pl": "Analizy dynamiczne dzielą każdy pręt na odcinki i odczytywały dwie masy na tych odcinkach. Ciężar na metr podany dla prętów obszaru obejmował też odcinki prętów, które go tylko przecinają. Obciążenie stropu, które belka przejmuje w węźle końcowym, było pomijane, gdy jest to drugi węzeł belki. Teraz obie masy są odczytywane na prętach tak, jak je narysowano. Uruchom te analizy ponownie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-dynamic-mass-on-drawn-members.md",
+    "heading": "Mass of the dynamic analyses by region and at member ends"
+  }
+}

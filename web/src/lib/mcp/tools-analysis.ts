@@ -1,10 +1,11 @@
 /** Analyses and their results: the static solve, member and node results, modal, buckling, P-Delta, the model check and the parametric sweep. */
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
-import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../store/dynamic-input';
+import { centerlineInput, meshedAnalysisInput, meshedDynamicInput } from '../store/dynamic-input';
 import { solveModal3D, solveBuckling3D, solvePDelta3D } from '../engine/wasm-solver';
 import { withLoadSource, loadSourceRefusal, type LoadSource } from '../engine/advanced-load-source';
 import { onMembers } from '../engine/eigen-mesh';
+import { pdeltaOnModelNodes } from '../engine/member-offsets';
 import { eigenDivisionsOf } from '../engine/analysis-settings';
 import { frequencyInterval, modalCutoffHz, modeEnclosureOf } from '../engine/certificate-read';
 import type { ModalCertificate } from '../engine/certificate-types';
@@ -403,7 +404,7 @@ function sourced(m: StoredModel, scope: Scope, input: SolverInput3D): SolverInpu
   return out;
 }
 
-function withLoadSourceMeshed(m: StoredModel, scope: Scope, meshed: ReturnType<typeof meshedCenterlineInput>): SolverInput3D {
+function withLoadSourceMeshed(m: StoredModel, scope: Scope, meshed: ReturnType<typeof meshedAnalysisInput>): SolverInput3D {
   const model = { ...(modelStore.model as object), ...meshed.sub.model, analysis: selfWeightPlan(m.selfWeight).analysis } as never;
   const refusal = loadSourceRefusal(model, sourceOf(scope));
   if (refusal) throw new ToolRefusal(`${scopeName(scope)}: ${t(refusal)}`);
@@ -423,7 +424,7 @@ const STATE_REQUIRED = 'Buckling and second order depend on the loads that act t
 export function runBuckling(m: StoredModel, scope: Scope, n: number): ToolOutput & { data: any } {
   requireLoadedAnalysable(m);
   uiStore.includeSelfWeight = m.selfWeight;
-  const meshed = meshedCenterlineInput();
+  const meshed = meshedAnalysisInput();
   const input = withLoadSourceMeshed(m, scope, meshed);
   let raw: unknown, inside: unknown;
   try { inside = solveBuckling3D(input, n); raw = onMembers(inside, meshed.sub); } catch (e) { throw new ToolRefusal(eigenRefusalText(errorText(e, 'buckling failed'), t)); }
@@ -470,8 +471,10 @@ const buckling: McpTool = {
 export async function runPDelta(m: StoredModel, scope: Scope) {
   requireLoadedAnalysable(m);
   uiStore.includeSelfWeight = m.selfWeight;
-  const res = solvePDelta3D(sourced(m, scope, centerlineInput())) as unknown;
-  if (typeof res === 'string') throw new ToolRefusal(res);
+  const input = sourced(m, scope, centerlineInput({ offsets: true }));
+  const solvedOn = solvePDelta3D(input) as unknown;
+  if (typeof solvedOn === 'string') throw new ToolRefusal(solvedOn);
+  const res = pdeltaOnModelNodes(solvedOn as object, input, modelStore.nodes) as unknown;
   refuseKnownIssues(res, 'second-order');
   const r = res as { converged?: boolean; iterations?: number; results?: AnalysisResults3D; linearResults?: AnalysisResults3D; isStable?: boolean | null };
   const amp = r.results ? amplification(r as never) : { b2: Infinity, stable: false };

@@ -97,7 +97,10 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
 - **Curva:** un arco que pasa por tres nodos, materializado como una cadena de barras rectas. El
   panel informa el error de cuerda.
 - **Excentricidad de barra (offset):** desplaza el eje de la barra respecto de sus nodos, por
-  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**.
+  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**. P-Delta,
+  pandeo, modal, espectral, armónico e historia en el tiempo resuelven el modelo con ella; grandes
+  desplazamientos, pushover, etapas constructivas y líneas de influencia rechazan un modelo con
+  excentricidades y lo avisan.
 - Con clic derecho sobre una barra: **editar** su material y su sección, abrir sus
   **Especificaciones…** o **dividirla** en N partes (de 2 a 20). Con clic derecho sobre un nodo con
   apoyo se abren las especificaciones del apoyo; **Agregar apoyo** y **Agregar carga** abren la
@@ -759,7 +762,8 @@ Los análisis avanzados de PRO:
   converge, el resultado no se publica como P-Delta y el panel dice por qué, con el mismo
   criterio que las combinaciones. El modal puede pedir modos **hasta el 90 % de la masa**: agrega
   modos hasta que la masa participante acumulada llega al 90 % en X y en Y, o avisa si el modelo no
-  tiene más. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
+  tiene más. Los modos son los del modelo sin cargas: no cuentan la rigidez que da la tracción, y el
+  panel lo avisa cuando hay cables pretensados. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
   factores). Con diafragmas y uniones entre nodos da también las razones de masa. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
   parámetros (ca, cv, T1 a T3, γr, R y ξ), combina los modos por CQC (combinación cuadrática
   completa, con el ξ que se indica) o SRSS (raíz cuadrada de la suma de los cuadrados) y requiere
@@ -773,8 +777,8 @@ Los análisis avanzados de PRO:
 - **Caso de carga espectral:** un caso E puede tomar como resultado un espectro (el de la norma o
   uno del proyecto), con los factores X/Y/Z de las direcciones, la regla (SRSS, CQC o ABS), ξ, una
   escala (γr/R para el de la norma) y cómo se suman las direcciones. Cada dirección con factor se
-  calcula por separado: cada modo se resuelve con su forma impuesta (en forma lineal y sobre el eje,
-  como la estructura del análisis modal) y los modos se combinan valor por valor, cada uno con el
+  calcula por separado: cada modo se resuelve con su forma impuesta (en forma lineal y con las
+  excentricidades del modelo, como la estructura del análisis modal) y los modos se combinan valor por valor, cada uno con el
   signo del modo dominante. Después las direcciones, valor por valor: por porcentajes,
   |E1| + 0,3·|E2| con factores 1 y 0,3 (la regla 100/30), o por SRSS; con el signo de la dirección
   principal. Se piden modos hasta que se mueva el 90 % de la masa en cada dirección (también Z), y

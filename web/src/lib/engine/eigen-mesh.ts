@@ -28,12 +28,11 @@ export function basicModal2D(input: SolverInput, model: MassModel, n = EIGEN_PIE
 
 function expansionOf(sub: Subdivision): VariableExpansion {
   const members: VariableExpansion['members'] = new Map();
-  const innerNodes = new Set<number>();
+  const innerNodes = new Set<number>(sub.helpers);
   for (const [id, segments] of sub.segments) {
     if (segments.length < 2) continue;
-    const e = sub.model.elements.get(id)!;
-    const a = sub.model.nodes.get(sub.model.elements.get(id)!.nodeI)!;
-    const b = sub.model.nodes.get(sub.model.elements.get(segments[segments.length - 1])!.nodeJ)!;
+    const e = sub.model.elements.get(id)!, last = sub.model.elements.get(segments[segments.length - 1]!)!;
+    const a = sub.model.nodes.get(e.nodeI)!, b = sub.model.nodes.get(last.nodeJ)!;
     const inner = sub.inner.get(id) ?? [];
     for (const nd of inner) innerNodes.add(nd);
     members.set(id, {
@@ -48,10 +47,12 @@ function expansionOf(sub: Subdivision): VariableExpansion {
 
 export type Meshed3D = { input: SolverInput3D; sub: Subdivision };
 
-/** An eigen result solved on the pieces, read on the members: their end nodes only, the certificate kept. */
+/** An eigen result solved on the pieces, read on the model's nodes and members, the certificate kept. */
 export function onMembers<T>(result: T, sub: Subdivision): T {
   if (typeof result === 'string' || !result) return result;
-  return carryCertifyJob(result as object, collapseVariableModes(result as never, expansionOf(sub)) as object) as T;
+  const exp = expansionOf(sub);
+  if (!exp.members.size && !exp.innerNodes.size) return result;
+  return carryCertifyJob(result as object, collapseVariableModes(result as never, exp) as object) as T;
 }
 
 export function basicModal3D(meshed: Meshed3D, model: MassModel) {
@@ -64,8 +65,9 @@ export function basicBuckling3D(meshed: Meshed3D, numModes?: number) {
 }
 
 /** A dynamic result solved on the pieces with the nodes along the members left out: only the model's own nodes are drawn and listed. */
-export function onMemberNodes<R extends object>(result: R, sub: Subdivision): R {
+export function onMemberNodes<R extends object>(result: R, sub: Pick<Subdivision, 'inner' | 'helpers'>): R {
   const inner = new Set([...sub.inner.values()].flat());
+  for (const h of sub.helpers ?? []) inner.add(h);
   if (!inner.size) return result;
   const out = { ...result } as Record<string, unknown>;
   for (const [k, v] of Object.entries(out)) {

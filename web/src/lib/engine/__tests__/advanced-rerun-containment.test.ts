@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { compile } from 'svelte/compiler';
 import { describe, it, expect, vi } from 'vitest';
 import { knownIssueResultDisposition } from '../known-issues';
+import { pdeltaOnModelNodes } from '../member-offsets';
 import { errorText } from '../../utils/error-text';
 import { localizeEngineText } from '../../i18n/engine-text';
 import { eigenRefusalText } from '../finite-spectrum-warning';
@@ -27,14 +28,14 @@ function setup() {
     modalElapsed: null, bucklingElapsed: null, pdeltaElapsed: null, pdeltaRefused: null,
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,
     buildInput: () => ({}), buildDynamicInput: () => ({ input: {}, densities: new Map(), sub: {} }),
-    meshedCenterlineInput: () => ({ input: {}, sub: {} }), withLoadSource: (_m: unknown, input: unknown) => input,
+    meshedAnalysisInput: () => ({ input: {}, sub: {} }), withLoadSource: (_m: unknown, input: unknown) => input,
     onMembers: (r: unknown) => r, onMemberNodes: (r: unknown) => r, uiStore: { includeSelfWeight: false, axisConvention3D: 'rightHand' },
     sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, imperfDir: 'X', sourceLabel: () => 'all',
     stamp: vi.fn(), modelStamp: () => '1:1', harmError: null, harmRunning: false, nlCorot: null,
     ranWith: {}, secondOrderSettings: () => 'P-Δ · all',
     loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, soMethod: 'pdelta', pushPattern: 'loads', pushDir: 'X', pushTargetKind: 'none', pushTarget: 0, nlMaxHinges: 20,
     nlMaxIter: 50, nlTol: 1e-6, nlIncrements: 10, ilResponse: 'moment', ilNodeId: null, ilElementId: null, ilPosition: 0.5,
-    modelStore: { modelVersion: 1, model: {} }, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
+    modelStore: { modelVersion: 1, model: {}, nodes: new Map() }, pdeltaOnModelNodes, knownIssueResultDisposition, errorText, eigenRefusalText, localizeEngineText,
     amplification: () => ({ b2: 1.2, stable: true }),
     t: (s: string) => s, tp: (_s: string, p: any) => p.error,
     recheckStore: { noteSolved: vi.fn() },

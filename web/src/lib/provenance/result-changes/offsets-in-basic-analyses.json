@@ -1,0 +1,60 @@
+{
+  "id": "offsets-in-basic-analyses",
+  "date": "2027-01-02",
+  "prs": [
+    3286
+  ],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "offsetsInBasic"
+      ],
+      [
+        "analysis:pdelta",
+        "analysis:modal",
+        "analysis:buckling"
+      ]
+    ]
+  },
+  "title": {
+    "en": "P-Delta, modal and buckling of members with offsets in Basic 3D",
+    "es": "P-Delta, modal y pandeo de barras con excentricidad en Básico 3D",
+    "pt": "P-Delta, modal e flambagem de barras com excentricidade no Básico 3D",
+    "de": "P-Delta, Modalanalyse und Knicken von Stäben mit Versatz in Basis 3D",
+    "fr": "P-Delta, modal et flambement des barres excentrées en Basique 3D",
+    "hu": "Eltolt rudak P-Delta, modális és kihajlási számítása Alap 3D-ben",
+    "tr": "Temel 3B'de kaçıklıklı elemanların P-Delta, modal ve burkulma analizi",
+    "it": "P-Delta, modale e instabilità di aste con eccentricità in Base 3D",
+    "nl": "P-Delta, modaal en knik van staven met verschuiving in Basis 3D",
+    "zh": "基础 3D中带偏移杆件的 P-Delta、模态与屈曲",
+    "ru": "P-Delta, модальный расчёт и устойчивость стержней со смещением в Базовом 3D",
+    "id": "P-Delta, modal, dan tekuk batang dengan offset di 3D Dasar",
+    "ja": "ベーシック 3Dでのオフセット部材のP-Delta、固有値、座屈",
+    "vi": "P-Delta, dao động riêng và mất ổn định của thanh có độ lệch trong 3D Cơ bản",
+    "ko": "기본 3D에서 오프셋이 있는 부재의 P-Delta, 모달, 좌굴",
+    "pl": "P-Delta, analiza modalna i wyboczenie prętów z odsunięciem w Podstawowym 3D"
+  },
+  "explanation": {
+    "en": "In Basic 3D, P-Delta, modal analysis and buckling took members and shells with an offset as if they were centred on their nodes, without saying so. They now carry the offset, as the linear analysis does. If your model has members or shells off their nodes, run these analyses again.",
+    "es": "En Básico 3D, P-Delta, el análisis modal y el pandeo tomaban las barras y placas con excentricidad como si estuvieran centradas en sus nodos, sin avisarlo. Ahora llevan la excentricidad, igual que el análisis lineal. Si tu modelo tiene barras o placas corridas de sus nodos, volvé a correr estos análisis.",
+    "pt": "No Básico 3D, P-Delta, a análise modal e a flambagem tratavam as barras e placas com excentricidade como se estivessem centradas em seus nós, sem avisar. Agora levam em conta a excentricidade, como a análise linear. Se o seu modelo tem barras ou placas fora de seus nós, rode essas análises de novo.",
+    "de": "In Basis 3D behandelten P-Delta, Modalanalyse und Knicken Stäbe und Schalen mit Versatz so, als lägen sie mittig auf ihren Knoten, ohne darauf hinzuweisen. Jetzt berücksichtigen sie den Versatz wie die lineare Berechnung. Hat Ihr Modell Stäbe oder Schalen neben ihren Knoten, führen Sie diese Berechnungen erneut aus.",
+    "fr": "En Basique 3D, P-Delta, l'analyse modale et le flambement traitaient les barres et coques excentrées comme si elles étaient centrées sur leurs nœuds, sans le signaler. Elles portent désormais l'excentrement, comme l'analyse linéaire. Si votre modèle a des barres ou des coques décalées de leurs nœuds, relancez ces analyses.",
+    "hu": "Alap 3D-ben a P-Delta, a modális és a kihajlási számítás az eltolt rudakat és héjakat úgy kezelte, mintha a csomópontjaikra lennének központosítva, és ezt nem jelezte. Most figyelembe veszik az eltolást, ahogy a lineáris számítás. Ha a modellben vannak a csomópontjaikhoz képest eltolt rudak vagy héjak, futtassa újra ezeket a számításokat.",
+    "tr": "Temel 3B'de P-Delta, modal analiz ve burkulma, kaçıklığı olan çubuk ve kabukları bunu belirtmeden düğümlerine merkezlenmiş gibi alıyordu. Artık doğrusal analiz gibi kaçıklığı hesaba katıyorlar. Modelinizde düğümlerinden kaydırılmış çubuk veya kabuk varsa bu analizleri yeniden çalıştırın.",
+    "it": "In Base 3D, P-Delta, l'analisi modale e l'instabilità trattavano le aste e i gusci con eccentricità come se fossero centrati sui nodi, senza dirlo. Ora portano l'eccentricità, come l'analisi lineare. Se il modello ha aste o gusci scostati dai nodi, eseguite di nuovo queste analisi.",
+    "nl": "In Basis 3D namen P-Delta, de modale analyse en knik staven en schalen met een verschuiving alsof ze gecentreerd op hun knopen lagen, zonder dat te melden. Ze nemen de verschuiving nu mee, zoals de lineaire analyse. Heeft uw model staven of schalen naast hun knopen, voer deze analyses dan opnieuw uit.",
+    "zh": "在基础 3D中，P-Delta、模态分析和屈曲把带偏移的杆件和壳当作以节点为中心处理，且没有提示。现在它们与线性分析一样计入偏移。如果模型中有偏离节点的杆件或壳，请重新运行这些分析。",
+    "ru": "В Базовом 3D P-Delta, модальный расчёт и расчёт устойчивости принимали стержни и оболочки со смещением так, будто они центрированы по узлам, и не сообщали об этом. Теперь смещение учитывается, как и в линейном расчёте. Если в модели есть стержни или оболочки, смещённые от узлов, выполните эти расчёты заново.",
+    "id": "Di 3D Dasar, P-Delta, analisis modal, dan tekuk memperlakukan batang dan cangkang dengan offset seolah terpusat pada titik simpulnya, tanpa memberi tahu. Kini offset diperhitungkan, seperti pada analisis linear. Jika model Anda memiliki batang atau cangkang yang bergeser dari titik simpulnya, jalankan ulang analisis ini.",
+    "ja": "ベーシック 3Dでは、P-Delta、固有値解析、座屈が、オフセットのある部材やシェルを節点中心にあるものとして扱い、その旨を示していませんでした。現在は線形解析と同じようにオフセットを考慮します。節点からずらした部材やシェルがある場合は、これらの解析を再実行してください。",
+    "vi": "Trong 3D Cơ bản, P-Delta, phân tích dao động riêng và mất ổn định coi các thanh và vỏ có độ lệch như thể nằm đúng tâm nút mà không thông báo. Nay chúng tính đến độ lệch như phân tích tuyến tính. Nếu mô hình của bạn có thanh hoặc vỏ lệch khỏi nút, hãy chạy lại các phân tích này.",
+    "ko": "기본 3D에서 P-Delta, 모달 해석, 좌굴은 오프셋이 있는 부재와 쉘을 절점 중심에 있는 것처럼 처리했고 이를 알리지 않았습니다. 이제 선형 해석처럼 오프셋을 반영합니다. 절점에서 벗어난 부재나 쉘이 있는 모델은 이 해석들을 다시 실행하세요.",
+    "pl": "W Podstawowym 3D P-Delta, analiza modalna i wyboczenie traktowały pręty i powłoki z odsunięciem tak, jakby leżały osiowo na węzłach, i nie informowały o tym. Teraz uwzględniają odsunięcie, tak jak analiza liniowa. Jeśli model ma pręty lub powłoki odsunięte od węzłów, uruchom te analizy ponownie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-offsets-in-basic-analyses.md",
+    "heading": "P-Delta, modal and buckling of members with offsets in Basic 3D"
+  }
+}

@@ -1,8 +1,7 @@
 import { modelStore, uiStore } from './index';
 import { t } from '../i18n';
+import { flatWithOffsets } from '../engine/model-embedding';
 import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
-import { modelHasMemberOffsets } from '../engine/member-offsets';
-import { modelHasShellOffsets } from '../engine/shell-offsets';
 import { withMassSource, densitiesFor } from '../engine/dynamics/mass-source-model';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { solveModal3D } from '../engine/wasm-solver';
@@ -13,9 +12,6 @@ const DEAD = -1, LIVE = -2;
 type WindModalLoads = Pick<LoadPlan, 'distributed' | 'surface'>;
 
 export function planModalResult(plan: WindModalLoads, liveParticipation: number): { result: unknown; reached: boolean } | { error: string } {
-  if (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads)) {
-    return { error: t('advanced.offsetsUnsupported') };
-  }
   const loads: unknown[] = [];
   let id = 1;
   const full = (caseType: string, caseIndex?: number) => caseType === 'D' || (caseType === 'L' && caseIndex === undefined);
@@ -31,10 +27,11 @@ export function planModalResult(plan: WindModalLoads, liveParticipation: number)
     if (!full(s.caseType, s.caseIndex)) continue;
     loads.push({ type: 'surface3d', data: { id: id++, quadId: s.quadId, q: s.q, caseId: s.caseType === 'D' ? DEAD : LIVE } });
   }
+  if (flatWithOffsets(modelStore.model)) return { error: t('advanced.offsetsFlatModel') };
   const leftHand = uiStore.axisConvention3D === 'leftHand';
   let input;
   try {
-    input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, leftHand, { expandMemberOffsets: false });
+    input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, leftHand, { expandMemberOffsets: 'insertions' });
   } catch (error) {
     if (error instanceof PlateAnalysisError) return { error: error.message };
     throw error;

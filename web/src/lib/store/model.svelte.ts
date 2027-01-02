@@ -67,7 +67,7 @@ import { normalizeMassSource, type MassSource } from '../engine/dynamics/mass-so
 import { pruneScopes, scopeBundle3D, type ResultScopes } from '../engine/result-scopes';
 import type { CombinationRule } from '../engine/loads/combination-rules';
 import { isCompositeCase } from '../engine/loads/combination-cases';
-import { splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
+import { onSegmentAtNode, splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
 import { LOAD_TARGET, indexLoadsByTarget, type IndexedTarget, type LoadTargetIndex } from '../model/loads/load-target-index';
 import { variableCutSection, variableRefusal } from '../section/variable';
 import { findCoincidentNode } from '../engine/mesh-weld';
@@ -94,7 +94,7 @@ export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata
 import { uiStore } from './ui.svelte';
 import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
-import { hasMemberOffset } from '../engine/member-offsets';
+import { hasMemberOffset, offsetHelperNodes, type OffsetExpansion } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
 import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
@@ -1645,7 +1645,8 @@ function createModelStore() {
     }
     const { bounds, lengths, points } = memberLoadGeometry({ ...model, sections }).partition(original, nodes, elements, segmentIds);
     const loaded = loadIndex().on('member', [elementId]);
-    const { kept, added } = loaded ? splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points) : { kept: [], added: [] };
+    const { kept, added } = loaded ? splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points) : { kept: model.loads, added: [] };
+    const carries = [original.nodeI, original.nodeJ].some((n) => loadIndex().of.node.get(n)?.some((l) => l.type === 'nodal3d' && l.data.carrier === elementId));
 
     if (!_undoBatching) _pushUndo?.();
     const outerBatching = _undoBatching;
@@ -1655,7 +1656,7 @@ function createModelStore() {
       model.nodes = nodes;
       model.elements = elements;
       model.sections = sections;
-      if (loaded) model.loads = [...kept, ...added];
+      if (loaded || carries) model.loads = [...(carries ? kept.map((l) => onSegmentAtNode(l, original, segmentIds)) : kept), ...added];
 
       // A group that held the member now holds every segment of it.
       let touched = false;
@@ -4818,15 +4819,15 @@ function createModelStore() {
      * one or one that ignores the loads. `uncut`: no member cut for a load inside its span either
      * (`engine/variable-members.ts`), for what names the model's nodes and members.
      */
-    buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
+    buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: OffsetExpansion; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
       return buildSolverInput3DFn(analysisData3D(includeSelfWeight, opts), includeSelfWeight, leftHand, opts);
     },
 
     /** The same input with every member cut into `pieces` equal segments, and the cut that made it. */
-    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
+    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: OffsetExpansion; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
       const sub = subdivideForAnalysis(analysisData3D(includeSelfWeight, opts), pieces);
       const input = buildSolverInput3DFn(sub.model, includeSelfWeight, leftHand, opts);
-      return input ? { input, sub } : null;
+      return input ? { input, sub: { ...sub, helpers: new Set([...(sub.helpers ?? []), ...offsetHelperNodes(input, sub.model.nodes)]) } } : null;
     },
 
     solve3D(includeSelfWeight = false, leftHand = false, isPro = false): AnalysisResults3D | string | null {

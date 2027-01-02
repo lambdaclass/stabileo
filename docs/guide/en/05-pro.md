@@ -94,7 +94,9 @@ edited. Also:
 - **Curved:** an arc through three nodes, built as a chain of straight members. The panel reports
   the chord error.
 - **Member offset (eccentricity):** shifts the member's axis away from its nodes, for instance so a
-  beam hangs below the slab. It is set in **Specifications › Members**.
+  beam hangs below the slab. It is set in **Specifications › Members**. P-Delta, buckling, modal,
+  spectral, harmonic and time-history analyses solve the model with it; large displacements,
+  pushover, construction stages and influence lines refuse a model with offsets and say so.
 - Right-clicking a member: **edit** its material and section, open its **Specifications…**, or
   **subdivide** it into N parts (2 to 20). Right-clicking a supported node opens the support's
   specifications; **Add support** and **Add load** open their panel's card on that node. With
@@ -735,7 +737,8 @@ PRO's advanced analyses:
   convergence, the result is not published as P-Delta and the panel says why, on the same criterion
   as the combinations. Modal can ask for modes **up to 90 % of the mass**: it adds modes
   until the cumulative participating mass reaches 90 % in X and in Y, or says so when the model has
-  no more. The masses come from the **mass source** (self-weight only, or chosen cases with their
+  no more. The modes are those of the unloaded model: the stiffness that tension gives is left out,
+  and the panel says so when the model has pretensioned cables. The masses come from the **mass source** (self-weight only, or chosen cases with their
   factors). With diaphragms and node links it gives the mass ratios too. Spectral builds the INPRES-CIRSOC 103 spectrum from the zone, the site class and its
   parameters (ca, cv, T1 to T3, γr, R and ξ), combines the modes by CQC (complete quadratic
   combination, with the ξ you set) or SRSS (square root of the sum of squares), and needs a modal
@@ -748,8 +751,8 @@ PRO's advanced analyses:
 - **Spectral load case:** an E case can take a spectrum (the code's or the project's) as its result,
   with the X/Y/Z direction factors, the rule (SRSS, CQC or ABS), ξ, a scale (γr/R for the
   code's) and how the directions add. Each direction with a factor is worked out on its own: each
-  mode is solved with its shape imposed (linearly, on the centerline, as the modal analysis has the
-  structure) and the modes are combined quantity by quantity, each value with the dominant mode's
+  mode is solved with its shape imposed (linearly, with the model's offsets, as the modal analysis has
+  the structure) and the modes are combined quantity by quantity, each value with the dominant mode's
   sign. Then the directions, value by value: as percentages, |E1| + 0.3·|E2| with factors 1 and
   0.3 (the 100/30 rule), or by SRSS; with the main direction's sign. Modes are asked for until 90 %
   of the mass moves in each direction (Z too), and the solve says when it does not get there.

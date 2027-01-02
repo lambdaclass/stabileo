@@ -20,6 +20,7 @@ import { withCaseEffects } from '../case-effects';
 import { accountingCaseSources, scenarioSurfaceExpectations } from '../accounting-source';
 import { checkedScenarioSurfacePressures } from '../load-accounting';
 import { massWeightLoads, WEIGHT_CASE } from './mass-weights';
+import type { MassWeight } from './mass-source';
 import type { SolverInput3D } from '../types-3d';
 import {
   applyMassSource, resolveMassFactors,
@@ -41,6 +42,14 @@ export function caseMassLoads(
   const effects = model[accountingCaseSources];
   const expected = effects && scenarioSurfaceExpectations(effects);
   const out: CaseMassLoads[] = [];
+  let arms: Map<number, number[]> | undefined;
+  const armsAt = (joint: number): readonly number[] => {
+    if (!arms) {
+      arms = new Map();
+      for (const c of model.constraints ?? []) if (c.type === 'eccentricConnection') arms.set(c.masterNode, [...(arms.get(c.masterNode) ?? []), c.slaveNode]);
+    }
+    return arms.get(joint) ?? [];
+  };
   for (const f of factors) {
     if (!(f.factor > 0)) continue;
     const own = model.loads.filter((l) => (l.data.caseId ?? 1) === f.caseId);
@@ -54,11 +63,13 @@ export function caseMassLoads(
       return q === null ? [] : [{ quadId: d.quadId, q, ...(d.on ? { on: d.on } : {}) }];
     });
     // A nodal load that names its member (a floor's share at a re-entrant corner) weighs on it,
-    // when the member is still there and ends at the node.
+    // when the member is still there and ends at the node, or hangs from it by an offset's arm.
     const carrierOf = (l: Load): number | null => {
       if (l.type !== 'nodal3d' || l.data.carrier === undefined) return null;
       const e = model.elements.get(l.data.carrier);
-      return e && (e.nodeI === l.data.nodeId || e.nodeJ === l.data.nodeId) ? e.id : null;
+      if (!e) return null;
+      const ends = [e.nodeI, e.nodeJ], { nodeId } = l.data;
+      return ends.includes(nodeId) || armsAt(nodeId).some((n) => ends.includes(n)) ? e.id : null;
     };
     const carried = own.flatMap((l) => {
       const id = carrierOf(l);
@@ -91,6 +102,9 @@ export function caseMassLoads(
  *
  * Anything added to the input AFTER this — a rigid diaphragm's penalty members — has no density
  * here; `densitiesFor` gives it one.
+ *
+ * `weightLoads`: the loads the stated weights stand for. A model cut for the analysis gives its own:
+ * a region is read on the members as they are drawn, not on their pieces.
  */
 export function withMassSource(
   model: ModelData,
@@ -98,13 +112,14 @@ export function withMassSource(
   stated: MassSource | null | undefined,
   input: SolverInput3D,
   userLeftHand = false,
+  weightLoads: (weights: readonly MassWeight[]) => Load[] = (weights) => massWeightLoads(model as never, weights, userLeftHand),
 ): { input: SolverInput3D; densities: Map<number, number>; report: MassSourceReport; factors: ResolvedFactor[] } {
   let factors = resolveMassFactors(loadCases, stated);
   // A composite case weighs what it takes in (`case-effects.ts`).
   model = withCaseEffects(model, loadCases as never, { includeSelfWeight: false, leftHand: userLeftHand });
   // The weights stated for the mass alone, as a case of their own taken whole (`mass-weights.ts`).
   if (stated?.weights?.length) {
-    const extra = massWeightLoads(model as never, stated.weights, userLeftHand);
+    const extra = weightLoads(stated.weights);
     if (extra.length) {
       model = { ...model, loads: [...model.loads, ...extra] };
       factors = [...factors, { caseId: WEIGHT_CASE, name: 'weights', type: '', factor: 1, basis: 'stated' }];

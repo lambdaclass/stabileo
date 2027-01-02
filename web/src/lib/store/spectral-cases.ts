@@ -8,12 +8,9 @@ import { errorText } from '../utils/error-text';
  * with its own multipliers, direction by direction. Computed when the combinations are solved and
  * handed to them as the cases' results (`engine/combination-methods.ts` `finishBundle`).
  *
- * The mode shapes are imposed on the very structure the modes were found on (`dynamicInput`): its
- * centerline, as every dynamic analysis reads it (member offsets are not expanded), and linear, as
- * the modal analysis is: a tension-only brace or a lifting support is an ordinary member or
- * support here, whatever the static solve does with it. Imposed on the static model instead, the
- * offsets were expanded under modes found without them, and a tension-only brace went slack under
- * a mode, so its modal forces were not K·u.
+ * The mode shapes are imposed on the very structure the modes were found on (`dynamicInput`), with
+ * its offsets, and linear, as the modal analysis is: a tension-only brace or a lifting support is
+ * an ordinary member or support here, whatever the static solve does with it.
  */
 import { modelStore } from './model.svelte';
 import { regulationsStore } from './regulations.svelte';

@@ -81,9 +81,12 @@
   import { variableRefusal2D, imposedRefusal } from '../../lib/engine/solver-service';
   import { hasCurrentResults } from '../../lib/actions/solve';
   import { formatPDeltaFactor } from '../../lib/engine/pdelta-result';
+  import { pdeltaOnModelNodes } from '../../lib/engine/member-offsets';
+  import { flatWithOffsets } from '../../lib/engine/model-embedding';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
+  import TautMembersNote from '../advanced/TautMembersNote.svelte';
   import { finiteSpectrumWarning, eigenRefusalText } from '../../lib/engine/finite-spectrum-warning';
   import ModalCertificate from '../advanced/ModalCertificate.svelte';
   import DynamicsCourse from '../advanced/dynamics/DynamicsCourse.svelte';
@@ -340,6 +343,12 @@
    *  the linear-static / combinations / free-body paths; running an unwired
    *  analysis would treat slider ends as rigid → silently too stiff. Returns
    *  true (and toasts) when the run must be blocked. */
+  function blockedByFlatOffsets(): boolean {
+    if (!flatWithOffsets(modelStore.model)) return false;
+    uiStore.toast(t('advanced.offsetsFlatModel'), 'error');
+    return true;
+  }
+
   function blockedBySlidingJoints(): boolean {
     if (modelStore.hasSlidingJoints()) {
       uiStore.toast(t('advanced.slidingUnsupported'), 'error');
@@ -493,20 +502,21 @@
   const is3D = $derived(uiStore.is3DWorkspace);
 
   async function handlePDelta3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     // A case's imposed displacement on a direction no support holds is refused by node, as Solve does.
     const refused = imposedRefusal(modelStore.model);
     if (refused) { uiStore.toast(refused, 'error'); return; }
     // Every load, the cases' imposed displacements with them, as the linear "All loads" solve.
     try {
-      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false, caseDisplacements: true });
+      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions', caseDisplacements: true });
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       let result: any;
       result = wasmPDelta3D(input);
       if (typeof result === 'string') { uiStore.toast(result, 'error'); return; }
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false, caseDisplacements: true });
+      result = pdeltaOnModelNodes(result, input, modelStore.nodes);
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions', caseDisplacements: true });
       result = withFirstModeB2(meshed?.input ?? input, result);
       const dt = performance.now() - t0;
       publishPDelta(result, true, dt);
@@ -516,10 +526,10 @@
   }
 
   async function handleModal3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       const result: any = basicModal3D(meshed, modelStore.model);
@@ -535,10 +545,10 @@
   }
 
   async function handleBuckling3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       const result: any = basicBuckling3D(meshed);
@@ -725,6 +735,7 @@
   {#if moR}
     <SelfCheckBanner results={[moR]} />
     <FiniteSpectrumWarning result={moR} />
+    <TautMembersNote />
     <div class="adv-result-row">
       <button class="adv-result-btn" class:active={resultsStore.diagramType === 'modeShape'} onclick={() => resultsStore.diagramType = 'modeShape'}>{t('advanced.dynamic')}</button>
       <button class="small-btn" data-testid="modal-mode-prev" onclick={() => { if (resultsStore.activeModeIndex > 0) resultsStore.activeModeIndex--; }} disabled={resultsStore.activeModeIndex === 0}>&#9664;</button>
