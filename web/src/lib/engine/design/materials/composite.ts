@@ -13,7 +13,7 @@
  * Decisions stated here: a filled tube must be compact for axial load (Table I1.1A; noncompact and
  * slender walls are not evaluated); the flexural strength of a column is the steel section's
  * plastic moment, the lower bound I3.3 and I3.4 allow; without a deck Rg = 1 and Rp = 0.75, and
- * over one only the concrete above it works.
+ * over one, or over a precast concrete form, only the concrete above it works.
  * MPa, kN, m.
  */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../design-contract';
@@ -33,10 +33,16 @@ export interface SteelShape {
 export type CompositeSpec =
   | { kind: 'filled'; fc: number }
   | { kind: 'encased'; fc: number; b: number; h: number; rebar?: { as: number; fy: number; i?: number } }
-  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number; construction?: 'shored' | 'unshored' };
+  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number; /** Over the flange, welded, m. */ h?: number }; deck?: SteelDeck; precast?: PrecastForm; asT?: number; construction?: 'shored' | 'unshored' };
 
 /** A steel deck under the concrete: its rib height (m), how the ribs run over the beam and the studs in each. */
 export interface SteelDeck { hF: number; ribs: 'perpendicular' | 'parallel'; perRib: number }
+
+/** A precast concrete form the slab is cast on, resting on the flange beside the studs: its thickness, m. */
+export interface PrecastForm { h: number }
+
+/** How far over the steel the concrete that works begins, m: a deck's ribs or a precast form lie between. */
+export const formHeight = (spec: { deck?: SteelDeck; precast?: PrecastForm }): number => spec.deck?.hF ?? spec.precast?.h ?? 0;
 
 /** Rg and Rp of AISC 360 I8.2a and NBR 8800 L.4.2.1; the rib's proportions and the stud's place in it at their unfavourable value. */
 export function studFactors(deck?: SteelDeck): { rg: number; rp: number } {
@@ -112,7 +118,7 @@ export function compositeBeamMoment(s: SteelShape, spec: Extract<CompositeSpec, 
   const asfy = s.a * fy * 1000;
   const C = Math.min(cMax, asfy);
   const a = C / (0.85 * spec.fc * 1000 * spec.bEff);
-  const ySlab = h + (spec.deck?.hF ?? 0) + spec.tc - a / 2; // from the steel's underside
+  const ySlab = h + formHeight(spec) + spec.tc - a / 2; // from the steel's underside
   if (C >= asfy - 1e-6) return { mn: C * (ySlab - h / 2), pnaInSlab: true, a };
   // PNA in the steel: the steel above it carries (As·Fy − C)/2 in compression.
   const above = (asfy - C) / 2 / (fy * 1000);
@@ -158,6 +164,9 @@ export function compositeCheckRows(s: SteelShape, spec: CompositeSpec, geo: { L:
       if (dm.mStrong > 0) keep(row('beamPositive', 'Positive flexure, composite', 'I3.2a', 'Mu ≤ φb·Mn (plastic, φb = 0,90)', dm.mStrong, 0.9 * mn, 'kN·m', [inp('beff', spec.bEff, 'm'), inp('tc', spec.tc * 100, 'cm'), inp("f'c", spec.fc, 'MPa'), inp('Mn', mn, 'kN·m')], dm, steps));
       if (dm.mStrong < 0) keep(row('beamNegative', 'Negative flexure, steel section', 'I3.2b', 'Mu ≤ φb·Mp', -dm.mStrong, phiMpY, 'kN·m', [inp('Z', z.zy * 1e6, 'cm³')], dm));
       if (dm.v > 0) keep(row('shear', 'Shear', 'I4.2', 'Vu ≤ φv·0,6·Fy·Aw', dm.v, phiVn, 'kN', [inp('Aw', aw * 1e4, 'cm²'), inp('φv', phiV)], dm));
+    }
+    if (spec.precast) for (const [key, title] of [['precastFlange', 'Flange width beside the precast form'], ['precastStud', 'Stud above the precast form']] as const) {
+      keep({ ...base, clause: 'I3', title, titleKey: `check.composite.${key}`, formula: `tp = ${r3(spec.precast.h * 1000)} mm`, inputs: [], ratio: null, status: 'notVerified' });
     }
     if (spec.studs) keep(row('degree', 'Composite action', 'I3.2d', 'ΣQn / min(0,85·f\'c·Ac; As·Fy) ≥ 0,25', 0.25, degree, '', [inp('ΣQn', sumQn, 'kN'), inp('n', spec.studs.count)], null, ['degree of composite action, the commentary\'s lower bound']));
     return [...worst.values()];

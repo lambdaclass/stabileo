@@ -8,7 +8,7 @@ import { verdictOf, type BankCase, type Observed } from '../compare';
 
 export interface CompositeInputs {
   profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number;
-  composite: { fck_MPa: number; width_mm: number; slab_mm: number; studs: { diameter_mm: number; height_mm: number; fu_MPa: number; to_the_support: number } };
+  composite: { fck_MPa: number; width_mm: number; slab_mm: number; form_mm?: number; studs: { diameter_mm: number; height_mm: number; fu_MPa: number; to_the_support: number } };
 }
 
 /** A simply supported composite beam through the materials check, as the Specifications card stores it. */
@@ -27,8 +27,8 @@ export function runComposite(code: string, c: BankCase): Observed | { error: str
     modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } } as never);
     modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
     modelStore.setElementDesign(e, { composite: {
-      kind: 'beam', fc: k.fck_MPa, bEff: k.width_mm / 1e3, tc: k.slab_mm / 1e3, construction: 'shored',
-      studs: { d: k.studs.diameter_mm / 1e3, fu: k.studs.fu_MPa, count: k.studs.to_the_support },
+      kind: 'beam', fc: k.fck_MPa, bEff: k.width_mm / 1e3, tc: k.slab_mm / 1e3, construction: 'shored', ...(k.form_mm ? { precast: { h: k.form_mm / 1e3 } } : {}),
+      studs: { d: k.studs.diameter_mm / 1e3, ...(k.form_mm ? { h: k.studs.height_mm / 1e3 } : {}), fu: k.studs.fu_MPa, count: k.studs.to_the_support },
     } } as never);
     modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m!, -c.load.qz_kN_m!, undefined, undefined, 1);
     modelStore.model.combinations = [];
@@ -40,7 +40,7 @@ export function runComposite(code: string, c: BankCase): Observed | { error: str
     const rows = materialCheckState.results.get(e)?.rows;
     if (!rows) return { error: 'the materials check returned no member' };
     const o: Observed = {};
-    for (const [key, name] of [['beamPositive', 'flexure'], ['degree', 'degree']] as const) {
+    for (const [key, name] of [['beamPositive', 'flexure'], ['degree', 'degree'], ['precastFlange', 'flange'], ['precastStud', 'stud-top']] as const) {
       const r = rows.find((x) => x.titleKey === `check.composite.${key}`);
       if (!r) continue;
       o[`composite.${name}.capacity`] = typeof r.capacity === 'number' ? r.capacity : null;

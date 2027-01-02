@@ -3,6 +3,8 @@ import { nbrCompositeRows, type NbrCompositeDemand } from '../composite';
 import { beamStrength, leastInteraction, slabShear, studStrength, type BeamSpec } from '../composite-beam';
 import { columnStrength, creepMoment, wallClass } from '../composite-column';
 import { linearMoment, plasticMoment, sectionStrips } from '../composite-section';
+import { homogenised } from '../composite-service';
+import { E_STEEL } from '../composite-column';
 import { chiOf } from '../section';
 
 const plates = 2 * 0.15 * 0.0107 + 0.0071 * 0.2786;
@@ -40,6 +42,56 @@ describe('NBR 8800:2024 Annex L', () => {
     expect(studStrength(studs, 25, deck)).toBeCloseTo(0.85 * 0.6 * A * 415 / 1250, 6);
     const T = plates * 250e3 / 1.1;
     expect(beamStrength(ipe, { ...slab, studs, deck }).Mrd - beamStrength(ipe, { ...slab, studs }).Mrd).toBeCloseTo(T * 0.075, 3);
+  });
+
+  describe('over precast concrete forms (L.2.7)', () => {
+    const studs = { count: 60, d: 0.019, fu: 415, h: 0.1 }, over: BeamSpec = { ...slab, tc: 0.08, studs, precast: { h: 0.06 }, asT: 4e-4, construction: 'shored' };
+    const rowsOf = (spec: BeamSpec, shape = ipe) => nbrCompositeRows(shape, spec, { L: 8, Lb: 1 }, [at({ mStrong: 100 })]);
+
+    it('the form gives height, and only the concrete over it works', () => {
+      const T = plates * 250e3 / 1.1, a = T / (0.85 * 25e3 / 1.4 * 1.5);
+      expect(a).toBeLessThan(0.08);
+      expect(beamStrength(ipe, over).Mrd).toBeCloseTo(T * (0.15 + 0.06 + 0.08 - a / 2), 3);
+      expect(beamStrength(ipe, over).Mrd - beamStrength(ipe, { ...over, precast: undefined }).Mrd).toBeCloseTo(T * 0.06, 3);
+      const whole = beamStrength(ipe, { ...over, precast: undefined, tc: 0.14 });
+      expect(beamStrength(ipe, over).Mrd).toBeLessThanOrEqual(whole.Mrd + 1e-9);
+      expect(beamStrength({ ...ipe, fy: 450 }, { ...over, bEff: 0.6 }).Fhd).toBeCloseTo(0.85 * 25e3 / 1.4 * 0.6 * 0.08, 6);
+    });
+
+    it('its studs stand in cast concrete, with the strength of a solid slab', () => {
+      expect(beamStrength(ipe, over).Qrd).toBe(beamStrength(ipe, { ...over, precast: undefined }).Qrd);
+    });
+
+    it('the elastic section by hand, the form left out', () => {
+      const h = homogenised(ipe, over), n = E_STEEL / (0.85 * 5600 * 5), w = 1.5 / n, A = w * 0.08, yc = 0.3 + 0.06 + 0.04, y = (plates * 0.15 + A * yc) / (plates + A);
+      expect(y).toBeLessThan(0.36);
+      expect(h.bottom).toBeCloseTo(y, 9);
+      expect(h.I).toBeCloseTo(8e-5 + plates * (y - 0.15) ** 2 + w * 0.08 ** 3 / 12 + A * (yc - y) ** 2, 12);
+    });
+
+    it('asks the flange for the form and its studs, and 140 mm', () => {
+      expect(pick(rowsOf(over), 'precastFlange')).toMatchObject({ demand: 140, capacity: 150, status: 'ok' });
+      expect(pick(rowsOf({ ...over, precast: { h: 0.075 }, studs: { ...studs, d: 0.0265 } }), 'precastFlange')).toMatchObject({ demand: 141.5 });
+      expect(pick(rowsOf(over, { ...ipe, b: 0.1 }), 'precastFlange')!.status).toBe('fail');
+    });
+
+    it('asks the stud to pass the form, to be four diameters long and to keep 10 mm over it', () => {
+      const stud = (h: number | undefined) => { const rows = rowsOf({ ...over, studs: { ...studs, h } }); return [pick(rows, 'precastStud')!.status, pick(rows, 'studLength')?.status]; };
+      expect(stud(0.1)).toEqual(['ok', 'ok']);
+      expect(stud(undefined)).toEqual(['notVerified', undefined]);
+      expect(stud(0.055)).toEqual(['fail', 'fail']);
+      expect(stud(0.06)).toEqual(['fail', 'fail']);
+      expect(stud(0.07)).toEqual(['notVerified', 'fail']);
+      expect(stud(0.0785)).toEqual(['notVerified', 'nearLimit']);
+      expect(stud(0.08)).toEqual(['ok', 'ok']);
+      expect(stud(0.135)).toEqual(['ok', 'fail']);
+    });
+
+    it('refuses a form thicker than 75 mm, and asks nothing of a slab without one', () => {
+      expect(rowsOf({ ...over, precast: { h: 0.08 } })).toMatchObject([{ clause: 'L.2.7-a', status: 'unsupported', ratio: null }]);
+      const plain = rowsOf({ ...over, precast: undefined, studs: { count: 60, d: 0.019, fu: 415 } });
+      for (const key of ['precastFlange', 'precastStud', 'studLength']) expect(pick(plain, key), key).toBeUndefined();
+    });
   });
 
   it('the least degree of interaction', () => {

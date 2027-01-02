@@ -206,6 +206,16 @@ describe('composite', () => {
     expect(compositeBeamMoment(ipe, spec, T - 0.01).mn).toBeCloseTo(compositeBeamMoment(ipe, spec, T).mn, 2);
   });
 
+  it('a precast form under the slab gives height, and what this code does not rule on it is said', () => {
+    const spec = { kind: 'beam' as const, fc: 25, bEff: 1.5, tc: 0.08 }, form = { ...spec, precast: { h: 0.06 } };
+    const plain = compositeBeamMoment(ipe, spec, Infinity), over = compositeBeamMoment(ipe, form, Infinity);
+    expect(over.pnaInSlab).toBe(true);
+    expect(over.mn - plain.mn).toBeCloseTo(ipe.a * ipe.fy * 1000 * 0.06, 6);
+    const held = (s: typeof spec) => compositeCheckRows(ipe, s, { L: 6 }, [{ n: 0, mStrong: 50, mWeak: 0, v: 10, x: 3, comboName: 'C' }]).filter((r) => r.status === 'notVerified').map((r) => r.titleKey);
+    expect(held(form)).toEqual(['check.composite.precastFlange', 'check.composite.precastStud']);
+    expect(held(spec)).toEqual([]);
+  });
+
   it('a deck raises the slab by its ribs and takes Rg·Rp off the studs (I3.2c, I8.2a)', () => {
     const deck = { hF: 0.075, ribs: 'perpendicular' as const, perRib: 2 }, spec = { kind: 'beam' as const, fc: 25, bEff: 1.5, tc: 0.12 };
     expect(compositeBeamMoment(ipe, { ...spec, deck }, Infinity).mn - compositeBeamMoment(ipe, spec, Infinity).mn).toBeCloseTo(0.00538 * 235 * 1000 * 0.075, 6);

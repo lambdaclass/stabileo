@@ -36,4 +36,25 @@ test.describe('@slow other materials', () => {
     expect(/\bsatisfies\b|\bcumple\b|verified|verificad/i.test(await ed.innerText())).toBe(false);
     expect(errors).toEqual([]);
   });
+
+  test('a beam under a slab cast on a precast form keeps the form, and a deck takes its place', async ({ pro: page }) => {
+    await loadModel(page, '3d-nave-industrial');
+    await solveModel(page);
+    await openDeskStage(page);
+    await deskTab(page, 'materials');
+    const ed = page.getByTestId('materials-editor'), sel = ed.getByTestId('mat-composite-member');
+    await ed.getByTestId('mat-composite').locator('summary').click();
+    const [first, second] = await sel.locator('option').evaluateAll((os) => os.slice(1, 3).map((o) => (o as HTMLOptionElement).value));
+    await sel.selectOption(first!);
+    await ed.getByTestId('mat-composite-kind').selectOption('beam');
+    await ed.getByTestId('mat-composite-precast').fill('0.06');
+    await expect(ed.getByTestId('mat-composite-deck')).toHaveCount(0);
+    await ed.getByTestId('mat-composite-save').click();
+    await sel.selectOption(second!);
+    await sel.selectOption(first!);
+    await expect(ed.getByTestId('mat-composite-precast')).toHaveValue('0.06');
+    await ed.getByTestId('mat-composite-precast').fill('');
+    await ed.getByTestId('mat-composite-deck').fill('0.05');
+    await expect(ed.getByTestId('mat-composite-precast')).toHaveCount(0);
+  });
 });

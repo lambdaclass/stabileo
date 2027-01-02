@@ -7,7 +7,8 @@ each part of the section measured from its own face.
 import math
 
 GAMMA_A1, GAMMA_C, GAMMA_CS, E_STEEL = 1.10, 1.40, 1.25, 200000.0
-CLAUSE = dict(flexure='L.2.3.1.1.1', degree='L.2.3.1.1.2')
+CLAUSE = dict(flexure='L.2.3.1.1.1', degree='L.2.3.1.1.2', flange='L.2.7-b', stud_top='L.2.7-b', thickness='L.2.7-a')
+FORM_MAX = 75.0
 AISC_CLAUSE = dict(flexure='I3.2a', degree='I3.2d')
 
 
@@ -28,15 +29,15 @@ def aisc_stud(diameter, fu, fc):
     return min(0.5 * area * math.sqrt(fc * 0.043 * 2320 ** 1.5 * math.sqrt(fc)), 1.00 * 0.75 * area * fu)
 
 
-def plastic_moment(s, fy, crushing, width, tc, studs):
-    """The couple of the stress blocks of a slab at `crushing` and a steel section at `fy`; `studs` is the force they pass, N."""
+def plastic_moment(s, fy, crushing, width, tc, studs, form=0.0):
+    """The couple of the stress blocks of a slab at `crushing` and a steel section at `fy`; `studs` is the force they pass, N, and `form` the height left between them."""
     steel, slab = s['A'] * fy, crushing * width * tc
     force = min(slab, studs)
     h, b, tf, tw = s['h'], s['b'], s['tf'], s['tw']
     eta = min(1.0, studs / min(steel, slab))
     if force >= steel:
         a = steel / (crushing * width)
-        return dict(M=steel * (h / 2 + tc - a / 2) / 1e6, a=a, eta=eta, axis='slab')
+        return dict(M=steel * (h / 2 + form + tc - a / 2) / 1e6, a=a, eta=eta, axis='slab')
     a = force / (crushing * width)
     pressed = (steel - force) / 2
     flange = b * tf * fy
@@ -47,12 +48,17 @@ def plastic_moment(s, fy, crushing, width, tc, studs):
         centroid = (flange * tf / 2 + (pressed - flange) * (tf + y) / 2) / pressed
     pulled = steel - pressed
     depth = (steel * h / 2 - pressed * centroid) / pulled
-    return dict(M=(pressed * (depth - centroid) + force * (depth + tc - a / 2)) / 1e6, a=a, eta=eta, axis='flange' if pressed <= flange else 'web')
+    return dict(M=(pressed * (depth - centroid) + force * (depth + form + tc - a / 2)) / 1e6, a=a, eta=eta, axis='flange' if pressed <= flange else 'web')
 
 
-def positive_moment(s, fy, fck, width, tc, studs):
+def least_flange(form, diameter):
+    """L.2.7-b: 20 mm of concrete cast on site on each side of the stud, and 140 mm at the least."""
+    return max(form + diameter + 40, 140.0)
+
+
+def positive_moment(s, fy, fck, width, tc, studs, form=0.0):
     """MRd of NBR 8800; `studs` is the sum of QRd from the largest moment to the support, N."""
-    return plastic_moment(s, fy / GAMMA_A1, 0.85 * min(1.0, (40 / fck) ** (1 / 3)) * fck / GAMMA_C, width, tc, studs)
+    return plastic_moment(s, fy / GAMMA_A1, 0.85 * min(1.0, (40 / fck) ** (1 / 3)) * fck / GAMMA_C, width, tc, studs, form)
 
 
 def aisc_positive_moment(s, fy, fc, width, tc, studs):

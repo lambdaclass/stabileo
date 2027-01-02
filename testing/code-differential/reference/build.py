@@ -54,7 +54,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
-    **{'composite.%s' % q: 'composite-beams' for q in ('flexure.capacity', 'flexure.demand', 'flexure.verdict', 'degree.capacity', 'degree.demand')},
+    **{'composite.%s' % q: 'composite-beams' for q in ('flexure.capacity', 'flexure.demand', 'flexure.verdict', 'degree.capacity', 'degree.demand', 'flange.demand', 'flange.verdict', 'stud-top.verdict')},
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
@@ -385,6 +385,39 @@ def steel_cases(seed=None, count=0):
     return cases
 
 
+def precast_form_cases(band):
+    """Composite beams whose slab is cast on precast concrete forms: NBR 8800:2024 L.2.7."""
+    code, src, fck, width, fy, length, cases = 'nbr8800-2024', steel.source('nbr8800-2024'), 25, 1500, 250, 6.0, []
+
+    def case(tag, profile, slab, form, studs, factor, height=None):
+        s, each, height = sections.section(profile), composite.stud(19, 415, fck), height or form + 65
+        m = composite.positive_moment(s, fy, fck, width, slab, studs * each, form)
+        moment, wide, ruled = factor * m['M'], composite.least_flange(form, 19), form <= composite.FORM_MAX
+        expect = [verdict('composite.flexure.verdict', 'withheld' if not ruled else 'ok' if factor < 1 else 'fail', composite.CLAUSE['flexure' if ruled else 'thickness'], src)]
+        if ruled and factor == 0.5:
+            expect += [row('composite.flexure.capacity', 'resistance', 'kN·m', m['M'], 'steel.section', composite.CLAUSE['flexure'], src, note='form of %g mm, neutral axis in the %s, a = %.1f mm' % (form, m['axis'], m['a'])),
+                       row('composite.flexure.demand', 'demand', 'kN·m', moment, 'load.resultant', 'statics', 'statics'),
+                       row('composite.flange.demand', 'demand', 'mm', wide, 'load.table', composite.CLAUSE['flange'], src, note='form + stud + 40 mm, and 140 mm at the least')]
+        if ruled:
+            expect += [verdict('composite.flange.verdict', 'ok' if s['b'] >= wide else 'fail', composite.CLAUSE['flange'], src),
+                       verdict('composite.stud-top.verdict', 'fail' if height <= form else 'ok', composite.CLAUSE['stud_top'], src)]
+        cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/composite-beam/%s-L6-fy250-%s/%s' % (profile.replace(' ', ''), tag, code), group='composite',
+                          inputs=dict(profile=profile, dimensions_mm=s_dims(profile), length_m=length, fy_MPa=fy, fu_MPa=400, E_MPa=200000, nu=0.3, supports='simply supported', fabrication='rolled',
+                                      composite=dict(fck_MPa=fck, width_mm=width, slab_mm=slab, form_mm=form, studs=dict(diameter_mm=19, height_mm=height, fu_MPa=415, to_the_support=studs))),
+                          hypotheses=['shored construction: the composite section takes the whole load', 'one line of headed studs welded straight on the flange', 'the slab is the thickness cast on site, above the precast form'],
+                          load=dict(qz_kN_m=round(moment * 8 / length ** 2, 6)), expect=expect, required=['composite']))
+
+    case('form60-full', 'IPE 300', 80, 60, 24, 0.5)
+    case('form60-partial', 'IPE 300', 80, 60, 12, 0.5)
+    case('form60-partial/below', 'IPE 300', 80, 60, 12, 1 - band)
+    case('form60-partial/above', 'IPE 300', 80, 60, 12, 1 + band)
+    case('form75-axis-in-the-web', 'IPE 500', 60, 75, 12, 0.5)
+    case('form60-narrow-flange', 'IPE 240', 80, 60, 20, 0.5)
+    case('form60-short-stud', 'IPE 300', 80, 60, 12, 0.5, height=60)
+    case('form80', 'IPE 300', 80, 80, 12, 0.5)
+    return cases
+
+
 def composite_cases():
     """Composite beams on a slab cast straight on the steel: NBR 8800:2024 Annex L and AISC 360 Chapter I."""
     fck, width, slab, length, cases = 25, 1500, 80, 6.0, []
@@ -414,6 +447,7 @@ def composite_cases():
             case(code, tag, profile, 250, studs, 0.5)
         case(code, 'partial/below', 'IPE 300', 250, 12, 1 - band)
         case(code, 'partial/above', 'IPE 300', 250, 12, 1 + band)
+    cases += precast_form_cases(band)
     return cases
 
 
