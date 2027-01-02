@@ -2627,6 +2627,11 @@ impl FreeConstraintSystem {
 
     pub(super) fn independent_dofs(&self) -> &[usize] { &self.independent }
 
+    /// Free DOFs that restrained masters alone hold: they never move.
+    pub(super) fn held_dofs(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.nf).filter(|&i| self.c_ff.row_ptr[i] == self.c_ff.row_ptr[i + 1])
+    }
+
     pub(super) fn coupled_free_dofs(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
         let c = &self.c_ff;
         (0..c.n_cols).flat_map(move |j| {
