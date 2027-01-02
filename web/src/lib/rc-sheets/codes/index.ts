@@ -47,6 +47,8 @@ export interface SheetRules {
   coverTable?: { mainBarMm: (dbMm: number, control: boolean) => number };
   /** The storeys' ΣPc takes the Stabileo criterion's least sway effective-length factor (1 by the chart when absent). */
   swayFloor?: true;
+  /** Torsion adds to the bending moment (IS 456 41.4.2): the beams' envelope keeps each combination's moment with its own torsion. */
+  torsionBends?: true;
   /** Walls and the columns inside them are designed as one section (`pier-row.ts`): the code's flexure is the general section engine's. */
   piers?: true;
 }

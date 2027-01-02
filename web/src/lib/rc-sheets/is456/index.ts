@@ -21,4 +21,4 @@ const is456SlabPlan: SlabPlanCode = {
 
 export { IS456_LINE } from './line';
 
-export const is456Rules: SheetRules = { beamRow, beamLine, columnRow, slabRow, wallRow, punchingRow, footingRow: uncoveredFootingRow, slabPlan: is456SlabPlan, seismic: false, bends: IS456_BENDS };
+export const is456Rules: SheetRules = { beamRow, beamLine, columnRow, slabRow, wallRow, punchingRow, footingRow: uncoveredFootingRow, slabPlan: is456SlabPlan, seismic: false, torsionBends: true, bends: IS456_BENDS };

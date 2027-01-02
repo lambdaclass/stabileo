@@ -1,0 +1,55 @@
+{
+  "id": "torsion-along-the-line-is456",
+  "date": "2027-01-02",
+  "prs": [3310],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "torsionInBeamsUnderIs456"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Torsion and cut bars in beams under IS 456",
+    "es": "Torsión y barras cortadas en vigas con IS 456",
+    "pt": "Torção e barras cortadas em vigas pela IS 456",
+    "de": "Torsion und gestaffelte Stäbe in Balken nach IS 456",
+    "fr": "Torsion et barres arrêtées dans les poutres selon IS 456",
+    "hu": "Csavarás és elvágott betétek gerendákban az IS 456 szerint",
+    "tr": "IS 456 ile kirişlerde burulma ve kesilen çubuklar",
+    "it": "Torsione e barre interrotte nelle travi con IS 456",
+    "nl": "Wringing en ingekorte staven in balken volgens IS 456",
+    "zh": "IS 456 下梁的扭矩与截断钢筋",
+    "ru": "Кручение и обрываемые стержни в балках по IS 456",
+    "id": "Torsi dan batang yang dipotong pada balok menurut IS 456",
+    "ja": "IS 456 による梁のねじりと途中で止めた鉄筋",
+    "vi": "Xoắn và thanh bị cắt trong dầm theo IS 456",
+    "ko": "IS 456에 따른 보의 비틀림과 절단 철근",
+    "pl": "Skręcanie i skracane pręty w belkach według IS 456"
+  },
+  "explanation": {
+    "en": "Design the concrete sheets again. Under IS 456, torsion adds to the bending moment at every section of a beam (41.4.2). The sheets added it at the supports and at the largest moment, but not in between, where bars are cut. In one 25 × 55 cm beam with 35 kN·m of torsion, a section asked for 137 kN·m and its bars hold 78, and the beam showed as verified. Of 448 trial lines of beams with torsion that verified, 82 were short. The sheets now add it along the whole beam and propose bars for it, with 3 to 12 % more bending steel in those lines. The other concrete codes do not change.",
+    "es": "Volvé a diseñar las planillas de hormigón. Con IS 456, la torsión se suma al momento flector en cada sección de una viga (41.4.2). Las planillas la sumaban en los apoyos y en el momento máximo, pero no en el medio, donde se cortan barras. En una viga de 25 × 55 cm con 35 kN·m de torsión, una sección pedía 137 kN·m y sus barras resisten 78, y la viga figuraba como verificada. De 448 líneas de prueba de vigas con torsión que verificaban, 82 quedaban cortas. Las planillas ahora la suman a lo largo de toda la viga y proponen barras para eso, con entre 3 y 12 % más de acero de flexión en esas líneas. Los demás reglamentos de hormigón no cambian.",
+    "pt": "Dimensione novamente as planilhas de concreto. Pela IS 456, a torção se soma ao momento fletor em cada seção de uma viga (41.4.2). As planilhas a somavam nos apoios e no momento máximo, mas não entre eles, onde há barras cortadas. Em uma viga de 25 × 55 cm com 35 kN·m de torção, uma seção pedia 137 kN·m e suas barras resistem a 78, e a viga aparecia como verificada. De 448 linhas de teste de vigas com torção que eram verificadas, 82 ficavam abaixo do necessário. Agora as planilhas a somam ao longo de toda a viga e propõem barras para isso, com 3 a 12 % mais aço de flexão nessas linhas. As demais normas de concreto não mudam.",
+    "de": "Bemessen Sie die Stahlbetonblätter erneut. Nach IS 456 kommt die Torsion in jedem Querschnitt eines Balkens zum Biegemoment hinzu (41.4.2). Die Blätter addierten sie an den Auflagern und beim größten Moment, aber nicht dazwischen, wo Stäbe enden. In einem Balken 25 × 55 cm mit 35 kN·m Torsion verlangte ein Querschnitt 137 kN·m, seine Stäbe tragen 78, und der Balken galt als nachgewiesen. Von 448 nachgewiesenen Probelinien von Balken mit Torsion reichten 82 nicht aus. Die Blätter addieren sie nun entlang des ganzen Balkens und schlagen Stäbe dafür vor, mit 3 bis 12 % mehr Biegebewehrung in diesen Linien. Die anderen Betonnormen ändern sich nicht.",
+    "fr": "Dimensionnez à nouveau les feuilles de béton. Selon IS 456, la torsion s'ajoute au moment fléchissant dans chaque section d'une poutre (41.4.2). Les feuilles l'ajoutaient aux appuis et au moment maximal, mais pas entre les deux, où des barres sont arrêtées. Dans une poutre de 25 × 55 cm avec 35 kN·m de torsion, une section demandait 137 kN·m, ses barres en reprennent 78, et la poutre s'affichait comme vérifiée. Sur 448 files d'essai de poutres avec torsion qui étaient vérifiées, 82 étaient insuffisantes. Les feuilles l'ajoutent maintenant sur toute la poutre et proposent les barres correspondantes, avec 3 à 12 % d'acier de flexion en plus dans ces files. Les autres normes de béton ne changent pas.",
+    "hu": "Méretezze újra a vasbeton lapokat. Az IS 456 szerint a csavarás a gerenda minden keresztmetszetében hozzáadódik a hajlítónyomatékhoz (41.4.2). A lapok a támaszoknál és a legnagyobb nyomatéknál hozzáadták, a kettő között azonban nem, ahol a betéteket elvágják. Egy 25 × 55 cm-es gerendában 35 kN·m csavarás mellett egy keresztmetszet 137 kN·m-t igényelt, a betétei 78-at bírnak, és a gerenda megfeleltként szerepelt. 448 megfelelt, csavart próbagerenda-sorból 82 nem volt elegendő. A lapok most a gerenda teljes hosszán hozzáadják, és ehhez javasolnak betéteket, ezekben a sorokban 3–12 %-kal több hajlítási vasalással. A többi betonszabvány nem változik.",
+    "tr": "Betonarme tablolarını yeniden tasarlayın. IS 456'ya göre burulma, kirişin her kesitinde eğilme momentine eklenir (41.4.2). Tablolar bunu mesnetlerde ve en büyük momentte ekliyordu, ancak çubukların kesildiği ara bölgelerde eklemiyordu. 35 kN·m burulma taşıyan 25 × 55 cm bir kirişte bir kesit 137 kN·m istiyordu, çubukları 78 taşıyor ve kiriş sağlıyor görünüyordu. Sağlayan 448 burulmalı deneme kiriş hattından 82'si yetersizdi. Tablolar artık burulmayı kirişin tamamı boyunca ekliyor ve buna göre çubuk öneriyor; bu hatlarda eğilme donatısı %3 ile %12 arasında artıyor. Diğer beton yönetmelikleri değişmez.",
+    "it": "Progetta di nuovo le schede del calcestruzzo. Secondo IS 456, la torsione si somma al momento flettente in ogni sezione di una trave (41.4.2). Le schede la sommavano agli appoggi e al momento massimo, ma non tra i due, dove si interrompono le barre. In una trave di 25 × 55 cm con 35 kN·m di torsione, una sezione chiedeva 137 kN·m, le sue barre ne resistono 78 e la trave risultava verificata. Su 448 file di prova di travi con torsione che erano verificate, 82 non bastavano. Ora le schede la sommano lungo tutta la trave e propongono le barre necessarie, con dal 3 al 12 % in più di acciaio a flessione in quelle file. Le altre norme del calcestruzzo non cambiano.",
+    "nl": "Ontwerp de betonbladen opnieuw. Volgens IS 456 komt wringing in elke doorsnede van een balk bij het buigend moment (41.4.2). De bladen telden die op bij de steunpunten en bij het grootste moment, maar niet ertussen, waar staven worden ingekort. In een balk van 25 × 55 cm met 35 kN·m wringing vroeg een doorsnede 137 kN·m, de staven dragen er 78, en de balk stond als voldaan. Van 448 proeflijnen van balken met wringing die voldeden, schoten er 82 tekort. De bladen tellen die nu over de hele balk op en stellen daar staven voor voor, met 3 tot 12 % meer buigwapening in die lijnen. De andere betonnormen veranderen niet.",
+    "zh": "请重新设计混凝土配筋表。按 IS 456，梁的每个截面都要把扭矩计入弯矩（41.4.2）。配筋表在支座处和最大弯矩处计入了扭矩，但在两者之间截断钢筋的区段没有计入。一根 25 × 55 cm、扭矩为 35 kN·m 的梁中，某截面需要 137 kN·m，而其钢筋只能承受 78，该梁却显示为满足要求。在 448 条原先满足要求的受扭试算梁列中，有 82 条承载力不足。现在配筋表沿整根梁计入扭矩并据此建议钢筋，这些梁列的受弯钢筋增加 3% 至 12%。其他混凝土规范不变。",
+    "ru": "Выполните расчёт листов железобетона заново. По IS 456 кручение добавляется к изгибающему моменту в каждом сечении балки (41.4.2). Листы добавляли его на опорах и в месте наибольшего момента, но не между ними, где обрываются стержни. В балке 25 × 55 см с крутящим моментом 35 кН·м сечению требовалось 137 кН·м, его стержни несут 78, а балка отображалась как проходящая проверку. Из 448 пробных линий балок с кручением, проходивших проверку, 82 не имели нужной прочности. Теперь листы добавляют кручение по всей длине балки и подбирают под него стержни; изгибной арматуры в этих линиях стало на 3–12 % больше. Остальные нормы по железобетону не меняются.",
+    "id": "Desain ulang lembar beton. Menurut IS 456, torsi ditambahkan pada momen lentur di setiap penampang balok (41.4.2). Lembar menambahkannya di tumpuan dan di momen terbesar, tetapi tidak di antaranya, tempat batang dipotong. Pada balok 25 × 55 cm dengan torsi 35 kN·m, satu penampang memerlukan 137 kN·m, batangnya menahan 78, dan balok itu ditampilkan memenuhi syarat. Dari 448 lajur uji balok dengan torsi yang memenuhi, 82 ternyata kurang kuat. Kini lembar menambahkannya di sepanjang balok dan mengusulkan batang untuk itu, dengan tulangan lentur 3 sampai 12 % lebih banyak pada lajur tersebut. Standar beton lainnya tidak berubah.",
+    "ja": "コンクリートの配筋シートを再設計してください。IS 456 では、梁のすべての断面でねじりを曲げモーメントに加えます（41.4.2）。シートは支点と最大モーメントの位置では加えていましたが、鉄筋を途中で止めるその間の断面では加えていませんでした。ねじり 35 kN·m の 25 × 55 cm の梁では、ある断面に 137 kN·m が必要なのに鉄筋の耐力は 78 で、梁は適合と表示されていました。適合していたねじりのある試算梁列 448 列のうち 82 列で耐力が不足していました。現在は梁の全長で加え、それに応じた鉄筋を提案します。これらの梁列では曲げ鉄筋が 3～12 % 増えます。ほかのコンクリート規準は変わりません。",
+    "vi": "Hãy thiết kế lại các bảng tính bê tông. Theo IS 456, xoắn được cộng vào mô men uốn tại mọi tiết diện của dầm (41.4.2). Bảng tính đã cộng tại gối và tại mô men lớn nhất, nhưng không cộng ở khoảng giữa, nơi các thanh bị cắt. Trong một dầm 25 × 55 cm chịu xoắn 35 kN·m, một tiết diện cần 137 kN·m, các thanh của nó chịu được 78, mà dầm vẫn hiển thị là đạt. Trong 448 dãy dầm thử chịu xoắn đã đạt, có 82 dãy thiếu khả năng chịu lực. Nay bảng tính cộng xoắn dọc theo toàn bộ dầm và đề xuất thanh tương ứng, với cốt thép chịu uốn nhiều hơn từ 3 đến 12 % ở các dãy đó. Các tiêu chuẩn bê tông khác không thay đổi.",
+    "ko": "콘크리트 배근 시트를 다시 설계하세요. IS 456에서는 보의 모든 단면에서 비틀림을 휨모멘트에 더합니다(41.4.2). 시트는 지점과 최대 모멘트 위치에서는 더했지만, 철근이 절단되는 그 사이에서는 더하지 않았습니다. 비틀림이 35 kN·m인 25 × 55 cm 보에서 한 단면은 137 kN·m가 필요한데 철근은 78을 견디며, 보는 만족으로 표시되었습니다. 만족하던 비틀림 시험 보열 448개 중 82개의 강도가 부족했습니다. 이제 시트는 보 전체 길이에 걸쳐 비틀림을 더하고 그에 맞는 철근을 제안하며, 이 보열들의 휨철근은 3~12 % 늘어납니다. 다른 콘크리트 기준은 바뀌지 않습니다.",
+    "pl": "Zaprojektuj arkusze zbrojenia ponownie. Według IS 456 skręcanie dodaje się do momentu zginającego w każdym przekroju belki (41.4.2). Arkusze dodawały je na podporach i przy największym momencie, ale nie pomiędzy nimi, gdzie pręty są skracane. W belce 25 × 55 cm ze skręcaniem 35 kN·m jeden z przekrojów wymagał 137 kN·m, jego pręty przenoszą 78, a belka była oznaczona jako spełniająca warunki. Z 448 próbnych linii belek ze skręcaniem, które spełniały warunki, w 82 nośność była za mała. Arkusze dodają je teraz na całej długości belki i dobierają do tego pręty; w tych liniach zbrojenia na zginanie jest o 3 do 12 % więcej. Pozostałe normy żelbetowe się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-torsion-along-the-line-is456.md",
+    "heading": "Torsion along concrete beams under IS 456"
+  }
+}
