@@ -65,6 +65,7 @@ export interface ArchitectureData {
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
   permit?: import('../../building/permit/types').PermitData;
   network?: import('../../building/network/types').NetworkData;
+  steelMarks?: import('../../building/steel/shop/marks').SteelMarks;
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;

@@ -146,7 +146,7 @@ export function gusset(g: Group, bars: Bars, there: readonly Part[], floor: bool
       for (let i = 0; i < l.rows; i++) bolt(out, along(o, [h.out, start + le + i * 3 * d], [way, line], [g.n, (s * flat.t) / 2]), g.n, d, g.t + flat.t, [b], []);
     } else {
       const s = Math.sign(dot(sub(h.end ? b.b : b.a, o), g.n)) || 1, tip = end + 0.015, size = Math.max(hw + 0.015, le), slot = Math.max(0.08, 2 * hw), mid = along(o, [g.n, s * g.t]);
-      const tongue = part('tongue', mid, h.out, way, g.t, [[start, -size], [tip + slot, -size], [tip + slot, size], [start, size]]);
+      const tongue = part('tongue', mid, h.out, way, g.t, [[start, -size], [tip + slot, -size], [tip + slot, size], [start, size]], h.bar.id);
       out.parts.push(tongue);
       stopAt(b, h.end!, along(o, [h.out, tip]), h.out);
       for (let i = 0; i < l.rows; i++) bolt(out, along(o, [h.out, start + le + i * 3 * d], [g.n, (s * g.t) / 2]), g.n, d, 2 * g.t, [], [tongue]);
@@ -154,7 +154,7 @@ export function gusset(g: Group, bars: Bars, there: readonly Part[], floor: bool
     }
   }
   if (g.twisted) out.why = 'skew';
-  const body = part('plate', o, u, v, g.t, []);
+  const body = part('plate', o, u, v, g.t, [], on?.bar.id);
   if (on) {
     const spans = plates.map(({ h, l }) => { const n = acrossOf(h.out, u), d = heavyOn ? faceOf(on, h.out).d : 0, k = dot(h.out, u) / Math.max(0.2, dot(h.out, n)); return { x: d * k, e: Math.max(mm(l.h), 0.08) / 2, n, d }; }), lo = Math.min(...spans.map((s) => s.x - s.e)), hi = Math.max(...spans.map((s) => s.x + s.e)), s0 = spans[0]!, b = bars.get(on.bar.id)!, back = heavyOn ? s0.d : -half(on) * 0.5, toe = along(o, [s0.n, back]);
     pts.push(flat2(along(toe, [u, lo])), flat2(along(toe, [u, hi])));
