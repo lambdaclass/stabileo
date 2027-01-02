@@ -20,3 +20,9 @@ export function rigidOverDistance(link: Record<string, unknown>, nodes: Readonly
   const a = nodes.get(link?.masterNode), b = nodes.get(link?.slaveNode);
   return link?.type === 'rigidLink' && !!a && !!b && size(between(a, b)) > SEEN;
 }
+
+/** Whether a link only widens a column's hold on a slab: level, and ending at a node that no member reaches. */
+export function widensAColumn(link: Record<string, unknown>, nodes: ReadonlyMap<unknown, Point>, onMembers: ReadonlySet<unknown>): boolean {
+  const a = nodes.get(link?.masterNode), b = nodes.get(link?.slaveNode);
+  return link?.type === 'rigidLink' && !!a && !!b && Math.abs(between(a, b).z!) <= SEEN && !onMembers.has(link.slaveNode);
+}
