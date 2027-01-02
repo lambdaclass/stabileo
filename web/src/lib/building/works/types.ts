@@ -1,5 +1,6 @@
 import type { Phase } from '../../engine/site/phases';
 import type { ElementKind } from '../register';
+import type { WalkData } from '../walk/types';
 
 /** An element as it was when a record was made about it, which the project may have changed since. */
 export interface SeenElement { uid: string; kind: ElementKind; mark: string; levelId: string; sign: string; volume: number }
@@ -80,6 +81,8 @@ export interface WorksData {
   criterion: StrengthCriterion;
   baseline?: Baseline;
   steel?: SteelTaken;
+  /** The drawings taken to the site and what was marked on them. */
+  walk?: WalkData;
   /** Changes of the project seen and accepted for an element already built: its sign by then. */
   settled?: Record<string, { sign: string; at: string; by: string; note?: string }>;
 }

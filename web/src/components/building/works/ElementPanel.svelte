@@ -7,12 +7,15 @@
   import { concreteToBuild, inForce, isPour, statusOf } from '../../../lib/building/works/state';
   import { openWithStrength } from '../../../lib/building/works/recalculate';
   import { STATE_COLOUR, worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
+  import { isPending, walkData } from '../../../lib/building/walk/marks';
+  import MarkRow from '../walk/MarkRow.svelte';
   import { buildingMode } from '../../../lib/building/mode.svelte';
 
   let { uid, go }: { uid: string; go: (p: Panel) => void } = $props();
   const b = $derived(currentBuilding()), d = $derived(works()), e = $derived(b.byUid.get(uid));
   const s = $derived(statusOf(uid, d, b, today()));
   const last = $derived([...inForce(d.records, d.withdrawn)].reverse().find((r) => r.elements.some((x) => x.uid === uid) && (isPour(r) || r.kind === 'progress' || r.kind === 'rebar')));
+  const walk = $derived(walkData()), marks = $derived(walk.marks.filter((m) => isPending(m) && m.elements.some((x) => x.uid === uid)));
   const was = $derived(last?.elements.find((x) => x.uid === uid));
   const date = (iso: string) => new Date(iso.length > 10 ? iso : `${iso}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   const history = $derived([...s.rebar, ...s.pours, ...s.progress, ...s.issues].sort((x, y) => y.at.localeCompare(x.at)));
@@ -32,6 +35,7 @@
   <div class="state"><i style:background={STATE_COLOUR[s.state]}></i><strong data-testid="element-state">{t(`works.state.${s.state}`)}</strong>{#if s.openIssues}<span class="tag">{tp('works.openN', { n: s.openIssues })}</span>{/if}</div>
   <p class="sub">{b.levels.find((l) => l.id === e.levelId)?.name}{e.typeName ? ` · ${e.typeName}` : ''}{e.material ? ` · ${e.material}` : ''} · {sayVolume(e.volume)}</p>
   {#if s.blocked}<p class="warn" role="status">{t('works.blocked')}</p>{/if}
+  {#if marks.length}<p class="lb">{t('works.view.marks')}</p>{#each marks as m (m.id)}<MarkRow {m} d={walk} {b} onopen={() => go({ kind: 'mark', id: m.id })} />{/each}{/if}
   {#if s.changed === 'changed'}
     <div class="change" role="status" data-testid="element-changed"><p><b>{t('works.changedTitle')}</b> {tp('works.changedText', { d: last ? date(('date' in last ? last.date : last.at)) : '' })}</p>{#if was && Math.abs(was.volume - e.volume) > 5e-4}<p class="sub">{tp('works.changedVolume', { a: volumeFigure(was.volume), b: sayVolume(e.volume) })}</p>{/if}<div class="row"><button onclick={() => go({ kind: 'issue' })}>{t('works.askDesigner')}</button><button onclick={settle} data-testid="settle-change">{t('works.settle')}</button></div></div>
   {/if}

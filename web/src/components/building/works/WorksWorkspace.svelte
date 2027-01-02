@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { i18n, t, tp } from '../../../lib/i18n';
-  import { historyStore, modelStore } from '../../../lib/store';
+  import { historyStore, modelStore, uiStore } from '../../../lib/store';
   import { downloadText } from '../../../lib/store/file';
   import { unitQ } from '../../../lib/store/display-units.svelte';
   import { figure, saySize, sayStress, sayVolume } from '../../../lib/building/format';
@@ -34,12 +34,35 @@
   import RebarForm from './RebarForm.svelte';
   import RecordPanel from './RecordPanel.svelte';
   import ScheduleView from './ScheduleView.svelte';
+  import { marksOf, openWalk, startWalk, walkData } from '../../../lib/building/walk/marks';
+  import { refusal } from '../../../lib/building/walk/say';
+  import MarkPanel from '../walk/MarkPanel.svelte';
+  import MarksView from '../walk/MarksView.svelte';
+  import PlanNameForm from '../walk/PlanNameForm.svelte';
+  import PlansForm from '../walk/PlansForm.svelte';
+  import WalkPanel from '../walk/WalkPanel.svelte';
+  import WhoField from './WhoField.svelte';
   import TestForm from './TestForm.svelte';
   import WorksBoard from './WorksBoard.svelte';
 
   const b = $derived(currentBuilding()), d = $derived(works());
   const ready = $derived(b.levels.length > 1 && b.elements.length > 0);
-  const VIEWS: WorksView[] = ['board', 'schedule', 'plan', 'space', 'measures', 'records', 'sheets'];
+  const site = $derived(walkData()), walk = $derived(openWalk(site));
+  const without = $derived(!ready && (site.plans.length > 0 || worksUi.view === 'sheets' || worksUi.view === 'marks'));
+  const VIEWS = $derived<WorksView[]>(ready ? ['board', 'sheets', 'marks', 'schedule', 'plan', 'space', 'measures', 'records'] : ['sheets', 'marks']);
+  $effect(() => { if (without && !VIEWS.includes(worksUi.view)) worksUi.view = 'sheets'; });
+  let asking = $state(false);
+  /** Opens the round. It takes the name of who walks once, and then goes to the drawings. */
+  function begin() {
+    if (!walk) {
+      if (!worksUi.who.name.trim()) { asking = true; worksUi.panel = null; return; }
+      const r = startWalk(worksUi.who);
+      if ('problem' in r) { uiStore.toast(refusal(r.problem), 'error'); return; }
+      worksUi.remember(); asking = false;
+    }
+    worksUi.markTool = 'pin';
+    if (worksUi.view !== 'sheets') { worksUi.view = 'sheets'; worksUi.panel = null; }
+  }
   const status = $derived(worksUi.view === 'plan' || worksUi.view === 'space' ? new Map(b.elements.filter((e) => e.kind !== 'room' && !e.opening).map((e) => [e.uid, statusOf(e.uid, d, b, today()).state])) : new Map<string, ElementState>());
   const paint = (uid: string) => { const s = status.get(uid); return s ? STATE_COLOUR[s] : undefined; };
   const drawing = $derived(storeyDrawing(b, worksUi.levelId));
@@ -61,6 +84,8 @@
     if (!p) return '';
     if (p.kind === 'element') { const e = b.byUid.get(p.uid); return e ? `${t(`bim.kind.${e.kind}`)} ${e.mark}` : ''; }
     if (p.kind === 'record') { const r = d.records.find((x) => x.id === p.id); return r ? tp(`works.recordN.${r.kind}`, { n: r.number }) : ''; }
+    if (p.kind === 'mark') { const m = site.marks.find((x) => x.id === p.id); return m ? tp('works.mark.n', { n: m.number }) : ''; }
+    if (p.kind === 'walk') { const w = site.walks.find((x) => x.id === p.id); return w ? tp('works.walk.n', { n: w.number }) : ''; }
     return t(`works.panel.${p.kind}`);
   });
   const pickState = (s: ElementState) => { worksUi.many = true; worksUi.panel = null; const level = worksUi.view === 'plan' ? new Set(drawing.areas.map((a) => a.uid)) : null; worksUi.pick([...status].filter(([u, x]) => x === s && (!level || level.has(u))).map(([u]) => u)); };
@@ -105,10 +130,10 @@
 </script>
 
 <ModeBar mode="works">
-  {#if ready}
+  {#if ready || without}
     <div class="seg" role="tablist" aria-label={t('bim.views')}>{#each VIEWS as v (v)}<button role="tab" aria-selected={worksUi.view === v} class:on={worksUi.view === v} onclick={() => (worksUi.view = v)} data-testid="works-view-{v}">{t(`works.view.${v}`)}</button>{/each}</div>
     <div class="grow"></div>
-    <div class="menu">
+    {#if ready}<div class="menu">
       <button class="main" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label={t('bim.actions')} data-testid="works-menu"><span class="long">{t('bim.actions')} ▾</span><span class="short" aria-hidden="true">⋯</span></button>
       {#if menu}<div class="pop" role="menu">
         <button role="menuitem" onclick={() => { menu = false; go({ kind: 'issue' }); }}>{t('works.act.issue')}</button>
@@ -122,15 +147,18 @@
         <hr />
         <button role="menuitem" onclick={() => { menu = false; go({ kind: 'criterion' }); }}>{t('works.panel.criterion')}</button>
       </div>{/if}
-    </div>
+    </div>{/if}
   {/if}
 </ModeBar>
+{#if walk}<div class="round" data-testid="walk-bar"><i></i><span>{tp('works.walk.on', { n: walk.number, m: marksOf(walk.id, site).length })}</span><button onclick={() => go({ kind: 'walk', id: walk.id })} data-testid="walk-open">{t('works.walk.review')}</button></div>{/if}
+{#if asking}<form class="round wf" onsubmit={(e) => { e.preventDefault(); begin(); }} data-testid="walk-who"><WhoField /><button class="go" data-testid="walk-who-go">{t('works.walk.start')}</button></form>{/if}
 
-{#if !ready}
+{#if !ready && !without}
   <div class="none">
     <div><h2>{t('works.startTitle')}</h2><p>{t(b.elements.length ? 'works.startLevels' : 'works.startText')}</p>
       {#if b.elements.length || modelStore.elements.size}<button class="go" onclick={() => startBuilding({ storeys: 1, height: 3, baseName: t('bim.groundFloor'), storeyName: (n) => tp('bim.storeyN', { n }) }, t)} data-testid="works-begin">{t('bim.begin')}</button>
       {:else}<button class="go" onclick={() => buildingMode.enter('bim')}>{t('works.goDraw')}</button>{/if}
+      <button onclick={() => { worksUi.view = 'sheets'; go({ kind: 'plans' }); }} data-testid="works-plans">{t('works.plans.add')}</button>
       <button onclick={example} disabled={busy} data-testid="works-example">{busy ? '…' : t('works.example.open')}</button>
     </div>
   </div>
@@ -140,7 +168,8 @@
       {#if worksUi.view === 'board'}<WorksBoard {go} />
       {:else if worksUi.view === 'schedule'}<div class="fill wf"><ScheduleView {go} save={(f) => write(['schedule'], 'schedule', f)} /></div>
       {:else if worksUi.view === 'measures'}<div class="fill wf"><MeasuresView {go} save={writeMeasure} /></div>
-      {:else if worksUi.view === 'sheets'}<div class="fill wf"><SheetsView /></div>
+      {:else if worksUi.view === 'sheets'}<div class="fill wf"><SheetsView {go} {begin} /></div>
+      {:else if worksUi.view === 'marks'}<div class="fill wf"><MarksView {go} {begin} /></div>
       {:else if worksUi.view === 'records'}
         <div class="list">
           <div class="strip"><select bind:value={kind} aria-label={t('works.kind')}><option value="">{t('works.allKinds')}</option>{#each ['day', 'pour', 'rebar', 'query', 'order', 'request', 'progress', 'measure'] as k (k)}<option value={k}>{t(`works.kinds.${k}`)}</option>{/each}</select><button onclick={() => go({ kind: 'day' })} data-testid="new-day">{t('works.panel.day')}</button></div>
@@ -166,7 +195,7 @@
     </div>
     {#if worksUi.panel}
       {@const p = worksUi.panel}
-      <aside class="panel wf" data-testid="works-panel">
+      <aside class="panel wf" class:low={p.kind === 'mark' && worksUi.view === 'sheets' && !!worksUi.place} data-testid="works-panel">
         <header><strong>{title}</strong><button class="x" onclick={() => go(null)} aria-label={t('account.close')}>×</button></header>
         {#key `${p.kind}${'uid' in p ? p.uid : 'id' in p ? p.id : 'sampleId' in p ? p.sampleId : ''}`}
           {#if p.kind === 'element'}<ElementPanel uid={p.uid} {go} />
@@ -178,6 +207,10 @@
           {:else if p.kind === 'test'}<TestForm sampleId={p.sampleId} onsaved={back} />
           {:else if p.kind === 'day'}<DayForm {...p.replaces ? { replaces: p.replaces } : {}} onsaved={back} />
           {:else if p.kind === 'phase'}<PhaseForm {...p.id ? { id: p.id } : {}} onsaved={() => go(null)} onclosed={() => go(null)} />
+          {:else if p.kind === 'mark'}<MarkPanel id={p.id} done={() => go(null)} />
+          {:else if p.kind === 'walk'}<WalkPanel id={p.id} {go} />
+          {:else if p.kind === 'plans'}<PlansForm onsaved={(ids) => { go(null); worksUi.view = 'sheets'; if (ids.length === 1) worksUi.place = { kind: 'plan', id: ids[0]! }; }} />
+          {:else if p.kind === 'planName'}<PlanNameForm id={p.id} onsaved={() => go(null)} />
           {:else if p.kind === 'agree'}<AgreeForm onsaved={() => go(null)} />
           {:else if p.kind === 'assign'}<AssignForm onsaved={() => { go(null); worksUi.view = 'schedule'; }} />
           {:else}<CriterionForm onsaved={() => go(null)} />{/if}
@@ -202,6 +235,7 @@
   .stage { flex: 1; min-height: 0; display: flex; position: relative; }
   .actions { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px 10px; max-width: calc(100% - 20px); box-sizing: border-box; overflow-x: auto; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius-lg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); } .actions span { font-size: 0.78rem; color: var(--st-text-2); white-space: nowrap; margin-right: 4px; } .actions button { white-space: nowrap; }
   .list { display: flex; flex-direction: column; flex: 1; min-height: 0; } .scroll { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 6px; align-content: start; grid-auto-rows: max-content; max-width: 860px; } .off { opacity: 0.55; text-decoration: line-through; }
+  .round { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 0.82rem; background: var(--st-selected-bg); border-bottom: 1px solid var(--st-hair); flex: none; } .round > i { width: 10px; height: 10px; border-radius: 50%; background: var(--st-danger); flex: none; } .round > span { flex: 1; } form.round { flex-wrap: wrap; align-items: end; }
   .none { flex: 1; display: grid; place-items: center; padding: 20px; } .none div { max-width: 430px; text-align: center; display: grid; gap: 13px; justify-items: center; } .none h2 { margin: 0; font-family: var(--st-display); } .none p { margin: 0; color: var(--st-text-2); font-size: 0.86rem; line-height: 1.5; }
   .panel { width: 400px; flex: none; overflow-y: auto; border-left: 1px solid var(--st-hair); background: var(--st-surface); padding: 0 16px 24px; display: flex; flex-direction: column; gap: 10px; }
   .panel header { position: sticky; top: 0; z-index: 2; background: var(--st-surface); display: flex; justify-content: space-between; align-items: center; padding: 12px 0 9px; border-bottom: 1px solid var(--st-hair); } .panel header strong { font-size: 0.95rem; font-family: var(--st-display); } .x { border: none; background: none; font-size: 1.3rem; min-width: 32px; padding: 0; }
@@ -223,6 +257,7 @@
     button, select { min-height: 42px; font-size: 0.84rem; } .seg { order: 5; flex: 1 1 100%; } .seg button { flex: 1; } .ic { width: 42px; } .strip, .legend { padding: 6px 8px; }
     .panel { position: absolute; inset: 0; width: auto; border: none; z-index: 12; padding: 0 14px calc(30px + env(safe-area-inset-bottom, 0px)); } .x { min-width: 44px; }
     .wf :global(input:not([type='checkbox']):not([type='radio'])), .wf :global(select), .wf :global(textarea) { min-height: 44px; font-size: 16px; } .wf :global(button:not(.line):not(.x):not(.link):not(.mini):not(.info-tip)) { min-height: 46px; font-size: 0.88rem; } .wf :global(.link) { min-height: 36px; } .body :global(.line) { min-height: 50px; } .wf :global(.three) { grid-template-columns: 1fr 1fr; } .wf :global(input[type='checkbox']) { width: 20px; height: 20px; }
+    .panel.low { top: auto; max-height: 64%; border-top: 1px solid var(--st-hair-strong); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.35); }
     .actions { left: 8px; right: 8px; bottom: 8px; transform: none; max-width: none; display: grid; grid-template-columns: 1fr 1fr; } .actions span { grid-column: 1 / -1; }
     .long { display: none; } .short { display: inline; } .main { width: 46px; padding: 0; } .grow { display: none; } .menu { order: 6; } .seg { flex: 1 1 0; min-width: 0; } .seg { overflow-x: auto; } .seg button { padding: 3px 11px; flex: 1 0 auto; }
   }
