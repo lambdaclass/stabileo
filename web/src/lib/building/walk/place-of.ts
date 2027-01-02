@@ -1,5 +1,7 @@
 import { issuedSheets } from '../revisions/issued.svelte';
-import { inForceSheets } from '../revisions/issue';
+import { buildingSheets } from '../sheets';
+import { inForceSheets, issuedSheet } from '../revisions/issue';
+import type { SetSheet } from '../../sheets/sheet-set';
 import type { PlaceRef } from '../works/ui.svelte';
 import { drawingOf } from './places';
 import type { Mark, WalkData } from './types';
@@ -14,4 +16,13 @@ export function placeOfMark(m: Mark, d: WalkData): PlaceRef | null {
   }
   const key = drawingOf(m.spot, d.plans)?.key ?? '';
   return key.startsWith('plan:') ? { kind: 'level', id: key.slice(5) } : null;
+}
+
+type Tr = (key: string, params?: Record<string, string | number>) => string;
+/** The sheet a place shows when it is one of the building's own: a copy as it was issued, or the level as it is now. */
+export function sheetOf(at: PlaceRef, tr: Tr): SetSheet | undefined {
+  if (at.kind === 'level') return buildingSheets({ items: [`plan:${at.id}`], format: 'A3', scale: 0, dimensions: true }, tr).find((s) => s.views?.length);
+  if (at.kind !== 'sheet') return undefined;
+  const copies = issuedSheets().issues.filter((i) => i.sheets.some((s) => s.number === at.n)), issue = copies.find((i) => i.id === at.id) ?? copies.at(-1);
+  return issue && issuedSheet(issue, issue.sheets.find((s) => s.number === at.n)!, tr);
 }

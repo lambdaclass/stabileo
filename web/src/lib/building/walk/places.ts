@@ -91,3 +91,8 @@ export function inkOn(m: Pick<Mark, 'spot' | 'ink'>, place: Place, plans: readon
   const at = ink.points.map((p) => (byBuilding(spot) ? place.fromDrawing({ key: spot.drawing!.key, ...p }) : onPlace({ page: { ...spot.page!, ...p } }, place, plans)?.at));
   return at.every((p): p is Pt => !!p) ? at : [];
 }
+
+/** A cloud round a shape, as a path: bumps outwards along each of its sides, of about this radius. */
+export function cloudPath(q: readonly Pt[], r0: number): string {
+  return `M${q[0]!.x} ${q[0]!.y}${q.map((a, i) => { const b = q[(i + 1) % q.length]!, L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(L / (2 * r0))), r = L / n / 2; return Array.from({ length: n }, (_, k) => `A${r} ${r} 0 0 1 ${a.x + ((b.x - a.x) * (k + 1)) / n} ${a.y + ((b.y - a.y) * (k + 1)) / n}`).join(''); }).join('')}Z`;
+}

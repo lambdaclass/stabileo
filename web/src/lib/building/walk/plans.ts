@@ -94,4 +94,4 @@ export function removeVersion(id: string, version: string): boolean {
 }
 
 /** Every file the project names. */
-export const filesNamed = (d: WalkData = walkData()): Set<string> => new Set([...d.plans.flatMap((p) => p.versions.flatMap((v) => [v.file, v.picture])), ...d.marks.flatMap(photosOf).map((p) => p.id)]);
+export const filesNamed = (d: WalkData = walkData()): Set<string> => new Set([...d.plans.flatMap((p) => p.versions.flatMap((v) => [v.file, v.picture])), ...d.marks.flatMap(photosOf).map((p) => p.id), ...(d.reports ?? []).map((r) => r.file)]);

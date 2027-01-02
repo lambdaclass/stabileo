@@ -3,8 +3,8 @@
   import { modelStore, uiStore } from '../../../lib/store';
   import { currentBuilding } from '../../../lib/building/project';
   import { sayLength } from '../../../lib/building/format';
-  import { buildingSheets, saveSheets, sheetPicture } from '../../../lib/building/sheets';
-  import { issuedSheet, stateOfCopy } from '../../../lib/building/revisions/issue';
+  import { saveSheets, sheetPicture } from '../../../lib/building/sheets';
+  import { stateOfCopy } from '../../../lib/building/revisions/issue';
   import { issuedSheets } from '../../../lib/building/revisions/issued.svelte';
   import { dateSaid } from '../../../lib/building/works/records';
   import { worksUi, type MarkTool, type Panel, type PlaceRef } from '../../../lib/building/works/ui.svelte';
@@ -12,6 +12,7 @@
   import { changedSquares } from '../../../lib/building/walk/page-change';
   import { inkFrom, inkOn, onPlace, planPlace, sheetPlace, spotAt, widthInMetres, type Place } from '../../../lib/building/walk/places';
   import { alignPlan, freePlan, latest, removeVersion } from '../../../lib/building/walk/plans';
+  import { sheetOf } from '../../../lib/building/walk/place-of';
   import { refusal, TONE } from '../../../lib/building/walk/say';
   import type { Pt } from '../../../lib/building/walk/types';
   import BuildingPlan from '../BuildingPlan.svelte';
@@ -25,7 +26,7 @@
   const version = $derived(plan && (plan.versions.find((v) => at.kind === 'plan' && v.id === at.version) ?? latest(plan)));
   const copies = $derived(at.kind === 'sheet' ? issuedSheets().issues.filter((i) => i.sheets.some((s) => s.number === at.n)) : []);
   const issue = $derived(at.kind === 'sheet' ? copies.find((i) => i.id === at.id) ?? copies.at(-1) : undefined);
-  const sheet = $derived(at.kind === 'sheet' ? issue && issuedSheet(issue, issue.sheets.find((s) => s.number === at.n)!, tp) : at.kind === 'level' ? buildingSheets({ items: [`plan:${at.id}`], format: 'A3', scale: 0, dimensions: true }, tp).find((s) => s.views?.length) : undefined);
+  const sheet = $derived(sheetOf(at, tp));
   const held = $derived(issue && at.kind === 'sheet' ? stateOfCopy(at.n, issue.code) : null);
   const place = $derived<Place | null>(plan && version ? planPlace(plan.id, version) : sheet ? sheetPlace(sheet, issue?.id) : null);
   const svg = $derived(sheet ? sheetPicture(sheet) : '');
