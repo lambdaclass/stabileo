@@ -17,6 +17,7 @@ import { classifyElement } from '../engine/codes/argentina/cirsoc201';
 import { physicalKindIndex } from '../model/physical';
 import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
 import { SHELL_OFFSET_EXPANSION_THRESHOLD } from '../engine/shell-offsets';
+import { rigidAlongItself, rigidOverDistance } from './rigid-arms';
 import { fromLoadPlan, loadGenerationOwner } from '../model/loads/generation-owner';
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { isMagnitudeCombination } from '../engine/result-scopes';
@@ -125,7 +126,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets', 'bracedFlangeAtHeavierMember',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -1022,6 +1023,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
     if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
+    if (rigidAlongItself(e.offset, placed.get(e.nodeI as never), placed.get(e.nodeJ as never))) f.add('rigidArms');
     if (e.type === 'frame' && (movesInPlan(e.offset?.frame, e.offset?.i) || movesInPlan(e.offset?.frame, e.offset?.j))) f.add('membersOffTheirNodes');
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
@@ -1269,6 +1271,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const constraints = Array.isArray(s.constraints) ? s.constraints : [];
   if (constraints.some(emptyRigidLink)) f.add('emptyRigidLinkMask');
   if (constraints.length) f.add('constraints');
+  if (constraints.some((c) => rigidOverDistance(c, placed))) f.add('rigidArms');
   if (constraints.some((c) => c && slaveNodes(c).some((n) => supportedNodes.has(n)))) f.add('constraintOnSupportedNode');
 
   const connectors = values(s.connectors);
