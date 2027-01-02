@@ -5,15 +5,15 @@
  * column asks for them — so the result is the first arrangement that holds, not the heaviest.
  * What cannot be resolved here says why.
  */
-import { designBase } from './base';
+import { designBase, turnedAcross } from './base';
 import { designEndPlate } from './end-plate';
 import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
 import { designSplice } from './splice';
 import { proposeTypology } from './propose';
 import { arriving, passing } from './meeting';
-import { endMoment, laid, stateOf } from './shared';
-import type { JointMember, Typology, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+import { endMoment, governing, laid, stateOf } from './shared';
+import type { JointMember, Typology, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 export * from './types';
 export { proposeTypology } from './propose';
@@ -44,7 +44,7 @@ export function designTypology(kind: Typology, ctx: TypologyContext, p: Typology
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   const continuous = (m: JointMember) => kind !== 'splice' && m !== main && m.kind === 'column'
     && ctx.members.some((o) => o !== m && o.kind === 'column' && o.dir.x * m.dir.x + o.dir.y * m.dir.y + o.dir.z * m.dir.z < -1 + 1e-9);
-  const weak = ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
+  const weak = (kind === 'baseFixed' && turnedAcross(ctx, WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL)) || ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
   const loose = momentNotCarried(kind, ctx, mainId);
   if (loose && loose.key) return { ...d, state: 'unresolved', unresolvedKey: loose.key, unresolvedMoment: { member: loose.member.id, value: loose.member.M } };
   return weak || loose ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
@@ -74,16 +74,7 @@ function designStrongAxis(kind: Typology, ctx: TypologyContext, p: TypologyParam
   if (all.length === 1) return first;
   const open = all.find((d) => d.state === 'unresolved');
   if (open) return { ...first, state: 'unresolved', unresolvedKey: open.unresolvedKey };
-  const worst = new Map<string, TypologyCheck>();
-  for (const d of all) {
-    const nth = new Map<string, number>();
-    for (const c of d.checks) {
-      const k = (nth.get(c.labelKey) ?? 0) + 1, key = `${c.labelKey}#${k}`, was = worst.get(key);
-      nth.set(c.labelKey, k);
-      if (!was || c.ratio > was.ratio) worst.set(key, c);
-    }
-  }
-  const checks = [...worst.values()], assumptions = [...new Set(all.flatMap((d) => d.assumptions ?? []))];
+  const checks = governing(all.map((d) => d.checks)), assumptions = [...new Set(all.flatMap((d) => d.assumptions ?? []))];
   return { ...first, checks, state: stateOf(checks), ...(assumptions.length ? { assumptions } : {}) };
 }
 
@@ -114,11 +105,12 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
     const next = { ...p };
     const base = kind === 'basePinned' || kind === 'baseFixed';
     if (base) {
+      const anchored = ['anchor', 'uplift', 'breakout', 'pryout', 'interaction'].some((k) => has(`base.${k}`));
       // A base: the concrete by a larger plan, the plate by thickness, the anchors by diameter.
       if (has('base.bearing') && (d.params.plateN ?? 0) < 1200) { next.plateN = (d.params.plateN ?? 300) + 50; next.plateB = (d.params.plateB ?? 300) + 50; }
       else if (has('base.plate') && p.plateT < 60) next.plateT = p.plateT + 5;
-      else if ((has('base.anchor') || has('base.breakout')) && (p.anchorD ?? 20) < 36) next.anchorD = (p.anchorD ?? 20) + 4;
-      else if ((has('base.anchor') || has('base.breakout')) && (p.anchors ?? 4) < 8) next.anchors = (p.anchors ?? 4) + 2;
+      else if (anchored && (p.anchorD ?? 20) < 36) next.anchorD = (p.anchorD ?? 20) + 4;
+      else if (anchored && (p.anchors ?? 4) < 8) next.anchors = (p.anchors ?? 4) + 2;
       else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
       else break;
       p = next; d = designTypology(kind, ctx, p, mainId); continue;
