@@ -43,6 +43,7 @@ import { centerlineInput, dynamicInput, meshedAnalysisInput, meshedDynamicInput 
 import { onMembers } from '../engine/eigen-mesh';
 import { solvePDelta3D, solveModal3D, solveBuckling3D, solveSpectral3D } from '../engine/wasm-solver';
 import { amplification } from '../engine/pdelta-amplification';
+import { pdeltaOnModelNodes } from '../engine/member-offsets';
 import { spectralModesFrom, HORIZONTAL_DIRECTIONS } from '../engine/dynamics/requests';
 import { previewCodeSpectrum } from '../store/spectrum-preview';
 import { isBlocked, spectrumPoints, RISK_FACTOR } from '../codes/cirsoc103/spectrum';
@@ -235,9 +236,10 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
   let modal: { modes?: unknown[] } | null = null;
   for (const a of c.advanced ?? []) {
     if (a === 'pdelta') guard('pdelta', () => {
-      const res = solvePDelta3D(centerlineInput({ caseDisplacements: true }));
-      collectContainment(res);
-      if (typeof res === 'string') { out['pdelta.refusal'] = res; return; }
+      const input = centerlineInput({ caseDisplacements: true, offsets: true }), solved = solvePDelta3D(input);
+      collectContainment(solved);
+      if (typeof solved === 'string') { out['pdelta.refusal'] = solved; return; }
+      const res = pdeltaOnModelNodes(solved, input, modelStore.nodes);
       const amp = res.results ? amplification(res as never) : { b2: Infinity, stable: false };
       flatten({ converged: !!res.converged, iterations: res.iterations ?? 0, b2: amp.b2, stable: amp.stable }, 'pdelta', out);
       analysis('pdelta.results', res.results, out);
@@ -273,7 +275,8 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
         const res = solveSpectral3D({ solver: input, modes, densities, spectrum, direction, rule: 'CQC', importanceFactor: RISK_FACTOR[group as keyof typeof RISK_FACTOR], reductionFactor: settingsR ?? 1, xi: 0.05 } as never);
         collectContainment(res);
         if (typeof res === 'string') { out[`spectral.${direction}.refusal`] = res; continue; }
-        analysis(`spectral.${direction}`, res, out);
+        const own = (res as { displacements: Array<{ nodeId: number }> }).displacements.filter((d) => modelStore.nodes.has(d.nodeId));
+        analysis(`spectral.${direction}`, { ...res, displacements: own }, out);
       }
     });
     if (a === 'buckling') guard('buckling', () => {

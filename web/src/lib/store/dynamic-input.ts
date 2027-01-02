@@ -7,12 +7,13 @@ import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { t } from '../i18n';
 import { imposedRefusal } from '../engine/solver-service';
-import { modelHasMemberOffsets } from '../engine/member-offsets';
-import { modelHasShellOffsets } from '../engine/shell-offsets';
+import { flatWithOffsets, hasOffsets } from '../engine/model-embedding';
 import { withMassSource, densitiesFor } from '../engine/dynamics/mass-source-model';
-import type { MassSourceReport } from '../engine/dynamics/mass-source';
+import { massWeightLoads } from '../engine/dynamics/mass-weights';
+import type { MassSourceReport, MassWeight } from '../engine/dynamics/mass-source';
 import { eigenDivisionsOf } from '../engine/analysis-settings';
 import type { ModelData } from '../engine/solver-service';
+import type { Load } from './model.svelte';
 import type { SolverInput3D } from '../engine/types-3d';
 import type { Subdivision } from '../model/edit/analysis-subdivision';
 import type { Meshed3D } from '../engine/eigen-mesh';
@@ -22,7 +23,8 @@ import type { Meshed3D } from '../engine/eigen-mesh';
  *
  * `offsets`: for an analysis whose solver takes the rigid arms of the member and shell offsets
  * (P-Delta, the eigen-analyses and the dynamic ones). Without it the input is the centerline, and
- * a model with offsets is refused: it would be answered for a model that is not the one drawn.
+ * a model with offsets is refused: it would be answered for a model that is not the one drawn. So is
+ * a flat model solved standing up, whose input has no arms.
  *
  * `caseDisplacements`: for an analysis that solves the model's loads statically, every case
  * together as the linear "All loads" solve does (P-Delta, the imperfections' P-Delta, the
@@ -53,7 +55,7 @@ function refuseUnsupported(opts: { caseDisplacements?: boolean; offsets?: boolea
   // A jointed model would solve as rigid on the centerline: refused, as Solve's advanced paths do.
   if (modelStore.hasSlidingJoints()) throw new Error(t('advanced.slidingUnsupported'));
   if (modelStore.hasJoint3D()) throw new Error(t('advanced.jointsUnsupported'));
-  if (!opts.offsets && (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads))) {
+  if (opts.offsets ? flatWithOffsets(modelStore.model) : hasOffsets(modelStore.model)) {
     throw new Error(t('advanced.offsetsUnsupported'));
   }
   // A case's imposed displacement on a direction no support holds is refused by node, as the
@@ -75,16 +77,18 @@ export function dynamicInput(): { input: any; densities: Map<number, number>; re
  */
 export function meshedDynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport; sub: Subdivision } {
   const meshed = meshedAnalysisInput();
-  return { ...withProjectMass(meshed.sub.model, meshed.input), sub: meshed.sub };
+  const { sub } = meshed;
+  const onWholeMembers = (weights: readonly MassWeight[]) => sub.onSegments(massWeightLoads(sub.whole as never, weights, uiStore.axisConvention3D === 'leftHand'));
+  return { ...withProjectMass(sub.model, meshed.input, onWholeMembers), sub };
 }
 
-function withProjectMass(m: Pick<ModelData, 'nodes' | 'elements' | 'supports' | 'loads' | 'materials' | 'sections' | 'quads' | 'plates' | 'constraints' | 'connectors'>, input: SolverInput3D) {
+function withProjectMass(m: Pick<ModelData, 'nodes' | 'elements' | 'supports' | 'loads' | 'materials' | 'sections' | 'quads' | 'plates' | 'constraints' | 'connectors' | 'groups'>, input: SolverInput3D, weightLoads?: (weights: readonly MassWeight[]) => Load[]) {
   const md = {
     nodes: m.nodes, elements: m.elements, supports: m.supports,
     loads: m.loads, materials: m.materials, sections: m.sections,
     quads: m.quads, plates: m.plates, constraints: m.constraints,
-    connectors: m.connectors,
+    connectors: m.connectors, groups: m.groups,
   };
-  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, input, uiStore.axisConvention3D === 'leftHand');
+  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, input, uiStore.axisConvention3D === 'leftHand', weightLoads);
   return { input: ms.input, densities: densitiesFor(ms.input, ms.densities), report: ms.report };
 }

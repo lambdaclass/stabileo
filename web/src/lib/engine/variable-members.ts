@@ -59,7 +59,7 @@ import type { ModelData } from './solver-service';
 import type { AnalysisResults3D, ElementForces3D, Displacement3D, Constraint3D, ConnectorElement } from './types-3d';
 import type { ElementBucklingData3D } from './result-types';
 import type { Element, Section } from '../store/model.svelte';
-import { segmentBounds, segmentFields, splitElementLoads, memberLoadGeometry } from '../model/edit/member-split';
+import { onSegmentAtNode, segmentBounds, segmentFields, splitElementLoads, memberLoadGeometry } from '../model/edit/member-split';
 import { variableSectionPlan, isVariableMember as solvedAsVariable } from '../section/variable';
 import { eiOf, type ElementEI } from './member-deflection';
 import { solveStiffnessFactors } from './member-behaviour';
@@ -387,7 +387,8 @@ export function expandVariableMembers<M extends ModelData>(model: M, base: Model
       });
     });
     const split = splitElementLoads(loads, m.parentId, bounds, ids, () => nextLoad++, lengths, partition.points, withAccountingOrigin);
-    loads = [...split.kept, ...split.added];
+    const whole = model.elements.get(m.parentId)!;
+    loads = [...split.kept.map((l) => onSegmentAtNode(l, whole, ids)), ...split.added];
     renamed.set(m.parentId, ids);
   }
 

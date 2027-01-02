@@ -67,7 +67,7 @@ import { normalizeMassSource, type MassSource } from '../engine/dynamics/mass-so
 import { pruneScopes, scopeBundle3D, type ResultScopes } from '../engine/result-scopes';
 import type { CombinationRule } from '../engine/loads/combination-rules';
 import { isCompositeCase } from '../engine/loads/combination-cases';
-import { splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
+import { onSegmentAtNode, splitElementLoads, segmentFields, memberLoadGeometry } from '../model/edit/member-split';
 import { LOAD_TARGET, indexLoadsByTarget, type IndexedTarget, type LoadTargetIndex } from '../model/loads/load-target-index';
 import { variableCutSection, variableRefusal } from '../section/variable';
 import { findCoincidentNode } from '../engine/mesh-weld';
@@ -1645,7 +1645,8 @@ function createModelStore() {
     }
     const { bounds, lengths, points } = memberLoadGeometry({ ...model, sections }).partition(original, nodes, elements, segmentIds);
     const loaded = loadIndex().on('member', [elementId]);
-    const { kept, added } = loaded ? splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points) : { kept: [], added: [] };
+    const { kept, added } = loaded ? splitElementLoads(model.loads, elementId, bounds, segmentIds, () => ids.load++, lengths, points) : { kept: model.loads, added: [] };
+    const carries = [original.nodeI, original.nodeJ].some((n) => loadIndex().of.node.get(n)?.some((l) => l.type === 'nodal3d' && l.data.carrier === elementId));
 
     if (!_undoBatching) _pushUndo?.();
     const outerBatching = _undoBatching;
@@ -1655,7 +1656,7 @@ function createModelStore() {
       model.nodes = nodes;
       model.elements = elements;
       model.sections = sections;
-      if (loaded) model.loads = [...kept, ...added];
+      if (loaded || carries) model.loads = [...(carries ? kept.map((l) => onSegmentAtNode(l, original, segmentIds)) : kept), ...added];
 
       // A group that held the member now holds every segment of it.
       let touched = false;

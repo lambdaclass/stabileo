@@ -751,8 +751,8 @@ PRO's advanced analyses:
 - **Spectral load case:** an E case can take a spectrum (the code's or the project's) as its result,
   with the X/Y/Z direction factors, the rule (SRSS, CQC or ABS), ξ, a scale (γr/R for the
   code's) and how the directions add. Each direction with a factor is worked out on its own: each
-  mode is solved with its shape imposed (linearly, on the centerline, as the modal analysis has the
-  structure) and the modes are combined quantity by quantity, each value with the dominant mode's
+  mode is solved with its shape imposed (linearly, with the model's offsets, as the modal analysis has
+  the structure) and the modes are combined quantity by quantity, each value with the dominant mode's
   sign. Then the directions, value by value: as percentages, |E1| + 0.3·|E2| with factors 1 and
   0.3 (the 100/30 rule), or by SRSS; with the main direction's sign. Modes are asked for until 90 %
   of the mass moves in each direction (Z too), and the solve says when it does not get there.

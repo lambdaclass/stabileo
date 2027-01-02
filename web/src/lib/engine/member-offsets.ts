@@ -11,6 +11,7 @@
 // Helpers live only in the solver input; results for them are pruned before
 // they reach the UI (see pruneHelperNodeResults).
 
+import { amplification } from './pdelta-amplification';
 import { userVec } from '../axes/display';
 import { carryCertifyJob } from './certify-tags';
 import { computeLocalAxes3D } from './local-axes-3d';
@@ -140,10 +141,11 @@ export function pdeltaOnModelNodes<R extends object>(result: R, input: Pick<Solv
   const helpers = offsetHelperNodes(input, modelNodes);
   if (!helpers.size) return result;
   const kept = { has: (id: number) => !helpers.has(id) };
-  const r = result as { results?: AnalysisResults3D; linearResults?: AnalysisResults3D };
+  const r = result as { results?: AnalysisResults3D; linearResults?: AnalysisResults3D; amplification?: Array<{ nodeId: number }> };
   return carryCertifyJob(result, {
     ...result,
-    ...(r.results ? { results: pruneHelperNodeResults(r.results, kept) } : {}),
+    ...(r.results ? { results: pruneHelperNodeResults(r.results, kept), drift: amplification({ ...r, results: r.results }) } : {}),
+    ...(r.amplification ? { amplification: r.amplification.filter((a) => kept.has(a.nodeId)) } : {}),
     ...(r.linearResults ? { linearResults: pruneHelperNodeResults(r.linearResults, kept) } : {}),
   });
 }

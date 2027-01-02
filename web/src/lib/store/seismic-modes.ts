@@ -1,4 +1,6 @@
 import { modelStore, uiStore } from './index';
+import { t } from '../i18n';
+import { flatWithOffsets } from '../engine/model-embedding';
 import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
 import { withMassSource, densitiesFor } from '../engine/dynamics/mass-source-model';
 import { modalUntilMass } from '../engine/dynamics/requests';
@@ -25,6 +27,7 @@ export function planModalResult(plan: WindModalLoads, liveParticipation: number)
     if (!full(s.caseType, s.caseIndex)) continue;
     loads.push({ type: 'surface3d', data: { id: id++, quadId: s.quadId, q: s.q, caseId: s.caseType === 'D' ? DEAD : LIVE } });
   }
+  if (flatWithOffsets(modelStore.model)) return { error: t('advanced.offsetsUnsupported') };
   const leftHand = uiStore.axisConvention3D === 'leftHand';
   let input;
   try {

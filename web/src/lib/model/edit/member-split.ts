@@ -86,6 +86,13 @@ const segmentOf = (bounds: readonly number[], x: number): number => {
   return 0;
 };
 
+/** A nodal load that names the member it weighs on, naming the segment that reaches its node. */
+export function onSegmentAtNode(l: Load, member: { id: number; nodeI: number; nodeJ: number }, segmentIds: readonly number[]): Load {
+  if (l.type !== 'nodal3d' || l.data.carrier !== member.id) return l;
+  const at = l.data.nodeId === member.nodeI ? segmentIds[0]! : l.data.nodeId === member.nodeJ ? segmentIds[segmentIds.length - 1]! : member.id;
+  return at === member.id ? l : { type: 'nodal3d', data: { ...l.data, carrier: at } };
+}
+
 /**
  * The element's loads, redistributed over its segments.
  *

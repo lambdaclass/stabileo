@@ -777,8 +777,8 @@ Los análisis avanzados de PRO:
 - **Caso de carga espectral:** un caso E puede tomar como resultado un espectro (el de la norma o
   uno del proyecto), con los factores X/Y/Z de las direcciones, la regla (SRSS, CQC o ABS), ξ, una
   escala (γr/R para el de la norma) y cómo se suman las direcciones. Cada dirección con factor se
-  calcula por separado: cada modo se resuelve con su forma impuesta (en forma lineal y sobre el eje,
-  como la estructura del análisis modal) y los modos se combinan valor por valor, cada uno con el
+  calcula por separado: cada modo se resuelve con su forma impuesta (en forma lineal y con las
+  excentricidades del modelo, como la estructura del análisis modal) y los modos se combinan valor por valor, cada uno con el
   signo del modo dominante. Después las direcciones, valor por valor: por porcentajes,
   |E1| + 0,3·|E2| con factores 1 y 0,3 (la regla 100/30), o por SRSS; con el signo de la dirección
   principal. Se piden modos hasta que se mueva el 90 % de la masa en cada dirección (también Z), y

@@ -82,6 +82,7 @@
   import { hasCurrentResults } from '../../lib/actions/solve';
   import { formatPDeltaFactor } from '../../lib/engine/pdelta-result';
   import { pdeltaOnModelNodes } from '../../lib/engine/member-offsets';
+  import { flatWithOffsets } from '../../lib/engine/model-embedding';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
@@ -342,6 +343,12 @@
    *  the linear-static / combinations / free-body paths; running an unwired
    *  analysis would treat slider ends as rigid → silently too stiff. Returns
    *  true (and toasts) when the run must be blocked. */
+  function blockedByFlatOffsets(): boolean {
+    if (!flatWithOffsets(modelStore.model)) return false;
+    uiStore.toast(t('advanced.offsetsUnsupported'), 'error');
+    return true;
+  }
+
   function blockedBySlidingJoints(): boolean {
     if (modelStore.hasSlidingJoints()) {
       uiStore.toast(t('advanced.slidingUnsupported'), 'error');
@@ -495,7 +502,7 @@
   const is3D = $derived(uiStore.is3DWorkspace);
 
   async function handlePDelta3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     // A case's imposed displacement on a direction no support holds is refused by node, as Solve does.
     const refused = imposedRefusal(modelStore.model);
@@ -519,7 +526,7 @@
   }
 
   async function handleModal3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
@@ -538,7 +545,7 @@
   }
 
   async function handleBuckling3D() {
-    if (blockedBySlidingJoints()) return;
+    if (blockedBySlidingJoints() || blockedByFlatOffsets()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
