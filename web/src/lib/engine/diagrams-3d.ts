@@ -3,7 +3,7 @@
 // using equilibrium equations with distributed and point loads.
 
 import { type UnitSystem, formatDiagramValue } from '../utils/units';
-import { componentMagnitude, type MagnitudeMethod, addMagnitudeBounds, checkedCurveValue, chordMoment, diagramCurvePoints, fullSpanFallback, indexDiagramExtrema, memberDiagram, prepareCurveExtrema, prepareMagnitudeExtrema, sortedStations, unavailableDiagramExtrema, type DiagramCurve, type DiagramExtremum, type DiagramStation } from './member-diagram';
+import { componentMagnitude, type MagnitudeMethod, addMagnitudeBounds, checkedCurveValue, chordMoment, diagramCurvePoints, fullSpanFallback, indexDiagramExtrema, memberDiagram, prepareCurveExtrema, prepareMagnitudeExtrema, sortedStations, unavailableDiagramExtrema, weightedSumStations, type DiagramCurve, type DiagramExtremum, type DiagramStation } from './member-diagram';
 import type { ElementForces3D, EnvelopeDiagramData3D } from './types-3d';
 
 export type Diagram3DKind = 'momentY' | 'momentZ' | 'shearY' | 'shearZ' | 'axial' | 'torsion';
@@ -194,6 +194,15 @@ export function criticalDiagramStations3D(ef: ElementForces3D, purpose: 'diagram
     const right = { t, right: true };
     return t < 1 && cuts.has(t) && curves.some(({ curve }) => curve.value(left) !== curve.value(right)) ? [left, right] : [left];
   });
+}
+
+/** The stations, as t, that a moment read as `my`·My + `n`·N needs beside the critical ones (`weightedSumStations`). */
+export function shiftedMomentStations(ef: ElementForces3D, { my, n }: { my: number; n: number }): number[] {
+  if (!n) return [];
+  const moment = spatialCurve(ef, 'momentY'), axial = spatialCurve(ef, 'axial');
+  if (!moment.polynomial || !axial.polynomial) return [];
+  const cuts = joinedCutDistances([moment.cutDistances, axial.cutDistances]);
+  return weightedSumStations({ polynomial: moment.polynomial }, { polynomial: axial.polynomial, value: axial.value }, [my, n], cuts, ef.length);
 }
 
 export function computeDiagram3D(

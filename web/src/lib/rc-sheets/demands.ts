@@ -1,8 +1,8 @@
-import { computeDiagram3D } from '../engine/diagrams-3d';
+import { computeDiagram3D, shiftedMomentStations } from '../engine/diagrams-3d';
 import type { SoftKind } from '../model/seismic-design';
 import type { SoftFactor } from '../engine/design/seismic/soft-storey';
 import { buildCriticalStations, extractForcesAtStation, prepareStationReader, type StationForces } from '../engine/station-forces';
-import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
+import { DIAGRAM_EXTREMA_UNAVAILABLE, sortedStations } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
@@ -211,6 +211,15 @@ function softOf(m: DemandInput, e: El, set: DemandSet): SoftFactor {
 const amplified = (f: StationForces, k: SoftFactor): StationForces =>
   (k.moment === 1 && k.shear === 1 ? f : { ...f, my: f.my * k.moment, mz: f.mz * k.moment, vy: f.vy * k.shear, vz: f.vz * k.shear });
 
+const NO_FORCES: StationForces = { t: 0, x: 0, n: 0, vy: 0, vz: 0, my: 0, mz: 0, torsion: 0 };
+
+/** The design stations of a member with those a reading needs that puts some of the axial force into the moment. */
+function stationsRead(m: DemandInput, e: El, ef: ElementForces3D, read: Reading, soft: SoftFactor): number[] {
+  const ts = designStations(ef), n = read(m, e, { ...NO_FORCES, n: 1 }).my;
+  const more = n ? shiftedMomentStations(ef, { my: read(m, e, amplified({ ...NO_FORCES, my: 1 }, soft)).my, n }) : [];
+  return more.length ? sortedStations([...ts, ...more]) : ts;
+}
+
 export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading, factor?: SoftFactor): Station[] {
   const by = forcesOf(set);
   const extract = prepareStationReader();
@@ -220,7 +229,7 @@ export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean
     const L = lengthOf(m, e);
     const ef: ElementForces3D | undefined = by.get(e.id);
     const soft = factor ?? softOf(m, e, set);
-    if (ef) for (const t of designStations(ef)) {
+    if (ef) for (const t of stationsRead(m, e, ef, read, soft)) {
       const x = offset + (forward ? t : 1 - t) * L;
       const left = read(m, e, amplified(extract(ef, t), soft));
       out.push({ x, s: left });

@@ -223,8 +223,8 @@ interface FeatureSnapshotFields {
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
-    designOptions?: { seismic?: boolean; flange?: boolean };
-    rcSheets?: { code?: string; seismic?: boolean; flange?: boolean; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    designOptions?: { seismic?: boolean; flange?: boolean; flangeBeams?: unknown };
+    rcSheets?: { code?: string; seismic?: boolean; flange?: boolean; flangeBeams?: unknown; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string; steel?: string };
     steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
@@ -1078,7 +1078,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (concrete) {
     f.add('concreteMembers');
     if (elements.some(e => e.type === 'frame' && familyOf(e.materialId) === 'concrete' && e.sectionId !== undefined && ['T', 'invL'].includes(sectionShape.get(e.sectionId) as string))) f.add('concreteTeeMembers');
-    if ((s.designData?.designOptions?.flange ?? s.designData?.rcSheets?.flange) === true && /^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('slabAsBeamFlangeUnderAci');
+    const flangeBeams = (s.designData?.designOptions ?? s.designData?.rcSheets)?.flangeBeams;
+    if ((s.designData?.designOptions?.flange ?? s.designData?.rcSheets?.flange) === true && !(Array.isArray(flangeBeams) && !flangeBeams.length) && /^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('slabAsBeamFlangeUnderAci');
     if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
     const diagonals = new Map<number, Set<number>>();
     for (const q of values(s.quads)) {
