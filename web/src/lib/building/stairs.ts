@@ -127,10 +127,27 @@ function openSlab(slab: SlabOutline, way: readonly PlanPolygon[]): { opened: num
   return problem ? { opened: 0, left: true } : { opened: shut, left: false };
 }
 
-/** Cuts holes of a given outline in a slab. */
-export function cutSlab(slabId: number, holes: ReadonlyArray<readonly P2[]>): void {
+/** Cuts holes of a given outline in a slab; whether they were. */
+export function cutSlab(slabId: number, holes: ReadonlyArray<readonly P2[]>): boolean {
   const slab = slabOutlines().find((s) => s.id === slabId);
-  if (slab && holes.length) openSlab(slab, holes.map((h) => planPolygon(h)));
+  return !!slab && holes.length > 0 && openSlab(slab, holes.map((h) => planPolygon(h))).opened > 0;
+}
+
+/** Closes the holes of a slab that are still of one of these outlines. How many. */
+export function closeHoles(slabId: number, outlines: ReadonlyArray<readonly P2[]>): number {
+  const slab = slabOutlines().find((s) => s.id === slabId);
+  return slab ? closeIn(slab, (h) => outlines.some((o) => sameArea(planPolygon(h), [planPolygon(o)]))) : 0;
+}
+
+const areaOf = (ps: readonly PlanPolygon[]): number => ps.reduce((t, q) => t + polygonArea(q), 0);
+const sameArea = (p: PlanPolygon, way: readonly PlanPolygon[]): boolean => { const a = polygonArea(p); return Math.abs(areaOf(planIntersection([p], way as PlanPolygon[])) - a) < 1e-3 && Math.abs(areaOf(way) - a) < 1e-3; };
+function closeIn(slab: SlabOutline, gone: (hole: readonly P2[]) => boolean): number {
+  const keep = slab.holes.filter((h) => !gone(h)), dropped = slab.holes.filter(gone);
+  if (!dropped.length) return 0;
+  const nodes = dropped.flat().map((p) => nodeAt(p.x, p.y, slab.z));
+  if (setPlateHoles(slab.id, keep.map((h) => h.map((p) => nodeAt(p.x, p.y, slab.z))))) return 0;
+  dropUnusedNodes(nodes);
+  return dropped.length;
 }
 
 export interface StairOver { layout: CirculationLayout; width: number; z: number }
@@ -138,13 +155,7 @@ export const stairsOf = (groups: readonly number[]): StairOver[] => storedCircul
 
 /** Closes the hole a stair had over it, when it is still as it was opened. */
 export function closeOver(s: StairOver): void {
-  for (const slab of slabsAt(s.z)) {
-    const way = wayUp(s.layout, s.width, s.z, slab.depth), same = (h: readonly P2[]) => { const p = planPolygon(h), both = planIntersection([p], way).reduce((t, q) => t + polygonArea(q), 0), a = polygonArea(p); return Math.abs(both - a) < 1e-3 && Math.abs(way.reduce((t, q) => t + polygonArea(q), 0) - a) < 1e-3; };
-    const keep = slab.holes.filter((h) => !same(h));
-    if (keep.length === slab.holes.length) continue;
-    const gone = slab.holes.filter(same).flat().map((p) => nodeAt(p.x, p.y, slab.z));
-    if (!setPlateHoles(slab.id, keep.map((h) => h.map((p) => nodeAt(p.x, p.y, slab.z))))) dropUnusedNodes(gone);
-  }
+  for (const slab of slabsAt(s.z)) { const way = wayUp(s.layout, s.width, s.z, slab.depth); closeIn(slab, (h) => sameArea(planPolygon(h), way)); }
 }
 
 /** A stair that starts on the lowest level stands on the ground, pinned, as a column does there fixed. */

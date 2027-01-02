@@ -90,7 +90,7 @@
       {#each openings as c (c.entry.id)}
         <tr class:on={selected === `opening:${c.entry.id}`} onclick={() => pick(`opening:${c.entry.id}`)} data-testid="opening-row-{c.entry.id}">
           <td>{t('sel.beam')} {c.entry.elementId} · x = {c.entry.x.toFixed(2)} m</td><td>{Math.round(c.entry.lo * 100)} × {Math.round(c.entry.ho * 100)} cm</td><td>{c.mu !== null ? `Mu ${c.mu.toFixed(1)} · Vu ${c.vu!.toFixed(1)}` : '—'}</td><td>{t(stateKey(c.status))}</td>
-          <td><button class="link" onclick={(e) => { e.stopPropagation(); removeEntry('openings', c.entry.id); }}>{t('mat.timber.drop')}</button></td>
+          <td>{#if !(__PUBLIC_FEATURES__.buildingModes && c.entry.id.startsWith('pass:'))}<button class="link" onclick={(e) => { e.stopPropagation(); removeEntry('openings', c.entry.id); }}>{t('mat.timber.drop')}</button>{/if}</td>
         </tr>
       {/each}
     </tbody></table>

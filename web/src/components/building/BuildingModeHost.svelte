@@ -5,6 +5,7 @@
   import { architecture } from '../../lib/store/architecture';
   import { nameWeights, ownTheWeights, syncWeights, weightsOn } from '../../lib/building/weights';
   import { sceneCover } from '../../lib/viewport3d/scene-cover.svelte';
+  import { ownThePasses } from '../../lib/building/network/passes';
   import { ownTheStoreys } from '../../lib/building/storey-height';
   import { buildingMode, BUILDING_MODES, ensureBuildingTexts, type BuildingMode } from '../../lib/building/mode.svelte';
   import { modeName } from '../../lib/building/mode-names';
@@ -13,6 +14,7 @@
   let top = $state(0);
 
   ownTheWeights();
+  ownThePasses();
   ownTheStoreys();
   // The dictionary of the two modes loads with them, and a calculation may come first.
   nameWeights((mark) => { const s = tp('bim.weightOf', { mark }); return s.startsWith('bim.') ? mark : s; });

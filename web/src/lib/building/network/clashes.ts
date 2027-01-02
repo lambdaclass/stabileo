@@ -91,6 +91,7 @@ function judge(b: Bar, e: BuildingElement, span: Span): MeetingKind {
   if (e.kind === 'column' || e.kind === 'footing' || e.kind === 'brace' || e.kind === 'stair' || e.kind === 'ramp') return 'clash';
   const flat = Math.abs(b.u[2]) < 0.5;
   if (e.kind === 'slab') return flat ? (TRADE[b.r.system.service] === 'cable' ? 'inside' : 'clash') : through ? 'pass' : 'clash';
+  if (e.kind === 'beam' && !flat) return 'clash';
   const axis = e.line ?? e.piece?.axis, line = axis ? unit([axis.b.x - axis.a.x, axis.b.y - axis.a.y, 0]) : null;
   return through && (!line || Math.abs(dot(line, b.u)) < 0.9) ? 'pass' : 'clash';
 }
