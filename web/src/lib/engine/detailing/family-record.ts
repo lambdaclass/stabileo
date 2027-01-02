@@ -496,6 +496,8 @@ export interface SlabDesignRecord extends FamilyRecordCommon {
     openBearingDeg?: number | null;
     /** The critical perimeter the check was run on. */
     /** The shear reinforcement the joint needs, when the concrete alone does not carry it. */
+    /** What openings near the column take off the critical perimeter, m. */
+    openingLoss?: number;
     reinforcement?: import('./punching-moment').PunchingReinforcement;
     perimeter?: {
       bo: number;

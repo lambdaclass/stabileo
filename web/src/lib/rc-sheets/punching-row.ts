@@ -1,3 +1,5 @@
+import type { Side } from '../engine/detailing/punching-moment';
+import type { PlanPoint } from '../engine/detailing/punching-cut';
 import { planAxis } from '../axes/plan-names';
 import { checkSlabJointPunching, jointPosition, type AdjoiningShell, type JointPositionResult, type SlabColumnJoint, type SlabPunchingResult } from './slab-punching';
 import type { EdgeDistances } from '../engine/detailing/slab-free-edge';
@@ -51,8 +53,8 @@ export interface PunchingFigure {
   reinforcement?: { legDiameter: number; legs: number; spacing: number; lines: number; extent: number; overCeiling: boolean; clause: string };
   /** Bottom bars drawn through the column, each way, and their diameter. */
   integrity?: { x: number; y: number; dia: number };
-  /** The share of the control perimeter openings within `reach` (m) of the column make ineffective (`punching-openings.ts`). */
-  opening?: { share: number; reach: number };
+  /** The share of the control perimeter openings within `reach` (m) of the column make ineffective, what they leave of it and the openings themselves, about the column's centre (`punching-openings.ts`). */
+  opening?: { share: number; reach: number; left: Side[]; outlines: PlanPoint[][] };
 }
 
 /** The governing shear as the check compares it, stresses on the critical section with the moment's share in them; the forces where no section was read. */
@@ -69,12 +71,13 @@ export function unsupportedLabel(keys: readonly string[]): string {
   if (has('noColumnForces')) return 'rcSheets.v.punchingNoForces';
   if (has('columnShape')) return 'rcSheets.v.punchingShape';
   if (has('askewEdge')) return 'rcSheets.v.punchingAskew';
+  if (has('openingSide')) return 'rcSheets.v.punchingOpeningSide';
   if (has('upliftNotEstablished') || has('residualNotEstablished')) return 'rcSheets.v.punchingNotEstablished';
   return 'rcSheets.v.punchingUnsupported';
 }
 
 /** Why a joint whose section is none the check covers is not verified. */
-export const uncoveredLabel = (position: Pick<JointPositionResult, 'pattern'>): string => (position.pattern === 'columnShape' ? 'rcSheets.v.punchingShape' : position.pattern === 'askewEdge' ? 'rcSheets.v.punchingAskew' : 'rcSheets.v.punchingUnsupported');
+export const uncoveredLabel = (position: Pick<JointPositionResult, 'pattern'>): string => (position.pattern === 'columnShape' ? 'rcSheets.v.punchingShape' : position.pattern === 'askewEdge' ? 'rcSheets.v.punchingAskew' : position.pattern === 'openingSide' ? 'rcSheets.v.punchingOpeningSide' : 'rcSheets.v.punchingUnsupported');
 
 /** How far from the column's centre the slab ends on the sides the perimeter runs out on. */
 export function edgeStep(open: EdgeDistances | undefined, fmt: Fmt): StepGroup['steps'] {

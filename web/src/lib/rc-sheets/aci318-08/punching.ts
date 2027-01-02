@@ -1,10 +1,9 @@
 import type { Fmt } from '../format';
 import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { alphaOver } from '../../engine/detailing/punching-shear';
 import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { rootFc, type Aci08Set } from './basis';
-
-const ALPHA_S: Record<string, number> = { interior: 40, edge: 30, corner: 20 };
 
 /** 11.11.2.1, MPa: the least of the three, with no size effect. */
 export function vcPunching(fc: number, beta: number, alphaS: number, d: number, bo: number): number {
@@ -15,9 +14,9 @@ export const punchingRowForSet = (set: Aci08Set) => (d: PunchingDemand, c: Punch
   const { ref } = set, position = jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
   const per = r.perimeter, area = per ? per.bo * per.d * 1000 : 0;
-  const beta = Math.max(d.joint.b, d.joint.h) / Math.max(Math.min(d.joint.b, d.joint.h), 1e-9), alphaS = ALPHA_S[position.position ?? ''] ?? 20;
+  const beta = Math.max(d.joint.b, d.joint.h) / Math.max(Math.min(d.joint.b, d.joint.h), 1e-9), { alphaS, bo } = alphaOver(per?.bo ?? 1, position.position ?? 'corner', position.left);
   const phi = set.ntc?.phiPunching ?? set.phiShear, size = set.ntc && per ? Math.min(1, Math.sqrt(2 / (1 + 0.004 * per.d * 1000))) : 1;
-  const allowed = per ? phi * size * vcPunching(c.fc, beta, alphaS, per.d, per.bo) : 0;
+  const allowed = per ? phi * size * vcPunching(c.fc, beta, alphaS, per.d, bo) : 0;
   const usable = r.contributions.filter((k) => k.status !== 'UNSUPPORTED');
   const rows = usable.map((k) => { const v = area > 0 ? k.utilization * r.phiVc / area : 0; return { k, v, u: ratioOf(v, allowed) }; });
   const gov = rows.reduce<(typeof rows)[number] | undefined>((w, x) => (!w || x.u > w.u + 1e-12 ? x : w), undefined);

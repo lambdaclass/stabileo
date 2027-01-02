@@ -9,12 +9,13 @@
  * sides come bo, the centroid and Jc about each axis (a side along the axis adds d·L³/12 +
  * L·d³/12, every side d·L·r² for its distance r): the general form of Jc = d·b1³/6 + b1·d³/6 +
  * d·b2·b1²/2. The moment carried by eccentric shear is γv·Msc, γv = 1 − 1/(1 + ⅔·√(b1/b2)), b1
- * the section's extent along the direction the moment bends; Msc is taken about the section's
+ * the whole section's extent along the direction the moment bends and b2 what openings leave of it across; Msc is taken about the section's
  * centroid, the column's moment plus Vu times the offset, both senses, the worse kept. The stress
  * at the farthest corner adds both directions: vu = Vu/(bo·d) + γvx·Mx·cy/Jcx + γvy·My·cx/Jcy.
  */
 import type { ColumnPosition } from './punching-shear';
 import { perimeterAt, type AskewEnds, type EdgeDistances } from './slab-free-edge';
+import { sidesOutside, type PlanPoint } from './punching-cut';
 import { shearSqrtFc } from '../codes/argentina/cirsoc201-basis';
 
 export interface Side { x0: number; y0: number; x1: number; y1: number }
@@ -35,27 +36,35 @@ export interface CriticalGeometry {
   enclosedArea: number;
   /** The middle of the area it encloses, m from the column centre. */
   mid: { x: number; y: number };
+  /** What the openings near the column take off it, m, and how many of its sides along each axis keep a part. */
+  lost: number; left: { x: number; y: number };
+  /** How wide what is left of it is along x and along y, m. */
+  wide: { x: number; y: number };
 }
 
-export function criticalGeometry(b: number, h: number, d: number, position: ColumnPosition, edgeAxis: 'x' | 'y' = 'x', open?: EdgeDistances, ends?: AskewEnds): CriticalGeometry {
+export function criticalGeometry(b: number, h: number, d: number, position: ColumnPosition, edgeAxis: 'x' | 'y' = 'x', open?: EdgeDistances, ends?: AskewEnds, openings?: ReadonlyArray<readonly PlanPoint[]>): CriticalGeometry {
   // The section's rectangle about the column centre; a free edge cuts it at the column face.
   let xl = -(b + d) / 2, xr = (b + d) / 2, yb = -(h + d) / 2, yt = (h + d) / 2;
   const free = { xl: open?.nx !== undefined, xr: open?.px !== undefined, yb: open?.ny !== undefined, yt: open?.py !== undefined };
   if (open) { xl = -(open.nx ?? -xl); xr = open.px ?? xr; yb = -(open.ny ?? -yb); yt = open.py ?? yt; }
   else if (position === 'edge') { if (edgeAxis === 'x') { xr = b / 2; free.xr = true; } else { yt = h / 2; free.yt = true; } }
   else if (position === 'corner') { xr = b / 2; yt = h / 2; free.xr = true; free.yt = true; }
-  const sides: Side[] = [];
+  const whole: Side[] = [];
   const mid = { x: (xl + xr) / 2, y: (yb + yt) / 2 }, enclosedArea = (xr - xl) * (yt - yb);
   const at = (side: keyof AskewEnds, line: number): readonly [number, number] => { const e = ends?.[side]; return !e ? [line, line] : side[0] === 'n' ? [-e[0], -e[1]] : e; };
   const [lb, lt] = at('nx', xl), [rb, rt] = at('px', xr), [bl, br] = at('ny', yb), [tl, tr] = at('py', yt);
-  if (!free.yb) sides.push({ x0: lb, y0: yb, x1: rb, y1: yb });
-  if (!free.yt) sides.push({ x0: lt, y0: yt, x1: rt, y1: yt });
-  if (!free.xl) sides.push({ x0: xl, y0: bl, x1: xl, y1: tl });
-  if (!free.xr) sides.push({ x0: xr, y0: br, x1: xr, y1: tr });
-  xl = Math.min(...sides.flatMap((s) => [s.x0, s.x1])); xr = Math.max(...sides.flatMap((s) => [s.x0, s.x1]));
-  yb = Math.min(...sides.flatMap((s) => [s.y0, s.y1])); yt = Math.max(...sides.flatMap((s) => [s.y0, s.y1]));
+  if (!free.yb) whole.push({ x0: lb, y0: yb, x1: rb, y1: yb });
+  if (!free.yt) whole.push({ x0: lt, y0: yt, x1: rt, y1: yt });
+  if (!free.xl) whole.push({ x0: xl, y0: bl, x1: xl, y1: tl });
+  if (!free.xr) whole.push({ x0: xr, y0: br, x1: xr, y1: tr });
+  xl = Math.min(...whole.flatMap((s) => [s.x0, s.x1])); xr = Math.max(...whole.flatMap((s) => [s.x0, s.x1]));
+  yb = Math.min(...whole.flatMap((s) => [s.y0, s.y1])); yt = Math.max(...whole.flatMap((s) => [s.y0, s.y1]));
+  const cuts = whole.map((s) => (openings?.length ? sidesOutside([s], openings) : [s])), sides = cuts.flat();
   const len = (s: Side) => Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
-  const bo = sides.reduce((t, s) => t + len(s), 0);
+  const kept = (upright: boolean) => cuts.filter((c, i) => c.length > 0 && (whole[i]!.x0 === whole[i]!.x1) === upright).length;
+  const spread = (at: number[]) => Math.max(...at) - Math.min(...at);
+  const length = (all: readonly Side[]) => all.reduce((t, s) => t + len(s), 0);
+  const bo = length(sides), lost = length(whole) - bo;
   const cx = sides.reduce((t, s) => t + len(s) * (s.x0 + s.x1) / 2, 0) / bo;
   const cy = sides.reduce((t, s) => t + len(s) * (s.y0 + s.y1) / 2, 0) / bo;
   let JcY = 0, JcX = 0, JcXY = 0;
@@ -68,9 +77,9 @@ export function criticalGeometry(b: number, h: number, d: number, position: Colu
     JcXY += d * L * mx * my;
   }
   return {
-    sides, bo, cx, cy, b1x: xr - xl, b2y: yt - yb, JcY, JcX, JcXY: ends || (open && free.xl !== free.xr && free.yb !== free.yt) ? JcXY : 0,
-    cMaxX: Math.max(xr - cx, cx - xl), cMaxY: Math.max(yt - cy, cy - yb),
-    enclosedArea, mid,
+    sides, bo, cx, cy, b1x: xr - xl, b2y: yt - yb, JcY, JcX, JcXY: lost > 1e-9 || ends || (free.xl !== free.xr && free.yb !== free.yt) ? JcXY : 0,
+    cMaxX: Math.max(...sides.flatMap((s) => [Math.abs(s.x0 - cx), Math.abs(s.x1 - cx)])), cMaxY: Math.max(...sides.flatMap((s) => [Math.abs(s.y0 - cy), Math.abs(s.y1 - cy)])),
+    enclosedArea, mid, lost, left: { x: kept(false), y: kept(true) }, wide: { x: spread(sides.flatMap((s) => [s.x0, s.x1])), y: spread(sides.flatMap((s) => [s.y0, s.y1])) },
   };
 }
 
@@ -93,11 +102,10 @@ export interface EccentricShear {
  * corner's section bends about both axes at once, by its product of inertia; without it the
  * column's moment and Vu times the offset are added, at a corner in the worst of their senses.
  */
-export function eccentricShear(o: { b: number; h: number; d: number; position: ColumnPosition; edgeAxis?: 'x' | 'y'; open?: EdgeDistances; ends?: AskewEnds; Vu: number; Mx: number; My: number; resultant?: SlabResultant; boReduction?: number }): EccentricShear {
-  const g = criticalGeometry(o.b, o.h, o.d, o.position, o.edgeAxis, o.open, o.ends);
-  const bo = Math.max(1e-9, g.bo - (o.boReduction ?? 0));
-  const gY = gammaV(g.b1x, g.b2y), gX = gammaV(g.b2y, g.b1x);
-  const vDirect = o.Vu / (bo * o.d) / 1000;
+export function eccentricShear(o: { b: number; h: number; d: number; position: ColumnPosition; edgeAxis?: 'x' | 'y'; open?: EdgeDistances; ends?: AskewEnds; Vu: number; Mx: number; My: number; resultant?: SlabResultant; openings?: ReadonlyArray<readonly PlanPoint[]> }): EccentricShear {
+  const g = criticalGeometry(o.b, o.h, o.d, o.position, o.edgeAxis, o.open, o.ends, o.openings);
+  const gY = gammaV(g.b1x, g.wide.y), gX = gammaV(g.b2y, g.wide.x);
+  const vDirect = o.Vu / (g.bo * o.d) / 1000;
   const xs = g.sides.flatMap((s) => [s.x0, s.x1]), ys = g.sides.flatMap((s) => [s.y0, s.y1]);
   /** The worst end of the section's sides under moments about its centroid, each with its sign. */
   const worstUnder = (mx: number, my: number): EccentricShear => {
@@ -121,38 +129,6 @@ export function eccentricShear(o: { b: number; h: number; d: number; position: C
   const added = { vu: vDirect + vMomentX + vMomentY, vDirect, vMomentX, vMomentY, gammaVx: gX, gammaVy: gY, MscX, MscY, geometry: g };
   if (g.JcXY === 0) return added;
   return [worstUnder(MscY, MscX), worstUnder(-MscY, MscX), worstUnder(MscY, -MscX), worstUnder(-MscY, -MscX)].reduce((w, k) => (k.vu > w.vu ? k : w), added);
-}
-
-/**
- * §22.6.4.3: the part of the critical perimeter inside the lines from the column centre to the
- * corners of an opening within 4·h of the column is not effective. Openings as plan rectangles
- * about the column centre; the perimeter sampled every 5 mm.
- */
-export function openingReduction(g: CriticalGeometry, openings: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>, slabH: number, colHalf: number): number {
-  // Near: the opening's closest point within 4·h of the column face.
-  const near = openings.filter((o) => {
-    const nx = Math.min(Math.max(0, Math.min(o.x0, o.x1)), Math.max(o.x0, o.x1));
-    const ny = Math.min(Math.max(0, Math.min(o.y0, o.y1)), Math.max(o.y0, o.y1));
-    return Math.max(0, Math.hypot(nx, ny) - colHalf) <= 4 * slabH + 1e-9;
-  });
-  if (!near.length) return 0;
-  const spans = near.map((o) => {
-    const angs = [[o.x0, o.y0], [o.x1, o.y0], [o.x1, o.y1], [o.x0, o.y1]].map(([x, y]) => Math.atan2(y!, x!));
-    // The opening's angular span, unwrapped about its centre direction.
-    const c = Math.atan2((o.y0 + o.y1) / 2, (o.x0 + o.x1) / 2);
-    const rel = angs.map((a) => { let r = a - c; while (r > Math.PI) r -= 2 * Math.PI; while (r < -Math.PI) r += 2 * Math.PI; return r; });
-    return { c, lo: Math.min(...rel), hi: Math.max(...rel) };
-  });
-  let lost = 0;
-  const STEP = 0.005;
-  for (const s of g.sides) {
-    const L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), n = Math.max(1, Math.round(L / STEP));
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t, a = Math.atan2(y, x);
-      if (spans.some((sp) => { let r = a - sp.c; while (r > Math.PI) r -= 2 * Math.PI; while (r < -Math.PI) r += 2 * Math.PI; return r >= sp.lo && r <= sp.hi; })) lost += L / n;
-    }
-  }
-  return lost;
 }
 
 export interface PunchingReinforcement {

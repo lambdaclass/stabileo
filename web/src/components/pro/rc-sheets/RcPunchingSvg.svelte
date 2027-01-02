@@ -8,6 +8,7 @@
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
   import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { PunchingFigure } from '../../../lib/rc-sheets/punching-row';
+  import { gapTo } from '../../../lib/engine/detailing/slab-openings';
   import { ringPath } from '../../../lib/rc-sheets/view-helpers';
   import { freeSides, shortEdge, slabEnds } from '../../../lib/rc-sheets/punching-bars';
 
@@ -19,7 +20,8 @@
   const SIZE = 250, PAD = 34;
   const bx = $derived(fig.b / 2), by = $derived(fig.h / 2);
   const reach = $derived(fig.offset + (fig.reinforcement ? Math.max(0, fig.reinforcement.extent - fig.offset) : 0));
-  const margin = $derived(Math.max(0.25, 0.6 * reach));
+  const holes = $derived(fig.opening?.outlines ?? []);
+  const margin = $derived(Math.max(0.25, 0.6 * reach, ...holes.map((o) => gapTo(fig.b, fig.h, o) + 0.15 - reach)));
   // The slab drawn: out to the perimeter and a margin, stopped where it ends on a free side.
   const box = $derived({
     x0: -(ends.nx ?? bx + reach + margin), x1: ends.px ?? bx + reach + margin,
@@ -50,7 +52,11 @@
     <rect x={X(box.x0)} y={Y(box.y1)} width={(box.x1 - box.x0) * k} height={(box.y1 - box.y0) * k} class="slab" />
     {#each edges as e, i (i)}<line x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} class="edge" data-testid="rc-punching-edge" />{/each}
     {#each lines as off, i (i)}<path d={ring(off, false)} class="studs" data-testid="rc-punching-line" />{/each}
-    <path d={ring(fig.offset, fig.rounded)} class="perim" data-testid="rc-punching-perimeter" />
+    <svg x={X(box.x0)} y={Y(box.y1)} width={(box.x1 - box.x0) * k} height={(box.y1 - box.y0) * k}>
+      {#each holes as hole, i (i)}<polygon points={hole.map((p) => `${(p.x - box.x0) * k},${(box.y1 - p.y) * k}`).join(' ')} class="hole" data-testid="rc-punching-opening" />{/each}
+    </svg>
+    <path d={ring(fig.offset, fig.rounded)} class={fig.opening ? 'perim lost' : 'perim'} data-testid="rc-punching-perimeter" />
+    {#if fig.opening}<path d={fig.opening.left.map((s) => `M${X(s.x0)} ${Y(s.y0)}L${X(s.x1)} ${Y(s.y1)}`).join('')} class="perim" data-testid="rc-punching-perimeter-left" />{/if}
     <rect x={X(-bx)} y={Y(by)} width={fig.b * k} height={fig.h * k} class="col" />
     {#each integrityX as y, i (i)}<line x1={X(box.x0)} y1={Y(y)} x2={X(box.x1)} y2={Y(y)} class="integ" data-testid="rc-punching-integrity" />{/each}
     {#each integrityY as x, i (i)}<line x1={X(x)} y1={Y(box.y0)} x2={X(x)} y2={Y(box.y1)} class="integ" data-testid="rc-punching-integrity" />{/each}
@@ -63,6 +69,7 @@
   <ul class="rpu-notes">
     <li>{tp('rcSheets.punchFig.perimeter', { bo: fmt(fig.bo), d: cm(fig.d) })} — {fig.clause}</li>
     <li>{t(`rcSheets.punchFig.pos.${fig.position}`)}</li>
+    {#if fig.opening}<li class="warn" data-testid="rc-punching-opening-note">{t('rcSheets.v.punchingOpening')} ({fmt(fig.opening.share * 100, 0)} %)</li>{/if}
     {#if short !== null}<li class="warn" data-testid="rc-punching-short-edge">{tp('rcSheets.punchFig.edgeAt', { e: cm(short) })}</li>{/if}
     {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (${planAxis('x')}) · ${fig.integrity.y} (${planAxis('y')})`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
     {#if fig.reinforcement}
@@ -79,6 +86,8 @@
   .edge { stroke: var(--st-text-2); stroke-width: 2; }
   .col { fill: color-mix(in srgb, var(--st-section-grey) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
   .perim { fill: none; stroke: var(--st-accent, #4ecdc4); stroke-width: 1.8; stroke-dasharray: 6 3; }
+  .perim.lost { stroke: var(--st-text-3); stroke-width: 1; stroke-dasharray: 2 3; }
+  .hole { fill: var(--st-surface-2); stroke: var(--st-text-3); stroke-width: 1; }
   .studs { fill: none; stroke: var(--st-rc-c3); stroke-width: 1.2; }
   .integ { stroke: var(--st-rc-integ); stroke-width: 1.6; }
   .dim { stroke: var(--st-text-3); stroke-width: 1; }

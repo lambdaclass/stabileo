@@ -45,7 +45,7 @@ describe('a cap at a property line, its column past its piles, proposed for the 
   const ground = [{ name: 'clay', thickness: 30, shaftFrictionKPa: 60, tipResistanceKPa: 2000 }];
   const counted = { ...ctx, criteria: criteriaOf({ footingPileTensionShare: 70 }) };
   const atLine = (side: 1 | -1): FootingDemand => ({
-    ...demand(1500, 0), combos: [{ combo: '1.2D+1.6L', N: 2100, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
+    ...demand(1800, 0), combos: [{ combo: '1.2D+1.6L', N: 2520, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
     piles: { ...spec, capacity: 0, source: 'layers', strata: ground }, edge: { anchor: [side, 0], source: 'lines', balance: 'eccentric', partners: [] },
   });
   for (const side of [1, -1] as const) {
