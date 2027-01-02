@@ -21,6 +21,7 @@
 {/if}
 {#if checks.length}
   <table data-testid="seat-checks"><tbody>{#each checks as c (c.labelKey)}<tr class:over={c.ratio > 1}><th scope="row">{t(c.labelKey)}<small>{c.key}</small></th><td>{c.unit ? `${amount(c.demand, c.unit)} / ${amount(c.capacity, c.unit)}` : ''}</td><td>{Math.round(c.ratio * 100)} %</td></tr>{/each}</tbody></table>
+  {#if checks.some((c) => c.labelKey === 'bim.steel.check.webPull')}<p data-testid="seat-own">{t('bim.steel.check.webPullNote')}</p>{/if}
 {/if}
 
 <style>
