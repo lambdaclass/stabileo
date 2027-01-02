@@ -323,7 +323,7 @@ const overlay: Record<string, string> = {
   "conn.gap.fvExcl.scope": "Grados 4.6 y 5.6. Destildar «roscas en el plano de cortante» no cambia el número, y la casilla no lo advierte por sí sola.",
   "conn.gap.fvExcl.title": "Roscas fuera del plano de cortante, sin tabular para 4.6 y 5.6",
   "conn.gap.torsion.scope": "Ninguna, en lo que hace a los dos verificadores: ni tornillos ni soldaduras consumen Mx.",
-  "conn.joints.what": "Se detecta todo nodo con dos o más barras concurrentes. La detección es geométrica: no distingue viga-pilar de empalme ni de base, y no lee liberaciones de extremo.",
+  "conn.joints.what": "Es unión todo nodo donde concurren dos o más barras, y también el pie de un pilar de acero sin otra barra en su apoyo. Un pilote que sigue de largo por los resortes del suelo no lo es.",
   "conn.sec.bolts.purpose": "Cortante, tracción, aplastamiento e interacción de un grupo de tornillos. Cálculo experimental.",
   "conn.sec.bolts.title": "Tornillos",
   "conn.shear": "Cortante",

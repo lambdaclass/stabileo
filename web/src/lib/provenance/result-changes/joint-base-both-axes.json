@@ -1,0 +1,58 @@
+{
+  "id": "joint-base-both-axes",
+  "date": "2027-01-02",
+  "prs": [
+    3302
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "jointDesigns"
+      ],
+      [
+        "jointBases"
+      ]
+    ]
+  },
+  "title": {
+    "en": "Fixed bases take moments about both axes, and every column foot is listed",
+    "es": "Las bases empotradas toman momentos en los dos ejes, y aparecen los pies de todas las columnas",
+    "pt": "As bases engastadas absorvem momentos nos dois eixos, e todos os pés de pilar aparecem",
+    "de": "Eingespannte Füße nehmen Momente um beide Achsen auf, und alle Stützenfüße werden aufgeführt",
+    "fr": "Les pieds encastrés reprennent des moments selon les deux axes, et tous les pieds de poteau figurent dans la liste",
+    "hu": "A befogott talpak mindkét tengely körüli nyomatékot felveszik, és minden oszloptalp szerepel a listában",
+    "tr": "Ankastre tabanlar iki eksende moment alıyor ve tüm kolon ayakları listeleniyor",
+    "it": "Le basi incastrate assorbono momenti attorno ai due assi, e compaiono i piedi di tutte le colonne",
+    "nl": "Ingeklemde voeten nemen momenten om beide assen op, en elke kolomvoet staat in de lijst",
+    "zh": "固接柱脚可承受绕两轴的弯矩，所有柱脚均列出",
+    "ru": "Защемлённые базы воспринимают моменты относительно обеих осей, и в списке есть базы всех колонн",
+    "id": "Dasar jepit memikul momen terhadap kedua sumbu, dan setiap kaki kolom tercantum",
+    "ja": "固定柱脚が両軸まわりのモーメントを受け、すべての柱脚が一覧に出ます",
+    "vi": "Chân cột ngàm chịu mô men quanh cả hai trục, và mọi chân cột đều có trong danh sách",
+    "ko": "고정 주각이 두 축의 모멘트를 받고, 모든 주각이 목록에 나옵니다",
+    "pl": "Podstawy utwierdzone przejmują momenty względem obu osi, a na liście są wszystkie stopy słupów"
+  },
+  "explanation": {
+    "en": "Propose the steel joints again and check the bases. A fixed base with a moment about the weak axis of its column was left unresolved; it is now designed for both moments at once, with a distribution that is a criterion of ours. The weld of the column to its plate is now checked at the point that takes most. Its demand can be up to three times what was shown, so a base that showed as verified may not pass now. The foot of a steel column that stands alone on its support did not appear in the list, the sheets or the quantities, and now it does. A pile that runs on through its springs is no longer offered a base plate.",
+    "es": "Volvé a proponer las uniones metálicas y revisá las bases. Una base empotrada con momento en el eje débil de su columna quedaba sin resolver; ahora se diseña para los dos momentos a la vez, con un reparto que es un criterio nuestro. La soldadura de la columna con su placa se verifica ahora en el punto más cargado. Su demanda puede ser hasta tres veces la que se mostraba, así que una base que figuraba como verificada puede no cumplir ahora. El pie de una columna de acero sin otra barra en su apoyo no aparecía en la lista, los planos ni el cómputo, y ahora sí. A un pilote que sigue de largo por sus resortes ya no se le propone una placa de base.",
+    "pt": "Proponha de novo as ligações metálicas e revise as bases. Uma base engastada com momento no eixo fraco do pilar ficava sem resolver; agora é dimensionada para os dois momentos ao mesmo tempo, com uma distribuição que é um critério nosso. A solda do pilar com a placa agora é verificada no ponto mais solicitado. A solicitação pode ser até três vezes a que era mostrada, portanto uma base que aparecia como verificada pode não atender agora. O pé de um pilar de aço sozinho sobre o apoio não aparecia na lista, nas pranchas nem nos quantitativos, e agora aparece. Uma estaca que continua através de suas molas não recebe mais uma placa de base.",
+    "de": "Schlagen Sie die Stahlverbindungen neu vor und prüfen Sie die Füße. Ein eingespannter Fuß mit einem Moment um die schwache Achse seiner Stütze blieb ungelöst; jetzt wird er für beide Momente zugleich bemessen, mit einer Verteilung nach unserem eigenen Kriterium. Die Schweißnaht zwischen Stütze und Platte wird nun an der am stärksten beanspruchten Stelle nachgewiesen. Ihre Beanspruchung kann bis zum Dreifachen des angezeigten Werts betragen, sodass ein als erfüllt angezeigter Fuß jetzt nicht mehr genügen kann. Der Fuß einer Stahlstütze, die allein auf ihrem Auflager steht, fehlte in Liste, Plänen und Mengen und erscheint jetzt. Für einen Pfahl, der durch seine Federn weiterläuft, wird keine Fußplatte mehr vorgeschlagen.",
+    "fr": "Proposez de nouveau les assemblages métalliques et vérifiez les pieds. Un pied encastré avec un moment selon l’axe faible de son poteau restait non résolu ; il est maintenant dimensionné pour les deux moments à la fois, avec une répartition qui est notre propre critère. La soudure du poteau sur sa platine est vérifiée au point le plus sollicité. Sa sollicitation peut atteindre trois fois celle qui était affichée : un pied affiché comme vérifié peut donc ne plus l’être. Le pied d’un poteau en acier seul sur son appui n’apparaissait ni dans la liste, ni sur les plans, ni dans le métré ; il y figure maintenant. Un pieu qui se prolonge à travers ses ressorts ne reçoit plus de platine.",
+    "hu": "Javasolja újra az acélkapcsolatokat, és ellenőrizze a talpakat. Az a befogott talp, amelynek oszlopa a gyenge tengely körül is nyomatékot hozott, megoldatlan maradt; most egyszerre mindkét nyomatékra méretezett, a saját kritériumunk szerinti elosztással. Az oszlop és a talplemez közötti varratot most a legjobban igénybe vett pontján ellenőrizzük. Igénybevétele akár háromszorosa lehet a korábban mutatottnak, ezért egy megfeleltnek jelzett talp most nem biztos, hogy megfelel. A támaszán egyedül álló acéloszlop talpa nem szerepelt a listában, a terveken és a mennyiségekben; most szerepel. A rugóin továbbfutó cölöphöz már nem javasolunk talplemezt.",
+    "tr": "Çelik birleşimleri yeniden önerin ve tabanları kontrol edin. Kolonunun zayıf ekseni etrafında moment alan ankastre taban çözümsüz kalıyordu; artık bize ait bir dağılım ölçütüyle iki momente birden boyutlandırılıyor. Kolonu levhasına bağlayan kaynak artık en çok zorlanan noktasında kontrol ediliyor. Talebi gösterilenin üç katına kadar çıkabilir; bu yüzden sağlıyor görünen bir taban artık sağlamayabilir. Mesnedi üzerinde tek başına duran çelik kolonun ayağı listede, paftalarda ve metrajda görünmüyordu; artık görünüyor. Yaylarının içinden devam eden bir kazığa artık taban levhası önerilmiyor.",
+    "it": "Proporre di nuovo i collegamenti in acciaio e controllare le basi. Una base incastrata con un momento attorno all’asse debole della colonna restava non risolta; ora è dimensionata per i due momenti insieme, con una ripartizione che è un criterio nostro. La saldatura della colonna alla piastra è ora verificata nel punto più sollecitato. La sua sollecitazione può arrivare a tre volte quella mostrata, quindi una base che risultava verificata può non esserlo più. Il piede di una colonna in acciaio sola sul suo vincolo non compariva nell’elenco, nelle tavole né nel computo, e ora compare. A un palo che prosegue attraverso le sue molle non viene più proposta una piastra di base.",
+    "nl": "Stel de staalverbindingen opnieuw voor en controleer de voeten. Een ingeklemde voet met een moment om de zwakke as van zijn kolom bleef onopgelost; nu wordt hij voor beide momenten tegelijk gedimensioneerd, met een verdeling die ons eigen criterium is. De las tussen kolom en plaat wordt nu getoetst op het zwaarst belaste punt. De belasting kan tot drie keer zo groot zijn als getoond, dus een voet die als goedgekeurd stond kan nu niet meer voldoen. De voet van een stalen kolom die alleen op zijn steunpunt staat ontbrak in de lijst, op de tekeningen en in de hoeveelheden, en staat er nu in. Voor een paal die door zijn veren heen doorloopt wordt geen voetplaat meer voorgesteld.",
+    "zh": "请重新生成钢节点方案并检查柱脚。以前柱绕弱轴有弯矩的固接柱脚为未解决；现在同时按两个弯矩设计，其分配方式是我们自定的准则。柱与底板的焊缝现在按受力最大的点验算，其需求最多可达以前显示值的三倍，因此原先显示通过的柱脚现在可能不满足。单独立在支座上的钢柱柱脚以前不出现在列表、图纸和工程量中，现在会出现。贯穿其弹簧支座继续延伸的桩不再生成底板。",
+    "ru": "Предложите стальные узлы заново и проверьте базы. Защемлённая база с моментом относительно слабой оси колонны оставалась нерешённой; теперь она рассчитывается сразу на оба момента, с распределением по нашему собственному критерию. Сварной шов колонны с плитой теперь проверяется в наиболее нагруженной точке. Усилие в нём может быть до трёх раз больше показанного, поэтому база, отмеченная как проходящая, теперь может не пройти. База стальной колонны, стоящей на опоре отдельно, не попадала в список, чертежи и ведомости, а теперь попадает. Для сваи, проходящей через свои пружины, опорная плита больше не предлагается.",
+    "id": "Usulkan kembali sambungan baja dan periksa dasar kolomnya. Dasar jepit dengan momen terhadap sumbu lemah kolomnya sebelumnya dibiarkan tak terselesaikan; kini didesain untuk kedua momen sekaligus, dengan pembagian yang merupakan kriteria kami sendiri. Las kolom ke pelatnya kini diperiksa pada titik yang paling terbebani. Kebutuhannya bisa sampai tiga kali nilai yang ditampilkan, sehingga dasar yang tampak memenuhi kini mungkin tidak lolos. Kaki kolom baja yang berdiri sendiri di tumpuannya tidak muncul di daftar, gambar, maupun volume, dan kini muncul. Tiang pancang yang menerus melalui pegasnya tidak lagi diusulkan pelat dasar.",
+    "ja": "鉄骨接合部をもう一度提案し、柱脚を確認してください。柱の弱軸まわりにもモーメントがある固定柱脚は未解決のままでしたが、両方のモーメントに対して同時に設計します。その分担は独自の基準です。柱とベースプレートの溶接は、最も負担の大きい点で検定します。必要な耐力は以前の表示の最大 3 倍になることがあり、満足と表示されていた柱脚が満たさなくなることがあります。支点の上に単独で立つ鉄骨柱の柱脚は、一覧、図面、数量に出ていませんでしたが、出るようになりました。ばねを貫いて続く杭には、ベースプレートを提案しません。",
+    "vi": "Hãy đề xuất lại các mối nối thép và kiểm tra các chân cột. Chân cột ngàm có mô men quanh trục yếu của cột trước đây bị để chưa giải quyết; nay được thiết kế cho cả hai mô men cùng lúc, với cách phân bố là tiêu chí của chúng tôi. Đường hàn cột vào bản đế nay được kiểm tra tại điểm chịu lực lớn nhất. Lực yêu cầu có thể đến ba lần giá trị từng hiển thị, nên chân cột từng báo đạt có thể nay không đạt. Chân của cột thép đứng một mình trên gối trước đây không có trong danh sách, bản vẽ và khối lượng, nay đã có. Cọc chạy liên tục qua các lò xo của nó không còn được đề xuất bản đế.",
+    "ko": "강재 접합부를 다시 제안하고 주각을 확인하세요. 기둥의 약축에 대한 모멘트가 있는 고정 주각은 미해결로 남았지만, 이제 두 모멘트에 대해 동시에 설계합니다. 그 분배는 자체 기준입니다. 기둥과 베이스 플레이트의 용접은 이제 가장 크게 부담하는 점에서 검토합니다. 요구값이 이전 표시값의 최대 세 배가 될 수 있으므로, 만족으로 표시되던 주각이 이제 통과하지 못할 수 있습니다. 지점 위에 홀로 선 강재 기둥의 주각은 목록, 도면, 물량에 나오지 않았지만 이제 나옵니다. 스프링을 지나 계속되는 말뚝에는 더 이상 베이스 플레이트를 제안하지 않습니다.",
+    "pl": "Zaproponuj ponownie połączenia stalowe i sprawdź podstawy. Podstawa utwierdzona z momentem względem słabszej osi słupa pozostawała nierozwiązana; teraz jest wymiarowana na oba momenty naraz, z rozdziałem według naszego własnego kryterium. Spoina słupa z blachą jest teraz sprawdzana w najbardziej obciążonym punkcie. Jej obciążenie może być nawet trzy razy większe od pokazywanego, więc podstawa oznaczona jako spełniająca może teraz nie spełniać. Stopy stalowego słupa stojącego samotnie na podporze nie było na liście, rysunkach ani w zestawieniach, a teraz jest. Dla pala biegnącego dalej przez swoje sprężyny nie jest już proponowana blacha podstawy."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-joint-base-both-axes.md",
+    "heading": "Fixed bases take moments about both axes, and every column foot is listed"
+  }
+}

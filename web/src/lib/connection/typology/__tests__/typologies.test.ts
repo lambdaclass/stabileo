@@ -4,7 +4,7 @@
  * = 77,75 kN, φ·Fnt·Ab = 146,08 kN; fillets E70 (FEXX 480): 17,28 kN per cm² of throat area.
  */
 import { describe, it, expect } from 'vitest';
-import { defaultParams, designTypology, proposeTypology, sizeTypology, type JointMember, type TypologyContext } from '../index';
+import { defaultParams, designTypology, proposeAndSize, proposeTypology, sizeTypology, type JointMember, type TypologyContext, type TypologyParams } from '../index';
 import { holeOf } from '../shared';
 
 const IPE360 = { name: 'IPE 360', shape: 'I', d: 360, bf: 170, tf: 12.7, tw: 8, r: 18, A: 7270, Fy: 240, Fu: 370 };
@@ -139,6 +139,13 @@ describe('weak-axis moment (#532)', () => {
     // about the weak one (240³ + 240³ − 10³)/6 + 412·5² = 4,618·10⁶. At the tip of a flange 50000·120/13,249·10⁶ = 0,4529 kN/mm
     // and 20000·120/4,618·10⁶ = 0,5197, with 30/1352 of shear across: 0,9728·1352 = 1315 kN. One moment alone, 613.
     expect([get(d, 'joint.typ.check.weld').demand, get(one, 'joint.typ.check.weld').demand]).toEqual([expect.closeTo(1315.3, 0), expect.closeTo(613, 0)]);
+  });
+  it('sizing a fixed base takes the fillet past 16 mm where a round column needs it', () => {
+    const tube = { ...HEB240, name: 'CHS 508x16', shape: 'CHS', d: 508, bf: 508, tf: 16, tw: 16 };
+    const d = proposeAndSize({ ...ctx([M({ id: 1, kind: 'column', section: tube, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -900, V: 90, M: 560 })], 'fixed'), concreteFc: 35 });
+    expect(d.state).toBe('designed');
+    expect((d as { params: TypologyParams }).params.weldLeg).toBeGreaterThan(16);
+    expect(get(d as never, 'joint.typ.check.weld').ratio).toBeLessThanOrEqual(1);
   });
   it('a column ending at the joint (knee) or the other column of a splice counts', () => {
     const knee = designTypology('knee', ctx([M({ id: 1, kind: 'beam', M: 100, V: 50 }), { ...below, Mw: 5, M: 100 }]), plate, 1);

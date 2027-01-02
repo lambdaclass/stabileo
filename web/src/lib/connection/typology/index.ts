@@ -133,7 +133,7 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
       if (has('base.bearing') && (d.params.plateN ?? 0) < 1200) { next.plateN = (d.params.plateN ?? 300) + 50; next.plateB = (d.params.plateB ?? 300) + 50; }
       else if (has('base.plate') && p.plateT < 60) next.plateT = p.plateT + 5;
       else if (anchors) Object.assign(next, anchors);
-      else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
+      else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 25) next.weldLeg = p.weldLeg + 1;
       else break;
       p = next; d = designTypology(kind, ctx, p, mainId); continue;
     }
