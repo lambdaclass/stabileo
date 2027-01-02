@@ -5,7 +5,7 @@ import { footingPunching, plainOf, sectionReadings, sectionStress, toldOf, type 
 import { cageLegs, legsCrossed, legsFor } from '../footing-cage';
 import { columnRect, grow, type FootingPlan, type Rect } from '../footing-mechanics';
 import { designCage, designPunchingFix, punchingReading, type PunchingCase, type PunchingSite } from '../footing-punching';
-import { punchingChecks, punchingSteps } from '../footing-punching-row';
+import { punchingChecks, sectionSteps } from '../footing-punching-row';
 import { groupedArea, holding, type OtherLoad } from '../footing-shared-sections';
 
 const fmt = (v: number, d = 2) => v.toFixed(d);
@@ -20,7 +20,6 @@ const soilOf = (B: number, L: number, loads: ReadonlyArray<{ x: number; y: numbe
 
 describe('a section of a footing that holds more than one column', () => {
   /** A 6 × 6 m mat 0,5 m deep with two columns near a corner, 0,8 m apart, and a third that keeps the soil even. */
-  const loads = [{ x: -1.8, y: -1.8, N: 900 }, { x: -2.6, y: -1.8, N: 900 }];
   const field = { at: () => 60, qMax: 60 } as unknown as ReturnType<typeof pressureField>;
   const others: OtherLoad[] = [{ name: 'C2', area: square(-2.6, -1.8), a: act(900) }];
   const on: Punching = { f: field, p: planAt(6, 6, -1.8, -1.8), a: act(900), stub: 0, held: false, others };
@@ -32,11 +31,12 @@ describe('a section of a footing that holds more than one column', () => {
     expect(corner.Vu).toBeCloseTo(1800 - 60 * 1.65 ** 2, 9);
   });
 
-  it('known wrong result: with one load it read 0.56 of its strength; with both the corner is past it', () => {
+  it('known wrong result: alone it read 0.40 of its strength; the corner round both takes 1.77, and the steps name them', () => {
     const alone = footingPunching(field, on.p, 0.5, on.a, 0, 25), both = footingPunching(field, on.p, 0.5, on.a, 0, 25, false, others);
-    expect(alone.utilization).toBeLessThan(1);
-    expect(both.utilization).toBeGreaterThan(1);
+    expect(alone.utilization).toBeCloseTo(0.405, 3);
+    expect(both.utilization).toBeCloseTo(1.773, 3);
     expect(both.position).toBe('corner');
+    expect(sectionSteps(toldOf(both.load), fmt, 'C1')[0]!.formula).toBe('C1 + C2');
   });
 
   it('the moments are those of both loads and the soil about the sides, by hand', () => {
