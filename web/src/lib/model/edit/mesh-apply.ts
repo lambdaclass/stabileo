@@ -8,6 +8,7 @@ import { modelStore } from '../../store/model.svelte';
 import { findCoincidentNode } from '../../engine/mesh-weld';
 import { weldTolerance } from '../weld-tolerance';
 import { CUT_TOL, splitAtNodes } from './cut-members';
+import { seatOnMembers, type Line } from './seat-on-members';
 import { generateMesh, type MeshInput, type MeshOutput } from './mesher';
 import type { Vec3 } from './affine';
 import type { ShellOffset } from '../element-3d-metadata';
@@ -112,10 +113,16 @@ export function placeMesh(mesh: MeshOutput): MeshPlacement {
     return null;
   };
   const newNodes = new Map<number, Vec3>();
+  const members = membersIn(mesh.points).map((id): Line => {
+    const e = modelStore.elements.get(id)!, a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+    return [[a.x, a.y, a.z ?? 0], [b.x, b.y, b.z ?? 0]];
+  });
   let next = -1;
-  const nodeIds = mesh.points.map(p => {
-    const hit = near(...p);
+  const nodeIds = mesh.points.map((point, i) => {
+    const hit = near(...point);
     if (hit !== null) return hit;
+    // The sides of a plate run straight from corner to corner: only what is inside them may move.
+    const p = mesh.boundary.has(i) ? point : seatOnMembers(point, members, mesh.plane);
     while (modelStore.nodes.has(next)) next--;
     const id = next--;
     newNodes.set(id, p);
@@ -132,14 +139,13 @@ export function placeMesh(mesh: MeshOutput): MeshPlacement {
   return { newNodes, nodeIds, cells };
 }
 
-function membersNear(ids: readonly number[]): number[] {
+const membersNear = (ids: readonly number[]): number[] =>
+  membersIn(ids.flatMap((id): Vec3[] => { const n = modelStore.nodes.get(id); return n ? [[n.x, n.y, n.z ?? 0]] : []; }));
+
+/** The members that reach the box of these points. */
+function membersIn(points: readonly Vec3[]): number[] {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const id of ids) {
-    const n = modelStore.nodes.get(id);
-    if (!n) continue;
-    const p = [n.x, n.y, n.z ?? 0];
-    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, p[k]!); hi[k] = Math.max(hi[k]!, p[k]!); }
-  }
+  for (const p of points) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, p[k]!); hi[k] = Math.max(hi[k]!, p[k]!); }
   if (!(lo[0]! <= hi[0]!)) return [];
   const out: number[] = [];
   for (const e of modelStore.elements.values()) {

@@ -10,14 +10,14 @@ beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStor
 
 const Q = 10;
 
-/** A floor of slabs on beams and columns at the lines given, `noise` off in plan at each joint; the vertical reaction and the largest moment of its beams under `Q` on them, or 50 kN on a joint. */
-function floor(xs: number[], ys: number[], { noise = 0, loaded = true } = {}) {
+/** A floor of slabs on beams and columns at the lines given, turned by `angle` and `noise` off in plan at each joint; the vertical reaction and the largest moment of its beams under `Q` on them, or 50 kN on a joint. */
+function floor(xs: number[], ys: number[], { noise = 0, loaded = true, angle = 0 } = {}) {
   const material = modelStore.addMaterial({ name: 'H-25', e: 23500, nu: 0.2, rho: 0, fy: 25, fc: 25 } as never);
   const section = modelStore.addSection({ name: '30×50', a: 0.15, iy: 3.125e-3, iz: 1.125e-3, j: 2.8e-3, b: 0.3, h: 0.5, shape: 'rect' } as never);
   const bar = (i: number, j: number) => { const e = modelStore.addElement(i, j, 'frame'); modelStore.updateElement(e, { sectionId: section, materialId: material }); return e; };
   let turn = 0;
   const off = () => noise * [1, -1, 0.5, -0.5][turn++ % 4]!;
-  const top = xs.map((x) => ys.map((y) => modelStore.addNode(x + off(), y + off(), 3.4)));
+  const top = xs.map((x) => ys.map((y) => modelStore.addNode(x * Math.cos(angle) - y * Math.sin(angle) + off(), x * Math.sin(angle) + y * Math.cos(angle) + off(), 3.4)));
   const columns = top.flat().map((n) => { const p = modelStore.nodes.get(n)!, foot = modelStore.addNode(p.x, p.y, 0); modelStore.addSupport(foot, 'fixed3d'); return bar(foot, n); });
   const beams: number[] = [];
   xs.forEach((_, i) => ys.forEach((_, j) => { if (i + 1 < xs.length) beams.push(bar(top[i]![j]!, top[i + 1]![j]!)); if (j + 1 < ys.length) beams.push(bar(top[i]![j]!, top[i]![j + 1]!)); }));
@@ -56,6 +56,36 @@ describe('a slab whose corners have more than six decimals', () => {
   it('is calculated when its corners are off the rectangle by less than a micron, as a drawing brings them', () => {
     const beams = floor([0.1, 7.1], [0.1, 4.1], { noise: 3e-7 });
     expect(beams.up / beams.total).toBeCloseTo(1, 9);
+  }, 60_000);
+
+  it.each([[1e-9, true], [3e-7, true], [1e-8, false]])('and when it is turned in plan too: %s m off, beams loaded %s', (noise, loaded) => {
+    const turned = floor([0, 7.1, 11.3], [0, 4.1], { noise, loaded, angle: 0.4 });
+    expect(turned.up / turned.total).toBeCloseTo(1, 9);
+  }, 60_000);
+});
+
+describe('a slab with a beam inside it', () => {
+  it.each([
+    ['its corners off by less than a micron', 0, [[0, 0], [6, 0], [6, 4], [1e-6, 4]]],
+    ['the same, turned in plan', 0.4, [[0, 0], [6, 0], [6, 4], [1e-6, 4]]],
+    ['its corners in thirds of a metre', 0, [[1 / 3, 1 / 3], [19 / 3, 1 / 3], [19 / 3, 13 / 3], [1 / 3, 13 / 3]]],
+  ] as const)('shares its load along the beam: %s', (_, angle, corners) => {
+    const material = modelStore.addMaterial({ name: 'H-25', e: 23500, nu: 0.2, rho: 0, fy: 25, fc: 25 } as never);
+    const section = modelStore.addSection({ name: '30×50', a: 0.15, iy: 3.125e-3, iz: 1.125e-3, j: 2.8e-3, b: 0.3, h: 0.5, shape: 'rect' } as never);
+    const at = (x: number, y: number, z: number) => modelStore.addNode(x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), z);
+    const bar = (i: number, j: number) => { const e = modelStore.addElement(i, j, 'frame'); modelStore.updateElement(e, { sectionId: section, materialId: material }); return e; };
+    const top = corners.map(([x, y]) => at(x, y, 3));
+    corners.forEach(([x, y], k) => { const foot = at(x, y, 0); modelStore.addSupport(foot, 'fixed3d'); bar(foot, top[k]!); });
+    const x = corners[0][0] + 3, mid = [at(x, corners[0][1], 3), at(x, corners[2][1], 3)];
+    for (const [i, j] of [[top[0], mid[0]], [mid[0], top[1]], [top[1], top[2]], [top[2], mid[1]], [mid[1], top[3]], [top[3], top[0]]]) bar(i!, j!);
+    const inner = bar(mid[0]!, mid[1]!);
+    createPlate({ outline: top, materialId: material, thickness: 0.15 });
+    modelStore.addDistributedLoad3D(inner, 0, 0, -Q, -Q);
+    expect(preparePlatesForAnalysis().ok).toBe(true);
+    expect(modelStore.elements.has(inner), 'the mesh has cut the beam').toBe(false);
+    const r = modelStore.solve3D(false, false, true);
+    if (!r || typeof r === 'string') throw new Error(String(r));
+    expect(r.reactions.reduce((t, q) => t + q.fz, 0) / (Q * 4)).toBeCloseTo(1, 9);
   }, 60_000);
 });
 
