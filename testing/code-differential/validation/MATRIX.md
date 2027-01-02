@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 5824 rows for the fast tier: 5810 are compared and 14 are kept for the record only. Of the 5415 comparisons of loads, steel and concrete, 5225 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
+The reference writes 5899 rows for the fast tier: 5885 are compared and 14 are kept for the record only. Of the 5490 comparisons of loads, steel and concrete, 5300 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 1211 |
+| fail → fail | 1241 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 1729 |
+| ok → ok | 1774 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -144,22 +144,22 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 7 of 17 | 364 of 366 | 1 |  | 1 |
+| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 7 of 17 | 369 of 371 | 1 |  | 1 |
 | `cirsoc-2005` | AR | cirsoc-201 | 2005 | reserved | reserved | — | 0 of 17 | — |  |  |  |
-| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 7 of 17 | 364 of 366 | 1 |  | 1 |
-| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 17 | 155 of 159 |  |  | 4 |
-| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 17 | 157 of 159 |  |  | 2 |
-| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 17 | 155 of 159 |  |  | 4 |
-| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 6 of 17 | 153 of 159 |  |  | 6 |
-| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 6 of 17 | 223 of 226 |  |  | 3 |
-| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 5 of 17 | 333 of 335 |  |  | 2 |
-| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 6 of 17 | 198 of 201 |  |  | 3 |
-| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 7 of 17 | 356 of 358 |  |  | 2 |
-| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 7 of 17 | 356 of 358 |  |  | 2 |
-| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 7 of 17 | 356 of 358 |  |  | 2 |
-| `ntc-concreto-2023` | MX | ntc-concreto | 2023 | selectable | yes | 0 of 1 | 2 of 17 | 95 of 95 |  |  |  |
-| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 7 of 17 | 356 of 358 |  |  | 2 |
-| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 7 of 17 | 356 of 358 |  |  | 2 |
+| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 7 of 17 | 369 of 371 | 1 |  | 1 |
+| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 17 | 160 of 164 |  |  | 4 |
+| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 17 | 162 of 164 |  |  | 2 |
+| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 17 | 160 of 164 |  |  | 4 |
+| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 6 of 17 | 158 of 164 |  |  | 6 |
+| `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 6 of 17 | 228 of 231 |  |  | 3 |
+| `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 5 of 17 | 338 of 340 |  |  | 2 |
+| `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 6 of 17 | 203 of 206 |  |  | 3 |
+| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 7 of 17 | 361 of 363 |  |  | 2 |
+| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 7 of 17 | 361 of 363 |  |  | 2 |
+| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 7 of 17 | 361 of 363 |  |  | 2 |
+| `ntc-concreto-2023` | MX | ntc-concreto | 2023 | selectable | yes | 0 of 1 | 2 of 17 | 100 of 100 |  |  |  |
+| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 7 of 17 | 361 of 363 |  |  | 2 |
+| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 7 of 17 | 361 of 363 |  |  | 2 |
 
 ## steel
 

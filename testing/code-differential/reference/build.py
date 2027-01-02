@@ -53,7 +53,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'line.capacity': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.every-station': 'beam.flexure', 'line.capacity': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
@@ -502,6 +502,20 @@ def concrete_cases(seed=None, count=0):
                                   load=dict(w_kN_m=10.0),
                                   expect=[row('line.capacity', 'resistance', 'kN·m', concrete.pulled_moment(code, b, h, layers, fck, fy, 0.0), 'rc.flexure', '8.4.2(2), 8.4.3(2), 8.4.4(1), 9.2.1.3(3), 6.1', src,
                                               note='the force of a bar varies linearly over its anchorage length; the clauses read in Annex 19 of the Spanish Código Estructural, which carries them with the same numbers')], required=['flexure']))
+        b, h, fck, bar, cut, tie = 250, 550, 25, 16, 3, 10
+        layers = [(cover + stirrup + tie / 2, 2 * concrete.bar_area(tie)), (h - cover - stirrup - bar / 2, cut * concrete.bar_area(bar))]
+        tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+        band = VERDICT_BAND * TOL[tol][0]
+        for label, n_largest, n_lesser, share in (('pulled/below', -80.0, -180.0, 1 - band), ('pulled/above', -80.0, -180.0, 1 + band), ('pressed/below', 0.0, 150.0, 1 - band), ('pressed/above', 0.0, 150.0, 1 + band), ('no-axial/below', 0.0, 0.0, 1 - band)):
+            loads = concrete.station_pairs(code, b, h, layers, fck, fy, ((0.8, n_largest), (share, n_lesser)))
+            worst = concrete.worst_pair(code, b, h, layers, fck, fy, loads)
+            cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-stations/b%dx%d-%dd%d-fc%d/%s/%s' % (b, h, cut, bar, fck, label, code), group='beam.stations',
+                              inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=5, dia_mm=bar)], bottom_past_the_cut=[dict(count=cut, dia_mm=bar)], top=[dict(count=2, dia_mm=tie)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100),
+                                          clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                              hypotheses=['two combinations, each with one sagging moment about mid-depth and one axial force along the middle of the span', 'two of the five bottom bars are cut between midspan and the station read, at 4.5 m',
+                                          'the reference reads both pairs at that station; the worst asks %.3f of its strength' % worst],
+                              load=dict(pairs=[dict(M_kNm=round(m, 4), N_kN=n) for m, n in loads]),
+                              expect=[verdict('flexure.every-station', 'ok' if worst <= 1 else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
         bw, h, bf, hf, fck, bar = 250, 550, 900, 120, 25, 16
         for form in ('tee', 'slab', 'invL'):
             for n in (-200.0, 200.0):

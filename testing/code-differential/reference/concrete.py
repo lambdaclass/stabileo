@@ -190,6 +190,21 @@ def anchorage_length(fck, fyk, dia):
     return max(required, 0.3 * required, 10 * dia, 100.0)
 
 
+def strength_with(code, b, h, layers, fck, fyk, n_kn):
+    """Design sagging moment about mid-depth with a design axial force, compression positive, kN·m."""
+    return beam_moment(code, b, h, layers, fck, fyk) if n_kn == 0 else moment_at(curve(code, b, h, layers, fck, fyk, npts=24000), n_kn)
+
+
+def station_pairs(code, b, h, layers, fck, fyk, shares):
+    """Pairs of moment and axial force, kN·m and kN, each moment a share of the strength with its own force."""
+    return [(share * strength_with(code, b, h, layers, fck, fyk, n), n) for share, n in shares]
+
+
+def worst_pair(code, b, h, layers, fck, fyk, pairs):
+    """The largest share of its strength any pair at a section asks."""
+    return max(m / strength_with(code, b, h, layers, fck, fyk, n) for m, n in pairs)
+
+
 def flanged_moment(code, bw, h, bf, hf, layers, fck, fyk, n_kn, sagging):
     """
     Design moment of a T of web `bw` and flange `bf` x `hf` on top, kN·m, with a design axial force at mid-depth, compression
