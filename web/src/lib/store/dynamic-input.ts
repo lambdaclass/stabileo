@@ -1,5 +1,5 @@
 /**
- * The input every dynamic analysis runs on: the model on its centerline, its mass source, and the
+ * The input every dynamic analysis runs on: the model with its offsets, its mass source, and the
  * densities that carry it. One builder for the advanced panel's modal, spectral, time history and
  * harmonic runs and for the spectral load cases, so none of them weighs the structure differently.
  */
@@ -18,7 +18,11 @@ import type { Subdivision } from '../model/edit/analysis-subdivision';
 import type { Meshed3D } from '../engine/eigen-mesh';
 
 /**
- * The static input on the centerline (the dynamic payloads carry no constraints for offset helpers).
+ * The static input of an advanced analysis.
+ *
+ * `offsets`: for an analysis whose solver takes the rigid arms of the member and shell offsets
+ * (P-Delta, the eigen-analyses and the dynamic ones). Without it the input is the centerline, and
+ * a model with offsets is refused: it would be answered for a model that is not the one drawn.
  *
  * `caseDisplacements`: for an analysis that solves the model's loads statically, every case
  * together as the linear "All loads" solve does (P-Delta, the imperfections' P-Delta, the
@@ -27,34 +31,29 @@ import type { Meshed3D } from '../engine/eigen-mesh';
  * (its supports enter at the first stage, so every case's displacement would too), the
  * pushover's load factor and the influence line. `uncut`: no member cut for a load.
  */
-export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) {
-  refuseOffCenterline(opts);
+export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boolean; offsets?: boolean } = {}) {
+  const { offsets = false, ...rest } = opts;
+  refuseUnsupported(opts);
   // The store's builder, so these analyses read the project's rules (self-weight as stated, the
   // shear-deformation switch, groups) exactly as Solve does.
-  const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false, ...opts });
+  const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: offsets && 'insertions', ...rest });
   if (!input) throw new Error(t('advanced.emptyModel'));
   return input;
 }
 
-/** `centerlineInput` with every straight member cut into the project's eigen divisions (`AnalysisSettings.eigenDivisions`). */
-export function meshedCenterlineInput(opts: { caseDisplacements?: boolean } = {}): Meshed3D {
-  refuseOffCenterline(opts);
-  const meshed = modelStore.buildMeshedSolverInput3D(eigenDivisionsOf(modelStore.model.analysis), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false, ...opts });
+/** The input with its offsets and every straight member cut into the project's eigen divisions (`AnalysisSettings.eigenDivisions`). */
+export function meshedAnalysisInput(opts: { caseDisplacements?: boolean } = {}): Meshed3D {
+  refuseUnsupported({ ...opts, offsets: true });
+  const meshed = modelStore.buildMeshedSolverInput3D(eigenDivisionsOf(modelStore.model.analysis), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: 'insertions', ...opts });
   if (!meshed) throw new Error(t('advanced.emptyModel'));
   return meshed;
 }
 
-function refuseOffCenterline(opts: { caseDisplacements?: boolean }): void {
+function refuseUnsupported(opts: { caseDisplacements?: boolean; offsets?: boolean }): void {
   // A jointed model would solve as rigid on the centerline: refused, as Solve's advanced paths do.
   if (modelStore.hasSlidingJoints()) throw new Error(t('advanced.slidingUnsupported'));
   if (modelStore.hasJoint3D()) throw new Error(t('advanced.jointsUnsupported'));
-  // A declared insertion (member offset) or shell offset would be solved on the node lines here,
-  // since this input is built without the helper nodes and rigid arms that carry them: centred
-  // results presented as the model's. Refused, as the joints are; the static solve and the
-  // combinations expand them (`member-offsets.ts`), and the engine's eigen solvers do take
-  // eccentric constraints, but this chain (mass source, spectral cases, histories) has not been
-  // carried through helper nodes, so it says so instead of answering for a model it did not solve.
-  if (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads)) {
+  if (!opts.offsets && (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads))) {
     throw new Error(t('advanced.offsetsUnsupported'));
   }
   // A case's imposed displacement on a direction no support holds is refused by node, as the
@@ -67,7 +66,7 @@ function refuseOffCenterline(opts: { caseDisplacements?: boolean }): void {
 
 /** The dynamic input with the project's mass source, its densities, and what was taken as mass. */
 export function dynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport } {
-  return withProjectMass(modelStore.model, centerlineInput());
+  return withProjectMass(modelStore.model, centerlineInput({ offsets: true }));
 }
 
 /**
@@ -75,7 +74,7 @@ export function dynamicInput(): { input: any; densities: Map<number, number>; re
  * to the members (`eigen-mesh.ts` `onMembers`).
  */
 export function meshedDynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport; sub: Subdivision } {
-  const meshed = meshedCenterlineInput();
+  const meshed = meshedAnalysisInput();
   return { ...withProjectMass(meshed.sub.model, meshed.input), sub: meshed.sub };
 }
 

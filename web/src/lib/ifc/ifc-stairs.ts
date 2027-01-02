@@ -149,9 +149,8 @@ export function placeStairs(stairs: readonly IfcStairRead[], levels: readonly Le
   };
   const idOf = (p: P) => findCoincidentNode(modelStore.model.nodes.values(), p.x, p.y, p.z);
   const tiedNodes = new Set<number>(), fixedNodes = new Set<number>();
-  // A stiff connector, not a rigid-link constraint: the constraints' check went over every node
-  // for each of them, which took a building's combinations from seconds to minutes, and a model with
-  // constraints withholds the participation factors its response spectrum needs.
+  // A stiff connector, not a rigid-link constraint: the constraints' check goes over every node
+  // for each of them, which takes a building's combinations from seconds to minutes.
   const tie = (id: number, master: number) => {
     if (tiedNodes.has(id) || fixedNodes.has(id)) return;
     modelStore.addConnector({ nodeI: master, nodeJ: id, kAxial: LINK_K, kShear: LINK_K, kShearZ: LINK_K, kMoment: LINK_KR, kBendY: LINK_KR, kBendZ: LINK_KR });

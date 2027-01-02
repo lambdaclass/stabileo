@@ -75,6 +75,7 @@ export function fragmentFromJSONModel(raw: JSONModel): Fragment {
       id: e.id, type: e.type, nodeI: e.nodeI, nodeJ: e.nodeJ, materialId: e.materialId, sectionId: e.sectionId,
       releaseI: clone(e.releaseI), releaseJ: clone(e.releaseJ),
       ...(e.offset ? { offset: clone(e.offset) } : {}),
+      ...(e.seat ? { seat: clone(e.seat) } : {}),
       ...(e.rollAngle !== undefined ? { rollAngle: e.rollAngle } : {}),
       ...(e.variableSection ? { variableSection: { ...e.variableSection } } : {}),
     }) as unknown as Element),

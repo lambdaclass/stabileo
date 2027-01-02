@@ -221,6 +221,8 @@ export interface GenMember {
   rollAngleDeg?: number;
   /** Flange bracing the generator knows of: the sheeting that holds a purlin's top flange. */
   bracing?: import('../steel/flange-bracing').SteelBracing;
+  /** The member rests on what it crosses, on the side this points to. */
+  seat?: import('../../model/element-3d-metadata').MemberSeat;
   /**
    * The end that takes the role's second section, when the member is of variable section: the
    * mid-span end of a rafter, the head of a column. The other end has the role's own profile.

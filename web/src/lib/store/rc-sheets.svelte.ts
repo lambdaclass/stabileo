@@ -1,5 +1,6 @@
 import { namedCombinations } from '../axes/case-names';
 import { axesKey } from '../axes/display';
+import { isRectangle } from '../rc-sheets/section-shape';
 import { ec2SetOf } from '../rc-sheets/ec2/basis';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
@@ -54,7 +55,7 @@ import { withLapFit } from '../rc-sheets/column-ties';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
-import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
+import { beamDemands, columnDemands, levelGeometry, punchingDemands, sectionAsBent, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
 import { atFloorHeight, floorHeight, slabPlan, type LevelGeometry, type LevelPlan } from '../rc-sheets/slab-plan';
 import type { PunchingRow } from '../rc-sheets/punching-row';
 import { FOUNDATION_SYSTEMS, type FootingRow, type FoundationSystem } from '../rc-sheets/footing-types';
@@ -203,11 +204,13 @@ export function setAdopted(key: string, value: Adopted | null, byHand = true): v
   save({ ...d, adopted, ...(edited.size ? { edited: [...edited] } : { edited: undefined }), ...(byHand ? {} : adoptionStamp(d, code)) });
 }
 
+const hasBase = (proposed: unknown) => !(typeof proposed === 'object' && proposed !== null && 'B' in proposed && !(Number(proposed.B) > 0));
+
 export function adoptAll(rows: ReadonlyArray<{ key: string; proposed: unknown }>): void {
   const d = withPreviewedLayout(rcSheetsData(), rows.map((r) => r.key));
   const live = liveAdopted(d, sheetCode());
   const adopted = { ...live };
-  for (const r of rows) if (!adopted[r.key]) adopted[r.key] = JSON.parse(JSON.stringify(r.proposed)) as Adopted;
+  for (const r of rows) if (!adopted[r.key] && hasBase(r.proposed)) adopted[r.key] = JSON.parse(JSON.stringify(r.proposed)) as Adopted;
   save({ ...d, adopted, ...adoptionStamp(d, sheetCode()) });
 }
 
@@ -1040,6 +1043,10 @@ export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOu
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), route: routeOf(g.physical.kind, g.physical.typology),
       elements: elements.length, shells: quads.length + plates.length,
+      otherShape: elements.map((id) => modelStore.elements.get(id)!).some((e) => {
+        const s = modelStore.sections.get(e.sectionId);
+        return !!s?.b && !!s.h && (g.physical.kind === 'column' ? !isRectangle(s) : !sectionAsBent({ nodes: modelStore.nodes as never, sections: modelStore.sections as never }, e as never));
+      }),
       memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),

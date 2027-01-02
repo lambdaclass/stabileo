@@ -17,7 +17,7 @@ import { COLORS } from './selection-helpers';
 import { memberStations } from './member-stations';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
-import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
+import { memberLocalCurve, type ElementEI, type EndMotion, type LocalCurve } from '../engine/member-deflection';
 import { takesNoBending } from '../engine/member-loads';
 import { movedMemberEnds } from '../engine/member-offsets';
 
@@ -58,8 +58,8 @@ function toGlobal(
 export function computeDeformedShape3DPair(
   nodeI: { id: number; x: number; y: number; z: number },
   nodeJ: { id: number; x: number; y: number; z: number },
-  dispI: Displacement3D,
-  dispJ: Displacement3D,
+  dispI: EndMotion,
+  dispJ: EndMotion,
   ef: ElementForces3D,
   eiData?: ElementEI,
   localY?: { x: number; y: number; z: number },
@@ -81,8 +81,8 @@ export function computeDeformedShape3DPair(
 export function computeDeformedShape3D(
   nodeI: { x: number; y: number; z: number },
   nodeJ: { x: number; y: number; z: number },
-  dispI: Displacement3D,
-  dispJ: Displacement3D,
+  dispI: EndMotion,
+  dispJ: EndMotion,
   ef: ElementForces3D,
   scale: number,
   eiData?: ElementEI,

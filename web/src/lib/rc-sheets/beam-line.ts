@@ -5,6 +5,7 @@ import { bentBarMandrel, minMandrelDiameter } from '../codes/cirsoc201/bar-geome
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { cutoffStations, evaluateCutoff, type CutoffLegality } from './cutoff';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { beamSectionAnswers } from './beam-section-query';
 import { minFlexuralSteelCm2, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, roundDown, stirrupsLabel } from './bars';
 import { hangerArea } from '../engine/design/beam-hangers';
@@ -12,7 +13,7 @@ import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type St
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
 import { extentOf, holds, outerOf } from './support-end';
-import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
+import { beamContext, beamRow, phiMnOf, pulledStress, relievedByCombo, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
@@ -84,6 +85,8 @@ export interface LineCode {
   alongFallback?: { clause: string };
   /** A span designed with the bars the line gives it, as the code's rows verify them. Absent: the spans are not read back. */
   spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamRow;
+  /** The steel's design stress `spanRow` reads the face bending relieves with, MPa. Where given, hoops that leave that face short are not read back. */
+  pulledStress?(c: BeamContext): number;
   /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
   jointHooked?(c: BeamContext, dia: number): number;
   /** The seismic provisions of a code with its own; absent, chapter 18's. */
@@ -132,13 +135,14 @@ export const CIRSOC_LINE: LineCode = {
   hooked: (c, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldhM,
   lap: (c, dia, top, h, spliceClass, layer) => deriveLap(cirsocDevelopment(c, dia, top, h, layer), { edition: EDITION, spliceClass }).lapM,
   minBottom: (c, b, d) => minFlexuralSteelCm2(c.mat.fc, c.mat.fy, b, d),
-  moments: (c, qs) => (evaluateBeamSections(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
+  moments: (c, qs) => (beamSectionAnswers(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
   shear: (c, q, st) => {
     const r = evaluateBeamSections([kernelQuery(c, q, st)])?.[0];
     return r && r.shearValid ? { design: r.phiVn / 1e3, nominal: r.phiVn / 0.75 / 1e3 } : { design: 0, nominal: 0 };
   },
   cutoff: (input) => evaluateCutoff({ ...input, fy: shearFy(input.fy), edition: EDITION }),
   spanRow: beamRow,
+  pulledStress,
   mandrel: (dia) => minMandrelDiameter(dia, 'longitudinal').value,
   straightAtSupport: { factor: 1.3, into: 0.15 },
   hook180Extension: (dia) => Math.max(4 * dia / 1000, 0.065),
@@ -1342,6 +1346,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   }
   if (!adopted && code.spanRow && a.stirrups) {
     const failing = (k: number, st: Stirrups) => spanRowOf(k, { ...spanAdopted[k]!, stirrups: st }).verifications.filter((v) => !v.ok).length;
+    const pulledShort = (k: number, st: Stirrups) => {
+      if (!code.pulledStress) return false;
+      const d = spans[k]!.row.demand, relieved = relievedByCombo(d, c, { ...spanAdopted[k]!, stirrups: st }, code.pulledStress(c));
+      return d.combos.some((q) => { const r = relieved(q); return Math.max(r.bottom, r.top) > 1 + 1e-6; });
+    };
     let moved = false;
     spans.forEach((_, k) => {
       let best = a.stirrups![k]!, least = failing(k, best), st = best;
@@ -1349,6 +1358,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const more = moreStirrup(st, c, 0.15);
         if (!more) break;
         st = more;
+        if (least === 1 && pulledShort(k, st)) continue;
         const n = failing(k, st);
         if (n < least) { best = st; least = n; }
       }

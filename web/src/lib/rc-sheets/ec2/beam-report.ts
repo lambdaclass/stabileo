@@ -6,8 +6,8 @@ import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { ruleTexts } from './rules';
-import { sectionsRead, shearDepth } from '../beam-row';
-import { relievedFaces } from '../pulled-through';
+import { relievedByCombo, shearDepth } from '../beam-row';
+import { withMomentAxis } from '../moment-axis';
 import { ec2FlangeWidth } from './flange';
 import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
@@ -71,6 +71,7 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
   const fywd = m.fyd * KPA;
   const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
   const vMax = strutMax(d.b, req.shear, m);
+  const relieved = relievedByCombo(d, c, a, m.fyd);
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));
     const carries = (bars: typeof S, n: number) => () => beamCapacity(g, c.cover, sd, bars.bottom, bars.top, true, n, m, p).feasible;
@@ -89,7 +90,7 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
     const need = k.v > sCap.vrdc ? (k.v / (req.shear.z * fywd * (torsion ? req.cot : sCap.cot))) * 1e4 : 0;
     const stir = ratioOf(need / legs + tLeg, perLegProvided);
     const tor = torsion ? Math.max(ratioOf(torsionSteel(t, req.tg, m, req.cot).asl * 1e4, alProvided), t / torsionMax(req.tg, m, req.cot) + k.v / vMax(req.cot)) : 0;
-    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, m.fyd);
+    const thin = relieved(k);
     const ratio = Math.max(flex, thin.bottom, thin.top, stir, ratioOf(k.v, sCap.vrd), tor);
     const sag = Math.max(
       r(Math.max(0, k.mStart), () => cap(S.bottom, S.top, true, k.nStart), () => 0),
@@ -108,8 +109,8 @@ interface StepMeta { gPos: ReqItem; gNeg: ReqItem; adopted: boolean; iterations:
 export function beamSteps(set: Ec2Set, d: BeamDemand, c: BeamContext, req: BeamReq, e: BeamEval, a: BeamAdopted, m: Mat, f: Fmt, meta: StepMeta): StepGroup[] {
   return [
     dataSteps(set, d, c, m, f),
-    flexureSteps('rcSheets.g.flexBottom', set, meta.gPos, req, e, a.bottom, 'pos', m, f),
-    ...(req.top > 0 ? [flexureSteps('rcSheets.g.flexTop', set, meta.gNeg, req, e, a.top, 'neg', m, f)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', set, meta.gPos, req, e, a.bottom, 'pos', m, f), d, f, 'MEd', 'NEd'),
+    ...(req.top > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', set, meta.gNeg, req, e, a.top, 'neg', m, f), d, f, 'MEd', 'NEd')] : []),
     shearSteps(set, d, req, e, a, f),
     torsionSteps(d, req, e, a, f),
     crackSteps(req, e, f),

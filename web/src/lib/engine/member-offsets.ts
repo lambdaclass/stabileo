@@ -12,12 +12,17 @@
 // they reach the UI (see pruneHelperNodeResults).
 
 import { userVec } from '../axes/display';
+import { carryCertifyJob } from './certify-tags';
 import { computeLocalAxes3D } from './local-axes-3d';
-import type { SolverInput3D, SolverNode3D, AnalysisResults3D } from './types-3d';
+import { MemberSeats } from './member-seats';
+import type { AnalysisResults3D, SolverInput3D, SolverNode3D } from './types-3d';
 import type { Element } from '../store/model.svelte';
-import type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
+import type { MemberOffset, MemberOffsetVec, MemberSeat } from '../model/element-3d-metadata';
 
 const EPS = 1e-9;
+
+/** What a solver input is built with: offsets, joints and semi-rigid ends (`true`), the offsets alone (`'insertions'`), or the member on its nodes (`false`). */
+export type OffsetExpansion = boolean | 'insertions';
 
 function vecNonZero(v?: MemberOffsetVec): boolean {
   return !!v && (Math.abs(v.x) > EPS || Math.abs(v.y) > EPS || Math.abs(v.z) > EPS);
@@ -51,6 +56,12 @@ export function offsetVecToSolver(
 
 const RIGID_RELEASES = [false, false, false, false, false, false];
 
+/** The axes of a member between its ends moved off their nodes; the ones between its nodes where the moved ends meet. */
+function axesBetween(i: SolverNode3D, vI: Vec3 | null, j: SolverNode3D, vJ: Vec3 | null, localY: Vec3 | undefined, roll: number | undefined, leftHand: boolean | undefined) {
+  const moved = (n: SolverNode3D, v: Vec3 | null): SolverNode3D => (v ? { id: n.id, x: n.x + v.x, y: n.y + v.y, z: n.z + v.z } : n);
+  try { return computeLocalAxes3D(moved(i, vI), moved(j, vJ), localY, roll, leftHand); } catch { return computeLocalAxes3D(i, j, localY, roll, leftHand); }
+}
+
 /**
  * Mutate `input` in place: expand offset members into helper nodes + eccentric
  * constraints. Deterministic helper ids (maxNodeId + sequential, elements in id
@@ -72,6 +83,7 @@ export function expandMemberOffsets(
   nextId += 1;
 
   const constraints = [...(input.constraints ?? [])];
+  const seats = new MemberSeats(input, offsetEls);
 
   for (const e of offsetEls) {
     const solverEl: any = input.elements.get(e.id);
@@ -91,10 +103,18 @@ export function expandMemberOffsets(
     }
 
     const ends: Array<['i' | 'j', SolverNode3D]> = [['i', nI], ['j', nJ]];
+    const [vI, vJ] = (['i', 'j'] as const).map((end) => { const vec = e.offset![end]; return vecNonZero(vec) ? offsetVecToSolver(vec!, e.offset!.frame, axes) : null; });
+    const seatAxes = e.seat ? axesBetween(nI, vI ?? null, nJ, vJ ?? null, localY, solverEl.rollAngle, input.leftHand) : axes;
     for (const [end, joint] of ends) {
-      const vec = end === 'i' ? e.offset!.i : e.offset!.j;
-      if (!vecNonZero(vec)) continue;
-      const v = offsetVecToSolver(vec!, e.offset!.frame, axes);
+      const v = end === 'i' ? vI : vJ;
+      if (!v) continue;
+
+      const seat = seats.take(input, joint, v, { end, axes: seatAxes, solverEl, element: e }, () => nextId++);
+      if (seat !== null) {
+        helperIds.add(seat);
+        if (end === 'i') solverEl.nodeI = seat; else solverEl.nodeJ = seat;
+        continue;
+      }
 
       const helperId = nextId++;
       const jointId = joint.id;
@@ -118,8 +138,31 @@ export function expandMemberOffsets(
     }
   }
 
+  constraints.push(...seats.ties());
   input.constraints = constraints;
   return helperIds;
+}
+
+/** The nodes a solve put at the far end of an offset, by the arms that hold them: none is the model's. */
+export function offsetHelperNodes(input: Pick<SolverInput3D, 'constraints'>, modelNodes: { has(id: number): boolean }): Set<number> {
+  const out = new Set<number>();
+  for (const c of input.constraints ?? []) {
+    if (c.type === 'eccentricConnection' && (c.offsetX || c.offsetY || c.offsetZ) && !modelNodes.has(c.slaveNode)) out.add(c.slaveNode);
+  }
+  return out;
+}
+
+/** A P-Delta result read on the model's nodes, without the ones the solve put at the far end of an offset. */
+export function pdeltaOnModelNodes<R extends object>(result: R, input: Pick<SolverInput3D, 'constraints'>, modelNodes: { has(id: number): boolean }): R {
+  const helpers = offsetHelperNodes(input, modelNodes);
+  if (!helpers.size) return result;
+  const kept = { has: (id: number) => !helpers.has(id) };
+  const r = result as { results?: AnalysisResults3D; linearResults?: AnalysisResults3D };
+  return carryCertifyJob(result, {
+    ...result,
+    ...(r.results ? { results: pruneHelperNodeResults(r.results, kept) } : {}),
+    ...(r.linearResults ? { linearResults: pruneHelperNodeResults(r.linearResults, kept) } : {}),
+  });
 }
 
 /**
@@ -130,7 +173,7 @@ export function expandMemberOffsets(
  */
 export function pruneHelperNodeResults(
   results: AnalysisResults3D,
-  modelNodeIds: Set<number>,
+  modelNodeIds: { has(id: number): boolean },
 ): AnalysisResults3D {
   const dispLeak = results.displacements.some((d) => !modelNodeIds.has(d.nodeId));
   const reacLeak = results.reactions.some((r) => !modelNodeIds.has(r.nodeId));
@@ -188,16 +231,17 @@ type Motion = { nodeId: number; ux: number; uy: number; uz: number; rx: number; 
 /**
  * Where a member's own ends are and how they move: its joints plus its rigid offsets, each end
  * displaced u + θ × offset. The forces of an offset member are given along that length, so its
- * curve has to be drawn on it. Without an offset, what was given.
+ * curve has to be drawn on it. Without an offset, what was given. A seated member turns on its
+ * seat, so its ends are marked and the curve takes their turn from its moments.
  */
 export function movedMemberEnds<P extends Pt3, D extends Motion>(
-  elem: Parameters<typeof resolveOffsetWorldVectors>[0], pI: P, pJ: P, dI: D, dJ: D, sectionRotation?: number,
-): { pI: P; pJ: P; dI: D; dJ: D } {
+  elem: Parameters<typeof resolveOffsetWorldVectors>[0] & { seat?: MemberSeat }, pI: P, pJ: P, dI: D, dJ: D, sectionRotation?: number,
+): { pI: P; pJ: P; dI: D & { seated?: boolean }; dJ: D & { seated?: boolean } } {
   const off = resolveOffsetWorldVectors(elem, { ...pI, z: pI.z ?? 0 }, { ...pJ, z: pJ.z ?? 0 }, sectionRotation, false);
   if (!off) return { pI, pJ, dI, dJ };
   const place = (p: P, o: Vec3 | null): P => (o ? { ...p, x: p.x + o.x, y: p.y + o.y, z: (p.z ?? 0) + o.z } : p);
-  const move = (d: D, o: Vec3 | null): D => (o ? {
-    ...d,
+  const move = (d: D, o: Vec3 | null): D & { seated?: boolean } => (o ? {
+    ...d, ...(elem.seat ? { seated: true } : {}),
     ux: d.ux + d.ry * o.z - d.rz * o.y, uy: d.uy + d.rz * o.x - d.rx * o.z, uz: d.uz + d.rx * o.y - d.ry * o.x,
   } : d);
   return { pI: place(pI, off.i), pJ: place(pJ, off.j), dI: move(dI, off.i), dJ: move(dJ, off.j) };

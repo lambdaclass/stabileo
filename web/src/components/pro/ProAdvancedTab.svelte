@@ -8,7 +8,7 @@
   import { axisNamesIn, planNamesIn } from '../../lib/axes/typed-frame';
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
-  import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
+  import { centerlineInput, meshedAnalysisInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
   import { onMembers, onMemberNodes } from '../../lib/engine/eigen-mesh';
   import EigenDivisionsPicker from '../advanced/EigenDivisionsPicker.svelte';
   import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED, type EigenDivisions } from '../../lib/engine/analysis-settings';
@@ -31,7 +31,7 @@
   import { engineForSolve } from '../../lib/engine/engine-for-solve';
   import { t, tp } from '../../lib/i18n';
   import { te, localizeEngineText } from '../../lib/i18n/engine-text';
-  import { modelHasMemberOffsets } from '../../lib/engine/member-offsets';
+  import { modelHasMemberOffsets, pdeltaOnModelNodes } from '../../lib/engine/member-offsets';
   import { modelHasShellOffsets } from '../../lib/engine/shell-offsets';
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { plasticInput3D } from '../../lib/engine/plastic-moments';
@@ -65,7 +65,7 @@
   import { onMount, untrack } from 'svelte';
   import { offerStudy, type StudySettings } from '../../lib/store/study-runs';
   import { bucklingFacts, influenceFacts, modalFacts, moved, peakOf } from '../../lib/engine/study-facts';
-  import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
+  import { proAnalyses, analysisGroup, analysisTakesOffsets, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
 
@@ -86,12 +86,13 @@
      sit disabled over it with no reason given. See `hasLoadCarrying3D`. */
   const hasModel = $derived(modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model));
   /*
-   * What these analyses leave out, said before they run rather than after. Offsets are not
-   * expanded here (the linear solve expands them), and internal joints and sliders are refused.
+   * What these analyses leave out, said before they run rather than after. Internal joints and
+   * sliders are refused, and so are offsets where the solver takes no rigid arms.
    */
+  const takesOffsets = $derived(analysisTakesOffsets(proAnalyses.view, soMethod));
   const limits = $derived.by(() => {
     const out: string[] = [];
-    if (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads)) out.push('pro.advLimitOffsets');
+    if (!takesOffsets && (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads))) out.push('advanced.offsetsUnsupported');
     if (modelStore.hasJoint3D()) out.push('advanced.jointsUnsupported');
     // Semi-rigid ends are expanded by the linear solve only; here the ends are rigid.
     if ([...modelStore.elements.values()].some((e) => e.semiRigid && (e.semiRigid.i || e.semiRigid.j))) out.push('pro.advLimitSemiRigid');
@@ -133,8 +134,7 @@
     return best?.id ?? nodeIds[0] ?? null;
   }
 
-  /** The static input on the centerline, with the options of `centerlineInput` (`store/dynamic-input.ts`). */
-  const buildInput = (opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) => centerlineInput(opts);
+  const buildInput = (opts: Parameters<typeof centerlineInput>[0] = {}) => centerlineInput(opts);
 
   type Sourced = 'buckling' | 'secondOrder' | 'pushover';
   let loadSources = $state<Record<Sourced, LoadSource>>({ buckling: 'all', secondOrder: 'all', pushover: 'all' });
@@ -158,9 +158,9 @@
     return notice ? `${label} (${t(notice)})` : label;
   }
 
-  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean } = { caseDisplacements: true }): any {
+  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean; offsets?: boolean } = { caseDisplacements: true }): any {
     const source = loadSources[a];
-    const input = buildInput({ caseDisplacements: !!opts.caseDisplacements && source === 'all' });
+    const input = buildInput({ offsets: opts.offsets, caseDisplacements: !!opts.caseDisplacements && source === 'all' });
     return withLoadSource(modelStore.model as never, input, source, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
   }
 
@@ -291,10 +291,10 @@
     solving = true;
     pdeltaElapsed = null;
     try {
-      const input = imperfect(sourcedInput('secondOrder'));
+      const input = imperfect(sourcedInput('secondOrder', { caseDisplacements: true, offsets: true }));
       let res: any;
       const t0 = performance.now();
-      res = wasmPDelta3D(input);
+      res = pdeltaOnModelNodes(wasmPDelta3D(input), input, modelStore.nodes);
       const elapsed = performance.now() - t0;
       if (typeof res === 'string') { forgetPDelta(); solveError = tp('adv.failed', { analysis: t('adv.name.pdelta'), error: errorText(res, t('pro.unknownError')) }); solving = false; return; }
       const containment = knownIssueResultDisposition(res);
@@ -326,18 +326,9 @@
   let numModes = $state(6);
   /** Add modes until 90 % of the mass participates in X and in Y (INPRES-CIRSOC 103 asks for it). */
   let modalAuto = $state(false);
-  let modalAutoSummary = $state<{ kind: 'mass'; reached: boolean; modes: number; x: number; y: number } | { kind: 'constrained' } | null>(null);
-  const modalAutoNote = $derived(modalAutoSummary === null ? null : modalAutoSummary.kind === 'constrained' ? t('pro.modalAutoConstrained') : planNamesIn(tp(modalAutoSummary.reached ? 'pro.modalAutoReached' : 'pro.modalAutoShort', { n: modalAutoSummary.modes, x: (modalAutoSummary.x * 100).toFixed(1), y: (modalAutoSummary.y * 100).toFixed(1) })));
+  let modalAutoSummary = $state<{ reached: boolean; modes: number; x: number; y: number } | null>(null);
+  const modalAutoNote = $derived(modalAutoSummary === null ? null : planNamesIn(tp(modalAutoSummary.reached ? 'pro.modalAutoReached' : 'pro.modalAutoShort', { n: modalAutoSummary.modes, x: (modalAutoSummary.x * 100).toFixed(1), y: (modalAutoSummary.y * 100).toFixed(1) })));
 
-  /*
-   * With constraints (rigid links, diaphragms — the building examples have 28), the engine reduces
-   * the influence vector as if it were a force, C^T·r, where a rigid translation needs the r_s with
-   * C·r_s = r. Participation, effective mass and their ratios come out inflated: the 7-storey
-   * example reports a cumulative X ratio of 817 339 against 0,976 for the same mass without the
-   * constraints. Frequencies and shapes are unaffected. Until the engine is corrected those
-   * numbers are not shown, and the spectral run — which combines modes by them — is refused.
-   */
-  let modalConstrained = $state(false);
   /** The model the modal result describes. Spectral reuses its modes and must not outlive it. */
   let modalModelVersion = $state<number | null>(null);
   const published: { modal: unknown; buckling: unknown } = { modal: null, buckling: null };
@@ -361,15 +352,13 @@
       const { input, densities, sub } = buildDynamicInput();
       let res: any;
       const t0 = performance.now();
-      modalConstrained = (input.constraints?.length ?? 0) > 0;
       modalAutoSummary = null;
-      if (modalAuto && !modalConstrained) {
+      if (modalAuto) {
         const r = modalUntilMass((n) => onMembers(wasmModal3D(input, densities, n), sub), numModes);
         res = r.result;
-        if (typeof res !== 'string') modalAutoSummary = { kind: 'mass', reached: r.reached, modes: r.modes, x: r.x, y: r.y };
+        if (typeof res !== 'string') modalAutoSummary = { reached: r.reached, modes: r.modes, x: r.x, y: r.y };
       } else {
         res = onMembers(wasmModal3D(input, densities, numModes), sub);
-        if (modalAuto) modalAutoSummary = { kind: 'constrained' };
       }
       const elapsed = performance.now() - t0;
       if (typeof res === 'string') { forgetModal(); solveError = tp('adv.failed', { analysis: t('adv.name.modal'), error: eigenRefusalText(errorText(res, t('pro.unknownError')), t) }); solving = false; return; }
@@ -384,15 +373,12 @@
         const modes = (res.modes ?? res.frequencies ?? []).map((m: any, i: number) => ({
           frequency: m.frequency ?? m.freq ?? (res.frequencies?.[i] ?? 0),
           period: m.period ?? (m.frequency ? 1 / m.frequency : 0),
-          // Participation and mass ratios are withheld with constraints — see `modalConstrained`.
-          ...(modalConstrained ? {} : {
-            participationX: m.participationX ?? m.partX,
-            participationY: m.participationY ?? m.partY,
-            participationZ: m.participationZ ?? m.partZ,
-            massRatioX: m.massRatioX, massRatioY: m.massRatioY, massRatioZ: m.massRatioZ,
-          }),
+          participationX: m.participationX ?? m.partX,
+          participationY: m.participationY ?? m.partY,
+          participationZ: m.participationZ ?? m.partZ,
+          massRatioX: m.massRatioX, massRatioY: m.massRatioY, massRatioZ: m.massRatioZ,
         }));
-        advancedResults = { ...advancedResults, modal: { disposition: containment, modes, totalMass: res.totalMass, finiteSpectrumDiagnostic: res.finiteSpectrumDiagnostic, ratiosWithheld: modalConstrained, structuredDiagnostics: res.structuredDiagnostics } };
+        advancedResults = { ...advancedResults, modal: { disposition: containment, modes, totalMass: res.totalMass, finiteSpectrumDiagnostic: res.finiteSpectrumDiagnostic, structuredDiagnostics: res.structuredDiagnostics } };
       }
       stamp('modal');
     } catch (e: any) {
@@ -437,7 +423,7 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      const meshed = meshedCenterlineInput();
+      const meshed = meshedAnalysisInput();
       const input = withLoadSource({ ...modelStore.model, ...meshed.sub.model } as never, meshed.input, loadSources.buckling, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
       let res: any;
       const t0 = performance.now();
@@ -749,7 +735,7 @@
   const loadsFor = (a: Sourced, s: StudySettings) => { loadSources[a] = given(s, 'loads', loadSources[a]); };
   onMount(() => {
     const gone = [
-      offered('modal', (s) => { numModes = given(s, 'modes', numModes); if (s.modes !== undefined) modalAuto = false; }, handleModal, () => modalResult && modalFacts(modalResult, modalConstrained)),
+      offered('modal', (s) => { numModes = given(s, 'modes', numModes); if (s.modes !== undefined) modalAuto = false; }, handleModal, () => modalResult && modalFacts(modalResult)),
       offered('buckling', (s) => { loadsFor('buckling', s); numBucklingModes = given(s, 'modes', numBucklingModes); }, handleBuckling, () => bucklingResult && bucklingFacts(bucklingResult), () => 'buckling'),
       offered('secondOrder', (s) => {
         loadsFor('secondOrder', s); soMethod = given(s, 'method', soMethod);
@@ -855,10 +841,9 @@
           {#if modalResult.totalMass != null}{t('pro.modalMass')}: {fmtNum(modalResult.totalMass)} t — {/if}
           {tp('adv.modesCount', { n: modalResult.modes?.length ?? 0 })}{#if modalElapsed != null} — {modalElapsed >= 1000 ? (modalElapsed / 1000).toFixed(2) + ' s' : modalElapsed.toFixed(0) + ' ms'}{#if wasmAvailable} (WASM){/if}{/if}
         </div>
-        {#if modalConstrained}<div class="adv-hint" data-testid="modal-constrained">{t('pro.modalConstrained')}</div>{/if}
         {#if modalAutoNote}<div class="adv-hint" data-testid="modal-auto-note">{modalAutoNote}</div>{/if}
         <div bind:this={modalResults}>
-          <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
+          <ModalResultsTable modes={modalResult.modes}
             activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
             selectMode={(i) => { if (resultsStore.modalResult3D !== published.modal) { resultsStore.setModalResult3D(modalResult); published.modal = resultsStore.modalResult3D; } resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
         </div>

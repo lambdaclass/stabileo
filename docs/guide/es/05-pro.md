@@ -97,7 +97,16 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
 - **Curva:** un arco que pasa por tres nodos, materializado como una cadena de barras rectas. El
   panel informa el error de cuerda.
 - **Excentricidad de barra (offset):** desplaza el eje de la barra respecto de sus nodos, por
-  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**.
+  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**. P-Delta,
+  pandeo, modal, espectral, armónico e historia en el tiempo resuelven el modelo con ella; grandes
+  desplazamientos, pushover, etapas constructivas y líneas de influencia rechazan un modelo con
+  excentricidades y lo avisan.
+- **Barra apoyada sobre lo que cruza:** una correa sobre un dintel, o una viga secundaria sobre la
+  principal. En **Especificaciones › Barras › Excentricidades**, **Posición** apoya las barras elegidas
+  sobre lo que cruzan, las cuelga debajo o las pone de un lado. La distancia entre ejes sale de las dos
+  secciones en cada extremo y las sigue cuando cambian. En cada apoyo la barra se mueve con la viga y
+  no puede volcar, y gira libre en flexión, así que la torsión de la viga no le da momento. Donde
+  sigue de largo sobre la viga, es continua. Una barra con articulaciones las conserva.
 - Con clic derecho sobre una barra: **editar** su material y su sección, abrir sus
   **Especificaciones…** o **dividirla** en N partes (de 2 a 20). Con clic derecho sobre un nodo con
   apoyo se abren las especificaciones del apoyo; **Agregar apoyo** y **Agregar carga** abren la
@@ -612,7 +621,8 @@ quedan y el plan se agrega al lado.
 - **Columna reticulada.**
 - **Nave:** luz, separación entre pórticos, cantidad de pórticos, columnas reticuladas o de alma
   llena, correas y arriostramientos de cubierta, de cercha y de muro. Las columnas de alma llena
-  pueden ser **acarteladas**, con una altura en la base y otra en la cabeza.
+  pueden ser **acarteladas**, con una altura en la base y otra en la cabeza. **Apoyadas
+  sobre los pórticos** pone cada correa a su altura real sobre el pórtico, libre de girar sobre él.
 - **Estructuras:** pórtico espacial por vanos (X, Y y pisos), pórtico plano, emparrillado, viga
   continua, reticulado espacial, viga reticulada en X o en K, cabriada Howe, diente de sierra,
   bóveda cilíndrica, viga circular y cúpula. Los vanos se escriben como "6; 7,5; 6".
@@ -760,9 +770,7 @@ Los análisis avanzados de PRO:
   criterio que las combinaciones. El modal puede pedir modos **hasta el 90 % de la masa**: agrega
   modos hasta que la masa participante acumulada llega al 90 % en X y en Y, o avisa si el modelo no
   tiene más. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
-  factores). Con uniones entre nodos, las razones de masa del motor no son confiables: el modal da
-  frecuencias y formas pero usa la cantidad de modos pedida y lo avisa, y el espectral no se
-  ofrece. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
+  factores). Con diafragmas y uniones entre nodos da también las razones de masa. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
   parámetros (ca, cv, T1 a T3, γr, R y ξ), combina los modos por CQC (combinación cuadrática
   completa, con el ξ que se indica) o SRSS (raíz cuadrada de la suma de los cuadrados) y requiere
   haber corrido antes el modal. También puede usar uno de los **espectros del proyecto**: tablas de
@@ -851,8 +859,7 @@ mayorar. Usan el eje de las barras, sin su excentricidad, y las articulaciones d
 columnas **Vinc. i** y **Vinc. j**. Las deslizaderas y las liberaciones por grado de libertad que se
 definen al editar una barra se consideran en **Calcular**; antes de un análisis avanzado, el
 programa pide quitarlas. El **modal** trabaja con las barras y las placas del modelo; sus
-diafragmas se definen en **Especificaciones › Uniones entre nodos** (el panel indica cuántos hay), y
-con ellos da frecuencias y formas pero no razones de masa confiables.
+diafragmas se definen en **Especificaciones › Uniones entre nodos** (el panel indica cuántos hay).
 
 ### Reporte
 

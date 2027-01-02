@@ -46,7 +46,10 @@ export interface GeneralFootingInput {
   edition: RegulationEdition;
 }
 
-export type GeneralRefusal = 'noNodes' | 'noReaction' | 'noService' | 'noPiles' | 'noBearing';
+export type GeneralRefusal = 'columnShape' | 'noNodes' | 'noReaction' | 'noService' | 'noPiles' | 'noBearing';
+
+/** The message of a refusal; a column's shape is refused in the footing run's own words. */
+export const refusalKey = (r: GeneralRefusal): string => (r === 'columnShape' ? 'footing.run.columnShape' : `footing.general.${r}`);
 
 export interface MatLayer { diameterMm: number; spacing: number; count: number; area: number; required: number }
 
@@ -98,6 +101,7 @@ export function fixedLayer(spec: { diameterMm: number; spacing: number }, requir
 export function designGeneralFooting(i: GeneralFootingInput): GeneralFootingDesign | { refused: GeneralRefusal } {
   const f = i.footing;
   const ids = [f.nodeId, ...(f.supportedNodeIds ?? [])];
+  if (ids.some((id) => i.columnAt(id)?.notRectangular)) return { refused: 'columnShape' };
   const n0 = i.nodes.get(f.nodeId);
   if (!n0 || ids.some((id) => !i.nodes.has(id))) return { refused: 'noNodes' };
   if (ids.some((id) => !(i.reactions.get(id)?.factored.length))) return { refused: 'noReaction' };

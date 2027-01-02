@@ -114,12 +114,12 @@ describe('what a project can hold that the Basic solve would change', () => {
 });
 
 describe('an acceptance covers what it listed, and goes with the model', () => {
-  it('a simplification that appears after the import needs its own acceptance; undoing it clears it', async () => {
+  it('a spectrum of the project\'s own is computed, on rigid floors too, with nothing to accept', async () => {
     await project('own.ded', () => {
       modelStore.model.dynamics = { spectra: [{ id: 1, name: 'flat', points: [[0, 3], [4, 3]], ordinate: 'Sa', unit: 'm/s2', interpolation: 'linear' }] } as never;
       modelStore.updateLoadCaseFields(2, { spectral: { ...CODE, source: { kind: 'user', spectrumId: 1 } } } as never);
     });
-    const { call, refusal } = session();
+    const { call } = session();
     const m = await call('import_model', { file: 'own.ded', accept_simplifications: true });
     expect(m.differs_from_project.accepted_features).toEqual([]);
     expect((await call('solve', {})).cases.map((c: any) => c.name)).toContain('L');
@@ -128,9 +128,19 @@ describe('an acceptance covers what it listed, and goes with the model', () => {
     expect(replay.identical).toBe(true);
     await call('select_model', { model: m.model });
     await call('set_project_rules', { add_diaphragms: [{ nodes: [2, 3] }] });
-    expect(await refusal('solve', {})).toMatch(/does not combine modes in a model with constraints/);
-    await call('undo', {});
     expect((await call('solve', {})).cases.map((c: any) => c.name)).toContain('L');
+  });
+
+  it('a case given its own spectrum needs no acceptance; undoing it asks for one again', async () => {
+    let id = 0;
+    await project('code.ded', () => { id = modelStore.addLoadCase('E', 'E'); modelStore.updateLoadCaseFields(id, { spectral: CODE } as never); });
+    const { call, refusal } = session();
+    await call('import_model', { file: 'code.ded' });
+    expect(await refusal('solve', {})).toMatch(/spectrum of a seismic code/);
+    await call('set_project_rules', { spectral_cases: [{ case: id, spectrum: [[0, 3], [4, 3]], unit: 'm/s2', directions: { x: 1 } }] });
+    expect((await call('solve', {})).cases.map((c: any) => c.name)).toContain('E');
+    await call('undo', {});
+    expect(await refusal('solve', {})).toMatch(/spectrum of a seismic code/);
   });
 
   it('it holds when another model is used in between, and export and bundle answers carry it', async () => {

@@ -37,6 +37,13 @@ export interface ShellOffset {
   z: number;
 }
 
+/**
+ * A member that rests on the ones it crosses, on the side `toward` points to (model axes): a
+ * purlin on its rafter. Its `offset` is taken from the sections that touch, and it bends over
+ * what carries it without being fixed to it.
+ */
+export interface MemberSeat { toward: [number, number, number] }
+
 export interface Element3DMetadata {
   localYx?: number;
   localYy?: number;
@@ -44,6 +51,7 @@ export interface Element3DMetadata {
   rollAngle?: number;
   /** Analytical member offset (eccentric framing). Render + solver-input only. */
   offset?: MemberOffset;
+  seat?: MemberSeat;
 }
 
 export function pickElement3DMetadata(source: Element3DMetadata): Element3DMetadata {
@@ -59,6 +67,7 @@ export function pickElement3DMetadata(source: Element3DMetadata): Element3DMetad
       ...(source.offset.j ? { j: { ...source.offset.j } } : {}),
     };
   }
+  if (source.seat !== undefined) metadata.seat = { toward: [...source.seat.toward] };
   return metadata;
 }
 

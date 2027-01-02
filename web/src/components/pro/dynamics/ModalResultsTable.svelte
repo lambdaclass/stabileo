@@ -3,13 +3,12 @@
   import { modalPresentation, type ModalQuantities } from '../../../lib/axes/modal-presentation';
   import { t } from '../../../lib/i18n';
 
-  let { modes, withheld = false, activeMode, selectMode = () => {} }: {
+  let { modes, activeMode, selectMode = () => {} }: {
     modes: Array<ModalQuantities & { frequency: number; period: number }>;
-    withheld?: boolean;
     activeMode?: number;
     selectMode?: (index: number) => void;
   } = $props();
-  const modalRows = $derived(modalPresentation(axesStore.frame, modes, withheld));
+  const modalRows = $derived(modalPresentation(axesStore.frame, modes));
   function fmtNum(n: number): string {
     if (n === 0) return '0';
     if (Math.abs(n) < 0.001) return n.toExponential(2);
