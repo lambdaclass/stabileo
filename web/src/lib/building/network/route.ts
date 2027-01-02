@@ -112,7 +112,7 @@ export function moveRuns(net: NetworkData, ids: ReadonlySet<string>, by: Vec3): 
       if (a && b && joints.has(p) && !joints.has(q) && Math.hypot(a.x - b.x, a.y - b.y) < 1e-3) { joints.add(q); grew = true; }
     }
   }
-  return { ...net, joints: net.joints.map((j) => (joints.has(j.id) ? { ...j, x: r4(j.x + dx), y: r4(j.y + dy), h: mine.has(j.id) ? r4(j.h + dz) : j.h } : j)) };
+  return { ...net, joints: net.joints.map((j) => { const { x, y, h } = j; return joints.has(j.id) ? { ...j, x: r4(x + dx), y: r4(y + dy), h: mine.has(j.id) ? r4(h + dz) : h } : j; }) };
 }
 
 /** Everything joined to a run, through any number of points. */
