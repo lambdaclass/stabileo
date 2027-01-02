@@ -13,7 +13,8 @@ import { applyWeights } from './weights';
 import { concreteFor, currentBuilding, levelAbove, startBuilding } from './project';
 import type { P2 } from './wall-bodies';
 import { periodTo, recordMeasure } from './works/measure';
-import { commitWorks, recordDay, recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply, today, works, type By } from './works/records';
+import { ruleFor } from './works/project-rule';
+import { commitWorks, recordDay, recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply, setCriterion, today, works, type By } from './works/records';
 import { addDays, proposePhases, setBaseline } from './works/schedule';
 import { REBAR_ITEMS, type Pour } from './works/types';
 
@@ -106,6 +107,7 @@ export function exampleWorks(tr: Tr): void {
   const good = Object.fromEntries(REBAR_ITEMS.map((k) => [k, { result: 'ok' as const }]));
   /** The specimens of each pour, by its number: under what is asked only in the third. */
   const fc = modelStore.materials.get(concreteFor('column') ?? -1)?.fc ?? 30, strength = [[4.1, 5], [3.2, 2.6], [-4.6, -3.8], [5.3, 4.4]].map((l) => l.map((d) => Math.round((fc + d) * 10) / 10));
+  if (!ruleFor(works()).limits(fc)) setCriterion({ mode: 'own', ownMean: 0, ownEach: 3.5 });
   let ticket = 1180;
   const cast = (kinds: string[], level: number, when: number, cm: number) => {
     const es = on(kinds, level), uids = es.map((e) => e.uid), volume = es.reduce((s, e) => s + e.volume, 0), n = works().records.filter((r) => r.kind === 'pour').length;

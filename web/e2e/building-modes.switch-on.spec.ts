@@ -384,4 +384,41 @@ if (BUILD_FEATURES.buildingModes) {
       expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe('%PDF-');
     });
   });
+
+  test.describe('@smoke site mode in a country whose criterion is not held', () => {
+    test.use({ appCountry: 'US' });
+    test('a result has no verdict and says why, until the project sets its own criterion', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-begin').click();
+      await page.getByTestId('tool-column').click(); await click(page, 2, 2);
+      await page.getByTestId('mode-works').click();
+      await page.getByTestId('open-criterion').click();
+      await expect(page.getByTestId('criterion-country')).toContainText('United States');
+      await expect(page.getByTestId('criterion-form')).toContainText('have not read');
+      await expect(page.getByTestId('criterion-form')).not.toContainText('CIRSOC');
+      await expect(page.getByTestId('criterion-example')).toHaveCount(0);
+      await page.getByTestId('works-panel').locator('.x').click();
+      await page.getByTestId('works-view-plan').click();
+      await click(page, 2, 2);
+      await page.getByTestId('act-pour').click();
+      await page.getByTestId('pour-date').fill(new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10));
+      await page.getByTestId('pour-ticket-0').fill('0001'); await page.getByTestId('pour-volume-0').fill('1');
+      await page.getByTestId('pour-add-sample').click();
+      await page.getByTestId('who-name').fill('Ana');
+      await page.getByTestId('pour-save').click();
+      await page.getByTestId('add-test-M1').click();
+      await page.getByTestId('test-strength-0').fill('1');
+      await expect(page.getByTestId('test-result')).toContainText('No verdict');
+      await page.getByTestId('test-save').click();
+      await expect(page.getByTestId('sample-M1')).toContainText('tested');
+      await page.getByTestId('works-panel').locator('.x').click();
+      await page.getByTestId('works-view-board').click();
+      await expect(page.getByTestId(/^lot-/)).toContainText('no verdict');
+      await page.getByTestId('open-criterion').click();
+      await page.getByTestId('criterion-own').check();
+      await page.getByTestId('criterion-form').locator('.go').click();
+      await expect(page.getByTestId(/^lot-/)).toContainText('does not meet');
+      expect((await project(page)).designData.site.works.criterion.mode).toBe('own');
+    });
+  });
 }

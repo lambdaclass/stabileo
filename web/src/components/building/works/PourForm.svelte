@@ -7,7 +7,7 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { recordPour, today, works } from '../../../lib/building/works/records';
   import { isPour, statusOf } from '../../../lib/building/works/state';
-  import { SAMPLES_PER_LOT } from '../../../lib/building/works/strength';
+  import { ruleFor } from '../../../lib/building/works/project-rule';
   import { concreteStrength } from '../../../lib/building/works/recalculate';
   import { volumeWatch } from '../../../lib/building/works/watch';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
@@ -95,7 +95,7 @@
       {#if chosen.length > 1}<p class="sub">{t('works.whichElements')}</p><div class="pick">{#each chosen as e (e.uid)}<label class="ck"><input type="checkbox" checked={s.elements.length === 0 || s.elements.includes(e.uid)} onchange={(x) => { const all = s.elements.length ? s.elements : chosen.map((q) => q.uid); const next = x.currentTarget.checked ? [...new Set([...all, e.uid])] : all.filter((u) => u !== e.uid); s.elements = next.length === chosen.length ? [] : next; if (!next.length) { s.elements = []; x.currentTarget.checked = true; } }} />{e.mark}</label>{/each}</div>{/if}
     </div>
   {/each}
-  <div class="row"><button type="button" onclick={addSample} data-testid="pour-add-sample">{t('works.addSample')}</button>{#if samples.length + takes < SAMPLES_PER_LOT}<span class="sub">{tp('works.fewSamples', { n: SAMPLES_PER_LOT })}</span>{/if}</div>
+  <div class="row"><button type="button" onclick={addSample} data-testid="pour-add-sample">{t('works.addSample')}</button>{#if samples.length + takes < ruleFor(d).perLot}<span class="sub">{tp('works.fewSamples', { n: ruleFor(d).perLot })}</span>{/if}</div>
 
   <label>{t('works.note')}<textarea rows="2" bind:value={note}></textarea></label>
   <WhoField />
