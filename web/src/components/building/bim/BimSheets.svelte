@@ -5,6 +5,8 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { SCALES, saveSheets, sheetItems, sheetPicture, type SheetItem } from '../../../lib/building/sheets';
   import { SHEET_FORMATS } from '../../../lib/sheets/formats';
+  import { buildSteel } from '../../../lib/building/steel/model';
+  import { currentShop, keepMarks } from '../../../lib/building/steel/shop/current';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import { issuedSheets } from '../../../lib/building/revisions/issued.svelte';
   import { changesBetween, comparedSheet, drawnOf, issuedSheet, liveSheets, sideOfIssue, sideOfToday } from '../../../lib/building/revisions/issue';
@@ -31,6 +33,7 @@
   const toggle = (id: SheetItem) => { ui.off = ui.off.includes(id) ? ui.off.filter((x) => x !== id) : [...ui.off, id]; };
   const name = () => `${(modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project'}-${t('bim.sheetsFile')}${seen ? `-${seen.code}` : ''}`;
   const out = () => (compared && shown ? [shown] : sheets);
+  function save(format: 'pdf' | 'dxf') { if (!seen && chosen.some((i) => i.id.startsWith('steel:'))) keepMarks(currentShop(buildSteel())); saveSheets(name(), out(), format); }
 
   function mark(e: MouseEvent & { currentTarget: HTMLElement }): void {
     if (!pointing || !shown) return;
@@ -53,7 +56,7 @@
       <label class="ck"><input type="checkbox" bind:checked={ui.dimensions} />{t('bim.sheets.dimensions')}</label>
       <p class="sub">{t('bim.sheets.blockTip')}</p>
     {/if}
-    <div class="two"><button class="main" disabled={!sheets.length} onclick={() => saveSheets(name(), out(), 'pdf')} data-testid="sheets-pdf">PDF</button><button disabled={!sheets.length} onclick={() => saveSheets(name(), out(), 'dxf')} data-testid="sheets-dxf">DXF</button></div>
+    <div class="two"><button class="main" disabled={!sheets.length} onclick={() => save('pdf')} data-testid="sheets-pdf">PDF</button><button disabled={!sheets.length} onclick={() => save('dxf')} data-testid="sheets-dxf">DXF</button></div>
     {#if items.length || issues.length}<RevisionPanel {live} {choice} />{/if}
     {#if !seen && sheets.length}<SheetNotes bind:pointing bind:noting />{/if}
   </aside>

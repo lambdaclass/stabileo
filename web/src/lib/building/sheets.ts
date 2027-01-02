@@ -16,17 +16,24 @@ import { unitQ } from '../store/display-units.svelte';
 import { modelStore } from '../store/model.svelte';
 import { keptDimensions, outerDimensions } from './dimensions';
 import { figure, inUnit, sayArea, sayLength } from './format';
-import { LETTERS, paperStyle, toPaper, withoutHidden, type PaperOptions } from './paper';
+import { LETTERS, paperStyle, toPaper, withoutHidden, type PaperOptions, notesDrawn } from './paper';
 import { currentBuilding } from './project';
 import { notesOn } from './revisions/notes';
 import { foldText } from './works/paper';
+import { steelBars } from './steel/bars';
+import type { FabBar } from './steel/fab';
+import { buildSteel } from './steel/model';
+import { currentShop } from './steel/shop/current';
+import { erectionSheets } from './steel/shop/erection';
+import { singleSheets, unitSheets } from './steel/shop/sheets';
+import type { ShopModel } from './steel/shop/units';
 import { stairsOnPlan } from './stairs';
 import { openingRows, roomRows } from './quantities';
 import { CUT_HEIGHT, FACADES, facadeLine, planDrawing, sectionDrawing, type Facade } from './views';
 
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 /** What a set can hold: `plan:<level>`, `section:<id>`, `facade:<side>`, `table:rooms`, `table:openings`. */
-export type SheetItem = `plan:${string}` | `section:${string}` | `facade:${Facade}` | `table:${'rooms' | 'openings'}`;
+export type SheetItem = `plan:${string}` | `section:${string}` | `facade:${Facade}` | `table:${'rooms' | 'openings'}` | `steel:${'erection' | 'units' | 'singles'}`;
 export interface SheetChoice { items: readonly SheetItem[]; format: SheetFormat; /** 0, the largest usual one that fits. */ scale: number; dimensions: boolean }
 
 /** Every drawing the building has to give, with its name. */
@@ -37,6 +44,7 @@ export function sheetItems(tr: Tr): Array<{ id: SheetItem; name: string }> {
     ...(a.sections ?? []).map((s) => ({ id: `section:${s.id}` as const, name: `${tr('bim.kind.section')} ${s.name}-${s.name}` })),
     ...(b.elements.some((e) => e.solids.length) ? FACADES.map((f) => ({ id: `facade:${f}` as const, name: tr(`bim.facade.${f}`) })) : []),
     ...(roomRows(b).length ? [{ id: 'table:rooms' as const, name: tr('bim.table.rooms') }] : []), ...(openingRows(b).length ? [{ id: 'table:openings' as const, name: tr('bim.table.openings') }] : []),
+    ...(steelBars().bars.length ? [{ id: 'steel:erection' as const, name: tr('bim.shop.erectionSheets') }, { id: 'steel:units' as const, name: tr('bim.shop.unitSheets') }, { id: 'steel:singles' as const, name: tr('bim.shop.singleSheets') }] : []),
   ];
 }
 
@@ -56,10 +64,16 @@ function fitted(make: (scale: number) => DrawingInput, c: SheetChoice): DrawingI
 export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
   const b = currentBuilding(), notes = (id: string) => notesOn(id, b), a = architecture(), names = new Map(sheetItems(tr).map((i) => [i.id, i.name])), axes = modelStore.grid?.axes ?? [];
   const say = { length: sayLength, area: sayArea, figure: (v: number) => figure(v, 'length', 2) }, unit = tr('bim.sheets.unit', { u: unitQ('length') });
+  let steel: { bars: ReadonlyMap<string, FabBar>; shop: ShopModel } | undefined;
   return c.items.flatMap((id): DrawingInput[] => {
     const title = names.get(id);
     if (!title) return [];
     const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)], group = tr(`bim.sheet.${kind}`);
+    if (kind === 'steel') {
+      if (!steel) { const m = buildSteel(); steel = { bars: m.bars, shop: currentShop(m) }; }
+      const drawn = ref === 'erection' ? erectionSheets(steel.bars, steel.shop, c.format) : ref === 'units' ? unitSheets(steel.shop) : singleSheets(steel.shop);
+      return drawn.map((d) => (d.scale ? { ...d, primitives: [...d.primitives, ...notesDrawn(notes(d.key), d.scale)] } : d));
+    }
     const base = (scale: number): Omit<PaperOptions, 'length' | 'area'> => ({ key: id, title, group, scale, notes: notes(id) });
     if (kind === 'plan') {
       const d = planDrawing(b, ref, { types: a.openingTypes ?? [], ...stairsOnPlan(ref, CUT_HEIGHT), beams: false });

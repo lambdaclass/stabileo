@@ -2,7 +2,7 @@ import type { XY } from '../../engine/physical/physical-frame';
 import { add, cross, dot, length, sub, unit, type Vec3 } from '../solids';
 import { nodePoint, reachTo, type Bar } from './bars';
 import { contextAt, layoutFor, netTension, solved, type Layout } from './design';
-import { acrossOf, along, clipped, fromPlate, flip, k3, stopAt, without, type FabBar, type Plate } from './fab';
+import { acrossOf, along, clipped, fromPlate, flip, inSteel, k3, stopAt, without, type FabBar, type Plate } from './fab';
 import { axisAt, byGusset, faceOf, normalOf, profileHere } from './face';
 import { bolt, made, mm, part, type Bars, type Made } from './frames';
 import type { Here } from './meet';
@@ -10,7 +10,7 @@ import { depthOf, flatsOf, widthOf, type Flat } from './profile';
 import type { Part, SteelJoint } from './types';
 
 /** The bars that one plate holds at a node, and the one it is welded to. */
-interface Group { node: number; /** Heavy members whose moment does not go through the plate: the bar goes on past the node, or another joint there holds its end. */ elsewhere: readonly number[]; p: Vec3; /** Towards its own half, where the bar it is on meets another end to end. */ own?: Vec3; n: Vec3; on: Here | null; members: Here[]; edges: Here[]; /** The middle of the plate from the node, and the side the bars lie on. */ o: number; side: number; placed: boolean; /** A bar that lies flat at its other end does not here. */ twisted?: boolean; t: number; layouts: Map<string, Layout> }
+interface Group { node: number; /** Heavy members whose moment does not go through the plate: the bar goes on past the node, or another joint there holds its end. */ elsewhere: readonly number[]; p: Vec3; /** Towards its own half, where the bar it is on meets another end to end. */ own?: Vec3; n: Vec3; on: Here | null; members: Here[]; edges: Here[]; /** The members at the node that hold it up. */ heavy: readonly Here[]; /** The middle of the plate from the node, and the side the bars lie on. */ o: number; side: number; placed: boolean; /** A bar that lies flat at its other end does not here. */ twisted?: boolean; t: number; layouts: Map<string, Layout> }
 interface Spot { n: Vec3; off: number; flat: Flat | null }
 const CLEAR = 0.015;
 const key = (h: Here) => `${h.bar.id}|${h.end}`;
@@ -49,7 +49,7 @@ export function groupsAt(node: number, here: readonly Here[], carrier: Here | un
     const first = left[0]!, host = hostOf(first), n = normalOf(carrier === first ? (left.find((o) => normalOf(first.out, o.out)) ?? first).out : host.bar.x, first.out) ?? ownNormal(first);
     const same = left.filter((h) => inPlane(h, n) && hostOf(h) === host), edges = heavy.filter((h) => inPlane(h, n)), parts = new Map<string, Here[]>();
     for (const h of same.length ? same : [first]) { const k = edges.map((e) => (dot(h.out, cross(n, e.bar.x)) > 0 ? '+' : '-')).join(''); parts.set(k, [...(parts.get(k) ?? []), h]); }
-    for (const members of parts.values()) groups.push({ node, elsewhere, p, n, on: hub ? null : host, ...(!hub && pair && (host === pair || host === carrier) ? { own: unit(sub(host.out, (host === pair ? carrier : pair).out)) } : {}), members, edges, o: 0, side: 1, placed: false, t: 0, layouts: new Map() });
+    for (const members of parts.values()) groups.push({ node, elsewhere, p, n, on: hub ? null : host, ...(!hub && pair && (host === pair || host === carrier) ? { own: unit(sub(host.out, (host === pair ? carrier : pair).out)) } : {}), members, edges, heavy, o: 0, side: 1, placed: false, t: 0, layouts: new Map() });
     left = left.filter((h) => !same.includes(h) && h !== first);
   }
   return groups.filter((g) => g.on !== null || g.members.length > 1);
@@ -121,11 +121,21 @@ function cutBy(other: Plate, body: Plate): XY[] | null {
   return hull(ring.flatMap((q) => [[-play, -play], [play, -play], [play, play], [-play, play]].map(([x, y]): XY => [q[0] + x!, q[1] + y!])));
 }
 
+/** Where a plate goes into the corner of two members: the corner, and as far along each of them as the bar it holds asks for. */
+function cornerOf(g: Group, q: { h: Here; l: Layout; start: number; way: Vec3 }, on: Here, e: Here, hw: number): Vec3[] {
+  const a = acrossOf(q.h.out, on.bar.x), b = faceOf(e, q.h.out), da = faceOf(on, q.h.out).d, db = b.kind === 'web' ? b.d : b.reach, u = on.bar.x, v = cross(g.n, u), [au, av, bu, bv] = [dot(a, u), dot(a, v), dot(b.n, u), dot(b.n, v)], den = au * bv - av * bu;
+  if (Math.abs(den) < 0.3 || dot(q.h.out, b.n) < 0.05) return [];
+  const c = along(g.p, [u, (da * bv - db * av) / den], [v, (au * db - bu * da) / den]), up = k3(u, Math.sign(dot(u, b.n))), side = unit(sub(a, k3(b.n, dot(a, b.n)))), stays = (h: Here, way: Vec3) => h.end === null || dot(h.out, way) > 0.3;
+  if (!stays(on, up) || !stays(e, side)) return [];
+  const ends = [-1, 1].map((k) => along(g.p, [q.h.out, q.start], [q.way, k * Math.max(hw, mm(q.l.h) / 2)])), near = (n: Vec3) => ends.reduce((m, p) => (dot(sub(p, c), n) < dot(sub(m, c), n) ? p : m));
+  return [c, along(c, [up, Math.max(mm(q.l.h), dot(sub(near(a), c), up))]), along(c, [side, Math.max(0.06, dot(sub(near(b.n), c), side))])];
+}
+
 /** The plate of a group, its bars cut back to clear one another, bolted to it, and it welded to the bar that goes on. */
 export function gusset(g: Group, bars: Bars, there: readonly Part[], floor: boolean): SteelJoint {
   const heavyOn = g.on !== null && !byGusset(g.on.bar), on = g.on, u = on ? on.bar.x : g.members[0]!.out, v = cross(g.n, u), o = along(g.p, [g.n, g.o]), flat2 = (q: Vec3): XY => { const d = sub(q, o); return [dot(d, u), dot(d, v)]; };
   const out: Made = { kind: 'gusset', parts: [], bolts: [], welds: [] }, pts: XY[] = [], half = (h: Here) => { const p = profileHere(h), q = acrossOf(cross(g.n, h.out), h.bar.x), b = bars.get(h.bar.id)!; return (Math.abs(dot(b.y, q)) * widthOf(p) + Math.abs(dot(b.z, q)) * depthOf(p)) / 2; };
-  const plates: Array<{ h: Here; l: Layout; start: number; end: number; way: Vec3; line: number }> = [];
+  const plates: Array<{ h: Here; l: Layout; start: number; end: number; way: Vec3; line: number; /** Length of weld its design counts on, m. */ edge: number }> = [];
   const firm = [...(on ? [on] : []), ...g.edges.filter((e) => e !== on)];
   for (const h of g.members) {
     const l = g.layouts.get(key(h))!, b = bars.get(h.bar.id)!, hw = half(h), d = mm(l.d), le = Math.max(1.5 * d, 0.035), run = (l.rows - 1) * 3 * d, way = cross(g.n, h.out);
@@ -137,7 +147,7 @@ export function gusset(g: Group, bars: Bars, there: readonly Part[], floor: bool
     for (const m of g.members) if (m !== h) { const c = Math.max(-1, Math.min(1, dot(m.out, h.out))), a = Math.acos(c); if (a < 3) start = Math.max(start, (Math.max(hw, half(m)) + CLEAR / 2) / Math.tan(Math.max(0.15, a / 2))); }
     start = Math.min(start, h.bar.length * 0.3);
     const flat = flatsOf(b.profile)[0] ? flatsOf(b.profile).reduce((m, f) => (Math.abs(dot(flatWorld(b, f), g.n)) > Math.abs(dot(flatWorld(b, m), g.n)) ? f : m)) : null, line = flat ? dot(add(k3(b.y, flat.mid[0]), k3(b.z, flat.mid[1])), way) : 0, end = start + 2 * le + run, lap = along(o, [h.out, start]);
-    plates.push({ h, l, start, end, way, line });
+    plates.push({ h, l, start, end, way, line, edge: Math.max(mm(l.h), run + 2 * le) });
     const w = Math.max(mm(l.h) / 2, le);
     for (const [s, k] of [[end, w], [end, -w], [start + le, le], [start + le, -le]] as const) pts.push(flat2(along(o, [h.out, s], [way, k + line])));
     if (flat) {
@@ -158,19 +168,42 @@ export function gusset(g: Group, bars: Bars, there: readonly Part[], floor: bool
   if (on) {
     const spans = plates.map(({ h, l }) => { const n = acrossOf(h.out, u), d = heavyOn ? faceOf(on, h.out).d : 0, k = dot(h.out, u) / Math.max(0.2, dot(h.out, n)); return { x: d * k, e: Math.max(mm(l.h), 0.08) / 2, n, d }; }), lo = Math.min(...spans.map((s) => s.x - s.e)), hi = Math.max(...spans.map((s) => s.x + s.e)), s0 = spans[0]!, b = bars.get(on.bar.id)!, back = heavyOn ? s0.d : -half(on) * 0.5, toe = along(o, [s0.n, back]);
     pts.push(flat2(along(toe, [u, lo])), flat2(along(toe, [u, hi])));
+    if (heavyOn) for (const q of plates) for (const e of g.edges) if (e !== on) pts.push(...cornerOf(g, q, on, e, half(q.h)).map(flat2));
     body.outline = hull(pts);
-    if (heavyOn) { body.outline = clipped(body, body.outline, { p: along(g.p, [s0.n, s0.d]), n: s0.n }); for (const k of [-1, 1]) out.welds.push({ a: along(toe, [u, lo], [g.n, (k * g.t) / 2]), b: along(toe, [u, hi], [g.n, (k * g.t) / 2]), leg: mm(plates[0]!.l.leg), p: s0.n, q: k3(g.n, k) }); }
+    if (heavyOn) { body.outline = clipped(body, body.outline, { p: along(g.p, [s0.n, s0.d]), n: s0.n }); }
     else { const s = g.side, face = along(o, [g.n, (s * g.t) / 2]); for (const edge of [back, half(on) * 0.5]) out.welds.push({ a: along(face, [s0.n, edge], [u, lo]), b: along(face, [s0.n, edge], [u, hi]), leg: 0.004, p: k3(g.n, s), q: flip(s0.n) }); if (!flatsOf(b.profile).length) out.why = 'skew'; }
     for (const e of g.edges) if (e !== on) { const n = acrossOf(plates[0]!.h.out, e.bar.x), f = faceOf(e, n); body.outline = clipped(body, body.outline, { p: along(g.p, [f.n, f.kind === 'web' ? f.d : f.reach]), n: f.n }); }
   } else body.outline = hull(pts);
   if (floor) body.outline = clipped(body, body.outline, { p: g.p, n: [0, 0, 1] });
   if (g.own) body.outline = clipped(body, body.outline, { p: g.p, n: g.own });
   body.outline = without(body.outline, there.flatMap((p) => { const c = cutBy(p, body); return c ? [c] : []; }));
+  const ups = new Map<string, number>();
+  if (on && heavyOn) {
+    for (const e of [on, ...g.edges.filter((q) => q !== on)]) {
+      const dir = acrossOf(plates[0]!.h.out, e.bar.x), f = faceOf(e, dir), [n, d] = e === on ? [dir, f.d] : [f.n, f.kind === 'web' ? f.d : f.reach], face = along(g.p, [n, d]);
+      body.outline.forEach((q, i) => {
+        const a = fromPlate(body, q), b = fromPlate(body, body.outline[(i + 1) % body.outline.length]!), L = length(sub(b, a)), mid = along(k3(add(a, b), 0.5), [n, -0.003]);
+        if (L < 0.02 || [a, b].some((w) => Math.abs(dot(sub(w, face), n)) > 1.5e-3)) return;
+        const held = [e, ...g.heavy.filter((h) => h !== e)].find((h) => inSteel(bars.get(h.bar.id)!, mid));
+        if (!held) return;
+        ups.set(held.bar.id, (ups.get(held.bar.id) ?? 0) + L);
+        for (const k of [-1, 1]) out.welds.push({ a: add(a, k3(g.n, (k * g.t) / 2)), b: add(b, k3(g.n, (k * g.t) / 2)), leg: mm(plates[0]!.l.leg), p: n, q: k3(g.n, k) });
+      });
+    }
+    const most = [...ups].sort((a, b) => b[1] - a[1])[0];
+    if (most) body.of = ups.has(on.bar.id) ? on.bar.id : most[0]; else { delete body.of; out.why = 'noDetail'; }
+  }
   for (const b of out.bolts) { const q = sub(b.at, o); body.bores.push({ at: [dot(q, u), dot(q, v)], d: b.d + 0.002 }); }
   out.parts.unshift(body);
   const worst = plates.map((p) => p.l).sort((p, q) => rank(q) - rank(p))[0]!;
-  out.layout = worst;
+  const has = [...ups.values()].reduce((s, v) => s + v, 0), asks = plates.reduce((s, p) => s + p.edge, 0);
+  out.layout = has > 0 && has < asks ? shorter(worst, asks / has) : worst;
   return made(`j${g.node}g${g.members[0]!.bar.id}`, g.node, g.p, on?.bar.id ?? null, g.members.map((h) => h.bar.id), out);
+}
+/** A design with less weld than it counts on, by how many times. */
+function shorter(l: Layout, k: number): Layout {
+  const checks = l.design.checks.map((c) => (c.labelKey === 'joint.typ.check.weld' ? { ...c, capacity: c.capacity / k, ratio: c.ratio * k } : c));
+  return { ...l, design: { ...l.design, checks, state: l.design.state === 'designed' && checks.some((c) => c.ratio > 1 + 1e-9) ? 'exceeded' : l.design.state } };
 }
 const rank = (l: Layout) => (l.design.state === 'unresolved' ? 1e6 : 0) + Math.max(0, ...l.design.checks.map((c) => c.ratio));
 

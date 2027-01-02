@@ -40,7 +40,7 @@ export function buildSteel(): SteelModel {
   const { bars: whole, left } = steelBars();
   if (!whole.length) return { bars: new Map(), joints: [], left };
   const pts = [...modelStore.nodes.values()], middle: Vec3 = [pts.reduce((t, { x }) => t + x, 0) / pts.length, pts.reduce((t, { y }) => t + y, 0) / pts.length, 0];
-  const lying = seatsOf(meetingsOf(whole), whole, middle), parted = partAll(whole, new Set(lying.keys())), meet = meetingsOf(parted), bars = new Map(parted.map((b) => [b.id, fabOf(b)])), joints: SteelJoint[] = [], head = new Map<number, { over: number; land: boolean }>();
+  const lying = seatsOf(meetingsOf(whole), whole, middle), parted = partAll(whole, new Set(lying.keys())), meet = meetingsOf(parted), bars = new Map(parted.map((b) => [b.id, fabOf(b)])), joints: SteelJoint[] = [], head = new Map<number, { over: number; /** The bar whose end plate it lies on. */ land: string | null }>();
   const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId)), frames = new Map<number, { here: Here[]; on: Here | undefined }>();
   for (const [node, list] of meet) { const here = list.filter((h) => !lying.has(h.bar.id)); frames.set(node, { here, on: carrierOf(here) }); }
   const crossings = crossingsOf(parted.filter((b) => !lying.has(b.id))), groups = [...frames].flatMap(([node, { here, on }]) => groupsAt(node, here, on, meet.get(node)!.filter((h) => lying.has(h.bar.id)), supported.has(node)));
@@ -60,9 +60,9 @@ export function buildSteel(): SteelModel {
       const m = byGusset(on.bar) ? none('noDetail') : joint(h, on, p, here, bars);
       if (m.kind === 'knee') {
         const up = upOf(h.bar), over = Math.max(0, (mm(m.layout!.h) - depthOf(profileHere(h))) / 2);
-        if (dot(on.out, up) < 0 && !head.has(node)) { head.set(node, { over: over + 0.008, land: true }); m.parts.push(headOf(on, h, p, over, bars)); }
+        if (dot(on.out, up) < 0 && !head.has(node)) { head.set(node, { over: over + 0.008, land: on.bar.id }); m.parts.push(headOf(on, h, p, over, bars)); }
       }
-      if (m.kind === 'apex') head.set(node, { over: Math.max(0, (mm(m.layout!.h) - depthOf(profileHere(h))) / 2), land: false });
+      if (m.kind === 'apex') head.set(node, { over: Math.max(0, (mm(m.layout!.h) - depthOf(profileHere(h))) / 2), land: null });
       joints.push(made(`j${node}${h.bar.id}`, node, p, on.bar.id, [h.bar.id], m));
     }
     for (const h of here) if (h.end === null && h !== on && !byGusset(h.bar)) joints.push(made(`j${node}${h.bar.id}`, node, p, on.bar.id, [h.bar.id], none('passes')));
@@ -76,7 +76,7 @@ export function buildSteel(): SteelModel {
     if (!b) continue;
     for (const end of [0, 1] as const) { const s = seats.find((q) => q.node === b.nodes[end ? b.nodes.length - 1 : 0]); if (s && !goesPast(parted, b, end)) { const host = meet.get(s.node)!.find((h) => s.hosts.includes(h.bar.id) || s.hosts.some((q) => sameSteel(whole, q, h.bar)))!, way = end ? b.x : k3(b.x, -1); stopAt(b, end, along(nodePoint(s.node)!, [way, reachAt(host, way) + 0.06]), way); } }
     const rise = lay(b, seats, (s) => head.get(s.node)?.over ?? 0);
-    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars)); }
+    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars, head.get(s.node)?.land ?? undefined, meet.get(s.node)!.flatMap((h) => (s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar)) ? [bars.get(h.bar.id)!] : [])))); }
   }
   return { bars, joints, left };
 }
