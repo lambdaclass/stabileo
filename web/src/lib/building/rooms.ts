@@ -13,6 +13,21 @@ export function separatorStrip(a: P2, b: P2): PlanPolygon {
   return { outer: [[a.x - ux + uy, a.y - uy - ux], [b.x + ux + uy, b.y + uy - ux], [b.x + ux - uy, b.y + uy + ux], [a.x - ux - uy, a.y - uy + ux]], holes: [] };
 }
 
+const HAIR = 0.002;
+const toSegment = (p: XY, a: XY, b: XY): number => {
+  const dx = b[0] - a[0], dy = b[1] - a[1], k = dx * dx + dy * dy, t = k > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / k)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+};
+/** A ring without the corners where it comes back on itself: the hairline slits rounding leaves between two walls that touch. */
+function withoutSlits(r: XY[]): XY[] {
+  const out = [...r];
+  for (let i = 0; i < out.length && out.length > 3;) {
+    const k = out.length, a = out[(i + k - 1) % k]!, b = out[i]!, c = out[(i + 1) % k]!;
+    if (toSegment(a, b, c) < HAIR || toSegment(c, a, b) < HAIR) { out.splice(i, 1); i = Math.max(0, i - 2); } else i++;
+  }
+  return out;
+}
+
 export interface FoundRoom { polygon: PlanPolygon; area: number; outline: P2[]; holes: P2[][] }
 
 /** The spaces closed by walls, columns and separators: net areas, to the walls' faces, less what stands inside. */
@@ -20,7 +35,7 @@ export function findRooms(obstacles: readonly PlanPolygon[]): FoundRoom[] {
   const solid = planUnion([...obstacles]);
   const out: FoundRoom[] = [];
   for (const s of solid) for (const h of s.holes) {
-    const space: PlanPolygon = { outer: reversed(h), holes: [] };
+    const space: PlanPolygon = { outer: withoutSlits(reversed(h)), holes: [] };
     const within = solid.filter((o) => o !== s && insidePolygon(o.outer[0]!, space));
     const net = within.length ? planDifference([space], within) : [space];
     for (const polygon of net) {

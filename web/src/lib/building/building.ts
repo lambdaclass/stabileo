@@ -58,11 +58,17 @@ const thicknessOf = (id: string, list: readonly Construction[]): number => {
 
 export const wallLines = (a: ArchitectureData, levels: readonly Level[]): WallLine[] => a.walls.map((w) => wallLineOf(w, thicknessOf(w.constructionId, a.constructions), levels));
 
+/** The middle of a wall all along its line, which goes on into the wall it meets: rounding can leave two footprints of a turned building a hair apart. */
+function coreOf(w: WallLine): PlanPolygon {
+  const { n } = directionOf(w), t = w.thickness / 4, at = (p: P2, k: number): XY => [p.x + n.x * k, p.y + n.y * k];
+  return { outer: [at(w.a, -t), at(w.b, -t), at(w.b, t), at(w.a, t)], holes: [] };
+}
+
 /** What encloses rooms on a level: the walls of both kinds, the columns and the separators standing on it. */
 export function roomObstacles(a: ArchitectureData, levels: readonly Level[], pieces: readonly StructurePiece[], levelId: string): PlanPolygon[] {
   const z = (levels.find((l) => l.id === levelId)?.z ?? 0) + 0.5;
   const lines = [...wallLines(a, levels), ...pieces.filter((p) => p.wall).map((p) => p.wall!)].filter((w) => w.z0 <= z && w.z1 >= z);
-  const out = [...wallFootprints(lines).values()].flat();
+  const out = [...[...wallFootprints(lines).values()].flat(), ...lines.map(coreOf)];
   for (const p of pieces) if (p.kind === 'column') for (const s of p.solids) { const q = asPrism(s); if (q && q.z0 <= z && q.z1 >= z) out.push(q.polygon); }
   for (const s of a.separators ?? []) if (s.levelId === levelId) out.push(separatorStrip(s.a, s.b));
   return out;
