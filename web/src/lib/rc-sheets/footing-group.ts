@@ -2,6 +2,7 @@ import { slabProvisions } from '../engine/codes/argentina/losas';
 import { stripField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
 import { critOf } from './criteria';
+import { tiedAction } from './footing-balance';
 import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookOver, meshArea, meshSpan } from './footing-mesh';
@@ -339,7 +340,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
         own.bands[i] = bandAcross(q.N + pulls[i]!, transverseMoment(q, t, across, lever, pulls[i]!), W, t, (across === 'x' ? p.b : p.h) / 2, dOf(across), ownWeight * W * reach[i]!, lean && lean[across]);
         bandWorst[i] = worseOf(bandWorst[i]!, own.bands[i]!);
       }
-      if (p.demand.column) cases[i]!.push({ f, a: q, combo: name });
+      if (p.demand.column) cases[i]!.push({ f, a: tied ? tiedAction(q, tied, tied === 'x' ? p.x : p.y) : q, combo: name });
       if (tied) {
         const H = p.demand.column!.storey! + lever, e = Math.abs(tied === 'x' ? p.x : p.y);
         const w = tied === 'x' ? q.My + lever * q.Vx : q.Mx - lever * q.Vy;
@@ -352,7 +353,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
   }
   const sites: PunchingSite[] = cols.map((p) => {
     const gaps = cols.filter((o) => o !== p).map((o) => Math.max(Math.abs(o.x - p.x) - (o.b + p.b) / 2, Math.abs(o.y - p.y) - (o.h + p.h) / 2));
-    return { plan: columnPlan(a, p), d: layers.d, stub, fc: c.fc, fy: c.fy, h: a.h, cover: c.cover, reach: Math.max(0, Math.min(MAX_REACH, ...gaps.map((x) => x - REACH_GAP))) };
+    return { plan: columnPlan(a, p), d: layers.d, stub, fc: c.fc, fy: c.fy, h: a.h, cover: c.cover, reach: Math.max(0, Math.min(MAX_REACH, ...gaps.map((x) => x - REACH_GAP))), held: !!strapped };
   });
   const punching: Array<GroupColumn['punching']> = cols.map((p, i) => {
     const pr = punchingReading(cases[i]!, sites[i]!, a.punching?.[p.demand.key]);

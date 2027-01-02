@@ -6,7 +6,7 @@ import { DEFAULT_AGGREGATE_MM } from './types';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
-import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, punchingShear, r3 } from './footing-mechanics';
+import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, punched, r3 } from './footing-mechanics';
 import { barPitch, hookOver, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { sectionStress, sidesIn } from './footing-punching';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
@@ -330,8 +330,11 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     let worst = { vu: 0, phiVc: 1, bo: 0, combo: '' };
     for (const k of byCombo) {
       const q = k.acts[cols.indexOf(col)]!;
-      const inside = piles.reduce((t, p, i) => t + k.R[i]! * (1 - beyondShare(Math.max(r.x0 - p[0], p[0] - r.x1, r.y0 - p[1], p[1] - r.y1), D)), 0);
-      const st = sectionStress(sides, dd, punchingShear(q.N, inside), q.Mx - stub * q.Vy, q.My + stub * q.Vx, col.x, col.y);
+      const inside = piles.reduce((t, p, i) => {
+        const R = k.R[i]! * (1 - beyondShare(Math.max(r.x0 - p[0], p[0] - r.x1, r.y0 - p[1], p[1] - r.y1), D));
+        return { N: t.N + R, x: t.x + R * p[0], y: t.y + R * p[1] };
+      }, { N: 0, x: 0, y: 0 });
+      const st = sectionStress(sides, dd, punched(q, stub, col, inside, balance.some((b) => b.kind === 'strap')));
       const v = phi * plainVc(Math.max(col.b, col.h) / Math.max(1e-9, Math.min(col.b, col.h)), sides.length, st.bo);
       if (st.vu / v > worst.vu / worst.phiVc) worst = { vu: st.vu, phiVc: v, bo: st.bo, combo: k.combo };
     }
@@ -342,7 +345,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   piles.forEach((p, i) => {
     const sides = sidesIn({ x0: p[0] - side / 2 - dd / 2, x1: p[0] + side / 2 + dd / 2, y0: p[1] - side / 2 - dd / 2, y1: p[1] + side / 2 + dd / 2 }, a.B, a.L);
     if (!sides.length) return;
-    const st = sectionStress(sides, dd, factored[i]!, 0, 0, p[0], p[1]);
+    const st = sectionStress(sides, dd, punched({ N: factored[i]!, Mx: 0, My: 0, Vx: 0, Vy: 0 }, 0, { x: p[0], y: p[1] }, { N: 0, x: 0, y: 0 }, false));
     punching.push({ at: `P${i + 1}`, vu: st.vu, phiVc: phi * plainVc(1, sides.length, st.bo), bo: st.bo, combo: '' });
   });
   const farthest = Math.max(...cols.flatMap((col) => piles.map((p) => Math.hypot(p[0] - col.x, p[1] - col.y))));
