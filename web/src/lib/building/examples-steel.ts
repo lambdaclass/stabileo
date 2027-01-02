@@ -8,6 +8,7 @@ import { insertFragment } from '../model/edit/transformed-copy';
 import { historyStore, modelStore, tabManager, uiStore } from '../store';
 import { addGeneratedCombinations, templateCombinationSpecs } from '../store/generated-combinations';
 import { architecture } from '../store/architecture';
+import { addLevelDiaphragms } from '../model/building/diaphragms';
 import { NO_RELEASE } from '../store/model.svelte';
 import type { Tr } from './examples';
 import { startBuilding } from './project';
@@ -42,12 +43,31 @@ function deepAtKnee(pieces: RecipeModel): RecipeModel {
   }
   return pieces;
 }
+/** A base plate holds the column in the plane of its web, and turns freely across it. */
+function webOnlyAtTheBase(): void {
+  const held = new Set([...modelStore.supports.values()].map((q) => q.nodeId)), loose = { ...NO_RELEASE, mz: true };
+  for (const e of [...modelStore.elements.values()]) if (e.type === 'frame') {
+    if (held.has(e.nodeI)) modelStore.updateElement(e.id, { releaseI: { ...loose } });
+    if (held.has(e.nodeJ)) modelStore.updateElement(e.id, { releaseJ: { ...loose } });
+  }
+}
+
+/** The ends where a run of bars meets another stop its weak axis, and no end inside the run: a base plate and an end plate hold the web's plane. */
+function webOnly(): void {
+  const at = (id: number): [number, number, number] => { const n = modelStore.nodes.get(id)!; return [n.x, n.y, n.z ?? 0]; }, bars = [...modelStore.elements.values()].filter((e) => e.type === 'frame');
+  const away = (e: (typeof bars)[number], n: number): number[] => { const p = at(n), q = at(e.nodeI === n ? e.nodeJ : e.nodeI), d = p.map((v, i) => q[i]! - v), l = Math.hypot(...d); return d.map((v) => v / l); };
+  for (const e of bars) {
+    const ends = [e.nodeI, e.nodeJ].map((n) => !bars.some((o) => o !== e && (o.nodeI === n || o.nodeJ === n) && away(o, n).reduce((s, v, i) => s + v * away(e, n)[i]!, 0) < -0.9999));
+    modelStore.updateElement(e.id, { ...(ends[0] ? { releaseI: { ...NO_RELEASE, ...e.releaseI, mz: true } } : {}), ...(ends[1] ? { releaseJ: { ...NO_RELEASE, ...e.releaseJ, mz: true } } : {}) });
+  }
+}
+
 /** A portal shed with its purlins, its bracing and its bases. */
 export async function exampleShed(tr: Tr): Promise<void> {
-  await open(tr('bim.steel.shed'), tr, () => put(deepAtKnee(shedRecipe({
+  await open(tr('bim.steel.shed'), tr, () => { put(deepAtKnee(shedRecipe({
     params: { spanM: 24, bayM: 6, frames: 7, clearHeightM: 6.5, columnKind: 'solid', variableColumns: true, truss: { kind: 'rolledPortal', riseM: 1.8, variableSection: true, rafterPanels: 8 } },
     profiles: { column: 'IPE 400', rafter: 'IPE 400', purlin: 'Pentaka C 200x80x30x2', bracing: 'L 64x64x6.4' }, wind: { speed: 45, exposure: 'C' }, cladding: 0.1,
-  }, { dead: tr('selfWeight.caseName'), roofLive: tr('library.case.roofLive'), windX: tr('library.case.windX'), windXSuction: tr('library.case.windXSuction'), windY: tr('library.case.windY') })!)), 1, 6.5);
+  }, { dead: tr('selfWeight.caseName'), roofLive: tr('library.case.roofLive'), windX: tr('library.case.windX'), windXSuction: tr('library.case.windXSuction'), windY: tr('library.case.windY') })!)); for (const q of [...modelStore.supports.values()]) modelStore.updateSupport(q.id, { type: 'pinned3d' }); webOnly(); }, 1, 6.5);
 }
 
 /** A steel building of four storeys: frames one way, pinned beams and bracing the other. */
@@ -62,7 +82,9 @@ export async function exampleSteel(tr: Tr): Promise<void> {
     for (let s = 1; s < zs.length; s++) for (const x of [0, 21]) { b.member([x, 0, zs[s - 1]!], [x, 6, zs[s]!], 'bracing', true); b.member([x, 6, zs[s - 1]!], [x, 0, zs[s]!], 'bracing', true); }
     const before = new Set(modelStore.elements.keys());
     put([{ fragment: b.fragment({ column: 'HEB 340', beam: 'IPE 400', purlin: 'IPE 300', bracing: 'L 102x102x9.5' }), at: [translation([0, 0, 0])] }]);
-    const made = [...modelStore.elements.keys()].filter((id) => !before.has(id)), free = { ...NO_RELEASE, my: true, mz: true };
+    const made = [...modelStore.elements.keys()].filter((id) => !before.has(id)), free = { ...NO_RELEASE, my: true };
     for (const m of pinned) modelStore.updateElement(made[m]!, { releaseI: { ...free }, releaseJ: { ...free } });
+    webOnlyAtTheBase();
+    addLevelDiaphragms(zs.slice(1));
   }, 4, 3.6);
 }

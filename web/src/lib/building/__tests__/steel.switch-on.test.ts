@@ -161,17 +161,18 @@ describe('one joint for the drawing and for the check', () => {
     expect(buildSteel().joints.some((j) => j.state === 'holds' || j.state === 'over')).toBe(false);
     solve();
     const m = buildSteel(), plates = m.joints.filter((j) => j.kind === 'endPlate' || j.kind === 'base' || j.kind === 'finPlate' || j.kind === 'knee');
-    expect(plates.filter((j) => j.state === 'holds').length).toBeGreaterThan(40);
+    expect(plates.filter((j) => j.state === 'holds').length).toBeGreaterThan(190);
     for (const j of plates) {
       if (j.state === 'unresolved') expect([j.reason !== undefined || j.why !== undefined, j.ratio]).toEqual([true, undefined]);
       else { expect(j.state).toBe(j.ratio! <= 1 ? 'holds' : 'over'); expect(j.ratio!).toBeGreaterThan(0.02); expect(j.ratio === 1).toBe(false); }
     }
     expect(steelClashes(m)).toEqual([]);
   });
-  it.each([['shed', exampleShed], ['building', exampleSteel]])('the calculated %s has no two pieces in the same place, and no plate thicker than a bigger bolt would leave it', async (_, open) => {
+  it.each([['shed', exampleShed], ['building', exampleSteel]])('the calculated %s has no two pieces in the same place, and no plate thicker than a bigger bolt would leave it', async (which, open) => {
     await open(tr); solve();
     const m = buildSteel();
     expect(steelClashes(m)).toEqual([]);
+    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['crossing unchecked', 'gusset unresolved', 'seat open'] : ['crossing unchecked', 'gusset unresolved']);
     expect(Math.max(...m.joints.flatMap((j) => j.parts.filter((p) => p.kind !== 'grout').map((p) => p.t)))).toBeLessThan(0.0351);
   });
   it('no loads on the combinations is no verification', async () => {
@@ -180,6 +181,12 @@ describe('one joint for the drawing and for the check', () => {
     for (const l of [...modelStore.loads]) modelStore.removeLoad((l.data as { id: number }).id);
     solve();
     expect(buildSteel().joints.some((j) => j.state === 'holds')).toBe(false);
+  });
+  it('a bar let go across its web is still a rigid joint in its plane', async () => {
+    await exampleSteel(tr);
+    const before = buildSteel().joints.map((j) => j.kind).sort(), one = [...modelStore.elements.values()].find((e) => !e.releaseI?.my && !e.releaseI?.mz && e.type === 'frame')!;
+    modelStore.updateElement(one.id, { releaseI: { my: false, mz: true, t: false } });
+    expect(buildSteel().joints.map((j) => j.kind).sort()).toEqual(before);
   });
   it('a tapered bar is joined with the depth it has where it meets', async () => {
     await exampleShed(tr);

@@ -10,7 +10,7 @@ type Ends = Map<number, [EndForces, EndForces]>;
 let read: { of: unknown; ends: Ends | null } | null = null;
 
 /** The largest end forces of every member over the combinations, as the joints are designed for; null without results, and where no combination loads anything. */
-function forces(): Ends | null {
+export function forces(): Ends | null {
   if (designCombinationsWithheld()) return null;
   const perCombo = jointCombinations();
   if (!perCombo) return null;

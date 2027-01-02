@@ -48,8 +48,7 @@ function pieceOf(e: Element): Piece | null {
   return { e, i, j, x: unit(sub(j, i)), y: mix(c, s), z: mix(-s, c), L, p, q: q.rings[0]!.outer.length === p.rings[0]!.outer.length ? q : p, secI: e.sectionId, secJ: e.variableSection?.sectionJ ?? e.sectionId };
 }
 
-const free = (r: { my: boolean; mz: boolean } | undefined) => !!r && (r.my || r.mz);
-const releasedAt = (e: Element, node: number): boolean => e.type === 'truss' || free(e.nodeI === node ? e.releaseI : e.releaseJ);
+const releasedAt = (e: Element, node: number): boolean => e.type === 'truss' || !!(e.nodeI === node ? e.releaseI : e.releaseJ)?.my;
 const taper = (p: Piece) => (depthOf(p.q) - depthOf(p.p)) / p.L;
 
 /** Whether two members are one piece of steel where they meet. */
