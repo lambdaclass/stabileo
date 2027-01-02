@@ -19593,6 +19593,7 @@ const it: Translations = {
   "rcSheets.s.pileSpec": "Pali",
   "rcSheets.s.pileLoads": "Carichi di esercizio sui pali",
   "rcSheets.s.pileBars": "Le barre del palo",
+  "rcSheets.s.capSize": "Effetto scala a taglio",
   "rcSheets.s.capStm": "Puntoni e tiranti",
   "rcSheets.g.pileCap": "Plinto e pali",
   "rcSheets.bbs.kind.pileBar": "Barra del palo",

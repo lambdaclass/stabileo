@@ -1080,6 +1080,7 @@ const overlay: Record<string, string> = {
   "rcSheets.s.assumptionAxis": "Los momentos y los esfuerzos de cortante se leen en los ejes de los apoyos.",
   "rcSheets.s.avMin": "Refuerzo mínimo de cortante",
   "rcSheets.s.avReq": "Refuerzo de corte necesario",
+  "rcSheets.s.capSize": "Efecto de tamaño en cortante",
   "rcSheets.s.colShear": "Cortante en las dos direcciones",
   "rcSheets.s.compression": "Refuerzo comprimido necesario",
   "rcSheets.s.defl.camber": "Contraflecha sugerida, igual y contraria a la deflexión por carga permanente (Criterio Stabileo)",

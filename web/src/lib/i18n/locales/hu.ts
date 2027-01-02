@@ -19712,6 +19712,7 @@ const hu: Translations = {
   "rcSheets.s.pileSpec": "Cölöpök",
   "rcSheets.s.pileLoads": "Használati terhelések a cölöpökön",
   "rcSheets.s.pileBars": "A cölöp vasalása",
+  "rcSheets.s.capSize": "Mérethatás nyírásnál",
   "rcSheets.s.capStm": "Rácsos modell",
   "rcSheets.g.pileCap": "Fejgerenda és cölöpök",
   "rcSheets.bbs.kind.pileBar": "Cölöpvas",

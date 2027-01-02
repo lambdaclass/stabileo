@@ -19883,6 +19883,7 @@ const nl: Translations = {
   "rcSheets.s.pileSpec": "Palen",
   "rcSheets.s.pileLoads": "Gebruiksbelastingen op de palen",
   "rcSheets.s.pileBars": "De staven van de paal",
+  "rcSheets.s.capSize": "Schaaleffect bij dwarskracht",
   "rcSheets.s.capStm": "Drukdiagonalen en trekstangen",
   "rcSheets.g.pileCap": "Paalkop en palen",
   "rcSheets.bbs.kind.pileBar": "Paalstaaf",

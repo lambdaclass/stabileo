@@ -20285,6 +20285,7 @@ const pl: Translations = {
   'rcSheets.s.pileSpec': "Pale",
   'rcSheets.s.pileLoads': "Obciążenia użytkowe pali",
   'rcSheets.s.pileBars': "Pręty pala",
+  'rcSheets.s.capSize': "Efekt skali przy ścinaniu",
   'rcSheets.s.capStm': "Krzyżulce i ściągi",
   'rcSheets.g.pileCap': "Oczep i pale",
   'rcSheets.bbs.kind.pileBar': "Pręt pala",

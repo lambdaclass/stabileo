@@ -20083,6 +20083,7 @@ const tr: Translations = {
   "rcSheets.s.pileSpec": "Kazıklar",
   "rcSheets.s.pileLoads": "Kazıklardaki servis yükleri",
   "rcSheets.s.pileBars": "Kazık donatısı",
+  "rcSheets.s.capSize": "Kesmede boyut etkisi",
   "rcSheets.s.capStm": "Basınç ve çekme çubukları",
   "rcSheets.g.pileCap": "Başlık ve kazıklar",
   "rcSheets.bbs.kind.pileBar": "Kazık donatısı",

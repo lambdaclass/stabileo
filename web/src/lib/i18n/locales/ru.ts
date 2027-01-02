@@ -20038,6 +20038,7 @@ const ru: Translations = {
   'rcSheets.s.pileSpec': "Сваи",
   'rcSheets.s.pileLoads': "Эксплуатационные нагрузки на сваи",
   'rcSheets.s.pileBars': "Стержни сваи",
+  'rcSheets.s.capSize': "Масштабный эффект при сдвиге",
   'rcSheets.s.capStm': "Подкосы и затяжки",
   'rcSheets.g.pileCap': "Ростверк и сваи",
   'rcSheets.bbs.kind.pileBar': "Стержень сваи",

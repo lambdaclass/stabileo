@@ -20285,6 +20285,7 @@ const ja: Translations = {
   'rcSheets.s.pileSpec': "杭",
   'rcSheets.s.pileLoads': "杭の使用荷重",
   'rcSheets.s.pileBars': "杭の鉄筋",
+  'rcSheets.s.capSize': "せん断の寸法効果",
   'rcSheets.s.capStm': "ストラットとタイ",
   'rcSheets.g.pileCap': "パイルキャップと杭",
   'rcSheets.bbs.kind.pileBar': "杭の主筋",

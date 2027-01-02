@@ -20285,6 +20285,7 @@ const ko: Translations = {
   'rcSheets.s.pileSpec': "말뚝",
   'rcSheets.s.pileLoads': "말뚝의 사용하중",
   'rcSheets.s.pileBars': "말뚝 철근",
+  'rcSheets.s.capSize': "전단의 크기 효과",
   'rcSheets.s.capStm': "압축대와 타이",
   'rcSheets.g.pileCap': "말뚝 캡과 말뚝",
   'rcSheets.bbs.kind.pileBar': "말뚝 주철근",

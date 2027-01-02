@@ -6,6 +6,7 @@ import { DEFAULT_AGGREGATE_MM } from './types';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
+import { capShear, widestGap } from './pile-cap-shear';
 import { bearingStrength, ceilTo, CONCRETE_WEIGHT, punched, r3, type Rect } from './footing-mechanics';
 import { barPitch, hookOver, meshArea, meshSpan, proposeLayer } from './footing-mesh';
 import { criticalSections, plainVc, positionOfSides, sectionsTold, sectionStress, worstSection, type CriticalSection } from './footing-critical';
@@ -319,13 +320,13 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const unheld = Math.max(sv.unheld, ...byCombo.map((k) => k.unheld));
   const noise = capMomentNoise(cols, Math.max(a.B, a.L));
   const pull = { service: Math.max(0, -Math.min(...sv.R)), factored: Math.max(0, -leastFactored), shaft: read ? read.shaft : null };
-  const phi = 0.75, strip = stripReading(c, a.h, code);
+  const phi = 0.75, strength = capShear(code, piles, D), strip = stripReading(c, a.h, strength);
   const around = (at: { x: number; y: number }, b: number, h: number): Rect => ({ x0: at.x - b / 2, x1: at.x + b / 2, y0: at.y - h / 2, y1: at.y + h / 2 });
   /** The sections d/2 past an area of the cap under what punches each, the worst against its strength. */
   type Punches = (s: CriticalSection) => ReturnType<typeof punched>;
   const readAt = (area: Rect, on: Punches) => (s: CriticalSection) => {
     const st = sectionStress(s.sides, dd, on(s));
-    return { vu: st.vu, phiVc: phi * plainVc(c.fc, area, s.sides, dd, st.bo), bo: st.bo, sides: s.sides };
+    return { vu: st.vu, phiVc: phi * strength.size(dd) * plainVc(c.fc, area, s.sides, dd, st.bo), bo: st.bo, sides: s.sides };
   };
   const punchedAt = (area: Rect, on: Punches) => worstSection(criticalSections(area, dd / 2, a.B, a.L).map(readAt(area, on)));
   const punching: CapResult['punching'] = [];
@@ -436,7 +437,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     piles: piles.map((p, i) => ({ x: p[0], y: p[1], service: service[i]!, factored: factored[i]! })),
     diameter: D, length: a.piles.length, capacity, head, ...(read?.beyondStrata ? { beyond: bottom } : {}), source: spec.source, efficiency: spec.efficiency, spacing: critOf(c).footingPileSpacing * D, topCover: c.cover,
     group: { service: service.reduce((t, v) => t + v, 0), capacity: spec.efficiency * n * capacity },
-    deep, stm, shear, punching, section: { pu, phiPn: PILE_PHI * 0.8 * Po, as: asPile, asMin, cage: pileCageClear(D, a.piles.bars, a.piles.hoop.dia, c.aggregate) }, tension,
+    deep, stm, shear, punching, size: { gap: n > 1 ? widestGap(piles) : null, factor: strength.size(dd), clause: strength.sizeClause, oneWay: strength.oneWayClause }, section: { pu, phiPn: PILE_PHI * 0.8 * Po, as: asPile, asMin, cage: pileCageClear(D, a.piles.bars, a.piles.hoop.dia, c.aggregate) }, tension,
     tie: tieOn ? { force: tieForce, as: (tieForce * 10) / (0.9 * c.fy) } : null,
   };
   return {

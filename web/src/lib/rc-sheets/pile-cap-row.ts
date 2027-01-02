@@ -7,6 +7,7 @@ import { proposeCombinedDowels } from './footing-combined';
 import { anchorageText, meshText } from './footing-mesh';
 import { edgeSteps } from './footing-steps';
 import { ceilTo } from './footing-mechanics';
+import { ROUNDING } from './pile-cap-shear';
 import { strapDefault } from './footing-strap';
 import { strapPullChecks } from './footing-needs';
 import { analyseCap, CAP_SECONDARY, capBalance, capTops, pullHolds, capColumns, capCover, capHolds, capMeshes, capPlan, CAP_MAX_H, CAP_STEP_H, pileBars, pileCageFits, pilePatterns, PILE_COUNTS, PILE_EMBED, PILE_PHI, upCap, strapForce, type CapAnalysis } from './pile-cap';
@@ -123,10 +124,10 @@ function verifications(r: CapAnalysis, a: CapAdopted, c: FootingContext, code: F
   if (r.tieAsked) out.push(check('rcSheets.v.capTieOnPiles', true, { clause: CRITERION }));
   out.push(check('rcSheets.v.pileGroup', k.group.service <= k.group.capacity + 1e-6, { clause: CRITERION, demand: kn(k.group.service), capacity: `${fmt(k.efficiency, 2)}·${n}·${kn(k.capacity)} = ${kn(k.group.capacity)}`, ratio: ratioOf(k.group.service, k.group.capacity) }));
   const gap = n > 1 ? Math.min(...a.piles.at.flatMap((p, i) => a.piles.at.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) : Infinity;
-  out.push(check('rcSheets.v.pileSpacing', n >= cr.footingPileMinCount && gap >= cr.footingPileSpacing * k.diameter - 2e-3, { clause: CRITERION, demand: `${n} · ${Number.isFinite(gap) ? cm(gap) : '—'}`, capacity: `≥ ${cr.footingPileMinCount} · ${fmt(cr.footingPileSpacing, 2)}·Ø = ${cm(cr.footingPileSpacing * k.diameter)}` }));
+  out.push(check('rcSheets.v.pileSpacing', n >= cr.footingPileMinCount && gap >= cr.footingPileSpacing * k.diameter - ROUNDING, { clause: CRITERION, demand: `${n} · ${Number.isFinite(gap) ? cm(gap) : '—'}`, capacity: `≥ ${cr.footingPileMinCount} · ${fmt(cr.footingPileSpacing, 2)}·Ø = ${cm(cr.footingPileSpacing * k.diameter)}` }));
   out.push(check('rcSheets.v.pileSection', k.section.pu <= k.section.phiPn + 1e-6 && k.section.as >= k.section.asMin - 1e-6 && pileCageFits(k.section.cage), { clause: withCriterion('§22.4.2.1, §13.4.3.2, §25.2.3'), demand: `${kn(k.section.pu)} · ${cm2(k.section.asMin)} · s ≥ ${cm(k.section.cage.least)}`, capacity: `${kn(k.section.phiPn)} · ${a.piles.bars.count} Ø${a.piles.bars.dia} (${cm2(k.section.as)}) · s = ${Number.isFinite(k.section.cage.clear) ? cm(k.section.cage.clear) : '—'}`, ratio: ratioOf(k.section.pu, k.section.phiPn) }));
-  for (const p of k.punching) out.push(check(p.at.startsWith('P') && !r.cols.some((x) => x.demand.name === p.at) ? 'rcSheets.v.pilePunching' : 'rcSheets.v.footPunching', p.vu <= p.phiVc + 1e-6, { clause: `§13.4.6.7, §22.6 · ${p.at}`, demand: mpa(p.vu), capacity: mpa(p.phiVc), ratio: ratioOf(p.vu, p.phiVc) }));
-  for (const s of k.shear) out.push(check(`rcSheets.v.footShear${s.dir.toUpperCase()}`, s.vu <= s.phiVc + 1e-6, { clause: `§13.4.6.5, ${code.oneWayClause}`, demand: kn(s.vu), capacity: kn(s.phiVc), ratio: ratioOf(s.vu, s.phiVc) }));
+  for (const p of k.punching) out.push(check(p.at.startsWith('P') && !r.cols.some((x) => x.demand.name === p.at) ? 'rcSheets.v.pilePunching' : 'rcSheets.v.footPunching', p.vu <= p.phiVc + 1e-6, { clause: `§13.4.6.7, §22.6, ${k.size.clause} · ${p.at}`, demand: mpa(p.vu), capacity: mpa(p.phiVc), ratio: ratioOf(p.vu, p.phiVc) }));
+  for (const s of k.shear) out.push(check(`rcSheets.v.footShear${s.dir.toUpperCase()}`, s.vu <= s.phiVc + 1e-6, { clause: `§13.4.6.5, ${k.size.oneWay}`, demand: kn(s.vu), capacity: kn(s.phiVc), ratio: ratioOf(s.vu, s.phiVc) }));
   if (k.stm) {
     const t = k.stm;
     out.push(check('rcSheets.v.capStmAngle', t.theta >= 25 - 1e-9, { clause: '§23.2.7', demand: `θ = ${fmt(t.theta, 1)}°`, capacity: '≥ 25°' }));
@@ -176,6 +177,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
     { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · eØ${a.piles.hoop.dia} c/${cm(a.piles.hoop.spacing)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
   ];
   const shear: Step[] = [
+    { label: 'rcSheets.s.capSize', formula: k.size.factor < 1 ? `λs = √(2/(1 + ${fmt(0.004, 3)}·d)) (${k.size.clause})` : k.size.clause, value: `${k.size.gap === null ? '' : `s = ${fmt(k.size.gap / k.diameter, 2)}·Ø · `}λs = ${fmt(k.size.factor, 2)}` },
     ...k.punching.flatMap((p): Step[] => [{ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 }, ...sectionSteps(p.sections ?? [], fmt, p.at)]),
     ...k.shear.map((s) => ({ label: `rcSheets.s.footVu${s.dir.toUpperCase()}`, formula: `d · ${fmt(s.at, 2)} m`, value: `${fmt(s.vu, 1)} ≤ ${fmt(s.phiVc, 1)} kN`, ok: s.vu <= s.phiVc + 1e-6 })),
     ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · ${planSymbol('T', 'x')} ${fmt(k.stm.tx, 0)} · ${planSymbol('T', 'y')} ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: `R/(A·sin²θ) ≤ φ·${fmt(0.85, 2)}·βc·βs·f'c`, value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),

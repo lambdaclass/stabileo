@@ -32,20 +32,23 @@ export interface FootingAnchorage {
 
 /** How a code reads a footing where the CIRSOC and ACI footings may part: one-way shear without stirrups, and the anchorage of the bars. */
 export interface FootingRowCode {
-  oneWayVc(fc: number, rhoW: number): number;
+  oneWayVc(fc: number, rhoW: number, d: number): number;
   oneWayClause: string;
   oneWayFormula: string;
+  /** The piles near enough to each other, in diameters, for a cap to leave the size effect out, and the clause that says so. */
+  nearPiles?: { diameters: number; clause: string };
   /** Absent only where no bars are designed. */
   anchorage?: FootingAnchorage;
   /** Size the plan for the soil and design nothing else. */
   bearingOnly?: true;
 }
 
-export type FootingShear = Pick<FootingRowCode, 'oneWayVc' | 'oneWayClause' | 'oneWayFormula'>;
+export type FootingShear = Pick<FootingRowCode, 'oneWayVc' | 'oneWayClause' | 'oneWayFormula' | 'nearPiles'>;
 
 /** CIRSOC 201-2025 §13.2.6.2(a). */
 export const CIRSOC_ONE_WAY: FootingShear = {
   oneWayVc: (fc) => 0.17 * sqrtFcCapped(fc), oneWayClause: '§13.2.6.2(a)', oneWayFormula: "Vc = 0,17·λ·√f'c·bw·d",
+  nearPiles: { diameters: 4, clause: '§13.4.6.8' },
 };
 
 /** ACI 318-19 Table 22.5.5.1(c) with λs = 1 (§13.2.6.2), no more than 0,42·λ·√f'c. */
@@ -80,7 +83,7 @@ export function stripReading(c: Pick<FootingContext, 'fc' | 'fy'>, h: number, co
   return {
     asOf: (mu: number, width: number, depth: number) => (mu > 1e-6 ? computeAsFlexure(mu / width, h, depth, c.fc, c.fy, EDITION).As * width : 0),
     capOf: (area: number, width: number, depth: number) => (area > 0 ? stripCapacity(area / width, h, depth, c.fc, c.fy, EDITION) * width : 0),
-    vcOf: (area: number, width: number, depth: number) => 0.75 * code.oneWayVc(c.fc, (area * 1e-4) / Math.max(width * depth, 1e-9)) * width * depth * 1000,
+    vcOf: (area: number, width: number, depth: number) => 0.75 * code.oneWayVc(c.fc, (area * 1e-4) / Math.max(width * depth, 1e-9), depth) * width * depth * 1000,
   };
 }
 
