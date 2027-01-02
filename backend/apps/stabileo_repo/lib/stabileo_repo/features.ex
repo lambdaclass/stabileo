@@ -11,6 +11,7 @@ defmodule StabileoRepo.Features do
   @cloud_projects "cloud_projects_enabled"
   @save_requires_account "save_requires_account"
   @assignments "assignments_enabled"
+  @sites "sites_enabled"
   @editor_requires_account "editor_requires_account"
   @cloud_projects_limit "cloud_projects_limit"
   @cloud_projects_limit_range 1..100
@@ -91,6 +92,21 @@ defmodule StabileoRepo.Features do
       @assignments,
       enabled,
       "Signed-in users may share Educational exercises as homework or timed exams"
+    )
+  end
+
+  @doc "No admin page turns it on yet: the service is being built."
+  def sites_enabled? do
+    SystemSettings.get_flag(@sites, false) == true
+  rescue
+    _ -> false
+  end
+
+  def set_sites_enabled(enabled) when is_boolean(enabled) do
+    SystemSettings.set_flag(
+      @sites,
+      enabled,
+      "Signed-in users may keep the papers and records of a construction site, with others"
     )
   end
 

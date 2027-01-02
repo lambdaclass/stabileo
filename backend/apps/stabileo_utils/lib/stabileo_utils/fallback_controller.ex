@@ -18,6 +18,16 @@ defmodule StabileoUtils.FallbackController do
     attempt_submitted: "This attempt was already submitted"
   }
 
+  @site_conflicts %{
+    site_limit_reached: "You have reached the maximum number of sites",
+    site_conflict: "The site was saved from somewhere else since it was opened",
+    party_limit_reached: "The site has reached its maximum number of parties",
+    party_in_use: "Someone still acts for this party",
+    member_limit_reached: "The site has reached its maximum number of people",
+    opener_stays: "The account that opened the site always manages it",
+    invitation_used: "This invitation was already used"
+  }
+
   def call(conn, {:error, :not_found}) do
     error(conn, :not_found, "not_found", "Resource not found")
   end
@@ -52,6 +62,27 @@ defmodule StabileoUtils.FallbackController do
 
   def call(conn, {:error, reason}) when is_map_key(@assignment_conflicts, reason) do
     error(conn, :conflict, to_string(reason), Map.fetch!(@assignment_conflicts, reason))
+  end
+
+  def call(conn, {:error, :sites_disabled}) do
+    error(conn, :forbidden, "sites_disabled", "Construction sites are currently disabled")
+  end
+
+  def call(conn, {:error, reason}) when is_map_key(@site_conflicts, reason) do
+    error(conn, :conflict, to_string(reason), Map.fetch!(@site_conflicts, reason))
+  end
+
+  def call(conn, {:error, :invitation_expired}) do
+    error(conn, :gone, "invitation_expired", "This invitation has expired")
+  end
+
+  def call(conn, {:error, :invitation_for_another_address}) do
+    error(
+      conn,
+      :forbidden,
+      "invitation_for_another_address",
+      "This invitation was sent to another email address"
+    )
   end
 
   def call(conn, {:error, :autoresearch_disabled}) do
