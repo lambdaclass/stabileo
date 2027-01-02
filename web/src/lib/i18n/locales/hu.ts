@@ -6053,7 +6053,7 @@ const hu: Translations = {
   "pro.offsetActive": "Az eltolás aktív ezen a rúdon.",
   "pro.offsetWarn": "Az analízist módosítja – külpontossági nyomatékokat hoz létre a kapcsolatoknál.",
   "seat.position": "Helyzet",
-  "seat.hint": "A keresztezett rúdra fektetve a rúd a két keresztmetszetből vett valós tengelytávolsággal eltolódik, és követi azokat, ha változnak. Szabadon elfordul az alátámasztása felett: a gerenda csavarodása nem ad rá nyomatékot.",
+  "seat.hint": "A keresztezett rúdra fektetve a rúd a két keresztmetszetből vett valós tengelytávolsággal eltolódik, és követi azokat, ha változnak. Szabadon elfordul az alátámasztása felett: a gerenda csavarodása nem ad rá nyomatékot. A rúdra tett teher a rúd tengelyében hat. Az egyik csomópontjára tett vízszintes erő a csomópont magasságában hat, és nyomatékot ad hozzá, az erő és a tengelytávolság szorzatát: ha a tengelyben hat, tegye a rúdra.",
   "seat.nodes": "A csomópontjaiban",
   "seat.over": "A keresztezett rúdon fekszik",
   "seat.under": "A keresztezett rúd alatt függ",

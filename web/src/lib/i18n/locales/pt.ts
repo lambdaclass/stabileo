@@ -6599,7 +6599,7 @@ const pt: Translations = {
   'pro.offsetActive': 'Offset ativo nesta barra.',
   'pro.offsetWarn': 'Altera a análise — introduz momentos por excentricidade nas ligações.',
   "seat.position": "Posição",
-  "seat.hint": "Apoiada sobre o que cruza, a barra se desloca a distância real entre eixos, lida das duas seções, e as acompanha se mudarem. Gira livremente sobre o que a sustenta: a torção de uma viga não lhe dá momento.",
+  "seat.hint": "Apoiada sobre o que cruza, a barra se desloca a distância real entre eixos, lida das duas seções, e as acompanha se mudarem. Gira livremente sobre o que a sustenta: a torção de uma viga não lhe dá momento. Uma carga na barra atua no seu eixo. Uma força horizontal em um de seus nós atua na altura do nó e lhe acrescenta um momento, a força vezes a distância entre eixos: se ela atua no eixo, aplique-a na barra.",
   "seat.nodes": "Nos seus nós",
   "seat.over": "Apoiada sobre o que cruza",
   "seat.under": "Pendurada sob o que cruza",

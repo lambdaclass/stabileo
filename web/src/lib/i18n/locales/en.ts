@@ -7313,7 +7313,7 @@ const en: Record<string, string> = {
   'pro.offsetActive': 'Offset active on this member.',
   'pro.offsetWarn': 'Changes analysis — introduces eccentricity moments at the connections.',
   "seat.position": "Position",
-  "seat.hint": "Resting on what it crosses moves the member by the real distance between axes, read from both sections, and it follows them if they change. It turns freely over what carries it: the twist of a beam gives it no moment.",
+  "seat.hint": "Resting on what it crosses moves the member by the real distance between axes, read from both sections, and it follows them if they change. It turns freely over what carries it: the twist of a beam gives it no moment. A load on the member acts on its axis. A horizontal force on one of its nodes acts at the height of the node and adds a moment to it, the force times the distance between axes: if it acts on the axis, put it on the member.",
   "seat.nodes": "On its nodes",
   "seat.over": "Resting on what it crosses",
   "seat.under": "Hung under what it crosses",

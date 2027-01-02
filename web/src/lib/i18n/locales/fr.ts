@@ -6347,7 +6347,7 @@ const fr: Translations = {
   'pro.offsetActive': 'Excentrement actif sur cette barre.',
   'pro.offsetWarn': 'Modifie l\'analyse ; introduit des moments d\'excentricité aux liaisons.',
   "seat.position": "Position",
-  "seat.hint": "Posée sur ce qu’elle croise, la barre est décalée de la distance réelle entre axes, lue des deux sections, et les suit si elles changent. Elle tourne librement sur ce qui la porte : la torsion d’une poutre ne lui donne aucun moment.",
+  "seat.hint": "Posée sur ce qu’elle croise, la barre est décalée de la distance réelle entre axes, lue des deux sections, et les suit si elles changent. Elle tourne librement sur ce qui la porte : la torsion d’une poutre ne lui donne aucun moment. Une charge sur la barre agit sur son axe. Une force horizontale sur l’un de ses nœuds agit à la hauteur du nœud et lui ajoute un moment, la force multipliée par la distance entre axes : si elle agit sur l’axe, appliquez-la à la barre.",
   "seat.nodes": "À ses nœuds",
   "seat.over": "Posée sur ce qu’elle croise",
   "seat.under": "Suspendue sous ce qu’elle croise",

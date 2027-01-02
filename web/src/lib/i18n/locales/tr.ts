@@ -6354,7 +6354,7 @@ const tr: Translations = {
   'pro.offsetActive': 'Bu çubukta kaçıklık etkin.',
   'pro.offsetWarn': 'Analizi değiştirir; bağlantılarda eksantrisite momentleri oluşturur.',
   "seat.position": "Konum",
-  "seat.hint": "Kestiği elemanın üzerine oturan çubuk, iki kesitten okunan gerçek eksen mesafesi kadar kayar ve kesitler değişirse onları izler. Taşıyanın üzerinde serbestçe döner: kirişin burulması ona moment vermez.",
+  "seat.hint": "Kestiği elemanın üzerine oturan çubuk, iki kesitten okunan gerçek eksen mesafesi kadar kayar ve kesitler değişirse onları izler. Taşıyanın üzerinde serbestçe döner: kirişin burulması ona moment vermez. Çubuğa verilen yük ekseninde etkir. Düğümlerinden birine verilen yatay kuvvet düğümün yüksekliğinde etkir ve çubuğa kuvvet çarpı eksenler arası mesafe kadar moment ekler: kuvvet eksende etkiyorsa çubuğa verin.",
   "seat.nodes": "Düğümlerinde",
   "seat.over": "Kestiği elemanın üzerinde",
   "seat.under": "Kestiği elemanın altında asılı",

@@ -102,7 +102,10 @@ edited. Also:
   cross, hangs them under it or sets them to one side. The distance between axes is read from both
   sections at each end and follows them when they change. At each seat the member moves with the
   beam and cannot roll over, and it turns freely in bending, so the twist of the beam gives it no
-  moment. Where it runs on over the beam it stays continuous. A member with releases keeps them.
+  moment. Where it runs on over the beam it stays continuous. A member with releases keeps them. A
+  load on the member acts on its axis, and one on a node at the height of the node. A horizontal force
+  on a node halfway along a purlin gives it a moment, the force times the distance between axes: if it
+  acts on the purlin's axis, put it on the member.
 - **Beam placed by its slab and its columns:** the same list has **By the slab and the columns**, for
   horizontal beams. **Height** sets it flush with the top of the slab, under it, upturned with its
   bottom flush, or centred on it. **In plan** lines its face up with the face of the columns on the

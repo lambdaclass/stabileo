@@ -106,7 +106,10 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
   sobre lo que cruzan, las cuelga debajo o las pone de un lado. La distancia entre ejes sale de las dos
   secciones en cada extremo y las sigue cuando cambian. En cada apoyo la barra se mueve con la viga y
   no puede volcar, y gira libre en flexión, así que la torsión de la viga no le da momento. Donde
-  sigue de largo sobre la viga, es continua. Una barra con articulaciones las conserva.
+  sigue de largo sobre la viga, es continua. Una barra con articulaciones las conserva. Una carga
+  puesta en la barra actúa en su eje, y una puesta en un nudo, a la altura del nudo. Una fuerza
+  horizontal en un nudo a mitad de una correa le da un momento, la fuerza por la distancia entre ejes:
+  si actúa en el eje de la correa, ponela en la barra.
 - **Viga ubicada según la losa y las columnas:** la misma lista tiene **Según la losa y las columnas**,
   para vigas horizontales. **Altura** la pone al ras de la losa arriba, debajo de ella, invertida con el
   fondo al ras, o centrada en ella. **En planta** pone su cara en línea con la cara de las columnas, del
