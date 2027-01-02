@@ -1,0 +1,56 @@
+{
+  "id": "ribs-with-their-topping",
+  "date": "2027-01-02",
+  "prs": [3309],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "ribbedSlabs",
+      "concreteMembers"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Shear and moment in the ribs of ribbed and waffle slabs",
+    "es": "Corte y momento en los nervios de losas nervuradas y casetonadas",
+    "pt": "Cortante e momento nas nervuras de lajes nervuradas e em grelha",
+    "de": "Querkraft und Moment in den Rippen von Rippen- und Kassettendecken",
+    "fr": "Effort tranchant et moment des nervures de dalles nervurées et à caissons",
+    "hu": "Nyíróerő és nyomaték a bordás és kazettás födémek bordáiban",
+    "tr": "Nervürlü ve kaset döşemelerin nervürlerinde kesme kuvveti ve moment",
+    "it": "Taglio e momento nei travetti dei solai nervati e a cassettoni",
+    "nl": "Dwarskracht en moment in de ribben van ribben- en cassettevloeren",
+    "zh": "密肋板和双向密肋板中肋的剪力和弯矩",
+    "ru": "Поперечная сила и момент в рёбрах ребристых и кессонных плит",
+    "id": "Gaya geser dan momen pada rusuk pelat berusuk dan pelat wafel",
+    "ja": "リブ付きスラブとワッフルスラブのリブのせん断力と曲げモーメント",
+    "vi": "Lực cắt và mô men trong sườn của sàn sườn và sàn ô cờ",
+    "ko": "장선 슬래브와 와플 슬래브 리브의 전단력과 모멘트",
+    "pl": "Siła poprzeczna i moment w żebrach stropów gęstożebrowych i kasetonowych"
+  },
+  "explanation": {
+    "en": "Design these slabs again. The sheets left out part of what the topping over each rib takes in the model, and that part grows with the size of the mesh. In 60 floors drawn at random, a mesh of 0.5 m gave between 73 % and 99 % of the shear of the rib, and between 84 % and 99 % of its sagging moment. A mesh of 1 m gave less. The ribs can need more bars, or stirrups closer together. Solid slabs and beams do not change.",
+    "es": "Volvé a diseñar estas losas. Las planillas dejaban afuera parte de lo que toma en el modelo la carpeta sobre cada nervio, y esa parte crece con el tamaño de la malla. En 60 pisos armados al azar, una malla de 0,5 m daba entre el 73 % y el 99 % del corte del nervio, y entre el 84 % y el 99 % de su momento positivo. Una de 1 m daba menos. Los nervios pueden necesitar más barras, o estribos más juntos. Las losas macizas y las vigas no cambian.",
+    "pt": "Dimensione novamente estas lajes. As planilhas deixavam de fora parte do que a capa sobre cada nervura toma no modelo, e essa parte cresce com o tamanho da malha. Em 60 pisos gerados ao acaso, uma malha de 0,5 m dava entre 73 % e 99 % do cortante da nervura, e entre 84 % e 99 % do seu momento positivo. Uma de 1 m dava menos. As nervuras podem precisar de mais barras, ou de estribos mais próximos. As lajes maciças e as vigas não mudam.",
+    "de": "Bemessen Sie diese Decken erneut. Die Blätter ließen einen Teil dessen weg, was die Druckplatte über jeder Rippe im Modell aufnimmt, und dieser Teil wächst mit der Netzgröße. In 60 zufällig erzeugten Decken ergab ein Netz von 0,5 m zwischen 73 % und 99 % der Querkraft der Rippe und zwischen 84 % und 99 % ihres Feldmoments. Ein Netz von 1 m ergab weniger. Die Rippen können mehr Stäbe oder engere Bügel brauchen. Vollplatten und Balken ändern sich nicht.",
+    "fr": "Dimensionnez à nouveau ces dalles. Les feuilles laissaient de côté une part de ce que la dalle de compression reprend au-dessus de chaque nervure dans le modèle, et cette part augmente avec la taille du maillage. Sur 60 planchers tirés au hasard, un maillage de 0,5 m donnait entre 73 % et 99 % de l'effort tranchant de la nervure, et entre 84 % et 99 % de son moment en travée. Un maillage de 1 m donnait moins. Les nervures peuvent demander plus de barres, ou des étriers plus rapprochés. Les dalles pleines et les poutres ne changent pas.",
+    "hu": "Méretezze újra ezeket a födémeket. A lapok kihagyták annak egy részét, amit a modellben az egyes bordák feletti felső lemez vesz fel, és ez a rész a háló méretével nő. 60 véletlenszerűen felvett födémnél a 0,5 m-es háló a borda nyíróerejének 73–99 %-át, a pozitív nyomatékának 84–99 %-át adta. Az 1 m-es háló kevesebbet adott. A bordákba több betét vagy sűrűbb kengyelezés kellhet. A tömör lemezek és a gerendák nem változnak.",
+    "tr": "Bu döşemeleri yeniden tasarlayın. Tablolar, modelde her nervürün üzerindeki tablanın aldığı payın bir bölümünü dışarıda bırakıyordu; bu bölüm ağ boyutuyla büyür. Rastgele oluşturulan 60 döşemede 0,5 m'lik ağ, nervür kesme kuvvetinin %73 ile %99'unu, açıklık momentinin %84 ile %99'unu veriyordu. 1 m'lik ağ daha azını veriyordu. Nervürlere daha fazla donatı ya da daha sık etriye gerekebilir. Dolu döşemeler ve kirişler değişmez.",
+    "it": "Progetta di nuovo questi solai. Le schede lasciavano fuori una parte di quello che la soletta sopra ogni travetto assorbe nel modello, e questa parte cresce con la dimensione della mesh. In 60 solai generati a caso, una mesh di 0,5 m dava tra il 73 % e il 99 % del taglio del travetto, e tra l'84 % e il 99 % del suo momento positivo. Una di 1 m dava meno. I travetti possono richiedere più barre, o staffe più fitte. Le solette piene e le travi non cambiano.",
+    "nl": "Ontwerp deze vloeren opnieuw. De bladen lieten een deel weg van wat de druklaag boven elke rib in het model opneemt, en dat deel groeit met de grootte van het net. Bij 60 willekeurig gekozen vloeren gaf een net van 0,5 m tussen 73 % en 99 % van de dwarskracht van de rib, en tussen 84 % en 99 % van het veldmoment. Een net van 1 m gaf minder. De ribben kunnen meer staven nodig hebben, of beugels dichter bij elkaar. Massieve platen en balken veranderen niet.",
+    "zh": "请重新设计这些楼板。配筋表遗漏了模型中每根肋上方面板所承担的一部分内力，网格越大，遗漏越多。在随机生成的 60 个楼层中，0.5 m 网格只得到肋剪力的 73 % 至 99 %，正弯矩的 84 % 至 99 %；1 m 网格更少。肋可能需要更多钢筋或更密的箍筋。实心板和梁不变。",
+    "ru": "Выполните расчёт этих плит заново. Листы не учитывали часть усилий, которую в модели воспринимает полка над каждым ребром, и эта часть растёт с размером сетки. На 60 случайно заданных перекрытиях сетка 0,5 м давала от 73 % до 99 % поперечной силы ребра и от 84 % до 99 % его пролётного момента. Сетка 1 м давала меньше. Рёбрам может понадобиться больше стержней или более частые хомуты. Сплошные плиты и балки не меняются.",
+    "id": "Desain ulang pelat ini. Lembar melewatkan sebagian dari gaya yang dipikul pelat atas di atas setiap rusuk di dalam model, dan bagian itu membesar seiring ukuran jala. Pada 60 lantai yang dibuat acak, jala 0,5 m memberikan antara 73 % dan 99 % gaya geser rusuk, dan antara 84 % dan 99 % momen positifnya. Jala 1 m memberikan lebih sedikit. Rusuk bisa memerlukan lebih banyak tulangan atau sengkang yang lebih rapat. Pelat masif dan balok tidak berubah.",
+    "ja": "これらのスラブを再設計してください。シートは、モデル内で各リブの上のスラブが負担する力の一部を含めていませんでした。この分はメッシュが大きいほど増えます。無作為に作成した 60 の床では、0.5 m メッシュで得られていたのはリブのせん断力の 73 % から 99 %、正曲げモーメントの 84 % から 99 % でした。1 m メッシュではさらに少なくなりました。リブの主筋を増やすことや、あばら筋の間隔を狭めることが必要になる場合があります。中実スラブと梁は変わりません。",
+    "vi": "Hãy thiết kế lại các sàn này. Bảng tính bỏ sót một phần nội lực mà bản cánh phía trên mỗi sườn chịu trong mô hình, và phần này tăng theo kích thước lưới. Với 60 sàn được tạo ngẫu nhiên, lưới 0,5 m cho từ 73 % đến 99 % lực cắt của sườn, và từ 84 % đến 99 % mô men dương. Lưới 1 m cho ít hơn. Sườn có thể cần nhiều cốt thép hơn hoặc cốt đai dày hơn. Sàn đặc và dầm không thay đổi.",
+    "ko": "이 슬래브를 다시 설계하세요. 시트는 모델에서 각 리브 위의 상부 슬래브가 분담하는 힘의 일부를 빠뜨렸고, 이 몫은 메시가 클수록 커집니다. 무작위로 만든 60개 바닥에서 0.5 m 메시는 리브 전단력의 73 %에서 99 %, 정모멘트의 84 %에서 99 %를 주었습니다. 1 m 메시는 더 적었습니다. 리브에 철근이 더 필요하거나 스터럽 간격을 더 좁혀야 할 수 있습니다. 속이 찬 슬래브와 보는 바뀌지 않습니다.",
+    "pl": "Zaprojektuj te stropy ponownie. Arkusze pomijały część sił, którą w modelu przejmuje płyta górna nad każdym żebrem, a ta część rośnie z rozmiarem siatki. W 60 losowo utworzonych stropach siatka 0,5 m dawała od 73 % do 99 % siły poprzecznej żebra i od 84 % do 99 % jego momentu przęsłowego. Siatka 1 m dawała mniej. Żebra mogą wymagać większej liczby prętów albo gęstszych strzemion. Płyty pełne i belki się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-ribs-with-their-topping.md",
+    "heading": "The ribs of a slab are designed with all their topping takes"
+  }
+}

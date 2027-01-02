@@ -1,5 +1,6 @@
 import { planAxis } from '../axes/plan-names';
-import { bending, chain, incidence, lengthOf, runStations, type DemandInput, type El } from './demands';
+import { bending, chain, incidence, lengthOf, runStations, softOf, type DemandInput, type El } from './demands';
+import { toppingParts, type RibStretch } from './rib-topping';
 import type { Signed } from './types';
 
 /** A ribbed slab of the model as its ribs carry it: the slab, its ribs' section and spacing, and the rib members of each way. */
@@ -24,8 +25,9 @@ export interface RibDemand {
   key: string; name: string; level?: string; slab: number; typology: 'joist' | 'waffle';
   way: number; angle: number;
   bw: number; h: number; hf: number; spacing: number; clear: number;
-  /** The T's moment, the rib's own plus its axial force times its lever to the topping: sagging and hogging, kN·m per rib. */
+  /** The T's moment, the rib's own, its axial force times its lever to the topping and the topping's own: sagging and hogging, kN·m per rib. */
   mPos: Signed; mNeg: Signed;
+  /** The T's shear: the rib's own and its topping's, kN per rib. */
   vu: Signed;
   span: { length: number; ends: RibEnds };
   /** A waffle's other way's longest span, m. */
@@ -76,8 +78,9 @@ export function hogZones(sets: ReadonlyArray<ReadonlyArray<{ x: number; m: numbe
 /**
  * Every way of every ribbed slab, read from the rib members of each combination. A rib bears where
  * it meets a beam, a column, a wall's shell or a support; an end that meets none is free. The T's
- * moment is the rib member's plus its axial force times its lever to the topping, so the topping's
- * share of the T comes in with it.
+ * shear is the rib member's plus its topping's. Its moment is the member's, plus its axial force
+ * times its lever to the topping, plus the topping's own. The last two are known at the middle of
+ * each member and grow along it with the topping's shear, so the T balances its loads on any mesh.
  */
 export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): RibDemand[] {
   const inc = incidence(m);
@@ -103,6 +106,11 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
       let mPos: Signed = { value: 0 }, mNeg: Signed = { value: 0 }, vu: Signed = { value: 0 };
       let span = { length: 0, ends: 'simple' as RibEnds };
       const missing = new Set<string>();
+      const inTopping = toppingParts(m, s.slab, s.spacing, u, mine.map((id): RibStretch => {
+        const e = m.elements.get(id)!, [a, b] = [m.nodes.get(e.nodeI)!, m.nodes.get(e.nodeJ)!], t = [a, b].map((p) => p.x * u.x + p.y * u.y);
+        return { id, t0: Math.min(...t), t1: Math.max(...t), off: a.y * u.x - a.x * u.y };
+      }));
+      const shares = new Map(m.sets.map((set) => [set, inTopping(set)]));
       for (const run of runs(m, mine)) {
         const nodes = [run[0]!.forward ? run[0]!.e.nodeI : run[0]!.e.nodeJ, ...run.map(({ e, forward }) => (forward ? e.nodeJ : e.nodeI))];
         const at: number[] = [0];
@@ -111,13 +119,19 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
         const supports = nodes.flatMap((n, i) => (bears(n) ? [at[i]!] : []));
         const read: Array<Array<{ x: number; m: number }>> = [];
         for (const set of m.sets) {
-          const list = runStations(m, run, set, bending);
+          const share = shares.get(set)!;
+          const list = run.flatMap((member, i) => {
+            const { e } = member, along = m.nodes.get(e.nodeI)!, to = m.nodes.get(e.nodeJ)!, sign = (to.x - along.x) * u.x + (to.y - along.y) * u.y > 0 ? 1 : -1;
+            const part = share.get(e.id) ?? { shear: 0, moment: 0 }, soft = softOf(m, e, set), shear = sign * part.shear * soft.shear, middle = lengthOf(m, e) / 2;
+            return runStations(m, [member], set, bending).map(({ x, s: f }) => ({
+              x: at[i]! + x, v: f.vz + shear, m: f.my + f.n * s.drop + part.moment * soft.moment + (member.forward ? shear : -shear) * (x - middle),
+            }));
+          });
           if (!list.length) { missing.add(set.name); continue; }
-          read.push(list.map(({ x, s: f }) => {
-            const mt = f.my + f.n * s.drop;
+          read.push(list.map(({ x, m: mt, v }) => {
             if (mt > mPos.value) mPos = { value: mt, source: { combo: set.name, x } };
             if (-mt > mNeg.value) mNeg = { value: -mt, source: { combo: set.name, x } };
-            if (Math.abs(f.vz) > vu.value) vu = { value: Math.abs(f.vz), source: { combo: set.name, x } };
+            if (Math.abs(v) > vu.value) vu = { value: Math.abs(v), source: { combo: set.name, x } };
             return { x, m: mt };
           }));
         }

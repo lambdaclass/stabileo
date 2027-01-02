@@ -7,11 +7,17 @@ import { loadFamilyOfRegulations } from '../../codes/families/stacks';
 import { REGULATIONS_SCHEMA_VERSION, bindRole, unsetBinding, validateStack, type ProjectRegulations, type RegulationRole } from '../../codes/roles';
 import { steelSheetCode } from '../../store/steel-sheet-code';
 import { buildSheetRows, sheetCode } from '../../store/rc-sheets.svelte';
+import { draftBuilding } from '../../pro/ai-building/draft';
+import { parsePlanBuildingSpec } from '../../pro/ai-building/plan-spec';
+import { seatSlabSystem } from '../../model/building/slab-systems';
+import { physicalGroups } from '../../store/physical';
+import { preparePlatesForAnalysis } from '../../store/physical-plates';
 import type { BankCase, Observed } from '../compare';
 
 interface Portal { shape: string; b_mm: number; h_mm: number; web_mm: number; flange_mm: number }
 interface Floor { side_m: number; shell_m: number; slab_mm: number; column_mm: number; opening_m: [number, number, number, number] }
-interface SelectionInputs { country: string; portal?: Portal; floor?: Floor; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
+interface RibBay { width_m: number; span_m: number; beam_b_mm: number; beam_h_mm: number; h_mm: number; topping_mm: number; rib_mm: number; spacing_mm: number; mesh_mm: number; dead_kPa: number }
+interface SelectionInputs { country: string; portal?: Portal; floor?: Floor; ribs?: RibBay; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
 
 /** What the sheets do with the columns and the beam of a portal of one section. */
 function portal(p: Portal): Observed {
@@ -58,6 +64,34 @@ function floor(f: Floor): Observed {
   return { 'beside.punching': on(at[n / 2]![n / 2]!), 'corner.punching': on(at[0]![0]!) };
 }
 
+/** Whether the shear the sheets design the ribs of a bay for is the one its load asks. */
+function ribBay(f: RibBay): Observed {
+  uiStore.analysisMode = 'pro';
+  const mm = (v: number) => v / 1000, ends = [0, f.span_m], ribs = { h: mm(f.h_mm), c: mm(f.topping_mm), spacing: mm(f.spacing_mm), rib: mm(f.rib_mm) };
+  draftBuilding(parsePlanBuildingSpec({
+    levels: [{ name: 'F', elevation: 0 }, { name: 'L1', elevation: 3 }],
+    columns: ends.flatMap((y) => [0, f.width_m].map((x) => ({ at: [x, y], b: 0.4, h: 0.4, from: 'F', to: 'L1' }))),
+    beams: ends.map((y) => ({ level: 'L1', from: [0, y], to: [f.width_m, y], b: mm(f.beam_b_mm), h: mm(f.beam_h_mm) })),
+    slabs: [{ level: 'L1', outline: [[0, 0], [f.width_m, 0], [f.width_m, f.span_m], [0, f.span_m]], thickness: ribs.h, type: 'joist', direction: 90 }],
+    dead_load: f.dead_kPa, live_load: 0,
+  } as never));
+  const slab = physicalGroups().find((g) => g.physical.kind === 'slab')!.id;
+  seatSlabSystem(slab, 'joist', ribs, 90);
+  const data = modelStore.model.groups.get(slab)!.data as { surface: { mesh: { size: number } } };
+  data.surface = { ...data.surface, mesh: { ...data.surface.mesh, size: mm(f.mesh_mm) } };
+  preparePlatesForAnalysis();
+  syncDefinedLoadsForAnalysis();
+  recognizePhysicalElements();
+  for (const k of [...modelStore.combinations]) modelStore.removeCombination(k.id);
+  modelStore.addCombination('U', modelStore.model.loadCases.filter((k) => k.type === 'D').map((k) => ({ caseId: k.id, factor: 1.4 })));
+  resultsStore.setResults3D(modelStore.solve3D(true, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(true, false, true) as never);
+  const v = buildSheetRows().slab.find((s) => s.ribs?.length)?.ribs?.[0]?.demand.vu.value;
+  if (!v) return { 'rib.shear': 'no-check' };
+  const w = 1.4 * (25 * (ribs.c + (ribs.rib * (ribs.h - ribs.c)) / ribs.spacing) + f.dead_kPa) * ribs.spacing, end = (w * f.span_m) / 2;
+  return { 'rib.shear': v > w * (f.span_m / 2 - mm(f.mesh_mm)) && v < 1.25 * end ? 'in-equilibrium' : `${(v / end).toFixed(2)} of the shear at the support` };
+}
+
 export function runSelection(c: BankCase): Observed | { error: string } {
   const input = c.inputs as unknown as SelectionInputs;
   try {
@@ -74,6 +108,7 @@ export function runSelection(c: BankCase): Observed | { error: string } {
     }
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles } as never;
     if (input.portal) return portal(input.portal);
+    if (input.ribs) return ribBay(input.ribs);
     if (input.floor) return floor(input.floor);
     const errors = input.validate ? validateStack(roles).problems.filter((p) => p.severity === 'error') : [];
     return { 'stack.validation': input.validate ? (errors.length ? 'refused' : 'accepted') : null, 'stack.problems': errors.map((p) => p.key).join(', ') || null, 'loads.family': loadFamilyOfRegulations(roles), 'steel.sheet': steelSheetCode(), 'concrete.sheet': sheetCode(), 'steel.role': roles.steel.adapterId ?? null, 'concrete.role': roles.concrete.adapterId ?? null };

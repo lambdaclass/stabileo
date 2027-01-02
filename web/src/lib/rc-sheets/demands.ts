@@ -168,7 +168,7 @@ function forcesOf(set: DemandSet): Map<number, ElementForces3D> {
 type KeyedRows = { rows: ShellCentreRow[]; at: Map<string, number> };
 const shellRowsOf = new WeakMap<DemandSet['result'], WeakMap<ShellModel, KeyedRows>>();
 /** The shells' centre rows of one result, computed once, in their own order, for the shells of `keys`. */
-function shellRowsIn(set: DemandSet, shells: ShellModel, keys: ReadonlySet<string>): ShellCentreRow[] {
+export function shellRowsIn(set: DemandSet, shells: ShellModel, keys: ReadonlySet<string>): ShellCentreRow[] {
   let byModel = shellRowsOf.get(set.result);
   if (!byModel) { byModel = new WeakMap(); shellRowsOf.set(set.result, byModel); }
   let k = byModel.get(shells);
@@ -204,7 +204,7 @@ type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
 
 const NO_FACTOR: SoftFactor = { moment: 1, shear: 1 };
 
-function softOf(m: DemandInput, e: El, set: DemandSet): SoftFactor {
+export function softOf(m: DemandInput, e: El, set: DemandSet): SoftFactor {
   if (!set.seismic || !m.softStorey) return NO_FACTOR;
   const top = Math.max(zOf(m.nodes.get(e.nodeI)), zOf(m.nodes.get(e.nodeJ)));
   return m.softStorey(isVertical(m, e) ? 'column' : 'beam', top) ?? NO_FACTOR;
