@@ -1,8 +1,7 @@
 /** Slabs on a composite steel deck by NBR 8800:2024 Annex N: the deck as formwork, then the simply supported composite slab per metre of width. */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../../design-contract';
-import { concreteModulus } from '../../../../data/non-metal-grades';
 import type { DeckProfile, FloorLoads } from '../../../design/slabs/precast-floors';
-import { E_STEEL, etaC, GAMMA_C } from './composite-column';
+import { E_STEEL, etaC, GAMMA_C, secantModulus } from './composite-column';
 import { LONG_TERM_RATIO } from './composite-service';
 import { GAMMA_A1 } from './section';
 
@@ -58,7 +57,7 @@ export function nbrDeckSlabRows(d: DeckProfile, h: number, fck: number, span: nu
     : open('bond', 'Shear bond', 'N.3.1.2.1', 'm, k'));
   rows.push(row('shear', 'Shear in the ribs', 'N.3.1.3', 'VSd ≤ Vv,c,Rd ≤ Vmax', V, ribShear(d, dF, fck), 'kN/m', [inp('Av', d.ribWidth * dF / d.ribSpacing * 1e4, 'cm²/m')]));
 
-  const n = E_STEEL / concreteModulus('BR', fck), long = crackedInertia(d, dF, LONG_TERM_RATIO * n), short = crackedInertia(d, dF, n);
+  const n = E_STEEL / secantModulus(fck), long = crackedInertia(d, dF, LONG_TERM_RATIO * n), short = crackedInertia(d, dF, n);
   const delta = 5 * loads.live * span ** 4 / (384 * E_STEEL * 1e3) * (LASTING_LIVE / long + (1 - LASTING_LIVE) / short);
   rows.push(row('deflection', 'Live load deflection', 'N.3.2.2', 'δq ≤ LF/350', delta * 1e3, span / 0.35, 'mm', [inp('αE', n), inp('Icr', short * 1e8, 'cm⁴/m')]));
   rows.push(d.mesh === undefined ? open('mesh', 'Shrinkage mesh above the deck', 'N.3.2.1.2', 'As ≥ 0,1 %·tc')

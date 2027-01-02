@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { concreteModulus } from '../../../../../data/non-metal-grades';
 import { nbrCompositeRows, type NbrCompositeDemand } from '../composite';
 import { beamStrength, type BeamSpec } from '../composite-beam';
 import { deflectionShares, elasticBeam, homogenised, slabStress, undersideStress, type StageMoment } from '../composite-service';
@@ -7,7 +6,7 @@ import { deflectionShares, elasticBeam, homogenised, slabStress, undersideStress
 const plates = 2 * 0.15 * 0.0107 + 0.0071 * 0.2786, iy = (0.15 * 0.3 ** 3 - (0.15 - 0.0071) * 0.2786 ** 3) / 12;
 const ipe = { kind: 'I' as const, b: 0.15, h: 0.3, tw: 0.0071, tf: 0.0107, a: plates, iy, iz: 6.0e-6, fy: 250, fu: 400, rolled: true };
 const slab: BeamSpec = { kind: 'beam', fc: 25, bEff: 1.5, tc: 0.12 };
-const alphaE = 2e5 / concreteModulus('BR', 25);
+const alphaE = 2e5 / (0.85 * 5600 * 5);
 const at = (d: Partial<NbrCompositeDemand>): NbrCompositeDemand => ({ n: 0, vStrong: 0, vWeak: 0, mStrong: 0, mWeak: 0, comboName: 'U', x: 0, ...d });
 const pick = (rows: ReturnType<typeof nbrCompositeRows>, key: string) => rows.find((r) => r.titleKey === `check.composite.${key}`);
 const stage = (before: number, after: number): StageMoment[] => [{ comboName: 'S', x: 4, before, after }];

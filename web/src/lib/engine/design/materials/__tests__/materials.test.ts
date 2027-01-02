@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { beamStability, columnStability, timeEffectFactor, timberCheckRows, timberSection, KF, PHI } from '../timber';
 import { aluminiumCheckRows, bucklingClass, chi, sectionClass } from '../aluminium';
+import { ALL_PROFILES, familyToShape } from '../../../../data/steel-profiles';
 import { compositeBeamMoment, compositeCheckRows, compositeColumnStrength, columnCurve, ecOf } from '../composite';
 
 const dm = (o: Partial<{ n: number; vStrong: number; vWeak: number; mStrong: number; mWeak: number }>, caseTypes: string[] = ['D']) =>
@@ -173,6 +174,36 @@ describe('composite', () => {
     const none = compositeBeamMoment(ipe, { kind: 'beam', fc: 25, bEff: 1.5, tc: 0.12 }, 0).mn;
     expect(part).toBeLessThan(full);
     expect(part).toBeGreaterThan(none);
+  });
+
+  /** Forces of the slab, of the steel compressed above the axis and of the rest of the section, each with its height over the underside. */
+  const blocks = (s: typeof ipe, tc: number, bEff: number, slab: number) => {
+    const fy = s.fy * 1e3, P = (s.a * fy - slab) / 2, flange = s.b * s.tf * fy;
+    const y = P <= flange ? P / (s.b * fy) : s.tf + (P - flange) / (s.tw * fy);
+    const zc = s.h - (P <= 0 ? 0 : P <= flange ? y / 2 : (flange * s.tf / 2 + (P - flange) * (s.tf + y) / 2) / P), T = s.a * fy - P;
+    return [[slab, s.h + tc - slab / (0.85 * 25e3 * bEff) / 2], [P, zc], [-T, (s.a * fy * s.h / 2 - P * zc) / T]] as const;
+  };
+  it('over the whole catalogue and every degree of interaction the forces balance, and Mn is their couple about any point', () => {
+    const spec = { kind: 'beam' as const, fc: 25, bEff: 12, tc: 0.12 };
+    let seen = 0;
+    for (const p of ALL_PROFILES) {
+      if (!p.tw || !p.tf || !['I', 'H'].includes(familyToShape(p.family))) continue;
+      const s = { ...ipe, b: p.b / 1e3, h: p.h / 1e3, tw: p.tw / 1e3, tf: p.tf / 1e3, a: p.a / 1e4 }, full = s.a * s.fy * 1e3;
+      for (const eta of [0.25, 0.4, 0.55, 0.7, 0.85, 0.99]) {
+        const b = blocks(s, spec.tc, spec.bEff, eta * full), { mn } = compositeBeamMoment(s, spec, eta * full);
+        expect(Math.abs(b.reduce((sum, [f]) => sum + f, 0)) / full, `${p.name} at ${eta}`).toBeLessThan(1e-12);
+        for (const about of [0, s.h / 2, s.h + spec.tc]) expect(b.reduce((sum, [f, z]) => sum + f * (z - about), 0) / mn, `${p.name} at ${eta}`).toBeCloseTo(1, 10);
+      }
+      const a = full / (0.85 * 25e3 * spec.bEff);
+      if (a <= spec.tc) expect(compositeBeamMoment(s, spec, Infinity).mn / (full * (s.h / 2 + spec.tc - a / 2))).toBeCloseTo(1, 12);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(500);
+  });
+
+  it('the moment does not jump where the axis leaves the slab, root fillets included', () => {
+    const spec = { kind: 'beam' as const, fc: 25, bEff: 1.5, tc: 0.12 }, T = ipe.a * 235e3;
+    expect(compositeBeamMoment(ipe, spec, T - 0.01).mn).toBeCloseTo(compositeBeamMoment(ipe, spec, T).mn, 2);
   });
 
   it('a deck raises the slab by its ribs and takes Rg·Rp off the studs (I3.2c, I8.2a)', () => {

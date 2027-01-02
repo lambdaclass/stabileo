@@ -1,0 +1,56 @@
+{
+  "id": "composite-beams-balance",
+  "date": "2027-01-02",
+  "prs": [
+    3294
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "compositeBeams",
+        "compositeMembersByNbr"
+      ]
+    ]
+  },
+  "title": {
+    "en": "Composite beams with the neutral axis in the steel",
+    "es": "Vigas mixtas con el eje neutro en el acero",
+    "pt": "Vigas mistas com a linha neutra no aço",
+    "de": "Verbundträger mit der Nulllinie im Stahl",
+    "fr": "Poutres mixtes dont l’axe neutre est dans l’acier",
+    "hu": "Öszvérgerendák, amelyek semleges tengelye az acélban van",
+    "tr": "Tarafsız ekseni çelikte olan karma kirişler",
+    "it": "Travi composte con l’asse neutro nell’acciaio",
+    "nl": "Staal-betonliggers met de neutrale lijn in het staal",
+    "zh": "中性轴位于钢材内的组合梁",
+    "ru": "Сталежелезобетонные балки с нейтральной осью в стали",
+    "id": "Balok komposit dengan garis netral di baja",
+    "ja": "中立軸が鋼材内にある合成梁",
+    "vi": "Dầm liên hợp có trục trung hòa nằm trong thép",
+    "ko": "중립축이 강재 안에 있는 합성보",
+    "pl": "Belki zespolone z osią obojętną w stali"
+  },
+  "explanation": {
+    "en": "A composite beam whose neutral axis falls in the steel shape, as with partial interaction, was given more moment than it has: the tension of the root fillets was left out of the balance of forces. Its strength came out 1 to 4 % high on most shapes and 6 % at most. Beams with full interaction and the axis in the slab keep theirs. With NBR 8800 the concrete modulus is now 0.85·Eci (4.6.3.1), 1 % lower at 25 MPa and 8 % lower at 50 MPa, for the deflection of composite beams and the strength of composite columns. Run the material checks again.",
+    "es": "A una viga mixta con el eje neutro dentro del perfil, como ocurre con conexión parcial, se le daba más momento del que resiste: la tracción de los filetes quedaba fuera del equilibrio de fuerzas. La resistencia salía entre un 1 y un 4 % alta en la mayoría de los perfiles, y un 6 % como máximo. Las vigas con conexión total y el eje en la losa conservan la suya. Con NBR 8800 el módulo del hormigón es ahora 0,85·Eci (4.6.3.1), un 1 % menor con 25 MPa y un 8 % menor con 50 MPa, para la flecha de las vigas mixtas y la resistencia de las columnas mixtas. Volvé a correr las verificaciones de materiales.",
+    "pt": "Uma viga mista com a linha neutra dentro do perfil, como ocorre com interação parcial, recebia mais momento do que resiste: a tração dos filetes ficava fora do equilíbrio de forças. A resistência saía de 1 a 4 % alta na maioria dos perfis e 6 % no máximo. As vigas com interação completa e a linha neutra na laje mantêm a sua. Com a NBR 8800 o módulo do concreto agora é 0,85·Eci (4.6.3.1), 1 % menor com 25 MPa e 8 % menor com 50 MPa, para a flecha das vigas mistas e a resistência dos pilares mistos. Execute de novo as verificações de materiais.",
+    "de": "Einem Verbundträger, dessen Nulllinie im Stahlprofil liegt, etwa bei teilweiser Verdübelung, wurde mehr Moment zugestanden, als er trägt: Der Zug der Ausrundungen fehlte im Kräftegleichgewicht. Die Tragfähigkeit lag bei den meisten Profilen 1 bis 4 % zu hoch, höchstens 6 %. Träger mit voller Verdübelung und der Nulllinie in der Platte behalten ihre. Nach NBR 8800 beträgt der Betonmodul jetzt 0,85·Eci (4.6.3.1), 1 % weniger bei 25 MPa und 8 % weniger bei 50 MPa, für die Durchbiegung der Verbundträger und die Tragfähigkeit der Verbundstützen. Führen Sie die Werkstoffnachweise erneut aus.",
+    "fr": "Une poutre mixte dont l’axe neutre tombe dans le profilé, comme avec une connexion partielle, recevait plus de moment qu’elle n’en reprend : la traction des congés manquait à l’équilibre des forces. La résistance sortait de 1 à 4 % trop haute pour la plupart des profilés, et de 6 % au plus. Les poutres à connexion complète dont l’axe est dans la dalle gardent la leur. Avec la NBR 8800, le module du béton est désormais 0,85·Eci (4.6.3.1), 1 % plus bas à 25 MPa et 8 % plus bas à 50 MPa, pour la flèche des poutres mixtes et la résistance des poteaux mixtes. Relancez les vérifications des matériaux.",
+    "hu": "Az olyan öszvérgerenda, amelynek semleges tengelye az acélszelvénybe esik, például részleges együttdolgozásnál, több nyomatékot kapott, mint amennyit elbír: a lekerekítések húzóereje kimaradt az erők egyensúlyából. A teherbírás a legtöbb szelvénynél 1–4 %-kal, legfeljebb 6 %-kal volt magas. A teljes együttdolgozású gerendáké, ahol a tengely a lemezben van, nem változik. Az NBR 8800 szerint a beton modulusa most 0,85·Eci (4.6.3.1), 25 MPa-nál 1 %-kal, 50 MPa-nál 8 %-kal kisebb, az öszvérgerendák lehajlásához és az öszvéroszlopok teherbírásához. Futtassa újra az anyagellenőrzéseket.",
+    "tr": "Kısmi etkileşimde olduğu gibi tarafsız ekseni çelik profilin içine düşen bir karma kirişe taşıdığından fazla moment veriliyordu: gövde-başlık köşe dolgularının çekmesi kuvvet dengesinin dışında kalıyordu. Dayanım çoğu profilde %1–4, en fazla %6 yüksek çıkıyordu. Tam etkileşimli ve ekseni döşemede olan kirişlerinki değişmez. NBR 8800 ile beton modülü artık 0,85·Eci (4.6.3.1): 25 MPa’da %1, 50 MPa’da %8 daha düşük; karma kirişlerin sehimi ve karma kolonların dayanımı için geçerlidir. Malzeme kontrollerini yeniden çalıştırın.",
+    "it": "A una trave composta con l’asse neutro nel profilo, come con connessione parziale, si attribuiva più momento di quanto ne resista: la trazione dei raccordi restava fuori dall’equilibrio delle forze. La resistenza risultava alta dall’1 al 4 % nella maggior parte dei profili, e del 6 % al massimo. Le travi con connessione completa e l’asse nella soletta mantengono la loro. Con NBR 8800 il modulo del calcestruzzo è ora 0,85·Eci (4.6.3.1), l’1 % in meno a 25 MPa e l’8 % in meno a 50 MPa, per la freccia delle travi composte e la resistenza delle colonne composte. Eseguite di nuovo le verifiche dei materiali.",
+    "nl": "Een staal-betonligger waarvan de neutrale lijn in het staalprofiel valt, zoals bij gedeeltelijke verbinding, kreeg meer moment dan hij draagt: de trek in de afrondingen ontbrak in het krachtenevenwicht. De weerstand kwam bij de meeste profielen 1 tot 4 % te hoog uit, en hooguit 6 %. Liggers met volledige verbinding en de lijn in de plaat houden die van hen. Met NBR 8800 is de betonmodulus nu 0,85·Eci (4.6.3.1), 1 % lager bij 25 MPa en 8 % lager bij 50 MPa, voor de doorbuiging van staal-betonliggers en de weerstand van staal-betonkolommen. Voer de materiaaltoetsen opnieuw uit.",
+    "zh": "当组合梁的中性轴落在型钢内时（例如部分抗剪连接），此前给出的受弯承载力偏高：圆角的拉力没有计入力的平衡。多数型钢偏高 1% 至 4%，最多 6%。完全抗剪连接且中性轴在楼板内的梁不受影响。按 NBR 8800，混凝土弹性模量现取 0.85·Eci（4.6.3.1），25 MPa 时低 1%，50 MPa 时低 8%，用于组合梁的挠度和组合柱的承载力。请重新运行材料验算。",
+    "ru": "Сталежелезобетонной балке, нейтральная ось которой попадает в стальной профиль, как при частичном сдвиговом соединении, приписывался больший момент, чем она несёт: растяжение скруглений не входило в равновесие сил. Несущая способность выходила выше на 1–4 % для большинства профилей и не более чем на 6 %. У балок с полным соединением и осью в плите она не меняется. По NBR 8800 модуль бетона теперь 0,85·Eci (4.6.3.1): на 1 % ниже при 25 МПа и на 8 % ниже при 50 МПа, для прогиба сталежелезобетонных балок и прочности сталежелезобетонных колонн. Запустите проверки материалов заново.",
+    "id": "Balok komposit yang garis netralnya jatuh di dalam profil baja, seperti pada interaksi parsial, diberi momen lebih besar daripada yang dapat dipikulnya: gaya tarik pada lengkungan sudut tidak ikut dalam keseimbangan gaya. Kekuatannya 1 sampai 4 % terlalu tinggi pada sebagian besar profil dan paling banyak 6 %. Balok dengan interaksi penuh dan garis netral di pelat tidak berubah. Dengan NBR 8800 modulus beton kini 0,85·Eci (4.6.3.1), 1 % lebih rendah pada 25 MPa dan 8 % lebih rendah pada 50 MPa, untuk lendutan balok komposit dan kekuatan kolom komposit. Jalankan lagi pemeriksaan material.",
+    "ja": "不完全合成のように中立軸が鉄骨断面の中にある合成梁に、実際より大きい曲げ耐力を与えていました。フィレット部の引張力が力の釣り合いに入っていなかったためです。耐力は多くの断面で 1～4 %、最大で 6 % 高く出ていました。完全合成で中立軸がスラブ内にある梁は変わりません。NBR 8800 ではコンクリートのヤング係数を 0.85·Eci（4.6.3.1）とし、25 MPa で 1 %、50 MPa で 8 % 低くなります。合成梁のたわみと合成柱の耐力に使います。材料の検定をもう一度実行してください。",
+    "vi": "Dầm liên hợp có trục trung hòa nằm trong thép hình, như khi liên kết không hoàn toàn, được gán mô men lớn hơn khả năng chịu: lực kéo ở phần bo góc không được tính vào cân bằng lực. Khả năng chịu lực cao hơn 1 đến 4 % với đa số thép hình, nhiều nhất là 6 %. Dầm liên kết hoàn toàn có trục nằm trong bản sàn không đổi. Với NBR 8800, mô đun bê tông nay là 0,85·Eci (4.6.3.1), thấp hơn 1 % ở 25 MPa và 8 % ở 50 MPa, dùng cho độ võng của dầm liên hợp và khả năng chịu lực của cột liên hợp. Hãy chạy lại kiểm tra vật liệu.",
+    "ko": "불완전 합성처럼 중립축이 형강 안에 놓이는 합성보에 실제보다 큰 휨강도를 주었습니다. 필릿 부분의 인장력이 힘의 평형에서 빠져 있었기 때문입니다. 강도는 대부분의 형강에서 1~4 %, 최대 6 % 높게 나왔습니다. 완전 합성이고 중립축이 슬래브에 있는 보는 그대로입니다. NBR 8800에서는 콘크리트 탄성계수가 이제 0.85·Eci(4.6.3.1)로, 25 MPa에서 1 %, 50 MPa에서 8 % 낮으며 합성보의 처짐과 합성기둥의 강도에 쓰입니다. 재료 검토를 다시 실행하세요.",
+    "pl": "Belce zespolonej, której oś obojętna wypada w kształtowniku, jak przy zespoleniu częściowym, przypisywano większy moment, niż przenosi: rozciąganie zaokrągleń nie wchodziło do równowagi sił. Nośność wychodziła zawyżona o 1–4 % dla większości kształtowników i najwyżej o 6 %. Belki o pełnym zespoleniu z osią w płycie zachowują swoją. Według NBR 8800 moduł betonu wynosi teraz 0,85·Eci (4.6.3.1), o 1 % mniej przy 25 MPa i o 8 % mniej przy 50 MPa, dla ugięcia belek zespolonych i nośności słupów zespolonych. Uruchom ponownie sprawdzenia materiałów."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-composite-beams-balance.md",
+    "heading": "Composite beams with the neutral axis in the steel"
+  }
+}

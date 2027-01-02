@@ -13,6 +13,7 @@ const PRODUCT_VERDICTS: Readonly<Record<string, Readonly<Record<string, Verdict>
   steelMember: { ok: 'ok', fail: 'fail', incomplete: 'withheld', skipped: 'withheld' },
   concreteRow: { ok: 'ok', warn: 'ok', fail: 'fail', none: 'withheld' },
   loadPlan: { READY: 'ok', BLOCKED: 'refused' },
+  checkRow: { ok: 'ok', nearLimit: 'ok', fail: 'fail', notVerified: 'withheld', unsupported: 'withheld' },
 };
 
 /** A product status as one of the four verdicts; a status this table does not know is an error, never a guess. */

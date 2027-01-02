@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 5812 rows for the fast tier: 5798 are compared and 14 are kept for the record only. Of the 5403 comparisons of loads, steel and concrete, 5213 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
+The reference writes 5856 rows for the fast tier: 5842 are compared and 14 are kept for the record only. Of the 5447 comparisons of loads, steel and concrete, 5257 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 1211 |
+| fail → fail | 1213 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 1729 |
+| ok → ok | 1739 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -165,22 +165,22 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 17 | 83 of 86 |  | 1 | 2 |
-| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 10 of 17 | 78 of 84 |  | 1 | 5 |
-| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 17 | 77 of 84 |  | 1 | 6 |
-| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `ntc-acero-2023` | MX | ntc-acero | 2023 | experimental | yes | 1 of 1 | 7 of 17 | 38 of 48 |  | 1 | 9 |
-| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 10 of 17 | 81 of 84 |  | 1 | 2 |
-| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 10 of 17 | 73 of 84 |  | 1 | 10 |
-| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 9 of 17 | 47 of 66 | 4 | 5 | 10 |
-| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 9 of 17 | 43 of 66 | 4 | 5 | 14 |
-| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 9 of 17 | 43 of 66 | 4 | 5 | 14 |
-| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 9 of 17 | 41 of 64 | 4 | 5 | 14 |
+| `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 18 | 83 of 86 |  | 1 | 2 |
+| `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 11 of 18 | 103 of 106 |  | 1 | 2 |
+| `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 11 of 18 | 100 of 106 |  | 1 | 5 |
+| `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 18 | 77 of 84 |  | 1 | 6 |
+| `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `ntc-acero-2023` | MX | ntc-acero | 2023 | experimental | yes | 1 of 1 | 7 of 18 | 38 of 48 |  | 1 | 9 |
+| `bnbc2020-steel` | BD | bnbc | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `nec15-steel` | EC | nec-se-ac | 2015 | experimental | yes | 0 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `cythye-2018` | TR | cythye | 2018 | experimental | yes | 1 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
+| `sni1729-2020` | ID | sni-1729 | 2020 | experimental | yes | 0 of 1 | 10 of 18 | 73 of 84 |  | 1 | 10 |
+| `is800-2007` | IN | is-800 | 2007 | experimental | yes | 1 of 1 | 9 of 18 | 47 of 66 | 4 | 5 | 10 |
+| `eurocode3` | EU | en-1993-1-1 | 2005 | experimental | yes | 0 of 1 | 9 of 18 | 43 of 66 | 4 | 5 | 14 |
+| `ce2021-steel` | ES | codigo-estructural-a22 | 2021 | experimental | yes | 0 of 1 | 9 of 18 | 43 of 66 | 4 | 5 | 14 |
+| `ntc2018-steel` | IT | ntc-it | 2018 | experimental | yes | 0 of 1 | 9 of 18 | 41 of 64 | 4 | 5 | 14 |
 
 ## masonry
 
@@ -465,22 +465,22 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `ntc-concreto-2023` | beam.effective-depth, beam.shear, beam.torsion, column.axial-flexure, column.axial-cap, column.biaxial, column.slenderness, punching, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `bnbc2020-concrete` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `sni2847-2019` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `cirsoc301-2018` | compression.slender-elements, torsion, deflection, connections, seismic-provisions, cold-formed |
+| `cirsoc301-2018` | compression.slender-elements, torsion, deflection, connections, seismic-provisions, cold-formed, composite-beams |
 | `aisc360-22` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `nsr10-f2` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
+| `nsr10-f2` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
 | `nbr8800-2024` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `nbr8800-2008` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `e090-2006` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `nch427-2016` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `ntc-acero-2023` | compression.slender-elements, flexure.strong-axis, flexure.weak-axis, shear, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `bnbc2020-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `nec15-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `cythye-2018` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `sni1729-2020` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `is800-2007` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `eurocode3` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `ce2021-steel` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
-| `ntc2018-steel` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
+| `nbr8800-2008` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `e090-2006` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `nch427-2016` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `ntc-acero-2023` | compression.slender-elements, flexure.strong-axis, flexure.weak-axis, shear, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `bnbc2020-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `nec15-steel` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `cythye-2018` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `sni1729-2020` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `is800-2007` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `eurocode3` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `ce2021-steel` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
+| `ntc2018-steel` | compression.slender-elements, interaction, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed, composite-beams |
 
 ## Countries
 

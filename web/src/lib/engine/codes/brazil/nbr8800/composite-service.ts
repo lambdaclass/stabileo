@@ -1,8 +1,7 @@
 /** Composite beams by NBR 8800:2024 in the elastic range: the homogenised section (L.1.2), the stresses (L.2.3.1.2) and the two stages of unshored construction (L.2.3.2). */
-import { concreteModulus } from '../../../../data/non-metal-grades';
 import type { SteelShape } from '../../../design/materials/composite';
 import type { BeamSpec, BeamStrength } from './composite-beam';
-import { E_STEEL } from './composite-column';
+import { E_STEEL, secantModulus } from './composite-column';
 
 /** L.1.2.1: the modular ratio is taken three times under permanent and quasi-permanent actions. */
 export const LONG_TERM_RATIO = 3;
@@ -11,7 +10,7 @@ export interface Homogenised { I: number; bottom: number; top: number; cracked: 
 
 /** L.1.2.1, m⁴ of steel; `bottom` and `top` are the distances from the neutral axis to the shape's underside and to the slab's top. */
 export function homogenised(s: SteelShape, spec: BeamSpec, times = 1): Homogenised {
-  const n = times * E_STEEL / concreteModulus('BR', spec.fc), width = spec.bEff / n;
+  const n = times * E_STEEL / secantModulus(spec.fc), width = spec.bEff / n;
   const slab = s.h + (spec.deck?.hF ?? 0), full = slab + spec.tc, area = width * spec.tc;
   const y = (s.a * s.h / 2 + area * (slab + spec.tc / 2)) / (s.a + area);
   if (y <= slab) {

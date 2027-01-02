@@ -26,7 +26,7 @@ describe('NBR 8800:2024 Annex L', () => {
 
   it('partial interaction puts the axis in the top flange, by hand', () => {
     const studs = { count: 8, d: 0.019, fu: 415 }, b = beamStrength(ipe, { ...slab, studs });
-    const A = Math.PI * 19 ** 2 / 4, Ec = 0.8625 * 5600 * 5;
+    const A = Math.PI * 19 ** 2 / 4, Ec = 0.85 * 5600 * 5;
     const Q = Math.min(0.5 * A * Math.sqrt(25 * Math.round(Ec)), 0.75 * A * 415) / 1250;
     expect(b.Qrd).toBeCloseTo(Q, 6);
     const fyd = 250e3 / 1.1, C = 8 * Q, T = plates * fyd, Cad = (T - C) / 2, y = Cad / (0.15 * fyd), a = C / (0.85 * 25e3 / 1.4 * 1.5);

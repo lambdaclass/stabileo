@@ -1,12 +1,13 @@
 /** Composite columns by NBR 8800:2024 Annex M, design model I (M.5.2): filled tubes and fully encased shapes. */
 import type { SteelShape } from '../../../design/materials/composite';
-import { concreteModulus } from '../../../../data/non-metal-grades';
 import { linearMoment, plasticMoment, sectionStrips, steelPlasticMoment, type Axis, type ColumnSpec } from './composite-section';
 import { chiOf, GAMMA_A1 } from './section';
 
 export const E_STEEL = 200000;
 export const GAMMA_C = 1.4, GAMMA_S = 1.15;
 export const etaC = (fck: number): number => Math.min(1, Math.cbrt(40 / fck));
+/** Ec of 4.6.3.1-b, MPa, for granite or gneiss. NBR 6118 raises the 0.85 with fck; this standard does not. */
+export const secantModulus = (fck: number): number => 0.85 * (fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * Math.cbrt(fck / 10 + 1.25));
 
 export type WallClass = 'compact' | 'semicompact' | 'slender' | 'beyond';
 export interface Wall { lambda: number; lp: number; lr: number; class: WallClass; reach: number }
@@ -64,7 +65,7 @@ function momentStrength(s: SteelShape, spec: ColumnSpec, axis: Axis): Pick<AxisS
 }
 
 export function columnStrength(s: SteelShape, spec: ColumnSpec, kl: Record<Axis, number>): ColumnStrength {
-  const A = areas(s, spec), w = wallClass(s, spec), Ec = concreteModulus('BR', spec.fc), filled = spec.kind === 'filled';
+  const A = areas(s, spec), w = wallClass(s, spec), Ec = secantModulus(spec.fc), filled = spec.kind === 'filled';
   const design = sectionAxial(s, spec, A, w, { a: GAMMA_A1, c: GAMMA_C, s: GAMMA_S }), NpR = sectionAxial(s, spec, A, w, { a: 1, c: 1, s: 1 }).np;
   const share = (A.aa + A.as) / (A.aa + A.as + A.ac);
   const alphaC = filled ? Math.min(0.9, 0.45 + 3 * share) : Math.min(0.7, 0.25 + 3 * share);

@@ -11,6 +11,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import composite
 import concrete
 import journeys
 import loads
@@ -44,7 +45,7 @@ PULLED_BEAMS = ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3,
 
 CHECKS = {
     'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
-              'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
+              'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed', 'composite-beams'],
     'concrete': ['beam.flexure', 'beam.effective-depth', 'beam.shear', 'beam.torsion', 'column.axial-flexure', 'column.axial-cap', 'column.biaxial', 'column.slenderness',
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
@@ -53,6 +54,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
+    **{'composite.%s' % q: 'composite-beams' for q in ('flexure.capacity', 'flexure.demand', 'flexure.verdict', 'degree.capacity', 'degree.demand')},
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
@@ -380,6 +382,38 @@ def steel_cases(seed=None, count=0):
                           hypotheses=['axial compression above the squash load of the section'],
                           load=dict(N_kN=-round(1.2 * s['A'] * 275 / 1e3, 4)),
                           expect=[verdict('member.verdict', 'fail', steel.clause(code, 'compression'), steel.source(code))], required=['compression']))
+    return cases
+
+
+def composite_cases():
+    """Composite beams on a slab cast straight on the steel: NBR 8800:2024 Annex L and AISC 360 Chapter I."""
+    fck, width, slab, length, cases = 25, 1500, 80, 6.0, []
+
+    def case(code, tag, profile, fy, studs, factor):
+        s, src, nbr = sections.section(profile), steel.source(code), code.startswith('nbr')
+        clause = composite.CLAUSE if nbr else composite.AISC_CLAUSE
+        each = (composite.stud if nbr else composite.aisc_stud)(19, 415, fck)
+        m = (composite.positive_moment if nbr else composite.aisc_positive_moment)(s, fy, fck, width, slab, studs * each)
+        moment = factor * m['M']
+        expect = [verdict('composite.flexure.verdict', 'ok' if factor < 1 else 'fail', clause['flexure'], src)]
+        if factor == 0.5:
+            least = composite.least_degree(fy, length, factor) if nbr else 0.25
+            expect += [row('composite.flexure.capacity', 'resistance', 'kN·m', m['M'], 'steel.section', clause['flexure'], src, note='neutral axis in the %s, a = %.1f mm' % (m['axis'], m['a'])),
+                       row('composite.flexure.demand', 'demand', 'kN·m', moment, 'load.resultant', 'statics', 'statics'),
+                       row('composite.degree.capacity', 'resistance', '-', m['eta'], 'steel.section', clause['degree'], src, note='%.1f kN a stud' % (each / 1e3)),
+                       row('composite.degree.demand', 'demand', '-', least, 'load.pressure', clause['degree'], src, note='the least degree of interaction')]
+        cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/composite-beam/%s-L6-fy%g-%s/%s' % (profile.replace(' ', ''), fy, tag, code), group='composite',
+                          inputs=dict(profile=profile, dimensions_mm=s_dims(profile), length_m=length, fy_MPa=fy, fu_MPa=400, E_MPa=200000, nu=0.3, supports='simply supported', fabrication='rolled',
+                                      composite=dict(fck_MPa=fck, width_mm=width, slab_mm=slab, studs=dict(diameter_mm=19, height_mm=65, fu_MPa=415, to_the_support=studs))),
+                          hypotheses=['shored construction: the composite section takes the whole load', 'one line of headed studs welded straight on the flange', 'the slab is cast straight on the flange'],
+                          load=dict(qz_kN_m=round(moment * 8 / length ** 2, 6)), expect=expect, required=['composite']))
+
+    band = VERDICT_BAND * TOL['steel.section'][0]
+    for code in ('nbr8800-2024', 'aisc360-22'):
+        for tag, profile, studs in (('full', 'IPE 300', 24), ('partial', 'IPE 300', 12), ('slab-governs', 'HEA 300', 60), ('axis-in-the-web', 'IPE 500', 12)):
+            case(code, tag, profile, 250, studs, 0.5)
+        case(code, 'partial/below', 'IPE 300', 250, 12, 1 - band)
+        case(code, 'partial/above', 'IPE 300', 250, 12, 1 + band)
     return cases
 
 
@@ -798,7 +832,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count) + composite_cases()), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')

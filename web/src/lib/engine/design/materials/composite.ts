@@ -104,7 +104,8 @@ export function compositeColumnStrength(s: SteelShape, spec: Extract<CompositeSp
 /**
  * The plastic moment of an I section under a slab carrying the compression C (≤ As·Fy), kN·m:
  * the slab block at a = C/(0,85·f'c·beff) below its top, the steel split at the depth where its
- * compression is (As·Fy − C)/2.
+ * compression is (As·Fy − C)/2. `As` counts the root fillets and the plates do not, so the tension is
+ * the whole section less what is compressed: with the plates alone below the axis the forces do not balance.
  */
 export function compositeBeamMoment(s: SteelShape, spec: Extract<CompositeSpec, { kind: 'beam' }>, cMax: number): { mn: number; pnaInSlab: boolean; a: number } {
   const fy = s.fy, tf = s.tf!, tw = s.tw!, h = s.h;
@@ -118,13 +119,11 @@ export function compositeBeamMoment(s: SteelShape, spec: Extract<CompositeSpec, 
   const yPna = above <= s.b * tf ? h - above / s.b
     : above <= s.b * tf + tw * (h - 2 * tf) ? h - tf - (above - s.b * tf) / tw
       : tf - (above - s.b * tf - tw * (h - 2 * tf)) / s.b;
-  // First moment about the underside of the steel below y.
-  const below = (y: number) => {
+  const firstMomentAbove = (y: number) => {
     const yb = Math.min(y, tf), yw = Math.min(Math.max(y, tf), h - tf), yt = Math.max(y, h - tf);
-    return (s.b * yb * yb) / 2 + (tw * (yw - tf) * (yw + tf)) / 2 + (s.b * (yt - (h - tf)) * (yt + h - tf)) / 2;
+    return (s.b * (tf * tf - yb * yb) + tw * ((h - tf) ** 2 - yw * yw) + s.b * (h * h - yt * yt)) / 2;
   };
-  // The resisting couple: compression (slab and steel above) minus tension (steel below), each by its height.
-  const mn = C * ySlab + fy * 1000 * (below(h) - 2 * below(yPna));
+  const mn = C * ySlab + 2 * fy * 1000 * firstMomentAbove(yPna) - (asfy * h) / 2;
   return { mn, pnaInSlab: false, a };
 }
 

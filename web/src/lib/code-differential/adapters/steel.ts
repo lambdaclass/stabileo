@@ -4,6 +4,7 @@ import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
 import { verdictOf, type BankCase, type Observed } from '../compare';
+import { runComposite } from './composite';
 
 interface SteelInputs { profile: string; profile_end?: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number; compression_flange_held?: 'none' | 'midspan' | 'quarters' | 'stays'; crossing?: string }
 
@@ -27,6 +28,7 @@ export function runSteel(code: string, cases: BankCase[]): Map<string, Observed 
 function runOne(code: string, c: BankCase): Observed | { error: string } {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear();
   uiStore.analysisMode = 'pro';
+  if ('composite' in c.inputs) return runComposite(code, c);
   const input = c.inputs as unknown as SteelInputs;
   const p = profileByName(input.profile);
   if (!p) return { error: `the catalogue has no profile named ${input.profile}` };
