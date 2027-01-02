@@ -6,11 +6,13 @@
    * already does, ending a chain of members, so it never answers by accident.
    */
   import { connectionPrompt } from '../lib/store/connection-prompt.svelte';
+  import { exportOverlapsCsv } from '../lib/export/overlap-csv';
   import { t } from '../lib/i18n';
 
   const q = $derived(connectionPrompt.current);
   const count = $derived(connectionPrompt.count);
   const at = $derived(connectionPrompt.index);
+  const overlapCount = $derived(connectionPrompt.overlapCount());
 </script>
 
 {#if q}
@@ -25,9 +27,24 @@
         </div>
       {/if}
       <p class="cp-msg">{q.message}</p>
+      {#if overlapCount >= 2}
+        <div class="cp-mass" data-testid="connection-mass">
+          <button class="cp-btn" onclick={() => connectionPrompt.acceptAllOverlaps()} data-testid="connection-remove-all">{t('overlap.removeAll').replace('{n}', String(overlapCount))}</button>
+          <button class="cp-btn" onclick={() => connectionPrompt.declineAllOverlaps()} data-testid="connection-keep-all">{t('overlap.keepAll').replace('{n}', String(overlapCount))}</button>
+        </div>
+      {/if}
       <div class="cp-actions">
+        {#if q.kind === 'overlap'}
+          <button class="cp-btn" onclick={() => connectionPrompt.focusCurrent()} title={t('overlap.focusHint')} aria-label={t('overlap.focusHint')} data-testid="connection-focus">{t('overlap.focus')}</button>
+        {/if}
         <button class="cp-btn cp-accept" onclick={() => connectionPrompt.accept()} data-testid="connection-accept">{q.accept}</button>
+        {#if q.kind === 'overlap' && q.alternative}
+          <button class="cp-btn" onclick={() => connectionPrompt.acceptAlternative()} data-testid="connection-delete-other">{q.alternative.label}</button>
+        {/if}
         <button class="cp-btn" onclick={() => connectionPrompt.decline()} data-testid="connection-decline">{q.decline}</button>
+        {#if q.kind === 'overlap'}
+          <button class="cp-btn" onclick={() => exportOverlapsCsv()} title={t('overlap.exportCsvHint')} data-testid="connection-export-csv">{t('overlap.exportCsv')}</button>
+        {/if}
       </div>
     </div>
   {/key}
@@ -61,7 +78,7 @@
     }
     .cp-msg { font-size: 0.72rem; flex-basis: 100%; order: -1; }
     .cp-btn { padding: 2px 8px; font-size: 0.7rem; min-height: 30px; }
-    .cp-actions { margin-left: auto; }
+    .cp-mass, .cp-actions { margin-left: auto; }
   }
   @keyframes cp-in { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }
   .cp-nav {
@@ -84,7 +101,7 @@
     font-size: 0.8rem;
     color: var(--st-text);
   }
-  .cp-actions { display: flex; gap: 6px; flex: none; }
+  .cp-mass, .cp-actions { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-width: 100%; }
   .cp-btn {
     padding: 4px 10px;
     font-size: 0.75rem;

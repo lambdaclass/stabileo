@@ -23,15 +23,18 @@ export function askToConnectMember(id: number) {
   const crossed = membersCrossing(id);
   const over = nodesOnMember(id);
   if (!crossed.length && !over.length) return;
-  const parts: string[] = [];
-  if (crossed.length === 1) parts.push(t('connect.memberCrossesOne').replace('{o}', String(crossed[0])));
-  else if (crossed.length > 1) parts.push(t('connect.memberCrossesMany').replace('{n}', String(crossed.length)));
-  if (over.length === 1) parts.push(t('connect.memberOverNodeOne').replace('{o}', String(over[0])));
-  else if (over.length > 1) parts.push(t('connect.memberOverNodesMany').replace('{n}', String(over.length)));
+  const message = () => {
+    const parts: string[] = [];
+    if (crossed.length === 1) parts.push(t('connect.memberCrossesOne').replace('{o}', String(crossed[0])));
+    else if (crossed.length > 1) parts.push(t('connect.memberCrossesMany').replace('{n}', String(crossed.length)));
+    if (over.length === 1) parts.push(t('connect.memberOverNodeOne').replace('{o}', String(over[0])));
+    else if (over.length > 1) parts.push(t('connect.memberOverNodesMany').replace('{n}', String(over.length)));
+    return t('connect.memberLead').replace('{e}', String(id)) + ' ' + parts.join(t('connect.and')) + t('connect.memberTail') + '.';
+  };
   connectionPrompt.ask({
-    message: t('connect.memberLead').replace('{e}', String(id)) + ' ' + parts.join(t('connect.and')) + t('connect.memberTail') + '.',
-    accept: t('connect.connect'),
-    decline: t('connect.leaveApart'),
+    message,
+    accept: () => t('connect.connect'),
+    decline: () => t('connect.leaveApart'),
     run: () => connectMember(id),
     stillApplies: () => modelStore.elements.has(id) && (membersCrossing(id).length > 0 || nodesOnMember(id).length > 0),
     key: `member:${id}`,
@@ -43,9 +46,9 @@ export function askToConnectNode(id: number) {
   const onto = nodeCoincidentWith(id);
   if (onto !== null) {
     connectionPrompt.ask({
-      message: t('connect.nodeOnNode').replace('{a}', String(id)).replace('{b}', String(onto)),
-      accept: t('connect.joinNodes'),
-      decline: t('connect.keepApart'),
+      message: () => t('connect.nodeOnNode').replace('{a}', String(id)).replace('{b}', String(onto)),
+      accept: () => t('connect.joinNodes'),
+      decline: () => t('connect.keepApart'),
       run: () => {
         const r = joinNodes(id, onto);
         if (r.droppedSupports) uiStore.toast(t('connect.droppedSupport'), 'info');
@@ -58,10 +61,10 @@ export function askToConnectNode(id: number) {
   const through = membersThroughNode(id);
   if (!through.length) return;
   connectionPrompt.ask({
-    message: (through.length === 1 ? t('connect.nodeOnMemberOne').replace('{e}', String(through[0])) : t('connect.nodeOnMembersMany').replace('{n}', String(through.length)))
+    message: () => (through.length === 1 ? t('connect.nodeOnMemberOne').replace('{e}', String(through[0])) : t('connect.nodeOnMembersMany').replace('{n}', String(through.length)))
       .replace('{a}', String(id)),
-    accept: t('connect.splitAndConnect'),
-    decline: t('connect.leaveApart'),
+    accept: () => t('connect.splitAndConnect'),
+    decline: () => t('connect.leaveApart'),
     run: () => connectNodeToMembers(id),
     stillApplies: () => modelStore.nodes.has(id) && membersThroughNode(id).length > 0,
     key: `node:${id}`,
@@ -105,18 +108,26 @@ function stillOverlap(a: number, b: number): boolean {
 /** `afterKeep`: what to ask once the pair is kept (a member just drawn: its connections). */
 function askAboutPair(p: OverlapPair, how: { undoesEdit?: boolean; ownStep?: boolean; afterKeep?: () => void } = {}): void {
   const { afterKeep, ...steps } = how;
-  const sys = uiStore.unitSystem;
-  const shared = `${+toDisplay(p.length, 'length', sys).toFixed(3)} ${unitLabel('length', sys)}`;
-  const message = p.duplicate
-    ? t('overlap.duplicate').replace('{b}', String(p.b)).replace('{a}', String(p.a))
-    : t('overlap.overlaps').replace('{b}', String(p.b)).replace('{a}', String(p.a)).replace('{len}', shared);
+  const message = () => {
+    const sys = uiStore.unitSystem;
+    const shared = `${+toDisplay(p.length, 'length', sys).toFixed(3)} ${unitLabel('length', sys)}`;
+    return p.duplicate
+      ? t('overlap.duplicate').replace('{b}', String(p.b)).replace('{a}', String(p.a))
+      : t('overlap.overlaps').replace('{b}', String(p.b)).replace('{a}', String(p.a)).replace('{len}', shared);
+  };
   connectionPrompt.ask({
     message,
-    accept: t('overlap.removeOne').replace('{b}', String(p.b)),
-    decline: t('overlap.keepBoth'),
+    accept: () => t('overlap.removeOne').replace('{b}', String(p.b)),
+    decline: () => t('overlap.keepBoth'),
     run: () => modelStore.removeElement(p.b),
+    alternative: {
+      label: () => t('overlap.removeOne').replace('{b}', String(p.a)),
+      run: () => modelStore.removeElement(p.a),
+    },
     stillApplies: () => stillOverlap(p.a, p.b),
     key: `overlap:${p.a}-${p.b}`,
+    kind: 'overlap',
+    focus: { elements: [p.a, p.b] },
     declined: () => { keepBoth(p.a, p.b); afterKeep?.(); },
     ...steps,
   });

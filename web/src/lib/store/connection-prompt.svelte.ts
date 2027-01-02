@@ -15,17 +15,23 @@
  */
 import { modelStore } from './model.svelte';
 import { historyStore } from './history.svelte';
+import { uiStore } from './ui.svelte';
+
+export type QuestionText = string | (() => string);
 
 export interface ConnectionQuestion {
-  message: string;
-  accept: string;
-  decline: string;
+  message: QuestionText;
+  accept: QuestionText;
+  decline: QuestionText;
   /** Makes the connection. */
   run: () => void;
   /** False once what the question is about is gone or no longer applies. */
   stillApplies?: () => boolean;
   /** Questions with the same key are about the same thing: a new one replaces the old. */
   key?: string;
+  kind?: 'connect' | 'overlap';
+  focus?: { elements?: number[] };
+  alternative?: { label: QuestionText; run: () => void; undoesEdit?: boolean };
   /**
    * The yes takes the edit back: accepted while the model is still as the edit
    * left it, it is that edit's undo (with whatever the edit made on the way,
@@ -44,8 +50,46 @@ export interface ConnectionQuestion {
   declined?: () => void;
 }
 
+interface ShownAlternative {
+  readonly label: string;
+  run: () => void;
+  undoesEdit?: boolean;
+}
+
+export interface ShownQuestion extends Omit<ConnectionQuestion, 'message' | 'accept' | 'decline' | 'alternative'> {
+  readonly message: string;
+  readonly accept: string;
+  readonly decline: string;
+  readonly alternative?: ShownAlternative;
+}
+
 /** `version` and `step`: the model and the undo stack as the edit left them. */
-type Queued = ConnectionQuestion & { id: number; version: number; step: object | null };
+type Queued = ShownQuestion & { id: number; version: number; step: object | null };
+
+function text(value: QuestionText): string {
+  return typeof value === 'function' ? value() : value;
+}
+
+function queued(q: ConnectionQuestion, id: number, version: number, step: object | null): Queued {
+  const { message, accept, decline, alternative, ...rest } = q;
+  const item: Queued = {
+    ...rest,
+    id,
+    version,
+    step,
+    get message() { return text(message); },
+    get accept() { return text(accept); },
+    get decline() { return text(decline); },
+    ...(alternative ? {
+      alternative: {
+        run: alternative.run,
+        ...(alternative.undoesEdit !== undefined ? { undoesEdit: alternative.undoesEdit } : {}),
+        get label() { return text(alternative.label); },
+      },
+    } : {}),
+  };
+  return item;
+}
 
 let queue = $state.raw<Queued[]>([]);
 let index = $state(0);
@@ -78,6 +122,40 @@ function remove(q: Queued): void {
   index = Math.min(at, Math.max(0, queue.length - 1));
 }
 
+function removeMany(drop: ReadonlySet<Queued>): void {
+  const old = queue;
+  const current = old[index];
+  const remaining = old.filter((q) => !drop.has(q));
+  if (!remaining.length) {
+    queue = [];
+    index = 0;
+    return;
+  }
+  if (current && !drop.has(current)) {
+    queue = remaining;
+    index = remaining.indexOf(current);
+    return;
+  }
+  for (let i = index + 1; i < old.length; i++) {
+    const q = old[i];
+    if (!q || drop.has(q)) continue;
+    queue = remaining;
+    index = remaining.indexOf(q);
+    return;
+  }
+  for (let i = index - 1; i >= 0; i--) {
+    const q = old[i];
+    if (!q || drop.has(q)) continue;
+    queue = remaining;
+    index = remaining.indexOf(q);
+    return;
+  }
+  queue = remaining;
+  index = 0;
+}
+
+const isOverlap = (q: ConnectionQuestion) => q.kind === 'overlap';
+
 export const connectionPrompt = {
   /** The question on the card, or null. */
   get current(): Queued | null {
@@ -88,9 +166,13 @@ export const connectionPrompt = {
   get count() { return live().length; },
   get index() { return shownAt(live()); },
 
+  overlapCount(): number {
+    return live().filter(isOverlap).length;
+  },
+
   ask(q: ConnectionQuestion): void {
     prune();
-    const item: Queued = { ...q, id: ++seq, version: modelStore.modelVersion, step: historyStore.lastStep };
+    const item = queued(q, ++seq, modelStore.modelVersion, historyStore.lastStep);
     const rest = q.key ? queue.filter((x) => x.key !== q.key) : queue;
     queue = [...rest, item];
     index = queue.length - 1;
@@ -115,12 +197,70 @@ export const connectionPrompt = {
     else modelStore.batch(q.run);
   },
 
+  acceptAlternative(): void {
+    prune();
+    const q = queue[index];
+    const alt = q?.alternative;
+    if (!q || !alt) return;
+    remove(q);
+    if (!applies(q)) return;
+    const untouched = !q.ownStep && modelStore.modelVersion === q.version && historyStore.lastStep === q.step;
+    if (untouched && alt.undoesEdit) {
+      const others = queue;
+      historyStore.undo();
+      queue = others;
+      prune();
+    }
+    else if (untouched) modelStore.amendLastStep(alt.run);
+    else modelStore.batch(alt.run);
+  },
+
   decline(): void {
     prune();
     const q = queue[index];
     if (!q) return;
     remove(q);
     if (applies(q)) q.declined?.();
+  },
+
+  acceptAllOverlaps(): void {
+    prune();
+    const all = queue.filter((q) => isOverlap(q) && applies(q));
+    if (!all.length) return;
+    removeMany(new Set(all));
+    const runAll = () => {
+      for (const q of all) if (applies(q)) q.run();
+    };
+    const allOwnStep = all.every((q) => q.ownStep);
+    const untouched = all.every((q) => !q.ownStep && modelStore.modelVersion === q.version && historyStore.lastStep === q.step);
+    if (untouched && all.every((q) => q.undoesEdit)) {
+      const others = queue;
+      historyStore.undo();
+      queue = others;
+      prune();
+    }
+    else if (allOwnStep) modelStore.batch(runAll);
+    else if (untouched) modelStore.amendLastStep(runAll);
+    else modelStore.batch(runAll);
+  },
+
+  declineAllOverlaps(): void {
+    prune();
+    const all = queue.filter((q) => isOverlap(q) && applies(q));
+    if (!all.length) return;
+    removeMany(new Set(all));
+    for (const q of all) if (applies(q)) q.declined?.();
+    prune();
+  },
+
+  focusCurrent(): void {
+    const list = live();
+    const q = list[shownAt(list)];
+    const ids = q?.focus?.elements?.filter((id) => modelStore.elements.has(id));
+    if (!q || !ids?.length) return;
+    if (uiStore.selectMode === 'shells') uiStore.selectMode = 'elements';
+    uiStore.selectElements(ids);
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('stabileo-zoom-to-selection'));
   },
 
   next(): void { prune(); if (queue.length) index = (index + 1) % queue.length; },

@@ -1275,7 +1275,7 @@
         subset.set(-1, { ...n!, id: -1, x: n!.x + pad });
         subset.set(-2, { ...n!, id: -2, x: n!.x - pad });
       }
-      _zoomToFit(camera, controls, subset as never, orthoCamera, container);
+      _zoomToFit(camera, controls, subset as never, orthoCamera, container, { tight: true });
       invalidate();
     };
     window.addEventListener('stabileo-zoom-to-selection', handleZoomToSelection);

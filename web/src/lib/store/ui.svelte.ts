@@ -1724,7 +1724,7 @@ function createUIStore() {
     },
 
     // Zoom to fit all nodes with padding
-    zoomToFit(nodes: Iterable<{ x: number; y: number }>, canvasWidth: number, canvasHeight: number): void {
+    zoomToFit(nodes: Iterable<{ x: number; y: number }>, canvasWidth: number, canvasHeight: number, options?: { padding?: number }): void {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       let count = 0;
       for (const n of nodes) {
@@ -1740,8 +1740,9 @@ function createUIStore() {
       // A margin for distributed loads and labels: 120 px, or a sixth of a side
       // on a canvas too small for that (a phone in landscape), which left
       // nothing to frame in and fell to the farthest zoom.
-      const availW = canvasWidth - 2 * Math.min(120, canvasWidth / 6);
-      const availH = canvasHeight - 2 * Math.min(120, canvasHeight / 6);
+      const margin = (side: number) => Math.min(options?.padding ?? 120, Math.max(side / 6, 0));
+      const availW = canvasWidth - 2 * margin(canvasWidth);
+      const availH = canvasHeight - 2 * margin(canvasHeight);
       // A model with no width or no height (a beam, a column) frames on the other
       // dimension alone, filling the screen as it did; framing it as a square of
       // its length used half the width. A lone node has no size to frame: it
