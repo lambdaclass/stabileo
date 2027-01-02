@@ -11,4 +11,6 @@ The force on the face bending relieves is the lever rule about the bars of the o
 | 260 kN, 20 kN·m | 86 kN | 59 kN | verified | fails, 1.45 |
 | 300 kN, 40 kN·m | 62 kN | 59 kN | verified | fails, 1.05 |
 
+Where the moment changes sign along the beam, bending relieves neither face and each holds half the tension; the sheets read that point too, with the bars that reach it. Bars proposed by the earlier version are proposed again when the project is designed, and bars set by hand stay as they are.
+
 Beams without axial tension, and beams whose moment alone puts that face in compression, keep their results. The concrete beyond the pulled bars is left out, as in a section cracked through: counting it, the least moment that balances the tension is 12 to 25 % smaller in the cases of the differential bank, so the sheets stay on the safe side.
