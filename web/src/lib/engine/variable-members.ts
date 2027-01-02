@@ -437,7 +437,7 @@ export function collapseVariablePDelta<R extends { results: AnalysisResults3D; l
 export function collapseVariableModes<R extends { modes: Array<{ displacements: Array<{ nodeId: number }> }>; elementData?: ElementBucklingData3D[] }>(
   r: R, exp: VariableExpansion | undefined,
 ): R {
-  if (!exp || exp.members.size === 0) return r;
+  if (!exp || (exp.members.size === 0 && exp.innerNodes.size === 0)) return r;
   const modes = r.modes.map((m) => ({ ...m, displacements: m.displacements.filter((d) => !exp.innerNodes.has(d.nodeId)) }));
   if (!r.elementData) return { ...r, modes };
   const pieceOf = new Map<number, VariableMember>();

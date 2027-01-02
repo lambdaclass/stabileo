@@ -8,7 +8,7 @@
   import { axisNamesIn, planNamesIn } from '../../lib/axes/typed-frame';
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
-  import { centerlineInput, meshedCenterlineInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
+  import { centerlineInput, meshedAnalysisInput, meshedDynamicInput } from '../../lib/store/dynamic-input';
   import { onMembers, onMemberNodes } from '../../lib/engine/eigen-mesh';
   import EigenDivisionsPicker from '../advanced/EigenDivisionsPicker.svelte';
   import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED, type EigenDivisions } from '../../lib/engine/analysis-settings';
@@ -31,7 +31,7 @@
   import { engineForSolve } from '../../lib/engine/engine-for-solve';
   import { t, tp } from '../../lib/i18n';
   import { te, localizeEngineText } from '../../lib/i18n/engine-text';
-  import { modelHasMemberOffsets } from '../../lib/engine/member-offsets';
+  import { modelHasMemberOffsets, pdeltaOnModelNodes } from '../../lib/engine/member-offsets';
   import { modelHasShellOffsets } from '../../lib/engine/shell-offsets';
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { plasticInput3D } from '../../lib/engine/plastic-moments';
@@ -65,7 +65,7 @@
   import { onMount, untrack } from 'svelte';
   import { offerStudy, type StudySettings } from '../../lib/store/study-runs';
   import { bucklingFacts, influenceFacts, modalFacts, moved, peakOf } from '../../lib/engine/study-facts';
-  import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
+  import { proAnalyses, analysisGroup, analysisTakesOffsets, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
 
@@ -86,12 +86,13 @@
      sit disabled over it with no reason given. See `hasLoadCarrying3D`. */
   const hasModel = $derived(modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model));
   /*
-   * What these analyses leave out, said before they run rather than after. Offsets are not
-   * expanded here (the linear solve expands them), and internal joints and sliders are refused.
+   * What these analyses leave out, said before they run rather than after. Internal joints and
+   * sliders are refused, and so are offsets where the solver takes no rigid arms.
    */
+  const takesOffsets = $derived(analysisTakesOffsets(proAnalyses.view, soMethod));
   const limits = $derived.by(() => {
     const out: string[] = [];
-    if (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads)) out.push('pro.advLimitOffsets');
+    if (!takesOffsets && (modelHasMemberOffsets(modelStore.elements.values()) || modelHasShellOffsets(modelStore.plates, modelStore.quads))) out.push('advanced.offsetsUnsupported');
     if (modelStore.hasJoint3D()) out.push('advanced.jointsUnsupported');
     // Semi-rigid ends are expanded by the linear solve only; here the ends are rigid.
     if ([...modelStore.elements.values()].some((e) => e.semiRigid && (e.semiRigid.i || e.semiRigid.j))) out.push('pro.advLimitSemiRigid');
@@ -133,8 +134,7 @@
     return best?.id ?? nodeIds[0] ?? null;
   }
 
-  /** The static input on the centerline, with the options of `centerlineInput` (`store/dynamic-input.ts`). */
-  const buildInput = (opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) => centerlineInput(opts);
+  const buildInput = (opts: Parameters<typeof centerlineInput>[0] = {}) => centerlineInput(opts);
 
   type Sourced = 'buckling' | 'secondOrder' | 'pushover';
   let loadSources = $state<Record<Sourced, LoadSource>>({ buckling: 'all', secondOrder: 'all', pushover: 'all' });
@@ -158,9 +158,9 @@
     return notice ? `${label} (${t(notice)})` : label;
   }
 
-  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean } = { caseDisplacements: true }): any {
+  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean; offsets?: boolean } = { caseDisplacements: true }): any {
     const source = loadSources[a];
-    const input = buildInput({ caseDisplacements: !!opts.caseDisplacements && source === 'all' });
+    const input = buildInput({ offsets: opts.offsets, caseDisplacements: !!opts.caseDisplacements && source === 'all' });
     return withLoadSource(modelStore.model as never, input, source, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
   }
 
@@ -291,10 +291,10 @@
     solving = true;
     pdeltaElapsed = null;
     try {
-      const input = imperfect(sourcedInput('secondOrder'));
+      const input = imperfect(sourcedInput('secondOrder', { caseDisplacements: true, offsets: true }));
       let res: any;
       const t0 = performance.now();
-      res = wasmPDelta3D(input);
+      res = pdeltaOnModelNodes(wasmPDelta3D(input), input, modelStore.nodes);
       const elapsed = performance.now() - t0;
       if (typeof res === 'string') { forgetPDelta(); solveError = tp('adv.failed', { analysis: t('adv.name.pdelta'), error: errorText(res, t('pro.unknownError')) }); solving = false; return; }
       const containment = knownIssueResultDisposition(res);
@@ -423,7 +423,7 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      const meshed = meshedCenterlineInput();
+      const meshed = meshedAnalysisInput();
       const input = withLoadSource({ ...modelStore.model, ...meshed.sub.model } as never, meshed.input, loadSources.buckling, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
       let res: any;
       const t0 = performance.now();

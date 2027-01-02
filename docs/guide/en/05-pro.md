@@ -94,7 +94,9 @@ edited. Also:
 - **Curved:** an arc through three nodes, built as a chain of straight members. The panel reports
   the chord error.
 - **Member offset (eccentricity):** shifts the member's axis away from its nodes, for instance so a
-  beam hangs below the slab. It is set in **Specifications › Members**.
+  beam hangs below the slab. It is set in **Specifications › Members**. P-Delta, buckling, modal,
+  spectral, harmonic and time-history analyses solve the model with it; large displacements,
+  pushover, construction stages and influence lines refuse a model with offsets and say so.
 - Right-clicking a member: **edit** its material and section, open its **Specifications…**, or
   **subdivide** it into N parts (2 to 20). Right-clicking a supported node opens the support's
   specifications; **Add support** and **Add load** open their panel's card on that node. With

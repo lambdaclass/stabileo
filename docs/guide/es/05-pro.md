@@ -97,7 +97,10 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
 - **Curva:** un arco que pasa por tres nodos, materializado como una cadena de barras rectas. El
   panel informa el error de cuerda.
 - **Excentricidad de barra (offset):** desplaza el eje de la barra respecto de sus nodos, por
-  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**.
+  ejemplo para que una viga cuelgue de la losa. Se define en **Especificaciones › Barras**. P-Delta,
+  pandeo, modal, espectral, armónico e historia en el tiempo resuelven el modelo con ella; grandes
+  desplazamientos, pushover, etapas constructivas y líneas de influencia rechazan un modelo con
+  excentricidades y lo avisan.
 - Con clic derecho sobre una barra: **editar** su material y su sección, abrir sus
   **Especificaciones…** o **dividirla** en N partes (de 2 a 20). Con clic derecho sobre un nodo con
   apoyo se abren las especificaciones del apoyo; **Agregar apoyo** y **Agregar carga** abren la

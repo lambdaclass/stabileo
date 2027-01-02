@@ -27,7 +27,7 @@ function setup() {
     modalElapsed: null, bucklingElapsed: null, pdeltaElapsed: null, pdeltaRefused: null,
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,
     buildInput: () => ({}), buildDynamicInput: () => ({ input: {}, densities: new Map(), sub: {} }),
-    meshedCenterlineInput: () => ({ input: {}, sub: {} }), withLoadSource: (_m: unknown, input: unknown) => input,
+    meshedAnalysisInput: () => ({ input: {}, sub: {} }), withLoadSource: (_m: unknown, input: unknown) => input,
     onMembers: (r: unknown) => r, onMemberNodes: (r: unknown) => r, uiStore: { includeSelfWeight: false, axisConvention3D: 'rightHand' },
     sourcedInput: () => ({}), imperfect: (input: any) => input, imperfOn: false, imperfRatio: 0.005, imperfDir: 'X', sourceLabel: () => 'all',
     stamp: vi.fn(), modelStamp: () => '1:1', harmError: null, harmRunning: false, nlCorot: null,

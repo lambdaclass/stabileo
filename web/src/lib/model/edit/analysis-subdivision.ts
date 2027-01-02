@@ -7,11 +7,17 @@
  * elsewhere (variable-members.ts) and a straight cut would change their shape.
  * A truss bar or a cable is left whole too: a node inside it would hold nothing
  * across the bar, and the structure would be a mechanism there.
+ *
+ * A member with offsets is cut along its own axis, from a node at each end of it that
+ * a rigid arm holds to the joint.
  */
 import type { ModelData } from '../../engine/solver-service';
 import { projectSelfWeightMembers, selfWeightMemberProjection } from '../../engine/self-weight';
 import type { Element, Load, Node } from '../../store/model.svelte';
 import { memberLoadGeometry, segmentFields, splitElementLoads } from './member-split';
+import { shouldEmbedFlat2DModelIn3D } from '../../engine/model-embedding';
+import { hasMemberOffset, memberReferenceLine, type Vec3 } from '../../engine/member-offsets';
+import { computeLocalAxes3D } from '../../engine/local-axes-3d';
 
 export interface Subdivision {
   model: ModelData;
@@ -19,6 +25,19 @@ export interface Subdivision {
   segments: Map<number, number[]>;
   /** Original member id → the nodes added along it, from end I to end J. */
   inner: Map<number, number[]>;
+  /** The nodes at the far end of an offset: none is the model's. */
+  helpers?: Set<number>;
+}
+
+/** The section's direction the solver gives a member from its joints, kept on pieces whose line may lean away from them. */
+function orientation(e: Element, ni: Node, nj: Node): Pick<Element, 'localYx' | 'localYy' | 'localYz'> {
+  if (e.localYx !== undefined) return {};
+  try {
+    const { ey } = computeLocalAxes3D({ ...ni, z: ni.z ?? 0 }, { ...nj, z: nj.z ?? 0 });
+    return { localYx: ey[0], localYy: ey[1], localYz: ey[2] };
+  } catch {
+    return {};
+  }
 }
 
 export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
@@ -36,6 +55,17 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
   let nextLoad = Math.max(0, ...model.loads.map((l) => (l.data as { id?: number }).id ?? 0)) + 1;
 
   const geometry = memberLoadGeometry(model);
+  const planar = shouldEmbedFlat2DModelIn3D(model);
+  const helpers = new Set<number>();
+  const arms: NonNullable<ModelData['constraints']>[number][] = [];
+  const held = (joint: number, v: Vec3): number => {
+    if (Math.hypot(v.x, v.y, v.z) <= 1e-9) return joint;
+    const at = nodes.get(joint)!, id = nextNode++;
+    nodes.set(id, { id, x: at.x + v.x, y: at.y + v.y, z: (at.z ?? 0) + v.z });
+    helpers.add(id);
+    arms.push({ type: 'eccentricConnection', masterNode: joint, slaveNode: id, offsetX: v.x, offsetY: v.y, offsetZ: v.z, releases: [false, false, false, false, false, false] });
+    return id;
+  };
   for (const [id, e] of model.elements) {
     const ni = nodes.get(e.nodeI), nj = nodes.get(e.nodeJ);
     if (!ni || !nj || e.variableSection || (e as { arc?: unknown }).arc || e.type === 'truss' || (e as { behaviour?: string }).behaviour === 'cable') {
@@ -44,14 +74,17 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
     }
     const ts = Array.from({ length: n - 1 }, (_, k) => (k + 1) / n);
     const added: number[] = [];
+    const line = !planar && hasMemberOffset(e) ? memberReferenceLine(e, ni, nj, model.sections) : null;
+    const a = line?.i ?? ni, b = line?.j ?? nj;
     for (const t of ts) {
-      const node: Node = { id: nextNode++, x: ni.x + t * (nj.x - ni.x), y: ni.y + t * (nj.y - ni.y), z: (ni.z ?? 0) + t * ((nj.z ?? 0) - (ni.z ?? 0)) };
+      const node: Node = { id: nextNode++, x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: (a.z ?? 0) + t * ((b.z ?? 0) - (a.z ?? 0)) };
       nodes.set(node.id, node);
       added.push(node.id);
     }
-    const ends = [e.nodeI, ...added, e.nodeJ];
+    const ends = [line ? held(e.nodeI, line.offsetI) : e.nodeI, ...added, line ? held(e.nodeJ, line.offsetJ) : e.nodeJ];
     const ids = ends.slice(1).map((_, k) => (k === 0 ? id : nextElem++));
-    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(e, k, n, k / n, (k + 1) / n, Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0))), id: sid, nodeI: ends[k], nodeJ: ends[k + 1] } as Element));
+    const whole = line ? { ...e, ...orientation(e, ni, nj), offset: undefined } : e;
+    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(whole, k, n, k / n, (k + 1) / n, Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))), id: sid, nodeI: ends[k], nodeJ: ends[k + 1] } as Element));
     const { bounds, lengths, points } = geometry.partition(e, nodes, elements, ids);
     const split = splitElementLoads(loads, id, bounds(), ids, () => nextLoad++, lengths, points);
     loads = [...split.kept, ...split.added];
@@ -61,10 +94,11 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
   return {
     model: {
       ...model, nodes, elements, loads,
+      ...(arms.length ? { constraints: [...(model.constraints ?? []), ...arms] } : {}),
       ...(model.groups ? { groups: groupsWithPieces(model, segments, inner) } : {}),
       [selfWeightMemberProjection]: projectSelfWeightMembers(model, segments),
     },
-    segments, inner,
+    segments, inner, helpers,
   };
 }
 

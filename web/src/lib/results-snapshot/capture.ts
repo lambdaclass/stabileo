@@ -39,7 +39,7 @@ import type { JSONModel } from '../templates/load-fixture';
 import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
 import { solveNow } from '../actions/solve';
 import { runSteelCheck } from '../store/steel-check';
-import { centerlineInput, dynamicInput, meshedCenterlineInput, meshedDynamicInput } from '../store/dynamic-input';
+import { centerlineInput, dynamicInput, meshedAnalysisInput, meshedDynamicInput } from '../store/dynamic-input';
 import { onMembers } from '../engine/eigen-mesh';
 import { solvePDelta3D, solveModal3D, solveBuckling3D, solveSpectral3D } from '../engine/wasm-solver';
 import { amplification } from '../engine/pdelta-amplification';
@@ -277,7 +277,7 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       }
     });
     if (a === 'buckling') guard('buckling', () => {
-      const meshed = meshedCenterlineInput();
+      const meshed = meshedAnalysisInput();
       const res = onMembers(solveBuckling3D(meshed.input, 4), meshed.sub);
       collectContainment(res);
       if (typeof res === 'string') { out['buckling.refusal'] = res; return; }

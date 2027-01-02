@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore, uiStore, historyStore } from '../../store';
-import { meshedCenterlineInput, meshedDynamicInput } from '../../store/dynamic-input';
+import { meshedAnalysisInput, meshedDynamicInput } from '../../store/dynamic-input';
 import { onMembers, onMemberNodes } from '../eigen-mesh';
 import { solveModal3D, solveBuckling3D } from '../wasm-solver';
 import { eigenDivisionsOf, EIGEN_DIVISIONS_RECOMMENDED } from '../analysis-settings';
@@ -10,7 +10,7 @@ import { subdivideForAnalysis } from '../../model/edit/analysis-subdivision';
 type Modes = { modes: Array<{ frequency?: number; loadFactor?: number; displacements: Array<{ nodeId: number }> }> };
 
 const proModal = () => { const d = meshedDynamicInput(); return onMembers(solveModal3D(d.input, d.densities, 6), d.sub) as unknown as Modes; };
-const proBuckling = () => { const m = meshedCenterlineInput(); return onMembers(solveBuckling3D(m.input, 4), m.sub) as unknown as Modes; };
+const proBuckling = () => { const m = meshedAnalysisInput(); return onMembers(solveBuckling3D(m.input, 4), m.sub) as unknown as Modes; };
 const freqs = (r: Modes) => r.modes.map((m) => m.frequency!);
 const factors = (r: Modes) => r.modes.map((m) => m.loadFactor!);
 const same = (got: number[], want: number[], rel: number) => want.forEach((w, i) => expect(Math.abs(got[i]! / w - 1), `mode ${i + 1}: ${got[i]} against ${w}`).toBeLessThan(rel));

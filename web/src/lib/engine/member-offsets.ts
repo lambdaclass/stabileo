@@ -12,12 +12,16 @@
 // they reach the UI (see pruneHelperNodeResults).
 
 import { userVec } from '../axes/display';
+import { carryCertifyJob } from './certify-tags';
 import { computeLocalAxes3D } from './local-axes-3d';
 import type { SolverInput3D, SolverNode3D, AnalysisResults3D } from './types-3d';
 import type { Element } from '../store/model.svelte';
 import type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
 
 const EPS = 1e-9;
+
+/** What a solver input is built with: offsets, joints and semi-rigid ends (`true`), the offsets alone (`'insertions'`), or the member on its nodes (`false`). */
+export type OffsetExpansion = boolean | 'insertions';
 
 function vecNonZero(v?: MemberOffsetVec): boolean {
   return !!v && (Math.abs(v.x) > EPS || Math.abs(v.y) > EPS || Math.abs(v.z) > EPS);
@@ -122,6 +126,28 @@ export function expandMemberOffsets(
   return helperIds;
 }
 
+/** The nodes a solve put at the far end of an offset, by the arms that hold them: none is the model's. */
+export function offsetHelperNodes(input: Pick<SolverInput3D, 'constraints'>, modelNodes: { has(id: number): boolean }): Set<number> {
+  const out = new Set<number>();
+  for (const c of input.constraints ?? []) {
+    if (c.type === 'eccentricConnection' && (c.offsetX || c.offsetY || c.offsetZ) && !modelNodes.has(c.slaveNode)) out.add(c.slaveNode);
+  }
+  return out;
+}
+
+/** A P-Delta result read on the model's nodes, without the ones the solve put at the far end of an offset. */
+export function pdeltaOnModelNodes<R extends object>(result: R, input: Pick<SolverInput3D, 'constraints'>, modelNodes: { has(id: number): boolean }): R {
+  const helpers = offsetHelperNodes(input, modelNodes);
+  if (!helpers.size) return result;
+  const kept = { has: (id: number) => !helpers.has(id) };
+  const r = result as { results?: AnalysisResults3D; linearResults?: AnalysisResults3D };
+  return carryCertifyJob(result, {
+    ...result,
+    ...(r.results ? { results: pruneHelperNodeResults(r.results, kept) } : {}),
+    ...(r.linearResults ? { linearResults: pruneHelperNodeResults(r.linearResults, kept) } : {}),
+  });
+}
+
 /**
  * Remove helper-node entries (displacements/reactions) from results so they
  * never surface in node tables, reports, result query, CSV, or selection.
@@ -130,7 +156,7 @@ export function expandMemberOffsets(
  */
 export function pruneHelperNodeResults(
   results: AnalysisResults3D,
-  modelNodeIds: Set<number>,
+  modelNodeIds: { has(id: number): boolean },
 ): AnalysisResults3D {
   const dispLeak = results.displacements.some((d) => !modelNodeIds.has(d.nodeId));
   const reacLeak = results.reactions.some((r) => !modelNodeIds.has(r.nodeId));

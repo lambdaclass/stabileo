@@ -81,6 +81,7 @@
   import { variableRefusal2D, imposedRefusal } from '../../lib/engine/solver-service';
   import { hasCurrentResults } from '../../lib/actions/solve';
   import { formatPDeltaFactor } from '../../lib/engine/pdelta-result';
+  import { pdeltaOnModelNodes } from '../../lib/engine/member-offsets';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
@@ -500,13 +501,14 @@
     if (refused) { uiStore.toast(refused, 'error'); return; }
     // Every load, the cases' imposed displacements with them, as the linear "All loads" solve.
     try {
-      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false, caseDisplacements: true });
+      const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions', caseDisplacements: true });
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       let result: any;
       result = wasmPDelta3D(input);
       if (typeof result === 'string') { uiStore.toast(result, 'error'); return; }
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false, caseDisplacements: true });
+      result = pdeltaOnModelNodes(result, input, modelStore.nodes);
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions', caseDisplacements: true });
       result = withFirstModeB2(meshed?.input ?? input, result);
       const dt = performance.now() - t0;
       publishPDelta(result, true, dt);
@@ -519,7 +521,7 @@
     if (blockedBySlidingJoints()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       const result: any = basicModal3D(meshed, modelStore.model);
@@ -538,7 +540,7 @@
     if (blockedBySlidingJoints()) return;
     if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
-      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
+      const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: 'insertions' });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
       const t0 = performance.now();
       const result: any = basicBuckling3D(meshed);

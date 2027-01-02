@@ -94,7 +94,7 @@ export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata
 import { uiStore } from './ui.svelte';
 import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
-import { hasMemberOffset } from '../engine/member-offsets';
+import { hasMemberOffset, offsetHelperNodes, type OffsetExpansion } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
 import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
@@ -4818,15 +4818,15 @@ function createModelStore() {
      * one or one that ignores the loads. `uncut`: no member cut for a load inside its span either
      * (`engine/variable-members.ts`), for what names the model's nodes and members.
      */
-    buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
+    buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: OffsetExpansion; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
       return buildSolverInput3DFn(analysisData3D(includeSelfWeight, opts), includeSelfWeight, leftHand, opts);
     },
 
     /** The same input with every member cut into `pieces` equal segments, and the cut that made it. */
-    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
+    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: OffsetExpansion; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
       const sub = subdivideForAnalysis(analysisData3D(includeSelfWeight, opts), pieces);
       const input = buildSolverInput3DFn(sub.model, includeSelfWeight, leftHand, opts);
-      return input ? { input, sub } : null;
+      return input ? { input, sub: { ...sub, helpers: new Set([...(sub.helpers ?? []), ...offsetHelperNodes(input, sub.model.nodes)]) } } : null;
     },
 
     solve3D(includeSelfWeight = false, leftHand = false, isPro = false): AnalysisResults3D | string | null {
