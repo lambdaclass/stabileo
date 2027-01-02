@@ -204,9 +204,16 @@ describe('footings held by a strap beam that is not a rectangle', () => {
     for (const code of ['nbr6118-2023', 'en1992-1-1', 'ts500-2000', 'is456-2000'] as const) {
       const rowsOf = (section: object) => { footed(section); setSheetCode(code); return buildSheetRows().footing.find((r) => r.demand.nodeId === held)!; };
       const round = rowsOf(sectionForShape({ kind: 'circle', D: 0.7 })), square = rowsOf(sectionForShape({ kind: 'rect', b: 0.7, h: 0.7 }));
-      const labels = (r: typeof round) => r.verifications.map((v) => v.label);
-      expect(round.status, code).toBe(square.status);
-      expect(round.status, code).not.toBe('ok');
+      const labels = (r: typeof round) => r.verifications.map((v) => v.label), strapBeam = (r: typeof round) => r.verifications.find((v) => v.label === 'rcSheets.v.footStrapBeam');
+      const designed = code === 'nbr6118-2023' || code === 'is456-2000';
+      // The sheets design rectangular and T beams: the round strap gets no bars under any code, and its footing fails on it.
+      expect(round.status, code).toBe('fail');
+      expect(round.edge!.straps[0]!.beam, code).toBeUndefined();
+      expect(strapBeam(round), code).toMatchObject({ ok: false });
+      // The square one gets its bars: where they carry every combination, what is left unread is the footing's own code.
+      expect(square.status, code).toBe(designed ? 'none' : 'fail');
+      expect(square.edge!.straps[0]!.beam!.status, code).toBe(designed ? 'ok' : 'fail');
+      expect(strapBeam(square), code).toMatchObject({ ok: designed });
       expect(round.bearing!.qMax, code).toBeGreaterThan(0);
       expect(labels(round), code).toContain('rcSheets.v.footBearing');
       expect(labels(round).filter((l) => l !== 'rcSheets.v.footStrapShape'), code).toEqual(labels(square));

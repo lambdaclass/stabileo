@@ -7,12 +7,13 @@
  *   two collinear members and nothing else       splice;
  *   two rafters rising to the joint, no column   apex;
  *   a column and a beam                          knee for an inclined beam (a rafter), end plate for a
- *                                                continuous beam, shear tab for a beam released there;
+ *                                                beam rigid there or bringing a moment, shear tab for a
+ *                                                beam released there;
  *   beams only (a beam carried by a girder)      shear tab.
  *
  * Anything else is left unresolved with the reason.
  */
-import { dot } from './shared';
+import { dot, endMoment } from './shared';
 import type { JointMember, Typology } from './types';
 
 export function proposeTypology(members: readonly JointMember[], support: 'fixed' | 'pinned' | null): { kind: Typology | null; reasonKey?: string; mainId?: number } {
@@ -29,9 +30,9 @@ export function proposeTypology(members: readonly JointMember[], support: 'fixed
   const rafters = beams.filter((b) => b.inclination < -3);
   if (!cols.length && beams.length === 2 && rafters.length === 2) return { kind: 'apex', mainId: beams[0]!.id };
   if (cols.length && beams.length) {
-    const b = beams.find((x) => Math.abs(x.inclination) > 3) ?? beams[0]!;
+    const b = beams.find((x) => Math.abs(x.inclination) > 3) ?? beams.find((x) => endMoment(x) > 0) ?? beams[0]!;
     if (Math.abs(b.inclination) > 3) return { kind: 'knee', mainId: b.id };
-    return { kind: b.released ? 'shearTab' : 'endPlate', mainId: b.id };
+    return { kind: b.released && !endMoment(b) ? 'shearTab' : 'endPlate', mainId: b.id };
   }
   if (beams.length >= 2) return { kind: 'shearTab', mainId: beams.find((x) => x.released)?.id ?? beams[beams.length - 1]!.id };
   return { kind: null, reasonKey: 'joint.typ.unresolved.unrecognized' };

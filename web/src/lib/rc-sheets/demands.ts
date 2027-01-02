@@ -28,7 +28,7 @@ import { planAxes, planExtent, planSection, type PlanSection } from '../engine/s
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
 import { slabContour, type ContourEdge } from '../engine/detailing/slab-free-edge';
 import { holds, meets } from './support-end';
-import { unbentPoints } from './pulled-through';
+import { unbentPoints, withLesser, type FacePairs } from './pulled-through';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -539,6 +539,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const combos: BeamComboForces[] = [];
       const xs = spanStations(L, [x0, x1, xStar]);
       const env = xs.map((x) => ({ x, pos: 0, neg: 0, v: 0, vPos: 0, vNeg: 0, t: 0, nPos: 0, nNeg: 0, nV: 0 }));
+      const pulled = stations.some((list) => list.some(({ s }) => Math.abs(s.n) > 1e-6)) ? xs.map((): FacePairs => ({ pos: [], neg: [] })) : null;
       const missing: string[] = [];
       m.sets.forEach((set, i) => {
         const list = stations[i]!;
@@ -548,6 +549,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const at = (x: number) => forcesAt(m, span, set, x, read, extract)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
+          if (pulled && f[flex] !== 0) pulled[k]![f[flex] > 0 ? 'pos' : 'neg'].push({ m: Math.abs(f[flex]), n: -f.n });
           if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
           if (-f[flex] > e.neg || axialAtZero(e.neg, f[flex], -f.n, e.nNeg, 1)) { e.neg = Math.max(0, -f[flex]); e.nNeg = -f.n; }
           if (Math.abs(f[shear]) > e.v) { e.v = Math.abs(f[shear]); e.nV = -f.n; }
@@ -590,7 +592,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ends: { start: endS, end: endE },
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
-        env,
+        env: pulled ? env.map((e, k) => withLesser(e, pulled[k]!)) : env,
         ...(raisedShear ? { amplifiedShear: raisedShear[0] } : {}),
         ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),

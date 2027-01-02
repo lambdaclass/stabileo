@@ -29,7 +29,10 @@ export function shedRecipe(r: ShedRecipe, names: ShedNames): RecipeModel | null 
   const topo = generateShed(params);
   const profiles: Partial<Record<MemberRole, ReturnType<typeof defaultProfileSpec>>> = Object.fromEntries(Object.entries(r.profiles).map(([role, name]) => [role, defaultProfileSpec(name!)]));
   const variable: typeof profiles = {};
-  for (const role of variableRoles(topo)) { const pair = weldedIPair(profiles[role]!); profiles[role] = pair.start; variable[role] = pair.end; }
+  for (const role of variableRoles(topo)) {
+    const { start, end } = weldedIPair(profiles[role]!), knee = role === 'rafter' && params.columnKind === 'solid';
+    profiles[role] = knee ? end : start; variable[role] = knee ? start : end;
+  }
   const json = emitModel(topo, { name: 'shed', profiles, variable, material: F24 }).json;
   const f = fragmentFromJSONModel(json);
   const at = new Map(f.nodes.map((n) => [n.id, n]));

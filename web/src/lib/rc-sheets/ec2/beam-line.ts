@@ -3,6 +3,7 @@ import { barArea, faceLayout, groupsArea } from '../bars';
 import { beamLine, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
 import type { BeamContext, BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
+import { withLesser } from '../pulled-through';
 import { check, type StepGroup } from '../types';
 import { EC2_BENDS, designAnchorage, grossModulus, hookAlpha, lapLength, mandrel, matOf, minSteel, shearCapacity, ALPHA6, type Ec2Set } from './basis';
 import { linkSpacing } from './rules';
@@ -74,7 +75,9 @@ export function shiftedRow(r: BeamRow, al: number): BeamRow {
     return env[env.length - 1]![k];
   };
   const window = (x: number, k: 'pos' | 'neg') => Math.max(at(x - al, k), at(x + al, k), ...env.filter((o) => Math.abs(o.x - x) <= al + 1e-9).map((o) => o[k]));
-  const shifted = env.map((e) => ({ ...e, pos: window(e.x, 'pos'), neg: window(e.x, 'neg') }));
+  const pairs = (x: number, k: 'pos' | 'neg') => env.filter((o) => Math.abs(o.x - x) <= al + 1e-9)
+    .flatMap((o) => [{ m: o[k], n: (k === 'pos' ? o.nPos : o.nNeg) ?? 0 }, ...(o.lesser?.[k] ?? [])]);
+  const shifted = env.map(({ lesser: _own, ...e }) => withLesser({ ...e, pos: window(e.x, 'pos'), neg: window(e.x, 'neg') }, { pos: pairs(e.x, 'pos'), neg: pairs(e.x, 'neg') }));
   return { ...r, demand: { ...r.demand, env: shifted } };
 }
 

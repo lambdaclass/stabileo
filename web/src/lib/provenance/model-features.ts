@@ -81,7 +81,7 @@ import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } fro
 import { isMaterialDensity } from '../section/weight';
 import { DEFAULT_PLATE_MESH } from '../model/physical/plate';
 import { masonryCodeBeside } from '../masonry-sheets/types';
-import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isSupportType } from '../model/support-types';
+import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isPlaneSupportType, isSupportType } from '../model/support-types';
 
 export const ANALYSIS_KINDS = [
   'linear', 'pdelta', 'modal', 'buckling', 'spectral', 'timeHistory', 'plastic', 'nonlinear', 'harmonic', 'ssi',
@@ -108,11 +108,11 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
-  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'slabOpenings', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteSheetsByAnotherCode', 'concreteSheetsByEurocode', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'slabOpenings', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
-  'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
+  'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'supportsHoldingTurn', 'jointsOfNoMoment', 'jointsOfSeveralMembers', 'jointBases', 'planeModelInSpace', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
   'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootings', 'sheetFootingsUnderLateralLoads', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
@@ -874,6 +874,8 @@ const concreteCodeDeclared = (s: FeatureSnapshot): boolean => {
 };
 /** The concrete code its reinforcement sheets are checked by, resolved as the app does. */
 const sheetConcreteOf = (s: FeatureSnapshot): string => concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code;
+/** The codes whose concrete section is the Eurocode's. */
+const EUROCODE_CONCRETE = new Set<string>(['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete']);
 /** Its beams are checked by the engine's kernel of ACI 318 and CIRSOC 201, in the sheets or in the design by member. */
 const concreteUnderAciOrCirsoc = (s: FeatureSnapshot): boolean => {
   const role = s.regulations?.roles?.concrete?.adapterId ?? null;
@@ -1084,6 +1086,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (elements.some(e => e.type === 'frame' && familyOf(e.materialId) === 'concrete' && e.sectionId !== undefined && ['T', 'invL'].includes(sectionShape.get(e.sectionId) as string))) f.add('concreteTeeMembers');
     const flangeBeams = (s.designData?.designOptions ?? s.designData?.rcSheets)?.flangeBeams;
     if ((s.designData?.designOptions?.flange ?? s.designData?.rcSheets?.flange) === true && !(Array.isArray(flangeBeams) && !flangeBeams.length) && /^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('slabAsBeamFlangeUnderAci');
+    if (!/^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('concreteSheetsByAnotherCode');
+    if (EUROCODE_CONCRETE.has(sheetConcreteOf(s))) f.add('concreteSheetsByEurocode');
     if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
     const diagonals = new Map<number, Set<number>>();
     for (const q of values(s.quads)) {
@@ -1127,6 +1131,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (tableCovers() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
+  const ownJoints = (jd as { joints?: Array<{ nodeId?: number; choices?: { typology?: { kind?: string } | null } }> } | undefined)?.joints ?? [];
+  if (ownJoints.some((j) => ['shearTab', 'basePinned'].includes(j?.choices?.typology?.kind ?? ''))) f.add('jointsOfNoMoment');
+  if (ownJoints.some((j) => ['endPlate', 'knee', 'apex', 'gusset'].includes(j?.choices?.typology?.kind ?? '') && elements.filter((e) => e.nodeI === j.nodeId || e.nodeJ === j.nodeId).length > 1)) f.add('jointsOfSeveralMembers');
+  if (ownJoints.some((j) => ['basePinned', 'baseFixed'].includes(j?.choices?.typology?.kind ?? ''))) f.add('jointBases');
 
   const quads = values(s.quads);
   if (unifiedPlates()) {
@@ -1260,6 +1268,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   })) f.add('aiscAnglePairs');
   if (supports.some(sp => isSupportType(sp.type) && sp.type.startsWith('roller'))) f.add('rollerSupports');
   if (supports.some(sp => sp.dofRestraints && isSupportType(sp.type) && sp.type !== 'custom3d')) f.add('namedSupportRestraintMasks');
+  if (supports.some(sp => sp.dofRestraints || ['pinned', 'rollerX', 'rollerY', 'guidedX', 'guidedZ'].includes(sp.type ?? ''))) f.add('supportsHoldingTurn');
+  if (f.has('space3D') && elements.length && !values(s.quads).length && !values(s.plates).length && values(s.nodes).every(n => Math.abs(n.z ?? 0) <= 1e-9) && supports.every(sp => isPlaneSupportType(sp.type))) f.add('planeModelInSpace');
   if (supports.some(isBareCustom3D)) f.add('bareCustom3D');
   if (supports.some(sp => sp.isGlobal === false && !sp.dofRestraints && isPlaneRoller(sp.type))) f.add('localPlaneRoller');
   if (supports.some(isBareRollerZ)) f.add('bareRollerZ');

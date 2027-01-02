@@ -13,6 +13,7 @@ import { columnUnit } from '../utils/column-units';
 import { detailingStore } from './detailing.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints } from './joint-typology';
+import { memberSectionAt } from '../section/variable';
 import { physicalGroups, physicalThickness } from './physical';
 import { memberNames, wallNames } from './member-names';
 import { coverOf, designData } from './design-data';
@@ -20,6 +21,8 @@ import { resolveConcreteProperties } from './concrete-properties';
 import { regulationsStore } from './regulations.svelte';
 import { defaultLevelName, gridFromModel, sortedLevels } from '../model/grid';
 import { memberElevations } from './storey-levels';
+import { stood } from '../connection/typology';
+import { shouldEmbedFlat2DModelIn3D } from '../engine/model-embedding';
 import { planTurn } from '../engine/section-in-plan';
 import { memberOffsetAt } from '../engine/member-offsets';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
@@ -570,6 +573,12 @@ function steel(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string; z
   return out;
 }
 
+/** A joint's sheet is drawn upright: what a plane model keeps in X–Y stands, as it is designed. */
+function uprightJoint(): (p: V3) => V3 {
+  return shouldEmbedFlat2DModelIn3D(modelStore.model as never) ? stood : (p) => p;
+}
+const nodeAt = (id: number): V3 => { const n = modelStore.model.nodes.get(id); return { x: n?.x ?? 0, y: n?.y ?? 0, z: n?.z ?? 0 }; };
+
 const base = (k: string) => k === 'basePinned' || k === 'baseFixed';
 
 function jointDesigns() {
@@ -577,12 +586,12 @@ function jointDesigns() {
 }
 
 function anchors(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
-  const m = modelStore.model;
+  const up = uprightJoint();
   const bases: SteelBase[] = jointDesigns().filter((j) => j.design!.kind === 'basePinned' || j.design!.kind === 'baseFixed').map((j, i) => {
-    const n = m.nodes.get(j.nodeId), p = j.design!.params;
+    const n = up(nodeAt(j.nodeId)), p = j.design!.params;
     return {
-      name: `PB${i + 1}`, at: { x: n?.x ?? 0, y: n?.y ?? 0 }, N: p.plateN ?? 300, B: p.plateB ?? 300, t: p.plateT, anchorD: p.anchorD ?? 20,
-      anchors: j.design!.parts.filter((q) => q.kind === 'anchor').map((q) => ({ x: q.center.x, y: q.center.y })), kind: c.tr(`joint.typ.kind.${j.design!.kind}`),
+      name: `PB${i + 1}`, at: { x: n.x, y: n.y }, N: p.plateN ?? 300, B: p.plateB ?? 300, t: p.plateT, anchorD: p.anchorD ?? 20,
+      anchors: j.design!.parts.filter((q) => q.kind === 'anchor').map((q) => { const o = up(q.center); return { x: o.x, y: o.y }; }), kind: c.tr(`joint.typ.kind.${j.design!.kind}`),
     };
   });
   if (bases.length === 0) return [];
@@ -590,23 +599,29 @@ function anchors(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
   return anchorPlan(bases, axes, planScale({ x0: box.x0 - 1000, y0: box.y0 - 1000, x1: box.x1 + 1000, y1: box.y1 + 1000 }, c.format), c.tr);
 }
 
+/** A member's profile where it meets the joint. */
+function profileAt(id: number, nodeId: number): string {
+  const m = modelStore.model, e = m.elements.get(id);
+  return (e && memberSectionAt(m.sections, e, e.nodeI === nodeId ? 0 : 1)?.name) ?? '?';
+}
+
 /**
  * One sheet per TYPE of joint: joints with the same typology, parameters and member profiles are
  * the same piece of fabrication, drawn once and listed by node, the way a joint schedule is read.
  */
 function joints(c: PlanContext): DrawingInput[] {
-  const m = modelStore.model, ms = new Map(frames().map((f) => [f.id, f]));
+  const ms = new Map(frames().map((f) => [f.id, f])), up = uprightJoint();
   const groups = new Map<string, Array<ReturnType<typeof jointDesigns>[number]>>();
   for (const j of jointDesigns()) {
     const d = j.design!;
-    const profiles = j.elementIds.map((id) => m.sections.get(ms.get(id)?.sectionId ?? -1)?.name ?? '?').sort();
+    const profiles = j.elementIds.map((id) => profileAt(id, j.nodeId)).sort();
     const key = JSON.stringify([d.kind, d.params, profiles]);
     groups.set(key, [...(groups.get(key) ?? []), j]);
   }
   return [...groups.values()].flatMap((g, i) => {
-    const j = g[0]!, n = m.nodes.get(j.nodeId), d = j.design!;
+    const j = g[0]!, d = j.design!;
     const members = [d.mainId, ...j.elementIds.filter((x) => x !== d.mainId)].filter((x): x is number => x !== undefined).map((id) => ms.get(id)).filter((f): f is Frame => !!f)
-      .map((f) => ({ name: `${f.id}`, a: f.a, b: f.b, profile: m.sections.get(f.sectionId)?.name ?? '?', role: 'beam' as const }));
+      .map((f) => ({ name: `${f.id}`, a: up(f.a), b: up(f.b), profile: profileAt(f.id, j.nodeId), role: 'beam' as const }));
     const p = d.params;
     const params: Array<[string, string]> = [
       [c.tr('plan.steel.p.nodes'), g.length > 8 ? `${g.slice(0, 8).map((x) => x.nodeId).join(', ')} … (${g.length})` : g.map((x) => x.nodeId).join(', ')],
@@ -615,7 +630,7 @@ function joints(c: PlanContext): DrawingInput[] {
       ...(base(d.kind) && p.plateN ? [[c.tr('plan.steel.p.plate'), `${p.plateN}×${p.plateB ?? p.plateN}`] as [string, string]] : []),
       ...(base(d.kind) && p.anchors ? [[c.tr('plan.steel.p.anchors'), `${p.anchors} Ø${p.anchorD ?? 20}`] as [string, string]] : []),
     ];
-    return jointSheet({ name: `U${i + 1}`, kind: c.tr(`joint.typ.kind.${d.kind}`), parts: d.parts, members, at: { x: n?.x ?? 0, y: n?.y ?? 0, z: n?.z ?? 0 }, params }, c.tr);
+    return jointSheet({ name: `U${i + 1}`, kind: c.tr(`joint.typ.kind.${d.kind}`), parts: d.parts.map((q) => ({ ...q, center: up(q.center), u: up(q.u), v: up(q.v) })), members, at: up(nodeAt(j.nodeId)), params }, c.tr);
   });
 }
 

@@ -5,6 +5,7 @@ import { heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held
 import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
 import { withMomentAxis } from '../moment-axis';
+import { bendingAlong } from '../station-bending';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
 import { barsAt, beamStrip, equivalent, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, torsionMoment, type SectionNeed, type Is456Flexure } from './beam-flexure';
@@ -158,7 +159,7 @@ export function proposeSkin(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext,
   return { mesh: { dia: 20, spacing: zone / 21 }, need, area: 40 * barArea(20) };
 }
 
-export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, known?: BeamAdopted): BeamRow {
   const t = is456Mat(c.mat);
   const first = flexureNeeds(c, t, d, 0);
   const estimate: BeamAdopted = {
@@ -196,8 +197,9 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
     ...((side) => (side ? { torsionLong: { count: side.count, dia: beamBarWhere(c, (x) => side.count * barArea(x) >= side.area - 1e-9) } } : {}))(sideBarsOf(d, c, cases0.some((k) => k.tor.design))),
   };
-  let proposed = initial, iterations = 0;
-  let ev = evaluate(d, c, t, proposed, req);
+  const verified = known ? adopted : undefined;
+  let proposed = verified ? known! : initial, iterations = 0;
+  let ev = evaluate(d, c, t, verified ?? proposed, req);
   const loop = () => {
     for (let k = 0; !ev.all && k < MAX_ITERATIONS; k++) {
       iterations++;
@@ -205,7 +207,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
       ev = evaluate(d, c, t, proposed, req);
     }
   };
-  loop();
+  if (!verified) loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const mt = beamMt(shearCases(d, c, t, proposed, req.top > 0));
     const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexHolds(c, t, d, x, mt));
@@ -214,7 +216,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     if (faces) loop();
   }
   const a = adopted ?? proposed;
-  const e = adopted ? evaluate(d, c, t, a, req) : ev;
+  const e = adopted && !verified ? evaluate(d, c, t, a, req) : ev;
   const verifications = checks(d, t, e, a, bottomReq, topReq, skin, fmt);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   verifications.unshift(...flangeUnknownCheck(d));
@@ -236,7 +238,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
     req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.side?.area ?? 0, torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, skin: skin?.mesh ?? null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
-    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, c, t, a, topReq > 0, fmt),
+    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, e.combos, fmt),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
 }
@@ -270,8 +272,7 @@ function checks(d: BeamDemand, t: Is456Mat, e: Evaluation, a: BeamAdopted, botto
   ];
 }
 
-function comboTable(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, hogging: boolean, fmt: Fmt): ComboTable {
-  const ratios = comboRatios(d, c, t, a, hogging);
+function comboTable(d: BeamDemand, ratios: ComboRatio[], fmt: Fmt): ComboTable {
   return {
     headers: ['M i', 'M x*', 'M j', 'V', 'T', 'N'],
     rows: d.combos.map((k, i) => ({ combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(k.v, 1), fmt(k.t, 1), fmt(k.nSpan, 1)], ratio: ratios[i]!.ratio, ok: ratios[i]!.ratio <= 1 + 1e-6 })),
@@ -285,6 +286,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
   const relieved = relievedByCombo(d, c, a, t.fyd);
+  const along = bendingAlong(d, a, (bars, sag, n) => (sag ? mrOf(d, c, t, bars.bottom, bars.top, sd, true, n) : mrOf(d, c, t, bars.top, bars.bottom, sd, false, n)));
   return d.combos.map((k, i) => {
     const { sh, tor } = cases[i]!;
     const mt = tor.design ? torsionMoment(tor.tdDesign, d.b, d.h) : 0;
@@ -301,8 +303,9 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
     const moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
     const thin = relieved(k);
-    const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos + mt, peak(sp, true)));
-    const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
+    const inner = along(k);
+    const pos = Math.max(axial, thin.bottom, inner.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos + mt, peak(sp, true)));
+    const neg = Math.max(thin.top, inner.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       k.mNeg > 1e-9 ? ratioOf(k.mNeg + mt, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))) : 0);
     const spacing = ratioOf(a.stirrups.spacing, Math.min(sh.sMax, tor.sMax));
     const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0);

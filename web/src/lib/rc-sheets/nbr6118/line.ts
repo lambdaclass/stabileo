@@ -8,7 +8,7 @@ import { NBR_BENDS, goodBond, lapOf, lbOf, nbrMat } from './basis';
 import { beamStrip, minArea } from './beam-flexure';
 import { shearState, vrOf } from './beam-shear';
 import { stripCapacity } from './section';
-import { beamRow as nbrBeamRow } from './beam';
+import { beamRow as nbrBeamRow, torsionBars } from './beam';
 
 /** NBR 6118 stops a bar ℓb,nec past the shifted envelope (18.3.2.3.1) and sets no shear condition there; the sheets keep ACI 318-19 §9.7.3.5's as a criterion, so a bar runs on where the shear is high. */
 function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: null } {
@@ -30,6 +30,7 @@ export const NBR6118_LINE: LineCode = {
   hooked: (c, dia, top = false, h = 0) => Math.max(0.7 * lbOf(nbrMat(c.mat), dia, good(c, dia, top, h)), 10 * dia / 1000, 0.1),
   alongBar: true,
   spanRow: nbrBeamRow,
+  torsionBars,
   lap: (c, dia, top, h) => lapOf(nbrMat(c.mat), dia, true, good(c, dia, top, h), 0.5),
   minBottom: (c, b, d) => minArea(nbrMat(c.mat), b, d + c.cover + c.stirrupDia / 1000 + 0.008, d),
   moments: (c, qs) => { const t = nbrMat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },

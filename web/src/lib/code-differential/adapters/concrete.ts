@@ -54,15 +54,52 @@ function sizeInTheSheets(s: ShapeInputs, L: number): { b: number; h: number } {
   return d ? { b: d.b, h: d.h } : { b: 0, h: 0 };
 }
 
+/** A span whose bottom bars are fewer at 4,5 m than at its middle, under one combination per pair. */
+function cutSpan(c: BankCase): { demand: BeamDemand; adopted: BeamAdopted } {
+  const i = c.inputs as unknown as BeamInputs & { bottom: Bars[]; top: Bars[]; bottom_past_the_cut: Bars[] }, L = i.span_m, cutAt = 0.75 * L;
+  const pairs = (c.load as unknown as { pairs: Array<{ M_kNm: number; N_kN: number }> }).pairs, largest = pairs.reduce((w, p) => (p.M_kNm > w.M_kNm ? p : w));
+  const sec = (x: number, p = 0, n = 0): SectionEnv => ({ x, pos: { value: p }, neg: { value: 0 }, nPos: n, nNeg: 0 });
+  const combos = pairs.map(({ M_kNm: m, N_kN: n }, k) => ({
+    combo: `U${k + 1}`, mStart: 0, mSpan: m, mEnd: 0, mPos: m, mNeg: 0, xPos: L / 2, xNeg: 0, nStart: n, nSpan: n, nEnd: n, v: 1, nV: n, t: 0,
+    stations: [{ x: L / 2, m, n, v: 1, t: 0, shear: true }, { x: cutAt, m, n, v: 1, t: 0, shear: true }],
+  }));
+  const groups = (list: Bars[]) => list.map((x) => ({ count: x.count, dia: x.dia_mm })), top = groups(i.top), whole = { top, bottom: groups(i.bottom) };
+  return {
+    demand: { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0), span: sec(L / 2, largest.M_kNm, largest.N_kN), end: sec(L), negAny: { value: 0 }, nNegAny: 0, vu: { value: 1 }, nAtV: 0, tu: { value: 0 }, combos } as BeamDemand,
+    adopted: { ...whole, stirrups: { dia: i.stirrup.dia_mm, legs: i.stirrup.legs ?? 2, spacing: (i.stirrup.spacing_mm ?? 150) / 1000 }, at: { start: whole, span: whole, end: whole }, stations: [{ x: cutAt, top, bottom: groups(i.bottom_past_the_cut) }] },
+  };
+}
+
+/** The strength a line's sheet gives at a station past the start of two of its bottom bars. */
+function anchoredLine(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as BeamInputs & { bottom: [Bars]; top: [Bars]; extra_bottom: Bars & { starts_mm: number }; station_mm: number }, L = i.span_m, w = c.load.w_kN_m!;
+  const nodes = new Map([[1, { id: 1, x: 0, y: 0, z: 3 }], [2, { id: 2, x: L, y: 0, z: 3 }]]);
+  const forces = {
+    elementId: 1, length: L, nStart: 0, nEnd: 0, myStart: 0, myEnd: 0, mzStart: 0, mzEnd: 0, mxStart: 0, mxEnd: 0, vyStart: 0, vyEnd: 0, vzStart: w * L / 2, vzEnd: -w * L / 2, hingeStart: false, hingeEnd: false,
+    qYI: 0, qYJ: 0, qZI: -w, qZJ: -w, distributedLoadsY: [], distributedLoadsZ: [], pointLoadsY: [], pointLoadsZ: [],
+  };
+  const demands = beamDemands({
+    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1 }]]), supportNodes: new Set([1, 2]), shells: { nodes }, sections: new Map([[1, { id: 1, shape: 'rect', b: i.b_mm / 1000, h: i.h_mm / 1000 }]]),
+    groups: [{ id: 1, name: 'V1', kind: 'beam', elements: [1], quads: [], plates: [] }], sets: [{ name: 'U', result: { elementForces: [forces] } }],
+  } as unknown as Parameters<typeof beamDemands>[0]);
+  const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
+  const rules = rulesFor(code), group = (x: Bars) => ({ count: x.count, dia: x.dia_mm }), none = { count: 0, dia: i.top[0].dia_mm }, from = i.extra_bottom.starts_mm / 1000;
+  const line = rules.beamLine(demands.map((d) => rules.beamRow(d, ctx as never, undefined, fmt)), ctx as never, {
+    bottom: group(i.bottom[0]), top: group(i.top[0]), spanBottom: [group(i.extra_bottom)], supportTop: [none, none], cuts: { bottom: [{ from, to: L - from }] },
+  }, fmt);
+  return { 'line.capacity': line.envelope.find((e) => Math.abs(e.x - i.station_mm / 1000) < 1e-6)?.phiPos ?? null };
+}
+
 function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
   const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
   const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: nu, nNeg: nu });
   const ends = c.group === 'beam.pulled-through' ? pos : -neg;
   const combos = [{ combo: 'U', mStart: ends, mSpan: pos, mEnd: ends, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
-  const demand = c.group === 'beam.flanged' ? flangedDemand(c) : { key: 'beam:1:0', name: 'V1', length: L, ...(i.section ? sizeInTheSheets(i.section, L) : { b: i.b_mm / 1000, h: i.h_mm / 1000 }), start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
+  const cut = c.group === 'beam.stations' ? cutSpan(c) : null;
+  const demand = cut?.demand ?? (c.group === 'beam.flanged' ? flangedDemand(c) : { key: 'beam:1:0', name: 'V1', length: L, ...(i.section ? sizeInTheSheets(i.section, L) : { b: i.b_mm / 1000, h: i.h_mm / 1000 }), start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand);
   const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
-  const adopted: BeamAdopted | undefined = i.bottom && i.top ? {
+  const adopted: BeamAdopted | undefined = cut ? cut.adopted : i.bottom && i.top ? {
     bottom: i.bottom.map((b) => ({ count: b.count, dia: b.dia_mm })), top: i.top.map((b) => ({ count: b.count, dia: b.dia_mm })),
     stirrups: { dia: i.stirrup.dia_mm, legs: i.stirrup.legs ?? 2, spacing: (i.stirrup.spacing_mm ?? 150) / 1000 },
   } : undefined;
@@ -74,11 +111,12 @@ function beam(code: SheetCode, c: BankCase): Observed {
   const sign = c.group === 'beam.flanged' && neg > 0 ? 'neg' : 'pos';
   const span = r.flexure?.find((f) => f.section === 'span' && f.sign === sign);
   const shear = r.verifications?.find((v) => v.label === 'rcSheets.v.shear');
+  const everyCombo = r.verifications?.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok;
   const flex = r.verifications?.find((v) => v.label === `rcSheets.v.flex${sign === 'pos' ? 'Pos' : 'Neg'}.span`);
   return {
     'flexure.capacity': span?.phiMn ?? null, 'flexure.depth': span ? span.d * 1000 : null,
     'flexure.verdict': passes(flex?.ok ?? span?.ok),
-    'flexure.faces-verdict': passes(r.verifications?.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok),
+    'flexure.faces-verdict': passes(everyCombo), 'flexure.every-station': passes(everyCombo),
     'shear.capacity': leading(shear?.capacity), 'shear.verdict': passes(shear?.ok),
     'member.verdict': verdictOf('concreteRow', r.status),
     'member.adopted': adopted ? String(r.isAdopted ?? null) : 'proposed',
@@ -181,7 +219,7 @@ export function runConcrete(code: string, c: BankCase): Observed | { error: stri
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
     if (c.group === 'footing') return footing(code as SheetCode, c);
-    return beam(code as SheetCode, c);
+    return c.group === 'beam.anchored' ? anchoredLine(code as SheetCode, c) : beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };
   }

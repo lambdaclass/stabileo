@@ -8,6 +8,7 @@ import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { ruleTexts } from './rules';
 import { relievedByCombo, shearDepth } from '../beam-row';
 import { withMomentAxis } from '../moment-axis';
+import { bendingAlong } from '../station-bending';
 import { ec2FlangeWidth } from './flange';
 import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
@@ -72,6 +73,7 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
   const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
   const vMax = strutMax(d.b, req.shear, m);
   const relieved = relievedByCombo(d, c, a, m.fyd);
+  const along = bendingAlong(d, a, (bars, sag, n) => (sag ? cap(bars.bottom, bars.top, true, n) : cap(bars.top, bars.bottom, false, n)));
   const rows = d.combos.map((k) => {
     const r = (mo: number, pos: () => number, neg: () => number) => (mo >= 0 ? ratioOf(mo, pos()) : ratioOf(-mo, neg()));
     const carries = (bars: typeof S, n: number) => () => beamCapacity(g, c.cover, sd, bars.bottom, bars.top, true, n, m, p).feasible;
@@ -90,15 +92,15 @@ export function beamCombos(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAd
     const need = k.v > sCap.vrdc ? (k.v / (req.shear.z * fywd * (torsion ? req.cot : sCap.cot))) * 1e4 : 0;
     const stir = ratioOf(need / legs + tLeg, perLegProvided);
     const tor = torsion ? Math.max(ratioOf(torsionSteel(t, req.tg, m, req.cot).asl * 1e4, alProvided), t / torsionMax(req.tg, m, req.cot) + k.v / vMax(req.cot)) : 0;
-    const thin = relieved(k);
-    const ratio = Math.max(flex, thin.bottom, thin.top, stir, ratioOf(k.v, sCap.vrd), tor);
+    const thin = relieved(k), inner = along(k);
+    const ratio = Math.max(flex, thin.bottom, thin.top, inner.bottom, inner.top, stir, ratioOf(k.v, sCap.vrd), tor);
     const sag = Math.max(
       r(Math.max(0, k.mStart), () => cap(S.bottom, S.top, true, k.nStart), () => 0),
       r(Math.max(0, k.mSpan), () => cap(M.bottom, M.top, true, k.nSpan), () => 0),
       r(Math.max(0, k.mEnd), () => cap(E.bottom, E.top, true, k.nEnd), () => 0),
       ratioOf(k.mPos, peakCap(peakSection(d, k.xPos) ?? 'span', true, k)),
     );
-    const short = { bottom: Math.max(sag, thin.bottom) > 1 + 1e-6, top: thin.top > 1 + 1e-6 || (flex > 1 + 1e-6 && sag <= flex - 1e-9), stirrups: Math.max(stir, ratioOf(k.v, sCap.vrd)) > 1 + 1e-6 };
+    const short = { bottom: Math.max(sag, thin.bottom, inner.bottom) > 1 + 1e-6, top: Math.max(thin.top, inner.top) > 1 + 1e-6 || (flex > 1 + 1e-6 && sag <= flex - 1e-9), stirrups: Math.max(stir, ratioOf(k.v, sCap.vrd)) > 1 + 1e-6 };
     return { combo: k.combo, values: [fmt(k.mStart, 1), fmt(k.mSpan, 1), fmt(k.mEnd, 1), fmt(k.v, 1), fmt(k.t, 1), fmt(k.nSpan, 1)], ratio, ok: ratio <= 1 + 1e-6, short };
   });
   return { headers: ['M i', 'M x*', 'M j', 'V', 'T', 'N'], rows };
