@@ -30,6 +30,8 @@ class BimUi {
   run = $state<{ systemId: string; h: number; size: Section | null }>({ systemId: '', h: 0.5, size: null });
   /** In 3D, the building seen through so that its services show. */
   through = $state(false);
+  /** The steel as it is built: whether it is drawn so, what its colours say, and the piece or the joint chosen. */
+  steel = $state<{ on: boolean; colours: 'part' | 'state'; alone: boolean; picked: string; list: boolean }>({ on: true, colours: 'part', alone: false, picked: '', list: false });
   sectionDepth = $state(8);
   dimensions = $state(false);
   side = $state<'' | 'background' | 'copy' | 'weights' | 'storey' | 'network'>('');
