@@ -8,6 +8,7 @@ pub mod assembly;
 pub mod linear;
 pub mod pdelta;
 pub mod geometric_stiffness;
+mod rigid_arms;
 pub mod mass_matrix;
 pub mod buckling;
 pub mod modal;

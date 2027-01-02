@@ -74,6 +74,23 @@ def cases(row):
                             row('beam.shear.capacity', 'resistance', 'kN', v2, 'rc.shear', concrete.clause(code, 'shear'), concrete.source(code), note='d of the two rows of bottom bars, %.1f mm' % d2),
                             row('beam.flexure.capacity', 'resistance', 'kN·m', m2, 'rc.flexure', concrete.clause(code, 'flexure'), concrete.source(code)),
                         ]))
+    bf, hf, bw, h, span, w, axial = 900, 120, 250, 550, 6.0, 22.0, 100.0
+    rise = (bf - bw) * hf * (h - hf) / 2 / (bf * hf + bw * (h - hf)) / 1000
+    for country, code, sense in (('AR', 'cirsoc201-2025', 1), ('US', 'aci318-19', -1)):
+        peak = span / 2 + sense * rise * axial / w
+        most = (span - peak) * (w * peak / 2 - sense * rise * axial)
+        out.append(dict(area='journeys', code=country, tier='fast', seed=None, id='journeys/concrete-tee-axial-load/%s' % country, group='after-the-plan',
+                        inputs=dict(country=country, material='concrete', beam=dict(span_m=span, section_mm=[bf, h], web_mm=bw, flange_mm=hf), fck_MPa=30, fyk_MPa=420, line_load_kN_m=w, axial_load_kN_m=sense * axial,
+                                    beam_bars=dict(bottom=dict(count=8, dia_mm=20), top=dict(count=2, dia_mm=16), stirrup=dict(dia_mm=8, legs=2, spacing_mm=150))),
+                        hypotheses=['a simply supported T beam with a factored line load and an axial load along it, both written by hand, held along its axis at its first end only: '
+                                    + ('the load pulls it' if sense > 0 else 'the load pushes it'),
+                                    'the sheets design about mid-depth, where the moment is w x (L - x) / 2 - N e, with e the height of the centroid over it: it turns at L/2 %s e q / w' % ('+' if sense > 0 else '-')],
+                        load={}, expect=[
+                            presence('concrete.sheet', code),
+                            row('beam.end-shear', 'demand', 'kN', w * span / 2, 'load.resultant', 'statics', 'statics'),
+                            row('beam.span-moment', 'demand', 'kN·m', most, 'load.resultant', 'statics', 'statics',
+                                note='at %.3f m; %.1f kN·m at mid-span' % (peak, span / 2 * (w * span / 4 - sense * rise * axial))),
+                        ]))
     s = sections.section('IPE 300')
     for gravity in ('panels', 'width'):
         qs = 1.4 * 1.5 + 1.7 * live

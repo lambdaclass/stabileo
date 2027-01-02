@@ -6,7 +6,7 @@ export interface EdgeInput {
   lines: PropertyLines;
   setup: Readonly<Record<string, FootingSetup>>;
   /** The model's strap beams: their physical member, row key, end nodes and section, m. */
-  straps: ReadonlyArray<{ group: number; key: string; a: number; b: number; width: number; depth: number }>;
+  straps: ReadonlyArray<{ group: number; key: string; a: number; b: number; width: number; depth: number; leftOut?: true }>;
 }
 
 type SupportPoint = { id: number; x: number; y: number; hx?: number; hy?: number };
@@ -90,7 +90,7 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
         const beam = o.straps.find((m) => (m.a === d.nodeId && m.b === q.nodeId) || (m.b === d.nodeId && m.a === q.nodeId));
         partners.push({
           axis, key: q.key, nodeId: q.nodeId, name: q.name, L: Math.abs(axis === 'x' ? q.at.x - d.at.x : q.at.y - d.at.y), column: q.column ? { b: q.column.b, h: q.column.h } : null,
-          ...(beam ? { beam: { group: beam.group, key: beam.key, b: beam.width, h: beam.depth } } : {}),
+          ...(beam ? { beam: { group: beam.group, key: beam.key, b: beam.width, h: beam.depth, ...(beam.leftOut ? { leftOut: true as const } : {}) } } : {}),
           ...(q.permanent !== undefined ? { permanent: q.permanent } : {}),
         });
       }

@@ -262,42 +262,7 @@ impl EquilibriumMetric {
         if weights.iter().any(|w| !w.is_finite() || *w <= 0.0) {
             return Err("Convergence metric requires finite positive DOF scales".into());
         }
-        let projected = if let Some(cs) = cs {
-            let c = &cs.c_ff;
-            let mut scales = vec![0.0f64; cs.n_free_indep];
-            for (j, scale) in scales.iter_mut().enumerate() {
-                for p in c.col_ptr[j]..c.col_ptr[j + 1] {
-                    *scale = scale.hypot(weights[c.row_idx[p]] * c.csc_vals[p]);
-                }
-                if !scale.is_finite() || *scale <= 0.0 {
-                    return Err("Invalid convergence constraint metric".into());
-                }
-            }
-            let mut rows = Vec::new();
-            let mut cols = Vec::new();
-            let mut values = Vec::new();
-            for (i, weight) in weights.iter().enumerate().take(dofs.n_free) {
-                for a in c.row_ptr[i]..c.row_ptr[i + 1] {
-                    let j = c.col_idx[a];
-                    let x = weight * c.vals[a] / scales[j];
-                    for b in c.row_ptr[i]..c.row_ptr[i + 1] {
-                        let k = c.col_idx[b];
-                        if j >= k {
-                            rows.push(j);
-                            cols.push(k);
-                            values.push(x * (weight * c.vals[b] / scales[k]));
-                        }
-                    }
-                }
-            }
-            let gram = CscMatrix::from_triplets(cs.n_free_indep, &rows, &cols, &values);
-            let symbolic = std::rc::Rc::new(symbolic_cholesky(&gram));
-            let factor = numeric_cholesky(&symbolic, &gram)
-                .ok_or("Convergence constraint metric is not positive definite")?;
-            Some((scales, factor))
-        } else {
-            None
-        };
+        let projected = cs.map(|cs| Self::project(&weights, cs)).transpose()?;
         Ok(Self {
             weights,
             nf: dofs.n_free,
@@ -305,6 +270,47 @@ impl EquilibriumMetric {
             support_coupling: Vec::new(),
             projected,
         })
+    }
+
+    fn project(weights: &[f64], cs: &FreeConstraintSystem) -> Result<(Vec<f64>, NumericCholesky), String> {
+        let c = &cs.c_ff;
+        let mut scales = vec![0.0f64; cs.n_free_indep];
+        for (j, scale) in scales.iter_mut().enumerate() {
+            for p in c.col_ptr[j]..c.col_ptr[j + 1] {
+                *scale = scale.hypot(weights[c.row_idx[p]] * c.csc_vals[p]);
+            }
+            if !scale.is_finite() || *scale <= 0.0 {
+                return Err("Invalid convergence constraint metric".into());
+            }
+        }
+        let mut rows = Vec::new();
+        let mut cols = Vec::new();
+        let mut values = Vec::new();
+        for (i, weight) in weights.iter().enumerate().take(cs.c_ff.row_ptr.len() - 1) {
+            for a in c.row_ptr[i]..c.row_ptr[i + 1] {
+                let j = c.col_idx[a];
+                let x = weight * c.vals[a] / scales[j];
+                for b in c.row_ptr[i]..c.row_ptr[i + 1] {
+                    let k = c.col_idx[b];
+                    if j >= k {
+                        rows.push(j);
+                        cols.push(k);
+                        values.push(x * (weight * c.vals[b] / scales[k]));
+                    }
+                }
+            }
+        }
+        let gram = CscMatrix::from_triplets(cs.n_free_indep, &rows, &cols, &values);
+        let symbolic = std::rc::Rc::new(symbolic_cholesky(&gram));
+        let factor = numeric_cholesky(&symbolic, &gram)
+            .ok_or("Convergence constraint metric is not positive definite")?;
+        Ok((scales, factor))
+    }
+
+    /// The same measure under other ties, as rigid arms leave them once they have turned.
+    pub(crate) fn retie(&mut self, cs: &FreeConstraintSystem) -> Result<(), String> {
+        self.projected = Some(Self::project(&self.weights, cs)?);
+        Ok(())
     }
 
     fn set_support_force(

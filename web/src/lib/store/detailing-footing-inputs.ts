@@ -34,6 +34,7 @@ import { resultsStore } from './results.svelte';
 // The app's own member classifier, shared with `member-context.ts`. Punching applicability
 // must not depend on the design run having populated `verificationStore.contexts`.
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
+import { notRectangular } from './column-shape';
 import { columnInPlan, concreteBeamsAt, momentStep, nodesHeldOtherwise } from './slab-joint-members';
 import { withCaseEffects, singleSolveModel } from '../engine/case-effects';
 import type { ModelData } from '../engine/solver-service';
@@ -168,7 +169,8 @@ export function collectFootingColumns(): Map<number, FootingColumn> {
     const el = modelStore.model.elements.get(f.columnElementId);
     if (!el) continue;
     const sec = modelStore.model.sections.get(el.sectionId);
-    if (!sec?.b || !sec?.h) continue;
+    const other = notRectangular(f.columnElementId);
+    if (!other && (!sec?.b || !sec?.h)) continue;
     // The starters must lap with the bars the verifier ACCEPTED for that column, so they are
     // read from the design outcome rather than invented here. `accepted` is present only for
     // a VERIFIED outcome, which is the right gate: starters lapping into steel that was
@@ -178,7 +180,7 @@ export function collectFootingColumns(): Map<number, FootingColumn> {
     const tie = accepted?.stirrups?.diameter;
     out.set(f.columnElementId, {
       elementId: f.columnElementId,
-      b: sec.b, h: sec.h,
+      b: sec?.b ?? 0, h: sec?.h ?? 0, ...(other ? { notRectangular: true as const } : {}),
       ...(bars ? { bars } : {}),
       ...(tie ? { tieDiaMm: tie } : {}),
     });
@@ -421,6 +423,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
       ...(Math.hypot(off.x, off.y) > 1e-9 ? { centre: { x: node.x + off.x, y: node.y + off.y } } : {}),
       ...(plan.turn ? { turn: plan.turn } : {}),
       columnElementId: perimeterLeg.elementId,
+      ...(perimeterLeg.b && perimeterLeg.h && notRectangular(perimeterLeg.elementId) ? { notRectangular: true as const } : {}),
       b: plan.b,
       h: plan.h,
       ...(alone ? { alone } : {}),
