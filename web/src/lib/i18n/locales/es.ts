@@ -7306,7 +7306,7 @@ const es: Record<string, string> = {
   'pro.offsetActive': 'Offset activo en esta barra.',
   'pro.offsetWarn': 'Cambia el análisis — introduce momentos por excentricidad en las conexiones.',
   "seat.position": "Posición",
-  "seat.hint": "Apoyada sobre lo que cruza, la barra se corre la distancia real entre ejes, leída de las dos secciones, y las sigue si cambian. Gira libre sobre lo que la sostiene: la torsión de una viga no le da momento.",
+  "seat.hint": "Apoyada sobre lo que cruza, la barra se corre la distancia real entre ejes, leída de las dos secciones, y las sigue si cambian. Gira libre sobre lo que la sostiene: la torsión de una viga no le da momento. Una carga puesta en la barra actúa en su eje. Una fuerza horizontal en uno de sus nudos actúa a la altura del nudo y le agrega un momento, la fuerza por la distancia entre ejes: si actúa en el eje, va puesta en la barra.",
   "seat.nodes": "En sus nudos",
   "seat.over": "Apoyada sobre lo que cruza",
   "seat.under": "Colgada debajo de lo que cruza",

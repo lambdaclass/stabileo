@@ -6733,7 +6733,7 @@ const nl: Translations = {
   "pro.offsetActive": "Offset actief op deze staaf.",
   "pro.offsetWarn": "Verandert de berekening: voert excentriciteitsmomenten in bij de verbindingen.",
   "seat.position": "Positie",
-  "seat.hint": "Rustend op wat hij kruist schuift de staaf over de werkelijke afstand tussen de assen, gelezen uit beide doorsneden, en volgt die als ze veranderen. Hij draait vrij over wat hem draagt: de torsie van een ligger geeft hem geen moment.",
+  "seat.hint": "Rustend op wat hij kruist schuift de staaf over de werkelijke afstand tussen de assen, gelezen uit beide doorsneden, en volgt die als ze veranderen. Hij draait vrij over wat hem draagt: de torsie van een ligger geeft hem geen moment. Een belasting op de staaf werkt in zijn as. Een horizontale kracht op een van zijn knopen werkt op de hoogte van de knoop en geeft hem een extra moment, de kracht maal de asafstand: werkt ze in de as, zet haar dan op de staaf.",
   "seat.nodes": "In zijn knopen",
   "seat.over": "Rust op wat hij kruist",
   "seat.under": "Hangt onder wat hij kruist",

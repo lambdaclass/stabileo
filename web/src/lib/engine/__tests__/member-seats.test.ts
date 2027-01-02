@@ -12,10 +12,10 @@ type P3 = [number, number, number];
 const ARM = 0.25, SPAN = 6, Q = 2;
 const BEAM = { id: 1, a: 0.0054, iy: 8.36e-5, iz: 6.04e-6, j: 2.0e-7 }, PURLIN = { id: 2, a: 0.0024, iy: 1.4e-5, iz: 1.5e-6, j: 5e-8 };
 
-interface Case { turn?: number; cuts?: number; release?: boolean; tied?: boolean; /** Also pushed sideways along its length, and along itself at the first cut. */ pushed?: boolean }
+interface Case { turn?: number; cuts?: number; release?: boolean; tied?: boolean; /** Also pushed sideways along its length, and along itself at the first cut. */ pushed?: boolean; /** Pulled along itself by 5 kN at the first cut: on the node there, or on the member. */ pull?: 'node' | 'axis' }
 
 /** A purlin of two spans over three beams 6 m apart, each fixed 3 m to either side. */
-function floor({ turn = 0, cuts = 1, release = false, tied = false, pushed = false }: Case = {}): { input: SolverInput3D; elements: Map<number, Element>; purlin: number[]; over: number[] } {
+function floor({ turn = 0, cuts = 1, release = false, tied = false, pushed = false, pull }: Case = {}): { input: SolverInput3D; elements: Map<number, Element>; purlin: number[]; over: number[] } {
   const [c, s] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
   const nodes = new Map(), elements = new Map(), supports = new Map(), loads: unknown[] = [], model = new Map<number, Element>();
   const put = (x: number, y: number): number => { const id = nodes.size + 1; nodes.set(id, { id, x: c * x - s * y, y: s * x + c * y, z: 5 }); return id; };
@@ -34,11 +34,12 @@ function floor({ turn = 0, cuts = 1, release = false, tied = false, pushed = fal
   const purlin: number[] = [];
   for (const k of [0, 1]) {
     const line: number[] = [over[k]!, ...Array.from({ length: cuts - 1 }, (_, i) => put(0, SPAN * (k + (i + 1) / cuts))), over[k + 1]!];
-    if (pushed && k === 0) loads.push({ type: 'nodal', data: { nodeId: line[1]!, fx: -5 * s, fy: 5 * c, fz: 0, mx: 0, my: 0, mz: 0 } });
+    if ((pushed || pull === 'node') && k === 0) loads.push({ type: 'nodal', data: { nodeId: line[1]!, fx: -5 * s, fy: 5 * c, fz: 0, mx: 0, my: 0, mz: 0 } });
     for (let i = 0; i < cuts; i++) {
       const ends = release ? { ...(i === 0 ? { releaseMyStart: true, releaseMzStart: true } : {}), ...(i === cuts - 1 ? { releaseMyEnd: true, releaseMzEnd: true } : {}) } : {};
       const id = bar(line[i]!, line[i + 1]!, 2, ends);
       purlin.push(id);
+      if (pull === 'axis' && k === 0 && i === 0) loads.push({ type: 'pointOnElement', data: { elementId: id, a: SPAN / cuts, px: 5, py: 0, pz: 0 } });
       const o = { x: 0, y: 0, z: ARM };
       Object.assign(model.get(id)!, { offset: { frame: 'global', i: o, j: o }, ...(tied ? {} : { seat: { toward: [0, 0, 1] } }) });
       loads.push({ type: 'distributed', data: { elementId: id, qYI: pushed ? 0.7 : 0, qYJ: pushed ? 0.7 : 0, qZI: -Q, qZJ: -Q } });
@@ -94,6 +95,21 @@ describe('a purlin seated over its beams', () => {
       const got = solved(floor({ turn, cuts: 2, pushed: true })), want = withBars(floor({ turn, cuts: 2, pushed: true }), 2e5), all = floor({ turn, cuts: 2 });
       const size = Math.max(...want.elementForces.flatMap(row).map(Math.abs));
       for (const id of all.elements.keys()) row(force(got, id)).forEach((v, k) => expect(Math.abs(v - row(force(want, id))[k]!) / size, `turn ${turn}, member ${id}, ${KEYS[k]}`).toBeLessThan(1e-4));
+    }
+  });
+
+  it('takes a force on the member along its axis, and one on a node at the height of the node', () => {
+    for (const turn of [0, 30]) for (const pull of ['axis', 'node'] as const) {
+      const f = floor({ turn, cuts: 2, pull }), plain = solved(floor({ turn, cuts: 2 })), all = [solved(f), withBars(floor({ turn, cuts: 2, pull }), 2e7)];
+      for (const r of all) {
+        const lift = (at: number) => [1, 3].reduce((t, k) => { const n = 3 * at + k, up = (x: AnalysisResults3D) => x.reactions.find((e) => e.nodeId === n)!.fz; return t + up(r) - up(plain); }, 0);
+        const lifts = [0, 1, 2].map(lift), twist = [0, 1, 2].reduce((t, k) => t + force(r, 2 * k + 1).mxEnd - force(r, 2 * k + 2).mxStart, 0);
+        expect(Math.abs(twist)).toBeCloseTo(5 * ARM, 5);
+        expect(lifts.reduce((t, v) => t + v, 0)).toBeCloseTo(0, 6);
+        expect(Math.abs(lifts[1]! * SPAN + lifts[2]! * 2 * SPAN)).toBeCloseTo(pull === 'axis' ? 0 : 5 * ARM, 5);
+        const over = [force(r, f.purlin[1]!).myEnd, force(r, f.purlin[2]!).myStart].map(Math.abs);
+        expect(over[0]).toBeCloseTo(over[1]!, 5);
+      }
     }
   });
 

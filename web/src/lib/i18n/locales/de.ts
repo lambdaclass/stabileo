@@ -6347,7 +6347,7 @@ const de: Translations = {
   'pro.offsetActive': 'Versatz an diesem Stab aktiv.',
   'pro.offsetWarn': 'Ändert die Berechnung – erzeugt Exzentrizitätsmomente an den Anschlüssen.',
   "seat.position": "Lage",
-  "seat.hint": "Auf dem gekreuzten Bauteil aufliegend wird der Stab um den wirklichen Achsabstand aus beiden Querschnitten versetzt und folgt ihnen, wenn sie sich ändern. Er dreht sich frei über seinem Auflager: Die Verdrehung eines Trägers gibt ihm kein Moment.",
+  "seat.hint": "Auf dem gekreuzten Bauteil aufliegend wird der Stab um den wirklichen Achsabstand aus beiden Querschnitten versetzt und folgt ihnen, wenn sie sich ändern. Er dreht sich frei über seinem Auflager: Die Verdrehung eines Trägers gibt ihm kein Moment. Eine Last am Stab wirkt in seiner Achse. Eine horizontale Kraft an einem seiner Knoten wirkt auf der Höhe des Knotens und gibt ihm ein zusätzliches Moment, Kraft mal Achsabstand: Wirkt sie in der Achse, geben Sie sie am Stab ein.",
   "seat.nodes": "In seinen Knoten",
   "seat.over": "Liegt auf dem gekreuzten Bauteil",
   "seat.under": "Hängt unter dem gekreuzten Bauteil",
