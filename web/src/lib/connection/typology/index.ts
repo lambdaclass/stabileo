@@ -5,7 +5,7 @@
  * column asks for them — so the result is the first arrangement that holds, not the heaviest.
  * What cannot be resolved here says why.
  */
-import { designBase, turnedAcross } from './base';
+import { designBase } from './base';
 import { designEndPlate } from './end-plate';
 import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
@@ -36,17 +36,25 @@ const WEAK_MOMENT_FLOOR = 0.01;
 const WEAK_MOMENT_RESIDUAL = 1e-6;
 
 /**
- * One evaluation of a typology with given parameters. The typologies carry the strong-axis moment
- * only: a weak-axis end moment beyond round-off of the strong-axis one (and 0,01 kN·m) on any
- * member but a column continuing through the joint leaves the joint unresolved.
+ * One evaluation of a typology with given parameters. A fixed base carries the moments about both
+ * axes of its column; the rest, the strong-axis one only: there, a weak-axis end moment beyond
+ * round-off of the strong-axis one (and 0,01 kN·m) on any member but a column continuing through the
+ * joint leaves the joint unresolved.
  */
 export function designTypology(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
+  return settled(evaluate(kind, ctx, p, mainId));
+}
+
+/** The foot of a large tube that no plate here holds is another kind of base, not a plate that fails. */
+const settled = (d: TypologyDesign): TypologyDesign => (d.state === 'exceeded' && d.unresolvedKey === 'joint.typ.unresolved.baseLarge' ? { ...d, state: 'unresolved' } : d);
+
+function evaluate(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
   const upright = designStrongAxis(kind, ctx, p, mainId);
   const d = ctx.flat ? { ...upright, parts: upright.parts.map((q) => ({ ...q, center: laid(q.center), u: laid(q.u), v: laid(q.v) })) } : upright;
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   const continuous = (m: JointMember) => kind !== 'splice' && m !== main && m.kind === 'column'
     && ctx.members.some((o) => o !== m && o.kind === 'column' && o.dir.x * m.dir.x + o.dir.y * m.dir.y + o.dir.z * m.dir.z < -1 + 1e-9);
-  const weak = (kind === 'baseFixed' && turnedAcross(ctx, WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL)) || ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
+  const weak = kind !== 'baseFixed' && ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
   const loose = momentNotCarried(kind, ctx, mainId);
   if (loose && loose.key) return { ...d, state: 'unresolved', unresolvedKey: loose.key, unresolvedMoment: { member: loose.member.id, value: loose.member.M } };
   return weak || loose ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
@@ -119,7 +127,7 @@ function nextAnchors(ctx: TypologyContext, p: TypologyParams, checks: readonly T
 
 export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: number, start?: Partial<TypologyParams>): TypologyDesign {
   let p: TypologyParams = { ...defaultParams(kind), ...start };
-  let d = designTypology(kind, ctx, p, mainId);
+  let d = evaluate(kind, ctx, p, mainId);
   for (let k = 0; k < 90 && d.state === 'exceeded'; k++) {
     const fail = d.checks.filter((c) => c.ratio > 1 + 1e-9).map((c) => c.labelKey);
     const has = (s: string) => fail.some((f) => f.includes(s));
@@ -132,9 +140,9 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
       if (has('base.bearing') && (d.params.plateN ?? 0) < 1200) { next.plateN = (d.params.plateN ?? 300) + 50; next.plateB = (d.params.plateB ?? 300) + 50; }
       else if (has('base.plate') && p.plateT < 60) next.plateT = p.plateT + 5;
       else if (anchors) Object.assign(next, anchors);
-      else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
+      else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 25) next.weldLeg = p.weldLeg + 1;
       else break;
-      p = next; d = designTypology(kind, ctx, p, mainId); continue;
+      p = next; d = evaluate(kind, ctx, p, mainId); continue;
     }
     if ((has('flangeBending') || has('webYielding') || has('webCrippling') || has('webBuckling')) && !p.stiffeners) next.stiffeners = true;
     else if (has('weldMax') && p.weldLeg > 3) next.weldLeg = p.weldLeg - 1;
@@ -144,11 +152,11 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
     else if (p.rows < 8) next.rows = p.rows + 1;
     else break;
     p = next;
-    d = designTypology(kind, ctx, p, mainId);
+    d = evaluate(kind, ctx, p, mainId);
   }
   if (d.state === 'exceeded') {
     const over = ['panelZone', 'supportWeb'].find((k) => d.checks.some((c) => c.ratio > 1 + 1e-9 && c.labelKey.endsWith(`.${k}`)));
-    return { ...d, unresolvedKey: `joint.typ.unresolved.${over ?? 'limits'}` };
+    return settled({ ...d, unresolvedKey: over || !d.unresolvedKey ? `joint.typ.unresolved.${over ?? 'limits'}` : d.unresolvedKey });
   }
   return d;
 }

@@ -132,6 +132,17 @@ describe('NBR 8800:2024 6.7, column bases', () => {
     expect((C * (205 - r.bearingLengthMm / 2) + r.anchorTensionKN * a) / 1000).toBeCloseTo(M, 6);
   });
 
+  it('about both axes, is the case of one axis when the other moment vanishes, and worse as it grows', () => {
+    for (const [P, M] of [[600, 30], [300, 120], [-100, 10], [-50, 60]] as const) {
+      const one = checkBasePlateNbr({ ...base, Pu: P, Mu: M, Vu: 20 }), two = (Mw: number) => checkBasePlateNbr({ ...base, Pu: P, Mu: M, Mw, Vu: 20 });
+      expect(two(1e-6).kase).toBe('two axes');
+      for (const id of ['bearing', 'plate', 'anchorTension'] as const) if (of(one, id)) expect(of(two(1e-6), id).demand, `${P} ${id}`).toBeCloseTo(of(one, id).demand, 2);
+      const worst = [0.001, 5, 10].map((Mw) => Math.max(...two(Mw).checks.filter((c) => c.id !== 'friction' && c.id !== 'anchorShear').map((c) => c.ratio)));
+      expect(worst[1]).toBeGreaterThanOrEqual(worst[0]! - 1e-9);
+      expect(worst[2]).toBeGreaterThan(worst[0]!);
+    }
+  });
+
   it('T1 and T2: the tension is shared by the anchors, and shear leaves by the welded washers', () => {
     expect(of(checkBasePlateNbr({ ...base, Pu: -100 }), 'anchorTension').demand).toBeCloseTo(25, 9);
     const r = checkBasePlateNbr({ ...base, Pu: -100, Mu: 10, Vu: 20 });

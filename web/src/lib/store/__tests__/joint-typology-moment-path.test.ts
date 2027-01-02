@@ -180,13 +180,14 @@ describe('a joint that carries no moment', () => {
     expect(chosen(node, 'shearTab', loose)).toMatchObject({ state: 'unresolved', unresolvedMoment: { member: rigid, value: expect.closeTo(40, 6) } });
     expect([proposed(node).kind, proposed(node).mainId]).toEqual(['endPlate', rigid]);
   });
-  it('a base turned about the weak axis of its column is not a verified pinned one', () => {
+  it('a base turned about the weak axis of its column is a fixed one, and never a verified pinned one', () => {
     const foot = modelStore.addNode(0, 0, 0), head = modelStore.addNode(0, 0, 4), id = bar(foot, head, section('HEB', 'HEB 200'), steel());
     modelStore.addSupport(foot, 'fixed3d');
     modelStore.addNodalLoad3D(head, 0, 9, -50, 0, 0, 0, dead());
     solve();
     const m = read(foot).members[0]!;
     expect([m.M, m.Mw].map((v) => +v!.toFixed(6)).sort((a, b) => a - b)).toEqual([0, 36]);
-    for (const kind of ['basePinned', 'baseFixed'] as const) expect(chosen(foot, kind, id).state, kind).toBe(m.M > 1 && kind === 'baseFixed' ? 'designed' : 'unresolved');
+    expect(chosen(foot, 'basePinned', id).state).toBe('unresolved');
+    expect(proposed(foot)).toMatchObject({ kind: 'baseFixed', state: 'designed' });
   });
 });

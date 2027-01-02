@@ -33,10 +33,11 @@
    */
   import StageSection from './design/StageSection.svelte';
   import {
-    detectJoints, getJointForces, checkBoltGroup, checkFilletWeld,
+    getJointForces, checkBoltGroup, checkFilletWeld,
     type BoltGrade, type BoltResult, type WeldResult,
     type JointInfo, type JointForces,
   } from '../../lib/engine/connection-design';
+  import { modelJoints } from '../../lib/store/joint-typology';
 
   /**
    * Which elements this panel is entitled to speak about.
@@ -58,7 +59,7 @@
   // ─── Joint detection (reactive) ──────────────
   const detected = $derived.by(() => {
     void(modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size);
-    return detectJoints(modelStore.nodes, modelStore.elements as any, modelStore.supports as any);
+    return modelJoints();
   });
 
   /**

@@ -86,14 +86,13 @@ test.describe('@smoke joint detection is scoped to metallic participation', () =
     expect(count).toBeGreaterThan(0);
   });
 
-  test('explains what a joint IS, because the detection is geometric and that matters',
+  test('explains what a joint IS: where members meet, and the foot of a column alone on its support',
     async ({ pro: page }) => {
       await openJoints(page);
       await page.getByTestId('conn-joints-what').click();
       const what = page.getByTestId('conn-joints-what-tip');
       await expect(what).toContainText(/two or more members/i);
-      // The limitation of the detection, stated where the detection is described.
-      await expect(what).toContainText(/does not read end releases/i);
+      await expect(what).toContainText(/foot of a steel column/i);
     });
 
   test('a selected joint names the members meeting there, split by material',

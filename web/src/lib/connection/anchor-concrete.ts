@@ -6,7 +6,7 @@
  *   f'c is taken up to 70 MPa (17.3.1).
  *   Steel (17.6.1, 17.7.1): Nsa = Ase·futa; Vsa = 0,6·Ase·futa, times 0,80 over grout (17.7.1.2.1);
  *   futa ≤ 1,9·fya and 860 MPa.
- *   Breakout in tension (17.6.2): kc = 10 at every depth; near three edges or more, hef is that of
+ *   Breakout in tension (17.6.2), of the anchors pulled: kc = 10 at every depth; near three edges or more, hef is that of
  *   17.6.2.1.2.
  *   Pullout (17.6.3): Np = 8·Abrg·f'c, the net area of the nut, or of a square plate under it.
  *   Side-face blowout (17.6.4), where hef > 2,5·ca1: the anchor at the corner (17.6.4.1.1) and the
@@ -18,6 +18,8 @@
  *
  * mm, MPa, kN.
  */
+import { anchorPoints, type Point } from './base-equilibrium';
+
 export interface AnchorGroup {
   fc: number;
   /** Anchors in a line, the distance between its ends and the distance between the two lines. */
@@ -70,14 +72,36 @@ export const steelShear = (g: AnchorGroup) => (0.65 * 0.8 * 0.6 * stressArea(g.d
 
 const spacing = (g: AnchorGroup) => (g.perLine > 1 ? g.width / (g.perLine - 1) : 0);
 
-/** φNcbg of one line or of both. */
+/** The largest step between neighbours along an axis. */
+const step = (at: readonly number[]) => { const s = [...new Set(at)].sort((a, b) => a - b); return Math.max(0, ...s.slice(1).map((x, i) => x - s[i]!)); };
+
+/** What the squares of `r` about each anchor cover together, cut at the edges, mm². */
+function covered(at: readonly Point[], r: number, x: number, y: number): number {
+  const lo = (c: number, edge: number) => Math.max(c - r, -edge), hi = (c: number, edge: number) => Math.min(c + r, edge);
+  const cuts = (k: 0 | 1, edge: number) => [...new Set(at.flatMap((p) => [lo(p[k], edge), hi(p[k], edge)]))].sort((a, b) => a - b), xs = cuts(0, x), ys = cuts(1, y);
+  let area = 0;
+  for (let i = 1; i < xs.length; i++) for (let j = 1; j < ys.length; j++) {
+    const a = (xs[i]! + xs[i - 1]!) / 2, b = (ys[j]! + ys[j - 1]!) / 2;
+    if (at.some((p) => Math.abs(a - p[0]) < r && Math.abs(b - p[1]) < r)) area += (xs[i]! - xs[i - 1]!) * (ys[j]! - ys[j - 1]!);
+  }
+  return area;
+}
+
+/** φNcbg of the anchors at `at`, from the centre of the base, each with its pull: 17.6.2.3 takes those pulled, and its factor about each axis. */
+export function breakoutOf(g: AnchorGroup, at: readonly Point[], pulls: readonly number[]): number {
+  const x = g.gap / 2 + (g.edge ?? Infinity), y = (g.perLine > 1 ? g.width / 2 : 0) + (g.edge ?? Infinity);
+  const axis = (k: 0 | 1) => at.map((p) => p[k]), ends = (k: 0 | 1, e: number) => [e + Math.min(...axis(k)), e - Math.max(...axis(k))], edges = [...ends(0, x), ...ends(1, y)];
+  const near = edges.filter((c) => c < 1.5 * g.hef);
+  const h = near.length >= 3 ? Math.min(g.hef, Math.max(Math.max(...near) / 1.5, Math.max(step(axis(0)), step(axis(1))) / 3)) : g.hef, r = 1.5 * h, ca = Math.min(...edges);
+  const sum = pulls.reduce((a, t) => a + t, 0), off = (k: 0 | 1) => Math.abs(at.reduce((a, p, i) => a + p[k] * pulls[i]!, 0) / sum - axis(k).reduce((a, c) => a + c, 0) / at.length);
+  const eccentric = 1 / (1 + (2 * off(0)) / (3 * h)) / (1 + (2 * off(1)) / (3 * h));
+  return (PHI * (covered(at, r, x, y) / (9 * h * h)) * eccentric * (ca < r ? 0.7 + (0.3 * ca) / r : 1) * 10 * Math.sqrt(fcOf(g)) * h ** 1.5) / 1000;
+}
+
+/** φNcbg of one line or of both, pulled alike. */
 export function breakoutTension(g: AnchorGroup, lines: 1 | 2): number {
-  const ca = g.edge ?? Infinity, depth = lines === 2 ? g.gap : 0, far = lines === 2 ? ca : ca + g.gap;
-  const near = [ca, ca, ca, far].filter((c) => c < 1.5 * g.hef);
-  const h = near.length >= 3 ? Math.min(g.hef, Math.max(Math.max(...near) / 1.5, Math.max(spacing(g), depth) / 3)) : g.hef;
-  const r = 1.5 * h, along = (g.perLine > 1 ? reached(g.width, spacing(g), h) : 0) + 2 * Math.min(ca, r), across = Math.min(depth, 3 * h) + Math.min(ca, r) + Math.min(far, r);
-  const share = Math.min((along * across) / (9 * h * h), lines * g.perLine), side = ca < r ? 0.7 + (0.3 * ca) / r : 1;
-  return (PHI * share * side * 10 * Math.sqrt(fcOf(g)) * h ** 1.5) / 1000;
+  const at = anchorPoints(2 * g.perLine, g.gap / 2, g.width).slice(0, lines * g.perLine);
+  return breakoutOf(g, at, at.map(() => 1));
 }
 
 /** φNpn of one anchor. */

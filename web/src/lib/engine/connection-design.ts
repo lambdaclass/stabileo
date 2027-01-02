@@ -210,10 +210,12 @@ export interface DetectJointsOptions {
    * would tie a pure function to three stores. The caller already knows.
    */
   isMetallic?: (elementId: number) => boolean;
+  /** Whether a member alone at a supported node makes a joint there: a column standing on its base. */
+  stands?: (elementId: number, nodeId: number) => boolean;
 }
 
 /**
- * Detect structural joints — nodes where ≥2 elements connect.
+ * Detect structural joints — nodes where ≥2 elements connect, or where one stands on its support (`stands`).
  * Sorted by element count descending (busiest joints first).
  *
  * With `isMetallic`, a joint is returned only if at least ONE of its members is metallic, and
@@ -241,7 +243,7 @@ export function detectJoints(
 
   const joints: JointInfo[] = [];
   for (const [nodeId, elemIds] of nodeElems) {
-    if (elemIds.length < 2) continue;
+    if (elemIds.length < 2 && !(supportNodeIds.has(nodeId) && opts.stands?.(elemIds[0]!, nodeId))) continue;
     const node = nodes.get(nodeId);
     if (!node) continue;
     const metallicElementIds = opts.isMetallic ? elemIds.filter(opts.isMetallic) : elemIds;

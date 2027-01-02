@@ -39,14 +39,15 @@ describe('a base plate', () => {
   });
   it('lifted, hangs from both lines of anchors while neither side bears', () => {
     // 120 kN up and 9 kN·m, below 120·0,15 = 18: 60 + 9/0,30 = 90 kN on one line and 30 on the other. The plate bends
-    // over x = 150 − 120 + 8,5 = 38,5 mm: 2,11·√(90000·38,5/(400·240)) = 12,68 mm. The cone of the four:
-    // (300 + 900)²/(9·300²) = 1,778; 0,7·1,778·10·√25·300^1,5/1000 = 323,3 kN against 2·90.
+    // over x = 150 − 120 + 8,5 = 38,5 mm, with the anchors 30 mm beyond the tips of the flanges: √(38,5² + 30²) = 48,8,
+    // 2,11·√(90000·48,8/(400·240)) = 14,27 mm. The cone of the four: (300 + 900)²/(9·300²) = 1,778, and their pull is
+    // (90 − 30)·150/120 = 75 mm off: 1/(1 + 150/900) = 0,857; 0,7·1,778·0,857·10·√25·300^1,5/1000 = 277,1 kN against the 120.
     const r = checkBasePlate({ ...base, Pu: -120, Mu: 9 }), of = (key: string) => r.checks.find((c) => c.key === key);
     expect([r.anchorTensionKN, r.bearingLengthMm]).toEqual([expect.closeTo(90, 9), 0]);
     expect(of('J.8')).toBeUndefined();
     expect(of('J.9 tracción')!.demand).toBeCloseTo(45, 9);
-    expect(of('placa')!.demand).toBeCloseTo(12.68, 2);
-    expect(of('201 §17.6.2')).toMatchObject({ demand: expect.closeTo(180, 9), capacity: expect.closeTo(323.3, 1) });
+    expect(of('placa')!.demand).toBeCloseTo(14.27, 2);
+    expect(of('201 §17.6.2')).toMatchObject({ demand: expect.closeTo(120, 9), capacity: expect.closeTo(277.1, 1) });
     expect(of('201 §17.6.3')).toMatchObject({ demand: expect.closeTo(45, 9), capacity: expect.closeTo(65.14, 2) });
     expect(of('201 §17.6.4')).toBeUndefined();
   });

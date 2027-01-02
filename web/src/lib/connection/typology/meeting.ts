@@ -1,9 +1,9 @@
 /** Who meets whom at a joint: the girder that passes under it, what the others are joined to, and the members one detail has to serve. */
 import { dot, endMoment } from './shared';
-import type { JointActions, JointMember, Typology, TypologyContext } from './types';
+import type { JointActions, JointMember, JointSection, Typology, TypologyContext } from './types';
 
-const sameSize = (a: JointMember, b: JointMember) => !!a.section && !!b.section
-  && (['d', 'bf', 'tf', 'tw'] as const).every((k) => Math.abs(a.section![k] - b.section![k]) <= 1e-6 * a.section![k]);
+/** Whether two sections have the same depth, width and thicknesses. */
+export const sameSize = (a: JointSection | null, b: JointSection | null) => !!a && !!b && (['d', 'bf', 'tf', 'tw'] as const).every((k) => Math.abs(a[k] - b[k]) <= 1e-6 * a[k]);
 
 /**
  * The two halves of the beam that runs on through a joint of beams: opposed, of one section, neither
@@ -12,7 +12,7 @@ const sameSize = (a: JointMember, b: JointMember) => !!a.section && !!b.section
 export function passing(ctx: TypologyContext, main: JointMember): JointMember[] {
   if (ctx.members.some((m) => m.kind === 'column')) return [];
   const beams = ctx.members.filter((m) => m !== main && m.kind === 'beam' && !m.released);
-  const lines = beams.flatMap((a, i) => beams.slice(i + 1).filter((b) => dot(a.dir, b.dir) < -0.99 && sameSize(a, b)).map((b) => [a, b]));
+  const lines = beams.flatMap((a, i) => beams.slice(i + 1).filter((b) => dot(a.dir, b.dir) < -0.99 && sameSize(a.section, b.section)).map((b) => [a, b]));
   const moment = (l: JointMember[]) => Math.max(...l.map(endMoment));
   return lines.reduce<JointMember[]>((best, l) => (!best.length || moment(l) > moment(best) ? l : best), []);
 }
