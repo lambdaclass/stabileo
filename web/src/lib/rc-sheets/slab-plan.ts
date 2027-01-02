@@ -130,10 +130,12 @@ export interface SlabPlanCheck {
   ok: boolean;
   /** A corner's square (areas, cm²/m), or a column's integrity bars (`required` and `provided` are bars). */
   kind?: 'corner' | 'integrity';
+  /** Of a column's bars, those an opening cuts within a lap of it. */
+  cut?: number;
 }
 
 /** A column a slab rests on with no beam: the bottom bars of each direction continuous through its core. */
-export interface PlanIntegrity { x: number; y: number; dir: PlanDir; bars: number; required: number; dia: number }
+export interface PlanIntegrity { x: number; y: number; dir: PlanDir; bars: number; required: number; dia: number; /** Of the bars laid for the slab, those an opening cuts within a lap of the core. */ cut?: number }
 
 export interface PlanPanel { key: string; name: string; rect: PlanRect; h: number; status: SlabRow['status'] }
 
@@ -617,7 +619,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     if (worst) checks.push(worst);
   }
   for (const x of cornerSamples) checks.push({ ...cornerCheck(packages, x), kind: 'corner' });
-  for (const x of integrity) checks.push({ layer: 'bottom', dir: x.dir, where: `(${x.x.toFixed(2)}; ${x.y.toFixed(2)})`, required: x.required, provided: x.bars, spacing: 0, sMax: 0, ok: x.bars >= x.required, kind: 'integrity' });
+  for (const x of integrity) checks.push({ layer: 'bottom', dir: x.dir, where: `(${x.x.toFixed(2)}; ${x.y.toFixed(2)})`, required: x.required, provided: x.bars, spacing: 0, sMax: 0, ok: x.bars >= x.required, kind: 'integrity', ...(x.cut ? { cut: x.cut } : {}) });
   const usedDias = [...new Set(packages.map((pk) => pk.bars.dia))].sort((p, q) => p - q);
   const closest = (dia: number) => Math.min(...packages.filter((pk) => pk.bars.dia === dia).map((pk) => pk.bars.spacing));
   const anchorage = usedDias.map((dia) => ({ dia, ld: ld(dia, false, hMin, closest(dia)), ldTop: ld(dia, true, hMin, closest(dia)), ldh: ldh(dia), lap: lap(dia, true, hMin, closest(dia)) }));
