@@ -66,7 +66,7 @@ describe.each(NODAL)('%s: the mass of a beam set off from its nodes', (family) =
   it('keeps the storey of its nodes, however high it stands over them', () => {
     const low = building({}, 2, 0.4), high = building({ [BEAM]: along({ x: 0, y: 0, z: 0.22 }) }, 2, 0.4);
     const p = plan(family, low), q = plan(family, high);
-    expect(q.levels.map((l) => l.selfWeight)).toEqual(p.levels.map((l) => l.selfWeight));
+    expect(q.levels.map((l) => l.selfWeightKN)).toEqual(p.levels.map((l) => l.selfWeightKN));
     expect(q.nodal).toEqual(p.nodal);
   });
 });
