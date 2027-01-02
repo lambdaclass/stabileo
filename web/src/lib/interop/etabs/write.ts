@@ -1,6 +1,7 @@
 import { norm, sub, unit } from '../axes';
 import type { ExchangeModel, XMember, XRelease, Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
+import { rigidSpan, toJoint } from '../rigid-ends';
 import { DESIGN_TYPE, MATERIAL_TYPE, csiComponents, dimensionsHold, fmt, generalProps, memberAngle, normalOf, patternNames, sectionMaterials, sectionNames } from '../csi/write';
 
 const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
@@ -239,10 +240,10 @@ export function writeE2k(x: ExchangeModel): { text: string; report: ExchangeRepo
   L('');
 
   L('$ FRAME OBJECT LOADS');
-  for (const l of x.loads) {
-    if (l.kind !== 'memberLine' && l.kind !== 'memberPoint' && l.kind !== 'memberTemperature') continue;
-    const p = placed.get(l.member)!;
-    const m = x.members.find((mm) => mm.id === l.member)!;
+  for (const load of x.loads) {
+    if (load.kind !== 'memberLine' && load.kind !== 'memberPoint' && load.kind !== 'memberTemperature') continue;
+    const p = placed.get(load.member)!;
+    const m = x.members.find((mm) => mm.id === load.member)!, l = toJoint(load, m.offset ? rigidSpan(m, at.get(m.i)!, at.get(m.j)!) : null);
     const head = `  LINELOAD  ${q(l.member)}  ${q(p.story)}`;
     if (l.kind === 'memberTemperature') {
       if (l.dt) L(`${head}  TYPE "TEMP"  LC ${P(l.case)}  T ${fmt(l.dt)}`);
