@@ -666,13 +666,13 @@ fn mpc_dependent_term(mpc: &LinearMPCConstraint, dof_num: &DofNumbering) -> Opti
 /// `(c0, c1)` from the offset `r` of the slave (`ω × r` about the normal):
 /// XY (θz): (−dy, +dx); YZ (θx): (−dz, +dy); XZ (θy): (+dz, −dx). In 2D the
 /// plane is the model's own (x, z, θ) and the offset is (dx, dz).
-struct DiaphragmDofs {
-    d0: usize,
-    d1: usize,
-    dr: Option<usize>,
+pub(super) struct DiaphragmDofs {
+    pub(super) d0: usize,
+    pub(super) d1: usize,
+    pub(super) dr: Option<usize>,
 }
 
-fn diaphragm_dofs(plane: &str, is_3d: bool, dofs_per_node: usize) -> Result<DiaphragmDofs, String> {
+pub(super) fn diaphragm_dofs(plane: &str, is_3d: bool, dofs_per_node: usize) -> Result<DiaphragmDofs, String> {
     let plane = plane.to_ascii_uppercase();
     if is_3d {
         let rot = dofs_per_node >= 6;

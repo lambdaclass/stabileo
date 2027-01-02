@@ -101,18 +101,21 @@ fn buckling_system_of_linear_2d(input: &SolverInput, linear: AnalysisResults) ->
     let mean_n = super::geometric_stiffness::mean_axial_forces_2d(input, &dof_num, &u);
     let arms = super::rigid_arms::RigidArms::plane(input, &dof_num);
     let SparseAssemblyResult { k_ff, k_full, f, inclined_transforms_2d, .. } = assemble_sparse_2d_ex(input, &dof_num, arms.is_some());
-    let arm_kg = arms.zip(k_full).map_or_else(Vec::new, |(arms, k)| arms.at_linear(&k, &f, &u, &inclined_transforms_2d));
     let cs = FreeConstraintSystem::build_2d(input, &dof_num)?;
     let member_dofs: Vec<(usize, Vec<usize>)> = crate::ordered::values(&input.elements)
         .map(|e| (e.id, dof_num.element_dofs(e.node_i, e.node_j)))
         .collect();
     let inclined_dofs: Vec<&[usize]> = inclined_transforms_2d.iter().map(|it| it.dofs.as_slice()).collect();
-    let axial_noise = coupled_round_off(&k_ff, cs.as_ref(), &member_dofs, &inclined_dofs, &axial_force_round_off_2d(input, &linear));
+    let own_noise = axial_force_round_off_2d(input, &linear);
+    let axial_noise = coupled_round_off(&k_ff, cs.as_ref(), &member_dofs, &inclined_dofs, &own_noise);
+    let (arm_kg, compressed_arm) = arms.zip(k_full).map_or_else(Default::default, |(arms, k)| {
+        resolved_arms(&arms, &arms.at_linear(&k, &f, &u, &inclined_transforms_2d), |more, own| coupled_round_off(&k_ff, cs.as_ref(), more, &inclined_dofs, own), &member_dofs, &own_noise)
+    });
     let resolvable = |id: &usize, n: f64| n < -axial_noise.get(id).copied().unwrap_or(0.0);
-    if !mean_n.values().any(|&n| n < 0.0) {
+    if !compressed_arm && !mean_n.values().any(|&n| n < 0.0) {
         return Err(crate::refusal::no_compressed_elements());
     }
-    if !mean_n.iter().any(|(id, &n)| resolvable(id, n)) {
+    if !compressed_arm && !mean_n.iter().any(|(id, &n)| resolvable(id, n)) {
         let (id, n) = mean_n.iter().min_by(|a, b| a.1.total_cmp(b.1).then(a.0.cmp(b.0))).map(|(id, n)| (*id, *n)).unwrap_or((0, 0.0));
         return Err(format!(
             "Buckling not determinable: every axial compression is within round-off (largest {:.3e} kN in element {id}, resolvable beyond {:.3e} kN)",
@@ -257,6 +260,27 @@ fn axial_force_round_off_3d(input: &SolverInput3D, dof_num: &DofNumbering, u: &[
         }
     }
     out
+}
+
+/// The geometric stiffness of the arms whose force is above round-off, and whether one of them is
+/// compressed. Rounding anywhere in a connected part reaches its arms, as it does its members.
+fn resolved_arms(
+    arms: &super::rigid_arms::RigidArms,
+    forces: &[super::rigid_arms::ArmForce],
+    coupled: impl Fn(&[(usize, Vec<usize>)], &HashMap<usize, f64>) -> HashMap<usize, f64>,
+    member_dofs: &[(usize, Vec<usize>)],
+    member_noise: &HashMap<usize, f64>,
+) -> (Vec<(usize, usize, f64)>, bool) {
+    let first = member_dofs.iter().fold(0, |next, (id, _)| next.max(id + 1));
+    let (mut dofs, mut own) = (member_dofs.to_vec(), member_noise.clone());
+    for (k, arm) in forces.iter().enumerate() {
+        dofs.push((first + k, arm.dofs.clone()));
+        own.insert(first + k, arm.round_off);
+    }
+    let noise = coupled(&dofs, &own);
+    let limit = |k: usize| noise.get(&(first + k)).copied().unwrap_or(forces[k].round_off);
+    let resolved = forces.iter().enumerate().map(|(k, arm)| if arm.force.iter().any(|f| f.abs() > limit(k)) { arm.force } else { [0.0; 3] });
+    (arms.entries(resolved), forces.iter().enumerate().any(|(k, arm)| arm.axial < -limit(k)))
 }
 
 fn has_round_off_member(mean_n: &HashMap<usize, f64>, noise: &HashMap<usize, f64>) -> bool {
@@ -581,17 +605,20 @@ pub fn buckling_system_3d(input: &SolverInput3D) -> Result<BucklingSystem3D, Str
     let compression = |id: &usize, n: f64| n + span_least.get(id).copied().unwrap_or(0.0).min(0.0);
     let arms = super::rigid_arms::RigidArms::space(input, &dof_num);
     let SparseAssemblyResult3D { k_ff, k_full, f, inclined_transforms, .. } = assemble_sparse_3d(input, &dof_num, arms.is_some());
-    let arm_kg = arms.zip(k_full).map_or_else(Vec::new, |(arms, k)| arms.at_linear(&k, &f, &u_full, &inclined_transforms));
     let cs = FreeConstraintSystem::build_3d(input, &dof_num)?;
     let sections: HashMap<usize, &SolverSection3D> = crate::ordered::values(&input.sections).map(|s| (s.id, s)).collect();
     let member_dofs: Vec<(usize, Vec<usize>)> = crate::ordered::values(&input.elements)
         .map(|e| (e.id, dof_num.coupled_member_dofs_3d(e, sections[&e.section_id])))
         .collect();
     let inclined_dofs: Vec<&[usize]> = inclined_transforms.iter().map(|it| it.dofs.as_slice()).collect();
-    let axial_noise = coupled_round_off(&k_ff, cs.as_ref(), &member_dofs, &inclined_dofs, &axial_force_round_off_3d(input, &dof_num, &u_full, &linear));
+    let own_noise = axial_force_round_off_3d(input, &dof_num, &u_full, &linear);
+    let axial_noise = coupled_round_off(&k_ff, cs.as_ref(), &member_dofs, &inclined_dofs, &own_noise);
+    let (arm_kg, compressed_arm) = arms.zip(k_full).map_or_else(Default::default, |(arms, k)| {
+        resolved_arms(&arms, &arms.at_linear(&k, &f, &u_full, &inclined_transforms), |more, own| coupled_round_off(&k_ff, cs.as_ref(), more, &inclined_dofs, own), &member_dofs, &own_noise)
+    });
     let resolvable = |id: &usize, n: f64| compression(id, n) < -axial_noise.get(id).copied().unwrap_or(0.0);
-    let has_frame_compression = mean_n.iter().any(|(id, &n)| n < 0.0 || resolvable(id, n));
-    let has_resolved_compression = mean_n.iter().any(|(id, &n)| resolvable(id, n));
+    let has_frame_compression = compressed_arm || mean_n.iter().any(|(id, &n)| n < 0.0 || resolvable(id, n));
+    let has_resolved_compression = compressed_arm || mean_n.iter().any(|(id, &n)| resolvable(id, n));
     let not_determinable = || {
         let (id, n) = mean_n.iter().map(|(id, &n)| (*id, compression(id, n))).min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0))).unwrap_or((0, 0.0));
         format!(
