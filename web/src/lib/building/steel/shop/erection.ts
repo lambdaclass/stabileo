@@ -37,7 +37,7 @@ export function erectionViews(bars: ReadonlyMap<string, FabBar>, s: ShopModel): 
   const elevations = ([[[1, 0, 0], [0, -1, 0], 1], [[0, 1, 0], [1, 0, 0], 0]] as Array<[Vec3, Vec3, 0 | 1]>).flatMap(([x, d, k]) => {
     const rows = grouped(columns, (c) => c.a[k], 0.3).filter((r) => r.length > 1), same = new Map<string, View & { at: number[] }>();
     for (const row of rows) {
-      const at = row.reduce((v, c) => v + c.a[k], 0) / row.length, list = all.filter((q) => Math.abs(q.a[k] - at) < BESIDE && Math.abs(q.b[k] - at) < BESIDE), put = (p: Vec3) => `${Math.round(dot(p, x) * 100)},${Math.round(p[2] * 100)}`;
+      const at = row.reduce((v, c) => v + c.a[k], 0) / row.length, list = all.filter((q) => Math.abs(q.a[k] - at) < BESIDE && Math.abs(q.b[k] - at) < BESIDE), put = (p: Vec3) => [dot(p, x), dot(p, UP)].map((c) => Math.round(c * 100)).join();
       const id = list.map((q) => `${q.mark}:${[put(q.a), put(q.b)].sort().join()}`).sort().join('|'), before = same.get(id);
       if (before) { before.at.push(at); continue; }
       same.set(id, { key: `elevation:${k}:${same.size}`, title: '', look: { o: [0, 0, 0], x, y: UP, d }, bars: list, across: distinct(row.map((c) => dot(c.a, x)), 0.05), up: distinct([...row.map((c) => Math.min(c.a[2], c.b[2])), ...list.filter((q) => q.bar.role === 'beam').flatMap((q) => [q.a[2], q.b[2]])], 0.3), heights: true, at: [at] });
