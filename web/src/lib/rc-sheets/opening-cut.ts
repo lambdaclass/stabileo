@@ -62,10 +62,10 @@ export function perimeterLeft(figure: Outline, openings: readonly SlabOpening[])
   return { share: lostShare(sides, cutting), left: sidesOutside(sides, cutting), sides };
 }
 
-/** The same share of the perimeter closed all round, an opening the joint stands on counted as any other. */
+/** The same share of the perimeter closed all round, save an opening the section already runs out to as to a free edge. */
 export function closedShare(figure: Outline, openings: readonly SlabOpening[]): number {
-  const { b, h, offset } = figure;
-  return lostShare(figure.rounded ? roundedSides(b, h, offset) : criticalGeometry(b, h, 2 * offset, 'interior').sides, openings.map((k) => k.outline));
+  const { b, h, offset, open } = figure;
+  return lostShare(figure.rounded ? roundedSides(b, h, offset) : criticalGeometry(b, h, 2 * offset, 'interior').sides, cuttingOpenings(openings, open ?? {}, b, h, offset));
 }
 
 /** The modulus ∫|e| dl of a perimeter about the column's axis, e along x or y. */

@@ -63,6 +63,16 @@ describe('a slab joint with an opening beside its column', () => {
     if (edge.status !== 'none') expect(edge.figure!.opening!.share).toBeGreaterThanOrEqual(row(code, [BESIDE]).figure!.opening!.share - 1e-9);
   });
 
+  it.each([...STATICS, ...BY_PERIMETER])('%s takes one the joint stands on, wider than the section, as the edge of the slab and no more', (code) => {
+    const WIDE: Box = [-3, -1.2, 0, 1.2], FAR: Box = [0.4, -0.15, 0.8, 0.15];
+    for (const more of [[], [FAR]]) {
+      const inside = row(code, [WIDE, ...more], { ex: 0.05, ey: 0.03 }), rim = row(code, more, { west: 0, ex: 0.05, ey: 0.03 });
+      expect(inside.status).toBe(rim.status);
+      expect(inside.utilization).toBeCloseTo(rim.utilization, 9);
+      expect(inside.utilization).toBeGreaterThan(0);
+    }
+  });
+
   it.each(['en1992-1-1', 'nbr6118-2023'] as const)('%s asks for the top steel the section left needs', (code) => {
     const asked = (holes: Box[]) => { const line = row(code, holes, { v: 320 }).verifications.find((k) => k.label.endsWith('punchingRho'))!; return Number(/([\d.]+) %/.exec(line.demand!)![1]); };
     const share = row(code, [BESIDE]).figure!.opening!.share;

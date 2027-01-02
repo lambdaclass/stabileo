@@ -1,10 +1,11 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { sidesOutside, sweepOf, type PlanPoint } from '../punching-cut';
 import { criticalGeometry, eccentricShear } from '../punching-moment';
 import { alphaOver, checkPunchingShear } from '../punching-shear';
 import { slabContour } from '../slab-free-edge';
-import { cuttingOpenings, gapTo, holeLoops, openingsAt, withinReach, withSlabOpenings } from '../slab-openings';
-import { jointPosition, withEverySide, withSlabEdges, type SlabColumnJoint } from '../slab-punching';
+import { cuttingOpenings, gapTo, holeLoops, openArea, openingsAt, withinReach, withSlabOpenings } from '../slab-openings';
+import { checkSlabJointPunching, jointPosition, withEverySide, withSlabEdges, type SlabColumnJoint } from '../slab-punching';
 
 const box = (x0: number, y0: number, x1: number, y1: number): PlanPoint[] => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 const degrees = (s: ReturnType<typeof sweepOf>) => s && [s.from, s.width].map((v) => +((v * 180) / Math.PI).toFixed(3));
@@ -86,6 +87,41 @@ it('designs no stirrups for a section with openings, whose lines would cross the
   expect(r).not.toHaveProperty('reinforcement');
 });
 
+describe('the load inside the control section', () => {
+  it('is none over an opening, whose part inside the section counts alone', () => {
+    expect(openArea([box(0.1, -0.1, 0.9, 0.1)], 0.6, 0.6)).toBeCloseTo(0.2 * 0.2, 12);
+    expect(openArea([box(0.1, -0.1, 0.9, 0.1), box(-0.3, -0.3, -0.2, 0.3)], 0.6, 0.6)).toBeCloseTo(0.04 + 0.06, 12);
+    expect(openArea([box(0.31, -0.1, 0.9, 0.1)], 0.6, 0.6)).toBe(0);
+    expect(openArea([box(-5, -5, 5, 5)], 0.6, 0.6, { px: 0.2 })).toBeCloseTo(0.5 * 0.6, 12);
+    expect(openArea(undefined, 0.6, 0.6)).toBe(0);
+  });
+
+  it('matches the area counted over a fine grid, for any triangle', () => {
+    const at = fc.double({ min: -0.6, max: 0.6, noNaN: true });
+    fc.assert(fc.property(fc.array(fc.record({ x: at, y: at }), { minLength: 3, maxLength: 3 }), (t) => {
+      const n = 120, side = (a: PlanPoint, b: PlanPoint, x: number, y: number) => (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+      let inside = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const x = -0.3 + ((i + 0.5) * 0.6) / n, y = -0.25 + ((j + 0.5) * 0.5) / n, s = [0, 1, 2].map((k) => side(t[k]!, t[(k + 1) % 3]!, x, y));
+        if (s.every((v) => v > 0) || s.every((v) => v < 0)) inside++;
+      }
+      expect(Math.abs(openArea([t], 0.6, 0.5) - (inside * 0.3) / (n * n))).toBeLessThan(0.006);
+    }), { numRuns: 60 });
+  });
+
+  it('leaves the joint the shear that load would have taken off', () => {
+    const hole = box(0.05, -0.15, 0.6, 0.15), d = 0.22 - 0.025 - 0.012, side = 0.4 + d;
+    const Vu = (qu: number, openings?: PlanPoint[][]) => checkSlabJointPunching({
+      panelId: 'P1', thickness: 0.22, cover: 0.025, topBarDiameterMm: 12, fc: 25, qu, staleAnalysis: false,
+      position: { position: 'interior', coverageDeg: 360, runs: 1, truncatedSides: 0, openBearingDeg: null, ...(openings ? { openings } : {}) },
+      joint: { nodeId: 1, columnElementId: 2, at: { x: 0, y: 0 }, b: 0.4, h: 0.4, elementBelow: 2, elementAbove: 3, forces: [{ combinationId: 1, combinationName: 'U', axialBelow: 900, axialAbove: 600, directlyDelivered: 0, unbalancedMomentX: 0, unbalancedMomentY: 0 }] },
+    }).Vu;
+    expect(Vu(0, [hole])).toBeCloseTo(300, 9);
+    expect(Vu(12)).toBeCloseTo(300 - 12 * side * side, 9);
+    expect(Vu(12, [hole])).toBeCloseTo(300 - 12 * (side * side - (side / 2 - 0.05) * 0.3), 9);
+  });
+});
+
 /** A slab 10 m square in cells of half a metre with a hole, and a column at a node of it. */
 function slab(hole: (x: number, y: number) => boolean, at: PlanPoint = { x: 5, y: 5 }, extra: Partial<SlabColumnJoint> = {}) {
   const s = 0.5, shells = Array.from({ length: 400 }, (_, k) => [Math.floor(k / 20) * s, (k % 20) * s] as const).filter(([x, y]) => !hole(x + s / 2, y + s / 2)).map(([x, y], i) => {
@@ -122,6 +158,40 @@ describe('the openings of a slab at one of its joints', () => {
     expect([counted(6, 0), counted(2, 1), counted(1, 4)], 'one that only touches it').toEqual([false, false, false]);
     expect(counted(2, -2, 4), 'one the strip crosses from side to side').toBe(true);
     expect(counted(2, -0.2), 'one inside it').toBe(true);
+  });
+
+  const square = (x: number, y: number, side = 0.4) => ({ outline: [{ x, y }, { x: x + side, y }, { x: x + side, y: y + side }, { x, y: y + side }], z: [] });
+  const stripped = (columns: Array<{ x: number; y: number }>, hole: ReturnType<typeof square>, at = { x: 0, y: 0 }) => openingsAt({ at, b: 0.4, h: 0.4 }, [hole], { columns })[0]!.inStrip;
+
+  it('runs the strip to the next column of the line past one that stands off it', () => {
+    const grid = [-6, 0, 6].flatMap((x) => [-6, 0, 6].map((y) => ({ x, y })));
+    for (const extra of [[], [{ x: 3, y: 1.5 }], [{ x: 4, y: -2.5 }], [{ x: 2, y: 2 }]]) expect(stripped([...grid, ...extra], square(4.5, -0.2)), JSON.stringify(extra)).toBe(true);
+    expect(stripped([...grid, { x: 4, y: 0.3 }], square(4.5, -0.2)), 'one within a tenth of the span stands on the line').toBe(false);
+  });
+
+  it('takes no strip across a panel, and the width of each from its own span', () => {
+    const grid = [-9, 0, 6].flatMap((x) => [-6, 0, 6].map((y) => ({ x, y })));
+    expect(stripped(grid, square(2.8, 2.8))).toBe(false);
+    expect([stripped(grid, square(3, 1.4)), stripped(grid, square(3, 1.6)), stripped(grid, square(-5, 1.4)), stripped(grid, square(-5, 1.6))]).toEqual([true, false, true, false]);
+    const wide = [-9, 0, 6].flatMap((x) => [-9, 0, 9].map((y) => ({ x, y })));
+    expect([stripped(wide, square(3, 1.6)), stripped(wide, square(-5, 1.6)), stripped(wide, square(-5, 2.3))]).toEqual([false, true, false]);
+  });
+
+  it('on any grid, however turned, counts what reaches a quarter of the lesser span from its lines and nothing else, and keeps it with a column more off them', () => {
+    const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
+    fc.assert(fc.property(num(4, 9), num(4, 9), num(4, 9), num(4, 9), num(0, 90), num(-8, 8), num(-8, 8), num(0.15, 0.85), num(0.15, 0.85), (r, l, u, d, turn, x, y, px, py) => {
+      const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180), put = (p: { x: number; y: number }) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c });
+      const grid = [-l, 0, r].flatMap((gx) => [-d, 0, u].map((gy) => ({ x: gx, y: gy }))), hole = { outline: square(x, y, 0.3).outline.map(put), z: [] };
+      const reaches = ([a, b]: readonly [number, number], [p, q]: readonly [number, number]) => b > p + 0.002 && a < q - 0.002, clear = ([a, b]: readonly [number, number], [p, q]: readonly [number, number]) => b < p - 0.002 || a > q + 0.002;
+      const X = [x, x + 0.3] as const, Y = [y, y + 0.3] as const, over = { x: Math.max(u, d), y: Math.max(l, r) };
+      const strips = [[[0, r], Math.min(r, over.x)], [[-l, 0], Math.min(l, over.x)]].map(([to, w]) => [to, [-w! / 4, +w! / 4]] as unknown as [[number, number], [number, number]])
+        .concat([[[0, u], Math.min(u, over.y)], [[-d, 0], Math.min(d, over.y)]].map(([to, w]) => [[-w! / 4, +w! / 4], to] as unknown as [[number, number], [number, number]]));
+      const want = strips.some(([a, b]) => reaches(X, a) && reaches(Y, b)), never = strips.every(([a, b]) => clear(X, a) || clear(Y, b));
+      const got = stripped(grid.map(put), hole);
+      if (want) expect(got).toBe(true);
+      if (never) expect(got).toBe(false);
+      if (want && py * u > 0.11 * r && px * r > 0.11 * u) expect(stripped([...grid, { x: px * r, y: py * u }].map(put), hole), 'with one more in the panel').toBe(true);
+    }), { numRuns: 400 });
   });
 
   it('carries the section out to an opening as wide as it that the joint stands on, as to a free edge', () => {
