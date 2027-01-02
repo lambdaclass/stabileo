@@ -6,7 +6,7 @@ import { depthOf, faceShifts } from '../model/member-seat';
 import type { Element } from './model.svelte';
 import type { BeamLevel, MemberOffset, MemberPlace } from '../model/element-3d-metadata';
 
-const round = (v: number) => Math.round(v * 1e9) / 1e9 + 0;
+const settled = (v: number) => Math.round(v * 1e9) / 1e9 + 0;
 const zero: P3 = { x: 0, y: 0, z: 0 };
 
 /** Whether a member is a horizontal bar, the ones a slab's height and a column's face can place. */
@@ -31,12 +31,12 @@ function placedOffsets(): Map<number, MemberOffset | undefined> {
   for (const e of placed) {
     const { level, face } = e.place!, depth = depthOf(e, modelStore.model), project = sheetPlacement?.projectStand(e, slabs);
     const slab = slabOver(slabs, at(e.nodeI)!, at(e.nodeJ)!), mid = slab?.offset?.z ?? 0, half = (slab?.t ?? 0) / 2;
-    const z = level && depth ? round(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z ?? 0;
+    const z = level && depth ? settled(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z ?? 0;
     const own = (end: 'i' | 'j') => (e.offset?.frame === 'global' ? e.offset[end] : undefined) ?? zero;
     const shift = face ? faces!.get(e.id) : undefined;
     const end = (k: 'i' | 'j'): P3 => {
       const across = face ? shift?.[k] ?? [0, 0] : project?.d ?? [own(k).x, own(k).y];
-      return { x: round(across[0]!), y: round(across[1]!), z };
+      return { x: settled(across[0]!), y: settled(across[1]!), z };
     };
     const i = end('i'), j = end('j'), moves = (v: P3) => !!(v.x || v.y || v.z);
     out.set(e.id, moves(i) || moves(j) ? { frame: 'global', i, j } : undefined);

@@ -56,7 +56,7 @@
   const placed = $derived(one?.place && horizontal(one) ? one : undefined);
   const noSlab = $derived(!!placed?.place?.level && !slabOver(slabs, at(placed.nodeI)!, at(placed.nodeJ)!));
   const noColumn = $derived(!!placed?.place?.face && !faceShifts(modelStore.model).get(placed.id));
-  const mid = $derived.by(() => { const { i, j } = placed?.offset ?? {}; return { z: ((i?.z ?? 0) + (j?.z ?? 0)) / 2, p: Math.hypot((i?.x ?? 0) + (j?.x ?? 0), (i?.y ?? 0) + (j?.y ?? 0)) / 2 }; });
+  const mid = $derived.by(() => { const { i, j } = placed?.offset ?? {}; return { rise: ((i?.z ?? 0) + (j?.z ?? 0)) / 2, across: Math.hypot((i?.x ?? 0) + (j?.x ?? 0), (i?.y ?? 0) + (j?.y ?? 0)) / 2 }; });
 
   function pick(side: string) {
     byHand = side === 'values';
@@ -94,7 +94,7 @@
         {#each faces as side}<option value={side}>{t('place.face').replace('{axis}', axisOf(SIDES[side]!))}</option>{/each}
       </select>
     </label>
-    {#if placed}<p class="ms-note" data-testid="member-place-at">{t('place.at').replace('{z}', fmtQ(mid.z, 'length')).replace('{p}', fmtQ(mid.p, 'length'))}</p>{/if}
+    {#if placed}<p class="ms-note" data-testid="member-place-at">{t('place.at').replace('{z}', fmtQ(mid.rise, 'length')).replace('{p}', fmtQ(mid.across, 'length'))}</p>{/if}
     {#if noSlab}<p class="ms-note warn" data-testid="member-place-no-slab">{t('place.noSlab')}</p>{/if}
     {#if noColumn}<p class="ms-note warn" data-testid="member-place-no-column">{t('place.noColumn')}</p>{/if}
   {/if}
