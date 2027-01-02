@@ -1,8 +1,9 @@
+import type { Verdict } from './permit/rules';
 import type { SheetFormat } from '../sheets/formats';
 import type { P2 } from './wall-bodies';
 
 export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'stair' | 'separator' | 'section' | 'measure' | 'dimension';
-export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'sheets' | 'types';
+export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'sheets' | 'types' | 'permit';
 export type WallSide = 'centre' | 'left' | 'right';
 export type RoofShape = 'flat' | 'shed' | 'gable' | 'hip';
 
@@ -30,6 +31,7 @@ class BimUi {
   /** A picture being scaled or moved by two points marked on the plan. */
   lay = $state<{ id: string; what: 'scale' | 'move'; a: P2 | null; b: P2 | null } | null>(null);
   sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number; /** The issue on screen, and the one it is compared with. */ seen: string; against: string }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0, seen: '', against: '' });
+  permit = $state<{ tab: 'lot' | 'rooms' | 'review'; show: Verdict | ''; purpose: string; dwelling: string; corners: P2[] | null }>({ tab: 'lot', show: '', purpose: 'living', dwelling: 'A', corners: null });
   inspectorOpen = $state(false);
 
   pick(uids: Iterable<string>): void { this.selected = new Set(uids); this.inspectorOpen = this.selected.size > 0; }

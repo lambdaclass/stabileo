@@ -21,13 +21,17 @@ export interface Rule {
 export interface Derived { fact: string; of: SubjectKind; source: Source; cases: ReadonlyArray<{ when?: Test; value: Num } | { when?: Test; person: string } | { when?: Test; ask: string }> }
 
 export interface PermitCode {
-  id: string; docs: Readonly<Record<string, { title: string; edition: string; url: string; read: string }>>;
+  id: string;
+  /** Whose code it is, the language it is filed in, and its own words for what it asks. */
+  place: string; lang: string; units: Readonly<Record<string, string>>;
+  words: { rules: Readonly<Record<string, string>>; measures: Readonly<Record<string, string>>; person: Readonly<Record<string, string>> };
+  docs: Readonly<Record<string, { title: string; edition: string; url: string; read: string }>>;
   /** Which of the code's kinds of room each purpose is. */
   classes: Readonly<Record<string, string>>;
   derived: readonly Derived[]; rules: readonly Rule[];
 }
 
-export interface Subject { kind: SubjectKind; id: string; name: string; levelId?: string; uids: string[]; facts: Facts }
+export interface Subject { kind: SubjectKind; id: string; name: string; levelId?: string; uids: string[]; facts: Facts; /** Windows of it nobody knows what they look on. */ unseen?: string[] }
 export interface CheckDone { as: string; unit: Measured; value?: number; least?: number; most?: number; at?: string[]; verdict: Verdict }
 export interface Finding { rule: Rule; subject: Subject; verdict: Verdict; checks: CheckDone[]; missing: string[]; why?: string }
 

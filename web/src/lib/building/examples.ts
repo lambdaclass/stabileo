@@ -18,19 +18,19 @@ import { commitWorks, recordDay, recordIssue, recordPour, recordProgress, record
 import { addDays, proposePhases, setBaseline } from './works/schedule';
 import { REBAR_ITEMS, type Pour } from './works/types';
 
-type Tr = (key: string, params?: Record<string, string | number>) => string;
-type Line = [number, number, number, number];
+export type Tr = (key: string, params?: Record<string, string | number>) => string;
+export type Line = [number, number, number, number];
 const at = (x: number, y: number): P2 => ({ x, y });
 
 /** A home's live load, kN/m², on every slab there is. */
 const HOME = 2;
-function liveOnSlabs(name: string): void {
+export function liveOnSlabs(name: string): void {
   const live = liveCaseId();
   if (live !== null) for (const s of slabOutlines()) addPlateLoad(s.id, live, HOME, name);
 }
 
 /** An empty project to put the example in: this one while nothing is in it, else a tab of its own. */
-function fresh(name: string, tr: Tr, storeys: number, height: number): void {
+export function fresh(name: string, tr: Tr, storeys: number, height: number): void {
   const used = modelStore.nodes.size + modelStore.elements.size > 0 || architecture().walls.length > 0 || works().records.length > 0;
   if (used) tabManager.createTab();
   uiStore.analysisMode = 'pro';
@@ -40,7 +40,7 @@ function fresh(name: string, tr: Tr, storeys: number, height: number): void {
 }
 
 const levels = () => currentBuilding().levels;
-function wallsOn(level: number, lines: readonly Line[], type: string, exterior = false): string[] {
+export function wallsOn(level: number, lines: readonly Line[], type: string, exterior = false): string[] {
   const l = levels()[level]!, top = levelAbove(l.id, levels());
   return lines.map(([ax, ay, bx, by]) => { const id = addWall({ a: at(ax, ay), b: at(bx, by), levelId: l.id, ...(top ? { topLevelId: top.id } : { height: 2.8 }), constructionId: type, ...(exterior ? { exterior: true } : {}) }); if (!wallWasAdded(id)) throw new Error(`example wall: ${id}`); return id; });
 }

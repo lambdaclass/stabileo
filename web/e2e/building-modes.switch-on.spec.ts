@@ -20,6 +20,30 @@ if (BUILD_FEATURES.buildingModes) {
   async function click(page: Page, x: number, y: number): Promise<void> { const p = await at(page, x, y); await page.mouse.move(...p); await page.mouse.click(...p); }
 
   test.describe('@smoke BIM mode', () => {
+    test('a block of flats is checked against its code, asks for what it lacks and leaves as a report', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example-flats').click();
+      await expect(page.getByTestId('verdict-fail').locator('b')).toHaveText('6');
+      await expect(page.getByTestId('verdict-missing').locator('b')).toHaveText('3');
+      const passed = Number(await page.getByTestId('verdict-ok').locator('b').textContent());
+      await page.getByTestId('verdict-missing').click();
+      await page.getByTestId('ask-street').getByRole('button').click();
+      await page.getByTestId('lot-street').fill('17.32'); await page.getByTestId('lot-street').press('Enter');
+      await page.getByTestId('permit-tab-review').click();
+      await expect(page.getByTestId('verdict-missing').locator('b')).toHaveText('0');
+      await expect(page.getByTestId('verdict-ok').locator('b')).toHaveText(String(passed + 3));
+
+      await page.getByTestId('permit-tab-rooms').click();
+      await page.getByTestId('brush-purpose').selectOption('storage');
+      await click(page, 7.7, 2.6);
+      const a = (await project(page)).designData.architecture;
+      expect(a.permit.lot.street).toBe(17.32);
+      expect(a.rooms.filter((r: { purpose: string }) => r.purpose === 'bedroom')).toHaveLength(5);
+
+      await page.getByTestId('permit-tab-review').click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('permit-pdf').click()]);
+      expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe('%PDF-');
+    });
     test('a house is drawn by its measures, its column is the calculation\'s, and it leaves as IFC', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-begin').click();

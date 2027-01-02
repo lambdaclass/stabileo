@@ -18,6 +18,7 @@
   import BuildingSpace from '../BuildingSpace.svelte';
   import ModeBar from '../ModeBar.svelte';
   import BimInspector from './BimInspector.svelte';
+  import BimPermit from './permit/BimPermit.svelte';
   import BimPlanEditor from './BimPlanEditor.svelte';
   import BimSheets from './BimSheets.svelte';
   import BimSide from './BimSide.svelte';
@@ -40,7 +41,7 @@
     { id: 'select', key: 'V', group: 0 }, { id: 'wall', key: 'W', group: 1 }, { id: 'door', key: 'D', group: 1 }, { id: 'window', key: 'N', group: 1 }, { id: 'room', key: 'R', group: 1 }, { id: 'floor', key: 'F', group: 1 }, { id: 'roof', key: 'T', group: 1 },
     { id: 'column', key: 'C', group: 2 }, { id: 'beam', key: 'B', group: 2 }, { id: 'slab', key: 'L', group: 2 }, { id: 'stair', key: 'E', group: 2 }, { id: 'separator', key: 'P', group: 3 }, { id: 'section', key: 'S', group: 3 }, { id: 'measure', key: 'M', group: 3 }, { id: 'dimension', key: 'K', group: 3 },
   ];
-  const VIEWS: BimView[] = ['plan', 'section', 'space', 'tables', 'sheets', 'types'];
+  const VIEWS: BimView[] = ['plan', 'section', 'space', 'tables', 'sheets', 'types', 'permit'];
 
   $effect(() => { if (started && !b.levels.some((l) => l.id === bimUi.levelId)) bimUi.levelId = b.levels[0]?.id ?? ''; });
   $effect(() => {
@@ -68,6 +69,11 @@
   async function example() {
     busy = 'example';
     try { const { exampleHouse } = await import('../../../lib/building/examples'); await tick(); exampleHouse(tp); bimUi.levelId = currentBuilding().levels[0]!.id; bimUi.use('select'); bimUi.view = 'space'; }
+    finally { busy = ''; }
+  }
+  async function flats() {
+    busy = 'example';
+    try { const { exampleFlats } = await import('../../../lib/building/examples-flats'); await tick(); exampleFlats(tp); bimUi.levelId = currentBuilding().levels[1]!.id; bimUi.use('select'); bimUi.view = 'permit'; bimUi.permit.tab = 'review'; bimUi.permit.show = ''; }
     finally { busy = ''; }
   }
   const fileName = () => (modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project';
@@ -155,6 +161,7 @@
       {:else}<p class="sub">{tp('bim.usesLevels', { n: known })}</p>{/if}
       <button class="go" onclick={begin} disabled={!(storeys >= 1 && storeys <= 60)} data-testid="bim-begin">{t('bim.begin')}</button>
       <button onclick={example} disabled={!!busy} data-testid="bim-example">{busy ? '…' : t('bim.example.open')}</button>
+      <button onclick={flats} disabled={!!busy} data-testid="bim-example-flats">{busy ? '…' : t('bim.permit.example')}</button>
     </div>
   </div>
 {:else}
@@ -217,6 +224,7 @@
         {:else if bimUi.view === 'space'}<BuildingSpace elements={shown} selected={bimUi.selected} frame="bim" label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
         {:else if bimUi.view === 'tables'}<BimTables />
         {:else if bimUi.view === 'sheets'}<BimSheets />
+        {:else if bimUi.view === 'permit'}<BimPermit />
         {:else}<BimTypes />{/if}
       </div>
     </div>

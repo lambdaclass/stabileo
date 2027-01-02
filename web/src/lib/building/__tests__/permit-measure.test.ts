@@ -109,6 +109,12 @@ describe('what a building measures', () => {
     expect(of(yard, 'room', 'l0-bed')!.facts.litCourt).toEqual({ missing: ['looks'] });
   });
 
+  it('tells a wall that goes past the side of the lot from one that stands on it', () => {
+    const over = flats({ lot: { ...LOT, outline: [{ x: 0.1, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 30 }, { x: 0.1, y: 30 }] } });
+    close(of(over, 'storey', 'l0'), { left: -0.1, right: 0 });
+    expect(review(AR_CABA, over, '2027-01-01').findings.find((f) => f.rule.id === 'sides')!.verdict).toBe('fail');
+  });
+
   it('takes from a court what is built over it', () => {
     const narrowed = flats({}, ({ pieces }) => { pieces.push(slab('x', 'l1', 3, rect(5, 6, 10, 8))); });
     close(of(narrowed, 'court', 'l0-court'), { area: 4.6 * 3.8, side: 3.8 });
