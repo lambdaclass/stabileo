@@ -1,0 +1,61 @@
+{
+  "id": "joint-member-ends",
+  "date": "2027-01-02",
+  "prs": [
+    3281
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "jointDesigns"
+      ],
+      [
+        "variableSectionMembers",
+        "hinges",
+        "springs",
+        "supportsByRestraints"
+      ]
+    ]
+  },
+  "title": {
+    "en": "Steel joints read each member at its own end",
+    "es": "Las uniones metálicas leen cada barra en su propio extremo",
+    "pt": "As ligações metálicas leem cada barra na sua própria extremidade",
+    "de": "Stahlanschlüsse lesen jeden Stab an seinem eigenen Ende",
+    "fr": "Les assemblages métalliques lisent chaque barre à sa propre extrémité",
+    "hu": "Az acélkapcsolatok minden rudat a saját végén olvasnak",
+    "tr": "Çelik birleşimler her çubuğu kendi ucunda okuyor",
+    "it": "I collegamenti in acciaio leggono ogni asta alla propria estremità",
+    "nl": "Staalverbindingen lezen elke staaf aan het eigen uiteinde",
+    "zh": "钢节点按每根杆件在该端的实际情况读取",
+    "ru": "Стальные узлы считывают каждый стержень на его собственном конце",
+    "id": "Sambungan baja membaca setiap batang pada ujungnya sendiri",
+    "ja": "鋼接合部は各部材をその端部で読み取ります",
+    "vi": "Liên kết thép đọc từng thanh tại đúng đầu của nó",
+    "ko": "강접합부가 각 부재를 해당 단부에서 읽습니다",
+    "pl": "Połączenia stalowe odczytują każdy pręt na jego własnym końcu"
+  },
+  "explanation": {
+    "en": "Propose the steel joints again and check them. Three things were read wrong. A base on a support defined by its restraints or by a rotation spring was designed as pinned, without its moment, and could show as verified: look at those first. A member of variable section was read with the section of its first end at both ends. A beam with a released end was given a moment end plate instead of a web plate. Joints of constant members, without releases, on fixed or pinned supports do not change.",
+    "es": "Volvé a proponer las uniones metálicas y revisalas. Había tres cosas mal leídas. Una base sobre un apoyo definido por sus restricciones o por un resorte de giro se diseñaba como articulada, sin su momento, y podía figurar como verificada: mirá primero ésas. Una barra de sección variable se leía con la sección de su primer extremo en los dos. Una viga con un extremo articulado recibía una chapa frontal de momento en lugar de una chapa de alma. Las uniones de barras de sección constante, sin articulaciones y sobre apoyos empotrados o articulados no cambian.",
+    "pt": "Proponha de novo as ligações metálicas e verifique-as. Três coisas eram lidas de forma errada. Uma base sobre um apoio definido pelas suas restrições ou por uma mola de rotação era dimensionada como rotulada, sem o seu momento, e podia aparecer como verificada: veja primeiro essas. Uma barra de seção variável era lida com a seção da primeira extremidade nas duas. Uma viga com uma extremidade rotulada recebia uma chapa de topo de momento em vez de uma chapa de alma. As ligações de barras de seção constante, sem rótulas e sobre apoios engastados ou rotulados não mudam.",
+    "de": "Schlagen Sie die Stahlanschlüsse neu vor und prüfen Sie sie. Drei Angaben wurden falsch gelesen. Ein Stützenfuß auf einem Auflager, das über seine Festhaltungen oder eine Drehfeder definiert ist, wurde als gelenkig ohne sein Moment bemessen und konnte als nachgewiesen erscheinen: Sehen Sie diese zuerst an. Ein Stab mit veränderlichem Querschnitt wurde an beiden Enden mit dem Querschnitt seines ersten Endes gelesen. Ein Träger mit gelenkigem Ende erhielt eine momententragfähige Stirnplatte statt eines Stegblechs. Anschlüsse von Stäben mit konstantem Querschnitt, ohne Gelenke und auf eingespannten oder gelenkigen Auflagern ändern sich nicht.",
+    "fr": "Proposez de nouveau les assemblages métalliques et vérifiez-les. Trois données étaient mal lues. Un pied de poteau sur un appui défini par ses blocages ou par un ressort de rotation était dimensionné comme articulé, sans son moment, et pouvait apparaître comme vérifié : regardez d’abord ceux-là. Une barre de section variable était lue avec la section de sa première extrémité aux deux bouts. Une poutre à extrémité articulée recevait une platine d’about de moment au lieu d’une plaque d’âme. Les assemblages de barres de section constante, sans articulations et sur appuis encastrés ou articulés ne changent pas.",
+    "hu": "Javasoltassa újra az acélkapcsolatokat, és ellenőrizze őket. Három dolgot olvasott rosszul a program. A megfogásaival vagy elfordulási rugóval megadott támaszon álló oszloptalpat csuklósként, a nyomatéka nélkül méretezte, és az megfeleltként jelenhetett meg: ezeket nézze meg először. A változó keresztmetszetű rudat mindkét végén az első vég keresztmetszetével olvasta. A csuklós végű gerenda nyomatékbíró homloklemezt kapott gerinclemez helyett. Az állandó keresztmetszetű, csukló nélküli rudak befogott vagy csuklós támaszokon lévő kapcsolatai nem változnak.",
+    "tr": "Çelik birleşimleri yeniden önerin ve kontrol edin. Üç şey yanlış okunuyordu. Tutulmalarıyla veya bir dönme yayıyla tanımlanan mesnet üzerindeki kolon ayağı, momenti olmadan mafsallı olarak boyutlandırılıyor ve doğrulanmış görünebiliyordu: önce bunlara bakın. Değişken kesitli bir çubuk iki ucunda da ilk ucunun kesitiyle okunuyordu. Ucu mafsallı bir kiriş, gövde levhası yerine moment aktaran alın levhası alıyordu. Sabit kesitli, mafsalsız ve ankastre ya da mafsallı mesnetlerdeki çubukların birleşimleri değişmez.",
+    "it": "Proponi di nuovo i collegamenti in acciaio e controllali. Tre cose erano lette in modo errato. Una base su un vincolo definito dai suoi gradi bloccati o da una molla rotazionale era dimensionata come incernierata, senza il suo momento, e poteva risultare verificata: guarda prima quelle. Un’asta di sezione variabile era letta con la sezione della prima estremità in entrambe. Una trave con un’estremità incernierata riceveva una piastra d’estremità a momento invece di una piastra d’anima. I collegamenti di aste a sezione costante, senza cerniere e su incastri o cerniere non cambiano.",
+    "nl": "Stel de staalverbindingen opnieuw voor en controleer ze. Drie dingen werden verkeerd gelezen. Een kolomvoet op een oplegging die is bepaald door haar verhinderingen of door een rotatieveer werd als scharnierend ontworpen, zonder zijn moment, en kon als voldoende verschijnen: bekijk die eerst. Een staaf met variabele doorsnede werd aan beide uiteinden gelezen met de doorsnede van het eerste uiteinde. Een ligger met een scharnierend uiteinde kreeg een momentvaste kopplaat in plaats van een lijfplaat. Verbindingen van staven met constante doorsnede, zonder scharnieren en op ingeklemde of scharnierende opleggingen veranderen niet.",
+    "zh": "请重新生成钢节点方案并检查。此前有三处读取错误。由约束自由度或转动弹簧定义的支座上的柱脚按铰接设计，未计入弯矩，却可能显示为通过：请先查看这些柱脚。变截面杆件的两端都按第一端的截面读取。端部释放弯矩的梁得到的是抗弯端板，而不是腹板连接板。等截面、无铰接且位于固定或铰接支座上的杆件，其节点不变。",
+    "ru": "Предложите стальные узлы заново и проверьте их. Три вещи считывались неверно. База на опоре, заданной закреплениями или пружиной поворота, проектировалась как шарнирная, без своего момента, и могла отображаться как проверенная: сначала посмотрите на такие базы. Стержень переменного сечения на обоих концах считывался с сечением первого конца. Балка с шарнирным концом получала моментный фланец вместо пластины на стенке. Узлы стержней постоянного сечения без шарниров на жёстких или шарнирных опорах не меняются.",
+    "id": "Usulkan kembali sambungan baja dan periksa. Ada tiga hal yang salah dibaca. Dasar kolom pada tumpuan yang ditentukan oleh kekangannya atau oleh pegas rotasi dirancang sebagai sendi, tanpa momennya, dan bisa tampil sebagai terverifikasi: lihat itu lebih dahulu. Batang berpenampang variabel dibaca dengan penampang ujung pertamanya di kedua ujung. Balok dengan ujung sendi mendapat pelat ujung penahan momen, bukan pelat badan. Sambungan batang berpenampang konstan, tanpa sendi, pada tumpuan jepit atau sendi tidak berubah.",
+    "ja": "鋼接合部をもう一度提案し、確認してください。三つの点が誤って読み取られていました。拘束の指定や回転ばねで定義した支点上の柱脚が、曲げモーメントを含めずピン柱脚として設計され、検定を満たすと表示されることがありました。まずこれらを確認してください。変断面部材は両端とも始端の断面で読み取られていました。端部をピンにした梁には、ウェブのプレートではなく、モーメントを伝えるエンドプレートが提案されていました。一定断面でピン接合がなく、固定またはピン支点にある部材の接合部は変わりません。",
+    "vi": "Hãy đề xuất lại các liên kết thép và kiểm tra chúng. Có ba điều bị đọc sai. Chân cột trên gối được khai báo bằng các ràng buộc hoặc bằng lò xo xoay được thiết kế như khớp, không kể mô men, và có thể hiển thị là đạt: hãy xem các chân cột đó trước. Thanh có tiết diện thay đổi được đọc ở cả hai đầu với tiết diện của đầu thứ nhất. Dầm có đầu khớp nhận bản mã đầu dầm chịu mô men thay vì bản bụng. Liên kết của các thanh tiết diện không đổi, không có khớp, trên gối ngàm hoặc gối khớp không thay đổi.",
+    "ko": "강접합부를 다시 제안받아 확인하세요. 세 가지가 잘못 읽혔습니다. 구속 조건이나 회전 스프링으로 정의한 지점 위의 주각이 모멘트 없이 핀 주각으로 설계되어 검토를 만족하는 것으로 표시될 수 있었습니다. 먼저 이런 주각을 확인하세요. 변단면 부재는 양단 모두 첫 번째 단부의 단면으로 읽혔습니다. 단부를 핀으로 해제한 보에는 웨브 플레이트가 아니라 모멘트 엔드 플레이트가 제안되었습니다. 핀 해제가 없고 고정 또는 핀 지점에 있는 등단면 부재의 접합부는 바뀌지 않습니다.",
+    "pl": "Zaproponuj ponownie połączenia stalowe i sprawdź je. Trzy rzeczy były źle odczytywane. Podstawa słupa na podporze określonej więzami lub sprężyną obrotową była projektowana jako przegubowa, bez momentu, i mogła widnieć jako spełniająca warunki: najpierw obejrzyj te podstawy. Pręt o zmiennym przekroju był odczytywany na obu końcach z przekrojem pierwszego końca. Belka z przegubem na końcu dostawała blachę czołową przenoszącą moment zamiast blachy środnikowej. Połączenia prętów o stałym przekroju, bez przegubów, na podporach utwierdzonych lub przegubowych się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-joint-member-ends.md",
+    "heading": "Steel joints read each member at its own end"
+  }
+}

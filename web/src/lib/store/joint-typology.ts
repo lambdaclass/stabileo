@@ -3,11 +3,13 @@
  * (their role, direction, section and end forces over the combinations), the proposal for every
  * joint, plates made equal across joints alike, and every joint's state.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Support } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { jointCode, jointCombinations } from './steel-demand-basis';
 import { resolveConcreteProperties } from './concrete-properties';
+import { shouldEmbedFlat2DModelIn3D } from '../engine/model-embedding';
+import { supportDofs3D } from '../engine/support-dofs-3d';
 import { detectJoints } from '../engine/connection-design';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
@@ -15,14 +17,24 @@ import { proposeAndSize, type JointMember, type JointSection, type TypologyConte
 
 const P = (id: number) => modelStore.nodes.get(id) as { x: number; y: number; z?: number } | undefined;
 
-function sectionOf(elementId: number): JointSection | null {
+/** A member's section where it meets the joint: of variable section, the one at that end. */
+function sectionOf(elementId: number, nodeId: number): JointSection | null {
   const e = modelStore.elements.get(elementId);
-  const s = e ? modelStore.sections.get(e.sectionId) as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
+  const s = e ? modelStore.sections.get(e.variableSection && e.nodeI !== nodeId ? e.variableSection.sectionJ : e.sectionId) as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
   const m = e ? modelStore.materials.get(e.materialId) as { fy?: number; fu?: number } | undefined : undefined;
   // An angle or a tube has one wall thickness, which is both its «flange» and its «web».
   const tf = s?.tf ?? s?.t, tw = s?.tw ?? s?.t;
   if (!s?.h || !s.b || !tf || !tw || !s.a) return null;
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(s.r ? { r: s.r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
+}
+
+/** Whether a support holds a turn about a level axis, by a restraint or a spring: in a flat model stood up, about the one across its plane. */
+function holdsTurn(s: Support, flat: boolean): boolean {
+  if ((s.krx ?? 0) > 0 || (s.kry ?? 0) > 0) return true;
+  try {
+    const d = supportDofs3D(s, flat);
+    return d.rry || (!flat && (d.rrx || (s.dofFrame === 'local' && d.rrz)));
+  } catch { return false; }
 }
 
 /** The members of a joint as the typologies read them. */
@@ -33,6 +45,7 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
   if (!perCombo) return null;
   const single = perCombo.size === 0 ? activeResultSet3D() : null;
   const forces = [...(perCombo.size ? perCombo.values() : single ? [single] : [])];
+  const flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never);
   const members: JointMember[] = [];
   for (const id of elementIds) {
     const e = modelStore.elements.get(id);
@@ -50,12 +63,11 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
       if (Math.abs(n0) > Math.abs(N)) N = n0;
       V = Math.max(V, v0); M = Math.max(M, m0); Mw = Math.max(Mw, Math.abs(atI ? f.mzStart : f.mzEnd));
     }
-    const el = e as { releaseMyStart?: boolean; releaseMyEnd?: boolean; hingeStart?: boolean; hingeEnd?: boolean };
-    const released = atI ? !!(el.releaseMyStart || el.hingeStart) : !!(el.releaseMyEnd || el.hingeEnd);
-    members.push({ id, kind, dir, inclination, section: sectionOf(id), N, V, M, Mw, released });
+    const released = (atI ? e.releaseI : e.releaseJ)?.[flat ? 'mz' : 'my'] === true;
+    members.push({ id, kind, dir, inclination, section: sectionOf(id, nodeId), N, V, M, Mw, released });
   }
-  const sup = [...modelStore.supports.values()].find((s) => s.nodeId === nodeId) as { type?: string } | undefined;
-  const support = sup ? (/fixed/i.test(sup.type ?? '') ? 'fixed' : 'pinned') : null;
+  const under = [...modelStore.supports.values()].filter((s) => s.nodeId === nodeId);
+  const support = !under.length ? null : under.some((s) => holdsTurn(s, flat)) ? 'fixed' : 'pinned';
   const fc = resolveConcreteProperties().fc;
   return { nodeId, origin: { x: n.x, y: n.y, z: n.z ?? 0 }, members, support, code: jointCode(), ...(fc > 0 ? { concreteFc: fc } : {}) };
 }
@@ -98,7 +110,7 @@ export function equalizeJointPlates(nodeIds?: readonly number[]): number {
     if (nodeIds && !nodeIds.includes(j.nodeId)) continue;
     const t = jointDesignStore.choicesFor(j.nodeId).typology;
     if (!t?.params) continue;
-    const key = `${t.kind}|${j.elementIds.map((id) => sectionOf(id)?.name ?? '?').sort().join('+')}`;
+    const key = `${t.kind}|${j.elementIds.map((id) => sectionOf(id, j.nodeId)?.name ?? '?').sort().join('+')}`;
     groups.set(key, [...(groups.get(key) ?? []), { nodeId: j.nodeId, params: t.params }]);
   }
   let changed = 0;
