@@ -1,5 +1,6 @@
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine, type Step } from './types';
+import type { SectionTold } from './footing-critical';
 import type { GroupColumn, PunchingSection } from './footing-types';
 
 type Punched = Pick<GroupColumn, 'name' | 'punching'>;
@@ -53,10 +54,21 @@ export function punchingChecks(columns: readonly Punched[], fmt: Fmt): CheckLine
   return out;
 }
 
-/** The punching steps of the columns of a footing: each section read and what carries it. */
-export function punchingSteps(columns: readonly Punched[], fmt: Fmt): Step[] {
+/** Which of the sections round a column governs, where more than one was read or a corner was left out. */
+export function sectionSteps(told: readonly SectionTold[], fmt: Fmt, name = ''): Step[] {
+  if (told.length < 2) return [];
+  return told.map((s, i) => ({
+    label: !s.read ? 'rcSheets.s.footSecLeftOut' : `rcSheets.s.${i ? 'footSec' : 'footSecGoverns'}.${s.position}`,
+    ...(name ? { formula: name } : {}),
+    ...(s.use === null ? {} : { value: `bo = ${fmt(s.bo, 2)} m · vu/φvc = ${fmt(s.use, 2)}` }),
+    ...(s.read ? {} : { tip: 'rcSheets.s.footSecLeftOutTip' }),
+  }));
+}
+
+/** The punching steps of the columns of a footing: each section read, what carries it, and of those round the column which governs. */
+export function punchingSteps(columns: readonly Punched[], fmt: Fmt, toldOf: (i: number) => readonly SectionTold[]): Step[] {
   const out: Step[] = [];
-  for (const k of columns) {
+  for (const [i, k] of columns.entries()) {
     const p = k.punching;
     if (!p) continue;
     if (p.fix?.cage) out.push({ label: 'rcSheets.s.footPunchCage', formula: `${k.name}: vs = Av·fyt/(bo·s)`, value: `${cageText(k, fmt)} → vs = ${fmt(p.vs ?? 0, 3)} MPa`, ok: p.utilization <= 1 + 1e-6 });
@@ -64,6 +76,7 @@ export function punchingSteps(columns: readonly Punched[], fmt: Fmt): Step[] {
     for (const s of p.sections ?? [{ at: 'column' as const, vu: p.vu, phiV: p.phiVc, bo: p.bo, d: 0, combo: p.combo }]) {
       out.push({ label: s.at === 'column' ? 'rcSheets.s.footPunchVc' : s.at === 'outer' ? 'rcSheets.s.footPunchOuter' : 'rcSheets.s.footPunchDropEdge', formula: `${k.name} (${p.position})`, value: `${fmt(s.vu, 3)} ≤ ${fmt(s.phiV, 3)} MPa (${s.combo})`, ok: s.vu <= s.phiV + 1e-6 });
     }
+    out.push(...sectionSteps(toldOf(i), fmt, k.name));
   }
   return out;
 }

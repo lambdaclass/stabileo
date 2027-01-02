@@ -730,13 +730,51 @@ FOOTINGS = (('centred', (3.0, 2.8), (0.40, 0.40), (0.0, 0.0), ((0.0, 0.0), (0.15
             ('edge', (2.0, 2.4), (0.40, 0.40), (-0.80, 0.0), ((0.0, 0.0), (0.12, 0.10), (-0.10, -0.14))),
             ('edge-across', (2.4, 1.8), (0.30, 0.50), (0.0, -0.65), ((0.0, 0.0), (0.15, 0.08))),
             ('corner', (2.0, 2.0), (0.40, 0.40), (-0.80, -0.80), ((0.0, 0.0), (0.12, 0.12), (0.10, -0.06), (-0.12, 0.15))),
-            ('corner-oblong', (2.2, 1.8), (0.50, 0.30), (-0.85, -0.75), ((0.0, 0.0), (-0.10, 0.10))))
+            ('corner-oblong', (2.2, 1.8), (0.50, 0.30), (-0.85, -0.75), ((0.0, 0.0), (-0.10, 0.10))),
+            ('near-edge', (3.0, 3.0), (0.40, 0.40), (-1.05, 0.0), ((0.0, 0.0), (-0.40, 0.05))),
+            ('near-edge-half', (3.0, 3.0), (0.40, 0.40), (0.0, -0.90), ((0.0, 0.0), (0.05, -0.40))),
+            ('near-edge-inside', (3.0, 3.0), (0.40, 0.40), (-1.20, 0.0), ((0.0, 0.0), (-0.40, 0.05))),
+            ('near-corner', (3.0, 3.0), (0.40, 0.40), (-1.05, -0.75), ((0.0, 0.0), (-0.20, -0.20))),
+            ('edge-near-corner', (3.0, 2.6), (0.50, 0.30), (-1.25, -0.85), ((0.0, 0.0), (-0.20, -0.15))),
+            ('past-near', (3.0, 3.0), (0.40, 0.40), (-0.60, 0.0), ((0.0, 0.0), (-0.40, 0.05))),
+            ('middle', (1.9, 1.9), (0.40, 0.40), (0.0, 0.0), ((0.0, 0.0), (0.04, 0.0))),
+            ('middle-stocky', (1.4, 2.2), (0.40, 0.40), (0.0, 0.0), ((0.0, 0.0), (-0.08, 0.05))),
+            ('edge-middle', (1.5, 1.7), (0.40, 0.40), (-0.55, 0.0), ((0.0, 0.0), (0.12, 0.05))),
+            ('mat-corner', (3.6, 3.6), (0.40, 0.40), (-0.90, -0.90), ((0.0, 0.0), (-0.25, -0.20))))
 FOOTING_CODES = ('aci318-19', 'cirsoc201-2025')
 # tag, the footing's size, the column's, where its centre stands from the footing's middle, the axes a tie at the column's head holds, where the force and the frame's own moments have their resultant, m
 TIED_FOOTINGS = (('tied-edge', (1.6, 3.0), (0.40, 0.40), (-0.60, 0.0), 'x', ((-0.60, 0.0), (-0.50, 0.12))),
                  ('tied-square', (2.5, 2.5), (0.40, 0.40), (0.0, -1.05), 'y', ((0.0, -1.05), (-0.10, -0.95))),
                  ('tied-corner', (1.8, 1.8), (0.40, 0.40), (-0.70, -0.70), 'xy', ((-0.70, -0.70), (-0.78, -0.60))))
 TIE_STOREY = 3.0
+# m the sheet keeps a leg inside the cover, within the meshes' outer bars
+LEG_INSET = 0.05
+
+
+# tag, the footing's size, where the column's centre stands from its middle, where the resultant does, and the stirrups: the lines, and the legs asked for round each
+STIRRUP_FOOTINGS = (('stirrups-middle', (6.0, 6.0), (0.0, 0.0), ((0.0, 0.0), (0.30, -0.20)), dict(dia_mm=12, lines=5, legs=24)),
+                    ('stirrups-near-edge', (4.0, 6.0), (-1.40, 0.0), ((0.0, 0.0), (-0.35, 0.10)), dict(dia_mm=12, lines=4, legs=24)),
+                    ('stirrups-near-corner', (4.0, 4.4), (-1.35, 1.50), ((0.0, 0.0), (-0.30, 0.30)), dict(dia_mm=12, lines=5, legs=24)))
+
+
+def stirrup_footing_cases():
+    cases, h, cover, dia, fck, column = [], 0.60, 0.05, 16, 25, (0.40, 0.40)
+    d, band = h - cover - dia / 1000, VERDICT_BAND * TOL['rc.punching'][0]
+    for code in FOOTING_CODES:
+        law, src, clause, fyk = concrete.LAW[code]['law'], concrete.source(code), '13.2.6.2, 22.6.4.1, 22.6.4.2, 22.6.6.1, 22.6.6.3, 22.6.7.2, 8.4.4.2', concrete.steel_grade(code)
+        for tag, base, at, resultants, legs in STIRRUP_FOOTINGS:
+            cage = dict(legs, first_mm=125, spacing_mm=250)
+            for k, pressed in enumerate(resultants):
+                n = punching.footing_with_stirrups(law, base, column, at, d, fck, fyk, cover + LEG_INSET, pressed, cage)
+                inputs = dict(B_m=base[0], L_m=base[1], h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, column_x_m=column[0], column_y_m=column[1], column_at_m=list(at), resultant_at_m=list(pressed), fck_MPa=fck, fyk_MPa=fyk, stirrups=cage)
+                for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                    expect = [verdict('footing.punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]
+                    if label == 'half':
+                        expect.append(row('footing.punching.capacity', 'resistance', 'kN', n, 'rc.punching', clause, src, note='the force of the column with %d legs round each line' % cage['legs']))
+                    cases.append(dict(area='concrete', code=code, tier='fast', seed=None, group='footing', id='concrete/footing/%s-%d/%s/%s' % (tag, k + 1, label, code), required=['footings.punching'],
+                                      hypotheses=['rigid footing wholly in contact, its own weight left out', 'the soil inside the section deducted with its moment', 'closed stirrups spread evenly over each line, out to the cover where a section runs out to an edge'],
+                                      inputs=inputs, load=dict(N_kN=round(factor * n, 4)), expect=expect))
+    return cases
 
 
 def footing_cases():
@@ -921,7 +959,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + stirrup_footing_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')

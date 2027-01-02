@@ -307,29 +307,104 @@ def capacity(law, c1, c2, d, slab, fck, ex, ey, holes=()):
     return limit / eccentric_stress(pieces, d, 1.0, ex, ey, segments), length(pieces)
 
 
-def footing(law, base, column, at, d, fck, pressed):
-    """The force a column may bring a footing before it punches it, kN, and the control section, m.
+def round_a_footing_column(base, column, at, d, pressed, off):
+    """The sections `off` from a column that may punch its footing: each one's stress under a force of 1 kN, its length, how many edges it
+    runs out to, which, and the turn of the plan it was read in.
 
-    The footing is base = (B, L), rigid and wholly in contact, its column of column = (c1, c2) at `at` from its middle, flush
-    with the lower edges where it is not clear of them. The force and the moments the column brings have their resultant at
-    `pressed` from the middle, which gives the soil's pressure. What punches is the force less the soil inside the section,
-    and its moment about the section's centroid that of the two.
+    The footing is base = (B, L), rigid and wholly in contact, its column of column = (c1, c2) at `at` from its middle. The
+    force and the moments the column brings have their resultant at `pressed` from the middle, which gives the soil's pressure.
+    What punches is the force less the soil inside the section, and its moment about the section's centroid that of the two.
+    22.6.4.1 asks for the section of least perimeter, and its commentary lets it reach an edge the column is near. The one
+    closed on every side the edges leave, and each that reaches an edge and would be longer closed there, are all admissible.
+    One that reaches two edges belongs to a column near both: where the room to an edge is under half the room across, or
+    twice the run to it from d/2 past the column is under the side that does away with. The plan is read four ways, turned
+    over so that each edge in turn is one of the low ones.
     """
-    (B, L), (c1, c2), (xc, yc), (rx, ry) = base, column, at, pressed
-    if abs(rx) / B + abs(ry) / L > 1 / 6:
+    (B, L), (c1, c2) = base, column
+    if abs(pressed[0]) / B + abs(pressed[1]) / L > 1 / 6:
         raise ValueError('the base lifts')
-    if max(xc + c1 / 2 + d / 2 - B / 2, yc + c2 / 2 + d / 2 - L / 2) > 0:
-        raise ValueError('only the lower edges cut the section')
-    plan = (-B / 2 - xc, -L / 2 - yc, B / 2 - xc, L / 2 - yc)
-    bo, edges, segments = critical(c1, c2, d / 2, plan)
-    x0, x1 = (f(p[0] for s in segments for p in s) for f in (min, max))
-    y0, y1 = (f(p[1] for s in segments for p in s) for f in (min, max))
-    n, inside, turn_x, turn_y = 400, 0.0, 0.0, 0.0
-    for i in range(n):
-        for j in range(n):
-            x, y = x0 + (i + 0.5) * (x1 - x0) / n, y0 + (j + 0.5) * (y1 - y0) / n
-            push = (1 + 12 * rx * (x + xc) / B ** 2 + 12 * ry * (y + yc) / L ** 2) / (B * L) * (x1 - x0) * (y1 - y0) / n ** 2
-            inside, turn_x, turn_y = inside + push, turn_x + push * x, turn_y + push * y
-    v = 1 - inside
-    stress = eccentric_stress(segments, d, v, (rx - xc - turn_x) / v, (ry - yc - turn_y) / v)
-    return allowed(law, c1, c2, d, bo, edges, fck, on_ground=True) / stress, bo
+    found, half_x, half_y = [], c1 / 2 + off, c2 / 2 + off
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        xc, yc, rx, ry = sx * at[0], sy * at[1], sx * pressed[0], sy * pressed[1]
+        plan = (-B / 2 - xc, -L / 2 - yc, B / 2 - xc, L / 2 - yc)
+        if plan[2] < half_x or plan[3] < half_y:
+            continue
+        cut = (-plan[0] < half_x, -plan[1] < half_y)
+        span = {to: length(sides(c1, c2, off, plan, *to)) for to in ((False, False), (True, False), (False, True), (True, True)) if to[0] >= cut[0] and to[1] >= cut[1]}
+        rooms = ((-plan[0] - c1 / 2, plan[2] - c1 / 2), (-plan[1] - c2 / 2, plan[3] - c2 / 2))
+        near = [cut[i] or low < high / 2 or 2 * (low - d / 2) < across + d for i, ((low, high), across) in enumerate(zip(rooms, (c2, c1)))]
+        for to, bo in span.items():
+            if (to == cut and found) or (to == (True, True) and not all(near)) or any(bo >= other for less, other in span.items() if less != to and less[0] <= to[0] and less[1] <= to[1]):
+                continue
+            segments = sides(c1, c2, off, plan, *to)
+            x0, x1 = (f(p[0] for s in segments for p in s) for f in (min, max))
+            y0, y1 = (f(p[1] for s in segments for p in s) for f in (min, max))
+            n, inside, turn_x, turn_y = 400, 0.0, 0.0, 0.0
+            for i in range(n):
+                for j in range(n):
+                    x, y = x0 + (i + 0.5) * (x1 - x0) / n, y0 + (j + 0.5) * (y1 - y0) / n
+                    push = (1 + 12 * rx * (x + xc) / B ** 2 + 12 * ry * (y + yc) / L ** 2) / (B * L) * (x1 - x0) * (y1 - y0) / n ** 2
+                    inside, turn_x, turn_y = inside + push, turn_x + push * x, turn_y + push * y
+            v = 1 - inside
+            stress = eccentric_stress(segments, d, v, (rx - xc - turn_x) / v, (ry - yc - turn_y) / v)
+            found.append((stress, bo, to, (sx, sy)))
+    if not found:
+        raise ValueError('edges that face each other cut the section')
+    return found
+
+
+def footing(law, base, column, at, d, fck, pressed):
+    """The force a column may bring a footing before it punches it, kN, and the control section that decides it, m: the first of them to give."""
+    return min((allowed(law, *column, d, bo, sum(to), fck, on_ground=True) / stress, bo) for stress, bo, to, _ in round_a_footing_column(base, column, at, d, pressed, d / 2))
+
+
+def legs_as_drawn(base, column, at, d, cover, lines, legs, first, spacing):
+    """Where the sheet stands the legs of each line of closed stirrups, m from the column, with the side of the line each is on.
+
+    A line follows the column's faces at its distance, and where a section that may punch runs out to an edge, its sides go on
+    to the cover there. The legs are spread evenly, as many as asked for over the line's length and never over 2d apart.
+    """
+    low = [-base[i] / 2 - at[i] + cover for i in (0, 1)]
+    high = [base[i] / 2 - at[i] - cover for i in (0, 1)]
+    runs = {(i, turn[i]) for _, _, to, turn in round_a_footing_column(base, column, at, d, (0.0, 0.0), d / 2) for i in (0, 1) if to[i]}
+    out = []
+    for k in range(lines):
+        half = [c / 2 + first + k * spacing for c in column]
+        start = [low[i] if (i, 1) in runs else max(low[i], -half[i]) for i in (0, 1)]
+        end = [high[i] if (i, -1) in runs else min(high[i], half[i]) for i in (0, 1)]
+        faces = [(i, way) for i in (0, 1) for way in (-1, 1) if low[i] < way * half[i] < high[i]]
+        gap = min(sum(end[1 - i] - start[1 - i] for i, _ in faces) / legs, 2 * d)
+        line = []
+        for i, way in faces:
+            a, b = start[1 - i], end[1 - i]
+            n = math.ceil((b - a) / gap - 1e-9)
+            for m in range(n):
+                along = a + (m + 0.5) * (b - a) / n
+                line.append(((way * half[0], along) if i == 0 else (along, way * half[1]), i, way, half))
+        out.append(line)
+    return out
+
+
+def footing_with_stirrups(law, base, column, at, d, fck, fyk, cover, pressed, cage):
+    """The force a column may bring a footing with closed stirrups round it, kN.
+
+    22.6.6.1 and 22.6.7.2: at d/2, 0.17 √f'c and the steel of the legs each section crosses, Av fyt / (bo s), up to 0.5 √f'c
+    (22.6.6.3), for every section that may punch; and past the outermost line, d/2 further out, 0.17 √f'c alone (22.6.4.2). A
+    section that runs out to an edge crosses no leg between the column and that edge, and beside the column those as far as it.
+    """
+    root, phi, area = math.sqrt(fck), RULE[law]['phi'], math.pi * cage['dia_mm'] ** 2 / 4
+    drawn = legs_as_drawn(base, column, at, d, cover, cage['lines'], cage['legs'], cage['first_mm'] / 1000, cage['spacing_mm'] / 1000)
+    found = []
+    for stress, bo, to, turn in round_a_footing_column(base, column, at, d, pressed, d / 2):
+        def crosses(leg):
+            where, i, way, half = leg
+            across = 1 - i
+            beyond = to[across] and where[across] * turn[across] < 0
+            return not (to[i] and way == -turn[i]) and (beyond or abs(where[across]) <= half[across])
+        fewest = min(sum(crosses(leg) for leg in line) for line in drawn if line)
+        steel = fewest * area * fyk / (bo * 1000 * cage['spacing_mm'])
+        found += [phi * (0.17 * root + steel) / stress, phi * 0.5 * root / stress]
+    last = max(k for k, line in enumerate(drawn) if line)
+    past = (cage['first_mm'] + last * cage['spacing_mm']) / 1000 + d / 2
+    found += [phi * 0.17 * root / stress for stress, *_ in round_a_footing_column(base, column, at, d, pressed, past)]
+    return min(found)

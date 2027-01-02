@@ -3,6 +3,8 @@ import type { ColumnDemand } from '../../rc-sheets/column-row';
 import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
 import { beamDemands, punchingDemands } from '../../rc-sheets/demands';
+import { pressureField } from '../../engine/foundation/pressure-field';
+import { punchingReading } from '../../rc-sheets/footing-punching';
 import { punchingRowOf } from '../../rc-sheets/punching-openings';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
@@ -140,11 +142,17 @@ function punching(code: SheetCode, c: BankCase): Observed {
   return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 + 1e-9 ? 'ok' : 'fail' };
 }
 
-interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number }
+interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number; stirrups?: { dia_mm: number; lines: number; legs: number; first_mm: number; spacing_mm: number } }
 
 function footing(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!, [x, y] = i.column_at_m, [rx, ry] = i.resultant_at_m;
   const act = { combo: 'U', N, Mx: -N * (ry - y), My: N * (rx - x), Vx: 0, Vy: 0 };
+  if (i.stirrups) {
+    const { dia_mm: dia, lines, legs, first_mm, spacing_mm } = i.stirrups, h = i.h_mm / 1000, cover = i.clear_cover_mm / 1000;
+    const site = { plan: { B: i.B_m, L: i.L_m, xc: x, yc: y, b: i.column_x_m, h: i.column_y_m }, d: h - cover - i.bar_dia_mm / 1000, stub: 0, fc: i.fck_MPa, fy: i.fyk_MPa, h, cover, reach: 0 };
+    const p = punchingReading([{ f: pressureField(i.B_m, i.L_m, N, N * rx, N * ry), a: act, combo: 'U' }], site, { cage: { dia, lines, legs, first: first_mm / 1000, spacing: spacing_mm / 1000 } });
+    return { 'footing.punching.capacity': p ? N / p.utilization : null, 'footing.punching.verdict': p?.sectionChecked ? passes(p.utilization <= 1 + 1e-9) : 'withheld' };
+  }
   const bars = { dia: i.bar_dia_mm, spacing: 0.15 };
   const r = rulesFor(code).footingRow(
     { key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: i.column_x_m, h: i.column_y_m, ...(i.storey_m ? { storey: i.storey_m } : {}) }, service: { ...act, combo: 'D + L' }, lateralLeftOut: 0, combos: [act], soil: { name: '', allowable: 300, presumed: true },

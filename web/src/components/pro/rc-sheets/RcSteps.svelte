@@ -2,6 +2,7 @@
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor } from '../../../lib/rc-sheets/format';
   import { localizeDecimals } from '../../../lib/rc-sheets/view-helpers';
+  import InfoTip from '../../InfoTip.svelte';
   import type { StepGroup } from '../../../lib/rc-sheets/types';
   import { localizeShown } from '../../../lib/rc-sheets/criteria';
   import { localizeEngineText, activeTranslator } from '../../../lib/i18n/engine-text';
@@ -20,7 +21,7 @@
           {@const fx = num(s.formula)}
           {@const val = num(s.value)}
           <li class:bad={s.ok === false} class:good={s.ok === true} class:note={!fx && !val} data-testid="rc-step">
-            <span class="lab">{t(s.label)}</span>
+            <span class="lab">{t(s.label)}{#if s.tip} <InfoTip text={t(s.tip)} />{/if}</span>
             {#if fx || val}
               <span class="body">
                 {#if fx}<span class="fx">{fx}</span>{/if}

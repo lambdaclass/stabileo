@@ -16,6 +16,7 @@ import { CIRSOC_ONE_WAY } from '../footing-design';
 
 import { slabProvisions } from '../../engine/codes/argentina/losas';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingGroup } from '../footing-types';
+import { outToAnEdge } from './punching-by-hand';
 
 const fmt = (v: number, d = 2) => v.toFixed(d);
 const code = { ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE };
@@ -47,12 +48,13 @@ describe('a strip of three equal columns 4 m apart, 1 m past the outer ones', ()
     expect(Math.abs(s.mBottom - (126 * (at + 5) ** 2 - 1050 * (at + 4.2) ** 2))).toBeLessThan(1.5);
   });
 
-  it('punches the middle column with what the soil leaves inside d/2', () => {
+  it('punches the middle column on the section that runs out across the strip, which takes a little more than the closed one', () => {
     const k = r.columns.find((c) => c.name === 'C2')!.punching!;
     const d = r.layers.d, side = 0.4 + d;
-    const Vu = 840 - (2520 / 12) * side * side;
-    expect(k.position).toBe('interior');
-    expect(k.vu).toBeCloseTo(Vu / (4 * side * d) / 1000, 3);
+    const hand = outToAnEdge(840, 2520 / 12, side, side / 2 + 0.6, d);
+    expect(k.position).toBe('edge');
+    expect(k.vu).toBeCloseTo(hand.vu, 3);
+    expect(hand.vu).toBeGreaterThan((840 - (2520 / 12) * side * side) / (4 * side * d) / 1000);
   });
 
   it('asks the steel of its moments over the strip, never under the minimum', () => {
@@ -92,8 +94,11 @@ describe('a mat under four columns on a 6 m square', () => {
     expect(r.bearing!.qMean).toBeCloseTo((4000 + 25 * 0.6 * 64) / 64, 6);
   });
 
-  it('finds every column at a corner of the mat one metre in from its edges as interior', () => {
-    for (const c of r.columns) expect(c.punching!.position).toBe('interior');
+  it('runs the section of every column one metre in from two edges of the mat out to both: two sides of 1,2 m + d/2', () => {
+    for (const c of r.columns) {
+      expect(c.punching!.position).toBe('corner');
+      expect(c.punching!.bo).toBeCloseTo(2 * (1.2 + (0.6 - 0.05 - 0.012) / 2), 2);
+    }
   });
 });
 

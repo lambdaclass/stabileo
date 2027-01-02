@@ -6,9 +6,9 @@ import { DEFAULT_AGGREGATE_MM } from './types';
 import { critOf } from './criteria';
 import { shiftAt } from './footing-balance';
 import { columnDowels, footingSpacing, foundingOf, layersOf, leverOf, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
-import { alphaOfSides, bearingStrength, ceilTo, CONCRETE_WEIGHT, plainPunchingVc, punched, r3 } from './footing-mechanics';
+import { bearingStrength, ceilTo, CONCRETE_WEIGHT, punched, r3, type Rect } from './footing-mechanics';
 import { barPitch, hookOver, meshArea, meshSpan, proposeLayer } from './footing-mesh';
-import { sectionStress, sidesIn } from './footing-punching';
+import { criticalSections, plainVc, positionOfSides, sectionsTold, sectionStress, worstSection, type CriticalSection } from './footing-critical';
 import type { CapPiles, CapResult, FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, PileSpec } from './footing-types';
 import { columnDowelSet } from './footing-types';
 
@@ -320,33 +320,37 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
   const noise = capMomentNoise(cols, Math.max(a.B, a.L));
   const pull = { service: Math.max(0, -Math.min(...sv.R)), factored: Math.max(0, -leastFactored), shaft: read ? read.shaft : null };
   const phi = 0.75, strip = stripReading(c, a.h, code);
-  const plainVc = (beta: number, sides: number, bo: number) => plainPunchingVc(c.fc, beta, alphaOfSides(sides), dd, bo);
+  const around = (at: { x: number; y: number }, b: number, h: number): Rect => ({ x0: at.x - b / 2, x1: at.x + b / 2, y0: at.y - h / 2, y1: at.y + h / 2 });
+  /** The sections d/2 past an area of the cap under what punches each, the worst against its strength. */
+  type Punches = (s: CriticalSection) => ReturnType<typeof punched>;
+  const readAt = (area: Rect, on: Punches) => (s: CriticalSection) => {
+    const st = sectionStress(s.sides, dd, on(s));
+    return { vu: st.vu, phiVc: phi * plainVc(c.fc, area, s.sides, dd, st.bo), bo: st.bo, sides: s.sides };
+  };
+  const punchedAt = (area: Rect, on: Punches) => worstSection(criticalSections(area, dd / 2, a.B, a.L).map(readAt(area, on)));
   const punching: CapResult['punching'] = [];
   let columnPunching: CapAnalysis['columnPunching'] = null;
   cols.forEach((col) => {
-    const r = { x0: col.x - col.b / 2 - dd / 2, x1: col.x + col.b / 2 + dd / 2, y0: col.y - col.h / 2 - dd / 2, y1: col.y + col.h / 2 + dd / 2 };
-    const sides = sidesIn(r, a.B, a.L);
-    if (!sides.length) return;
-    let worst = { vu: 0, phiVc: 1, bo: 0, combo: '' };
+    const area = around(col, col.b, col.h);
+    let worst: (NonNullable<ReturnType<typeof punchedAt>> & { combo: string; on: Punches }) | null = null;
     for (const k of byCombo) {
       const q = k.acts[cols.indexOf(col)]!;
-      const inside = piles.reduce((t, p, i) => {
+      const on: Punches = ({ rect: r }) => punched(q, stub, col, piles.reduce((t, p, i) => {
         const R = k.R[i]! * (1 - beyondShare(Math.max(r.x0 - p[0], p[0] - r.x1, r.y0 - p[1], p[1] - r.y1), D));
         return { N: t.N + R, x: t.x + R * p[0], y: t.y + R * p[1] };
-      }, { N: 0, x: 0, y: 0 });
-      const st = sectionStress(sides, dd, punched(q, stub, col, inside, balance.some((b) => b.kind === 'strap')));
-      const v = phi * plainVc(Math.max(col.b, col.h) / Math.max(1e-9, Math.min(col.b, col.h)), sides.length, st.bo);
-      if (st.vu / v > worst.vu / worst.phiVc) worst = { vu: st.vu, phiVc: v, bo: st.bo, combo: k.combo };
+      }, { N: 0, x: 0, y: 0 }), balance.some((b) => b.kind === 'strap'));
+      const s = punchedAt(area, on);
+      if (s && (!worst || s.vu / s.phiVc > worst.vu / worst.phiVc)) worst = { ...s, combo: k.combo, on };
     }
-    punching.push({ at: col.demand.name, ...worst });
-    if (!columnPunching || worst.vu / worst.phiVc > columnPunching.utilization) columnPunching = { vu: worst.vu, phiVc: worst.phiVc, utilization: worst.vu / worst.phiVc, bo: worst.bo, position: sides.length >= 4 ? 'interior' : sides.length === 3 ? 'edge' : 'corner' };
+    if (!worst) return;
+    const { sides, on, ...read } = worst, sections = sectionsTold(area, dd / 2, { B: a.B, L: a.L, xc: col.x, yc: col.y }, readAt(area, on));
+    punching.push({ at: col.demand.name, ...read, ...(sections.length > 1 ? { sections } : {}) });
+    if (!columnPunching || read.vu / read.phiVc > columnPunching.utilization) columnPunching = { vu: read.vu, phiVc: read.phiVc, utilization: read.vu / read.phiVc, bo: read.bo, position: positionOfSides(sides).position };
   });
   const side = 0.886 * D;
   piles.forEach((p, i) => {
-    const sides = sidesIn({ x0: p[0] - side / 2 - dd / 2, x1: p[0] + side / 2 + dd / 2, y0: p[1] - side / 2 - dd / 2, y1: p[1] + side / 2 + dd / 2 }, a.B, a.L);
-    if (!sides.length) return;
-    const st = sectionStress(sides, dd, punched({ N: factored[i]!, Mx: 0, My: 0, Vx: 0, Vy: 0 }, 0, { x: p[0], y: p[1] }, { N: 0, x: 0, y: 0 }, false));
-    punching.push({ at: `P${i + 1}`, vu: st.vu, phiVc: phi * plainVc(1, sides.length, st.bo), bo: st.bo, combo: '' });
+    const at = { x: p[0], y: p[1] }, s = punchedAt(around(at, side, side), () => punched({ N: factored[i]!, Mx: 0, My: 0, Vx: 0, Vy: 0 }, 0, at, { N: 0, x: 0, y: 0 }, false));
+    if (s) punching.push({ at: `P${i + 1}`, vu: s.vu, phiVc: s.phiVc, bo: s.bo, combo: '' });
   });
   const farthest = Math.max(...cols.flatMap((col) => piles.map((p) => Math.hypot(p[0] - col.x, p[1] - col.y))));
   const deep = cols.length === 1 && farthest <= 2 * (a.h - PILE_EMBED) + 1e-9;

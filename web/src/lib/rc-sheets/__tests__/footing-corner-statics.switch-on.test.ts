@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { pressureField } from '../../engine/foundation/pressure-field';
-import { footingPunching, type FootingPlan } from '../footing-mechanics';
+import { footingPunching } from '../footing-critical';
+import type { FootingPlan } from '../footing-mechanics';
 import { punchingReading, type PunchingSite } from '../footing-punching';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';

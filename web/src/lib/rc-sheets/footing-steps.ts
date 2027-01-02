@@ -1,8 +1,10 @@
 import { planAxis, planMoment, planSymbol, planValue } from '../axes/plan-names';
 import type { Fmt } from './format';
 import type { FootingAnalysis, FootingRowCode, Proposal } from './footing-design';
+import { toldOf } from './footing-critical';
 import { ASSUMED_FILL_WEIGHT, CONCRETE_WEIGHT } from './footing-mechanics';
 import { meshText } from './footing-mesh';
+import { sectionSteps } from './footing-punching-row';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult } from './footing-types';
 import type { Step, StepGroup } from './types';
 
@@ -63,6 +65,7 @@ export function footingSteps(d: FootingDemand, c: FootingContext, r: FootingAnal
     ...(r.punching ? [
       { label: 'rcSheets.s.footPunch', formula: 'bo (d/2) · β · d', value: `${fmt(r.punching.bo, 2)} m · ${fmt(r.punching.beta, 2)} · ${fmt(r.layers.d * 100, 1)} cm (${r.punching.position})` },
       { label: 'rcSheets.s.footPunchVc', formula: "vu = Vu/(bo·d) + γv·Msc·c/Jc ≤ φ·mín(0,33; 0,17(1 + 2/β); 0,083(2 + αs·d/bo))·√f'c, λs = 1", value: `${fmt(r.punching.vu, 3)} ≤ ${fmt(r.punching.phiVc, 3)} MPa (${r.punching.combo})`, ok: r.punching.utilization <= 1 + 1e-6 },
+      ...sectionSteps(toldOf(r.punching.load), fmt),
     ] : []),
   ];
   const dw = r.dowels, bs = r.bearingStrength;

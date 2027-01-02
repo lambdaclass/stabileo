@@ -1,3 +1,4 @@
+import { sectionSteps } from './footing-punching-row';
 import { planMoment, planPair, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { CRITERION, critOf, withCriterion } from './criteria';
@@ -175,7 +176,7 @@ function steps(r: CapAnalysis, a: CapAdopted, fmt: Fmt, reached: boolean | null,
     { label: 'rcSheets.s.pileBars', formula: `Pu ≤ ${fmt(PILE_PHI, 2)}·${fmt(0.8, 2)}·Po`, value: `${a.piles.bars.count} Ø${a.piles.bars.dia} · eØ${a.piles.hoop.dia} c/${cm(a.piles.hoop.spacing)} · ${fmt(k.section.pu, 0)} ≤ ${fmt(k.section.phiPn, 0)} kN` },
   ];
   const shear: Step[] = [
-    ...k.punching.map((p) => ({ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 })),
+    ...k.punching.flatMap((p): Step[] => [{ label: 'rcSheets.s.footPunchVc', formula: `${p.at} (§13.4.6.7)`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa`, ok: p.vu <= p.phiVc + 1e-6 }, ...sectionSteps(p.sections ?? [], fmt, p.at)]),
     ...k.shear.map((s) => ({ label: `rcSheets.s.footVu${s.dir.toUpperCase()}`, formula: `d · ${fmt(s.at, 2)} m`, value: `${fmt(s.vu, 1)} ≤ ${fmt(s.phiVc, 1)} kN`, ok: s.vu <= s.phiVc + 1e-6 })),
     ...(k.stm ? [{ label: 'rcSheets.s.capStm', formula: 'T = Σ Ri·xi/z · θ', value: `z = ${cm(k.stm.z)} cm · θ = ${fmt(k.stm.theta, 1)}° · ${planSymbol('T', 'x')} ${fmt(k.stm.tx, 0)} · ${planSymbol('T', 'y')} ${fmt(k.stm.ty, 0)} kN`, ok: k.stm.theta >= 25 - 1e-9 }, { label: 'rcSheets.v.capStmStrut', formula: `R/(A·sin²θ) ≤ φ·${fmt(0.85, 2)}·βc·βs·f'c`, value: `${fmt(k.stm.strut.stress, 2)} ≤ ${fmt(k.stm.strut.capacity, 2)} MPa`, ok: k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 }] : []),
   ];

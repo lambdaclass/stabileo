@@ -1,3 +1,4 @@
+import type { SectionTold } from './footing-critical';
 import type { SoilStratum } from '../model/geotechnical';
 import type { CheckLine, ComboTable, RowStatus, StepGroup } from './types';
 import type { BeamRow } from './beam-row';
@@ -114,7 +115,7 @@ export interface CapResult {
   deep: boolean;
   stm: { z: number; theta: number; tx: number; ty: number; asx: number; asy: number; /** Whether the ties along each axis lie in bands over lines of piles. */ banded: { x: boolean; y: boolean }; /** The steel each tie is read with, cm²: its bands' bars, or the whole mesh where there are none. */ tie: { x: number; y: number }; /** The mesh's steel between the bands, as laid, cm², where two bands or more leave room between them. */ mesh: { x: number | null; y: number | null }; /** Each band's bars centre to centre, m, and the least the code allows. */ pitch: { x: { at: number; least: number } | null; y: { at: number; least: number } | null }; /** The most stressed strut end: its stress and φ·fce, MPa, with the βs and βc it is read with (§23.4.3). */ strut: { stress: number; capacity: number; betaS: number; betaC: number; theta: number; at: 'column' | 'pile' }; node: { column: number; columnCap: number; pile: number; pileCap: number } } | null;
   shear: Array<{ dir: 'x' | 'y'; at: number; vu: number; phiVc: number }>;
-  punching: Array<{ at: string; vu: number; phiVc: number; bo: number; combo: string }>;
+  punching: Array<{ at: string; vu: number; phiVc: number; bo: number; combo: string; /** The sections round a column, where there is more than one to tell. */ sections?: SectionTold[] }>;
   section: { pu: number; phiPn: number; as: number; asMin: number; cage: { clear: number; least: number } };
   /** A pile pulled: its largest service and factored pull, kN, the allowable shaft friction of one pile (null where the ground is not stated by depth), the share of it the criterion counts in tension and what that gives, and its bars' φ·As·fy. */
   tension: { service: number; factored: number; shaft: number | null; share: number; capacity: number; phiTn: number };

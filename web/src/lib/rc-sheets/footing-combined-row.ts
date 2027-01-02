@@ -2,7 +2,8 @@ import { planAxis, planMoment, planSymbol } from '../axes/plan-names';
 import type { Fmt } from './format';
 import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { anchorageText, meshText } from './footing-mesh';
-import { punchSectionLine } from './footing-punching-row';
+import { toldOf } from './footing-critical';
+import { punchSectionLine, sectionSteps } from './footing-punching-row';
 import { soilChecks, standingChecks, upliftChecks } from './footing-needs';
 import { liftedChecks, liftedRatios, topSpacingChecks } from './footing-lifted';
 import { analyseCombined, proposeCombined, type CombinedAnalysis } from './footing-combined';
@@ -71,7 +72,7 @@ function steps(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted, code: F
     { label: 'rcSheets.s.footCombinedBand', formula: `${r.cols[i]!.demand.name}: b = c + d · Mu = (Nu/W)·v²/2 (${planAxis(r.across.dir)})`, value: `${cm(k.width)} cm · ${fmt(k.mu, 1)} kN·m → ${fmt(k.asReq, 2)} ≤ ${fmt(k.asProvided, 2)} cm²`, ok: k.asProvided >= k.asReq - 1e-6 },
     { label: `rcSheets.s.footVu${T}`, formula: `${code.oneWayFormula} (${code.oneWayClause})`, value: `${fmt(k.vu, 1)} ≤ ${fmt(k.phiVc, 1)} kN`, ok: k.vu <= k.phiVc + 1e-6 },
   ]);
-  const punch: Step[] = r.punching.map((p, i) => ({ label: 'rcSheets.s.footPunchVc', formula: `${r.cols[i]!.demand.name} (${p.position})`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa (${p.combo})`, ok: p.utilization <= 1 + 1e-6 }));
+  const punch: Step[] = r.punching.flatMap((p, i) => [{ label: 'rcSheets.s.footPunchVc', formula: `${r.cols[i]!.demand.name} (${p.position})`, value: `${fmt(p.vu, 3)} ≤ ${fmt(p.phiVc, 3)} MPa (${p.combo})`, ok: p.utilization <= 1 + 1e-6 }, ...sectionSteps(toldOf(p.load), fmt, r.cols[i]!.demand.name)]);
   return [
     { title: 'rcSheets.g.footCombined', steps: size },
     { title: 'rcSheets.g.footCombinedLine', steps: line },
