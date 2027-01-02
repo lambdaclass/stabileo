@@ -8,6 +8,7 @@
 import type { Vec3 } from './affine';
 import type { MeshOutput } from './mesher';
 import type { GridFrame } from './grid-mesh';
+import { onSide, type Line } from './seat-on-members';
 
 const TOL = 1e-6;
 const MERGE = 1e-4;
@@ -92,14 +93,15 @@ export function rectGrid(o: RectGridInput): MeshOutput | null {
     return Math.abs((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) < 1e-9 * Math.max(1, Math.hypot(r[0] - p[0], r[1] - p[1]))
       && q[0] > Math.min(p[0], r[0]) - TOL && q[0] < Math.max(p[0], r[0]) + TOL && q[1] > Math.min(p[1], r[1]) - TOL && q[1] < Math.max(p[1], r[1]) + TOL;
   }));
+  const sides = [o.outer, ...o.holes].flatMap((l) => l.map((p, k): Line => [p, l[(k + 1) % l.length]!]));
   const at = (i: number, j: number) => {
     const k = j * xs.length + i;
     let n = index.get(k);
     if (n === undefined) {
       n = points.length; index.set(k, n);
-      const q: P2 = [xs[i]!, ys[j]!];
-      points.push(to3(f, q));
-      if (onEdge(q)) boundary.add(n);
+      const q: P2 = [xs[i]!, ys[j]!], p = to3(f, q), side = onSide(p, sides, TOL);
+      points.push(side ?? p);
+      if (side || onEdge(q)) boundary.add(n);
     }
     return n;
   };

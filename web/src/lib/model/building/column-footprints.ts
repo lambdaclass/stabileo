@@ -65,6 +65,25 @@ export function footprintGrid(corners: readonly FootprintCorner[], size: number,
 
 export type FootprintCorner = { x: number; y: number; z?: number };
 
+/** The coordinates of the sides, as the corners give them: those within a micron of each other are one. Rounded, a side would leave the beam on it. */
+function sidesOf(values: readonly number[]): number[] {
+  return [...values].sort((p, q) => p - q).filter((v, i, all) => i === 0 || v - all[i - 1]! > EPS);
+}
+
+/** A point of the rectangle on the panel's own corners, which may be off it by less than a micron: each side stays straight between its two corners. */
+function throughCorners(corners: readonly FootprintCorner[], [x0, x1]: [number, number], [y0, y1]: [number, number], z: number): (x: number, y: number) => Vec3 {
+  const off = corners.map((c) => {
+    const right = c.x - x0 > x1 - c.x, far = c.y - y0 > y1 - c.y;
+    return { right, far, d: [c.x - (right ? x1 : x0), c.y - (far ? y1 : y0), (c.z ?? 0) - z] };
+  }).filter(({ d }) => d.some((v) => v !== 0));
+  if (!off.length) return (x, y) => [x, y, z];
+  return (x, y) => {
+    const s = (x - x0) / (x1 - x0), t = (y - y0) / (y1 - y0), p: Vec3 = [x, y, z];
+    for (const { right, far, d } of off) for (const k of [0, 1, 2] as const) p[k] += (right ? s : 1 - s) * (far ? t : 1 - t) * d[k]!;
+    return p;
+  };
+}
+
 export function buildFootprintGrid(
   corners: readonly FootprintCorner[], columns: readonly ColumnFootprint[],
   stations: (a: number, b: number, faces: number[], axis: 'x' | 'y') => number[],
@@ -73,8 +92,7 @@ export function buildFootprintGrid(
   if (corners.length !== 4) return null;
   const z = corners[0]!.z ?? 0;
   if (corners.some((c) => Math.abs((c.z ?? 0) - z) > EPS)) return null;
-  const xs0 = [...new Set(corners.map((c) => Math.round(c.x * 1e6) / 1e6))].sort((p, q) => p - q);
-  const ys0 = [...new Set(corners.map((c) => Math.round(c.y * 1e6) / 1e6))].sort((p, q) => p - q);
+  const xs0 = sidesOf(corners.map((c) => c.x)), ys0 = sidesOf(corners.map((c) => c.y));
   if (xs0.length !== 2 || ys0.length !== 2) return null;
   const [x0, x1] = xs0 as [number, number], [y0, y1] = ys0 as [number, number];
   const inside = (c: ColumnFootprint) => c.x > x0 - c.hx - EPS && c.x < x1 + c.hx + EPS && c.y > y0 - c.hy - EPS && c.y < y1 + c.hy + EPS;
@@ -86,7 +104,8 @@ export function buildFootprintGrid(
   for (let i = 0; i < 4; i++) { const p = corners[i]!, q = corners[(i + 1) % 4]!; area += p.x * q.y - q.x * p.y; }
   const points: Vec3[] = [];
   const at = (i: number, j: number) => j * xs.length + i;
-  for (const y of ys) for (const x of xs) points.push([x, y, z]);
+  const onCorners = throughCorners(corners, [x0, x1], [y0, y1], z);
+  for (const y of ys) for (const x of xs) points.push(onCorners(x, y));
   const cells: number[][] = [];
   for (let j = 0; j + 1 < ys.length; j++) {
     for (let i = 0; i + 1 < xs.length; i++) {

@@ -1,4 +1,5 @@
 import { cross, dot, type Vec3 } from './affine';
+import { mitc4Distorted } from '../physical/plate';
 import { validCells } from './mesh-apply';
 import { MAX_MESH_CELLS, MAX_MESH_POINTS, type MeshOutput } from './mesher';
 
@@ -97,7 +98,7 @@ function transition(ring: number[], points: readonly Vec3[], normal: Vec3, quads
   const at = (i: number) => ({ x: points[i]![0], y: points[i]![1], z: points[i]![2] });
   const cells: number[][] = [];
   while (ring.length > 3) {
-    if (quads && ring.length === 4 && validCells(ring, at).length === 1) return [...cells, ring];
+    if (quads && ring.length === 4 && validCells(ring, at).length === 1 && !mitc4Distorted(ring.map(i => points[i]!))) return [...cells, ring];
     let best = -1, score = 0;
     for (let i = 0; i < ring.length; i++) {
       const ia = ring[(i + ring.length - 1) % ring.length]!, ib = ring[i]!, ic = ring[(i + 1) % ring.length]!;
