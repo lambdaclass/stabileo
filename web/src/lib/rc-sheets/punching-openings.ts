@@ -1,5 +1,5 @@
 import { withinReach, type SlabOpening } from '../engine/detailing/slab-openings';
-import { closedShare, perimeterLeft } from './opening-cut';
+import { asWideAsLong, closedShare, perimeterLeft } from './opening-cut';
 import { ec2SetOf } from './ec2/basis';
 import { check, type SheetCode } from './types';
 import { withCriterion } from './criteria';
@@ -26,6 +26,9 @@ export function openingReach(code: SheetCode, h: number, d: number): { reach: nu
 /** The codes whose check takes the stress from the section the openings leave, its own centroid and polar moment with it. */
 const byStatics = (code: SheetCode) => !(ec2SetOf(code) || code === 'ts500-2000' || code === 'nbr6118-2023');
 
+/** The codes that take an opening longer towards the column than across as √(l1·l2) wide: EN 1992-1-1 Fig. 6.14 and its annexes, and NBR 6118. */
+const widensLongOnes = (code: SheetCode) => !!ec2SetOf(code) || code === 'nbr6118-2023';
+
 /** A joint with only the openings its code takes off the perimeter. */
 export function nearOpenings(d: PunchingDemand, code: SheetCode, c: Pick<PunchingContext, 'cover' | 'topBarDia'>): PunchingDemand {
   const { reach, strips } = openingReach(code, d.thickness, d.thickness - c.cover - c.topBarDia / 1000), joint = withinReach(d.joint, reach, strips);
@@ -33,17 +36,18 @@ export function nearOpenings(d: PunchingDemand, code: SheetCode, c: Pick<Punchin
 }
 
 /** A punching row with the line that says what the openings near its column take off its control perimeter, which its check already counts. */
-function withOpeningLine(row: PunchingRow, code: SheetCode, openings: readonly SlabOpening[] | undefined): PunchingRow {
+function withOpeningLine(row: PunchingRow, code: SheetCode, openings: readonly SlabOpening[] | undefined, drawn = openings): PunchingRow {
   if (!row.figure || row.status === 'none' || !openings?.length) return row;
   const { reach, clause } = openingReach(code, row.demand.thickness, row.figure.d), cut = perimeterLeft(row.figure, openings);
   const share = byStatics(code) ? cut.share : Math.max(cut.share, closedShare(row.figure, openings));
   if (!(share > 1e-9)) return row;
   const line = check('rcSheets.v.punchingOpening', row.utilization <= 1 + 1e-9, { clause, demand: `bo,eff = ${(row.figure.bo * (1 - share)).toFixed(3)} m (${Math.round(share * 100)} %)`, capacity: `bo = ${row.figure.bo.toFixed(3)} m`, ratio: row.utilization });
-  return { ...row, verifications: [...row.verifications, line], figure: { ...row.figure, opening: { share, reach, left: cut.left, outlines: openings.map((k) => k.outline) } } };
+  return { ...row, verifications: [...row.verifications, line], figure: { ...row.figure, opening: { share, reach, left: cut.left, outlines: (drawn ?? []).map((k) => k.outline) } } };
 }
 
 /** A code's punching check of a joint with its slab's openings; the row keeps the joint with all of them, as one of another thickness reaches others. */
 export function punchingRowOf(rules: { punchingRow: (d: PunchingDemand, c: PunchingContext, fmt: Fmt) => PunchingRow }, code: SheetCode, d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
-  const near = nearOpenings(d, code, c);
-  return withOpeningLine({ ...rules.punchingRow(near, c, fmt), demand: d }, code, near.joint.openings);
+  const near = nearOpenings(d, code, c), { openings, b, h } = near.joint, depth = d.thickness - c.cover - c.topBarDia / 1000;
+  const taken = openings && depth > 0 && widensLongOnes(code) ? { ...near, joint: { ...near.joint, openings: asWideAsLong(openings, b, h, 2 * depth) } } : near;
+  return withOpeningLine({ ...rules.punchingRow(taken, c, fmt), demand: d }, code, taken.joint.openings, openings);
 }

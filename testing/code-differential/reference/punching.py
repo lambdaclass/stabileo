@@ -247,6 +247,34 @@ def round_left(c1, c2, off, slab, holes):
     return [p for side in best[1].values() for p in side], [p for side in left.values() for p in side], any(not side for side in left.values())
 
 
+def widened(hole, c1, c2, off):
+    """A hole as EN 1992-1-1 Fig. 6.14 takes it: with l1 its length away from the column and l2 its width, one with l1 > l2 is drawn √(l1·l2) wide, as much on each side.
+
+    The figure has the hole straight in front of a face. Where a rectangular hole stands in a diagonal, l1 is tried along
+    both pairs of its sides and along the line from the column's centre to its own, whenever the whole hole is past the
+    column that way, and the drawing that leaves the least contour is kept. The hole is given by its corners in turn.
+    """
+    far = 1e3
+    length_left = lambda h: sum(p[2] for p in round_left(c1, c2, off, (-far, -far, far, far), [h])[1])
+    centre = (sum(p[0] for p in hole) / 4, sum(p[1] for p in hole) / 4)
+    headings = [math.atan2(centre[1], centre[0])]
+    for a, b in ((hole[0], hole[1]), (hole[1], hole[2])):
+        t = math.atan2(b[1] - a[1], b[0] - a[0])
+        headings += [t, t + math.pi]
+    best, least = hole, length_left(hole)
+    for t in headings:
+        seen = turned(hole, math.degrees(t))
+        column = turned([(sx * c1 / 2, sy * c2 / 2) for sx in (1, -1) for sy in (1, -1)], math.degrees(t))
+        l1, l2 = (max(p[i] for p in seen) - min(p[i] for p in seen) for i in (0, 1))
+        if min(p[0] for p in seen) < max(p[0] for p in column) - 1e-9 or l1 <= l2 * (1 + 1e-9):
+            continue
+        axis = (max(p[1] for p in seen) + min(p[1] for p in seen)) / 2
+        drawn = turned([(x, axis + (y - axis) * math.sqrt(l1 * l2) / l2) for x, y in seen], -math.degrees(t))
+        if length_left(drawn) < least - 1e-9:
+            best, least = drawn, length_left(drawn)
+    return best
+
+
 K_TABLE = ((0.5, 0.45), (1.0, 0.60), (2.0, 0.70), (3.0, 0.80))
 
 

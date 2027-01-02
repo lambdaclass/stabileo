@@ -578,7 +578,9 @@ PUNCHING_OPENINGS = (('beside', 0.35, 0.35, 0, None, ((0.325, -0.15, 0.725, 0.15
                      ('on-two-sides', 0.35, 0.35, 0, None, ((0.325, -0.15, 0.725, 0.15), (-0.70, 0.10, -0.40, 0.50))), ('takes-a-side', 0.35, 0.35, 0, None, ((0.325, -0.45, 0.925, 0.45),)),
                      ('oblong-column-turned', 0.30, 0.50, 30, None, ((0.40, -0.05, 0.90, 0.35),)), ('beside-an-edge-column', 0.35, 0.35, 0, 0.0, ((0.325, -0.15, 0.725, 0.15),)),
                      ('takes-a-side-of-a-large-column', 0.70, 1.25, 0, None, ((-0.47, 0.75, 0.47, 1.35),)),
-                     ('a-metre-away', 0.35, 0.35, 0, None, ((1.275, -0.60, 1.875, 0.60),)))
+                     ('a-metre-away', 0.35, 0.35, 0, None, ((1.275, -0.60, 1.875, 0.60),)),
+                     ('long-towards-the-column', 0.40, 0.40, 0, None, ((0.35, -0.15, 1.55, 0.15),)), ('long-across', 0.40, 0.40, 0, None, ((0.80, -0.60, 1.10, 0.60),)),
+                     ('long-in-a-diagonal', 0.40, 0.40, 0, None, ((0.35, 0.35, 1.55, 0.65),)))
 
 
 def opening_cases():
@@ -619,9 +621,11 @@ def opening_cases_by_coefficient():
         for tag, cx, cy, turn, past, holes in PUNCHING_OPENINGS:
             slab = (-(bay if past is None else past), -bay, bay, bay)
             seen = [punching.turned(punching.corners(k), turn) for k in holes]
+            if law != 'ts500':
+                seen = [punching.widened(k, cx, cy, 2 * d) for k in seen]
             common = dict(area='concrete', code=code, tier='fast', seed=None, group='punching', required=['punching'],
                           inputs=dict(column_x_m=cx, column_y_m=cy, column_turn_deg=turn, slab_m=list(slab), openings_m=[list(k) for k in holes], h_mm=h * 1000, clear_cover_mm=cover * 1000, top_bar_dia_mm=dia, fck_MPa=fck, fyk_MPa=concrete.steel_grade(code)))
-            hidden = 'the part of the contour between the lines from the column\'s centre tangent to an opening is ineffective'
+            hidden = 'the part of the contour between the lines from the column\'s centre tangent to an opening is ineffective' + ('' if law == 'ts500' else '; an opening longer away from the column than wide is taken √(l1·l2) wide (EN 1992-1-1 Fig. 6.14)')
             if law == 'ts500':
                 bo, edges, segments = punching.critical(cx, cy, d / 2, slab)
                 left = [punching.beyond(s, [] if tag == 'a-metre-away' else seen) for s in segments]

@@ -35,6 +35,10 @@ Where the column also takes moment, the shift of the centroid can add to it or s
 
 The sheets used to divide the final ratio by the share of the perimeter left. Under NBR 6118 that ratio is the top steel asked for over the 2 % it may count, which grows with the cube of the stress, so the joint took more shear than the code allows: with an eighth of the contour lost, up to 9 % more. Under EN 1992-1-1 the ratio is 1 as soon as the joint needs top steel, so any opening near made it fail where more top steel was enough. Both now ask for the steel the section left needs.
 
+## An opening longer towards the column than wide
+
+EN 1992-1-1 Fig. 6.14 takes it √(l1·l2) wide, with l1 its length away from the column and l2 its width. The sheets drew the tangents to the opening as it stands. For a 400 × 400 mm column and a 300 mm wide opening 150 mm from its face, the stress grows by 6 % where the opening is 600 mm long, 13 % at 1.2 m and 22 % at 2.4 m. It applies to EN 1992-1-1, its annexes and NBR 6118. In a diagonal the figure gives no measure, and the reading that hides the most perimeter is taken.
+
 ## A whole side taken
 
 Under the codes that check by statics, the strength takes αs by the sides left, or the whole section's where that gives less. The others set their coefficients by the column's position and say nothing of a section with a side gone, so the joint is reported as not verified. So is any joint where no two sides square to each other are left.

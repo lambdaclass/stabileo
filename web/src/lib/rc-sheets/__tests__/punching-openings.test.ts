@@ -4,6 +4,7 @@ import { punchingDemands } from '../demands';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
 import { nearOpenings, openingReach, punchingRowOf } from '../punching-openings';
+import { asWideAsLong } from '../opening-cut';
 import type { SheetCode } from '../types';
 
 type Box = [number, number, number, number];
@@ -83,6 +84,34 @@ describe('a slab joint with an opening beside its column', () => {
       if (byPosition) expect(r.verifications.map((k) => k.label), code).toContain('rcSheets.v.punchingOpeningSide');
       else expect(r.utilization, code).toBeGreaterThan(1.5 * row(code, []).utilization);
     }
+  });
+});
+
+describe('an opening longer towards the column than wide', () => {
+  const LONG: Box = [0.35, -0.15, 1.55, 0.15], AS_WIDE: Box = [0.35, -0.3, 0.95, 0.3], ACROSS: Box = [0.8, -0.6, 1.1, 0.6];
+  const used = (code: SheetCode, hole: Box) => row(code, [hole], { ex: 0.05 }).utilization;
+
+  it.each(['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete', 'nbr6118-2023'] as const)('%s takes it √(l1·l2) wide, from every side, and draws it as it is', (code) => {
+    expect(used(code, LONG)).toBeCloseTo(used(code, AS_WIDE), 9);
+    const shares = ([[0.35, -0.15, 1.55, 0.15], [-1.55, -0.15, -0.35, 0.15], [-0.15, 0.35, 0.15, 1.55], [-0.15, -1.55, 0.15, -0.35]] as Box[]).map((hole) => row(code, [hole]).figure!.opening!);
+    for (const k of shares) expect(k.share).toBeCloseTo(shares[0]!.share, 9);
+    expect(Math.max(...shares[0]!.outlines[0]!.map((p) => p.y))).toBeCloseTo(0.15, 9);
+  });
+
+  it('leaves one wider than long as it is, and so do the codes that give no such rule', () => {
+    const d = 0.168, half = 0.2 + 2 * d, { share } = row('en1992-1-1', [ACROSS]).figure!.opening!;
+    const t = 0.6 / 0.8, lost = (x: number) => { let a = 0; const n = 200000; for (let i = 0; i < n; i++) { const w = ((i + 0.5) / n) * (Math.PI / 2); if ((0.2 + 2 * d * Math.sin(w)) / (0.2 + 2 * d * Math.cos(w)) < x) a++; } return (a / n) * Math.PI * d; };
+    expect(share).toBeCloseTo((0.4 + 2 * lost(t)) / (1.6 + 4 * Math.PI * d), 4);
+    expect(half * t).toBeGreaterThan(0.2);
+    for (const code of ['cirsoc201-2025', 'aci318-19', 'ts500-2000'] as const) expect(used(code, LONG), code).toBeLessThan(used(code, AS_WIDE) - 0.01);
+  });
+
+  it('in a diagonal hides at least what its own outline does, and one abreast of the column is taken as it stands', () => {
+    const wide = (o: Box) => { const k = { outline: [{ x: o[0], y: o[1] }, { x: o[2], y: o[1] }, { x: o[2], y: o[3] }, { x: o[0], y: o[3] }], inStrip: false }; return [k, asWideAsLong([k], 0.4, 0.4, 0.336)[0]!] as const; };
+    const [diagonal, grown] = wide([0.35, 0.35, 1.55, 0.65]), [slot, same] = wide([-0.3, 0.35, 3, 0.65]);
+    expect(Math.min(...grown.outline.map((p) => p.y))).toBeCloseTo(0.5 - 0.3, 9);
+    expect(Math.min(...diagonal.outline.map((p) => p.y))).toBe(0.35);
+    expect(same).toBe(slot);
   });
 });
 
