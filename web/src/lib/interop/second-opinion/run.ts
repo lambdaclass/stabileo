@@ -147,10 +147,9 @@ function ourModes(n: number): XMode[] {
   const d = meshedDynamicInput();
   const res = onMembers(solveModal3D(d.input, d.densities, n), d.sub) as unknown as string | { modes: Array<{ period: number; massRatioX?: number; massRatioY?: number; massRatioZ?: number }> };
   if (typeof res === 'string') throw new Error(res);
-  const ratios = !(d.input.constraints?.length);
   return res.modes.map((m, k) => ({
     mode: k + 1, period: m.period,
-    ...(ratios && m.massRatioX !== undefined ? { ux: m.massRatioX, uy: m.massRatioY, uz: m.massRatioZ } : {}),
+    ...(m.massRatioX !== undefined ? { ux: m.massRatioX, uy: m.massRatioY, uz: m.massRatioZ } : {}),
   }));
 }
 

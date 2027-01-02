@@ -736,9 +736,7 @@ PRO's advanced analyses:
   as the combinations. Modal can ask for modes **up to 90 % of the mass**: it adds modes
   until the cumulative participating mass reaches 90 % in X and in Y, or says so when the model has
   no more. The masses come from the **mass source** (self-weight only, or chosen cases with their
-  factors). With node links the engine's mass ratios are not reliable: modal then gives
-  frequencies and shapes but uses the number of modes asked for and says so, and spectral is not
-  offered. Spectral builds the INPRES-CIRSOC 103 spectrum from the zone, the site class and its
+  factors). With diaphragms and node links it gives the mass ratios too. Spectral builds the INPRES-CIRSOC 103 spectrum from the zone, the site class and its
   parameters (ca, cv, T1 to T3, γr, R and ξ), combines the modes by CQC (complete quadratic
   combination, with the ξ you set) or SRSS (square root of the sum of squares), and needs a modal
   run first. It can also run on one of the **project's spectra**: tables of Sa (in g or m/s²) or Sd
@@ -822,8 +820,7 @@ the members' axis, without their offsets, and the hinges of the **Hinge i** and
 **Hinge j** columns. Sliding joints and per-degree-of-freedom releases set when editing a member are
 taken into account by **Solve**; before an advanced analysis, the program asks for them to be
 removed. **Modal** works with the model's members and shells; its diaphragms are set in
-**Specifications › Node links** (the panel says how many there are), and with them it gives
-frequencies and shapes but not reliable mass ratios.
+**Specifications › Node links** (the panel says how many there are).
 
 ### Report
 

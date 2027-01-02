@@ -14,12 +14,12 @@ export function peakOf(displacements: unknown): number | null {
   return all.length ? sig(all.reduce((a, b) => Math.max(a, b), 0)) : null;
 }
 
-export function modalFacts(result: Row, constrained = false): Record<string, unknown> {
+export function modalFacts(result: Row): Record<string, unknown> {
   const modes = rows(result.modes).slice(0, MODES).map((m, i) => ({
     mode: i + 1, periodS: sig(m.period), frequencyHz: sig(m.frequency),
-    ...(constrained ? {} : { massRatioX: share(m.massRatioX), massRatioY: share(m.massRatioY), massRatioZ: share(m.massRatioZ) }),
+    massRatioX: share(m.massRatioX), massRatioY: share(m.massRatioY), massRatioZ: share(m.massRatioZ),
   }));
-  return { modes, found: rows(result.modes).length, ...(constrained ? {} : { totalMassRatioX: share(result.cumulativeMassRatioX), totalMassRatioY: share(result.cumulativeMassRatioY), totalMassRatioZ: share(result.cumulativeMassRatioZ) }) };
+  return { modes, found: rows(result.modes).length, totalMassRatioX: share(result.cumulativeMassRatioX), totalMassRatioY: share(result.cumulativeMassRatioY), totalMassRatioZ: share(result.cumulativeMassRatioZ) };
 }
 
 export const bucklingFacts = (result: Row): Record<string, unknown> => ({ criticalLoadFactors: rows(result.modes).slice(0, MODES).map((m) => sig(m.loadFactor)) });
