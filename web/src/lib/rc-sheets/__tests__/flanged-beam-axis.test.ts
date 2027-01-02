@@ -63,7 +63,7 @@ describe('the moments a beam of T section is designed with', () => {
     for (const [section, rise] of [[L_SHAPE, E], [{ ...L_SHAPE, rotation: 180 }, -E], [{ ...TEE, rotation: 180 }, -E]] as const) for (const pull of [200, -200]) {
       const d = demand(section, pull, -60), same = demand(WEB, pull, -60 - pull * rise);
       expect(d.combos[0]!.mSpan).toBeCloseTo(-60 - pull * rise, 9);
-      for (const code of SHEET_CODE_LIST) expect(combo(row(code, d, cage(thin, thick))).ratio, code).toBeCloseTo(combo(row(code, same, cage(thin, thick))).ratio, 9);
+      for (const code of SHEET_CODE_LIST) expect(combo(row(code, d, cage(thin, thick))).ratio, code).toBeCloseTo(combo(row(code, same, cage(thin, thick))).ratio!, 9);
     }
   });
 
