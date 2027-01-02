@@ -54,8 +54,8 @@ if (BUILD_FEATURES.buildingModes) {
   });
 
   /** A PDF of one page, 400 by 200 points, with a black line of 200 points across its middle. */
-  function pdfPlan(): Buffer {
-    const draw = '4 w 100 100 m 300 100 l S', parts = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 200] /Contents 4 0 R /Resources << >> >>', `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`];
+  function pdfPlan(draw = '4 w 100 100 m 300 100 l S'): Buffer {
+    const parts = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 200] /Contents 4 0 R /Resources << >> >>', `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`];
     let out = '%PDF-1.4\n'; const starts: number[] = [];
     parts.forEach((p, i) => { starts.push(out.length); out += `${i + 1} 0 obj\n${p}\nendobj\n`; });
     const xref = out.length;
@@ -382,6 +382,63 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('works-menu').click();
       const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('dossier-pdf').click()]);
       expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe('%PDF-');
+    });
+  });
+
+  test.describe('@smoke site walk on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    test('a drawing is marked with its photo, the walk closes, and a new version asks for the marks where it changed', async ({ pro: page }) => {
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+      const wall = '4 w 40 40 m 360 40 l S 40 40 m 40 160 l S', walk = async () => (await project(page)).designData.site.works.walk;
+      const still = async () => { let was = ''; await expect.poll(async () => { const now = JSON.stringify(await page.getByTestId('stage-page').boundingBox()), same = now === was; was = now; return same; }).toBe(true); return JSON.parse(was); };
+      const tap = async (x: number, y: number) => { const p = await still(); await page.touchscreen.tap(p.x + x * p.width, p.y + y * p.width); };
+      const bring = async (draw: string, of?: string) => {
+        await page.getByTestId('plans-file').setInputFiles({ name: 'E-03 Planta.pdf', mimeType: 'application/pdf', buffer: pdfPlan(draw) });
+        await expect(page.getByTestId('plan-draft')).toBeVisible({ timeout: 20_000 });
+        if (of) await page.getByTestId('draft-of').selectOption({ index: 1 }); else { await page.getByTestId('draft-number').fill('E-03'); await page.getByTestId('draft-title').fill('Ground floor'); }
+        await page.getByTestId('plans-save').click();
+      };
+      await page.locator('select', { has: page.locator('option[value="works"]') }).first().selectOption('works');
+      await page.getByTestId('works-plans').click();
+      await bring(wall);
+      await expect(page.getByTestId('stage-page')).toBeVisible();
+      await page.getByTestId('walk-start').click();
+      await page.getByTestId('who-name').fill('Ana'); await page.getByTestId('walk-who-go').click();
+      await expect(page.getByTestId('walk-bar')).toBeVisible();
+
+      await tap(0.5, 0.2);
+      await expect(page.getByTestId('mark-text')).toBeVisible();
+      await page.getByTestId('photo-camera').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+      await expect(page.getByTestId('photo')).toHaveCount(1);
+      await page.getByTestId('mark-text').fill('Crack beside the opening'); await page.getByTestId('mark-to').fill('Masons'); await page.getByTestId('mark-in-3').click();
+      const pin = (await page.getByTestId('pin').boundingBox())!, panel = (await page.getByTestId('works-panel').boundingBox())!;
+      expect(pin.y + pin.height).toBeLessThan(panel.y + 1);
+      await page.getByTestId('mark-done').click();
+      await tap(0.1, 0.25);
+      await page.getByTestId('mark-text').fill('Cover spacers missing'); await page.getByTestId('mark-kind-missing').click(); await page.getByTestId('mark-done').click();
+      await tap(0.8, 0.1);
+      await page.getByTestId('mark-done').click();
+      await expect(page.getByTestId('pin')).toHaveCount(3);
+
+      await page.getByTestId('walk-open').click(); await page.getByTestId('walk-close').click();
+      const kept = await walk();
+      expect(kept.marks.map((m: { text: string; to?: string; kind: string; photos: unknown[] }) => [m.text, m.to, m.kind, m.photos.length])).toEqual([['Crack beside the opening', 'Masons', 'fix', 1], ['Cover spacers missing', 'Masons', 'missing', 0]]);
+      expect(kept.marks[0].due).toBe(await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 3); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); }));
+      expect(kept.marks[0].spot.page.x).toBeCloseTo(0.5, 2); expect(kept.marks[0].spot.page.y).toBeCloseTo(0.2, 2);
+      expect(kept.walks[0].closedAt).toBeTruthy();
+
+      await page.getByTestId('works-panel').locator('.x').click();
+      await page.getByTestId('works-sheet-back').click();
+      await page.getByTestId('plans-add').click();
+      await bring(`${wall} 200 90 m 200 140 l S`, 'E-03');
+      await page.getByTestId('works-view-marks').click();
+      await page.getByTestId('marks-look').click();
+      await expect(page.getByTestId('mark-row')).toHaveCount(1);
+      await page.getByTestId('mark-row').click();
+      await expect(page.getByTestId('mark-look')).toContainText('B');
+      await page.getByTestId('note-text').fill('Filled and painted'); await page.getByTestId('note-fixed').click();
+      await expect(page.getByTestId('mark-state')).toHaveText('Fixed, to check');
+      expect((await walk()).marks[0].notes[0]).toMatchObject({ text: 'Filled and painted', state: 'fixed', by: 'Ana' });
     });
   });
 

@@ -8,6 +8,8 @@
   import { lotOf } from '../../../lib/building/works/strength';
   import { currentSchedule } from '../../../lib/building/works/schedule';
   import { isQuiet, pourWatch } from '../../../lib/building/works/watch';
+  import { isLate, isPending, lookAgain, walkData } from '../../../lib/building/walk/marks';
+  import MarkRow from '../walk/MarkRow.svelte';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
 
   let { go }: { go: (p: Panel) => void } = $props();
@@ -24,6 +26,7 @@
     const es = b.elements.filter((e) => e.levelId === l.id && concreteToBuild(e)), all = es.reduce((n, e) => n + e.volume, 0), done = es.filter((e) => statusOf(e.uid, d, b, today()).pours.length).reduce((n, e) => n + e.volume, 0);
     return { l, all, done };
   }).filter((x) => x.all > 0).reverse());
+  const walk = $derived(walkData()), marks = $derived(walk.marks.filter(isPending).sort((x, y) => Number(isLate(y)) - Number(isLate(x)) || Number(!!lookAgain(y, walk, b)) - Number(!!lookAgain(x, walk, b)) || y.number - x.number));
   const show = (uid: string) => { const e = b.byUid.get(uid); if (!e) return; worksUi.pick([uid]); go({ kind: 'element', uid }); };
 </script>
 
@@ -49,6 +52,8 @@
     {#each s.toBreak.slice(0, 12) as x (x.sampleId)}<button class="line" onclick={() => go({ kind: 'test', sampleId: x.sampleId })} data-testid="to-break-row"><span>{x.mark}<small>{tp('works.pourN', { n: x.pour.number })}</small></span><em class={x.status.state}>{t(`works.sample.${x.status.state}`)} · {date(x.status.dueDate)}</em></button>{/each}
     {#if !s.toBreak.length}<p class="sub">{t('works.nothingToBreak')}</p>{/if}
   </section>
+
+  {#if walk.marks.length}<section><div class="head"><h3>{t('works.view.marks')}</h3><button class="link" onclick={() => (worksUi.view = 'marks')} data-testid="board-marks">{t('works.markFilter.all')}</button></div>{#each marks.slice(0, 6) as m (m.id)}<MarkRow {m} d={walk} {b} onopen={() => go({ kind: 'mark', id: m.id })} />{/each}{#if !marks.length}<p class="sub">{t('works.mark.allDone')}</p>{/if}</section>{/if}
 
   <section>
     <h3>{t('works.board.issues')}</h3>
