@@ -117,7 +117,7 @@ function punching(code: SheetCode, c: BankCase): Observed {
     sets: [{ name: 'U', result: { elementForces: [{ elementId: 1, length: Z, nStart: -v, nEnd: -v, ...UNLOADED, mzEnd: mx, myEnd: my }] } }],
   } as never);
   const r = punchingRowOf(rulesFor(code), code, d!, { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, topBarDia: i.top_bar_dia_mm }, fmt);
-  return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 ? 'ok' : 'fail' };
+  return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 + 1e-9 ? 'ok' : 'fail' };
 }
 
 export function runConcrete(code: string, c: BankCase): Observed | { error: string } {

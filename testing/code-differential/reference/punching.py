@@ -220,6 +220,53 @@ def nbr_interior(c1, c2, d, fck, ex, ey):
     return min(loads), sum(p[2] for p in walk_closed(c1, c2, 2 * d))
 
 
+def round_left(c1, c2, off, slab, holes):
+    """The shortest contour off from a column, quarter circles at its corners, closed round it or carried to the slab's lower edges: all its pieces (x, y, length), those no hole hides, and whether one of its sides, with the half of each corner next to it, is wholly hidden."""
+    best = None
+    for to_x in (False, True):
+        for to_y in (False, True):
+            if (not to_x and slab[0] > -c1 / 2 - off) or (not to_y and slab[1] > -c2 / 2 - off):
+                continue
+            x0, y0 = slab[0] if to_x else -c1 / 2, slab[1] if to_y else -c2 / 2
+            runs = dict(e=[((c1 / 2 + off, y0), (c1 / 2 + off, c2 / 2))], n=[((x0, c2 / 2 + off), (c1 / 2, c2 / 2 + off))])
+            if not to_x:
+                runs['w'] = [((-c1 / 2 - off, y0), (-c1 / 2 - off, c2 / 2))]
+            if not to_y:
+                runs['s'] = [((x0, -c2 / 2 - off), (c1 / 2, -c2 / 2 - off))]
+            sides_ = {name: [(a[0] + (b[0] - a[0]) * (i + 0.5) / PIECES, a[1] + (b[1] - a[1]) * (i + 0.5) / PIECES, math.dist(a, b) / PIECES) for a, b in run for i in range(PIECES)] for name, run in runs.items()}
+            for sx, sy, across, up in ((1, 1, 'e', 'n'), (1, -1, 'e', 's'), (-1, 1, 'w', 'n'), (-1, -1, 'w', 's')):
+                if across in sides_ and up in sides_:
+                    for i in range(PIECES):
+                        t = (i + 0.5) / PIECES * math.pi / 2
+                        sides_[across if t < math.pi / 4 else up].append((sx * (c1 / 2 + off * math.cos(t)), sy * (c2 / 2 + off * math.sin(t)), math.pi * off / 2 / PIECES))
+            u = sum(p[2] for side in sides_.values() for p in side)
+            if best is None or u < best[0]:
+                best = u, sides_
+    shades = [hides(h)[1] for h in holes]
+    left = {name: [p for p in side if not any(hidden(p) for hidden in shades)] for name, side in best[1].items()}
+    return [p for side in best[1].values() for p in side], [p for side in left.values() for p in side], any(not side for side in left.values())
+
+
+K_TABLE = ((0.5, 0.45), (1.0, 0.60), (2.0, 0.70), (3.0, 0.80))
+
+
+def by_coefficient(law, c1, c2, d, slab, fck, ex, ey, holes):
+    """The shear a joint carries without stirrups under EN 1992-1-1 or NBR 6118 with holes near the column, kN, and the contour at 2d they leave, m; None for the shear where a side is wholly hidden, which neither standard gives coefficients for.
+
+    v = V/(u·d) + k·M/(W·d), u and W = ∫|e| dl both over the contour that is left and e from the axis through the column's centre, which is where each standard takes its moment. The top steel is the 2 % they count at most.
+    """
+    _, left, lost = round_left(c1, c2, 2 * d, slab, holes)
+    u = sum(p[2] for p in left)
+    if lost:
+        return None, u
+    wx, wy = sum(abs(p[0]) * p[2] for p in left), sum(abs(p[1]) * p[2] for p in left)
+    moment = between(K_TABLE, c1 / c2) * abs(ex) / wx + between(K_TABLE, c2 / c1) * abs(ey) / wy
+    size = min(2.0, 1 + math.sqrt(0.20 / d))
+    if law == 'nbr':
+        return 0.13 * size * (100 * 0.02 * fck) ** (1 / 3) * 1000 * d / (1 / u + moment), u
+    return 0.18 / 1.5 * size * (100 * 0.02 * fck) ** (1 / 3) * 1000 * d / max(1.15 / u, 1 / u + moment), u
+
+
 def capacity(law, c1, c2, d, slab, fck, ex, ey, holes=()):
     """The shear the joint carries when it acts at (ex, ey) from the column's centre, kN, and its control section, m, without what the holes make ineffective. A joint with a side wholly lost is one of as many sides as are left; the strength is the lesser of the whole section's and of what is left."""
     bo, edges, segments = critical(c1, c2, d / 2, slab)

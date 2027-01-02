@@ -31,7 +31,9 @@ Where the column also takes moment, the shift of the centroid can add to it or s
 | Codes | What changes |
 |---|---|
 | CIRSOC 201, ACI 318 and the codes that check by the same statics | the length, the centroid, the polar moments and γv of the section left |
-| EN 1992-1-1 and its annexes, NBR 6118, TS 500 | the length lost is read on the perimeter as it runs, and is never less than round the whole column |
+| EN 1992-1-1 and its annexes, NBR 6118, TS 500 | the length lost is read on the perimeter as it runs, never less than round the whole column, and goes into the code's own stress; a moment also counts by the modulus W that is left, where the openings take more of W than of u |
+
+The sheets used to divide the final ratio by the share of the perimeter left. Under NBR 6118 that ratio is the top steel asked for over the 2 % it may count, which grows with the cube of the stress, so the joint took more shear than the code allows: with an eighth of the contour lost, up to 9 % more. Under EN 1992-1-1 the ratio is 1 as soon as the joint needs top steel, so any opening near made it fail where more top steel was enough. Both now ask for the steel the section left needs.
 
 ## A whole side taken
 

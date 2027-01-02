@@ -1,6 +1,7 @@
 import { checkSlabJointPunching, jointPosition, withEverySide } from '../slab-punching';
 import type { Fmt } from '../format';
 import { uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
+import { openingsTake } from '../opening-cut';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { alphaV2, nbrMat } from './basis';
 
@@ -35,17 +36,18 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const bx = d.joint.b, by = d.joint.h;
   const interior = position.position === 'interior';
-  const u = 2 * (bx + by) + 4 * Math.PI * dd, u0 = 2 * (bx + by);
+  const whole = 2 * (bx + by) + 4 * Math.PI * dd, outline = { b: bx, h: by, offset: 2 * dd, rounded: true, position: 'interior' as const };
+  const take = openingsTake(outline, interior && dd > 0 ? d.joint.openings : undefined), u = whole * take.kept, u0 = 2 * (bx + by);
   const ke = dd > 0 ? keOf(dd) : 0;
   const tauRd2 = 0.27 * alphaV2(t) * t.fcd;
   const usable = r.contributions.filter(k => k.status !== 'UNSUPPORTED');
   const per = usable.map((k) => {
     const f = d.joint.forces.find((x) => x.combinationId === k.combinationId);
-    const mx = Math.abs(f?.unbalancedMomentX ?? 0), my = Math.abs(f?.unbalancedMomentY ?? 0);
+    const mx = take.alongH * Math.abs(f?.unbalancedMomentX ?? 0), my = take.alongB * Math.abs(f?.unbalancedMomentY ?? 0);
     const fsd = Math.abs(k.Vu);
     const term = (m: number, c1: number, c2: number) => (m > 1e-9 ? kOf(c1 / c2) * m / (wpOf(c1, c2, dd) * dd) : 0);
-    const tau = (fsd / (u * dd) + term(mx, by, bx) + term(my, bx, by)) / 1000;
-    const tau0 = (fsd / (u0 * dd) + (mx > 1e-9 ? kOf(by / bx) * mx / ((by * by / 2 + by * bx) * dd) : 0) + (my > 1e-9 ? kOf(bx / by) * my / ((bx * bx / 2 + bx * by) * dd) : 0)) / 1000;
+    const tau = (fsd / (whole * dd) + term(mx, by, bx) + term(my, bx, by)) / (1000 * take.kept);
+    const tau0 = (fsd / (u0 * dd) + (mx > 1e-9 ? kOf(by / bx) * mx / ((by * by / 2 + by * bx) * dd) : 0) + (my > 1e-9 ? kOf(bx / by) * my / ((bx * bx / 2 + bx * by) * dd) : 0)) / (1000 * take.kept);
     const rhoReq = ke > 0 ? (tau / (0.13 * ke)) ** 3 / (100 * t.fck) : Infinity;
     return { k, tau, tau0, rhoReq, u: Math.max(ratioOf(rhoReq, 0.02), ratioOf(tau0, tauRd2)) };
   });
@@ -70,7 +72,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     steps: [
       position.position ? { label: `rcSheets.punchPos.${position.position}`, formula: '', value: `${fmt(position.coverageDeg, 0)}°` } : { label: 'rcSheets.s.punchPosition', formula: '', value: '—' },
       { label: 'rcSheets.s.punchSection', formula: 'C1 × C2 · h', value: `${fmt(bx * 100, 0)} × ${fmt(by * 100, 0)} cm · ${fmt(d.thickness * 100, 0)} cm` },
-      { label: 'rcSheets.s.punchPerimeter', formula: 'u (C′, 2·d) · d', value: `${fmt(u)} m · ${fmt(dd * 100, 1)} cm` },
+      { label: 'rcSheets.s.punchPerimeter', formula: 'u (C′, 2·d) · d', value: `${fmt(whole)} m${take.kept < 1 ? ` → ${fmt(u)} m` : ''} · ${fmt(dd * 100, 1)} cm` },
       ...(gov ? [
         { label: 'rcSheets.nbr6118.s.punchStress', formula: 'τSd = FSd/(u·d) + K·MSd/(Wp·d); Wp = C1²/2 + C1·C2 + 4·C2·d + 16·d² + 2π·d·C1 (19.5.2.2)', value: `${fmt(gov.tau, 3)} MPa (${gov.k.combinationName})` },
         { label: 'rcSheets.nbr6118.s.punchRho', formula: 'τRd1 = 0.13·ke·(100·ρ·fck)^⅓; ke = 1 + √(20/d) ≤ 2 (19.5.3.2)', value: `ke = ${fmt(ke, 3)} → ρ ≥ ${fmt(gov.rhoReq * 100, 3)} %`, ok: rhoOk },
@@ -83,6 +85,6 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
     family: 'punching', key: d.key, name: d.name, level: d.level, demand: d, position: position.position ?? '—',
     vu: gov?.k.Vu ?? 0, phiVc: gov ? tauRd1(Math.max(gov.rhoReq, 0)) * u * dd * 1000 : 0, utilization: gov?.u ?? 0, verifications, combos,
     status: unsupported ? 'none' : ok ? (gov!.rhoReq > 0 ? 'warn' : 'ok') : 'fail', steps, isAdopted: true,
-    ...(interior && dd > 0 ? { figure: { b: bx, h: by, d: dd, offset: 2 * dd, rounded: true, bo: u, clause: '19.5.2.1', position: 'interior' as const, openBearingDeg: null } } : {}),
+    ...(interior && dd > 0 ? { figure: { ...outline, d: dd, bo: whole, clause: '19.5.2.1', openBearingDeg: null } } : {}),
   };
 }

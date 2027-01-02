@@ -49,7 +49,7 @@ CHECKS = {
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
-    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape'],
+    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening'],
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
@@ -61,7 +61,7 @@ QUANTITY_CHECK = {
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'flange-bracing': 'flexure.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
-    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding', 'member-shape': 'member-shape',
+    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding', 'member-shape': 'member-shape', 'slab-opening': 'slab-opening',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
 
@@ -610,6 +610,50 @@ def opening_cases():
     return cases
 
 
+def opening_cases_by_coefficient():
+    """The same joints under the codes that set their stress by coefficients: each reads its own contour, and none says what they are where a side of it is gone."""
+    cases, h, cover, dia, fck, bay = [], 0.22, 0.02, 12, 30, 6.0
+    d = h - cover - dia / 1000
+    for code, law, near in tuple((c, 'ec2', '6.4.2(3)') for c in PUNCHING_EC2) + (('nbr6118-2023', 'nbr', '19.5.2.6'), ('ts500-2000', 'ts500', '8.3.1')):
+        src, clause, band = concrete.source(code), '%s, %s' % (punching.RULE[law]['clause'], near) if law != 'ts500' else near, VERDICT_BAND * TOL['rc.punching'][0]
+        for tag, cx, cy, turn, past, holes in PUNCHING_OPENINGS:
+            slab = (-(bay if past is None else past), -bay, bay, bay)
+            seen = [punching.turned(punching.corners(k), turn) for k in holes]
+            common = dict(area='concrete', code=code, tier='fast', seed=None, group='punching', required=['punching'],
+                          inputs=dict(column_x_m=cx, column_y_m=cy, column_turn_deg=turn, slab_m=list(slab), openings_m=[list(k) for k in holes], h_mm=h * 1000, clear_cover_mm=cover * 1000, top_bar_dia_mm=dia, fck_MPa=fck, fyk_MPa=concrete.steel_grade(code)))
+            hidden = 'the part of the contour between the lines from the column\'s centre tangent to an opening is ineffective'
+            if law == 'ts500':
+                bo, edges, segments = punching.critical(cx, cy, d / 2, slab)
+                left = [punching.beyond(s, [] if tag == 'a-metre-away' else seen) for s in segments]
+                u = punching.length([p for s in left for p in s])
+                joints = [('shear', 0.0, 0.0, None if any(not s for s in left) else punching.allowed(law, cx, cy, d, u, edges, fck) * u * d * 1000)]
+            elif law == 'nbr' and past is not None:
+                joints = [('shear', 0.0, 0.0, None)]
+            else:
+                moments = (('shear', 0.0, 0.0),) + ((('eccentric', 0.10, -0.05),) if law == 'nbr' else (('eccentric', 0.10, 0.0),) if cx == cy and past is None else ())
+                joints = []
+                for name, ex, ey in moments:
+                    vn, u = punching.by_coefficient(law, cx, cy, d, slab, fck, ex, ey, seen)
+                    joints.append((name, ex, ey, vn))
+            for name, ex, ey, vn in joints:
+                (px, py), = punching.turned([(ex, ey)], -turn)
+                if vn is None:
+                    cases.append(dict(common, id='concrete/punching/opening-%s-%s/withheld/%s' % (tag, name, code), load=dict(V_kN=100.0, ex_m=px, ey_m=py),
+                                      hypotheses=[hidden, 'the contour loses a whole side, or runs out to an edge the sheets take no coefficients for: the standard gives none for what is left, and no verdict may be given'],
+                                      expect=[verdict('punching.verdict', 'withheld', clause, src)]))
+                    continue
+                if law == 'ec2' and past is not None:
+                    cases.append(dict(common, id='concrete/punching/opening-%s/perimeter/%s' % (tag, code), load=dict(V_kN=100.0, ex_m=0.0, ey_m=0.0), hypotheses=[hidden, 'basic control perimeter at 2d, carried to an edge where that is shorter'],
+                                      expect=[row('punching.perimeter', 'resistance', 'm', u, 'rc.punching', clause, src)]))
+                    continue
+                for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                    cases.append(dict(common, id='concrete/punching/opening-%s-%s/%s/%s' % (tag, name, label, code), load=dict(V_kN=round(factor * vn, 4), ex_m=px, ey_m=py),
+                                      hypotheses=['no stirrups', 'load inside the contour not deducted', hidden] + (['TS 500 says nothing of openings: the sheets take ACI\'s, those within four thicknesses of the column']
+                                                  if law == 'ts500' else ['the top steel is what the check asks for, up to the 2 % the clause counts', 'u and W are both of the contour that is left, and the moment is taken about the column\'s centre']),
+                                      expect=[row('punching.perimeter', 'resistance', 'm', u, 'rc.punching', clause, src), verdict('punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]))
+    return cases
+
+
 def punching_cases():
     cases, h, cover, dia, fck, bay = [], 0.22, 0.02, 12, 30, 6.0
     d = h - cover - dia / 1000
@@ -814,7 +858,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')

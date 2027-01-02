@@ -30,6 +30,12 @@ function joint(holes: Box[], o: { v?: number; ex?: number; ey?: number; thicknes
   } as never)[0]!;
 }
 const row = (code: SheetCode, ...a: Parameters<typeof joint>) => punchingRowOf(rulesFor(code), code, joint(...a), ctx, fmt);
+/** The most shear a joint takes before its check fails, from (ex, ey). */
+function limit(code: SheetCode, holes: Box[], o: { ex?: number; ey?: number }) {
+  let low = 0, high = 5000;
+  for (let k = 0; k < 40; k++) { const v = (low + high) / 2; if (row(code, holes, { ...o, v }).utilization <= 1 + 1e-9) low = v; else high = v; }
+  return low;
+}
 const BESIDE: Box = [0.4, -0.15, 0.8, 0.15], METRE: Box = [1.4, -0.6, 2, 0.6];
 const STATICS: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'bnbc2020-concrete', 'sni2847-2019', 'is456-2000'];
 const BY_PERIMETER: SheetCode[] = ['en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'nbr6118-2023'];
@@ -43,12 +49,23 @@ describe('a slab joint with an opening beside its column', () => {
     expect(cut.verifications.at(-1)).toMatchObject({ label: 'rcSheets.v.punchingOpening', clause: openingReach(code, 0.2, 0.168).clause, ratio: cut.utilization });
   });
 
-  it.each(BY_PERIMETER)('%s takes the perimeter lost, and never less than round the whole column', (code) => {
-    const whole = row(code, []), cut = row(code, [BESIDE]), share = cut.figure!.opening!.share;
-    expect(share).toBeGreaterThan(0);
-    expect(cut.utilization).toBeCloseTo(whole.utilization / (1 - share), 9);
+  it.each(BY_PERIMETER)('%s carries less by the share of the perimeter lost, and less still a moment towards the opening', (code) => {
+    const share = row(code, [BESIDE]).figure!.opening!.share, left = (o: { ex?: number; ey?: number }) => limit(code, [BESIDE], o) / limit(code, [], o);
+    expect(share).toBeGreaterThan(0.05);
+    expect(left({})).toBeCloseTo(1 - share, 4);
+    expect(left({ ex: 0.5 })).toBeLessThan(1 - share - 0.005);
+    expect(left({ ey: 0.5 })).toBeCloseTo(1 - share, 4);
+  });
+
+  it.each(BY_PERIMETER)('%s never counts less lost than round the whole column', (code) => {
     const edge = row(code, [BESIDE], { west: 0 });
-    if (edge.status !== 'none') expect(edge.figure!.opening!.share).toBeGreaterThanOrEqual(share - 1e-9);
+    if (edge.status !== 'none') expect(edge.figure!.opening!.share).toBeGreaterThanOrEqual(row(code, [BESIDE]).figure!.opening!.share - 1e-9);
+  });
+
+  it.each(['en1992-1-1', 'nbr6118-2023'] as const)('%s asks for the top steel the section left needs', (code) => {
+    const asked = (holes: Box[]) => { const line = row(code, holes, { v: 320 }).verifications.find((k) => k.label.endsWith('punchingRho'))!; return Number(/([\d.]+) %/.exec(line.demand!)![1]); };
+    const share = row(code, [BESIDE]).figure!.opening!.share;
+    expect(asked([BESIDE]) / asked([])).toBeCloseTo((1 - share) ** -3, 1);
   });
 
   it('fails where the opening takes what the slab had left', () => {
