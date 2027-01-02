@@ -17,7 +17,7 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing heldDia heldSpacing legs
   lintelMesh lineBottomRun lineEndAnchor lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices
   lineStations linkMin longList mainCover minBottom minTop noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing
-  pileStrata pileUplift punchEdgeMoment punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho
+  pileStrata pileUplift punchEdgeMoment punchingAskew punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho
   punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims
   seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho seisColAsh seisColDim seisColHx seisColRho seisColSo seisJointDepth sideBars skin skinNotDrawn slabDia
   slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses

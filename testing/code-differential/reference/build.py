@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import concrete
 import journeys
 import loads
+import punching
 import sections
 import selection
 import steel
@@ -30,6 +31,7 @@ TOL = {
     'rc.shear': (0.015, 'same effective depth, closed formulas'),
     'rc.pm': (0.030, 'interaction curve sampled at 6000 neutral-axis depths and interpolated'),
     'rc.is456': (0.035, 'steel of IS 456 Figure 23 taken as bilinear at 0,87 fy: up to 3 % near the limiting depth'),
+    'rc.punching': (0.005, 'closed geometry of the control section and closed formulas of the stress'),
     'load.pressure': (0.005, 'closed formulas of the velocity pressure'),
     'load.resultant': (0.005, 'statics of the building'),
     'load.table': (0.002, 'a tabulated value times an area'),
@@ -51,9 +53,9 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
-    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
+    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
@@ -473,6 +475,19 @@ def concrete_cases(seed=None, count=0):
                                               clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
                                   hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
+        b, h, fck, pull = 250, 550, 25, 200.0
+        for (bn, bd), (tn, td), loads in (((4, 16), (2, 10), ('short', 'enough', 'none')), ((4, 16), (4, 16), ('none',))):
+            layers = [(cover + stirrup + td / 2, tn * concrete.bar_area(td)), (h - cover - stirrup - bd / 2, bn * concrete.bar_area(bd))]
+            (least, cracked), most = concrete.least_moment(code, b, h, layers, fck, fy, pull), concrete.pulled_moment(code, b, h, layers, fck, fy, pull)
+            for label in loads:
+                m = {'short': 0.9 * min(least, cracked), 'enough': 1.1 * max(least, cracked), 'none': 0.0}[label]
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-pulled-through/b%dx%d-%dd%d-%dd%d-fc%d-T%g/%s/%s' % (b, h, bn, bd, tn, td, fck, pull, label, code), group='beam.pulled-through',
+                                  inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=bn, dia_mm=bd)], top=[dict(count=tn, dia_mm=td)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100),
+                                              clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                                  hypotheses=['the same sagging moment about mid-depth and the same pull at every section', 'the top bars hold the pull with %.1f kN·m or more where the concrete beyond the pulled bars works in compression, and with %.1f or more where the section cracks through; the bottom ones, up to %.1f' % (least, cracked, most),
+                                              'the cases stand 10 % outside the two readings, or without moment; between them the standard leaves the choice to the designer'],
+                                  load=dict(N_kN=-pull, M_pos_kNm=round(m, 4), M_neg_kNm=0.0, V_kN=10.0),
+                                  expect=[verdict('flexure.faces-verdict', 'ok' if max(least, cracked) <= m <= most else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
@@ -546,6 +561,59 @@ def concrete_cases(seed=None, count=0):
                           hypotheses=['no bars adopted: the sheet proposes them', 'the section cannot carry the moment with any bars that fit'],
                           load=dict(M_pos_kNm=400.0, M_neg_kNm=400.0, V_kN=500.0),
                           expect=[verdict('member.verdict', 'fail', concrete.clause(code, 'flexure'), src)], required=['flexure', 'shear']))
+    return cases
+
+
+PUNCHING_CODES = ('aci318-19', 'cirsoc201-2025', 'nsr10-c-2010', 'ds60-2011', 'bnbc2020-concrete', 'sni2847-2019', 'e060-2009', 'is456-2000', 'ts500-2000')
+PUNCHING_EC2 = ('en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete')
+# tag, the column's size along x and y, where the slab ends past its centre on the -x and -y sides (None: a bay away)
+PUNCHING_JOINTS = (('interior', 0.35, 0.35, None, None), ('edge-at-axis', 0.35, 0.35, 0.0, None), ('edge-at-face', 0.35, 0.35, 0.175, None), ('edge-past-face', 0.35, 0.35, 0.275, None),
+                   ('edge-far-past', 0.35, 0.35, 0.70, None), ('edge-across-depth', 0.60, 0.30, 0.0, None), ('edge-along-depth', 0.30, 0.60, 0.0, None), ('corner-at-axis', 0.35, 0.35, 0.0, 0.0),
+                   ('corner-at-faces', 0.35, 0.35, 0.175, 0.175), ('corner-mixed', 0.40, 0.25, 0.0, 0.125))
+
+
+def punching_cases():
+    cases, h, cover, dia, fck, bay = [], 0.22, 0.02, 12, 30, 6.0
+    d = h - cover - dia / 1000
+    for code in PUNCHING_CODES + PUNCHING_EC2:
+        law, src = concrete.LAW[code]['law'], concrete.source(code)
+        clause, band = punching.RULE[law]['clause'], VERDICT_BAND * TOL['rc.punching'][0]
+        for tag, cx, cy, past_x, past_y in PUNCHING_JOINTS:
+            slab = (-(bay if past_x is None else past_x), -(bay if past_y is None else past_y), bay, bay)
+            inputs = dict(column_x_m=cx, column_y_m=cy, slab_m=list(slab), h_mm=h * 1000, clear_cover_mm=cover * 1000, top_bar_dia_mm=dia, fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+            common = dict(area='concrete', code=code, tier='fast', seed=None, group='punching', inputs=inputs)
+            if law == 'ec2':
+                cases.append(dict(common, id='concrete/punching/%s/perimeter/%s' % (tag, code), hypotheses=['basic control perimeter at 2d, carried to an edge where that is shorter'], load=dict(V_kN=100.0, ex_m=0.0, ey_m=0.0),
+                                  expect=[row('punching.perimeter', 'resistance', 'm', punching.rounded(cx, cy, 2 * d, slab), 'rc.punching', clause, src)], required=['punching']))
+                continue
+            for moments, ex, ey in ((('shear', 0.0, 0.0),) if law == 'ts500' else (('shear', 0.0, 0.0), ('inwards', 0.30, 0.10), ('outwards', -0.10, -0.05))):
+                vn, bo = punching.capacity(law, cx, cy, d, slab, fck, ex, ey)
+                for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                    v = round(factor * vn, 4)
+                    expect = [row('punching.perimeter', 'resistance', 'm', bo, 'rc.punching', clause, src), verdict('punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]
+                    if label == 'half':
+                        expect.append(row('punching.capacity', 'resistance', 'kN', vn, 'rc.punching', clause, src, note='bo = %.3f m, d = %.0f mm' % (bo, d * 1000)))
+                    cases.append(dict(common, id='concrete/punching/%s-%s/%s/%s' % (tag, moments, label, code),
+                                      hypotheses=['no stirrups', 'load inside the perimeter not deducted', 'the slab alone brings the load, at (ex, ey) from the column: the moment about the centroid of the section is its statics'],
+                                      load=dict(V_kN=v, ex_m=ex, ey_m=ey), expect=expect, required=['punching']))
+    code = 'nbr6118-2023'
+    src, clause, band = concrete.source(code), punching.RULE['nbr']['clause'], VERDICT_BAND * TOL['rc.punching'][0]
+    for tag, cx, cy, past_x, past_y in PUNCHING_JOINTS + (('interior-oblong', 0.60, 0.30, None, None), ('edge-clear-of-the-contour', 0.35, 0.35, 1.30, None)):
+        slab = (-(bay if past_x is None else past_x), -(bay if past_y is None else past_y), bay, bay)
+        common = dict(area='concrete', code=code, tier='fast', seed=None, group='punching', required=['punching'],
+                      inputs=dict(column_x_m=cx, column_y_m=cy, slab_m=list(slab), h_mm=h * 1000, clear_cover_mm=cover * 1000, top_bar_dia_mm=dia, fck_MPa=fck, fyk_MPa=concrete.steel_grade(code)))
+        vn, u = punching.nbr_interior(cx, cy, d, fck, 0.0, 0.0)
+        if punching.rounded(cx, cy, 2 * d, slab) < u * (1 - 1e-6):
+            cases.append(dict(common, id='concrete/punching/%s/edge-withheld/%s' % (tag, code), load=dict(V_kN=round(0.2 * vn, 4), ex_m=0.0, ey_m=0.0),
+                              hypotheses=['the contour at 2d runs out to an edge, where the clause asks for the reduced contour u* and its own modulus: with neither offered, no verdict may be given'],
+                              expect=[verdict('punching.verdict', 'withheld', '19.5.2.3, 19.5.2.4', src)]))
+            continue
+        for moments, ex, ey in (('shear', 0.0, 0.0), ('eccentric', 0.10, -0.05)):
+            vn, u = punching.nbr_interior(cx, cy, d, fck, ex, ey)
+            for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                cases.append(dict(common, id='concrete/punching/%s-%s/%s/%s' % (tag, moments, label, code), load=dict(V_kN=round(factor * vn, 4), ex_m=ex, ey_m=ey),
+                                  hypotheses=['no stirrups', 'load inside the contour not deducted', 'the top steel is what the check asks for, up to the 2 % the clause counts'],
+                                  expect=[row('punching.perimeter', 'resistance', 'm', u, 'rc.punching', clause, src), verdict('punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]))
     return cases
 
 
@@ -670,7 +738,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count)), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')

@@ -34,12 +34,12 @@ const joint = (roll: number, reversed: boolean) => {
 
 it('subtracts the moment of an upper column with the same axes', () => {
   const r = joint(0, false);
-  expect(r.x).toBeCloseTo(BELOW.my - ABOVE_GLOBAL[0], 9);
-  expect(r.y).toBeCloseTo(BELOW.mz - ABOVE_GLOBAL[1], 9);
+  expect(r.x).toBeCloseTo(BELOW.mz - ABOVE_GLOBAL[1], 9);
+  expect(r.y).toBeCloseTo(-(BELOW.my - ABOVE_GLOBAL[0]), 9);
 });
 
 it.each([[90, false], [37, false], [0, true], [90, true]])('subtracts the same physical moment of an upper column rolled %s° (reversed: %s)', (roll, reversed) => {
   const r = joint(roll as number, reversed as boolean);
-  expect(r.x).toBeCloseTo(BELOW.my - ABOVE_GLOBAL[0], 9);
-  expect(r.y).toBeCloseTo(BELOW.mz - ABOVE_GLOBAL[1], 9);
+  expect(r.x).toBeCloseTo(BELOW.mz - ABOVE_GLOBAL[1], 9);
+  expect(r.y).toBeCloseTo(-(BELOW.my - ABOVE_GLOBAL[0]), 9);
 });

@@ -16,14 +16,16 @@ import type { StoreyStability, StoreyCaseStability } from '../engine/design/sway
 import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
 import type { LintelCombo, WallComboForces, WallDemand } from './wall-row';
 import type { PunchingDemand } from './punching-row';
-import type { SlabJointForce } from './slab-punching';
+import { withSlabEdges, type SlabJointForce } from './slab-punching';
 import type { Signed } from './types';
 import type { LevelGeometry, PlanBeam, PlanColumn } from './slab-plan';
 import type { CutForces } from './piers';
 import { computeLocalAxes3D, memberRoll, sectionTurn, statedLocalY } from '../engine/local-axes-3d';
-import { planAxes, planExtent } from '../engine/section-in-plan';
+import { planAxes, planExtent, planSection, type PlanSection } from '../engine/section-in-plan';
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
+import { slabContour, type ContourEdge } from '../engine/detailing/slab-free-edge';
 import { holds, meets } from './support-end';
+import { unbentPoints } from './pulled-through';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -67,6 +69,8 @@ export interface DemandInput {
   elements: ReadonlyMap<number, El>;
   sections: ReadonlyMap<number, { id: number; b?: number; h?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
   supportNodes: ReadonlySet<number>;
+  /** Nodes something other than a member or a shell gives a moment to. */
+  actedNodes?: ReadonlySet<number>;
   shells: ShellModel;
   groups: readonly DemandGroup[];
   sets: readonly DemandSet[];
@@ -535,7 +539,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
           .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
-        combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
+        const unbent = unbentPoints(actions, (x) => { const f = at(x); return { m: f[flex], n: -f.n }; });
+        combos.push({ combo: set.name, stations: actions, ...(unbent.length ? { unbent } : {}), ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       const raisedShear = amplifiedShears(m, (set) => {
         const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));
@@ -1306,7 +1311,7 @@ function columnAbove(m: DemandInput, at: readonly El[], node: number, below: El)
   return e ? { e, forward: e.nodeI === node } : undefined;
 }
 
-function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined) {
+function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined, plan: PlanSection) {
   const axB = axesOf(m, below.e), axA = above ? axesOf(m, above.e) : null;
   if (!axB || (above && !axA)) return null;
   const sB = below.forward ? 1 : -1, sA = above?.forward === false ? -1 : 1;
@@ -1315,21 +1320,21 @@ function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above:
   return (b: StationForces | undefined, a: StationForces | undefined): Pick<SlabJointForce, 'unbalancedMomentX' | 'unbalancedMomentY'> => {
     const hb = world(b, axB, sB), ha = a && axA ? world(a, axA, sA) : [0, 0, 0];
     const d = [0, 1, 2].map((k) => hb[k]! - ha[k]!);
-    const on = (u: V3) => sB * (d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]);
-    return { unbalancedMomentX: on(axB.ey), unbalancedMomentY: on(axB.ez) };
+    const on = (u: [number, number]) => d[0]! * u[0] + d[1]! * u[1];
+    return { unbalancedMomentX: on(plan.x), unbalancedMomentY: on(plan.y) };
   };
 }
 
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
   const inc = incidence(m);
   type Shell = PunchingShell & { nodes: readonly number[]; thickness: number; normal: readonly number[] };
-  const shellsAt = new Map<number, Shell[]>();
+  const shellsAt = new Map<number, Shell[]>(), walled = new Set<number>();
   for (const [kind, map] of [['quad', m.shells.quads], ['plate', m.shells.plates]] as const) {
     for (const sh of map?.values() ?? []) {
       const pts = sh.nodes.map(n => m.nodes.get(n)).filter((p): p is Pt => !!p);
       if (pts.length < 3) continue;
       const ax = shellLocalAxes(kind, pts);
-      if (!ax || Math.abs(ax.ez[2]) < VERTICAL) continue;
+      if (!ax || Math.abs(ax.ez[2]) < VERTICAL) { for (const n of sh.nodes) walled.add(n); continue; }
       const shell = { ...sh, kind, normal: ax.ez };
       for (const n of sh.nodes) {
         const local = shellsAt.get(n) ?? [];
@@ -1353,6 +1358,18 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
     for (const shell of members) connected.set(shell, slab);
     return slab;
   };
+  const contours = new Map<readonly PunchingShell[], ContourEdge[]>();
+  const contourOf = (slab: readonly PunchingShell[]) => {
+    const known = contours.get(slab);
+    if (known) return known;
+    const made = slabContour(slab.map(({ kind, id }) => {
+      const sh = (kind === 'quad' ? m.shells.quads : m.shells.plates)!.get(id)!, off = shellOff(m, sh);
+      return sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q).map((q) => ({ x: q.x + off.x, y: q.y + off.y, z: zOf(q) }));
+    }));
+    contours.set(slab, made);
+    return made;
+  };
+  const beams = new Set(m.groups.filter((g) => g.kind === 'beam').flatMap((g) => g.elements));
   const out: SheetPunchingDemand[] = [];
   for (const g of m.groups) {
     if (g.kind !== 'column') continue;
@@ -1364,9 +1381,16 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       if (!shells?.length) return;
       if (shells.some((sh) => framedBothWays(m, inc.get(node) ?? [], sh.normal))) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
-      const sec = m.sections.get(r.e.sectionId);
-      const p = m.nodes.get(node)!;
-      const transfer = slabTransfer(m, r, above);
+      const p = m.nodes.get(node)!, thickness = Math.min(...shells.map((sh) => sh.thickness)), slab = slabOf(shells);
+      const ax = axesOf(m, r.e), sec = m.sections.get(r.e.sectionId), plan = planSection(ax ? { b: [ax.ey[0], ax.ey[1]], h: [ax.ez[0], ax.ez[1]] } : { b: [0, 1], h: [1, 0] }, sec?.b ?? 0.3, sec?.h ?? 0.3);
+      const centre = standingAt(m, r.e, node, p);
+      const edgeBeams = (inc.get(node) ?? []).filter((o) => beams.has(o.id)).flatMap((o) => {
+        const u = direction(m, o), k = o.nodeI === node ? 1 : -1, width = m.sections.get(o.sectionId)?.b;
+        return width ? [{ way: [k * u[0], k * u[1]] as const, at: standingAt(m, o, node, p), width }] : [];
+      });
+      const upper = above ? standingAt(m, above.e, node, p) : centre;
+      const alone = Math.hypot(upper.x - centre.x, upper.y - centre.y) < 1e-3 && !walled.has(node) && !m.supportNodes.has(node) && !m.actedNodes?.has(node) && (inc.get(node) ?? []).every((o) => o === r.e || o === above?.e);
+      const transfer = slabTransfer(m, r, above, plan);
       const forces: SlabJointForce[] = !transfer ? [] : m.sets.map((set, k) => {
         const by = forcesOf(set);
         const fb = by.get(r.e.id), fa = above ? by.get(above.e.id) : undefined;
@@ -1380,9 +1404,12 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       });
       out.push({
         key: `punching:${g.id}:${i}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(p)) : g.level,
-        thickness: Math.min(...shells.map((sh) => sh.thickness)),
-        slab: slabOf(shells),
-        joint: { nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: sec?.b ?? 0.3, h: sec?.h ?? 0.3, elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces },
+        thickness, slab,
+        joint: withSlabEdges({
+          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
+          ...(Math.hypot(centre.x - p.x, centre.y - p.y) > 1e-9 ? { centre } : {}), ...(plan.turn ? { turn: plan.turn } : {}),
+          elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces,
+        }, contourOf(slab), thickness, zOf(p)),
         adjoining: shells.map((sh) => ({ elementId: sh.id, nodeIds: sh.nodes, points: sh.nodes.map((n) => m.nodes.get(n)!).map((q) => ({ id: q.id, x: q.x, y: q.y, z: q.z ?? 0 })) })),
       });
     });

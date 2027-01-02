@@ -2,6 +2,7 @@ import type { BeamDemand, SectionEnv } from '../../rc-sheets/beam-row';
 import type { ColumnDemand } from '../../rc-sheets/column-row';
 import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
+import { punchingDemands } from '../../rc-sheets/demands';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
 import { verdictOf, type BankCase, type Observed } from '../compare';
@@ -22,7 +23,8 @@ function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
   const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
   const sec = (at: number, p: number, n: number): SectionEnv => ({ x: at, pos: { value: p }, neg: { value: n }, nPos: nu, nNeg: nu });
-  const combos = [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
+  const ends = c.group === 'beam.pulled-through' ? pos : -neg;
+  const combos = [{ combo: 'U', mStart: ends, mSpan: pos, mEnd: ends, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: nu, nSpan: nu, nEnd: nu, v: vu, nV: nu, t: 0 }];
   const demand = { key: 'beam:1:0', name: 'V1', length: L, b: i.b_mm / 1000, h: i.h_mm / 1000, start: sec(0, 0, neg), span: sec(L / 2, pos, 0), end: sec(L, 0, neg), negAny: { value: neg }, nNegAny: nu, vu: { value: vu }, nAtV: nu, tu: { value: 0 }, combos } as BeamDemand;
   const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
   const adopted: BeamAdopted | undefined = i.bottom && i.top ? {
@@ -40,6 +42,7 @@ function beam(code: SheetCode, c: BankCase): Observed {
   return {
     'flexure.capacity': span?.phiMn ?? null, 'flexure.depth': span ? span.d * 1000 : null,
     'flexure.verdict': passes(flex?.ok ?? span?.ok),
+    'flexure.faces-verdict': passes(r.verifications?.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok),
     'shear.capacity': leading(shear?.capacity), 'shear.verdict': passes(shear?.ok),
     'member.verdict': verdictOf('concreteRow', r.status),
     'member.adopted': adopted ? String(r.isAdopted ?? null) : 'proposed',
@@ -79,10 +82,32 @@ function slab(code: SheetCode, c: BankCase): Observed {
   };
 }
 
+interface PunchingInputs { column_x_m: number; column_y_m: number; slab_m: [number, number, number, number]; h_mm: number; clear_cover_mm: number; top_bar_dia_mm: number; fck_MPa: number; fyk_MPa: number }
+
+/** A column under a slab meshed through its head, its section's depth along X as the app stands it with no roll. */
+function punching(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as PunchingInputs, v = c.load.V_kN ?? 0, Z = 3;
+  const xs = [...new Set([i.slab_m[0], 0, i.slab_m[2]])].sort((a, b) => a - b), ys = [...new Set([i.slab_m[1], 0, i.slab_m[3]])].sort((a, b) => a - b);
+  const nodes = new Map<number, { id: number; x: number; y: number; z: number }>([[1, { id: 1, x: 0, y: 0, z: 0 }]]), idAt = (ix: number, iy: number) => 10 + ix * 10 + iy;
+  xs.forEach((x, ix) => ys.forEach((y, iy) => nodes.set(idAt(ix, iy), { id: idAt(ix, iy), x, y, z: Z })));
+  const quads = new Map<number, { id: number; nodes: number[]; thickness: number }>();
+  for (let ix = 0; ix + 1 < xs.length; ix++) for (let iy = 0; iy + 1 < ys.length; iy++) quads.set(100 + quads.size, { id: 100 + quads.size, nodes: [idAt(ix, iy), idAt(ix + 1, iy), idAt(ix + 1, iy + 1), idAt(ix, iy + 1)], thickness: i.h_mm / 1000 });
+  const head = idAt(xs.indexOf(0), ys.indexOf(0)), mx = v * (c.load.ey_m ?? 0), my = v * (c.load.ex_m ?? 0);
+  const zero = { vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, mxStart: 0, mxEnd: 0, myStart: 0, mzStart: 0, releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false };
+  const [d] = punchingDemands({
+    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: head, sectionId: 1 }]]), sections: new Map([[1, { id: 1, b: i.column_y_m, h: i.column_x_m }]]), supportNodes: new Set([1]), shells: { nodes, quads },
+    groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1], quads: [], plates: [] }],
+    sets: [{ name: 'U', result: { elementForces: [{ elementId: 1, length: Z, nStart: -v, nEnd: -v, ...zero, mzEnd: mx, myEnd: my }] } }],
+  } as never);
+  const r = rulesFor(code).punchingRow(d!, { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, topBarDia: i.top_bar_dia_mm }, fmt);
+  return { 'punching.perimeter': r.figure?.bo ?? null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 ? 'ok' : 'fail' };
+}
+
 export function runConcrete(code: string, c: BankCase): Observed | { error: string } {
   try {
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
+    if (c.group === 'punching') return punching(code as SheetCode, c);
     return beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };
