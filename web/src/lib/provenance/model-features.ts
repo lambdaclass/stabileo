@@ -1,6 +1,7 @@
 import { bracedAtHeavierCrossing } from './braced-crossings';
 import { designedAsBefore } from './concrete-sections';
 import { turnedBeamFeature } from './turned-beams';
+import { taperedOnLevel } from './tapered-level';
 import { isSolidCircle } from '../section/solid-circle';
 import { storedAsItsBox } from '../section/boxed-assembly';
 import { EngineMessageError } from '../codes/message';
@@ -120,7 +121,7 @@ export const FEATURE_IDS = [
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'scaledMemberInertia',
-  'bentOffAxisSection', 'variableSectionMembers', 'taperedSteelMembers',
+  'bentOffAxisSection', 'variableSectionMembers', 'taperedSteelMembers', 'taperedBeamsOnLevel',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
@@ -1035,6 +1036,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (beamTurned) f.add(beamTurned);
     if (e.rollAngle === 0 && e.localYx !== undefined && ((e.sectionId !== undefined && offAxis.has(e.sectionId)) || e.bracing?.top?.length || e.bracing?.bottom?.length || offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j))) f.add('membersReversedInPro');
     if (e.type === 'frame' && !e.behaviour && e.variableSection && e.variableSection.sectionJ !== e.sectionId) f.add('variableSectionMembers');
+    if (taperedOnLevel(e, s.designData?.placement, placed, turnedSections)) f.add('taperedBeamsOnLevel');
     const fam = familyOf(e.materialId);
     if (fam === 'steel' && e.type === 'frame' && !e.behaviour && e.variableSection) f.add('taperedSteelMembers');
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');

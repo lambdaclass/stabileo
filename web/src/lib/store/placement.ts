@@ -15,6 +15,7 @@ import { beamDrop, columnEdgeShift, columnShift, outerKind, slabDrop, type Level
 import { stackKey, type FixedPointKind } from '../rc-sheets/fixed-points';
 import { memberRoll, sectionTurn } from '../engine/local-axes-3d';
 import { planTurn } from '../engine/section-in-plan';
+import { isVariableMember, type VariableMemberLike } from '../section/variable';
 import { materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { syncMemberPositions } from './member-positions';
@@ -83,7 +84,7 @@ function backOnAxes(): void {
   for (const e of [...modelStore.elements.values()]) {
     if (e.type === 'truss' || e.place || !e.offset || e.offset.frame !== 'global') continue;
     const d = edgeShift(e, slabs);
-    if (d && atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(e.id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
+    if (d && atShift(vecOf(e.offset, 'i'), d.i) && [d.j, d.i].some((v) => atShift(vecOf(e.offset, 'j'), v))) writeOffset(e.id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
   }
   for (const w of edgeWalls(slabs)) if (w.offset && [w.shift, w.own].some((d) => (d[0] || d[1]) && atShift(w.offset!, d))) setPlateOffset(w.id, w.offset.z ? { frame: 'global', x: 0, y: 0, z: w.offset.z } : undefined);
   const auto = edgeDirections(slabs);
@@ -129,7 +130,11 @@ export function setColumnFixedPoint(stack: string | null, kind: FixedPointKind |
 
 const isSteel = (id: number | undefined) => id !== undefined && materialFamilyOf(modelStore.materials.get(id) as never, catalogueGradeFamily).family === 'steel';
 
-const sectionOf = (e: { sectionId: number }) => modelStore.sections.get(e.sectionId) as { b?: number; h?: number } | undefined;
+type Sized = { b?: number; h?: number };
+const sectionOf = (e: { sectionId: number }) => modelStore.sections.get(e.sectionId) as Sized | undefined;
+/** A member's section at each end: two where it changes along it. */
+const endSections = (e: VariableMemberLike): [Sized | undefined, Sized | undefined] =>
+  [sectionOf(e), isVariableMember(modelStore.sections, e) ? sectionOf({ sectionId: e.variableSection!.sectionJ }) : sectionOf(e)];
 
 /** Every column stack: its storeys from the lowest up, keyed by where they stand in plan. */
 export function columnStacks(): Array<{ key: string; storeys: number[] }> {
@@ -162,19 +167,22 @@ const turned = (e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?
 const across = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
 const deep = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
 
-/** How far the edges move a horizontal member across, m in plan: toward the slab on its one side by half its width; null with slab on both sides or none. */
-function edgeShift(e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }, slabs: ReturnType<typeof levelSlabs>): [number, number] | null {
-  const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e);
-  if (!a || !b || !sec || Math.abs(a.z - b.z) > TOL) return null;
+type Placed = VariableMemberLike & { nodeI: number; nodeJ: number; rollAngle?: number };
+type Ends<T> = { i: T; j: T };
+
+/** How far the edges move a horizontal member across at each end, m in plan: toward the slab on its one side by half its width there; null with slab on both sides or none. */
+function edgeShift(e: Placed, slabs: ReturnType<typeof levelSlabs>): Ends<[number, number]> | null {
+  const a = at(e.nodeI), b = at(e.nodeJ), [secI, secJ] = endSections(e);
+  if (!a || !b || !secI || !secJ || Math.abs(a.z - b.z) > TOL) return null;
   const L = Math.hypot(b.x - a.x, b.y - a.y);
   if (L < TOL) return null;
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z }, w = across(e, sec);
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z }, wI = across(e, secI), wJ = across(e, secJ), w = Math.max(wI, wJ);
   const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L, probe = Math.max(0.1, w / 2 + 0.05);
   const left = slabAt(slabs, { x: mid.x + nx * probe, y: mid.y + ny * probe, z: a.z }), right = slabAt(slabs, { x: mid.x - nx * probe, y: mid.y - ny * probe, z: a.z });
   const side = left && !right ? 1 : right && !left ? -1 : 0;
-  if (!side || !w) return null;
-  const d = (side * w) / 2;
-  return [Math.round(nx * d * 1e9) / 1e9 + 0, Math.round(ny * d * 1e9) / 1e9 + 0];
+  if (!side || !wI || !wJ) return null;
+  const by = (v: number): [number, number] => [Math.round(nx * side * v / 2 * 1e9) / 1e9 + 0, Math.round(ny * side * v / 2 * 1e9) / 1e9 + 0];
+  return { i: by(wI), j: by(wJ) };
 }
 
 /** Each stack's outer face or corner, from where its floors have no slab beside it; none for a stack inside the floor or with no slab at its nodes. */
@@ -245,20 +253,22 @@ function edgeWalls(slabs: ReturnType<typeof levelSlabs>): EdgeWall[] {
   });
 }
 
-/** Where the project's placement puts a horizontal member: how far up, and across where the edges move it, m. Null for what the placement does not read. */
-export function projectStand(e: Parameters<typeof edgeShift>[0] & { materialId: number }, slabs: ReturnType<typeof levelSlabs>, p = placementData()): { z: number | null; d: [number, number] | null } | null {
-  const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
-  if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) return null;
+/** Where the project's placement puts a horizontal member at each end: how far up, by its section there, and across where the edges move it, m. Null for what the placement does not read. */
+export function projectStand(e: Placed & { materialId: number }, slabs: ReturnType<typeof levelSlabs>, p = placementData()): { z: Ends<number> | null; d: Ends<[number, number]> | null } | null {
+  const a = at(e.nodeI), b = at(e.nodeJ), [hI, hJ] = endSections(e).map((sec) => sec && deep(e, sec));
+  if (!a || !b || !hI || !hJ || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) return null;
   const t = slabOver(slabs, a, b)?.t ?? 0;
-  return { z: p.reference ? Math.round(beamDrop(p.reference, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0 : null, d: p.edges ? edgeShift(e, slabs) : null };
+  const up = (h: number) => Math.round(beamDrop(p.reference!, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0;
+  return { z: p.reference ? { i: up(hI), j: up(hJ) } : null, d: p.edges ? edgeShift(e, slabs) : null };
 }
 
 /**
  * Write the placement into the model: the members it owns moved to where it puts them, nothing
  * else touched. A member offset along its own axes is left alone, the placement owning global
- * offsets only. Returns how many members and plates moved.
+ * offsets only. `amend`: as part of the step before, not one of its own. Returns how many members
+ * and plates moved.
  */
-export function applyPlacement(): number {
+export function applyPlacement(amend = false): number {
   const p = placementData();
   if (!p.reference && !p.edges && !p.columns) return 0;
   const changes: Array<() => void> = [];
@@ -277,8 +287,8 @@ export function applyPlacement(): number {
     const stand = projectStand(e, slabs);
     if (!stand) continue;
     const { z, d } = stand, ci = vecOf(e.offset, 'i'), cj = vecOf(e.offset, 'j');
-    const end = (c: P3): P3 => ({ x: d ? d[0] : c.x, y: d ? d[1] : c.y, z: z ?? c.z });
-    writeOffset(e.id, end(ci), end(cj), queueOffset);
+    const end = (k: 'i' | 'j', c: P3): P3 => ({ x: d ? d[k][0] : c.x, y: d ? d[k][1] : c.y, z: z ? z[k] : c.z });
+    writeOffset(e.id, end('i', ci), end('j', cj), queueOffset);
   }
   if (p.edges) for (const w of edgeWalls(slabs)) {
     const cur = w.offset ?? { x: 0, y: 0, z: 0 }, [x, y] = w.shift;
@@ -297,6 +307,7 @@ export function applyPlacement(): number {
       writeOffset(id, { ...vecOf(e.offset, 'i'), x, y }, { ...vecOf(e.offset, 'j'), x, y }, queueOffset);
     }
   }
-  if (changes.length) modelStore.batch(() => { for (const change of changes) change(); syncMemberPositions(); });
+  const write = () => { for (const change of changes) change(); syncMemberPositions(); };
+  if (changes.length) { if (amend) modelStore.amendLastStep(write); else modelStore.batch(write); }
   return changes.length;
 }

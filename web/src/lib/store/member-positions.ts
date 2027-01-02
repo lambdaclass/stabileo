@@ -31,11 +31,11 @@ function placedOffsets(): Map<number, MemberOffset | undefined> {
   for (const e of placed) {
     const { level, face } = e.place!, project = sheetPlacement?.projectStand(e, slabs);
     const slab = slabOver(slabs, at(e.nodeI)!, at(e.nodeJ)!), mid = slab?.offset?.z ?? 0, half = (slab?.t ?? 0) / 2;
-    const rise = (node: number): number => { const depth = level && depthOf(e, node, modelStore.model); return level && depth ? settled(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z ?? 0; };
+    const rise = (node: number): number => { const depth = level && depthOf(e, node, modelStore.model); return level && depth ? settled(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z?.[node === e.nodeI ? 'i' : 'j'] ?? 0; };
     const own = (end: 'i' | 'j') => (e.offset?.frame === 'global' ? e.offset[end] : undefined) ?? zero;
     const shift = face ? faces!.get(e.id) : undefined;
     const end = (k: 'i' | 'j'): P3 => {
-      const across = face ? shift?.[k] ?? [0, 0] : project?.d ?? [own(k).x, own(k).y];
+      const across = face ? shift?.[k] ?? [0, 0] : project?.d?.[k] ?? [own(k).x, own(k).y];
       return { x: settled(across[0]!), y: settled(across[1]!), z: rise(k === 'i' ? e.nodeI : e.nodeJ) };
     };
     const i = end('i'), j = end('j'), moves = (v: P3) => !!(v.x || v.y || v.z);
@@ -67,9 +67,9 @@ export function placeMembers(ids: Iterable<number>, change: { level?: BeamLevel 
         const level = change.level === undefined ? e.place?.level : change.level ?? undefined, face = change.face === undefined ? e.place?.face : change.face ?? undefined;
         const place: MemberPlace = { ...(level ? { level } : {}), ...(face ? { face: [...face] } : {}) };
         const set = level || face ? place : undefined, stand = set ? undefined : sheetPlacement?.projectStand(e, levelSlabs());
-        const o = e.offset?.frame === 'global' && !e.seat ? e.offset : undefined, across = stand?.d ?? (change.face === null ? [0, 0] : undefined);
-        const flat = (v: P3 | undefined) => ({ x: across?.[0] ?? v?.x ?? 0, y: across?.[1] ?? v?.y ?? 0, z: stand?.z ?? 0 });
-        const i = flat(o?.i), j = flat(o?.j);
+        const o = e.offset?.frame === 'global' && !e.seat ? e.offset : undefined, axis = change.face === null ? [0, 0] : undefined;
+        const flat = (k: 'i' | 'j') => { const across = stand?.d?.[k] ?? axis; return { x: across?.[0] ?? o?.[k]?.x ?? 0, y: across?.[1] ?? o?.[k]?.y ?? 0, z: stand?.z?.[k] ?? 0 }; };
+        const i = flat('i'), j = flat('j');
         modelStore.updateElement(id, { seat: undefined, place: set, offset: i.x || i.y || i.z || j.x || j.y || j.z ? { frame: 'global', i, j } : undefined });
       }
     });

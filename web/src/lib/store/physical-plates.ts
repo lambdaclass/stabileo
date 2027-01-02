@@ -1893,7 +1893,7 @@ function checkPreparedPlates(report: PlateMeshReport): PlatePreparation {
 
 function preparationTargets(recognizePhysicalModel?: () => number): PlatePreparation | { ids: number[] } {
   modelStore.settlePending('read');
-  sheetPlacement?.applyPlacement();
+  sheetPlacement?.applyPlacement(true);
   const invalid = invalidPreparation();
   if (invalid) return invalid;
   if (recognizePhysicalModel?.()) {

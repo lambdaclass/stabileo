@@ -1,0 +1,53 @@
+{
+  "id": "tapered-beams-on-level",
+  "date": "2027-01-02",
+  "prs": [
+    3291
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "taperedBeamsOnLevel"
+    ]
+  },
+  "title": {
+    "en": "Tapered beams on the level reference",
+    "es": "Vigas de altura variable con el nivel de referencia",
+    "pt": "Vigas de altura variável com o nível de referência",
+    "de": "Gevoutete Träger auf der Bezugsebene",
+    "fr": "Poutres à hauteur variable sur le niveau de référence",
+    "hu": "Változó magasságú gerendák a referenciaszinten",
+    "tr": "Referans kotundaki değişken yükseklikli kirişler",
+    "it": "Travi ad altezza variabile sul livello di riferimento",
+    "nl": "Liggers met verlopende hoogte op het referentieniveau",
+    "zh": "参考标高上的变高度梁",
+    "ru": "Балки переменной высоты на опорном уровне",
+    "id": "Balok dengan tinggi bervariasi pada level acuan",
+    "ja": "基準レベル上の変断面梁",
+    "vi": "Dầm có chiều cao thay đổi trên cao độ tham chiếu",
+    "ko": "기준 레벨에 놓인 변단면 보",
+    "pl": "Belki o zmiennej wysokości na poziomie odniesienia"
+  },
+  "explanation": {
+    "en": "Calculate again the models with a level reference, or with edges flush, and a beam whose depth or width changes along it. Both of its ends were placed by the section at its start, so the deep end stood out of the slab. In an 8 m frame with a beam from 50 to 90 cm deep under a 15 cm slab, the moment at the deep end read 103 kN·m and is 118, and the tension in the beam read 74 kN and is 117; the column there carries less than it read, 71 kN·m instead of 89. Each end now stands by its own section. The beam moves the next time you calculate. Beams with one section don't change.",
+    "es": "Volvé a calcular los modelos con nivel de referencia, o con los bordes al ras, que tengan una viga de altura o ancho variable. Sus dos extremos se ubicaban con la sección del inicio, así que el extremo alto sobresalía de la losa. En un pórtico de 8 m con una viga de 50 a 90 cm de altura bajo una losa de 15 cm, el momento del extremo alto daba 103 kN·m y es 118, y la tracción de la viga daba 74 kN y es 117; la columna de ese lado toma menos de lo que daba, 71 kN·m en vez de 89. Ahora cada extremo se ubica con su propia sección. La viga se mueve la próxima vez que calcules. Las vigas de sección constante no cambian.",
+    "pt": "Calcule novamente os modelos com nível de referência, ou com as bordas alinhadas, que tenham uma viga de altura ou largura variável. As duas extremidades eram posicionadas pela seção do início, de modo que a extremidade alta sobressaía da laje. Em um pórtico de 8 m com uma viga de 50 a 90 cm de altura sob uma laje de 15 cm, o momento na extremidade alta dava 103 kN·m e é 118, e a tração na viga dava 74 kN e é 117; o pilar desse lado recebe menos do que dava, 71 kN·m em vez de 89. Agora cada extremidade é posicionada pela sua própria seção. A viga se move na próxima vez que você calcular. As vigas de seção constante não mudam.",
+    "de": "Berechne Modelle mit Bezugsebene oder bündigen Rändern neu, wenn sie einen Träger mit veränderlicher Höhe oder Breite enthalten. Beide Enden wurden nach dem Querschnitt am Anfang gelegt, sodass das hohe Ende aus der Decke ragte. In einem 8 m weiten Rahmen mit einem 50 bis 90 cm hohen Träger unter einer 15 cm dicken Decke ergab das Moment am hohen Ende 103 kN·m und beträgt 118, die Zugkraft im Träger ergab 74 kN und beträgt 117; die Stütze dort nimmt weniger auf als angezeigt, 71 kN·m statt 89. Jetzt liegt jedes Ende nach seinem eigenen Querschnitt. Der Träger verschiebt sich bei der nächsten Berechnung. Träger mit einem Querschnitt ändern sich nicht.",
+    "fr": "Recalculez les modèles avec un niveau de référence, ou avec les bords alignés, qui ont une poutre de hauteur ou de largeur variable. Ses deux extrémités étaient placées d'après la section du début, si bien que l'extrémité haute dépassait de la dalle. Dans un portique de 8 m avec une poutre de 50 à 90 cm de hauteur sous une dalle de 15 cm, le moment à l'extrémité haute donnait 103 kN·m et vaut 118, et la traction dans la poutre donnait 74 kN et vaut 117 ; le poteau de ce côté reprend moins qu'affiché, 71 kN·m au lieu de 89. Chaque extrémité est maintenant placée d'après sa propre section. La poutre se déplace au prochain calcul. Les poutres de section constante ne changent pas.",
+    "hu": "Számítsa újra azokat a modelleket, amelyekben van referenciaszint vagy a födémszéllel egy síkba állított perem, és egy gerenda magassága vagy szélessége a hossza mentén változik. Mindkét vége a kezdőkeresztmetszet szerint került a helyére, ezért a magas vége kiállt a födémből. Egy 8 m-es keretben, 15 cm-es födém alatti 50-ről 90 cm-re növekvő gerendánál a magas vég nyomatéka 103 kN·m volt, a helyes érték 118, a gerenda húzóereje 74 kN volt, a helyes érték 117; az ottani oszlop kevesebbet vesz fel a kiírtnál, 89 helyett 71 kN·m-t. Most mindkét vég a saját keresztmetszete szerint áll. A gerenda a következő számításkor mozdul el. Az állandó keresztmetszetű gerendák nem változnak.",
+    "tr": "Referans kotu olan ya da kenarları hizalanmış ve yüksekliği veya genişliği boyunca değişen bir kirişi bulunan modelleri yeniden hesaplayın. Kirişin iki ucu da başlangıçtaki kesite göre yerleştiriliyordu, bu yüzden yüksek uç döşemenin dışına taşıyordu. 15 cm döşeme altında yüksekliği 50'den 90 cm'ye çıkan kirişli 8 m'lik bir çerçevede yüksek uçtaki moment 103 kN·m okunuyordu, doğrusu 118; kirişteki çekme 74 kN okunuyordu, doğrusu 117. O taraftaki kolon okunandan az yük alıyor, 89 yerine 71 kN·m. Artık her uç kendi kesitine göre duruyor. Kiriş bir sonraki hesapta yer değiştirir. Tek kesitli kirişler değişmez.",
+    "it": "Ricalcola i modelli con un livello di riferimento, o con i bordi a filo, che hanno una trave di altezza o larghezza variabile. Le due estremità erano posizionate con la sezione iniziale, quindi l'estremità alta sporgeva dal solaio. In un telaio di 8 m con una trave alta da 50 a 90 cm sotto una soletta di 15 cm, il momento all'estremità alta risultava 103 kN·m ed è 118, e la trazione nella trave risultava 74 kN ed è 117; il pilastro da quel lato prende meno di quanto risultava, 71 kN·m invece di 89. Ora ogni estremità è posizionata con la propria sezione. La trave si sposta al prossimo calcolo. Le travi a sezione costante non cambiano.",
+    "nl": "Bereken modellen met een referentieniveau, of met gelijkliggende randen, opnieuw als ze een ligger hebben waarvan de hoogte of breedte verloopt. Beide uiteinden werden geplaatst volgens de doorsnede aan het begin, zodat het hoge uiteinde uit de vloer stak. In een raamwerk van 8 m met een ligger van 50 tot 90 cm hoog onder een vloer van 15 cm gaf het moment aan het hoge uiteinde 103 kN·m en is het 118, en gaf de trekkracht in de ligger 74 kN en is die 117; de kolom aan die kant neemt minder op dan er stond, 71 kN·m in plaats van 89. Nu staat elk uiteinde volgens zijn eigen doorsnede. De ligger verschuift bij de volgende berekening. Liggers met één doorsnede veranderen niet.",
+    "zh": "如果模型设置了参考标高或边缘对齐，并且有高度或宽度沿长度变化的梁，请重新计算。此前梁的两端都按起点截面定位，因此较高的一端会突出楼板。在一个 8 m 框架中，15 cm 楼板下的梁高从 50 cm 变到 90 cm，较高端的弯矩原为 103 kN·m，应为 118；梁的拉力原为 74 kN，应为 117；该侧柱承受的弯矩比原来显示的小，为 71 kN·m 而不是 89。现在每一端都按各自的截面定位。下次计算时梁会移动。等截面梁不变。",
+    "ru": "Пересчитайте модели с опорным уровнем или с выровненными краями, в которых есть балка переменной высоты или ширины. Оба её конца ставились по сечению в начале, поэтому высокий конец выступал из плиты. В раме пролётом 8 м с балкой высотой от 50 до 90 см под плитой 15 см момент у высокого конца получался 103 кН·м, а должен быть 118; растяжение в балке получалось 74 кН, а должно быть 117; колонна с этой стороны воспринимает меньше, чем показывалось, 71 кН·м вместо 89. Теперь каждый конец стоит по своему сечению. Балка сдвинется при следующем расчёте. Балки постоянного сечения не меняются.",
+    "id": "Hitung ulang model yang memakai level acuan, atau tepi yang diratakan, dan memiliki balok dengan tinggi atau lebar yang berubah. Kedua ujungnya ditempatkan menurut penampang di awal, sehingga ujung yang tinggi menonjol dari pelat. Pada portal 8 m dengan balok setinggi 50 sampai 90 cm di bawah pelat 15 cm, momen di ujung yang tinggi terbaca 103 kN·m dan seharusnya 118, dan gaya tarik balok terbaca 74 kN dan seharusnya 117; kolom di sisi itu memikul lebih kecil daripada yang terbaca, 71 kN·m, bukan 89. Sekarang setiap ujung ditempatkan menurut penampangnya sendiri. Balok bergeser pada perhitungan berikutnya. Balok dengan satu penampang tidak berubah.",
+    "ja": "基準レベルまたは端部の面合わせを使い、せいや幅が変化する梁があるモデルは、もう一度計算してください。梁の両端が始端の断面で配置されていたため、せいの大きい端がスラブから突き出ていました。15 cm のスラブの下でせいが 50 cm から 90 cm に変わる梁をもつ 8 m の骨組では、せいの大きい端のモーメントは 103 kN·m と出ていましたが正しくは 118、梁の引張力は 74 kN と出ていましたが正しくは 117 です。その側の柱の負担は表示より小さく、89 ではなく 71 kN·m です。今は各端がそれぞれの断面で配置されます。梁は次に計算したときに動きます。一様断面の梁は変わりません。",
+    "vi": "Hãy tính lại các mô hình có cao độ tham chiếu, hoặc có mép được căn phẳng, và có dầm với chiều cao hoặc bề rộng thay đổi. Cả hai đầu dầm được đặt theo tiết diện ở đầu, nên đầu cao nhô ra khỏi sàn. Trong một khung 8 m có dầm cao từ 50 đến 90 cm dưới sàn 15 cm, mô men ở đầu cao cho 103 kN·m trong khi đúng là 118, và lực kéo trong dầm cho 74 kN trong khi đúng là 117; cột ở phía đó chịu ít hơn giá trị đã hiển thị, 71 kN·m thay vì 89. Giờ mỗi đầu được đặt theo tiết diện của chính nó. Dầm sẽ dịch chuyển ở lần tính tiếp theo. Dầm có một tiết diện không thay đổi.",
+    "ko": "기준 레벨이나 가장자리 맞춤을 사용하고 높이나 폭이 변하는 보가 있는 모델은 다시 계산하세요. 보의 양 끝을 시작 단면으로 배치해서 높은 쪽 끝이 슬래브 밖으로 튀어나왔습니다. 15 cm 슬래브 아래에서 높이가 50 cm에서 90 cm로 변하는 보가 있는 8 m 골조에서 높은 쪽 끝의 모멘트는 103 kN·m로 나왔지만 118이 맞고, 보의 인장력은 74 kN으로 나왔지만 117이 맞습니다. 그쪽 기둥은 표시된 값보다 작은 89가 아닌 71 kN·m를 받습니다. 이제 각 끝은 자기 단면으로 배치됩니다. 보는 다음에 계산할 때 이동합니다. 단면이 일정한 보는 바뀌지 않습니다.",
+    "pl": "Przelicz ponownie modele z poziomem odniesienia lub ze zlicowanymi krawędziami, w których jest belka o zmiennej wysokości lub szerokości. Oba jej końce ustawiano według przekroju na początku, więc wyższy koniec wystawał z płyty. W ramie o rozpiętości 8 m z belką o wysokości od 50 do 90 cm pod płytą 15 cm moment na wyższym końcu wynosił 103 kN·m, a powinien 118, a rozciąganie w belce 74 kN, a powinno 117; słup po tej stronie przenosi mniej, niż pokazywano, 71 kN·m zamiast 89. Teraz każdy koniec jest ustawiany według własnego przekroju. Belka przesunie się przy następnym obliczeniu. Belki o stałym przekroju się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-tapered-beams-on-level.md",
+    "heading": "Tapered beams on the level reference"
+  }
+}
