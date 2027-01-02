@@ -9,14 +9,15 @@ const ctx: FootingContext = { fc: 30, fy: 420, cover: 0.055, sizing: 'full', dia
 const counted = { ...ctx, criteria: criteriaOf({ footingPileTensionShare: 70 }) };
 const ground = [{ name: 'clay', thickness: 30, shaftFrictionKPa: 60, tipResistanceKPa: 2000 }];
 
+const gravity = { combo: 'D + L', N: 3000, Mx: 0, My: 0, Vx: 0, Vy: 0 }, factored = { combo: '1.2D+1.6L', N: 4200, Mx: 0, My: 0, Vx: 0, Vy: 0 };
 const inField: FootingDemand = {
   key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: 0.5, h: 0.5 },
-  service: { combo: 'D + L', N: 3000, Mx: 0, My: 0, Vx: 0, Vy: 0 }, lateralLeftOut: 0,
-  combos: [{ combo: '1.2D+1.6L', N: 4200, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
+  service: gravity, lateralLeftOut: 0,
+  combos: [factored],
   soil: { name: 'S', allowable: 150 }, piles: { diameter: 0.5, length: 12, capacity: 1300, source: 'presumed', efficiency: 0.7 },
 };
 const atLine: FootingDemand = {
-  ...inField, service: { ...inField.service, N: 1500 }, combos: [{ ...inField.combos[0]!, N: 2100 }],
+  ...inField, service: { ...gravity, N: 1500 }, combos: [{ ...factored, N: 2100 }],
   piles: { ...inField.piles!, capacity: 0, source: 'layers', strata: ground }, edge: { anchor: [-1, 0], source: 'lines', balance: 'eccentric', partners: [] },
 };
 

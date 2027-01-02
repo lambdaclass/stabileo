@@ -1,5 +1,4 @@
 import { bracedAtHeavierCrossing } from './braced-crossings';
-import { isRectangle, type SheetSection } from '../rc-sheets/section-shape';
 import { leavesAnOpening } from './slab-openings';
 import { designedAsBefore } from './concrete-sections';
 import { turnedBeamFeature } from './turned-beams';
