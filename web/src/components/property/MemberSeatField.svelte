@@ -22,9 +22,9 @@
   /** Whether a member stands where the project's own placement puts it. */
   function byProject(e: (typeof frames)[number]): boolean {
     if ((!project.reference && !project.edges) || !horizontal(e) || (e.offset && e.offset.frame !== 'global')) return false;
-    const stand = sheetPlacement!.projectStand(e, slabs), [x, y] = stand?.d ?? [0, 0];
-    const v = { x, y, z: stand?.z ?? 0 };
-    return !!stand && nearOffsets(e.offset, { frame: 'global', i: v, j: v });
+    const stand = sheetPlacement!.projectStand(e, slabs);
+    const end = (k: 'i' | 'j') => { const [x, y] = stand?.d?.[k] ?? [0, 0]; return { x, y, z: stand?.z?.[k] ?? 0 }; };
+    return !!stand && nearOffsets(e.offset, { frame: 'global', i: end('i'), j: end('j') });
   }
   const sideOf = (e: (typeof frames)[number]): string => {
     if (!e.seat) return (e.place && horizontal(e)) || byProject(e) ? 'placed' : e.offset ? 'values' : 'nodes';
