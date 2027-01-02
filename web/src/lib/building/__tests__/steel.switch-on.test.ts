@@ -190,6 +190,7 @@ describe('one joint for the drawing and for the check', () => {
       });
       expect(j.ratio).toBeCloseTo(Math.max(...used), 3);
       expect(j.state).toBe('holds');
+      for (const id of j.bars) { const b = m.bars.get(id)!, [bolt] = j.bolts, hole = b.bores.find((h) => Math.hypot(...sub(h.at, bolt!.at)) < 0.05)!, d = sub(hole.at, b.a); expect([dot(d, b.y) - b.profile.y0, dot(d, b.z) - b.profile.z0].some((v, i) => Math.abs(v - [b.profile.y1 - b.profile.y0, b.profile.z1 - b.profile.z0][i]! / 2) < 1e-4)).toBe(true); }
     }
   });
   it('a moment across a bar is answered by the joint it goes through, and by the plate of a brace only where there is no other', async () => {

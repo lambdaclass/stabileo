@@ -1,13 +1,16 @@
 import fc from 'fast-check';
+import { strFromU8, unzipSync } from 'fflate';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { XY } from '../../engine/physical/physical-frame';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
+import { architecture } from '../../store/architecture';
 import { exampleShed, exampleSteel } from '../examples-steel';
 import { add, cross, dot, length, sub, type Vec3 } from '../solids';
 import { k3, wallsOfBar } from '../steel/fab';
 import { barWeight, partsWeight } from '../steel/figures';
 import { buildSteel } from '../steel/model';
 import { flatPlate, keyInAxes } from '../steel/shop/alike';
+import { currentShop, freshMarks, hasFile, keepMarks, shopCsv, shopZip, type ShopList } from '../steel/shop/current';
 import { marked, marksOf, newSince, type Letters } from '../steel/shop/marks';
 import { ncFile, ncPiece } from '../steel/shop/nc';
 import { boltLength, shopOf, type ShopModel } from '../steel/shop/units';
@@ -106,5 +109,31 @@ describe('the marks', () => {
     expect(fresh.length).toBeGreaterThan(0);
     expect(fresh.every((m) => !Object.values(kept.units).includes(m))).toBe(true);
     expect(later.units.find((u) => u.key === v1.key)?.mark ?? 'V1').toBe('V1');
+  });
+});
+
+describe('what is sent to the shop', () => {
+  it('goes out with its lists, and keeps the marks for the next time, in one undo step and in the saved project', async () => {
+    await exampleSteel(say);
+    const first = currentShop(buildSteel()), { bytes, files } = shopZip(first, 'Obra'), inside = unzipSync(bytes), names = Object.keys(inside);
+    expect(files).toBe(first.singles.filter(hasFile).length);
+    expect(names.length).toBe(files + 3);
+    for (const x of first.singles.filter(hasFile)) expect(strFromU8(inside[`nc1/${x.mark}.nc1`]!)).toContain(`  ${x.mark}\r\n`);
+    expect(freshMarks(first).size).toBe(0);
+    keepMarks(first); keepMarks(first);
+    expect(architecture().steelMarks).toEqual(marksOf(first));
+    const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
+    historyStore.undo();
+    expect(architecture().steelMarks).toBeUndefined();
+    modelStore.restore(saved);
+    expect(architecture().steelMarks).toEqual(marksOf(first));
+  });
+  it('the lists add up to the building', async () => {
+    await exampleSteel(say);
+    const s = currentShop(buildSteel()), rows = (l: ShopList) => shopCsv(s, l).replace('\uFEFF', '').trim().split('\r\n').slice(1).map((r) => r.split(','));
+    const kg = s.units.reduce((w, u) => w + u.weight * u.places.length, 0) * 1000 / 9.80665;
+    expect(rows('units').reduce((w, r) => w + Number(r[6]), 0)).toBeCloseTo(kg, -1);
+    expect(rows('singles').reduce((w, r) => w + Number(r[6]), 0)).toBeCloseTo(kg, -1);
+    expect(rows('bolts').reduce((n, r) => n + Number(r[3]), 0)).toBe(s.bolts.reduce((n, b) => n + b.count, 0));
   });
 });

@@ -406,6 +406,23 @@ if (BUILD_FEATURES.buildingModes) {
       await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
       await expect(page.getByTestId(/^failures-rc-/)).toHaveCount(0);
     });
+    test('the steel goes to the shop with its marks, its lists and a file for each piece', async ({ pro: page }) => {
+      await page.goto('/app/pro?building=bim&e2e=1');
+      await page.getByTestId('bim-example-steel').click({ timeout: 60_000 });
+      await page.getByTestId('bim-view-tables').click();
+      await page.getByTestId('table-shop').click();
+      await expect(page.getByTestId('shop-unit')).toHaveCount(15);
+      await expect(page.getByTestId('shop-loose')).toContainText('PRO');
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('shop-zip').click()]);
+      expect(file.suggestedFilename()).toMatch(/Shop\.zip$/);
+      await expect(page.getByTestId('shop-sent')).toContainText('16 machine files');
+      const data = (await project(page)).designData as unknown as { architecture: { steelMarks: { units: Record<string, string> } } };
+      expect(Object.keys(data.architecture.steelMarks.units).length).toBe(14);
+      await page.getByTestId('shop-unit').first().getByRole('button', { name: 'Show in 3D' }).click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      await page.getByRole('button', { name: 'Joints', exact: true }).click();
+      await expect(page.getByTestId('steel-mark')).toContainText('C1');
+    });
     test('the sample site opens half built, with its low sample and its query', async ({ pro: page }) => {
       await page.getByTestId('ws-works').click();
       await page.getByTestId('works-example').click();

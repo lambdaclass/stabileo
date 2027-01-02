@@ -181,12 +181,20 @@ export function crossed(c: ReturnType<typeof crossingsOf>[number], bars: Bars): 
   if (!fa || !fb) return { id, node: null, at: c.at, kind: 'open', on: null, bars: ids, parts: [], bolts: [], welds: [], state: 'open', why: 'tubesCross' };
   const ya = da + way * fa.d, yb = db - way * fb.d, t = (yb - ya) * way, out: Made = { kind: 'crossing', parts: [], bolts: [], welds: [] };
   if (t < 0.002 || t > 0.06) out.why = 'passes';
-  else { const mid = add(c.at, k3(n, (ya + yb) / 2)), u = a.x, v = cross(n, u), s = 0.03; out.parts.push(part('filler', mid, u, v, t, [[-s, -s], [s, -s], [s, s], [-s, s]])); bolt(out, mid, n, 0.016, t + fa.t + fb.t, [a, b], out.parts); }
+  else {
+    // The bolt goes where the middles of the two flats cross, which in an angle is well off its axis.
+    const offA = dot(middleOf(a, fa), cross(n, a.x)), offB = dot(middleOf(b, fb), cross(n, b.x)), mid = along(c.at, [n, (ya + yb) / 2], [b.x, offA / dot(b.x, cross(n, a.x))], [a.x, offB / dot(a.x, cross(n, b.x))]), u = a.x, v = cross(n, u), s = 0.03;
+    if (Math.min(fa.w, fb.w) / 2 < EDGE) out.why = 'noDetail';
+    out.parts.push(part('filler', mid, u, v, t, [[-s, -s], [s, -s], [s, s], [-s, s]])); bolt(out, mid, n, 0.016, t + fa.t + fb.t, [a, b], out.parts);
+  }
   const joint = made(id, null, c.at, null, ids, out);
-  if (!out.bolts.length) return joint;
+  if (!out.bolts.length || out.why) return joint;
   const pulls = [netTension(c.a, fa.t, 16), netTension(c.b, fb.t, 16)];
   if (pulls.some((p) => p === null)) return joint;
   const ratio = Math.max(...(pulls as number[]));
   return solved() ? { ...joint, ratio, state: ratio > 1 ? 'over' : 'holds' } : { ...joint, state: 'unread' };
 }
+/** From the centre of an M16 to a rolled edge, m: Table J.3.4. */
+const EDGE = 0.022;
+const middleOf = (b: FabBar, f: Flat): Vec3 => add(k3(b.y, f.mid[0]), k3(b.z, f.mid[1]));
 const closest = (b: FabBar, p: Vec3): Vec3 => along(b.a, [b.x, dot(sub(p, b.a), b.x)]);
