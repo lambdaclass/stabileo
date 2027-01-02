@@ -1,4 +1,5 @@
 import type { Materials } from '../types';
+import type { ConcreteLaw } from '../parabola-rect';
 import type { BendRules } from '../shape';
 import { ACI_BENDS } from '../bars';
 
@@ -25,6 +26,8 @@ export interface NbrMat {
   sigmaC: number; lambda: number;
   /** εc2 and εcu of 8.2.10.1: 2 ‰ and 3.5 ‰ up to C50, then 2 ‰ + 0.085 ‰·(fck − 50)^0.53 and 2.6 ‰ + 35 ‰·((90 − fck)/100)^4. */
   ec2: number; ecu: number; eyd: number;
+  /** 8.2.10.1: the law the block stands for where the width of the compressed zone is constant. */
+  law: ConcreteLaw;
   /** Ecs = αi·Eci, granite (αE = 1), MPa (8.2.8). */
   ecs: number;
   /** x/d at which the ductility of 14.6.4.3 ends. */
@@ -46,7 +49,7 @@ export function nbrMat(m: Materials): NbrMat {
   const eci = fck <= 50 ? 5600 * Math.sqrt(fck) : 21500 * (fck / 10 + 1.25) ** (1 / 3);
   return {
     fck, fyk, fcd, fyd, fctm, fctkInf, fctkSup: 1.3 * fctm, fctd: fctkInf / GAMMA_C,
-    sigmaC: alphaC * etaC(fck) * fcd, lambda, ec2, ecu, eyd: fyd / ES,
+    sigmaC: alphaC * etaC(fck) * fcd, lambda, ec2, ecu, law: { peak: 0.85 * etaC(fck) * fcd, ec2, n: fck <= 50 ? 2 : 1.4 + 23.4 * ((90 - fck) / 100) ** 4 }, eyd: fyd / ES,
     ecs: Math.min(1, 0.8 + 0.2 * fck / 80) * eci, xdMax: fck <= 50 ? 0.45 : 0.35,
   };
 }

@@ -436,7 +436,7 @@
     "rcSheets": {
       "version": 1,
       "adoptedCode": "cirsoc201-2025",
-      "adoptedLogic": 27,
+      "adoptedLogic": 30,
       "adoptedBasis": "{\"fy\":420,\"stirrup\":8,\"covers\":{\"beam\":0.025,\"column\":0.025,\"slab\":0.025,\"wall\":0.025,\"footing\":0.025},\"control\":true,\"long\":[10,12,16,20,25,32],\"ties\":[6,8,10,12],\"slab\":[8,10,12,16],\"floor\":75,\"aggregate\":19,\"wall\":[8,10,12,16],\"byElement\":null,\"slabBase\":null,\"options\":{\"torsion\":\"equilibrium\"},\"ends\":false,\"lateral\":null,\"deflection\":null}",
       "adoptedFoundationBasis": "{\"bearing\":150,\"lines\":null}",
       "adopted": {

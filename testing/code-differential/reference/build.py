@@ -37,6 +37,10 @@ TOL = {
 }
 VERDICT_BAND = 4.0
 
+CORNERS = {
+    'nbr': ((400, 400, 25, 1200.0, 45.0), (400, 400, 50, 2400.0, 45.0), (300, 600, 50, 2700.0, 60.0), (400, 400, 70, 3000.0, 45.0)),
+    'is456': ((400, 400, 30, 1200.0, 45.0), (300, 600, 50, 2200.0, 60.0)),
+}
 PULLED_CODES = ('aci318-19', 'cirsoc201-2025')
 PULLED_BEAMS = ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3, 16), 25, 120.0))
 
@@ -474,6 +478,22 @@ def concrete_cases(seed=None, count=0):
                                   hypotheses=['sagging moment at midspan with the member pulled along its axis by the same force all along', 'moments taken about mid-depth', 'bars as adopted, packed from the bottom with 25 mm (or one diameter) clear'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(factor * m, 4), M_neg_kNm=10.0, V_kN=30.0), expect=expect, required=['flexure']))
         if law != 'ntcmx':
+            for b, h, fck, n, angle in CORNERS.get(law, ()):
+                tie, dia = 10, 20
+                bars = concrete.column_bars(b, h, cover, tie, dia, 1, dia, 1, dia)
+                mb = concrete.corner_capacity(code, b, h, bars, fck, fy, n, angle)
+                tol = 'rc.is456' if law == 'is456' else 'rc.pm'
+                clause = concrete.PARABOLA_CLAUSE[law]
+                for label, factor in (('below', 1 - VERDICT_BAND * TOL['rc.pm'][0]), ('above', 1 + VERDICT_BAND * TOL['rc.pm'][0])):
+                    expect = [row('pm.biaxial-capacity', 'resistance', 'kN·m', mb, tol, clause, src,
+                                  note='resultant moment at constant N = %g kN with My/Mx = tan %g°, the stress curve of the concrete summed over strips parallel to the neutral axis' % (n, angle))] if label == 'below' else []
+                    expect.append(verdict('pm.verdict', 'ok' if factor < 1 else 'fail', clause, src))
+                    cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/column-corner/c%dx%d-8d%d-fc%d-N%g-a%g/%s/%s' % (b, h, dia, fck, n, angle, label, code), group='column.biaxial',
+                                      inputs=dict(b_mm=b, h_mm=h, corner_dia_mm=dia, face_x=dict(count=1, dia_mm=dia), face_y=dict(count=1, dia_mm=dia),
+                                                  tie=dict(dia_mm=tie, spacing_mm=150), clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, clear_height_m=2.5),
+                                      hypotheses=['biaxial bending, equal and opposite end moments about each axis', 'short column: 2,5 m clear, braced', 'the concrete the bars displace is taken out'],
+                                      load=dict(N_kN=n, Mx_kNm=round(factor * mb * math.cos(math.radians(angle)), 4), My_kNm=round(factor * mb * math.sin(math.radians(angle)), 4)),
+                                      expect=expect, required=['pm']))
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
                 layers = concrete.column_layers(b, h, cover, tie, corner, nx, dx, ny, dy)
