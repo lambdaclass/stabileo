@@ -2,6 +2,7 @@
  * What a footing carries beyond its own node, for the general footing path: the reactions at
  * every supported node, the column standing on each, and the thickness of a strip's wall.
  */
+import { notRectangular } from './column-shape';
 import { modelStore } from './model.svelte';
 import { collectFootingColumns, collectNodeReactions } from './detailing-footing-inputs';
 import { columnOn } from '../model/foundation/generate';
@@ -24,7 +25,9 @@ export function collectFootingSupport(): {
       const id = columnOn(n);
       const el = id === undefined ? undefined : modelStore.model.elements.get(id);
       const sec = el ? modelStore.model.sections.get(el.sectionId) : undefined;
-      if (id !== undefined && sec?.b && sec?.h) at.set(n, columns.get(id) ?? { elementId: id, b: sec.b, h: sec.h });
+      if (id === undefined) continue;
+      const other = notRectangular(id);
+      if (other || (sec?.b && sec?.h)) at.set(n, columns.get(id) ?? { elementId: id, b: sec?.b ?? 0, h: sec?.h ?? 0, ...(other ? { notRectangular: true as const } : {}) });
     }
   }
   const wallThickness = new Map<number, number>();

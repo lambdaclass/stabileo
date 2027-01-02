@@ -547,3 +547,21 @@ describe('runFootingDesign — a strap beam', () => {
   });
 });
 
+describe('a column that is not a rectangle', () => {
+  it('leaves its footing unverified, with the reason on the record, and no mat to build', () => {
+    const r = run({ columns: new Map([[3, column({ notRectangular: true })]]) }), [o] = r.outcomes;
+    expect(keysOf(o!.unsupported)).toContain('footing.run.columnShape');
+    expect(o).toMatchObject({ check: null, mat: null, entry: null });
+    expect(o!.record!.maturity).toBe('UNSUPPORTED');
+  });
+  it('and so does one a shared footing carries', () => {
+    const shared = footing({ kind: 'combined', supportedNodeIds: [11], L: 5 });
+    const r = run({ footings: [shared], nodes: new Map([[10, { x: 0, y: 0, z: -1.2 }], [11, { x: 3, y: 0, z: -1.2 }]]), columnAt: () => column({ notRectangular: true }) });
+    expect(keysOf(r.outcomes[0]!.unsupported)).toContain('footing.run.columnShape');
+  });
+  it('while the same footing under a rectangle is checked', () => {
+    const [o] = run().outcomes;
+    expect(keysOf(o!.unsupported)).not.toContain('footing.run.columnShape');
+    expect(o!.check).not.toBeNull();
+  });
+});

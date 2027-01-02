@@ -80,6 +80,8 @@ export interface FootingColumn {
   /** Section plan dimensions, m. */
   b: number;
   h: number;
+  /** A concrete section that does not fill `b` × `h`, or states neither: no footing is designed under it. */
+  notRectangular?: true;
   /** Longitudinal bars, for dowel sizing. */
   bars?: { count: number; diameterMm: number };
   tieDiaMm?: number;
@@ -456,8 +458,8 @@ export function runFootingDesign(given: RunFootingDesignInput): RunFootingDesign
         support: {
           nodeId: f.nodeId,
           columnElementId: column0?.elementId ?? null,
-          columnB: column0?.b ?? null,
-          columnH: column0?.h ?? null,
+          columnB: column0?.b || null,
+          columnH: column0?.h || null,
         },
         ground, demand,
         ...results,
@@ -512,6 +514,12 @@ export function runFootingDesign(given: RunFootingDesignInput): RunFootingDesign
     }
     if (!input.nodes.has(f.nodeId)) {
       unsupported.push(msg('footing.run.nodeMissing', { footing: f.name, node: f.nodeId }));
+      fail(null, 'footing.support');
+      continue;
+    }
+
+    if ([column0, ...(f.supportedNodeIds ?? []).map((n) => input.columnAt?.(n))].some((k) => k?.notRectangular)) {
+      unsupported.push(msg('footing.run.columnShape', { footing: f.name }));
       fail(null, 'footing.support');
       continue;
     }

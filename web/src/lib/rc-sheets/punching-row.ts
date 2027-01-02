@@ -67,13 +67,14 @@ export function unsupportedLabel(keys: readonly string[]): string {
   const has = (k: string) => keys.includes(`detailing.slabPunching.${k}`);
   if (has('missingGeometry')) return 'rcSheets.v.punchingNoDimensions';
   if (has('noColumnForces')) return 'rcSheets.v.punchingNoForces';
+  if (has('columnShape')) return 'rcSheets.v.punchingShape';
   if (has('askewEdge')) return 'rcSheets.v.punchingAskew';
   if (has('upliftNotEstablished') || has('residualNotEstablished')) return 'rcSheets.v.punchingNotEstablished';
   return 'rcSheets.v.punchingUnsupported';
 }
 
 /** Why a joint whose section is none the check covers is not verified. */
-export const uncoveredLabel = (position: Pick<JointPositionResult, 'pattern'>): string => (position.pattern === 'askewEdge' ? 'rcSheets.v.punchingAskew' : 'rcSheets.v.punchingUnsupported');
+export const uncoveredLabel = (position: Pick<JointPositionResult, 'pattern'>): string => (position.pattern === 'columnShape' ? 'rcSheets.v.punchingShape' : position.pattern === 'askewEdge' ? 'rcSheets.v.punchingAskew' : 'rcSheets.v.punchingUnsupported');
 
 /** How far from the column's centre the slab ends on the sides the perimeter runs out on. */
 export function edgeStep(open: EdgeDistances | undefined, fmt: Fmt): StepGroup['steps'] {

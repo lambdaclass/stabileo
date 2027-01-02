@@ -49,14 +49,14 @@ describe('adopted proposals and the proposals\' logic', () => {
     expect(buildSheetRows().column.every((r) => r.isAdopted)).toBe(true);
   });
 
-  it('proposes again what was adopted under an older logic, and keeps what was set by hand', () => {
+  it.each([undefined, RC_SHEETS_LOGIC - 1])('proposes again what was adopted under an older logic (%s), and keeps what was set by hand', (logic) => {
     frame();
     const rows = buildSheetRows();
     const col = rows.column[0]!;
     adoptAll([...rows.column, ...rows.line]);
     setAdopted(col.key, { ...col.proposed, tieSpacing: 0.1 });
     const { adoptedLogic: _, ...older } = rcSheetsData();
-    saveRcSheetsData(older);
+    saveRcSheetsData(logic === undefined ? older : { ...older, adoptedLogic: logic });
     const again = buildSheetRows();
     expect(again.column.find((r) => r.key === col.key)!.adopted.tieSpacing).toBeCloseTo(0.1, 9);
     expect(again.column.filter((r) => r.key !== col.key).every((r) => !r.isAdopted)).toBe(true);
