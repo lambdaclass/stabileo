@@ -80,7 +80,7 @@ export interface FootingColumn {
   /** Section plan dimensions, m. */
   b: number;
   h: number;
-  /** A concrete section that does not fill `b` × `h`. */
+  /** A concrete section that does not fill `b` × `h`, or states neither: no footing is designed under it. */
   notRectangular?: true;
   /** Longitudinal bars, for dowel sizing. */
   bars?: { count: number; diameterMm: number };
@@ -458,8 +458,8 @@ export function runFootingDesign(given: RunFootingDesignInput): RunFootingDesign
         support: {
           nodeId: f.nodeId,
           columnElementId: column0?.elementId ?? null,
-          columnB: column0?.b ?? null,
-          columnH: column0?.h ?? null,
+          columnB: column0?.b || null,
+          columnH: column0?.h || null,
         },
         ground, demand,
         ...results,

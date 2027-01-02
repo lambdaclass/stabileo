@@ -108,6 +108,8 @@
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
   import { draftCases } from '../lib/axes/case-names';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
+  import { floorTaken, floorTurn } from '../lib/ai/knowledge/floors/turn';
+  import FloorCard from './ai/FloorCard.svelte';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -561,7 +563,7 @@
   });
 
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
-  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
+  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || (__PUBLIC_FEATURES__.aiFloors && r.floors) || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
   /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
   async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
@@ -692,7 +694,7 @@
         return;
       }
 
-      if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
+      if (correcting && (resp.brief || (__PUBLIC_FEATURES__.aiFloors && resp.floors) || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
       const effect = resp.effect ?? 'replaces';
       // Only a new model asked in this turn, on the tab that stayed on screen and the canvas as it was: an answer that waited for the tab is not compared.
       const comparesRequest = __PUBLIC_FEATURES__.aiRequestCheck
@@ -702,6 +704,13 @@
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}), ...(asked ? { asked } : {}) };
 
+      if (__PUBLIC_FEATURES__.aiFloors && resp.floors) {
+        const { floors, note } = floorTurn(resp.floors);
+        chat.messages.push({ role: 'ai', text: resp.message || t('floors.intro'), request, turn: chat.history.length - 1, floors, ...answer });
+        if (note) chat.messages.push({ role: 'system', tone: 'info', text: note });
+        scrollChatToBottom();
+        return;
+      }
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
         const basis = steelBasis();
@@ -1075,6 +1084,28 @@
     scrollChatToBottom();
   }
 
+  /** The option of a card the draft on the canvas was made from, while it is pending. */
+  function floorDrafted(msg: ChatMessage): string | null {
+    const of = chat.pendingDraft ? chat.messages[chat.pendingIndex]?.floor : undefined;
+    return of && of.turn === msg.turn ? of.id : null;
+  }
+
+  /** Drafts one of the floors proposed, as the app sized it; no AI call. */
+  function takeFloor(index: number, id: string) {
+    const msg = chat.messages[index], f = msg?.floors;
+    if (!msg || !f || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const got = floorTaken($state.snapshot(f), id);
+    if (!got) return;
+    chat.history = [
+      ...chat.history,
+      { role: 'user', content: `[${got.note}]` },
+      { role: 'assistant', content: draftTurn(got.summary, got.call) },
+    ];
+    keepBefore();
+    showBuildingDraft({ snapshot: null, building: got.spec, message: got.summary, changeSummary: got.summary, rawAiResponse: `tool_call: ${got.call.name}(${JSON.stringify(got.call.input)})` } as unknown as BuildModelResponse, msg.request ?? '', null);
+    chat.messages[chat.pendingIndex]!.floor = { turn: msg.turn!, id };
+  }
+
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {
     const msg = chat.messages[index];
     const k = msg?.knowledge;
@@ -1184,7 +1215,7 @@
       building: spec,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
-      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+      ...(!__PUBLIC_FEATURES__.aiFloors || resp.meta ? { meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } } : {}),
     }, resp.meta, balanceBefore);
     scrollChatToBottom();
   }
@@ -1465,6 +1496,9 @@
             {/if}
             {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
+            {#if __PUBLIC_FEATURES__.aiFloors && msg.floors}
+              <FloorCard brief={msg.floors.brief} code={msg.floors.code} objective={msg.floors.objective} taken={floorDrafted(msg)} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} onRank={(o) => { msg.floors!.objective = o; }} onTake={(id) => takeFloor(i, id)} />
+            {/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
               <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />
             {/if}

@@ -15,7 +15,7 @@ type Params = Record<string, unknown>;
 
 /** The families of sentences about the model, its loads and its results. */
 const FAMILIES = new Set([
-  'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'cad', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'foundation', 'generator', 'geotechnical', 'joints', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
+  'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'cad', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'floors', 'foundation', 'generator', 'geotechnical', 'joints', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
   'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'sel', 'senior', 'shellConv', 'slabColumnJoint', 'snow', 'solver', 'stair', 'svc', 'toast', 'underlay', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
 ]);
 /**

@@ -12,7 +12,7 @@
   import { detailingStore } from '../../../../lib/store/detailing.svelte';
   import { openRebar3DView } from '../../../../lib/store/rebar-open';
   import { footingDesignInput, sizeModelFootings, modelFootingOverlaps, resolveFootingOverlaps } from '../../../../lib/store/footing-sizing';
-  import { designGeneralFooting, type MatLayer } from '../../../../lib/engine/foundation/general-footing';
+  import { designGeneralFooting, refusalKey, type MatLayer } from '../../../../lib/engine/foundation/general-footing';
   import type { SizingMode } from '../../../../lib/engine/foundation/sizing';
   import { SUPPORTED_MAT_DIAMETERS_MM } from '../../../../lib/model/footing';
   import type { FootingMats } from '../../../../lib/model/foundation/locks';
@@ -136,7 +136,7 @@
           </section>
 
           {#if design && 'refused' in design}
-            <p class="fe-warn">{tp(`footing.general.${design.refused}`, { footing: f.name })}</p>
+            <p class="fe-warn">{tp(refusalKey(design.refused), { footing: f.name })}</p>
           {:else if ok}
             <section class="fe-card">
               <h5>{t('fdnEd.checks')} <span class="fe-sub">{tp('fdnEd.governing', { c: ok.governing })}</span>

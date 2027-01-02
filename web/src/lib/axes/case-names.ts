@@ -27,8 +27,10 @@ export function markGeneratedCases(earlier = false): void {
 /** A project that states neither units nor axes was saved before its axes could be chosen. */
 export function markCasesOfEarlierProject(setup: unknown): void { if (!readSetup(setup)) markGeneratedCases(true); }
 
+interface WithCases { loadCases?: readonly Pick<LoadCase, 'id' | 'name' | 'axisNamed'>[] }
+
 /** The cases of a draft, whose author names them in the model's axes; one it did not rename stays as it was. */
-export function draftCases<T extends { loadCases?: readonly LoadCase[] }>(draft: T, before: { loadCases?: readonly LoadCase[] } | null): T {
+export function draftCases<T extends WithCases>(draft: T, before: WithCases | null): T {
   if (!globalAxes() || !Array.isArray(draft.loadCases)) return draft;
   const loadCases = draft.loadCases.map(({ axisNamed: _, ...c }) => {
     const same = before?.loadCases?.find((x) => x.id === c.id && x.name === c.name);
