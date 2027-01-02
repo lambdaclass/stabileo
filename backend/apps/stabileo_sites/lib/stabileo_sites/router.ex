@@ -40,6 +40,19 @@ defmodule StabileoSites.Router do
     put("/:id/members/:member_id", PeopleController, :update_member)
     delete("/:id/members/:member_id", PeopleController, :remove_member)
 
+    get("/:id/documents", DocumentController, :index)
+    post("/:id/documents", DocumentController, :create)
+    get("/:id/documents/:document_id", DocumentController, :show)
+    put("/:id/documents/:document_id", DocumentController, :update)
+    post("/:id/documents/:document_id/versions", DocumentController, :add_version)
+    post("/:id/documents/:document_id/issue", DocumentController, :issue)
+    post("/:id/documents/:document_id/close", DocumentController, :close)
+    post("/:id/documents/:document_id/void", DocumentController, :void)
+
+    post("/:id/files", FileController, :create)
+    get("/:id/files/:file_id/content", FileController, :content)
+    delete("/:id/files/:file_id", FileController, :delete)
+
     get("/:id/invitations", PeopleController, :invitations)
     post("/:id/invitations", PeopleController, :invite)
     delete("/:id/invitations/:invitation_id", PeopleController, :revoke)

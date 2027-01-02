@@ -50,6 +50,9 @@ if app_google_client_id == "" do
   config :stabileo_auth, app_google_strategy: StabileoAuth.DevGoogle, dev_google: true
 end
 
+config :stabileo_sites,
+  storage: {StabileoSites.Storage.Folder, root: Path.expand("../_build/site-files", __DIR__)}
+
 config :stabileo_auth, :google_oauth,
   client_id: System.get_env("GOOGLE_CLIENT_ID", ""),
   client_secret: System.get_env("GOOGLE_CLIENT_SECRET", ""),
