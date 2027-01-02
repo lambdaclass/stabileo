@@ -12,13 +12,13 @@
  *
  * The count is checked before anything is built: a step of a few millimetres made the list first.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Load } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { t, tp } from '../i18n';
 import { buildSolverInput3D } from '../engine/solver-service';
 import { withoutSettlement } from '../engine/settlement-case';
 import { buildPath3D } from '../engine/moving-loads-3d';
-import { loadsFromNodes } from '../engine/rigid-end-loads';
+import { forceAtEnd, loadsFromNodes } from '../engine/rigid-end-loads';
 import { alignSecondLine, movingGroup, passCount, positionPasses, trainModelLoads } from '../engine/vehicles';
 import { errorText } from '../utils/error-text';
 import { referenceStation } from '../engine/moving-axle-station';
@@ -92,10 +92,18 @@ export function addPositionCases(
   } catch (error) {
     return { error: localizeEngineText(errorText(error, 'Error')) };
   }
+  const members = [...pathIds, ...path2Ids].map((id) => modelStore.elements.get(id)).filter((e) => !!e);
+  const onModel = (l: (typeof cases)[number]['loads'][number]): Load[] => {
+    if (l.type !== 'nodal3d') return loadsFromNodes(modelStore.model, l, false);
+    const over = members.find((e) => e.nodeI === l.data.nodeId || e.nodeJ === l.data.nodeId);
+    if (!over) return [l];
+    const { m: [mx, my, mz] } = forceAtEnd(modelStore.model, over as never, over.nodeI === l.data.nodeId ? 'i' : 'j', [0, 0, l.data.fz]);
+    return [{ ...l, data: { ...l.data, mx, my, mz } }];
+  };
   modelStore.bulkMutate(() => {
     for (const { title, loads } of cases) {
       const id = modelStore.addLoadCase(title, 'Tr', { alternatives: group });
-      for (const load of loads.flatMap((l) => loadsFromNodes(modelStore.model, l, false))) modelStore.addLoadEntry({ ...load, data: { ...load.data, caseId: id } } as typeof load);
+      for (const load of loads.flatMap(onModel)) modelStore.addLoadEntry({ ...load, data: { ...load.data, caseId: id } } as typeof load);
     }
   });
   return { cases: cases.length, notes };

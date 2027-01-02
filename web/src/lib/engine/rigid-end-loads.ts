@@ -76,6 +76,15 @@ export function splitPoint(r: RigidEnds, at: number, F: Vec3, M: Vec3): { a: num
   return { side, action: { f: F, m: plus(M, cross(pointFrom(r, side)(a), F)) } };
 }
 
+/** A force at a member's end, seen from its node: the member may run beside it, and the force comes with its moment about the node. */
+export function forceAtEnd(model: Ends, member: Member, end: 'i' | 'j', F: Vec3): NodeAction {
+  const frame = member.offset ? memberFrame3D(model as never, member) : null, arm = end === 'i' ? frame?.armI : frame?.armJ;
+  const i = model.nodes.get(member.nodeI), j = model.nodes.get(member.nodeJ);
+  if (!arm || !i || !j) return { f: F, m: [0, 0, 0] };
+  const chord: Vec3 = [j.x - i.x, j.y - i.y, (j.z ?? 0) - (i.z ?? 0)], along = dot(arm, chord) / dot(chord, chord);
+  return { f: F, m: cross(plus(arm, chord, -along), F) };
+}
+
 /** The loads a model takes for one given by its distances between nodes: itself on any member without rigid ends. */
 export function loadsFromNodes(model: Ends & { elements: ReadonlyMap<number, unknown> }, load: Load, leftHand: boolean): Load[] {
   if (load.type !== 'distributed3d' && load.type !== 'pointOnElement3d') return [load];

@@ -60,39 +60,68 @@ export interface MovingEnvelope3D {
 }
 
 /**
- * Order `ids` into a chain, each member entered at the node it shares with the previous one.
+ * The joint each end of the members stands at. A member set off from its nodes ends on a helper node
+ * of its own, so two beams in line under a slab share the node they hang from and no end. They meet
+ * there when nothing is left between them along either; a rigid end between them is a stretch no
+ * member of the path covers.
+ */
+function jointsOf(input: SolverInput3D, els: ReadonlyArray<{ nodeI: number; nodeJ: number }>): (end: number) => number {
+  const hangsFrom = new Map<number, number>();
+  for (const c of input.constraints ?? []) if (c.type === 'eccentricConnection') hangsFrom.set(c.slaveNode, c.masterNode);
+  if (!hangsFrom.size) return (end) => end;
+  const at = new Map<number, Array<{ end: number; along: [number, number, number] }>>();
+  for (const e of els) {
+    const i = input.nodes.get(e.nodeI)!, j = input.nodes.get(e.nodeJ)!, L = Math.hypot(j.x - i.x, j.y - i.y, j.z - i.z) || 1;
+    for (const end of [e.nodeI, e.nodeJ]) {
+      const joint = hangsFrom.get(end) ?? end;
+      at.set(joint, [...(at.get(joint) ?? []), { end, along: [(j.x - i.x) / L, (j.y - i.y) / L, (j.z - i.z) / L] }]);
+    }
+  }
+  const apart = (p: number, q: number, [x, y, z]: [number, number, number]) => {
+    const a = input.nodes.get(p)!, b = input.nodes.get(q)!;
+    return Math.abs((b.x - a.x) * x + (b.y - a.y) * y + (b.z - a.z) * z) > 1e-6;
+  };
+  return (end) => {
+    const joint = hangsFrom.get(end) ?? end, met = at.get(joint) ?? [];
+    return met.some((p) => met.some((q) => apart(p.end, q.end, p.along))) ? end : joint;
+  };
+}
+
+/**
+ * Order `ids` into a chain, each member entered at the joint it shares with the previous one.
  * Null when the members do not form one open chain.
  */
 export function buildPath3D(input: SolverInput3D, ids: number[]): PathSegment3D[] | null {
   const els = ids.map((id) => input.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e);
   if (els.length === 0 || els.length !== ids.length) return null;
+  const jointOf = jointsOf(input, els);
   const degree = new Map<number, number>();
-  for (const e of els) for (const n of [e.nodeI, e.nodeJ]) degree.set(n, (degree.get(n) ?? 0) + 1);
+  for (const e of els) for (const n of [jointOf(e.nodeI), jointOf(e.nodeJ)]) degree.set(n, (degree.get(n) ?? 0) + 1);
   if ([...degree.values()].some((d) => d > 2)) return null;
   const ends = [...degree].filter(([, d]) => d === 1).map(([n]) => n);
   if (ends.length !== 2) return null;
   // Start at the end the first listed member touches, so the user's order sets the direction.
   const first = els[0]!;
-  let at = ends.includes(first.nodeI) ? first.nodeI : ends.includes(first.nodeJ) ? first.nodeJ : ends[0]!;
+  let at = ends.includes(jointOf(first.nodeI)) ? jointOf(first.nodeI) : ends.includes(jointOf(first.nodeJ)) ? jointOf(first.nodeJ) : ends[0]!;
   const left = new Set(els.map((e) => e.id));
   const out: PathSegment3D[] = [];
   let cum = 0, roundoff = 0;
   while (left.size > 0) {
-    const e = els.find((x) => left.has(x.id) && (x.nodeI === at || x.nodeJ === at));
+    const e = els.find((x) => left.has(x.id) && (jointOf(x.nodeI) === at || jointOf(x.nodeJ) === at));
     if (!e) return null;
     left.delete(e.id);
-    const reversed = e.nodeJ === at;
+    const reversed = jointOf(e.nodeJ) === at;
     const a = input.nodes.get(e.nodeI)!, b = input.nodes.get(e.nodeJ)!;
     const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
     const lengthRoundoff = movingSegmentRoundoff(a, b);
     const startRoundoff = roundoff;
     roundoff += lengthRoundoff;
     out.push({
-      elementId: e.id, from: at, to: reversed ? e.nodeI : e.nodeJ, length: L, cumStart: cum, reversed,
+      elementId: e.id, from: reversed ? e.nodeJ : e.nodeI, to: reversed ? e.nodeI : e.nodeJ, length: L, cumStart: cum, reversed,
       lengthRoundoff, startRoundoff, endRoundoff: roundoff,
     });
     cum += L;
-    at = reversed ? e.nodeI : e.nodeJ;
+    at = jointOf(reversed ? e.nodeI : e.nodeJ);
   }
   return out;
 }

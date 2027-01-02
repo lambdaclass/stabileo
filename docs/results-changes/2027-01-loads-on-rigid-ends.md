@@ -25,6 +25,10 @@ Members set off only across their axis, such as a beam flush with the top of the
 
 Area loads correct themselves when the model is solved. Loads from a code are written once, so generate them again; import again the models that came from SAP2000 or ETABS.
 
-## Vehicles written as load cases
+## Vehicles
 
-The positions of a vehicle written as load cases ran from one end of the bending part to the other. On a beam with any offset, the axles at its two ends were put on nodes the model does not have and the analysis was refused. Beams in line with offsets were refused as not being in line. The vehicle now runs from node to node, and an axle over a rigid end reaches the node with its moment. No result changes: those models could not be solved.
+A vehicle could not run along beams in line with offsets, such as those under the slab of a project with a level reference: each beam ends on its own, and they were refused as not being in line. They are in line now, for the envelope and for the positions written as load cases, when nothing is left between one beam and the next.
+
+The positions written as load cases also put the axles at the two ends of the path on nodes the model does not have, and the analysis was refused. They run from node to node now. An axle over a column reaches its node, with its moment if the beam runs beside it, and an axle over a rigid end does too.
+
+The envelope still asks for a path with no rigid ends between its beams. No result changes: none of these could be solved.
