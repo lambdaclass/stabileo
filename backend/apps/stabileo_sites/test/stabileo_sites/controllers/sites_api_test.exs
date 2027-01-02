@@ -47,7 +47,7 @@ defmodule StabileoSites.SitesApiTest do
     site = json_body(request(:post, "/", body, token), 201)["data"]
 
     assert Map.keys(site) |> Enum.sort() ==
-             ~w(access address can_close can_manage country id inserted_at member_id name party project_id revision updated_at)
+             ~w(access address can_close can_manage can_write country id inserted_at member_id name party project_id revision updated_at)
 
     assert {site["access"], site["party"]["role"], site["can_manage"]} ==
              {"manager", "designer", true}

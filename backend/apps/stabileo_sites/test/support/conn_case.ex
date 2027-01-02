@@ -9,7 +9,21 @@ defmodule StabileoSites.ConnCase do
   using do
     quote do
       import StabileoSites.ConnCase
-      import StabileoSites.SiteCase, only: [open_site: 1, open_site: 2, enter: 3, enter: 4]
+
+      import StabileoSites.SiteCase,
+        only: [
+          open_site: 1,
+          open_site: 2,
+          enter: 3,
+          enter: 4,
+          load: 1,
+          load: 2,
+          load: 3,
+          draft: 1,
+          draft: 2,
+          issued: 1,
+          issued: 2
+        ]
 
       alias StabileoRepo.{Factory, Repo}
     end

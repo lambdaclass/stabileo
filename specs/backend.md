@@ -72,6 +72,10 @@ Every new table answers in its PR: does any operation on it have a concurrency i
 | `site_parties` | At most 200 per site, and one in use is not taken out: changes take the site's row first |
 | `site_members` | An account is in a site once while active: partial unique index on `(site_id, account_id)`. Changes take the site's row and read the caller's level again. Pinned by `people_concurrency_test.exs` |
 | `site_invitations` | One pending per site and address: partial unique index. Accepting locks the row, so a link makes one member. Pinned by `people_concurrency_test.exs` |
+| `site_documents` | One number per kind and sender among what is issued: partial unique index on `lower(number)`. Changes lock the row and carry a `revision`. Pinned by `documents_concurrency_test.exs` |
+| `site_document_shares` | One per document and party: primary key |
+| `site_document_versions` | One in force per document: partial unique index, and adding one locks the document. Pinned by `documents_concurrency_test.exs` |
+| `site_files` | In one version at most: taken by an update that asks for `version_id` to be null. The room of a site is counted under an advisory lock. Pinned by `documents_concurrency_test.exs` |
 | `site_events` | None: append-only, in the order of `position`, written in the transaction of what they tell |
 | `feedback` | None: admins set the status, last write wins |
 | `admin_actions` | None: append-only |

@@ -7,7 +7,7 @@ defmodule StabileoSites.People do
   import Ecto.Query
 
   alias StabileoRepo.{Listing, Repo}
-  alias StabileoRepo.Schemas.{Account, Site, SiteInvitation, SiteMember, SiteParty}
+  alias StabileoRepo.Schemas.{Account, Site, SiteDocument, SiteInvitation, SiteMember, SiteParty}
   alias StabileoSites.{Access, Events}
   alias StabileoSites.Access.Scope
 
@@ -64,7 +64,15 @@ defmodule StabileoSites.People do
     members = from(m in SiteMember, where: m.party_id == ^party.id and m.is_active)
     invited = from(i in pending(), where: i.party_id == ^party.id)
 
-    if Repo.exists?(members) or Repo.exists?(invited), do: {:error, :party_in_use}, else: :ok
+    papers =
+      from(d in SiteDocument,
+        where:
+          d.party_id == ^party.id or d.from_party_id == ^party.id or d.to_party_id == ^party.id
+      )
+
+    if Enum.any?([members, invited, papers], &Repo.exists?/1),
+      do: {:error, :party_in_use},
+      else: :ok
   end
 
   def members(account, site_id, params) do

@@ -20,6 +20,48 @@ defmodule StabileoSites.SiteCase do
     scope
   end
 
+  @pdf "%PDF-1.7\nplano"
+
+  @doc "Loads a file as the app would, and answers it."
+  def load(scope, content \\ @pdf, name \\ "E-03.pdf") do
+    path = Plug.Upload.random_file!("test")
+    File.write!(path, content)
+
+    {:ok, file} =
+      StabileoSites.Files.keep(scope, name, %{
+        path: path,
+        bytes: byte_size(content),
+        sha256: :crypto.hash(:sha256, content)
+      })
+
+    file
+  end
+
+  @doc "A document with one version and one file, as a draft."
+  def draft(scope, attrs \\ %{}) do
+    params =
+      Map.merge(
+        %{
+          "kind" => "drawing",
+          "title" => "Planta tipo",
+          "version" => %{"label" => "A", "file_ids" => [load(scope).id]}
+        },
+        attrs
+      )
+
+    {:ok, {_scope, full}} = StabileoSites.Documents.create(scope.account, scope.site.id, params)
+    full.document
+  end
+
+  def issued(scope, attrs \\ %{}) do
+    document = draft(scope, attrs)
+
+    {:ok, {_scope, full}} =
+      StabileoSites.Documents.issue(scope.account, scope.site.id, document.id)
+
+    full.document
+  end
+
   @doc "Lets a new account in through a party of that role and an invitation, and answers it with its scope."
   def enter(scope, role, access, account \\ nil) do
     account = account || Factory.insert(:account)

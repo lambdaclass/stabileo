@@ -25,9 +25,13 @@ defmodule StabileoSites.Events do
   def list(account, site_id, params) do
     with {:ok, scope} <- Access.scope(account, site_id),
          :ok <- Access.authorize(scope, :manage) do
+      documents = scope |> Access.documents() |> select([d], d.id)
+
       query =
         from(e in SiteEvent,
           where: e.site_id == ^scope.site.id,
+          where:
+            e.action not in ^SiteEvent.document_actions() or e.subject_id in subquery(documents),
           preload: [
             :party,
             account: ^from(a in StabileoRepo.Schemas.Account, select: [:id, :name])

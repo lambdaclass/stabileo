@@ -22,7 +22,12 @@ defmodule StabileoUtils.FallbackController do
     site_limit_reached: "You have reached the maximum number of sites",
     site_conflict: "The site was saved from somewhere else since it was opened",
     party_limit_reached: "The site has reached its maximum number of parties",
-    party_in_use: "Someone still acts for this party",
+    party_in_use: "This party still has people or documents",
+    document_conflict: "The document was saved from somewhere else since it was opened",
+    document_locked: "This document no longer takes that change",
+    document_state: "The document is not in a state that allows this",
+    document_empty: "The document has neither text nor files",
+    site_storage_full: "The site has no room for more files",
     member_limit_reached: "The site has reached its maximum number of people",
     opener_stays: "The account that opened the site always manages it",
     invitation_used: "This invitation was already used"
@@ -70,6 +75,23 @@ defmodule StabileoUtils.FallbackController do
 
   def call(conn, {:error, reason}) when is_map_key(@site_conflicts, reason) do
     error(conn, :conflict, to_string(reason), Map.fetch!(@site_conflicts, reason))
+  end
+
+  def call(conn, {:error, :file_too_large}) do
+    error(conn, :request_entity_too_large, "file_too_large", "The file is too large")
+  end
+
+  def call(conn, {:error, :unsupported_format}) do
+    error(
+      conn,
+      :unsupported_media_type,
+      "unsupported_format",
+      "This kind of file is not supported"
+    )
+  end
+
+  def call(conn, {:error, :storage_unavailable}) do
+    error(conn, :service_unavailable, "storage_unavailable", "Files cannot be kept right now")
   end
 
   def call(conn, {:error, :invitation_expired}) do

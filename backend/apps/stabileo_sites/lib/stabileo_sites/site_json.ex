@@ -22,6 +22,7 @@ defmodule StabileoSites.SiteJSON do
       party: party(scope.party),
       access: scope.member.access,
       member_id: scope.member.id,
+      can_write: Access.can?(scope, :write),
       can_manage: Access.can?(scope, :manage),
       can_close: Access.can?(scope, :close)
     })
