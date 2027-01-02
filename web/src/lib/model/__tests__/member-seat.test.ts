@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { seatOffsets, type SeatMember, type SeatModel } from '../member-seat';
+import { resolveSectionState } from '../../section/state';
 import type { Section } from '../../store/model.svelte';
 
-const RAFTER = { id: 1, name: 'rafter', a: 1, iz: 1, b: 0.15, h: 0.3 } as Section;
-const PURLIN = { id: 2, name: 'purlin', a: 1, iz: 1, b: 0.08, h: 0.2 } as Section;
-const DEEP = { id: 3, name: 'deep rafter', a: 1, iz: 1, b: 0.15, h: 0.5 } as Section;
+const rect = (id: number, name: string, b: number, h: number): Section => {
+  const s = { id, name, a: b * h, iy: b * h ** 3 / 12, iz: h * b ** 3 / 12, j: h * b ** 3 / 4, b, h, shape: 'rect' } as Section;
+  return { ...s, canonical: resolveSectionState(s) };
+};
+const RAFTER = rect(1, 'rafter', 0.15, 0.3), PURLIN = rect(2, 'purlin', 0.08, 0.2), DEEP = rect(3, 'deep rafter', 0.15, 0.5), TALL = rect(4, 'tall purlin', 0.08, 0.5);
 const UP = { toward: [0, 0, 1] as [number, number, number] };
 
 const model = (nodes: Record<number, [number, number, number]>, elements: Array<Partial<SeatMember> & { id: number; nodeI: number; nodeJ: number; sectionId: number }>): SeatModel => ({
   nodes: new Map(Object.entries(nodes).map(([id, [x, y, z]]) => [+id, { x, y, z }])),
   elements: new Map(elements.map((e) => [e.id, { type: 'frame', ...e } as SeatMember])),
-  sections: new Map([[1, RAFTER], [2, PURLIN], [3, DEEP]]),
+  sections: new Map([[1, RAFTER], [2, PURLIN], [3, DEEP], [4, TALL]]),
 });
 const at = (m: SeatModel, id: number, end: 'i' | 'j' = 'i') => { const v = seatOffsets(m).get(id)![end]!; return [v.x, v.y, v.z]; };
 const near = (got: number[], want: number[]) => want.forEach((w, k) => expect(got[k], `component ${k}`).toBeCloseTo(w, 10));
@@ -32,8 +35,21 @@ describe('a member that rests on the ones it crosses', () => {
   });
 
   it('rests on a beam of variable section at the depth it has there', () => {
-    const tapered = beams.map((b) => ({ ...b, ...(b.id === 1 ? { variableSection: { sectionJ: 3 } } : {}), ...(b.id === 2 ? { sectionId: 3 } : {}) }));
+    const tapered = beams.map((b) => ({ ...b, ...(b.id === 1 ? { variableSection: { sectionJ: 3 } } : {}) }));
     near(at(model(flat, [...tapered, { id: 9, nodeI: 2, nodeJ: 4, sectionId: 2, seat: UP }]), 9), [0, 0, 0.35]);
+  });
+
+  it('rests on a beam where that beam really is, its own offset included', () => {
+    const hung = beams.map((b) => (b.id > 2 ? { ...b, offset: { frame: 'global' as const, i: { x: 0, y: 0.05, z: -0.15 }, j: { x: 0, y: 0.05, z: -0.15 } } } : b));
+    const m = model(flat, [...hung, { id: 9, nodeI: 2, nodeJ: 4, sectionId: 2, seat: UP }]);
+    near(at(m, 9, 'i'), [0, 0, 0.25]);
+    near(at(m, 9, 'j'), [0, 0, 0.1]);
+  });
+
+  it('a seated member that gets deeper along its length stands at the depth it has at each end', () => {
+    const m = model(flat, [...beams, { id: 9, nodeI: 2, nodeJ: 4, sectionId: 2, variableSection: { sectionJ: 4 }, seat: UP }]);
+    near(at(m, 9, 'i'), [0, 0, 0.25]);
+    near(at(m, 9, 'j'), [0, 0, 0.4]);
   });
 
   const slope = 20 * Math.PI / 180, [s, c] = [Math.sin(slope), Math.cos(slope)];
@@ -75,7 +91,7 @@ describe('a member that rests on the ones it crosses', () => {
     none([{ id: 1, nodeI: 1, nodeJ: 2, sectionId: 1, type: 'truss' }, purlin]);
     none([{ id: 1, nodeI: 1, nodeJ: 2, sectionId: 1, seat: UP }, purlin]);
     const unknown = model(flat, [...beams, purlin]);
-    (unknown.sections as Map<number, Section>).set(1, { ...RAFTER, h: undefined });
+    (unknown.sections as Map<number, Section>).set(1, { id: 1, name: 'given by values', a: RAFTER.a, iy: RAFTER.iy, iz: RAFTER.iz } as Section);
     none([], unknown);
   });
 });
