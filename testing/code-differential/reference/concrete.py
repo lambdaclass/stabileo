@@ -101,6 +101,13 @@ def column_layers(b, h, cover, tie, corner, nx, dx, ny, dy):
     return out
 
 
+def wall_layers(length, cover, hoop, bar, spacing):
+    """Vertical bars of a wall with two curtains, along its length: an end bar at each end and the rest evenly apart."""
+    first = cover + hoop + bar / 2
+    gaps = math.ceil((length - 2 * first) / spacing - 1e-9)
+    return [(first + (length - 2 * first) * i / gaps, 2 * bar_area(bar)) for i in range(gaps + 1)]
+
+
 def curve(code, b, h, layers, fck, fyk, npts=6000):
     blk = block(code, fck, fyk)
     ag = b * h
