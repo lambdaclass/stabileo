@@ -90,7 +90,7 @@ export function anchorPlan(bases: readonly SteelBase[], axes: readonly PlanAxis[
     columns: [{ label: tr('plan.found.name'), width: 18 }, { label: tr('plan.steel.base'), width: 30 }, { label: tr('plan.steel.plate'), width: 40, align: 'center' }, { label: tr('plan.steel.anchors'), width: 46, align: 'center' }, { label: tr('plan.steel.anchorConcrete'), width: 58, align: 'center' }],
     rows: bases.map((b) => [b.name, b.kind, `${Math.round(b.N)}×${Math.round(b.B)}×${Math.round(b.t)}`, b.label, b.concrete ?? '—']),
   });
-  return [plan, { key: 'anchor-table', title: tr('plan.steel.plateTable'), primitives: t.primitives, width: t.width, height: t.height, origin: { x: 0, y: 0 }, paper: true }];
+  return [plan, { key: 'anchor-table', title: `${tr('plan.steel.plateTable')}${bases.some((b) => b.concrete) ? ` · ${tr('plan.steel.anchorSeismic')}: ${tr('plan.steel.notChecked')}` : ''}`, primitives: t.primitives, width: t.width, height: t.height, origin: { x: 0, y: 0 }, paper: true }];
 }
 
 /** A box's eight corners projected on a plane (right, up), as the outline of their hull. */

@@ -129,6 +129,8 @@ describe('the sheets of a base', () => {
     const written = () => [...workDrawings(null, new Set(['anchors', 'joints']), planContext('en', 'A1')).values()].flat().flatMap((d) => d.primitives).flatMap((q) => (q.kind === 'text' ? [q.text] : []));
     proposeAllJoints([foot]);
     expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300', '≥ 450 / ≥ 400', '4 Ø20 × 300', '≥ 450 / ≥ 400']);
+    expect([...workDrawings(null, new Set(['anchors']), planContext('en', 'A1')).values()].flat().map((d) => d.title)).toContain('Base plates · Seismic, anchors: not checked');
+    expect(written()).toContain('not checked');
     const t = jointDesignStore.choicesFor(foot).typology!;
     jointDesignStore.set(foot, { typology: { ...t, params: { ...t.params, anchorEdge: 250, anchorHead: 60 } } });
     expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400', '4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400']);

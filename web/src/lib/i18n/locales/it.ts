@@ -9744,6 +9744,8 @@ const it: Translations = {
   'plan.steel.plate': "Piastra N×B×t (mm)",
   'plan.steel.anchors': "Tirafondi",
   'plan.steel.anchorConcrete': 'Calcestruzzo a lato / sotto (mm)',
+  'plan.steel.anchorSeismic': 'Sisma nei tirafondi',
+  'plan.steel.notChecked': 'non verificato',
   'plan.steel.elevation': "prospetto",
   'plan.steel.planView': "pianta",
   'plan.steel.param': "Parametro",

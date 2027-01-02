@@ -10612,6 +10612,8 @@ const pt: Translations = {
   'plan.steel.plate': 'Placa N×B×t (mm)',
   'plan.steel.anchors': 'Chumbadores',
   'plan.steel.anchorConcrete': 'Concreto ao lado / abaixo (mm)',
+  'plan.steel.anchorSeismic': 'Sismo nos chumbadores',
+  'plan.steel.notChecked': 'não verificado',
   'plan.steel.elevation': 'elevação',
   'plan.steel.planView': 'planta',
   'plan.steel.param': 'Parâmetro',

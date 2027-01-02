@@ -38,6 +38,23 @@ describe('anchors in the concrete', () => {
     expect(breakoutTension({ ...g, edge: 450 }, 2)).toBeCloseTo(breakoutTension(g, 2), 9);
     expect(pryout({ ...g, edge: 150 })).toBeCloseTo(280, 6);
   });
+  it('count no concrete between anchors more than 3·hef apart', () => {
+    // hef 250, three in 385 mm, the lines 796 mm apart and 136 mm from the edge: near on three sides, h' = hef
+    // since 796/3 > 250. (385 + 272)·(750 + 272)/562500 = 1,1937, ψed = 0,7 + 0,3·136/375 = 0,8088.
+    const wide: AnchorGroup = { ...g, fc: 40, perLine: 3, width: 385, gap: 796, hef: 250, edge: 136 };
+    expect(breakoutTension(wide, 2)).toBeCloseTo((0.7 * 1.19371 * 0.8088 * 10 * Math.sqrt(40) * 250 ** 1.5) / 1000, 1);
+    // Far from the edges, two lines beyond reach of each other are twice one; so are two anchors of a line.
+    expect(breakoutTension({ ...g, gap: 2000 }, 2)).toBeCloseTo(2 * breakoutTension({ ...g, gap: 2000 }, 1), 9);
+    expect(breakoutTension({ ...g, width: 2000 }, 1)).toBeCloseTo(2 * breakoutTension({ ...g, perLine: 1, width: 0 }, 1), 9);
+    // Nor in shear beyond 3·ca1: 100 mm from the edge, (300 + 200)·150/45000 = 1,667, ψed 0,9:
+    // 0,7·1,667·0,9·3,7·5·100^1,5 = 19,43 kN for the front line, which has half the shear.
+    for (const width of [800, 1200]) expect(breakoutShear({ ...g, width, gap: 2000, edge: 100 })).toBeCloseTo(38.85, 2);
+  });
+  it('take no more than 70 MPa of concrete, in every mode', () => {
+    const modes = (fc: number) => { const a = { ...g, fc, hef: 600, edge: 150 }; return [breakoutTension(a, 2), pullout(a), sideFace(a)!, breakoutShear(a)!, pryout(a)]; };
+    modes(90).forEach((x, i) => expect(x).toBeCloseTo(modes(70)[i]!, 9));
+    modes(70).forEach((x, i) => expect(x).toBeGreaterThan(modes(60)[i]!));
+  });
   it('burst the side face only when deep for their edge', () => {
     expect(sideFace({ ...g, hef: 600, edge: 150 })).toBeCloseTo(73.61, 2);
     expect(sideFace({ ...g, hef: 375, edge: 150 })).toBeNull();

@@ -9084,6 +9084,8 @@ const pl: Translations = {
   'plan.steel.plate': "Blacha N×B×t (mm)",
   'plan.steel.anchors': "Kotwy",
   'plan.steel.anchorConcrete': 'Beton obok / poniżej (mm)',
+  'plan.steel.anchorSeismic': 'Sejsmika, kotwy',
+  'plan.steel.notChecked': 'nie sprawdzono',
   'plan.steel.elevation': "widok",
   'plan.steel.planView': "rzut",
   'plan.steel.param': "Parametr",

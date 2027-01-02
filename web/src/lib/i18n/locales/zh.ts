@@ -9961,6 +9961,8 @@ const zh: Translations = {
   "plan.steel.plate": "底板 N×B×t (mm)",
   "plan.steel.anchors": "锚栓",
   'plan.steel.anchorConcrete': '混凝土 侧向 / 下方 (mm)',
+  'plan.steel.anchorSeismic': '锚栓抗震',
+  'plan.steel.notChecked': '未验算',
   "plan.steel.elevation": "立面",
   "plan.steel.planView": "平面",
   "plan.steel.param": "参数",

@@ -9111,6 +9111,8 @@ const fr: Translations = {
   'plan.steel.plate': 'Platine N×B×t (mm)',
   'plan.steel.anchors': 'Ancrages',
   'plan.steel.anchorConcrete': 'Béton autour / dessous (mm)',
+  'plan.steel.anchorSeismic': 'Séisme, ancrages',
+  'plan.steel.notChecked': 'non vérifié',
   'plan.steel.elevation': 'élévation',
   'plan.steel.planView': 'vue en plan',
   'plan.steel.param': 'Paramètre',

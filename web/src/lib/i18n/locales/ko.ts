@@ -9186,6 +9186,8 @@ const ko: Translations = {
   'plan.steel.plate': "플레이트 N×B×t (mm)",
   'plan.steel.anchors': "앵커",
   'plan.steel.anchorConcrete': '콘크리트 옆 / 아래 (mm)',
+  'plan.steel.anchorSeismic': '앵커 내진',
+  'plan.steel.notChecked': '검토 안 함',
   'plan.steel.elevation': "입면",
   'plan.steel.planView': "평면",
   'plan.steel.param': "매개변수",

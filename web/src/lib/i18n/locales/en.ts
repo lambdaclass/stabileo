@@ -10095,6 +10095,8 @@ const en: Record<string, string> = {
   'plan.steel.plate': 'Plate N×B×t (mm)',
   'plan.steel.anchors': 'Anchors',
   'plan.steel.anchorConcrete': 'Concrete beside / below (mm)',
+  'plan.steel.anchorSeismic': 'Seismic, anchors',
+  'plan.steel.notChecked': 'not checked',
   'plan.steel.elevation': 'elevation',
   'plan.steel.planView': 'plan',
   'plan.steel.param': 'Parameter',

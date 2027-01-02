@@ -3,6 +3,7 @@
  * cracked concrete without supplementary reinforcement or grouted-in lugs: φ 0,70 for the modes of
  * the concrete (Tablas 17.5.3(b) and (c)), 0,75 and 0,65 for ductile steel (Tabla 17.5.3(a)).
  *
+ *   f'c is taken up to 70 MPa (17.3.1).
  *   Steel (17.6.1, 17.7.1): Nsa = Ase·futa; Vsa = 0,6·Ase·futa, times 0,80 over grout (17.7.1.2.1);
  *   futa ≤ 1,9·fya and 860 MPa.
  *   Breakout in tension (17.6.2): kc = 10 at every depth; near three edges or more, hef is that of
@@ -29,6 +30,11 @@ export interface AnchorGroup {
 }
 
 const PHI = 0.7;
+
+const fcOf = (g: AnchorGroup) => Math.min(g.fc, 70);
+
+/** What a distance between anchors adds to the projected area: no more than 3·hef, or 3·ca1, for each step. */
+const reached = (width: number, pitch: number, h: number) => (pitch > 3 * h ? (width / pitch) * 3 * h : width);
 
 const THREADS: ReadonlyArray<{ d: number; pitch: number; flats: number }> = Object.freeze([
   { d: 12, pitch: 1.75, flats: 18 }, { d: 16, pitch: 2, flats: 24 }, { d: 20, pitch: 2.5, flats: 30 }, { d: 24, pitch: 3, flats: 36 },
@@ -69,19 +75,19 @@ export function breakoutTension(g: AnchorGroup, lines: 1 | 2): number {
   const ca = g.edge ?? Infinity, depth = lines === 2 ? g.gap : 0, far = lines === 2 ? ca : ca + g.gap;
   const near = [ca, ca, ca, far].filter((c) => c < 1.5 * g.hef);
   const h = near.length >= 3 ? Math.min(g.hef, Math.max(Math.max(...near) / 1.5, Math.max(spacing(g), depth) / 3)) : g.hef;
-  const r = 1.5 * h, along = (g.perLine > 1 ? g.width : 0) + 2 * Math.min(ca, r), across = depth + Math.min(ca, r) + Math.min(far, r);
+  const r = 1.5 * h, along = (g.perLine > 1 ? reached(g.width, spacing(g), h) : 0) + 2 * Math.min(ca, r), across = Math.min(depth, 3 * h) + Math.min(ca, r) + Math.min(far, r);
   const share = Math.min((along * across) / (9 * h * h), lines * g.perLine), side = ca < r ? 0.7 + (0.3 * ca) / r : 1;
-  return (PHI * share * side * 10 * Math.sqrt(g.fc) * h ** 1.5) / 1000;
+  return (PHI * share * side * 10 * Math.sqrt(fcOf(g)) * h ** 1.5) / 1000;
 }
 
 /** φNpn of one anchor. */
-export const pullout = (g: AnchorGroup) => (PHI * 8 * headArea(g.diameter, g.headPlate) * g.fc) / 1000;
+export const pullout = (g: AnchorGroup) => (PHI * 8 * headArea(g.diameter, g.headPlate) * fcOf(g)) / 1000;
 
 /** φ of the side-face blowout, as the force of each anchor of the line; null where 17.6.4 does not ask for it. */
 export function sideFace(g: AnchorGroup): number | null {
   const ca = g.edge;
   if (ca === undefined || g.hef <= 2.5 * ca) return null;
-  const one = (PHI * 13 * ca * Math.sqrt(headArea(g.diameter, g.headPlate)) * Math.sqrt(g.fc)) / 1000;
+  const one = (PHI * 13 * ca * Math.sqrt(headArea(g.diameter, g.headPlate)) * Math.sqrt(fcOf(g))) / 1000;
   const line = g.perLine > 1 && spacing(g) < 6 * ca ? ((1 + g.width / (6 * ca)) * one) / g.perLine : one;
   return Math.min(one / 2, line);
 }
@@ -89,10 +95,10 @@ export function sideFace(g: AnchorGroup): number | null {
 function towards(g: AnchorGroup, ca1: number, n: number, width: number, pitch: number): number {
   const ca2 = g.edge!, ha = depthFor(g.hef), narrow = ca2 < 1.5 * ca1 && ha < 1.5 * ca1;
   const c = narrow ? Math.min(ca1, Math.max(ca2 / 1.5, ha / 1.5, pitch / 3)) : ca1, r = 1.5 * c;
-  const share = Math.min(((width + 2 * Math.min(ca2, r)) * Math.min(ha, r)) / (4.5 * c * c), n);
+  const share = Math.min(((reached(width, pitch, c) + 2 * Math.min(ca2, r)) * Math.min(ha, r)) / (4.5 * c * c), n);
   const side = ca2 < r ? 0.7 + (0.3 * ca2) / r : 1, thin = Math.max(1, Math.sqrt(r / ha));
   const le = Math.min(g.hef, 8 * g.diameter), k = Math.min(0.6 * (le / g.diameter) ** 0.2 * Math.sqrt(g.diameter), 3.7);
-  return (PHI * share * side * thin * k * Math.sqrt(g.fc) * c ** 1.5) / 1000;
+  return (PHI * share * side * thin * k * Math.sqrt(fcOf(g)) * c ** 1.5) / 1000;
 }
 
 /** φVcbg of the base towards its worse edge; null far from them. */

@@ -9085,6 +9085,8 @@ const vi: Translations = {
   'plan.steel.plate': "Bản N×B×t (mm)",
   'plan.steel.anchors': "Bu lông neo",
   'plan.steel.anchorConcrete': 'Bê tông bên cạnh / bên dưới (mm)',
+  'plan.steel.anchorSeismic': 'Động đất, neo',
+  'plan.steel.notChecked': 'chưa kiểm tra',
   'plan.steel.elevation': "mặt đứng",
   'plan.steel.planView': "mặt bằng",
   'plan.steel.param': "Thông số",

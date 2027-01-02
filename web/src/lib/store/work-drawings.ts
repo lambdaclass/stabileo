@@ -637,7 +637,7 @@ function joints(c: PlanContext): DrawingInput[] {
       // Plate plan and anchors are a base's; the other typologies carry them as defaults only.
       ...(base(d.kind) && p.plateN ? [[c.tr('plan.steel.p.plate'), `${p.plateN}×${p.plateB ?? p.plateN}`] as [string, string]] : []),
       ...(base(d.kind) && p.anchors ? [[c.tr('plan.steel.p.anchors'), anchorLabel(d.parts.filter((q) => q.kind === 'anchor').length, p)] as [string, string]] : []),
-      ...(anchorConcrete(d) ? [[c.tr('plan.steel.anchorConcrete'), anchorConcrete(d)!] as [string, string]] : []),
+      ...(anchorConcrete(d) ? [[c.tr('plan.steel.anchorConcrete'), anchorConcrete(d)!], [c.tr('plan.steel.anchorSeismic'), c.tr('plan.steel.notChecked')]] as Array<[string, string]> : []),
     ];
     return jointSheet({ name: `U${i + 1}`, kind: c.tr(`joint.typ.kind.${d.kind}`), parts: d.parts.map((q) => ({ ...q, center: up(q.center), u: up(q.u), v: up(q.v) })), members, at: up(nodeAt(j.nodeId)), params }, c.tr);
   });

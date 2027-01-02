@@ -14,7 +14,7 @@ A steel base lifted in any combination was sized and then left unresolved, becau
 
 **On the sheets.** The table of bases and the sheet of each joint give the depth of the anchors, the plate under the nut, and the concrete the base was checked with beside the anchors and below the plate. Lifted bases are now in the plan of anchors, where unresolved joints are not drawn.
 
-Not checked, and said in the joint: the seismic requirements for anchors, the reinforcement of the footing, and the weld or gusset of the braces and beams that reach the base. A fixed base with a moment about the weak axis of its column is still unresolved.
+Not checked, and said in the joint and on its sheets: the seismic requirements for anchors, which CIRSOC 201 17.10 leaves to INPRES-CIRSOC 103 Part II. Not checked, and said in the joint: the reinforcement of the footing, and the weld or gusset of the braces and beams that reach the base. A fixed base with a moment about the weak axis of its column is still unresolved.
 
 Of the 549 steel bases in the examples that solve without a mesh, 79 were unresolved only because they lift. All of them are now designed. The 112 that were designed still are, with a plate 50 to 70 mm longer. The other 356 have a moment about the weak axis, or a moment on a pinned base, and do not change.
 

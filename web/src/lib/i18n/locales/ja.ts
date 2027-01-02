@@ -9187,6 +9187,8 @@ const ja: Translations = {
   'plan.steel.plate': "プレート N×B×t（mm）",
   'plan.steel.anchors': "アンカー",
   'plan.steel.anchorConcrete': 'コンクリート 側方 / 下方 (mm)',
+  'plan.steel.anchorSeismic': 'アンカーの耐震',
+  'plan.steel.notChecked': '未検定',
   'plan.steel.elevation': "立面",
   'plan.steel.planView': "平面",
   'plan.steel.param': "パラメータ",

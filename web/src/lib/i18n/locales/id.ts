@@ -9187,6 +9187,8 @@ const id: Translations = {
   'plan.steel.plate': "Pelat N×B×t (mm)",
   'plan.steel.anchors': "Angkur",
   'plan.steel.anchorConcrete': 'Beton di samping / di bawah (mm)',
+  'plan.steel.anchorSeismic': 'Gempa, angkur',
+  'plan.steel.notChecked': 'tidak diperiksa',
   'plan.steel.elevation': "tampak",
   'plan.steel.planView': "denah",
   'plan.steel.param': "Parameter",

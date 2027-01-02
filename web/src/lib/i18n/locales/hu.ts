@@ -8780,6 +8780,8 @@ const hu: Translations = {
   "plan.steel.plate": "Lemez N×B×t (mm)",
   "plan.steel.anchors": "Horgonyok",
   'plan.steel.anchorConcrete': 'Beton oldalt / alatta (mm)',
+  'plan.steel.anchorSeismic': 'Földrengés, horgonyok',
+  'plan.steel.notChecked': 'nincs ellenőrizve',
   "plan.steel.elevation": "nézet",
   "plan.steel.planView": "plan",
   "plan.steel.param": "Paraméter",

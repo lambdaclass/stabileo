@@ -9118,6 +9118,8 @@ const tr: Translations = {
   'plan.steel.plate': 'Plaka N×B×t (mm)',
   'plan.steel.anchors': 'Ankrajlar',
   'plan.steel.anchorConcrete': 'Beton yanda / altta (mm)',
+  'plan.steel.anchorSeismic': 'Deprem, ankrajlar',
+  'plan.steel.notChecked': 'tahkik edilmedi',
   'plan.steel.elevation': 'görünüş',
   'plan.steel.planView': 'plan',
   'plan.steel.param': 'Parametre',
