@@ -1,0 +1,54 @@
+{
+  "id": "punching-with-openings-near",
+  "date": "2027-01-01",
+  "prs": [
+    3270
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "slabOpenings"
+    ]
+  },
+  "title": {
+    "en": "Punching at columns with openings near",
+    "es": "Punzonado en columnas con aberturas cerca",
+    "pt": "Punção em pilares com aberturas próximas",
+    "de": "Durchstanzen an Stützen mit Öffnungen in der Nähe",
+    "fr": "Poinçonnement aux poteaux avec des ouvertures proches",
+    "hu": "Átszúródás közeli nyílások melletti oszlopoknál",
+    "tr": "Yakınında boşluk olan kolonlarda zımbalama",
+    "it": "Punzonamento nei pilastri con aperture vicine",
+    "nl": "Pons bij kolommen met sparingen in de buurt",
+    "zh": "附近有洞口的柱的冲切",
+    "ru": "Продавливание у колонн с близкими отверстиями",
+    "id": "Geser pons pada kolom dengan bukaan di dekatnya",
+    "ja": "近くに開口がある柱の押抜きせん断",
+    "vi": "Chọc thủng tại cột có lỗ mở ở gần",
+    "ko": "가까이에 개구부가 있는 기둥의 뚫림 전단",
+    "pl": "Przebicie przy słupach z otworami w pobliżu"
+  },
+  "explanation": {
+    "en": "An opening near a column takes part of the critical section for two-way shear out of work. The sheets counted only the length lost, and not that what is left is no longer centred on the column and bends more; the floor design did not count the opening at all. Both now check the section that is left, so a joint that verified may not. Open the punching sheets and check the columns with openings near again. Where the openings take a whole side of the section, some codes give no rule for it and the joint is reported as not verified.",
+    "es": "Una abertura cerca de una columna deja sin trabajar una parte de la sección crítica a punzonado. Las planillas descontaban sólo la longitud perdida, sin contar que lo que queda ya no está centrado en la columna y flexiona más; el diseño de pisos no contaba la abertura. Ahora los dos verifican la sección que queda, así que un nudo que verificaba puede no verificar. Abrí las planillas de punzonado y revisá de nuevo las columnas con aberturas cerca. Si las aberturas se llevan un lado entero de la sección, algunos reglamentos no dan una regla y el nudo se informa como no verificado.",
+    "pt": "Uma abertura perto de um pilar tira de serviço uma parte da seção crítica à punção. As planilhas descontavam só o comprimento perdido, sem considerar que o que resta já não está centrado no pilar e flete mais; o dimensionamento dos pavimentos não considerava a abertura. Agora os dois verificam a seção que resta, e um nó que verificava pode não verificar. Abra as planilhas de punção e revise os pilares com aberturas próximas. Se as aberturas levam um lado inteiro da seção, algumas normas não dão uma regra e o nó é informado como não verificado.",
+    "de": "Eine Öffnung nahe einer Stütze nimmt einen Teil des kritischen Rundschnitts weg. Die Nachweise zogen nur die verlorene Länge ab und berücksichtigten nicht, dass der Rest nicht mehr mittig zur Stütze liegt und stärker auf Biegung beansprucht wird; die Deckenbemessung berücksichtigte die Öffnung gar nicht. Jetzt weisen beide den verbleibenden Schnitt nach, sodass ein Knoten, der erfüllt war, nicht mehr erfüllt sein kann. Öffnen Sie die Durchstanznachweise und prüfen Sie die Stützen mit nahen Öffnungen erneut. Nehmen die Öffnungen eine ganze Seite des Schnitts weg, geben manche Normen keine Regel an, und der Knoten wird als nicht nachgewiesen ausgewiesen.",
+    "fr": "Une ouverture près d'un poteau met hors service une partie de la section critique au poinçonnement. Les feuilles ne retiraient que la longueur perdue, sans tenir compte du fait que la partie restante n'est plus centrée sur le poteau et fléchit davantage ; le dimensionnement des planchers ne comptait pas l'ouverture. Les deux vérifient maintenant la section restante, et un nœud qui était vérifié peut ne plus l'être. Ouvrez les feuilles de poinçonnement et vérifiez de nouveau les poteaux avec des ouvertures proches. Si les ouvertures retirent un côté entier de la section, certaines normes ne donnent pas de règle et le nœud est indiqué comme non vérifié.",
+    "hu": "Az oszlophoz közeli nyílás a kritikus átszúródási keresztmetszet egy részét kiveszi a munkából. A lapok csak az elveszett hosszt vonták le, és nem vették figyelembe, hogy a maradék már nem az oszlopra központos, és jobban hajlik; a födémtervezés egyáltalán nem számolt a nyílással. Most mindkettő a megmaradó keresztmetszetet ellenőrzi, ezért egy csomópont, amely megfelelt, lehet, hogy már nem felel meg. Nyissa meg az átszúródási lapokat, és ellenőrizze újra a közeli nyílások melletti oszlopokat. Ha a nyílások a keresztmetszet egy teljes oldalát elveszik, egyes szabványok nem adnak rá szabályt, és a csomópont nem igazoltként jelenik meg.",
+    "tr": "Kolona yakın bir boşluk, zımbalama kritik kesitinin bir kısmını devre dışı bırakır. Sayfalar yalnızca kaybolan uzunluğu düşüyor, kalan kısmın artık kolona göre merkezî olmadığını ve daha çok eğildiğini hesaba katmıyordu; kat tasarımı ise boşluğu hiç dikkate almıyordu. Artık ikisi de kalan kesiti kontrol ediyor; yeterli görünen bir düğüm artık yeterli olmayabilir. Zımbalama sayfalarını açıp yakınında boşluk olan kolonları yeniden kontrol edin. Boşluklar kesitin bütün bir kenarını kaldırıyorsa bazı yönetmelikler bunun için kural vermez ve düğüm doğrulanmamış olarak bildirilir.",
+    "it": "Un'apertura vicina a un pilastro mette fuori servizio una parte della sezione critica a punzonamento. Le schede toglievano solo la lunghezza persa, senza contare che ciò che resta non è più centrato sul pilastro e si inflette di più; il progetto dei solai non contava l'apertura. Ora entrambi verificano la sezione che resta, e un nodo che era verificato può non esserlo più. Apri le schede di punzonamento e ricontrolla i pilastri con aperture vicine. Se le aperture tolgono un lato intero della sezione, alcune norme non danno una regola e il nodo risulta non verificato.",
+    "nl": "Een sparing nabij een kolom neemt een deel van de kritieke ponsdoorsnede weg. De bladen trokken alleen de verloren lengte af en telden niet mee dat wat overblijft niet meer midden onder de kolom ligt en meer buigt; het vloerontwerp telde de sparing helemaal niet. Beide toetsen nu de doorsnede die overblijft, dus een knoop die voldeed kan nu niet voldoen. Open de ponsbladen en controleer de kolommen met sparingen in de buurt opnieuw. Nemen de sparingen een hele zijde van de doorsnede weg, dan geven sommige normen daarvoor geen regel en staat de knoop als niet getoetst vermeld.",
+    "zh": "柱附近的洞口会使部分冲切临界截面失效。计算表以前只扣除失去的长度，没有考虑剩余部分不再以柱为中心、因而弯曲更大；楼盖设计则完全没有计入洞口。现在两者都按剩余截面验算，因此原来满足的节点可能不再满足。请打开冲切计算表，重新检查附近有洞口的柱。若洞口占去截面的一整边，部分规范没有相应规定，该节点会标为未验算。",
+    "ru": "Отверстие у колонны выключает из работы часть критического сечения при продавливании. Листы вычитали только потерянную длину и не учитывали, что оставшаяся часть уже не центрирована относительно колонны и изгибается сильнее; расчёт перекрытий отверстие не учитывал вовсе. Теперь оба проверяют оставшееся сечение, и узел, который проходил проверку, может её не пройти. Откройте листы продавливания и заново проверьте колонны с близкими отверстиями. Если отверстия убирают целую сторону сечения, некоторые нормы не дают для этого правила, и узел указывается как непроверенный.",
+    "id": "Bukaan di dekat kolom membuat sebagian penampang kritis geser pons tidak bekerja. Lembar perhitungan hanya mengurangi panjang yang hilang, tanpa memperhitungkan bahwa sisanya tidak lagi terpusat pada kolom dan lebih melentur; desain lantai sama sekali tidak memperhitungkan bukaan itu. Kini keduanya memeriksa penampang yang tersisa, sehingga joint yang tadinya memenuhi bisa jadi tidak lagi. Buka lembar geser pons dan periksa kembali kolom dengan bukaan di dekatnya. Jika bukaan menghilangkan satu sisi penuh penampang, sebagian standar tidak memberi aturan untuk itu dan joint dilaporkan sebagai tidak terverifikasi.",
+    "ja": "柱の近くの開口は、押抜きせん断の危険断面の一部を無効にします。シートは失われた長さだけを差し引き、残った断面が柱に対して偏心し曲げが増えることを考慮していませんでした。床の設計では開口をまったく考慮していませんでした。現在はどちらも残った断面で検討するため、満足していた接合部が満足しなくなることがあります。押抜きせん断のシートを開き、近くに開口がある柱を再確認してください。開口が断面の一辺全体を失わせる場合、規準によっては規定がなく、その接合部は未検証として表示されます。",
+    "vi": "Lỗ mở gần cột làm một phần tiết diện tới hạn chọc thủng không còn làm việc. Các bảng chỉ trừ chiều dài bị mất, không xét rằng phần còn lại không còn đúng tâm với cột và chịu uốn nhiều hơn; thiết kế sàn thì hoàn toàn không xét lỗ mở. Nay cả hai kiểm tra tiết diện còn lại, nên nút từng đạt có thể không còn đạt. Hãy mở các bảng chọc thủng và kiểm tra lại các cột có lỗ mở ở gần. Nếu lỗ mở lấy đi trọn một cạnh của tiết diện, một số tiêu chuẩn không có quy định cho trường hợp đó và nút được báo là chưa kiểm tra.",
+    "ko": "기둥 가까이의 개구부는 뚫림 전단 위험단면의 일부를 쓸 수 없게 합니다. 시트는 없어진 길이만 빼고, 남은 단면이 더 이상 기둥 중심에 있지 않아 휨이 커지는 점은 반영하지 않았습니다. 바닥 설계는 개구부를 전혀 반영하지 않았습니다. 이제 둘 다 남은 단면으로 검토하므로, 만족하던 절점이 만족하지 않을 수 있습니다. 뚫림 전단 시트를 열어 가까이에 개구부가 있는 기둥을 다시 확인하세요. 개구부가 단면의 한 변 전체를 없애는 경우 일부 기준에는 규정이 없어 그 절점은 검토되지 않은 것으로 표시됩니다.",
+    "pl": "Otwór w pobliżu słupa wyłącza z pracy część przekroju krytycznego na przebicie. Arkusze odejmowały tylko utraconą długość i nie uwzględniały, że to, co zostaje, nie jest już wyśrodkowane względem słupa i mocniej się zgina; projekt stropów w ogóle nie uwzględniał otworu. Teraz oba sprawdzają przekrój, który pozostaje, więc węzeł, który spełniał warunek, może go nie spełnić. Otwórz arkusze przebicia i sprawdź ponownie słupy z otworami w pobliżu. Jeśli otwory zabierają cały bok przekroju, niektóre normy nie podają na to reguły i węzeł jest podawany jako niesprawdzony."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-punching-with-openings-near.md",
+    "heading": "Punching at columns with openings near"
+  }
+}

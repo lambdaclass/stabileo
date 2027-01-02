@@ -1,4 +1,4 @@
-import { checkSlabJointPunching, jointPosition, type JointPositionResult } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition, withEverySide, type JointPositionResult } from '../slab-punching';
 import type { Fmt } from '../format';
 import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
@@ -52,7 +52,7 @@ export function punchingBeta(pos: 'interior' | 'edge' | 'corner', b: number, h: 
 export function makePunchingRow(set: Ec2Set) {
   return function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
     const p = set.p, m = matOf(c.fc, c.fy, p);
-    const position = jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true);
+    const position = withEverySide(jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true));
     const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
     const dd = d.thickness - c.cover - c.topBarDia / 1000;
     const unsupported = r.status === 'UNSUPPORTED' || position.position === null || !(dd > 0);

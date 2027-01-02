@@ -48,7 +48,8 @@
  */
 
 import { perimeterAt, positionOf, type AskewEnds, type EdgeDistances } from './slab-free-edge';
-import { criticalGeometry, designPunchingReinforcement, eccentricShear, openingReduction, type SlabResultant } from './punching-moment';
+import { criticalGeometry, designPunchingReinforcement, eccentricShear, type SlabResultant } from './punching-moment';
+import type { PlanPoint } from './punching-cut';
 import { clause, type ClauseRef } from '../../codes/regulation';
 
 export type ColumnPosition = 'interior' | 'edge' | 'corner';
@@ -64,6 +65,15 @@ const R_PHI = clause('cirsoc-201', '2025', '21.2', 'factores de reducción de re
 export const ALPHA_S: Readonly<Record<ColumnPosition, number>> = Object.freeze({
   interior: 40, edge: 30, corner: 20,
 });
+
+/** What openings leave of a control section they take a whole side of: a position by its sides, four interior, three edge, two corner (NSR-10 CR11.11.2.1), and its length, m. */
+export interface SidesLeft { position: ColumnPosition; bo: number }
+
+/** αs and the length it goes with: the section's own or what openings leave of it, whichever gives less strength. */
+export function alphaOver(bo: number, position: ColumnPosition, left?: SidesLeft): { alphaS: number; bo: number } {
+  const own = { alphaS: ALPHA_S[position], bo }, rest = left && { alphaS: ALPHA_S[left.position], bo: left.bo };
+  return rest && rest.alphaS / rest.bo < own.alphaS / own.bo ? rest : own;
+}
 
 /** §21.2 — φ for shear. */
 export const PHI_SHEAR = 0.75;
@@ -304,16 +314,16 @@ export interface PunchingResistance {
  * `lambda` is the lightweight-concrete factor (§19.2.4); 1.0 for normal-weight.
  */
 export function punchingResistance(
-  fc: number, critical: CriticalSection, position: ColumnPosition, lambda = 1.0,
+  fc: number, critical: CriticalSection, position: ColumnPosition, lambda = 1.0, left?: SidesLeft,
 ): PunchingResistance {
   const lambdaS = sizeEffectFactor(critical.d);
-  const alphaS = ALPHA_S[position];
+  const { alphaS, bo } = alphaOver(critical.bo, position, left);
   const root = sqrtFcCapped(fc);
   const base = lambdaS * lambda * root;
 
   const a = 0.33 * base;
   const b = 0.17 * (1 + 2 / critical.beta) * base;
-  const c = 0.083 * (2 + (alphaS * critical.d) / critical.bo) * base;
+  const c = 0.083 * (2 + (alphaS * critical.d) / bo) * base;
 
   const vc = Math.min(a, b, c);
   const governedBy = vc === a ? 'a' : vc === b ? 'b' : 'c';
@@ -451,9 +461,10 @@ export function checkPunchingShear(opts: {
   ends?: AskewEnds;
   /** Where the slab alone brings the load, and so the sense of its moment is known (`eccentricShear`). */
   resultant?: SlabResultant;
-  /** Openings in plan about the column centre, m (§22.6.4.3), and the slab's thickness. */
-  openings?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>;
-  slabH?: number;
+  /** The openings that count against the perimeter (§22.6.4.3), in the column's axes about its centre, m: how near one has to be is the caller's. */
+  openings?: ReadonlyArray<readonly PlanPoint[]>;
+  /** What those openings leave, where they take a whole side. */
+  left?: SidesLeft;
   /** Yield strength of punching stirrups, MPa; given, a shortfall is designed for. */
   fyt?: number;
 }): PunchingCheck {
@@ -493,7 +504,7 @@ export function checkPunchingShear(opts: {
     `Perímetro crítico a d/2 de la cara: bo = ${critical.bo.toFixed(3)} m, ` +
     `β = ${critical.beta.toFixed(2)}, d = ${(critical.d * 1000).toFixed(0)} mm.`);
 
-  const resistance = punchingResistance(opts.fc, critical, opts.position, opts.lambda);
+  const resistance = punchingResistance(opts.fc, critical, opts.position, opts.lambda, opts.left);
   const phiVc = PHI_SHEAR * resistance.vc;
 
   // v_u = V_u / (b_o d). kN / m² -> kPa; /1000 -> MPa.
@@ -541,13 +552,12 @@ export function checkPunchingShear(opts: {
     };
   }
 
-  // Openings within 4·h take their share of the perimeter away (§22.6.4.3).
   // A circular column as the square of equal area (22.6.4.1.2), as the section above.
   const eq = opts.shape === 'circular' ? Math.sqrt(Math.PI * (opts.columnB / 2) ** 2) : 0;
   const gB = eq || opts.columnB, gH = eq || opts.columnH;
-  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis, opts.open, opts.ends);
-  const openingLoss = opts.openings?.length ? openingReduction(geom, opts.openings, opts.slabH ?? opts.d / 0.85, Math.min(opts.columnB, opts.columnH) / 2) : 0;
-  if (openingLoss > 0) memo.push(`Aberturas a menos de 4h de la columna: el perímetro efectivo pierde ${openingLoss.toFixed(3)} m (22.6.4.3).`);
+  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis, opts.open, opts.ends, opts.openings);
+  const openingLoss = geom.lost > 1e-9 ? geom.lost : 0;
+  if (openingLoss > 0) memo.push(`Aberturas cerca de la columna: el perímetro efectivo pierde ${openingLoss.toFixed(3)} m (22.6.4.3).`);
 
   const cutByEdge = opts.open !== undefined && opts.position !== 'interior';
   if (momentSignificant || openingLoss > 0 || cutByEdge) {
@@ -556,16 +566,16 @@ export function checkPunchingShear(opts: {
     const axes: Array<'x' | 'y'> = opts.position === 'edge' && !opts.edgeAxis && !opts.open ? ['x', 'y'] : [opts.edgeAxis ?? 'x'];
     const ecc = axes.map((edgeAxis) => eccentricShear({
       b: gB, h: gH, d: opts.d, position: opts.position, edgeAxis, ...(opts.open ? { open: opts.open } : {}), ...(opts.ends ? { ends: opts.ends } : {}),
-      Vu: demand.Vu, Mx: opts.demand.unbalancedMomentX ?? 0, My: opts.demand.unbalancedMomentY ?? 0, ...(opts.resultant ? { resultant: opts.resultant } : {}), boReduction: openingLoss,
+      Vu: demand.Vu, Mx: opts.demand.unbalancedMomentX ?? 0, My: opts.demand.unbalancedMomentY ?? 0, ...(opts.resultant ? { resultant: opts.resultant } : {}), ...(opts.openings ? { openings: opts.openings } : {}),
     })).reduce((p, q) => (q.vu > p.vu ? q : p));
     const util = phiVc > 0 ? ecc.vu / phiVc : Infinity;
     memo.push(
       `Transferencia de momento por corte excéntrico (8.4.4.2): γv = ${ecc.gammaVx.toFixed(3)} / ${ecc.gammaVy.toFixed(3)}, ` +
       `Jc = ${ecc.geometry.JcX.toExponential(3)} / ${ecc.geometry.JcY.toExponential(3)} m⁴, Msc al baricentro = ${ecc.MscX.toFixed(1)} / ${ecc.MscY.toFixed(1)} kN·m; ` +
       `vu = ${ecc.vDirect.toFixed(3)} + ${ecc.vMomentX.toFixed(3)} + ${ecc.vMomentY.toFixed(3)} = ${ecc.vu.toFixed(3)} MPa contra φvc = ${phiVc.toFixed(3)} MPa.`);
-    const reinforcement = util > 1 && opts.fyt ? designPunchingReinforcement({
+    const reinforcement = util > 1 && opts.fyt && !openingLoss ? designPunchingReinforcement({
       vu: ecc.vu, Vu: demand.Vu, fc: opts.fc, fyt: opts.fyt, b: gB, h: gH, d: opts.d,
-      bo: Math.max(1e-9, ecc.geometry.bo - openingLoss), lambdaS: resistance.lambdaS, position: opts.position, ...(opts.open ? { open: opts.open } : {}),
+      bo: ecc.geometry.bo, lambdaS: resistance.lambdaS, position: opts.position, ...(opts.open ? { open: opts.open } : {}),
     }) : undefined;
     if (reinforcement) memo.push(reinforcement.overCeiling
       ? 'vu supera 0,5√f´c: la armadura de punzonado no alcanza; hace falta más espesor, ábaco o columna mayor (22.6.6.2).'

@@ -18,6 +18,7 @@ import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
 import type { LintelCombo, WallComboForces, WallDemand } from './wall-row';
 import type { PunchingDemand } from './punching-row';
 import { withSlabEdges, type SlabJointForce } from './slab-punching';
+import { withSlabOpenings } from '../engine/detailing/slab-openings';
 import type { Signed } from './types';
 import type { LevelGeometry, PlanBeam, PlanColumn } from './slab-plan';
 import type { CutForces } from './piers';
@@ -1376,7 +1377,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
     return made;
   };
   const beams = new Set(m.groups.filter((g) => g.kind === 'beam').flatMap((g) => g.elements));
-  const out: SheetPunchingDemand[] = [];
+  const out: SheetPunchingDemand[] = [], columns = new Map<readonly PunchingShell[], Array<{ x: number; y: number }>>();
   for (const g of m.groups) {
     if (g.kind !== 'column') continue;
     const run = chain(m, g.elements);
@@ -1385,9 +1386,11 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const node = r.forward ? r.e.nodeJ : r.e.nodeI;
       const shells = shellsAt.get(node);
       if (!shells?.length) return;
+      const own = slabOf(shells), { x, y } = m.nodes.get(node)!;
+      columns.set(own, [...(columns.get(own) ?? []), { x, y }]);
       if (shells.some((sh) => framedBothWays(m, inc.get(node) ?? [], sh.normal))) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
-      const p = m.nodes.get(node)!, thickness = Math.min(...shells.map((sh) => sh.thickness)), slab = slabOf(shells);
+      const p = m.nodes.get(node)!, thickness = Math.min(...shells.map((sh) => sh.thickness)), slab = own;
       const ax = axesOf(m, r.e), sec = m.sections.get(r.e.sectionId), plan = planSection(ax ? { b: [ax.ey[0], ax.ey[1]], h: [ax.ez[0], ax.ez[1]] } : { b: [0, 1], h: [1, 0] }, sec?.b ?? 0.3, sec?.h ?? 0.3);
       const centre = standingAt(m, r.e, node, p);
       const edgeBeams = (inc.get(node) ?? []).filter((o) => beams.has(o.id)).flatMap((o) => {
@@ -1420,5 +1423,5 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       });
     });
   }
-  return out;
+  return out.map((k) => ({ ...k, joint: withSlabOpenings(k.joint, contourOf(k.slab), { z: zOf(m.nodes.get(k.joint.nodeId)!), columns: columns.get(k.slab) }) }));
 }

@@ -48,6 +48,40 @@ def critical(c1, c2, off, slab):
     return bo, edges, sides(c1, c2, off, slab, to_x, to_y)
 
 
+def turned(points, degrees):
+    """Points of the plan as a column turned counterclockwise by so many degrees sees them."""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(x * c + y * s, y * c - x * s) for x, y in points]
+
+
+def corners(hole):
+    x0, y0, x1, y1 = hole
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def hides(hole):
+    """Whether a point is between the two straight lines from the column's centre tangent to a hole, on the hole's side. The hole is given by its corners and the centre is not in it."""
+    turn = lambda a, b: a[0] * b[1] - a[1] * b[0]
+    right = next(c for c in hole if all(turn(c, k) >= -1e-12 for k in hole))
+    left = next(c for c in hole if all(turn(c, k) <= 1e-12 for k in hole))
+    towards = (sum(c[0] for c in hole), sum(c[1] for c in hole))
+    return (right, left), lambda p: turn(right, p) >= 0 and turn(left, p) <= 0 and p[0] * towards[0] + p[1] * towards[1] > 0
+
+
+def beyond(segment, holes):
+    """The pieces of a side no hole hides: the side cut where a tangent meets it, and each piece judged by its middle."""
+    a, b = segment
+    at = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    shades, cuts = [hides(h) for h in holes], [0.0, 1.0]
+    for tangents, _ in shades:
+        for e in tangents:
+            fa, fb = e[0] * a[1] - e[1] * a[0], e[0] * b[1] - e[1] * b[0]
+            if fa * fb < 0:
+                cuts.append(fa / (fa - fb))
+    cuts.sort()
+    return [(at(s), at(t)) for s, t in zip(cuts, cuts[1:]) if t - s > 1e-12 and not any(hidden(at((s + t) / 2)) for _, hidden in shades)]
+
+
 def outline(shape, b, h, web, flange):
     """The corners of a section b wide and h deep round its box's centre; a circle as a polygon of many sides."""
     if shape == 'CHS':
@@ -108,12 +142,13 @@ def solve(rows):
     return [rows[k][n] / rows[k][k] for k in range(n)]
 
 
-def eccentric_stress(segments, d, v, ex, ey):
+def eccentric_stress(segments, d, v, ex, ey, whole=None):
     """The largest stress at the ends of the section's sides, MPa, of v acting at (ex, ey) from the column's centre.
 
     The stress is a plane over the fibres of the section's faces, and its three unknowns come from equilibrium written about
     the column's centre, both directions at once: the fibres add up to v, and to v at the centroid plus the share γv of its
-    moment about it. A face along a direction also takes that moment through its depth.
+    moment about it. A face along a direction also takes that moment through its depth. Where openings leave part of a section,
+    the share goes by the length of the whole one along the moment and by the width left across it.
     """
     fibres = []
     for a, b in segments:
@@ -127,11 +162,13 @@ def eccentric_stress(segments, d, v, ex, ey):
     xs = [p[0] for s in segments for p in s]
     ys = [p[1] for s in segments for p in s]
     b_x, b_y = max(xs) - min(xs), max(ys) - min(ys)
+    wx, wy = ([p[i] for s in whole or segments for p in s] for i in (0, 1))
+    l_x, l_y = max(wx) - min(wx), max(wy) - min(wy)
     share = lambda along, across: 1 - 1 / (1 + 2 / 3 * math.sqrt(along / across))
     a, by_x, by_y = solve([
         (area, total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: y), v),
-        (total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: x * x + zx * zx), total(lambda x, y, zx, zy: x * y), v * (cx + share(b_x, b_y) * (ex - cx))),
-        (total(lambda x, y, zx, zy: y), total(lambda x, y, zx, zy: x * y), total(lambda x, y, zx, zy: y * y + zy * zy), v * (cy + share(b_y, b_x) * (ey - cy))),
+        (total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: x * x + zx * zx), total(lambda x, y, zx, zy: x * y), v * (cx + share(l_x, b_y) * (ex - cx))),
+        (total(lambda x, y, zx, zy: y), total(lambda x, y, zx, zy: x * y), total(lambda x, y, zx, zy: y * y + zy * zy), v * (cy + share(l_y, b_x) * (ey - cy))),
     ])
     return max(abs(a + by_x * x + by_y * y) for s in segments for x, y in s) / 1000
 
@@ -183,10 +220,13 @@ def nbr_interior(c1, c2, d, fck, ex, ey):
     return min(loads), sum(p[2] for p in walk_closed(c1, c2, 2 * d))
 
 
-def capacity(law, c1, c2, d, slab, fck, ex, ey):
-    """The shear the joint carries when it acts at (ex, ey) from the column's centre, kN, and its control section, m."""
+def capacity(law, c1, c2, d, slab, fck, ex, ey, holes=()):
+    """The shear the joint carries when it acts at (ex, ey) from the column's centre, kN, and its control section, m, without what the holes make ineffective. A joint with a side wholly lost is one of as many sides as are left; the strength is the lesser of the whole section's and of what is left."""
     bo, edges, segments = critical(c1, c2, d / 2, slab)
-    limit = allowed(law, c1, c2, d, bo, edges, fck)
     if law == 'ts500':
-        return limit * bo * d * 1000, bo
-    return limit / eccentric_stress(segments, d, 1.0, ex, ey), bo
+        return allowed(law, c1, c2, d, bo, edges, fck) * bo * d * 1000, bo
+    left = [beyond(s, holes) for s in segments]
+    gone = sum(1 for pieces in left if not pieces)
+    pieces = [p for s in left for p in s]
+    limit = min(allowed(law, c1, c2, d, bo, edges, fck), allowed(law, c1, c2, d, length(pieces), edges + gone, fck))
+    return limit / eccentric_stress(pieces, d, 1.0, ex, ey, segments), length(pieces)

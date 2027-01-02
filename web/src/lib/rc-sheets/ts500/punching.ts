@@ -1,4 +1,4 @@
-import { checkSlabJointPunching, jointPosition } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition, withEverySide } from '../slab-punching';
 import { criticalSection } from '../../engine/detailing/punching-shear';
 import type { Fmt } from '../format';
 import { edgeStep, uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
@@ -9,7 +9,7 @@ export const punchingGamma = (ex: number, ey: number, bx: number, by: number): n
 
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
   const t = ts500Mat({ fc: c.fc, fy: c.fy });
-  const position = jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2);
+  const position = withEverySide(jointPosition(d.joint, d.adjoining, (d.thickness - c.cover - c.topBarDia / 1000) / 2));
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, fy: c.fy, qu: 0, staleAnalysis: false });
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const geometryOk = position.position !== null && dd > 0 && d.joint.b > 0 && d.joint.h > 0;
