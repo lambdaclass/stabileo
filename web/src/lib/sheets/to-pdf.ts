@@ -59,15 +59,24 @@ function pageContent(ps: readonly Primitive[], layerOf: LayerStyle, writer: PdfT
   return out.join('\n');
 }
 
+/** A JPEG on a page, mm from its lower left, drawn under the primitives. */
+export interface PdfImage { jpeg: Uint8Array; width: number; height: number; x: number; y: number; w: number; h: number }
+const latin = (bytes: Uint8Array): string => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return s; };
+
 /** A PDF of one or more pages, each `[widthMm, heightMm, primitives]`; with a title for the reader. */
-export function sheetsToPdf(pages: ReadonlyArray<{ width: number; height: number; primitives: readonly Primitive[] }>, title = '', layerOf: LayerStyle = layerDef, paint?: GlyphPainter): Uint8Array {
+export function sheetsToPdf(pages: ReadonlyArray<{ width: number; height: number; primitives: readonly Primitive[]; images?: readonly PdfImage[] }>, title = '', layerOf: LayerStyle = layerDef, paint?: GlyphPainter): Uint8Array {
   const objs: string[] = [];
   const add = (s: string) => { objs.push(s); return objs.length; };
   const writer = new PdfText(paint);
   const contents = pages.map((p) => pageContent(p.primitives, layerOf, writer));
   const fonts = writer.fonts(add);
+  const pictures = __PUBLIC_FEATURES__.buildingModes ? pages.map((p) => (p.images ?? []).map((i) => ({ i, n: add(`<< /Type /XObject /Subtype /Image /Width ${i.width} /Height ${i.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${i.jpeg.length} >>\nstream\n${latin(i.jpeg)}\nendstream`) }))) : [];
   const pagesId = objs.length + pages.length * 2 + 1;
   const kids = pages.map((p, i) => {
+    if (__PUBLIC_FEATURES__.buildingModes && pictures[i]?.length) {
+      const drawn = `${pictures[i]!.map(({ i: m, n }) => `q ${f(m.w * PT)} 0 0 ${f(m.h * PT)} ${f(m.x * PT)} ${f(m.y * PT)} cm /I${n} Do Q`).join('\n')}\n${contents[i]}`, c = add(`<< /Length ${drawn.length} >>\nstream\n${drawn}\nendstream`);
+      return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(p.width * PT)} ${f(p.height * PT)}] /Resources << /Font ${fonts} /XObject << ${pictures[i]!.map(({ n }) => `/I${n} ${n} 0 R`).join(' ')} >> >> /Contents ${c} 0 R >>`);
+    }
     const c = add(`<< /Length ${contents[i]!.length} >>\nstream\n${contents[i]}\nendstream`);
     return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${f(p.width * PT)} ${f(p.height * PT)}] /Resources << /Font ${fonts} >> /Contents ${c} 0 R >>`);
   });

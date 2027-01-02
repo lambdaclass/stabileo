@@ -1,5 +1,6 @@
 import type { Building, BuildingElement } from '../building';
-import { limitsFor, sampleStatus, type SampleStatus } from './strength';
+import { ruleFor } from './project-rule';
+import { sampleStatus, type SampleStatus } from './strength';
 import type { Day, Issue, Measure, Pour, Progress, RebarCheck, SeenElement, WorksData, WorksRecord } from './types';
 
 export type ElementState = 'pending' | 'released' | 'rejected' | 'started' | 'poured' | 'accepted' | 'low' | 'done';
@@ -66,10 +67,10 @@ function indexOf(d: WorksData): Index {
 
 /** Everything the records say about one element, as of a day. */
 export function statusOf(uid: string, d: WorksData, b: Building, today: string): ElementStatus {
-  const index = indexOf(d), live = index.of.get(uid) ?? [], { tests } = index;
+  const index = indexOf(d), rule = ruleFor(d), live = index.of.get(uid) ?? [], { tests } = index;
   const byDate = <T extends { date: string; number: number }>(l: T[]) => l.sort((x, y) => x.date.localeCompare(y.date) || x.number - y.number);
   const pours = byDate(live.filter(isPour)), rebar = byDate(live.filter(isRebar)), progress = byDate(live.filter(isProgress)), issues = live.filter(isIssue);
-  const samples = pours.flatMap((p) => p.samples.filter((s) => !s.elements || s.elements.includes(uid)).map((s) => ({ pour: p, sampleId: s.id, mark: s.mark, status: sampleStatus(p, s.id, tests, d.criterion, today) })));
+  const samples = pours.flatMap((p) => p.samples.filter((s) => !s.elements || s.elements.includes(uid)).map((s) => ({ pour: p, sampleId: s.id, mark: s.mark, status: sampleStatus(p, s.id, tests, rule, today) })));
   const open = issues.filter((i) => isOpen(d, i)), last = rebar[rebar.length - 1], step = progress[progress.length - 1];
   let state: ElementState = 'pending';
   if (pours.length) state = samples.some((s) => s.status.state === 'low') ? 'low' : samples.length && samples.every((s) => s.status.state === 'ok') ? 'accepted' : 'poured';
@@ -103,7 +104,7 @@ export interface WorksSummary {
 
 export function summaryOf(d: WorksData, b: Building, today: string): WorksSummary {
   const out: WorksSummary = { concrete: 0, poured: 0, counts: Object.fromEntries(STATES.map((s) => [s, 0])) as WorksSummary['counts'], elements: 0, delivered: 0, toBreak: [], openIssues: [], changed: [] };
-  const live = inForce(d.records, d.withdrawn), tests = inForce(d.tests, []);
+  const live = inForce(d.records, d.withdrawn), tests = inForce(d.tests, []), rule = ruleFor(d);
   for (const e of b.elements) {
     if (e.kind === 'room' || e.opening) continue;
     const s = statusOf(e.uid, d, b, today);
@@ -115,7 +116,7 @@ export function summaryOf(d: WorksData, b: Building, today: string): WorksSummar
   for (const e of gone.values()) out.changed.push({ uid: e.uid, mark: e.mark, kind: e.kind, change: 'removed' });
   for (const p of live.filter(isPour)) {
     out.delivered += p.deliveries.reduce((s, x) => s + x.volume, 0);
-    for (const s of p.samples) { const status = sampleStatus(p, s.id, tests, d.criterion, today); if (!status.result || status.state === 'void') out.toBreak.push({ pour: p, mark: s.mark, sampleId: s.id, status }); }
+    for (const s of p.samples) { const status = sampleStatus(p, s.id, tests, rule, today); if (!status.result || status.state === 'void') out.toBreak.push({ pour: p, mark: s.mark, sampleId: s.id, status }); }
   }
   out.toBreak.sort((x, y) => x.status.dueDate.localeCompare(y.status.dueDate));
   out.openIssues = live.filter(isIssue).filter((i) => isOpen(d, i)).sort((x, y) => (x.due ?? '9').localeCompare(y.due ?? '9') || x.number - y.number);
@@ -137,4 +138,3 @@ export function recordState(p: Pour, d: WorksData): Record<RecordItem, boolean> 
     steel: p.elements.every((e) => rebar.some((r) => r.result === 'released' && covers(r, e.uid) && r.date <= p.date)),
   };
 }
-export { limitsFor };

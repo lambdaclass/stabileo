@@ -4,9 +4,12 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { today, works } from '../../../lib/building/works/records';
   import { concreteToBuild, inForce, isPour, statusOf, summaryOf } from '../../../lib/building/works/state';
-  import { SAMPLES_PER_LOT, lotOf } from '../../../lib/building/works/strength';
+  import { ruleFor, ruleName, whyNot } from '../../../lib/building/works/project-rule';
+  import { lotOf } from '../../../lib/building/works/strength';
   import { currentSchedule } from '../../../lib/building/works/schedule';
   import { isQuiet, pourWatch } from '../../../lib/building/works/watch';
+  import { isLate, isPending, lookAgain, walkData } from '../../../lib/building/walk/marks';
+  import MarkRow from '../walk/MarkRow.svelte';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
 
   let { go }: { go: (p: Panel) => void } = $props();
@@ -14,7 +17,8 @@
   const live = $derived(inForce(d.records, d.withdrawn).filter(isPour));
   const plan = $derived(currentSchedule());
   const odd = $derived(live.flatMap((p) => { const w = pourWatch(p, d); return isQuiet(w) ? [] : [{ p, why: [...(w.volume ? [t(`works.watch.short.${w.volume.sense}`)] : []), ...(w.noSteel.length ? [t('works.watch.short.noSteel')] : []), ...(w.lateSteel.length ? [t('works.watch.short.lateSteel')] : [])].join(', ') }]; }));
-  const lots = $derived(lotOf(live, inForce(d.tests, []), d.criterion).filter((l) => l.state !== 'none'));
+  const rule = $derived(ruleFor(d));
+  const lots = $derived(lotOf(live, inForce(d.tests, []), rule).filter((l) => l.state !== 'none'));
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short' });
   const share = $derived(s.concrete > 0 ? s.poured / s.concrete : 0);
   const pct = (v: number) => (v > 0 && v < 0.1 ? (v * 100).toFixed(1) : String(Math.floor(v * 100 + 1e-9)));
@@ -22,6 +26,7 @@
     const es = b.elements.filter((e) => e.levelId === l.id && concreteToBuild(e)), all = es.reduce((n, e) => n + e.volume, 0), done = es.filter((e) => statusOf(e.uid, d, b, today()).pours.length).reduce((n, e) => n + e.volume, 0);
     return { l, all, done };
   }).filter((x) => x.all > 0).reverse());
+  const walk = $derived(walkData()), marks = $derived(walk.marks.filter(isPending).sort((x, y) => Number(isLate(y)) - Number(isLate(x)) || Number(!!lookAgain(y, walk, b)) - Number(!!lookAgain(x, walk, b)) || y.number - x.number));
   const show = (uid: string) => { const e = b.byUid.get(uid); if (!e) return; worksUi.pick([uid]); go({ kind: 'element', uid }); };
 </script>
 
@@ -48,6 +53,8 @@
     {#if !s.toBreak.length}<p class="sub">{t('works.nothingToBreak')}</p>{/if}
   </section>
 
+  {#if walk.marks.length}<section><div class="head"><h3>{t('works.view.marks')}</h3><button class="link" onclick={() => (worksUi.view = 'marks')} data-testid="board-marks">{t('works.markFilter.all')}</button></div>{#each marks.slice(0, 6) as m (m.id)}<MarkRow {m} d={walk} {b} onopen={() => go({ kind: 'mark', id: m.id })} />{/each}{#if !marks.length}<p class="sub">{t('works.mark.allDone')}</p>{/if}</section>{/if}
+
   <section>
     <h3>{t('works.board.issues')}</h3>
     {#each s.openIssues.slice(0, 12) as i (i.id)}<button class="line" onclick={() => go({ kind: 'record', id: i.id })} data-testid="issue-row"><span>{tp(`works.recordN.${i.kind}`, { n: i.number })}<small>{i.title}</small></span><em class:late={!!i.due && i.due < today()}>{i.due ? date(i.due) : t('works.open')}</em></button>{/each}
@@ -55,11 +62,11 @@
   </section>
 
   <section class="wide">
-    <div class="head"><h3>{t('works.series')}</h3><button onclick={() => go({ kind: 'criterion' })} data-testid="open-criterion">{t(`works.mode.${d.criterion.mode}`)}</button></div>
+    <div class="head"><h3>{t('works.series')}</h3><button onclick={() => go({ kind: 'criterion' })} data-testid="open-criterion">{ruleName(d, rule, tp)}</button></div>
     {#each lots as l (`${l.fc}-${l.age}`)}
       <div class="lot" data-testid="lot-{l.fc}">
         <p><b>{sayStress(l.fc)}</b>, {tp('works.atDays', { n: l.age })} <span class="v {l.state}">{t(`works.lot.${l.state}`)}</span></p>
-        <p class="sub">{tp('works.limits', { mean: sayStress(l.limits.mean), each: sayStress(l.limits.each) })}{#if !l.enough}{' '}{tp('works.fewSamples', { n: SAMPLES_PER_LOT })}{/if}</p>
+        <p class="sub">{l.limits ? tp('works.limits', { mean: sayStress(l.limits.mean), each: sayStress(l.limits.each) }) : whyNot(rule, l.fc, tp)}{#if !l.enough}{' '}{tp('works.fewSamples', { n: rule.perLot })}{/if}</p>
         {#if l.points.length}<div class="wrap"><table><thead><tr><th>{t('works.sample')}</th><th>{t('works.date')}</th><th class="n">{t('works.result')}</th><th class="n">{t('works.runningMean')}</th></tr></thead><tbody>{#each l.points as x (x.sampleId)}<tr onclick={() => go({ kind: 'record', id: x.pourId })}><td>{x.mark}</td><td>{date(x.date)}</td><td class="n" class:bad={x.lowEach}>{sayStress(x.value)}{x.lowEach ? ' ✗' : ''}</td><td class="n" class:bad={x.lowMean}>{x.runningMean === null ? '—' : `${sayStress(x.runningMean)}${x.lowMean ? ' ✗' : ''}`}</td></tr>{/each}</tbody></table></div>{/if}
       </div>
     {/each}

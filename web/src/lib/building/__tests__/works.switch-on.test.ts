@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { historyStore, modelStore, resultsStore, tabManager, uiStore } from '../../store';
 import { serializeProject, loadFile } from '../../store/file';
 import { siteData, savePhase } from '../../store/site.svelte';
@@ -9,7 +9,9 @@ import { replaceBeam } from '../../model/building/edit-physical';
 import { physicalGroups } from '../../store/physical';
 import { recordIssue, recordPour, recordProgress, recordRebar, recordTest, reply, settleChange, today, withdraw, works, type PourDraft } from '../works/records';
 import { inForce, recordState, statusOf, summaryOf } from '../works/state';
-import { limitsFor, lotOf, sampleStatus, testResult } from '../works/strength';
+import { ruleOf } from '../works/rules';
+import { lotOf, sampleStatus, testResult } from '../works/strength';
+import { setWorkingCountry } from '../../store/working-country';
 import { openWithStrength } from '../works/recalculate';
 import { checkedLate, isQuiet, pourWatch, volumeWatch } from '../works/watch';
 import type { Pour, RebarCheck, StrengthTest } from '../works/types';
@@ -22,8 +24,9 @@ const draft = (elements: string[], o: Partial<PourDraft> = {}): PourDraft => ({ 
 const pourOf = (id: string) => works().records.find((r) => r.id === id) as Pour;
 const pair = (a: number, b = a) => [{ mark: '1', strength: a }, { mark: '2', strength: b }];
 
+afterAll(() => setWorkingCountry(null));
 beforeEach(() => {
-  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  setWorkingCountry('AR'); modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   modelStore.addMaterial({ name: 'H-30', e: 27000, nu: 0.2, rho: 25, fy: 30, fc: 30 });
   startBuilding({ storeys: 2, height: 3, baseName: 'PB', storeyName: (n) => `P${n}` }, (k) => k);
   const [l0, l1] = currentBuilding().levels;
@@ -33,27 +36,28 @@ beforeEach(() => {
 });
 
 describe('strength results (CIRSOC 200-2024, 6.1.6 and 6.2)', () => {
+  const AR = ruleOf({ mode: 'mode1' }, 'AR');
   const test = (size: StrengthTest['size'], v: number[], date = '2026-02-01'): StrengthTest => ({ id: 't', sampleId: 's', date, size, specimens: v.map((strength, i) => ({ mark: String(i), strength })), at: '', by: '' });
   it('a result is the mean of two 15 × 30 cylinders, or of three 10 × 20 corrected by 0,95', () => {
-    expect(testResult(test('150x300', [30, 32]), '2026-01-04')).toMatchObject({ mean: 31, ageDays: 28, state: 'valid' });
-    expect(testResult(test('100x200', [30, 32, 31]), '2026-01-04')).toMatchObject({ mean: expect.closeTo(29.45, 9), state: 'valid' });
-    expect(testResult(test('100x200', [30, 32]), '2026-01-04').state).toBe('few');
-    expect(testResult(test('150x300', [30]), '2026-01-04').state).toBe('few');
+    expect(testResult(test('150x300', [30, 32]), '2026-01-04', AR)).toMatchObject({ mean: 31, ageDays: 28, state: 'valid' });
+    expect(testResult(test('100x200', [30, 32, 31]), '2026-01-04', AR)).toMatchObject({ mean: expect.closeTo(29.45, 9), state: 'valid' });
+    expect(testResult(test('100x200', [30, 32]), '2026-01-04', AR).state).toBe('few');
+    expect(testResult(test('150x300', [30]), '2026-01-04', AR).state).toBe('few');
   });
   it('is void when its ends are 15 % of the mean apart, and not just under it', () => {
-    expect(testResult(test('150x300', [27.75, 32.25]), '2026-01-04').state).toBe('spread');
-    expect(testResult(test('150x300', [27.8, 32.2]), '2026-01-04').state).toBe('valid');
+    expect(testResult(test('150x300', [27.75, 32.25]), '2026-01-04', AR).state).toBe('spread');
+    expect(testResult(test('150x300', [27.8, 32.2]), '2026-01-04', AR).state).toBe('valid');
   });
   it('asks each test for f\'c − 3,5 up to 35 MPa and 0,90 f\'c over it, and in mode 2 a mean 5 over', () => {
-    expect(limitsFor(30, { mode: 'mode1' })).toEqual({ mean: 30, each: 26.5 });
-    expect(limitsFor(35, { mode: 'mode1' })).toEqual({ mean: 35, each: 31.5 });
-    expect(limitsFor(40, { mode: 'mode1' })).toEqual({ mean: 40, each: 36 });
-    expect(limitsFor(30, { mode: 'mode2' })).toEqual({ mean: 35, each: 30 });
-    expect(limitsFor(30, { mode: 'own', ownMean: 1, ownEach: 4 })).toEqual({ mean: 29, each: 26 });
+    expect(ruleOf({ mode: 'mode1' }, 'AR').limits(30)).toEqual({ mean: 30, each: 26.5 });
+    expect(ruleOf({ mode: 'mode1' }, 'AR').limits(35)).toEqual({ mean: 35, each: 31.5 });
+    expect(ruleOf({ mode: 'mode1' }, 'AR').limits(40)).toEqual({ mean: 40, each: 36 });
+    expect(ruleOf({ mode: 'mode2' }, 'AR').limits(30)).toEqual({ mean: 35, each: 30 });
+    expect(ruleOf({ mode: 'own', ownMean: 1, ownEach: 4 }, 'AR').limits(30)).toEqual({ mean: 29, each: 26 });
   });
   const series = (values: number[]) => {
     const pours = values.map((_, i) => ({ id: `p${i}`, kind: 'pour', number: i + 1, date: `2026-01-${String(i + 1).padStart(2, '0')}`, fc: 30, age: 28, samples: [{ id: `s${i}`, mark: `M${i}` }], deliveries: [], elements: [], at: '', by: '' })) as Pour[];
-    return lotOf(pours, values.map((v, i) => ({ ...test('150x300', [v, v], `2026-02-${String(i + 1).padStart(2, '0')}`), id: `t${i}`, sampleId: `s${i}` })), { mode: 'mode1' })[0]!;
+    return lotOf(pours, values.map((v, i) => ({ ...test('150x300', [v, v], `2026-02-${String(i + 1).padStart(2, '0')}`), id: `t${i}`, sampleId: `s${i}` })), AR)[0]!;
   };
   it('a series meets with its mean of three on the limit and fails a hair under it', () => {
     expect(series([30, 30, 30]).state).toBe('meets');
@@ -70,10 +74,10 @@ describe('strength results (CIRSOC 200-2024, 6.1.6 and 6.2)', () => {
   it('a test before the specified age judges nothing', () => {
     const p = { id: 'p', kind: 'pour', number: 1, date: '2026-01-01', fc: 30, age: 28, samples: [{ id: 's', mark: 'M' }], deliveries: [], elements: [], at: '', by: '' } as Pour;
     const seven = { ...test('150x300', [20, 20], '2026-01-08') };
-    expect(lotOf([p], [seven], { mode: 'mode1' })[0]!.points).toEqual([]);
-    expect(sampleStatus(p, 's', [seven], { mode: 'mode1' }, '2026-01-10')).toMatchObject({ state: 'waiting', dueDate: '2026-01-29', early: { mean: 20 } });
-    expect(sampleStatus(p, 's', [], { mode: 'mode1' }, '2026-01-27').state).toBe('due');
-    expect(sampleStatus(p, 's', [], { mode: 'mode1' }, '2026-01-30').state).toBe('late');
+    expect(lotOf([p], [seven], AR)[0]!.points).toEqual([]);
+    expect(sampleStatus(p, 's', [seven], AR, '2026-01-10')).toMatchObject({ state: 'waiting', dueDate: '2026-01-29', early: { mean: 20 } });
+    expect(sampleStatus(p, 's', [], AR, '2026-01-27').state).toBe('due');
+    expect(sampleStatus(p, 's', [], AR, '2026-01-30').state).toBe('late');
   });
 });
 

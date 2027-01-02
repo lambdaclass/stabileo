@@ -40,6 +40,8 @@ export interface ArchWall {
 export interface Room {
   id: string; name: string; levelId: string; z: number; outline: Array<{ x: number; y: number }>; height: number; use?: string;
   number?: string; holes?: Array<Array<{ x: number; y: number }>>; seed?: { x: number; y: number }; finishes?: { floor?: string; walls?: string; ceiling?: string }; ifcGuid?: string;
+  /** What it is for before a building code, the dwelling it belongs to, and the class of a room people stay in. */
+  purpose?: string; dwelling?: string; roomClass?: '1' | '3';
 }
 /** `offset` is the height of its top over the level, m; a ceiling's is the height of its underside. */
 export interface ArchFloor { id: string; name: string; role: 'floor' | 'ceiling'; levelId: string; z: number; outline: Array<{ x: number; y: number }>; holes?: Array<Array<{ x: number; y: number }>>; constructionId: string; offset: number; roomId?: string; ifcGuid?: string }
@@ -61,6 +63,7 @@ export interface ArchitectureData {
   /** The weight of all this on the structure: whether it follows the drawing, and what it was when it was last put there. */
   weights?: { on: boolean; sign?: string; force?: number; defs?: number; lost?: string[] };
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
+  permit?: import('../../building/permit/types').PermitData;
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;

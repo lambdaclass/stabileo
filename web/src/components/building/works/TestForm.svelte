@@ -4,7 +4,8 @@
   import { sayStress } from '../../../lib/building/format';
   import { recordTest, today, works } from '../../../lib/building/works/records';
   import { inForce, isPour } from '../../../lib/building/works/state';
-  import { LEAST_SPECIMENS, daysBetween, limitsFor, testResult } from '../../../lib/building/works/strength';
+  import { ruleFor, verdictOf, whyNot } from '../../../lib/building/works/project-rule';
+  import { daysBetween, testResult } from '../../../lib/building/works/strength';
   import type { Pour, SpecimenSize } from '../../../lib/building/works/types';
   import { worksUi } from '../../../lib/building/works/ui.svelte';
   import UnitInput from '../../UnitInput.svelte';
@@ -14,16 +15,16 @@
   const d = $derived(works());
   const pour = $derived(inForce(d.records, d.withdrawn).find((r): r is Pour => isPour(r) && r.samples.some((s) => s.id === sampleId)));
   const sample = $derived(pour?.samples.find((s) => s.id === sampleId));
+  const rule = $derived(ruleFor(d));
   let date = $state(today()), size = $state<SpecimenSize>('150x300'), report = $state('');
   let marks = $state<Array<{ mark: string; strength: number }>>([{ mark: '1', strength: NaN }, { mark: '2', strength: NaN }]);
-  $effect(() => { const n = LEAST_SPECIMENS[size]; while (marks.length < n) marks.push({ mark: String(marks.length + 1), strength: NaN }); });
+  $effect(() => { const n = rule.least[size]; while (marks.length < n) marks.push({ mark: String(marks.length + 1), strength: NaN }); });
   const filled = $derived(marks.filter((m) => m.strength > 0));
-  const r = $derived(pour && filled.length ? testResult({ id: '', sampleId, date, size, specimens: filled, at: '', by: '' }, pour.date) : null);
+  const r = $derived(pour && filled.length ? testResult({ id: '', sampleId, date, size, specimens: filled, at: '', by: '' }, pour.date, rule) : null);
   const verdict = $derived.by(() => {
     if (!r || !pour) return null;
-    if (r.state !== 'valid') return { k: r.state, tone: 'warn' };
-    if (r.ageDays < pour.age) return { k: 'early', tone: 'info' };
-    return r.mean < limitsFor(pour.fc, d.criterion).each - 1e-9 ? { k: 'low', tone: 'bad' } : { k: 'ok', tone: 'good' };
+    const k = verdictOf(r, pour, rule);
+    return { k, tone: { size: 'warn', few: 'warn', spread: 'warn', early: 'info', unjudged: 'info', low: 'bad', ok: 'good' }[k] };
   });
   function save(e: SubmitEvent) {
     e.preventDefault();
@@ -44,8 +45,8 @@
     <p class="lb">{t('works.specimens')}</p>
     {#each marks as m, i (i)}<div class="two"><label>{t('bim.mark')}<input bind:value={m.mark} /></label><label>{t('works.measured')}<span><UnitInput value={m.strength} qty="stress" live onchange={(v) => (m.strength = v)} onempty={() => (m.strength = NaN)} testid="test-strength-{i}" /></span></label></div>{/each}
     <button type="button" onclick={() => marks.push({ mark: String(marks.length + 1), strength: NaN })}>{t('works.addSpecimen')}</button>
-    {#if r && verdict}<p class="res {verdict.tone}" role="status" data-testid="test-result"><b>{sayStress(r.mean)}</b> {t(`works.test.${verdict.k}`)}</p>{/if}
-    {#if size === '100x200'}<p class="sub">{t('works.smallCylinder')}</p>{/if}
+    {#if r && verdict}<p class="res {verdict.tone}" role="status" data-testid="test-result"><b>{sayStress(r.mean)}</b> {verdict.k === 'unjudged' ? whyNot(rule, pour.fc, tp) : t(`works.test.${verdict.k}`)}</p>{/if}
+    {#if size === '100x200' && rule.small !== 1}<p class="sub">{t('works.smallCylinder')}</p>{/if}
     <label>{t('works.report')}<input bind:value={report} /></label>
     <WhoField />
     <button class="go" disabled={!filled.length} data-testid="test-save">{t('works.saveTest')}</button>
