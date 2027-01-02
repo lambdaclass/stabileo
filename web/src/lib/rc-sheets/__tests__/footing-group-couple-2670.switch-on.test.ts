@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bandReading } from '../footing-group';
+import { bandReading } from '../footing-band';
 
 const plan = { B: 3, L: 1 };
 const col = (x: number, N: number, w: number) => ({ demand: {} as never, x, y: 0, b: 0.4, h: 0.4, anchor: [0, 0] as [number, number], N, w });

@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { netField, pressureField, SEATED, stripField } from '../../engine/foundation/pressure-field';
 import { rulesFor } from '../codes';
-import { bandReading, groupStanding } from '../footing-group';
+import { bandReading } from '../footing-band';
+import { groupStanding } from '../footing-group';
 import { footingDetail } from '../footing-detail';
 import { bandAcross, faceReading, reachesAlong } from '../footing-mechanics';
 import { makeFmt } from '../format';
