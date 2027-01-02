@@ -1,0 +1,124 @@
+import type { Level } from '../../model/grid';
+import { dot, length, sub, unit, type Vec3 } from '../solids';
+import { placeJoint } from './solids';
+import { extentOf, FALLS, sizeOf, type Joint, type NetworkData, type Run, type Section, type System } from './types';
+
+export type NewId = (prefix: string) => string;
+export interface Spot { levelId: string; x: number; y: number; h: number }
+type Plan = { x: number; y: number };
+
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
+const runsAt = (net: NetworkData, joint: string): Run[] => net.runs.filter((r) => r.a === joint || r.b === joint);
+const placed = (net: NetworkData, levels: readonly Level[]) => new Map(net.joints.map((j) => [j.id, placeJoint(j, levels)]));
+/** The height a point has over a level, from its height in the building. */
+export const over = (levels: readonly Level[], levelId: string, z: number): number => r4(z - (levels.find((l) => l.id === levelId)?.z ?? 0));
+
+/** What of a system a tap on the plan of a level takes hold of: one of its points, or a place along one of its runs. */
+export function grab(net: NetworkData, levels: readonly Level[], systemId: string, p: Plan, reach: number, zone: { z0: number; z1: number }): { joint: string } | { run: string; at: Vec3 } | null {
+  const at = placed(net, levels), mine = net.runs.filter((r) => r.systemId === systemId), inZone = (z: number) => z > zone.z0 - 1e-6 && z < zone.z1 + 1e-6;
+  let best: { d: number; z: number; hit: { joint: string } | { run: string; at: Vec3 } } | null = null;
+  const take = (d: number, z: number, hit: { joint: string } | { run: string; at: Vec3 }) => { if (d <= reach && inZone(z) && (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) < 1e-9 && z > best.z))) best = { d, z, hit }; };
+  for (const id of new Set(mine.flatMap((r) => [r.a, r.b]))) { const q = at.get(id); if (q) take(Math.hypot(q[0] - p.x, q[1] - p.y), q[2], { joint: id }); }
+  if (best) return (best as { hit: { joint: string } }).hit;
+  for (const r of mine) {
+    const a = at.get(r.a), b = at.get(r.b);
+    if (!a || !b) continue;
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    if (l2 < 1e-9) continue;
+    const k = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l2)), q: Vec3 = [a[0] + dx * k, a[1] + dy * k, a[2] + (b[2] - a[2]) * k];
+    take(Math.hypot(q[0] - p.x, q[1] - p.y), q[2], { run: r.id, at: q });
+  }
+  return best ? (best as { hit: { run: string; at: Vec3 } }).hit : null;
+}
+
+/** Opens a run at a place along it: two runs and the point between them, from which another can leave. */
+export function splitRun(net: NetworkData, levels: readonly Level[], runId: string, at: Vec3, id: NewId): { net: NetworkData; joint: string } {
+  const run = net.runs.find((r) => r.id === runId)!, near = net.joints.find((j) => j.id === run.a)!;
+  const joint: Joint = { id: id('j'), levelId: near.levelId, x: r4(at[0]), y: r4(at[1]), h: over(levels, near.levelId, at[2]) };
+  return { joint: joint.id, net: { ...net, joints: [...net.joints, joint], runs: net.runs.flatMap((r) => (r.id === runId ? [{ ...r, b: joint.id }, { ...r, id: id('t'), a: joint.id }] : [r])) } };
+}
+
+export function addJoint(net: NetworkData, s: Spot, id: NewId): { net: NetworkData; joint: string } {
+  const joint: Joint = { id: id('j'), levelId: s.levelId, x: r4(s.x), y: r4(s.y), h: r4(s.h) };
+  return { net: { ...net, joints: [...net.joints, joint] }, joint: joint.id };
+}
+
+/** Joins two points, unless they are one or are joined already. */
+export function joinJoints(net: NetworkData, systemId: string, a: string, b: string, id: NewId, size?: Section): NetworkData {
+  if (a === b || net.runs.some((r) => r.systemId === systemId && ((r.a === a && r.b === b) || (r.a === b && r.b === a)))) return net;
+  return { ...net, runs: [...net.runs, { id: id('t'), systemId, a, b, ...(size ? { size } : {}) }] };
+}
+
+/** How high the next point is when drawn from another: as high, or lower by the fall of what runs by its own weight. */
+export function heightAlong(system: System, from: Vec3, to: Plan): number {
+  return FALLS.has(system.service) ? from[2] - (system.fall ?? 0) * Math.hypot(to.x - from[0], to.y - from[1]) : from[2];
+}
+
+/**
+ * One stretch drawn from a point to a place on the plan. Where the two are at other heights a riser
+ * closes the difference at the far end, which is how a branch comes down to a main or up to a fixture.
+ */
+export function drawTo(net: NetworkData, levels: readonly Level[], systemId: string, from: string, to: { spot: Plan & { levelId: string } } | { joint: string }, id: NewId, size?: Section): { net: NetworkData; joint: string } {
+  const system = net.systems.find((s) => s.id === systemId)!, a = placeJoint(net.joints.find((j) => j.id === from)!, levels);
+  if ('spot' in to) {
+    if (Math.hypot(to.spot.x - a[0], to.spot.y - a[1]) < 1e-3) return { net, joint: from };
+    const made = addJoint(net, { ...to.spot, h: over(levels, to.spot.levelId, heightAlong(system, a, to.spot)) }, id);
+    return { net: joinJoints(made.net, systemId, from, made.joint, id, size), joint: made.joint };
+  }
+  const target = net.joints.find((j) => j.id === to.joint)!, b = placeJoint(target, levels), z = heightAlong(system, a, { x: b[0], y: b[1] });
+  const flat = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (Math.abs(z - b[2]) < 0.005 || flat < 1e-3 || (FALLS.has(system.service) && b[2] < a[2] && (a[2] - b[2]) / flat < 0.1)) return { net: joinJoints(net, systemId, from, to.joint, id, size), joint: to.joint };
+  const corner = addJoint(net, { levelId: target.levelId, x: b[0], y: b[1], h: over(levels, target.levelId, z) }, id);
+  return { net: joinJoints(joinJoints(corner.net, systemId, from, corner.joint, id, size), systemId, corner.joint, to.joint, id, size), joint: to.joint };
+}
+
+/** Goes straight up or down from a point, to a height over a level. */
+export function riseTo(net: NetworkData, levels: readonly Level[], systemId: string, from: string, levelId: string, h: number, id: NewId, size?: Section): { net: NetworkData; joint: string } {
+  const a = placeJoint(net.joints.find((j) => j.id === from)!, levels), z = (levels.find((l) => l.id === levelId)?.z ?? 0) + h;
+  if (Math.abs(z - a[2]) < 1e-3) return { net, joint: from };
+  const made = addJoint(net, { levelId, x: a[0], y: a[1], h }, id);
+  return { net: joinJoints(made.net, systemId, from, made.joint, id, size), joint: made.joint };
+}
+
+/** Drops points nothing reaches, and makes one run of two in line that a branch no longer parts. */
+export function tidy(net: NetworkData, levels: readonly Level[], keep: ReadonlySet<string> = new Set()): NetworkData {
+  let { runs } = net;
+  const at = placed(net, levels), sized = (r: Run) => { const e = extentOf(sizeOf(r, net.systems.find((s) => s.id === r.systemId)!)); return `${r.systemId}|${e.w}|${e.h}|${'d' in sizeOf(r, net.systems.find((s) => s.id === r.systemId)!)}`; };
+  for (const j of net.joints) {
+    const here = runs.filter((r) => r.a === j.id || r.b === j.id);
+    if (here.length !== 2 || keep.has(j.id) || sized(here[0]!) !== sized(here[1]!)) continue;
+    const [p, q] = here as [Run, Run], farP = p.a === j.id ? p.b : p.a, farQ = q.a === j.id ? q.b : q.a, o = at.get(j.id)!;
+    if (farP === farQ || dot(unit(sub(at.get(farP)!, o)), unit(sub(at.get(farQ)!, o))) > -1 + 1e-7) continue;
+    runs = runs.filter((r) => r !== q).map((r) => (r === p ? { ...p, a: farP, b: farQ } : r));
+  }
+  const used = new Set(runs.flatMap((r) => [r.a, r.b]));
+  return { ...net, runs, joints: net.joints.filter((j) => used.has(j.id) || keep.has(j.id)) };
+}
+
+export function removeRuns(net: NetworkData, levels: readonly Level[], ids: ReadonlySet<string>): NetworkData {
+  return tidy({ ...net, runs: net.runs.filter((r) => !ids.has(r.id)) }, levels);
+}
+
+/** Carries a run sideways or up with its two points; what else meets there stretches after it. */
+export function moveRuns(net: NetworkData, ids: ReadonlySet<string>, by: Vec3): NetworkData {
+  const mine = new Set(net.runs.filter((r) => ids.has(r.id)).flatMap((r) => [r.a, r.b]));
+  const joints = new Set(mine);
+  const at = new Map(net.joints.map((j) => [j.id, j]));
+  if (by[0] || by[1]) for (let grew = true; grew;) {
+    grew = false;
+    for (const r of net.runs) for (const [p, q] of [[r.a, r.b], [r.b, r.a]] as const) {
+      const a = at.get(p), b = at.get(q);
+      if (a && b && joints.has(p) && !joints.has(q) && Math.hypot(a.x - b.x, a.y - b.y) < 1e-3) { joints.add(q); grew = true; }
+    }
+  }
+  return { ...net, joints: net.joints.map((j) => (joints.has(j.id) ? { ...j, x: r4(j.x + by[0]), y: r4(j.y + by[1]), h: mine.has(j.id) ? r4(j.h + by[2]) : j.h } : j)) };
+}
+
+/** Everything joined to a run, through any number of points. */
+export function connected(net: NetworkData, runId: string): Set<string> {
+  const out = new Set<string>(), next = [runId];
+  while (next.length) { const id = next.pop()!; if (out.has(id)) continue; out.add(id); const r = net.runs.find((x) => x.id === id); if (r) for (const j of [r.a, r.b]) for (const o of runsAt(net, j)) if (!out.has(o.id)) next.push(o.id); }
+  return out;
+}
+
+export const runLength = (net: NetworkData, levels: readonly Level[], r: Run): number => { const a = net.joints.find((j) => j.id === r.a), b = net.joints.find((j) => j.id === r.b); return a && b ? length(sub(placeJoint(b, levels), placeJoint(a, levels))) : 0; };

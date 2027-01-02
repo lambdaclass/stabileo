@@ -64,6 +64,7 @@ export interface ArchitectureData {
   weights?: { on: boolean; sign?: string; force?: number; defs?: number; lost?: string[] };
   hosted?: HostedOpenings; register?: import('../../building/register').RegisterEntry[];
   permit?: import('../../building/permit/types').PermitData;
+  network?: import('../../building/network/types').NetworkData;
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
