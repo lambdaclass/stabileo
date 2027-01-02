@@ -105,8 +105,8 @@ const steelJoint = (elementIds: readonly number[]) => elementIds.length > 0 && e
 });
 
 /** Which way a member leaves a node and whether it is a column there, as the joints read it. */
-function leaving(elementId: number, nodeId: number): V3 | null {
-  const e = modelStore.elements.get(elementId), flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never);
+function leaving(elementId: number, nodeId: number, flat: boolean): V3 | null {
+  const e = modelStore.elements.get(elementId);
   const a = e && P(nodeId), b = e && P(e.nodeI === nodeId ? e.nodeJ : e.nodeI);
   if (!a || !b) return null;
   const from = projectNodeToScene(a, flat), to = projectNodeToScene(b, flat), d = norm({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
@@ -114,19 +114,28 @@ function leaving(elementId: number, nodeId: number): V3 | null {
 }
 
 /** A steel bar cut at a support it runs on through, as a pile is at each spring of the ground: nothing is joined there. */
-function runsOn(nodeId: number, elementIds: readonly number[]): boolean {
-  const [a, b] = elementIds, dirs = elementIds.map((id) => leaving(id, nodeId)), bars = elementIds.map((id) => modelStore.elements.get(id));
+function runsOn(nodeId: number, elementIds: readonly number[], flat: boolean): boolean {
+  const [a, b] = elementIds, dirs = elementIds.map((id) => leaving(id, nodeId, flat)), bars = elementIds.map((id) => modelStore.elements.get(id));
   if (elementIds.length !== 2 || !dirs[0] || !dirs[1] || dot(dirs[0], dirs[1]) > -0.99 || !steelJoint(elementIds)) return false;
   const free = bars.some((e) => { const r = e?.nodeI === nodeId ? e.releaseI : e?.releaseJ; return !!r && (r.my || r.mz); });
   const one = sectionOf(a!, nodeId), other = sectionOf(b!, nodeId);
   return !free && (one && other ? sameSize(one, other) : bars[0]?.sectionId === bars[1]?.sectionId);
 }
 
-/** The joints of the model: where members meet, and where a steel column stands alone on its support. */
+/**
+ * The joints of the model: where members meet, and where a steel column stands alone on its support.
+ * A bar the ground holds along its length is a pile, and has no base at its tip.
+ */
 export function modelJoints() {
-  const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
-  return detectJoints(modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never, { stands: (id, node) => (leaving(id, node)?.z ?? 0) > 0 && steelJoint([id]) })
-    .filter((j) => !supported.has(j.nodeId) || !runsOn(j.nodeId, j.elementIds));
+  const flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never);
+  const held = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, [] as number[]]));
+  for (const e of modelStore.elements.values()) { held.get(e.nodeI)?.push(e.id); held.get(e.nodeJ)?.push(e.id); }
+  const through = new Set([...held].filter(([n, ids]) => runsOn(n, ids, flat)).map(([n]) => n));
+  const stands = (id: number, nodeId: number) => {
+    const e = modelStore.elements.get(id)!;
+    return (leaving(id, nodeId, flat)?.z ?? 0) > 0 && !through.has(e.nodeI === nodeId ? e.nodeJ : e.nodeI) && steelJoint([id]);
+  };
+  return detectJoints(modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never, { stands }).filter((j) => !through.has(j.nodeId));
 }
 
 export function steelJoints() {

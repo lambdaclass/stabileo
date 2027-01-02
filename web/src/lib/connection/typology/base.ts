@@ -7,11 +7,12 @@
  * from its edge that the joint gives, or at 1,5·hef; under NBR 8800, with what Tabela 18 asks of it.
  */
 import { checkBasePlate } from '../base-plate';
+import { baseWeld, baseWeldForce } from '../base-weld';
 import { checkBasePlateNbr, nbrAnchorRow } from '../base-plate-nbr8800';
 import { depthFor, headPlateThickness, nutFlats } from '../anchor-concrete';
 import { jointProvisions } from '../provisions';
 import { add, assumed, box, dot, governing, norm, row, scale, stateOf, weldRows, v } from './shared';
-import type { JointActions, JointMember, JointSection, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams, V3 } from './types';
+import type { JointActions, JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams, V3 } from './types';
 
 const NAME: Record<string, string> = { 'J.8': 'bearing', placa: 'plate', 'J.9 tracción': 'anchorTension', 'J.9 corte': 'anchorShear', '201 §17.6.1': 'anchorSteelTension', '201 §17.6.2': 'breakout', '201 §17.6.3': 'pullout', '201 §17.6.4': 'sideFace', '201 §17.7.1': 'anchorSteelShear', '201 §17.7.2': 'breakoutShear', '201 §17.7.3': 'pryout', '201 §17.8.3': 'interaction' };
 
@@ -63,26 +64,11 @@ function shearOf(load: BaseLoad, count: number, a: number, b: number): number {
   return load.V + (count * load.T * Math.max(...r)) / r.reduce((s, q) => s + q * q, 0);
 }
 
-/**
- * The force on the weld that joins the column to its plate, kN: what its most loaded millimetre takes,
- * as if all of it did. Along an I section it runs round both faces of the flanges and of the web; of
- * any other, round its outside.
- */
-function weldDemand(col: JointMember, length: number, loads: ReadonlyArray<{ N: number; V: number; M: number; Mw: number }>): number {
-  const s = col.section!, web = s.d - 2 * s.tf, inside = welded(s) - 2 * s.bf - 2 * web;
-  const strong = 2 * s.bf * (s.d / 2) ** 2 + inside * (s.d / 2 - s.tf) ** 2 + web ** 3 / 6;
-  const weak = s.bf ** 3 / 6 + (inside ? (s.bf ** 3 - s.tw ** 3) / 6 + 2 * web * (s.tw / 2) ** 2 : 2 * web * (s.bf / 2) ** 2);
-  return Math.max(...loads.map((l) => length * Math.hypot(l.V / length, Math.max(0, l.N) / length + (1000 * l.M * s.d) / 2 / strong + (1000 * l.Mw * s.bf) / 2 / weak)));
-}
-
 /** What a column brings about its weak axis in one combination, kN·m. */
 function turnAcross(a: JointActions, col: JointMember): number {
   const axis = strongAxis(col);
   return axis && a.moment ? Math.abs(dot(a.moment, v(-axis.y, axis.x, 0))) : col.Mw ?? 0;
 }
-
-/** Length of that weld, mm. */
-const welded = (s: JointSection) => 2 * s.bf + 2 * (s.d - 2 * s.tf) + (s.shape === 'I' || s.shape === 'H' ? 2 * (s.bf - s.tw) : 0);
 
 function cirsocBase(ctx: TypologyContext, col: JointMember, p: TypologyParams, load: BaseLoad, N: number, B: number): TypologyCheck[] {
   const s = col.section!, cp = jointProvisions(ctx.code);
@@ -116,9 +102,9 @@ export function designBase(ctx: TypologyContext, col: JointMember, given: Typolo
   const N = Math.max(p.plateN ?? 0, least.N), B = Math.max(p.plateB ?? 0, least.B);
   const loads = baseLoads(ctx, col, fixed).map((l) => ({ ...l, V: shearOf(l, count, N / 2 - edge, B / 2 - edge) }));
   const checks = governing(loads.map((load) => (nbr ? nbrBase(ctx, col, p, load, N, B, edge) : cirsocBase(ctx, col, p, load, N, B))));
-  const ends = col.actions?.length ? col.actions.map((a) => ({ N: a.N, V: a.V, M: Math.hypot(a.M.x, a.M.y, a.M.z), Mw: turnAcross(a, col) })) : [{ N: col.N, V: col.V, M: col.M, Mw: col.Mw ?? 0 }];
-  const length = welded(s), weld = ends.map((e) => (fixed ? e : { ...e, M: 0, Mw: 0 }));
-  checks.push(...weldRows({ leg: p.weldLeg, length, runs: 1, thicker: p.plateT, thinner: s.tf, demand: weldDemand(col, length, weld), label: 'joint.typ.check.weld', code: ctx.code }));
+  const ends = col.actions?.length ? col.actions.map((a) => ({ N: a.N, V: a.V, M: Math.hypot(a.M.x, a.M.y, a.M.z), Mw: turnAcross(a, col), T: Math.abs(a.moment?.z ?? 0) })) : [{ N: col.N, V: col.V, M: col.M, Mw: col.Mw ?? 0, T: 0 }];
+  const weld = baseWeld(s), most = Math.max(...ends.map((e) => baseWeldForce(weld, fixed ? e : { ...e, M: 0, Mw: 0 })));
+  checks.push(...weldRows({ leg: p.weldLeg, length: weld.length, runs: 1, thicker: p.plateT, thinner: s.tf, demand: most * weld.length, label: 'joint.typ.check.weld', code: ctx.code }));
   const embed = nbr ? anchor.h1 : embedOf(p), top = 2 * d, bottom = -(p.plateT + embed);
   const strong = strongAxis(col), across = strong ?? v(0, 1, 0), along = strong ? v(strong.y, -strong.x, 0) : v(1, 0, 0);
   const parts: Part[] = [box('plate', add(ctx.origin, v(0, 0, -p.plateT / 2000)), along, across, [N / 1000, B / 1000, p.plateT / 1000])];

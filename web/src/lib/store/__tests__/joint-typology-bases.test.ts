@@ -273,9 +273,9 @@ describe('which supported nodes are joints', () => {
       return { mid, tip, lower, upper };
     };
     const through = build(() => {});
-    expect(at(through.mid, through.tip)).toEqual([false, true]);
+    expect(at(through.mid, through.tip)).toEqual([false, false]);
     const other = build((upper) => modelStore.updateElementSection(upper, section('HEB', 'HEB 300')));
-    expect(at(other.mid)).toEqual([true]);
+    expect(at(other.mid, other.tip)).toEqual([true, true]);
     expect(modelJoints().length).toBe(2);
   });
   it('a beam that reaches a column running on through its support is joined to the column, not to a base', () => {
