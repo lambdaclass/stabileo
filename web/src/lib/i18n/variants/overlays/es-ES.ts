@@ -1318,6 +1318,7 @@ const overlay: Record<string, string> = {
   "rcSheets.s.assumptionAxis": "Los momentos y los esfuerzos de cortante se leen en los ejes de los apoyos.",
   "rcSheets.s.avMin": "Armadura mínima de cortante",
   "rcSheets.s.avReq": "Armadura de cortante necesaria",
+  "rcSheets.s.capSize": "Efecto de tamaño en cortante",
   "rcSheets.s.colShear": "Cortante en las dos direcciones",
   "rcSheets.s.defl.method.slab.corners": "Método: desplazamientos de las láminas del análisis, flecha del paño respecto del plano de sus esquinas (paño sobre pilares), corregida por fisuración con Ig/Ie de la faja",
   "rcSheets.s.defl.method.slab.edges": "Método: desplazamientos de las láminas del análisis, flecha del paño respecto de sus bordes apoyados en vigas o muros, corregida por fisuración con Ig/Ie de la faja",

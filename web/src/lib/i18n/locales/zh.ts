@@ -19811,6 +19811,7 @@ const zh: Translations = {
   "rcSheets.s.pileSpec": "桩",
   "rcSheets.s.pileLoads": "桩的正常使用荷载",
   "rcSheets.s.pileBars": "桩的钢筋",
+  "rcSheets.s.capSize": "受剪尺寸效应",
   "rcSheets.s.capStm": "压杆与拉杆",
   "rcSheets.g.pileCap": "承台与桩",
   "rcSheets.bbs.kind.pileBar": "桩钢筋",

@@ -114,7 +114,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootings', 'sheetFootingsUnderLateralLoads', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootings', 'sheetFootingsUnderLateralLoads', 'sheetPileCaps', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -1169,6 +1169,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     && (values(s.footings).length || s.designData?.rcSheets?.foundationSystem || sheetRows.some(key => key.startsWith('footing:')))) {
     f.add('sheetFootings');
     if ((Array.isArray(s.loadCases) ? s.loadCases : []).some(c => ['W', 'Wa', 'E'].includes(c?.type ?? '') || c?.spectral)) f.add('sheetFootingsUnderLateralLoads');
+    const onPiles = (v: unknown) => !!(v as { piles?: unknown } | null)?.piles;
+    if (values(s.footings).some(onPiles) || ['piles', 'auto'].includes(s.designData?.rcSheets?.foundationSystem as string)
+      || Object.entries(s.designData?.rcSheets?.adopted ?? {}).some(([key, row]) => key.startsWith('footing:') && onPiles(row))) f.add('sheetPileCaps');
   }
   if (assemblies.some(a => a?.kind === 'beamLine') || sheetRows.some(key => key.startsWith('beam:') || key.startsWith('line:'))) f.add('savedBeamDetailing');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.some(mark => mark && typeof mark === 'object' && 'diameterMm' in mark && typeof mark.diameterMm === 'number' && mark.diameterMm > 32))) f.add('largeBvbsMark');

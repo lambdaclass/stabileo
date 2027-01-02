@@ -20235,6 +20235,7 @@ const es: Record<string, string> = {
   "rcSheets.s.pileSpec": "Pilotes",
   "rcSheets.s.pileLoads": "Cargas de servicio en los pilotes",
   "rcSheets.s.pileBars": "Armadura del pilote",
+  "rcSheets.s.capSize": "Efecto de tamaño en corte",
   "rcSheets.s.capStm": "Bielas y tensores",
   "rcSheets.g.pileCap": "Cabezal y pilotes",
   "rcSheets.bbs.kind.pileBar": "Barra de pilote",

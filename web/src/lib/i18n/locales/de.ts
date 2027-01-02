@@ -20082,6 +20082,7 @@ const de: Translations = {
   "rcSheets.s.pileSpec": "Pfähle",
   "rcSheets.s.pileLoads": "Gebrauchslasten auf den Pfählen",
   "rcSheets.s.pileBars": "Bewehrung des Pfahls",
+  "rcSheets.s.capSize": "Größeneffekt beim Schub",
   "rcSheets.s.capStm": "Stabwerk",
   "rcSheets.g.pileCap": "Pfahlkopfplatte und Pfähle",
   "rcSheets.bbs.kind.pileBar": "Pfahlstab",

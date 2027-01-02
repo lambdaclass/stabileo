@@ -20285,6 +20285,7 @@ const id: Translations = {
   'rcSheets.s.pileSpec': "Tiang",
   'rcSheets.s.pileLoads': "Beban layan pada tiang",
   'rcSheets.s.pileBars': "Batang tulangan tiang",
+  'rcSheets.s.capSize': "Efek ukuran pada geser",
   'rcSheets.s.capStm': "Strat dan batang tarik",
   'rcSheets.g.pileCap': "Kepala tiang dan tiang",
   'rcSheets.bbs.kind.pileBar': "Batang tiang",

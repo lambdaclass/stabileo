@@ -20285,6 +20285,7 @@ const vi: Translations = {
   'rcSheets.s.pileSpec': "Cọc",
   'rcSheets.s.pileLoads': "Tải trọng sử dụng trên các cọc",
   'rcSheets.s.pileBars': "Thép cọc",
+  'rcSheets.s.capSize': "Hiệu ứng kích thước khi cắt",
   'rcSheets.s.capStm': "Thanh chống và thanh kéo",
   'rcSheets.g.pileCap': "Đài và cọc",
   'rcSheets.bbs.kind.pileBar': "Thép cọc",

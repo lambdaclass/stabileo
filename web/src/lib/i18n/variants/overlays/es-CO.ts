@@ -1668,6 +1668,7 @@ const overlay: Record<string, string> = {
   "rcSheets.s.atFaces": "Fuerzas a la cara del apoyo",
   "rcSheets.s.avMin": "Refuerzo mínimo de cortante",
   "rcSheets.s.avReq": "Refuerzo de corte necesario",
+  "rcSheets.s.capSize": "Efecto de tamaño en cortante",
   "rcSheets.s.cc": "Compresión en el concreto y brazo",
   "rcSheets.s.colShear": "Cortante en las dos direcciones",
   "rcSheets.s.compression": "Refuerzo comprimido necesario",

@@ -153,6 +153,21 @@ function pairFooting(i: FootingInputs & { columns: NonNullable<FootingInputs['co
   return { 'footing.punching.perimeter': worst.bo, 'footing.punching.capacity': N / worst.utilization, 'footing.punching.verdict': worst.sectionChecked ? passes(worst.utilization <= 1 + 1e-9) : 'withheld' };
 }
 
+interface CapInputs { side_m: number; other_side_m?: number; other_pile_spacing_m?: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; bars_each_way: number; column_m: number; pile_dia_m: number; pile_spacing_m: number; fck_MPa: number; fyk_MPa: number }
+
+/** A cap on four piles, its bars read at the height the piles' heads leave them. */
+function pileCap(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as CapInputs, N = c.load.N_kN!, act = { combo: 'U', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, k = i.pile_spacing_m / 2, k2 = (i.other_pile_spacing_m ?? i.pile_spacing_m) / 2, other = i.other_side_m ?? i.side_m, cover = Math.max(i.clear_cover_mm / 1000, 0.125);
+  const bars = (over: number) => ({ dia: i.bar_dia_mm, spacing: (over - 2 * cover - i.bar_dia_mm / 1000) / (i.bars_each_way - 1) + 1e-9 });
+  const r = rulesFor(code).footingRow(
+    { key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: i.column_m, h: i.column_m }, service: { ...act, combo: 'D + L' }, lateralLeftOut: 0, combos: [act], soil: { name: '', allowable: 300, presumed: true }, piles: { diameter: i.pile_dia_m, length: 12, capacity: N, source: 'presumed', efficiency: 1 } },
+    { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, sizing: 'full', diameters: [16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } },
+    { B: i.side_m, L: other, h: i.h_mm / 1000, ex: 0, ey: 0, x: bars(other), y: bars(i.side_m), piles: { diameter: i.pile_dia_m, length: 12, at: [[-k, -k2], [k, -k2], [k, k2], [-k, k2]], bars: { count: 8, dia: 16 }, hoop: { dia: 8, spacing: 0.2 } } }, fmt,
+  );
+  const column = r.cap?.punching.find((p) => p.at === 'C1'), line = r.verifications.find((v) => v.label === 'rcSheets.v.footPunching');
+  return { 'cap.punching.capacity': column ? (N * column.phiVc) / column.vu : null, 'cap.punching.verdict': line ? passes(line.ok) : 'withheld', 'cap.shear.capacity': r.cap?.shear.length ? Math.min(...r.cap.shear.map((s) => s.phiVc)) : null };
+}
+
 function footing(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!;
   if (i.columns) return pairFooting({ ...i, columns: i.columns }, N);
@@ -180,7 +195,7 @@ export function runConcrete(code: string, c: BankCase): Observed | { error: stri
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
-    if (c.group === 'footing') return footing(code as SheetCode, c);
+    if (c.group === 'footing') return 'pile_spacing_m' in c.inputs ? pileCap(code as SheetCode, c) : footing(code as SheetCode, c);
     return beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };

@@ -20246,6 +20246,7 @@ const en: Record<string, string> = {
   "rcSheets.s.pileSpec": "Piles",
   "rcSheets.s.pileLoads": "Service loads on the piles",
   "rcSheets.s.pileBars": "The pile's bars",
+  "rcSheets.s.capSize": "Size effect in shear",
   "rcSheets.s.capStm": "Struts and ties",
   "rcSheets.g.pileCap": "Cap and piles",
   "rcSheets.bbs.kind.pileBar": "Pile bar",

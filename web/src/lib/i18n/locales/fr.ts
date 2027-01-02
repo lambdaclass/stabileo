@@ -20082,6 +20082,7 @@ const fr: Translations = {
   "rcSheets.s.pileSpec": "Pieux",
   "rcSheets.s.pileLoads": "Charges de service sur les pieux",
   "rcSheets.s.pileBars": "Armatures du pieu",
+  "rcSheets.s.capSize": "Effet d'échelle au cisaillement",
   "rcSheets.s.capStm": "Bielles et tirants",
   "rcSheets.g.pileCap": "Semelle et pieux",
   "rcSheets.bbs.kind.pileBar": "Barre de pieu",

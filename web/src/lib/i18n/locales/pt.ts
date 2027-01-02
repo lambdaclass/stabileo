@@ -19888,6 +19888,7 @@ const pt: Translations = {
   "rcSheets.s.pileSpec": "Estacas",
   "rcSheets.s.pileLoads": "Cargas de serviço nas estacas",
   "rcSheets.s.pileBars": "Armadura da estaca",
+  "rcSheets.s.capSize": "Efeito de escala no cisalhamento",
   "rcSheets.s.capStm": "Bielas e tirantes",
   "rcSheets.g.pileCap": "Bloco e estacas",
   "rcSheets.bbs.kind.pileBar": "Barra de estaca",

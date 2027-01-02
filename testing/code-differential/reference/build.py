@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import concrete
 import journeys
 import loads
+import pilecap
 import punching
 import sections
 import selection
@@ -55,7 +56,7 @@ CHECKS = {
 QUANTITY_CHECK = {
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
-    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
+    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'cap.punching.capacity': 'footings.punching', 'cap.punching.verdict': 'footings.punching', 'cap.shear.capacity': 'footings', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
@@ -826,6 +827,34 @@ def footing_cases():
     return cases
 
 
+# tag, the cap's sides and depth, its piles' spacings in diameters, and the bars of each way
+CAPS = (('three-apart', (3.00,), 0.65, (3.0,), 16), ('four-apart', (3.60,), 0.65, (4.0,), 18), ('just-past-four', (3.60,), 0.65, (4.05,), 18), ('five-apart', (4.20,), 0.85, (5.0,), 22), ('six-apart', (4.80,), 1.00, (6.0,), 30), ('two-pairs-eight-apart', (3.00, 6.00), 0.65, (3.0, 8.0), 30))
+
+
+def cap_cases():
+    """The force and the shear a cap on four piles takes. CIRSOC 201-2025 leaves the size effect out where its piles are at most four diameters apart; elsewhere it counts, and ACI 318-19 names no cap among what may leave it out."""
+    cases, column, cover, dia, pile, fck = [], 0.40, 0.05, 20, 0.60, 25
+    band = VERDICT_BAND * TOL['rc.punching'][0]
+    for code in FOOTING_CODES:
+        src = concrete.source(code)
+        for tag, sides, h, apart, bars in CAPS:
+            spacing = [k * pile for k in apart]
+            near = pilecap.close(code, spacing, pile)
+            n = pilecap.two_way(code, column, h, cover, dia, spacing, pile, fck)
+            v = pilecap.one_way(code, sides, h, cover, dia, bars, spacing, pile, fck)
+            both, one = ('13.4.6.7, 13.4.6.8(b), 22.6.5.2', '13.4.6.5, 13.4.6.8(a)') if near else ('13.4.6.7, 22.5.5.1.3, 22.6.5.2', '13.4.6.5, 22.5.5.1, 22.5.5.1.3')
+            inputs = dict(side_m=sides[0], h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, bars_each_way=bars, column_m=column, pile_dia_m=pile, pile_spacing_m=round(spacing[0], 4), fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+            if len(sides) > 1:
+                inputs.update(other_side_m=sides[1], other_pile_spacing_m=round(spacing[1], 4))
+            for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                expect = [verdict('cap.punching.verdict', 'ok' if factor < 1 else 'fail', both, src)]
+                if label == 'half':
+                    expect += [row('cap.punching.capacity', 'resistance', 'kN', n, 'rc.punching', both, src, note='the force of the column'), row('cap.shear.capacity', 'resistance', 'kN', v, 'rc.shear', one, src, note='the weaker way, over the whole width')]
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, group='footing', id='concrete/cap/%s/%s/%s' % (tag, label, code), required=['footings', 'footings.punching'],
+                                  hypotheses=['rigid cap on four piles, its column centred', 'every pile past the section that punches', 'no stirrups'], inputs=inputs, load=dict(N_kN=round(factor * n, 4)), expect=expect))
+    return cases
+
+
 # tag, shape, width, depth, web, flange, m
 COLUMN_SHAPES = (('round', 'CHS', 0.35, 0.35, 0, 0), ('tee', 'T', 0.50, 0.50, 0.20, 0.20), ('angle', 'L', 0.50, 0.50, 0.20, 0.20))
 
@@ -985,7 +1014,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + stirrup_footing_cases() + pair_footing_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + stirrup_footing_cases() + pair_footing_cases() + cap_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')
