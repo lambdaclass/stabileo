@@ -1,6 +1,7 @@
 /**
  * What the sheets leave out of a model in concrete, and why: members in no physical element, physical
- * elements of a kind the sheets do not design or whose members they could not lay out as one run,
+ * elements of a kind the sheets do not design or whose members they could not lay out as one run, columns that are not rectangles and beams that are neither
+ * rectangles, T nor inverted L,
  * columns carrying more torsion than may be neglected (the column sheets do not check torsion), and
  * elements designed with an assumed f'c because their material states none.
  */
@@ -8,7 +9,7 @@
 import type { SheetCode } from './types';
 import type { SheetRoute } from './typology-routes';
 
-export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed' | Exclude<SheetRoute, 'rc'>;
+export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'section' | 'torsion' | 'fcAssumed' | Exclude<SheetRoute, 'rc'>;
 
 export interface LeftOut {
   reason: LeftOutReason;
@@ -33,6 +34,8 @@ export interface CoverageGroup {
   elements: number; shells: number; memberKeys: readonly string[];
   /** Some of its members are of a material with no f'c. */
   noFc?: boolean;
+  /** Some of its bars have a section the sheets do not design. */
+  otherShape?: boolean;
 }
 
 export interface CoverageInput {
@@ -73,7 +76,7 @@ export function sheetsLeftOut(c: CoverageInput): LeftOut[] {
     if (covered && g.noFc) out.push({ reason: 'fcAssumed', name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members: covered, fc: c.defaultFc });
     const members = g.memberKeys.length - covered;
     if (!members) continue;
-    const reason: LeftOutReason = g.route && g.route !== 'rc' ? g.route : g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
+    const reason: LeftOutReason = g.route && g.route !== 'rc' ? g.route : g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : g.otherShape ? 'section' : 'layout';
     out.push({ reason, name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members });
   }
   for (const col of c.columns) {

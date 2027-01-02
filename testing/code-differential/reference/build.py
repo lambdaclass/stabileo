@@ -49,7 +49,7 @@ CHECKS = {
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
-    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding'],
+    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape'],
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
@@ -61,7 +61,7 @@ QUANTITY_CHECK = {
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'flange-bracing': 'flexure.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
-    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
+    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding', 'member-shape': 'member-shape',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
 
@@ -488,6 +488,28 @@ def concrete_cases(seed=None, count=0):
                                               'the cases stand 10 % outside the two readings, or without moment; between them the standard leaves the choice to the designer'],
                                   load=dict(N_kN=-pull, M_pos_kNm=round(m, 4), M_neg_kNm=0.0, V_kN=10.0),
                                   expect=[verdict('flexure.faces-verdict', 'ok' if max(least, cracked) <= m <= most else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
+        bw, h, bf, hf, fck, bar = 250, 550, 900, 120, 25, 16
+        for form in ('tee', 'slab', 'invL'):
+            for n in (-200.0, 200.0):
+                for sense in ('sagging', 'hogging') if form != 'invL' else ('hogging',):
+                    layers = [(cover + stirrup + 10 / 2, 2 * concrete.bar_area(10)), (h - cover - stirrup - bar / 2, 4 * concrete.bar_area(bar))]
+                    pulled, pressed = [dict(count=4, dia_mm=bar)], [dict(count=2, dia_mm=10)]
+                    middle, rise = concrete.flanged_moment(code, bw, h, bf, hf, layers, fck, fy, n, sense == 'sagging')
+                    sign = 1 if sense == 'sagging' else -1
+                    arm = rise / 1e3 if form != 'slab' else 0.0
+                    tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+                    band = VERDICT_BAND * TOL[tol][0]
+                    for label, factor in (('below', 1 - band), ('above', 1 + band)):
+                        m = factor * middle - sign * n * arm
+                        expect = [row('flexure.capacity', 'resistance', 'kN·m', middle, tol, concrete.clause(code, 'pm'), src, note='about mid-depth, at a constant design axial force of %g kN' % n)] if label == 'below' and sense == 'hogging' and n < 0 else []
+                        expect += [verdict(q, 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pm'), src) for q in ('flexure.verdict', 'flexure.faces-verdict')]
+                        cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-flanged/%s-b%dx%d-f%dx%d-fc%d-N%g/%s-%s/%s' % (form, bw, h, bf, hf, fck, n, sense, label, code), group='beam.flanged',
+                                          inputs=dict(form=form, b_mm=bw, h_mm=h, flange_width_mm=bf, flange_depth_mm=hf, bottom=pulled if sense == 'sagging' else pressed, top=pressed if sense == 'sagging' else pulled,
+                                                      stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100), clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                                          hypotheses=['the bar is the %s itself: the analysis gives its moments about the centroid, %.1f mm over mid-depth' % ('T' if form == 'tee' else 'inverted L', rise) if form != 'slab'
+                                                      else 'the bar is the web, its axis at mid-depth, and the slab between webs 900 mm apart is its flange',
+                                                      'the same moment and the same axial force at every section', 'the flange is narrower than every limit of the standard on its effective width'],
+                                          load=dict(N_kN=n, M_pos_kNm=round(m, 4) if sign > 0 else 0.0, M_neg_kNm=round(m, 4) if sign < 0 else 0.0, V_kN=0.0), expect=expect, required=['flexure']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
@@ -617,6 +639,44 @@ def punching_cases():
     return cases
 
 
+# tag, shape, width, depth, web, flange, m
+COLUMN_SHAPES = (('round', 'CHS', 0.35, 0.35, 0, 0), ('tee', 'T', 0.50, 0.50, 0.20, 0.20), ('angle', 'L', 0.50, 0.50, 0.20, 0.20))
+
+
+def shape_cases():
+    cases, cover, stirrup = [], 30, 8
+    web, h, flange_width, flange, fck, (n, dia), (tn, td) = 250, 600, 800, 120, 30, (3, 16), (2, 12)
+    d, d_top = h - cover - stirrup - dia / 2, h - cover - stirrup - td / 2
+    for code in concrete.ALL_CODES:
+        src, fy, law = concrete.source(code), concrete.steel_grade(code), concrete.LAW[code]['law']
+        m = concrete.beam_moment(code, web, h, [(cover + stirrup + td / 2, tn * concrete.bar_area(td)), (d, n * concrete.bar_area(dia))], fck, fy)
+        v, _ = concrete.shear(code, web, d_top, fck, fy, 2, stirrup, 150.0)
+        tol = 'rc.is456' if law == 'is456' else 'rc.flexure'
+        expect = [row('flexure.capacity', 'resistance', 'kN·m', m, tol, concrete.clause(code, 'flexure'), src, note='the flange is on the side in tension: the compression block is as wide as the web, %d mm' % web)]
+        if v is not None:
+            expect.append(row('shear.capacity', 'resistance', 'kN', v, 'rc.shear', concrete.clause(code, 'shear'), src, note='the web carries the shear; top bars in tension at the support, d = %.1f mm' % d_top))
+        cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-of-its-web/invL-%dx%d-w%d-%dd%d-fc%d/half/%s' % (flange_width, h, web, n, dia, fck, code), group='beam.of-its-web',
+                          inputs=dict(section=dict(shape='invL', b_mm=flange_width, h_mm=h, web_mm=web, flange_mm=flange), b_mm=web, h_mm=h, bottom=[dict(count=n, dia_mm=dia)], top=[dict(count=tn, dia_mm=td)],
+                                      stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=150), clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=6.0),
+                          hypotheses=['an inverted L beam, its flange at the foot of the web', 'sagging at midspan and hogging at the supports, no axial force', 'bars and links in the web, as adopted'],
+                          load=dict(M_pos_kNm=round(0.6 * m, 4), M_neg_kNm=20.0, V_kN=round(0.6 * v, 4) if v is not None else 40.0), expect=expect, required=['flexure']))
+    slab_h, top, bar, bay = 0.22, 0.02, 12, 6.0
+    off = (slab_h - top - bar / 1000) / 2
+    for code in PUNCHING_CODES + PUNCHING_EC2 + ('nbr6118-2023',):
+        law, src = concrete.LAW[code]['law'], concrete.source(code)
+        for tag, shape, b, h_, tw, tf in COLUMN_SHAPES:
+            own, box = (punching.round_it(punching.outline(s, b, h_, tw, tf), off) for s in (shape, 'rect'))
+            if not own < box:
+                raise SystemExit('%s: the contour of the section is not shorter than its box\'s' % tag)
+            for place, past in (('interior', bay), ('edge', b / 2)):
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/punching/column-%s-%s/withheld/%s' % (tag, place, code), group='punching',
+                                  inputs=dict(column_shape=dict(shape=shape, web_m=tw, flange_m=tf), column_x_m=h_, column_y_m=b, slab_m=[-past, -bay, bay, bay], h_mm=slab_h * 1000, clear_cover_mm=top * 1000, top_bar_dia_mm=bar,
+                                              fck_MPa=fck, fyk_MPa=concrete.steel_grade(code)),
+                                  hypotheses=['the contour half an effective depth from this column is %.3f m long where nothing cuts it, and %.3f m from the rectangle round it: with the rectangle alone on offer the verdict is not on the safe side, and none may be given' % (own, box)],
+                                  load=dict(V_kN=50.0, ex_m=0.0, ey_m=0.0), expect=[verdict('punching.verdict', 'withheld', punching.RULE[law]['clause'], src)], required=['punching']))
+    return cases
+
+
 def load_cases():
     cases = []
     families = ['cirsoc', 'eurocode', 'uk', 'us', 'turkey', 'ecuador', 'brazil', 'mexico', 'india', 'colombia', 'peru', 'bangladesh', 'pakistan', 'chile', 'bolivia', 'vietnam', 'indonesia']
@@ -738,7 +798,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')

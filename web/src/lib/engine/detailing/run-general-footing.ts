@@ -12,7 +12,7 @@
 import { msg, type EngineMessage } from '../../codes/message';
 import { clause, type ClauseRef } from '../../codes/regulation';
 import type { Footing } from '../../model/footing';
-import { asFootingCheck, designGeneralFooting, type GeneralFootingDesign } from '../foundation/general-footing';
+import { asFootingCheck, designGeneralFooting, refusalKey, type GeneralFootingDesign } from '../foundation/general-footing';
 import type { FamilyCheckOutcome, FamilyRecordDraft, FootingDesignRecord } from './family-record';
 import type { CheckStatus } from './foundation-check';
 import type { FootingAssemblyEntry, FootingDesignOutcome, RunFootingDesignInput } from './run-footing-design';
@@ -49,7 +49,7 @@ export function runGeneralFooting(a: {
     edition: input.edition,
   });
   if ('refused' in g) {
-    a.unsupported.push(msg(`footing.general.${g.refused}`, { footing: f.name }));
+    a.unsupported.push(msg(refusalKey(g.refused), { footing: f.name }));
     return { outcome: null, entry: null };
   }
   const R = (id: string, title: string) => clause('cirsoc-201', input.edition, id, title);

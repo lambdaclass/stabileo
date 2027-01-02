@@ -155,6 +155,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'lib/store/seismic-modes.ts solveModal3D',
     'lib/store/spectral-cases.ts solve3D',
     'lib/store/spectral-cases.ts solveModal3D',
+    'lib/store/spectral-cases.ts solveMultiCase3D',
   ]);
   expect([...bindings].sort()).toEqual([
     'components/research/bathe2000/case.ts',
