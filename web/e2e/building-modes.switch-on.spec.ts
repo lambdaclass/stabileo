@@ -20,6 +20,23 @@ if (BUILD_FEATURES.buildingModes) {
   async function click(page: Page, x: number, y: number): Promise<void> { const p = await at(page, x, y); await page.mouse.move(...p); await page.mouse.click(...p); }
 
   test.describe('@smoke BIM mode', () => {
+    test('a steel building stands as it is built, and its joints answer for the calculation', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example-steel').click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      await page.getByTestId('steel-open').click();
+      await expect(page.getByTestId('steel-sum')).toContainText('120 pieces');
+      await expect(page.getByTestId('steel-clash')).toHaveCount(0);
+      await page.getByTestId('steel-tab-all').click();
+      await page.getByTestId('steel-joint').filter({ hasText: 'End plate' }).first().click();
+      await expect(page.getByTestId('steel-one')).toContainText('Not calculated');
+      await solveModel(page);
+      await expect(page.getByTestId('steel-one')).not.toContainText('Not calculated');
+      await page.getByTestId('steel-joint').filter({ hasText: 'End plate' }).filter({ hasText: '%' }).first().click();
+      await expect(page.getByTestId('steel-one')).toContainText('Verifies');
+      await page.getByTestId('opt-steel').uncheck();
+      await expect(page.getByTestId('steel-panel')).toHaveCount(0);
+    });
     test('a block of flats is checked against its code, asks for what it lacks and leaves as a report', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-example-flats').click();

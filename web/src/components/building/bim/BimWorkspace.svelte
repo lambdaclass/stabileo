@@ -15,7 +15,7 @@
   import { buildingMode } from '../../../lib/building/mode.svelte';
   import UnitInput from '../../UnitInput.svelte';
   import BuildingPlan from '../BuildingPlan.svelte';
-  import BuildingSpace from '../BuildingSpace.svelte';
+  import BimSpace from './BimSpace.svelte';
   import ModeBar from '../ModeBar.svelte';
   import BimInspector from './BimInspector.svelte';
   import BimPermit from './permit/BimPermit.svelte';
@@ -27,6 +27,7 @@
   import BimToolIcon from './BimToolIcon.svelte';
   import { currentNetwork } from '../../../lib/building/network/current';
   import { COLOUR } from '../../../lib/building/network/look';
+  import { isSteel } from '../../../lib/building/steel/bars';
   import { pen } from '../../../lib/building/network/pen.svelte';
   import NetworkPanel from './network/NetworkPanel.svelte';
   import NetworkStrip from './network/NetworkStrip.svelte';
@@ -67,6 +68,7 @@
   const section = $derived(bimUi.sectionId.startsWith('facade:') ? facadeLine(b, bimUi.sectionId.slice(7) as Facade) : a.sections?.find((s) => s.id === bimUi.sectionId));
   const cut = $derived(bimUi.view === 'section' && section ? sectionDrawing(nets.shown.length ? { ...b, elements: [...b.elements, ...nets.shown] } : b, section) : null);
   const shown = $derived.by(() => { const z = b.levels.find((l) => l.id === upTo)?.z; return [...b.elements, ...nets.shown].filter((e) => e.kind !== 'room' && (z === undefined || (b.levels.find((l) => l.id === e.levelId)?.z ?? 0) <= z + 1e-6)); });
+  const steely = $derived(b.elements.some((e) => e.piece?.materialId !== undefined && isSteel(e.piece.materialId)));
   const toolName = (id: BimTool) => t(`bim.tool.${id}`);
 
   function begin() {
@@ -82,6 +84,11 @@
   async function flats() {
     busy = 'example';
     try { const { exampleFlats } = await import('../../../lib/building/examples-flats'); await tick(); exampleFlats(tp); bimUi.levelId = currentBuilding().levels[1]!.id; bimUi.use('select'); bimUi.view = 'permit'; bimUi.permit.tab = 'review'; bimUi.permit.show = ''; }
+    finally { busy = ''; }
+  }
+  async function steelExample(which: 'exampleShed' | 'exampleSteel') {
+    busy = 'example';
+    try { const all = await import('../../../lib/building/examples-steel'); await tick(); await all[which](tp); bimUi.levelId = currentBuilding().levels[0]!.id; bimUi.use('select'); bimUi.view = 'space'; }
     finally { busy = ''; }
   }
   const fileName = () => (modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project';
@@ -170,6 +177,8 @@
       <button class="go" onclick={begin} disabled={!(storeys >= 1 && storeys <= 60)} data-testid="bim-begin">{t('bim.begin')}</button>
       <button onclick={example} disabled={!!busy} data-testid="bim-example">{busy ? '…' : t('bim.example.open')}</button>
       <button onclick={flats} disabled={!!busy} data-testid="bim-example-flats">{busy ? '…' : t('bim.permit.example')}</button>
+      <button onclick={() => steelExample('exampleShed')} disabled={!!busy} data-testid="bim-example-shed">{busy ? '…' : t('bim.steel.exampleShed')}</button>
+      <button onclick={() => steelExample('exampleSteel')} disabled={!!busy} data-testid="bim-example-steel">{busy ? '…' : t('bim.steel.exampleFrame')}</button>
     </div>
   </div>
 {:else}
@@ -221,6 +230,14 @@
           {:else}
             <label class="nf">{t('bim.upTo')}<select bind:value={upTo}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
             {#if nets.shown.length}<label class="ck"><input type="checkbox" bind:checked={bimUi.through} data-testid="opt-through" />{t('bim.net.through')}</label>{/if}
+            {#if steely}
+              <label class="ck"><input type="checkbox" bind:checked={bimUi.steel.on} data-testid="opt-steel" />{t('bim.steel.on')}</label>
+              {#if bimUi.steel.on}
+                <label class="nf">{t('bim.steel.colours')}<select bind:value={bimUi.steel.colours} data-testid="opt-steel-colours">{#each ['part', 'state'] as c (c)}<option value={c}>{t(`bim.steel.colours.${c}`)}</option>{/each}</select></label>
+                <label class="ck"><input type="checkbox" bind:checked={bimUi.steel.alone} data-testid="opt-steel-alone" />{t('bim.steel.alone')}</label>
+                <button onclick={() => (bimUi.steel.list = !bimUi.steel.list)} aria-pressed={bimUi.steel.list} data-testid="steel-open">{t('bim.steel.joints')}</button>
+              {/if}
+            {/if}
           {/if}
         </div>
       {/if}
@@ -231,7 +248,7 @@
         {:else if bimUi.view === 'section'}
           {#if cut}<BuildingPlan drawing={cut} selected={bimUi.selected} frame={bimUi.sectionId} paint={runPaint} label={t('bim.view.section')} onrelease={(_p, uid, e, moved) => { if (!moved) { if (uid) { if (e.shiftKey) bimUi.toggle(uid); else bimUi.pick([uid]); } else bimUi.pick([]); } }} />
           {:else}<p class="empty">{t('bim.noSection')}</p>{/if}
-        {:else if bimUi.view === 'space'}<BuildingSpace elements={shown} selected={bimUi.selected} frame="bim" paint={runPaint} faint={bimUi.through && nets.shown.length ? (uid) => !nets.runs.has(uid) : undefined} label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
+        {:else if bimUi.view === 'space'}<BimSpace elements={shown} paint={runPaint} faint={bimUi.through && nets.shown.length ? (uid) => !nets.runs.has(uid) : undefined} />
         {:else if bimUi.view === 'tables'}<BimTables />
         {:else if bimUi.view === 'sheets'}<BimSheets />
         {:else if bimUi.view === 'permit'}<BimPermit />

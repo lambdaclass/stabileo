@@ -9,6 +9,7 @@ import { LISTINGS } from '../works/listings';
 import { FACADES } from '../views';
 import { VERDICTS } from '../permit/review';
 import { PURPOSES } from '../permit/types';
+import { JOINT_KINDS, JOINT_STATES, JOINT_WHYS } from '../steel/types';
 import { STATES } from '../works/state';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -38,6 +39,7 @@ describe('the texts of the building modes', () => {
       ...['tool', 'hint'].flatMap((p) => family(`bim.${p}`, ['select', 'wall', 'door', 'window', 'room', 'floor', 'roof', 'column', 'beam', 'slab', 'separator', 'section', 'measure', 'stair', 'dimension', 'run'])),
       ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase', 'stairTop', 'stairHole', 'noSystem']), ...family('bim.facade', FACADES), ...family('bim.picture', ['unreadable', 'tooBig', 'scale.1', 'scale.2', 'scale.3', 'move.1', 'move.2']), ...family('bim.example', ['living', 'kitchen', 'toilet', 'laundry', 'bedroom', 'bathroom', 'hall']), ...family('bim.sheet', ['plan', 'section', 'facade', 'table']), ...family('bim.view', ['plan', 'section', 'space', 'tables', 'sheets', 'types', 'permit']),
       ...family('bim.service', SERVICES), ...family('bim.net.tab', ['systems', 'clash', 'pass']), ...family('bim.net.met', ['clash', 'pass']), ...family('bim.net.fault', ['flat', 'sag']), ...family('bim.net.pass', ['fails', 'steel', 'notSolved', 'noCheck', 'otherCode', 'small', 'open', 'ribbed', 'wallSmall', 'wallOpen']), ...family('bim.net.fitting', ['reducer', 'elbow', 'tee', 'wye', 'cross', 'manifold']),
+      ...family('bim.steel.kind', JOINT_KINDS), ...family('bim.steel.state', JOINT_STATES), ...family('bim.steel.why', JOINT_WHYS), ...family('bim.steel.colours', ['part', 'state']), ...family('bim.steel.tab', ['pending', 'all']),
       ...family('bim.purpose', PURPOSES), ...family('bim.permit.tab', ['lot', 'rooms', 'review']), ...family('bim.permit.verdict', VERDICTS), ...family('bim.permit.subject', ['project', 'basement', 'balcony', 'court', 'dwelling']), ...family('bim.permit.field', ['datum', 'door.width', 'door.height']), ...family('bim.permit', ['least', 'most']),
       ...family('bim.unread', ['bearing', 'shape', 'noShape', 'level', 'opening']), ...family('bim.left', ['noWeight', 'noSupport']), ...family('bim.weighOn', ['beam', 'slab', 'both', 'ground']),
       ...family('works.state', STATES), ...family('works.rebar', REBAR_ITEMS), ...family('works.item', ['tickets', 'sector', 'fresh', 'temperature', 'samples', 'represents', 'results', 'steel']),
