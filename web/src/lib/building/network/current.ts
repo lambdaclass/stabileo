@@ -4,6 +4,8 @@ import { modelStore } from '../../store/model.svelte';
 import type { Building, BuildingElement } from '../building';
 import { commitArchitecture, currentBuilding, newId } from '../project';
 import { boundsOf, type Solid } from '../solids';
+import { currentSteel } from '../steel/current';
+import type { SteelModel } from '../steel/types';
 import { meetings, type Meeting } from './clashes';
 import { drainFaults, type DrainFault } from './drains';
 import { moveRuns } from './route';
@@ -37,10 +39,10 @@ function read(net: NetworkData, b: Building): CurrentNetwork {
     return { uid: r.run.id, source: 'architecture', ref: r.run.id, kind: 'run', mark: r.system.name, levelId: storeyAt(b.levels, (r.a[2] + r.b[2]) / 2), solids, volume: 0, box: k ? [...k.min, ...k.max] : null, typeName: r.system.name };
   });
   const hidden = new Set(placed.runs.filter((r) => r.system.hidden).map((r) => r.run.id));
-  let met: Meeting[] | undefined, drains: DrainFault[] | undefined;
+  let met: { steel: SteelModel | null; list: Meeting[] } | undefined, drains: DrainFault[] | undefined;
   return {
     net, placed, runs: new Map(placed.runs.map((r) => [r.run.id, r])), elements, shown: elements.filter((e) => !hidden.has(e.uid)),
-    get meetings() { return (met ??= meetings(net, placed, b)); }, get faults() { return (drains ??= drainFaults(net, b.levels, placed)); },
+    get meetings() { const steel = net.runs.length ? currentSteel() : null; if (met?.steel !== steel) met = { steel, list: meetings(net, placed, b, steel) }; return met!.list; }, get faults() { return (drains ??= drainFaults(net, b.levels, placed)); },
   };
 }
 

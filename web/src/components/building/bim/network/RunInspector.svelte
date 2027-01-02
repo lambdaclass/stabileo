@@ -18,7 +18,7 @@
   const low = $derived(list.reduce((m, r) => (Math.min(r.a[2], r.b[2]) < m ? Math.min(r.a[2], r.b[2]) : m), Infinity));
   const met = $derived(now.meetings.filter((m) => m.kind !== 'inside' && (ids.has(m.run) || ids.has(m.other))));
   const states = $derived(met.some((m) => m.kind === 'pass') ? passStates() : null);
-  const what = (m: (typeof met)[number]) => m.what === 'run' ? now.runs.get(ids.has(m.run) ? m.other : m.run)?.system.name : `${t(`bim.kind.${m.what}`)} ${b.byUid.get(m.other)?.mark ?? ''}`;
+  const what = (m: (typeof met)[number]) => m.what === 'run' ? now.runs.get(ids.has(m.run) ? m.other : m.run)?.system.name : m.joint ? t(`bim.steel.kind.${m.joint.kind}`) : `${t(`bim.kind.${m.what}`)} ${b.byUid.get(m.other)?.mark ?? ''}`;
 </script>
 
 {#if one}

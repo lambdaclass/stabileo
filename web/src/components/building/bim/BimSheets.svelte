@@ -5,7 +5,7 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { SCALES, saveSheets, sheetItems, sheetPicture, type SheetItem } from '../../../lib/building/sheets';
   import { SHEET_FORMATS } from '../../../lib/sheets/formats';
-  import { buildSteel } from '../../../lib/building/steel/model';
+  import { currentSteel } from '../../../lib/building/steel/current';
   import { currentShop, keepMarks } from '../../../lib/building/steel/shop/current';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import { issuedSheets } from '../../../lib/building/revisions/issued.svelte';
@@ -33,7 +33,7 @@
   const toggle = (id: SheetItem) => { ui.off = ui.off.includes(id) ? ui.off.filter((x) => x !== id) : [...ui.off, id]; };
   const name = () => `${(modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project'}-${t('bim.sheetsFile')}${seen ? `-${seen.code}` : ''}`;
   const out = () => (compared && shown ? [shown] : sheets);
-  function save(format: 'pdf' | 'dxf') { if (!seen && chosen.some((i) => i.id.startsWith('steel:'))) keepMarks(currentShop(buildSteel())); saveSheets(name(), out(), format); }
+  function save(format: 'pdf' | 'dxf') { if (!seen && chosen.some((i) => i.id.startsWith('steel:'))) keepMarks(currentShop(currentSteel())); saveSheets(name(), out(), format); }
 
   function mark(e: MouseEvent & { currentTarget: HTMLElement }): void {
     if (!pointing || !shown) return;

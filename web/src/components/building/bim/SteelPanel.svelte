@@ -1,5 +1,8 @@
 <script lang="ts">
   import { saySize, sayForce, sayLength } from '../../../lib/building/format';
+  import type { Meeting } from '../../../lib/building/network/clashes';
+  import { goToJoint } from '../../../lib/building/network/aim';
+  import { currentNetwork } from '../../../lib/building/network/current';
   import type { SteelClash } from '../../../lib/building/steel/clash';
   import { barWeight, boltsOf, cutLength, partsWeight, platesOf } from '../../../lib/building/steel/figures';
   import type { FabBar } from '../../../lib/building/steel/fab';
@@ -12,8 +15,8 @@
   import type { Vec3 } from '../../../lib/building/solids';
   import { t, tp } from '../../../lib/i18n';
 
-  interface Props { model: SteelModel; clashes: readonly SteelClash[]; onshow: (at: Vec3, r: number, side?: Vec3) => void; onclose: () => void }
-  let { model, clashes, onshow, onclose }: Props = $props();
+  interface Props { model: SteelModel; clashes: readonly SteelClash[]; /** What runs through the building and meets a joint. */ runs: readonly Meeting[]; onshow: (at: Vec3, r: number, side?: Vec3) => void; onclose: () => void }
+  let { model, clashes, runs, onshow, onclose }: Props = $props();
   const MANY = 150;
   let side = $state<HTMLElement>();
   $effect(() => { if (bimUi.steel.picked) side?.scrollTo({ top: 0 }); });
@@ -35,6 +38,8 @@
   const next = <T,>(list: readonly T[], now: number): T => list[(now + 1) % list.length]!;
   let hit = $state('');
   const toClash = (list: readonly SteelClash[]) => { const c = next(list, list.findIndex((x) => `${x.a}|${x.b}` === hit)); hit = `${c.a}|${c.b}`; bimUi.steel.picked = c.a; onshow(c.at, 0.8); };
+  const runHits = $derived(alike(runs, (m) => `${currentNetwork().runs.get(m.run)?.system.id}|${m.joint!.kind}|${m.joint!.bolt}`));
+  const toRun = (list: readonly Meeting[]) => { const m = next(list, list.findIndex((x) => x.id === hit)); hit = m.id; goToJoint(m); };
   const show = (j: SteelJoint) => { bimUi.steel.picked = j.id; onshow(j.at, 1.1, seenFrom(j, model)); };
 </script>
 
@@ -70,10 +75,11 @@
   <p class="sum" data-testid="steel-sum">{tp('bim.steel.sum', { b: model.bars.size, j: model.joints.length, n: bolts })}<br />{t('bim.weight')}: {sayForce(weight)}</p>
   <div class="states">{#each counts as c (c.s)}<span><i style:background={`#${STATE_COLOUR[c.s].toString(16).padStart(6, '0')}`}></i>{t(`bim.steel.state.${c.s}`)} <b>{c.n}</b></span>{/each}</div>
   {#if model.left.length}<p class="why">{tp('bim.steel.left', { n: model.left.length })}</p>{/if}
-  <div class="tabs" role="tablist">{#each ['pending', 'all'] as const as k (k)}<button role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)} data-testid="steel-tab-{k}">{t(`bim.steel.tab.${k}`)} {k === 'pending' ? pending.length + clashes.length : model.joints.length}</button>{/each}</div>
+  <div class="tabs" role="tablist">{#each ['pending', 'all'] as const as k (k)}<button role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)} data-testid="steel-tab-{k}">{t(`bim.steel.tab.${k}`)} {k === 'pending' ? pending.length + clashes.length + runs.length : model.joints.length}</button>{/each}</div>
   {#if tab === 'pending'}
     {#each hits.slice(0, MANY) as list (`${list[0]!.a}|${list[0]!.b}`)}{@const at = list.findIndex((c) => `${c.a}|${c.b}` === hit)}<button class="row" class:on={at >= 0} onclick={() => toClash(list)} data-testid="steel-clash"><i style:background="var(--st-danger)"></i><span><b>{t('bim.steel.clash')}</b><small>{who([list[0]!.a, list[0]!.b])}</small></span><em>{#if list.length > 1}<b>{at >= 0 ? `${at + 1} / ` : '× '}{list.length}</b>{/if}{saySize(list[Math.max(0, at)]!.depth)}</em></button>{/each}
-    {#if !pending.length && !clashes.length}<p class="none">{t('bim.steel.nothing')}</p>{/if}
+    {#each runHits.slice(0, MANY) as list (list[0]!.id)}{@const m = list[0]!}{@const at = list.findIndex((x) => x.id === hit)}<button class="row" class:on={at >= 0} onclick={() => toRun(list)} data-testid="steel-run"><i style:background="var(--st-danger)"></i><span><b>{t('bim.steel.clash')}</b><small>{currentNetwork().runs.get(m.run)?.system.name} · {t(`bim.steel.kind.${m.joint!.kind}`)}, {t(m.joint!.bolt ? 'bim.steel.bolts' : 'bim.steel.plates').toLocaleLowerCase()}</small></span>{#if list.length > 1}<em><b>{at >= 0 ? `${at + 1} / ` : '× '}{list.length}</b></em>{/if}</button>{/each}
+    {#if !pending.length && !clashes.length && !runs.length}<p class="none">{t('bim.steel.nothing')}</p>{/if}
   {/if}
   {#each groups.slice(0, MANY) as list (list[0]!.id)}{@render row(list)}{/each}
   {#if groups.length > MANY}<p class="none">{tp('bim.steel.more', { n: groups.length - MANY })}</p>{/if}

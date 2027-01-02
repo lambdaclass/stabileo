@@ -434,6 +434,28 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByRole('button', { name: 'Joints', exact: true }).click();
       await expect(page.getByTestId('steel-mark')).toContainText('C1');
     });
+    test('a pipe by the plate of a beam is a clash, and is gone to in 3D from either list', async ({ pro: page }) => {
+      await page.goto('/app/pro?building=bim&e2e=1');
+      await page.getByTestId('bim-example-steel').click({ timeout: 60_000 });
+      await page.getByTestId('bim-view-plan').click();
+      await page.getByTestId('tool-run').click();
+      await page.getByTestId('run-system').selectOption('+cold');
+      const height = page.getByTestId('run-height');
+      await height.fill('3.95'); await height.press('Enter');
+      await click(page, 7.2, 2); await click(page, 7.2, -2); await page.getByTestId('run-end').click();
+      await page.getByTestId('network-panel-open').click();
+      await page.getByTestId('net-tab-clash').click();
+      const joint = page.getByTestId('meeting').filter({ hasText: 'End plate' });
+      await expect(joint).toHaveCount(1);
+      await joint.click();
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      await page.getByTestId('steel-open').click();
+      await expect(page.getByTestId('steel-one')).toContainText('End plate');
+      const run = page.getByTestId('steel-run');
+      await expect(run).toHaveCount(1);
+      await run.click();
+      await expect(run).toHaveClass(/\bon\b/);
+    });
     test('the sample site opens half built, with its low sample and its query', async ({ pro: page }) => {
       await page.getByTestId('ws-works').click();
       await page.getByTestId('works-example').click();
