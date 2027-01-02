@@ -4,6 +4,7 @@ import type { ExchangeModel, XCaseType, XMember, XMaterial, XSection, Vec3 } fro
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { csiAngleFor } from './assemble';
 import { formatS2k, type CsiRow } from './tables';
+import { rigidSpan, toJoint, type RigidSpan } from '../rigid-ends';
 
 export const fmt = (v: number) => {
   if (!Number.isFinite(v)) return '0';
@@ -163,9 +164,10 @@ export function writeS2k(x: ExchangeModel): { text: string; report: ExchangeRepo
   const cf = table('CONNECTIVITY - FRAME'), fa = table('FRAME SECTION ASSIGNMENTS'), la = table('FRAME LOCAL AXES ASSIGNMENTS 1 - TYPICAL');
   const fr = table('FRAME RELEASE ASSIGNMENTS 1 - GENERAL'), fo = table('FRAME OFFSET ALONG LENGTH ASSIGNMENTS');
   const at = new Map(x.nodes.map((n) => [n.id, [n.x, n.y, n.z] as Vec3]));
-  const lengths = new Map<string, number>();
+  const lengths = new Map<string, number>(), rigid = new Map<string, RigidSpan | null>();
   for (const m of x.members) {
     lengths.set(m.id, norm(sub(at.get(m.j)!, at.get(m.i)!)));
+    if (m.offset) rigid.set(m.id, rigidSpan(m, at.get(m.i)!, at.get(m.j)!));
     cf.push({ Frame: m.id, JointI: m.i, JointJ: m.j, IsCurved: 'No' });
     fa.push({ Frame: m.id, SectionType: shapes.get(m.section) ?? 'General', AutoSelect: 'N.A.', AnalSect: secName.get(m.section)!, DesignSect: secName.get(m.section)!, MatProp: m.material === secMat.get(m.section) ? 'Default' : m.material });
     const angle = memberAngle(x, m);
@@ -235,7 +237,8 @@ export function writeS2k(x: ExchangeModel): { text: string; report: ExchangeRepo
   const au = table('AREA LOADS - UNIFORM'), atf = table('AREA LOADS - UNIFORM TO FRAME');
   const shellNormal = new Map(x.shells.map((s) => [s.id, normalOf(s.nodes.map((n) => at.get(n)!))]));
   let areaCount = 0;
-  for (const l of x.loads) {
+  for (const load of x.loads) {
+    const l = 'member' in load ? toJoint(load, rigid.get(load.member)) : load;
     switch (l.kind) {
       case 'nodal':
         jl.push({ Joint: l.node, LoadPat: P(l.case), CoordSys: 'GLOBAL', F1: fmt(l.f[0]), F2: fmt(l.f[1]), F3: fmt(l.f[2]), M1: fmt(l.m[0]), M2: fmt(l.m[1]), M3: fmt(l.m[2]) });

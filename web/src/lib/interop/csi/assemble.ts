@@ -5,6 +5,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { rows, type CsiRow, type CsiTables } from './tables';
 import { meshIntoModel, newellNormal, type PanelLoad, type XPanel } from '../panels';
 import { csiDiaphragms, csiLevels, csiMass } from './structure';
+import { fromJoint, rigidSpan, type RigidSpan } from '../rigid-ends';
 import type { CsiUnits } from './units';
 
 export type CsiProgram = 'sap2000' | 'etabs';
@@ -191,7 +192,7 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
   const offsets = byKey(rows(t, 'FRAME OFFSET ALONG LENGTH ASSIGNMENTS'), 'Frame');
   const insertion = byKey(rows(t, 'FRAME INSERTION POINT ASSIGNMENTS'), 'Frame');
   const limits = byKey(rows(t, 'FRAME TENSION AND COMPRESSION LIMITS'), 'Frame');
-  const lengths = new Map<string, number>();
+  const lengths = new Map<string, number>(), rigid = new Map<string, RigidSpan | null>();
   const usedSections = new Map<string, XSection & { material?: string }>();
 
   for (const r of rows(t, 'CONNECTIVITY - FRAME')) {
@@ -252,6 +253,7 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
       ...(roll ? { roll } : {}), ...(releaseI ? { releaseI } : {}), ...(releaseJ ? { releaseJ } : {}),
       ...(offset ? { offset } : {}), ...(behaviour ? { behaviour } : {}),
     });
+    if (offset) rigid.set(id, rigidSpan(x.members[x.members.length - 1]!, a, b));
   }
   x.sections = [...usedSections.values()].map(({ material: _m, ...s }) => s as XSection);
 
@@ -425,7 +427,7 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     const qa = (num(r, 'FOverLA') ?? 0) * F / L, qb = (num(r, 'FOverLB') ?? num(r, 'FOverLA') ?? 0) * F / L;
     if (qa === 0 && qb === 0) continue;
     const whole = a < 1e-9 && Math.abs(b - len) < 1e-9 * Math.max(1, len);
-    loads.push({ kind: 'memberLine', case: r.LoadPat!, member: r.Frame!, frame: d.frame, q1: scale(d.v, qa), q2: scale(d.v, qb), ...(whole ? {} : { a, b }) });
+    loads.push(...fromJoint({ kind: 'memberLine', case: r.LoadPat!, member: r.Frame!, frame: d.frame, q1: scale(d.v, qa), q2: scale(d.v, qb), ...(whole ? {} : { a, b }) }, rigid.get(r.Frame!)));
   }
   for (const r of rows(t, 'FRAME LOADS - POINT')) {
     const len = r.Frame ? lengths.get(r.Frame) : undefined;
@@ -436,11 +438,11 @@ export function assembleCsi(t: CsiTables, o: AssembleOptions): { model: Exchange
     const frame = d.frame === 'local' ? 'local' : 'global';
     if (/moment/i.test(r.Type ?? '')) {
       const m = (num(r, 'Moment') ?? num(r, 'Force') ?? 0) * F * L;
-      if (m) loads.push({ kind: 'memberPoint', case: r.LoadPat!, member: r.Frame!, frame, p: [0, 0, 0], m: scale(d.v, m), a });
+      if (m) loads.push(...fromJoint({ kind: 'memberPoint', case: r.LoadPat!, member: r.Frame!, frame, p: [0, 0, 0], m: scale(d.v, m), a }, rigid.get(r.Frame!)));
       continue;
     }
     const p = (num(r, 'Force') ?? 0) * F;
-    if (p) loads.push({ kind: 'memberPoint', case: r.LoadPat!, member: r.Frame!, frame, p: scale(d.v, p), a });
+    if (p) loads.push(...fromJoint({ kind: 'memberPoint', case: r.LoadPat!, member: r.Frame!, frame, p: scale(d.v, p), a }, rigid.get(r.Frame!)));
   }
   for (const r of rows(t, 'FRAME LOADS - TEMPERATURE')) {
     if (!r.Frame || !lengths.has(r.Frame) || !caseOk(r.LoadPat, r.Frame)) continue;

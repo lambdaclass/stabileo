@@ -127,7 +127,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms', 'loadsOnRigidEnds',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -999,6 +999,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('missingDerivedPlasticMaterial');
   }
   if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
+  const rigidEnded = new Set<number>();
   const placed = new Map(Array.isArray(s.nodes) ? s.nodes : []), turnedSections = new Map(Array.isArray(s.sections) ? s.sections : []);
   if (bracedAtHeavierCrossing(elements as never, { nodes: placed, sections: turnedSections, supports: byId(s.supports), quads: byId(s.quads), plates: byId(s.plates), connectors: byId(s.connectors), constraints: s.constraints } as never)) f.add('bracedFlangeAtHeavierMember');
   const offAxis = new Set(values(s.sections).filter(turnedOrAsymmetric).map((section) => section.id));
@@ -1026,7 +1027,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
     if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
-    if (rigidAlongItself(e.offset, placed.get(e.nodeI as never), placed.get(e.nodeJ as never))) f.add('rigidArms');
+    if (rigidAlongItself(e.offset, placed.get(e.nodeI as never), placed.get(e.nodeJ as never))) { f.add('rigidArms'); rigidEnded.add(e.id); }
     if (e.type === 'frame' && (movesInPlan(e.offset?.frame, e.offset?.i) || movesInPlan(e.offset?.frame, e.offset?.j))) f.add('membersOffTheirNodes');
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
@@ -1450,6 +1451,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
         f.add('nearEndSpatialPointLoads');
       }
     }
+    if ((t === 'distributed3d' || t === 'pointOnElement3d') && rigidEnded.has(d.elementId as number)) f.add('loadsOnRigidEnds');
     if (t === 'prestress3d') f.add('prestressMemberLoads');
     if (f.has('plane2D') && (t === 'distributed' || t === 'pointOnElement')
       && d.isGlobal === true && (d.angle === undefined || (typeof d.angle === 'number' && d.angle % 90 === 0))) {

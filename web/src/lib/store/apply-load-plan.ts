@@ -9,6 +9,7 @@ import { needsOccupancyReview } from '../provenance/occupancy-selection';
  * times.
  */
 import { modelStore } from './index';
+import { uiStore } from './ui.svelte';
 import { loadPlanModel, physicalPlanRefusal } from './load-plan-model';
 import { addGeneratedCombinations, takeBackCompositeCases } from './generated-combinations';
 import type { LoadPlan } from '../engine/loads/load-plan';
@@ -24,6 +25,7 @@ import { t } from '../i18n';
 import { msg } from '../codes/message';
 import { physicalLoadProvider } from './physical-load-provider';
 import { hasModalSeismicDerivation, MODAL_SEISMIC_UNAVAILABLE } from '../engine/loads/seismic-generation';
+import { loadsFromNodes } from '../engine/rigid-end-loads';
 
 export interface ApplyLoadPlanOptions {
   clearExisting: boolean;
@@ -420,18 +422,22 @@ export function applyLoadPlan(p: LoadPlan, opts: ApplyLoadPlanOptions) {
     // What the generator wrote says so, for the next "replace".
     const by = p.generatedBy ?? 'generator';
     const seismicIds = new Set(caseIdByType.get('E'));
-    modelStore.replaceLoads(modelStore.loads.map(l => {
+    let nextLoad = modelStore.loads.reduce((max, load) => Math.max(max, load.data.id), 0) + 1;
+    modelStore.replaceLoads(modelStore.loads.flatMap((l): Load[] => {
       if (l.data.id < firstNewLoad) {
-        return legacySeismic.has(l.data.id) && l.data.seismicGeneration !== 'unverified'
-          ? { ...l, data: { ...l.data, seismicGeneration: 'unverified' } } as Load : l;
+        return [legacySeismic.has(l.data.id) && l.data.seismicGeneration !== 'unverified'
+          ? { ...l, data: { ...l.data, seismicGeneration: 'unverified' } } as Load : l];
       }
-      return {
+      const seismic = l.data.caseId !== undefined && seismicIds.has(l.data.caseId), marked = {
         ...l,
         data: {
           ...l.data, generatedBy: by, ...(carrierOf.has(l.data.id) ? { carrier: carrierOf.get(l.data.id) } : {}),
-          ...(l.data.caseId !== undefined && seismicIds.has(l.data.caseId) ? { seismicGeneration: 'static' } : {}),
+          ...(seismic ? { seismicGeneration: 'static' } : {}),
         },
       } as Load;
+      // A plan's distances are between nodes, and a member load's from where its flexible part begins.
+      // The earthquake's follow the mass, which already stands on that part (`seismic-mass.ts`).
+      return seismic ? [marked] : loadsFromNodes(modelStore.model, marked, uiStore.axisConvention3D === 'leftHand').map((part, k) => (k === 0 ? { ...part, data: { ...part.data, id: l.data.id } } as Load : { ...part, data: { ...part.data, id: nextLoad++ } } as Load));
     }));
   });
   return undefined;

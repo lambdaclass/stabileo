@@ -16,6 +16,7 @@
  */
 import { floorLoad, type FloorBeam, type FloorLoadResult } from '../../engine/loads/floor-loads';
 import { shellLoadForces } from '../../engine/shell-load-integration';
+import { loadsFromNodes } from '../../engine/rigid-end-loads';
 import { applyPoint, axisPermutation, type Affine } from '../edit/affine';
 import { parseDecimal } from '../../utils/numeric-input';
 import { arcThroughThree } from '../curved-member';
@@ -215,7 +216,7 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (res.refusal) return { ...none(res.refusal), result: res };
   const loads: Load[] = [
     // The part along an inclined member's axis too (qX), or the load would not stay vertical.
-    ...res.loads.map((l): Load => ({ type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...withinMember(m, l), ...mark } })),
+    ...res.loads.flatMap((l): Load[] => loadsFromNodes(m, { type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...withinMember(m, l), ...mark } }, opts.leftHand)),
     // A share at a re-entrant corner names the member it belongs to, which carries its mass.
     ...res.nodal.map((n): Load => ({ type: 'nodal3d', data: { id: 0, nodeId: n.nodeId, fx: 0, fy: 0, fz: n.fz, mx: 0, my: 0, mz: 0, carrier: n.elementId, ...mark } })),
   ];
@@ -260,10 +261,10 @@ export function expandCurveLoad(m: DefinitionModel, defId: number): Expansion {
   const chords = segs.map(chord);
   const arcLen = arcThroughThree(spec.start, spec.through, spec.end)?.length ?? chords.reduce((a, b) => a + b, 0);
   const k = arcLen / chords.reduce((a, b) => a + b, 0);
-  const loads: Load[] = segs.map((e) => {
+  const loads: Load[] = segs.flatMap((e) => {
     const q = def.q * k;
     const [x, y, z] = [def.dir[0] * q, def.dir[1] * q, def.dir[2] * q].map((v) => Math.round(v * 1e9) / 1e9);
-    return { type: 'distributed3d', data: { id: 0, elementId: e.id, frame: 'global', qXI: x, qXJ: x, qYI: y, qYJ: y, qZI: z, qZJ: z, caseId: def.caseId, fromDef: defId } } as unknown as Load;
+    return loadsFromNodes(m, { type: 'distributed3d', data: { id: 0, elementId: e.id, frame: 'global', qXI: x, qXJ: x, qYI: y, qYJ: y, qZI: z, qZJ: z, caseId: def.caseId, fromDef: defId } } as unknown as Load, false);
   });
   return { defId, loads, result: null, totalKN: def.q * arcLen };
 }
