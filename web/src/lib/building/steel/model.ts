@@ -43,7 +43,7 @@ export function buildSteel(): SteelModel {
   const lying = seatsOf(meetingsOf(whole), whole, middle), parted = partAll(whole, new Set(lying.keys())), meet = meetingsOf(parted), bars = new Map(parted.map((b) => [b.id, fabOf(b)])), joints: SteelJoint[] = [], head = new Map<number, { over: number; land: boolean }>();
   const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId)), frames = new Map<number, { here: Here[]; on: Here | undefined }>();
   for (const [node, list] of meet) { const here = list.filter((h) => !lying.has(h.bar.id)); frames.set(node, { here, on: carrierOf(here) }); }
-  const crossings = crossingsOf(parted.filter((b) => !lying.has(b.id))), groups = [...frames].flatMap(([node, { here, on }]) => groupsAt(node, here, on, meet.get(node)!.filter((h) => lying.has(h.bar.id))));
+  const crossings = crossingsOf(parted.filter((b) => !lying.has(b.id))), groups = [...frames].flatMap(([node, { here, on }]) => groupsAt(node, here, on, meet.get(node)!.filter((h) => lying.has(h.bar.id)), supported.has(node)));
   settle(groups, bars, crossings);
   for (const [node, { here, on }] of frames) {
     if (!on) continue;

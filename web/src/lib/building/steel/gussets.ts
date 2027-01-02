@@ -10,7 +10,7 @@ import { depthOf, flatsOf, widthOf, type Flat } from './profile';
 import type { Part, SteelJoint } from './types';
 
 /** The bars that one plate holds at a node, and the one it is welded to. */
-interface Group { node: number; p: Vec3; /** Towards its own half, where the bar it is on meets another end to end. */ own?: Vec3; n: Vec3; on: Here | null; members: Here[]; edges: Here[]; /** The middle of the plate from the node, and the side the bars lie on. */ o: number; side: number; placed: boolean; /** A bar that lies flat at its other end does not here. */ twisted?: boolean; t: number; layouts: Map<string, Layout> }
+interface Group { node: number; /** Heavy members whose moment does not go through the plate: the bar goes on past the node, or another joint there holds its end. */ elsewhere: readonly number[]; p: Vec3; /** Towards its own half, where the bar it is on meets another end to end. */ own?: Vec3; n: Vec3; on: Here | null; members: Here[]; edges: Here[]; /** The middle of the plate from the node, and the side the bars lie on. */ o: number; side: number; placed: boolean; /** A bar that lies flat at its other end does not here. */ twisted?: boolean; t: number; layouts: Map<string, Layout> }
 interface Spot { n: Vec3; off: number; flat: Flat | null }
 const CLEAR = 0.015;
 const key = (h: Here) => `${h.bar.id}|${h.end}`;
@@ -35,10 +35,11 @@ export function crossingsOf(bars: readonly Bar[]): Array<{ a: Bar; b: Bar; at: V
 }
 
 /** The bars of a node that plates hold, sorted into the planes they come in and the corners between the heavy ones. */
-export function groupsAt(node: number, here: readonly Here[], carrier: Here | undefined, lying: readonly Here[]): Group[] {
+export function groupsAt(node: number, here: readonly Here[], carrier: Here | undefined, lying: readonly Here[], supported: boolean): Group[] {
   const p = nodePoint(node)!, held = here.filter((h) => h.end !== null && byGusset(h.bar) && h !== carrier), heavy = here.filter((h) => !byGusset(h.bar)), groups: Group[] = [];
   if (!carrier) return [];
   const hub = byGusset(carrier.bar) && carrier.end !== null, all = hub ? [carrier, ...held] : held;
+  const elsewhere = heavy.filter((h) => h.end === null || heavy.length > 1 || supported).map((h) => h.element);
   const inPlane = (h: Here, n: Vec3) => Math.abs(dot(h.out, n)) < 0.03;
   const pair = carrier.end === null ? undefined : heavy.find((h) => h !== carrier && h.end !== null && dot(h.out, carrier.out) < -0.94), inLine = (h: Here): Here => (pair && dot(h.out, pair.out) > dot(h.out, carrier.out) ? pair : carrier);
   const fits = (c: Here, h: Here): number => { const n = normalOf(c.bar.x, h.out); return n ? [...here, ...lying].filter((o) => o !== c && o !== h && o !== pair && Math.abs(dot(o.out, n)) < 0.03).length : -1; };
@@ -48,7 +49,7 @@ export function groupsAt(node: number, here: readonly Here[], carrier: Here | un
     const first = left[0]!, host = hostOf(first), n = normalOf(carrier === first ? (left.find((o) => normalOf(first.out, o.out)) ?? first).out : host.bar.x, first.out) ?? ownNormal(first);
     const same = left.filter((h) => inPlane(h, n) && hostOf(h) === host), edges = heavy.filter((h) => inPlane(h, n)), parts = new Map<string, Here[]>();
     for (const h of same.length ? same : [first]) { const k = edges.map((e) => (dot(h.out, cross(n, e.bar.x)) > 0 ? '+' : '-')).join(''); parts.set(k, [...(parts.get(k) ?? []), h]); }
-    for (const members of parts.values()) groups.push({ node, p, n, on: hub ? null : host, ...(!hub && pair && (host === pair || host === carrier) ? { own: unit(sub(host.out, (host === pair ? carrier : pair).out)) } : {}), members, edges, o: 0, side: 1, placed: false, t: 0, layouts: new Map() });
+    for (const members of parts.values()) groups.push({ node, elsewhere, p, n, on: hub ? null : host, ...(!hub && pair && (host === pair || host === carrier) ? { own: unit(sub(host.out, (host === pair ? carrier : pair).out)) } : {}), members, edges, o: 0, side: 1, placed: false, t: 0, layouts: new Map() });
     left = left.filter((h) => !same.includes(h) && h !== first);
   }
   return groups.filter((g) => g.on !== null || g.members.length > 1);
@@ -73,7 +74,7 @@ export function settle(groups: readonly Group[], bars: Bars, crossings: ReturnTy
   for (const c of crossings) for (const [a, b] of [[c.a.id, c.b.id], [c.b.id, c.a.id]] as const) other.set(a, [...(other.get(a) ?? []), b]);
   for (const id of other.keys()) { if (side.has(id)) continue; const queue = [id]; side.set(id, 1); while (queue.length) { const q = queue.pop()!; for (const o of other.get(q)!) if (!side.has(o)) { side.set(o, -side.get(q)!); queue.push(o); } } }
   for (const g of groups) {
-    const ctx = contextAt(g.node, [...new Set([...(g.on ? [g.on.element] : []), ...g.members.map((h) => h.element), ...g.edges.map((h) => h.element)])]);
+    const whole = contextAt(g.node, [...new Set([...(g.on ? [g.on.element] : []), ...g.members.map((h) => h.element), ...g.edges.map((h) => h.element)])]), others = new Set(g.elsewhere), ctx = { ...whole, members: whole.members.map((m) => (others.has(m.id) ? { ...m, Mw: 0 } : m)) };
     const size = (least?: { plateT: number }) => { for (const h of g.members) g.layouts.set(key(h), layoutFor('gusset', ctx, h.element, least)); return Math.max(...[...g.layouts.values()].map((l) => l.t)); };
     const first = size();
     g.t = mm([...g.layouts.values()].some((l) => l.t !== first) ? size({ plateT: first }) : first);

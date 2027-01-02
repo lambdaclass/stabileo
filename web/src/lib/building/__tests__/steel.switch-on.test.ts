@@ -3,6 +3,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '../../store';
 import { publishCombinations3D } from '../../store/active-results';
 import { typologyContext } from '../../store/joint-typology';
 import { insertFragment } from '../../model/edit/transformed-copy';
+import { initSolver } from '../../engine/wasm-solver';
 import { rotation, translation, type Affine } from '../../model/edit/affine';
 import { FrameBuilder } from '../../pro/library/frame-builder';
 import { stageRecipe } from '../../pro/library/install';
@@ -172,8 +173,28 @@ describe('one joint for the drawing and for the check', () => {
     await open(tr); solve();
     const m = buildSteel();
     expect(steelClashes(m)).toEqual([]);
-    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['crossing unchecked', 'gusset unresolved', 'seat open'] : ['crossing unchecked', 'gusset unresolved']);
+    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['crossing unchecked', 'seat open'] : ['crossing unchecked']);
     expect(Math.max(...m.joints.flatMap((j) => j.parts.filter((p) => p.kind !== 'grout').map((p) => p.t)))).toBeLessThan(0.0351);
+  });
+  it('a moment across a bar is answered by the joint it goes through, and by the plate of a brace only where there is no other', async () => {
+    await initSolver();
+    const nodeAt = (q: P) => [...modelStore.nodes.values()].find((n) => Math.hypot(...sub([n.x, n.y, n.z ?? 0], q)) < 1e-6)!.id;
+    const states = (q: P) => Object.fromEntries(buildSteel().joints.filter((j) => j.node === nodeAt(q)).map((j) => [j.kind, j.reason === 'joint.typ.unresolved.weakAxisMoment' ? 'across' : j.state]));
+    const run = (loaded: P, mz: number) => {
+      for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+      const d = modelStore.model.loadCases[0]!.id;
+      modelStore.addNodalLoad3D(nodeAt(loaded), 0, 0, -20, 0, 0, mz, d);
+      modelStore.addCombination('1.0D', [{ caseId: d, factor: 1 }]);
+      solve();
+    };
+    const sizes = { column: 'HEB 200', beam: 'IPE 300', bracing: 'L 76x76x6.4' };
+    put((b) => { for (const x of [0, 6]) { b.support([x, 0, 0], 'fixed'); b.member([x, 0, 0], [x, 0, 4], 'column'); } b.support([0, 4, 0], 'fixed'); b.member([0, 0, 4], [3, 0, 4], 'beam'); b.member([3, 0, 4], [6, 0, 4], 'beam'); b.member([0, 0, 4], [0, 4, 0], 'bracing', true); return sizes; });
+    run([0, 0, 4], 8);
+    expect(states([0, 0, 4])).toEqual({ knee: 'across', gusset: 'holds' });
+    clear();
+    put((b) => { b.support([0, 0, 0], 'fixed'); b.support([0, 0, 3], 'fixed'); b.member([0, 0, 0], [3, 0, 0], 'beam'); b.member([3, 0, 0], [0, 0, 3], 'bracing', true); return sizes; });
+    run([3, 0, 0], 8);
+    expect(states([3, 0, 0])).toEqual({ gusset: 'across' });
   });
   it('no loads on the combinations is no verification', async () => {
     await exampleSteel(tr);
