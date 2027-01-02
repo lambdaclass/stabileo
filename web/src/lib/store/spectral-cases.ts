@@ -20,14 +20,14 @@ import { regulationsStore } from './regulations.svelte';
 import { t, tp } from '../i18n';
 import { dynamicInput } from './dynamic-input';
 import { modalUntilMass } from '../engine/dynamics/requests';
-import { solveModal3D, solve3D } from '../engine/wasm-solver';
+import { solveModal3D, solveMultiCase3D, solve3D } from '../engine/wasm-solver';
 import { finalizeSolve3DResults } from '../engine/solver-service';
 import { designSpectrum, isBlocked, spectralOrdinate, RISK_FACTOR } from '../codes/cirsoc103/spectrum';
 import { engineFailureMessage } from '../engine/engine-unavailable';
 import { findBehaviour, R_ELASTIC } from '../codes/cirsoc103/behaviour';
 import { excitedDirections, modeShapeField, spectralCaseResult, userSa, G, type Direction, type SpectralCaseDef } from '../engine/spectral-case';
 import type { AnalysisResults3D, Displacement3D, Reaction3D, SolverInput3D, SolverSupport3D } from '../engine/types-3d';
-import type { ModalResult3D } from '../engine/result-types';
+import type { ModalResult3D, ModeShape3D } from '../engine/result-types';
 
 /** The mass a spectral case's directions must have moving in its modes, as the codes ask. */
 export const PARTICIPATION_TARGET = 0.9;
@@ -79,6 +79,26 @@ export function imposedInput(input: SolverInput3D, field: Map<number, [number, n
 }
 
 /**
+ * The structure's results in each mode shape. Without constraints each shape is imposed
+ * (`imposedInput`). With them, what reaches a support through a link is not in the members that end
+ * there, so the tied structure is solved under the modes' inertia forces, all in one factorization.
+ */
+function* modeResults(input: SolverInput3D, modes: readonly ModeShape3D[]): Generator<AnalysisResults3D> {
+  if (!input.constraints?.length) {
+    for (const m of modes) yield solve3D(imposedInput(input, modeShapeField(m)));
+    return;
+  }
+  const supports = new Map([...input.supports].map(([id, { dx: _x, dy: _y, dz: _z, drx: _rx, dry: _ry, drz: _rz, ...unmoved }]) => [id, unmoved as SolverSupport3D]));
+  const solved = solveMultiCase3D({
+    solver: { ...input, supports, loads: [] },
+    // Not read: the engine refuses a run of cases without a combination.
+    combinations: [{ name: '0', factors: { 0: 1 } }],
+    loadCases: modes.map((m, i) => ({ name: String(i), loads: (m.inertia ?? []).map((data) => ({ type: 'nodal', data })) })),
+  });
+  for (const c of solved.caseResults) yield c.results;
+}
+
+/**
  * The reactions of the real supports under an imposed mode shape. Holding every node, the solve
  * reports a "reaction" at each one: at a free node it is the mode's inertia force, at a pinned
  * support's rotation the same, and a spring is held rigid, so it read the structure's K·φ. Kept:
@@ -121,7 +141,6 @@ export interface SpectralCases { results: Map<number, AnalysisResults3D>; warnin
 export function spectralCaseResults(): SpectralCases | string {
   const cases = modelStore.model.loadCases.filter((c) => c.spectral);
   if (!cases.length) return { results: new Map(), warnings: [] };
-  if (modelStore.constraints.length) return t('spectralCase.constrained');
   // The directions the cases excite: modes are asked for until each has its mass moving, Z too.
   const dirs = [...new Set(cases.flatMap((c) => excitedDirections(c.spectral as SpectralCaseDef)))];
   let input: SolverInput3D;
@@ -153,14 +172,13 @@ export function spectralCaseResults(): SpectralCases | string {
   // Each mode shape imposed and solved once, linearly, on the modes' own structure; a case
   // scales it by its own multiplier per direction.
   const unit: AnalysisResults3D[] = [];
-  for (const m of modal.modes) {
-    let r: AnalysisResults3D;
-    try {
-      r = finalizeSolve3DResults(solve3D(imposedInput(input, modeShapeField(m))), md as never);
-    } catch (e) {
-      return errorText(e, t('spectralCase.noModes'));
+  try {
+    for (const solved of modeResults(input, modal.modes)) {
+      const r = finalizeSolve3DResults(solved, md as never);
+      unit.push({ ...r, reactions: supportReactions(r.reactions, input.supports.values(), r.displacements) });
     }
-    unit.push({ ...r, reactions: supportReactions(r.reactions, input.supports.values(), r.displacements) });
+  } catch (e) {
+    return errorText(e, t('spectralCase.noModes'));
   }
   const out = new Map<number, AnalysisResults3D>();
   const code = codeSa();

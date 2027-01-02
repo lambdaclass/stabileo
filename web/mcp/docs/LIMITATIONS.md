@@ -13,7 +13,7 @@ Every result says whether it is an equilibrium of the model (`valid`), and every
 | Linear static | The app's Solve in Basic 3D: every case and every combination | Small displacements, linear elastic materials. Summaries give the largest displacement at a node and, when larger, between nodes along a member, read on the member's deflected curve as the app draws it; `member_results` gives each member's deflection along it |
 | Tension-only and compression-only members | The app's nonlinear iteration | The answer says whether it converged and which members went slack |
 | Support settlements | Imposed displacements in a load case | Not available with P-Delta in this version |
-| Modal | The app's modal analysis: members cut into the project's eigen divisions (4 by default), mass from the members' unit weight and from the loads of the cases given | With constraints, mass participation is not reliable and the answer says so |
+| Modal | The app's modal analysis: members cut into the project's eigen divisions (4 by default), mass from the members' unit weight and from the loads of the cases given | The participating mass is given along X, Y and Z, not about them |
 | Linear buckling | The PRO Advanced tab's path under one named case or combination, members cut into eigen divisions | Eigenvalue buckling on the undeformed geometry. No imperfections. A factor below 1 means the structure buckles under those loads. Only the first factor can be certified. Torsional and flexural-torsional modes are included (the Wagner term, and the warping constant the app gives open sections), so an open section can buckle below its flexural Euler load; the answer says whether each mode bends, twists or both |
 | P-Delta | The PRO Advanced tab's path under one named case or combination | P-Δ on the member chords; P-δ within a member is captured only by dividing it. When the iteration does not converge or there is no second-order equilibrium, the answer gives no displacements and says why |
 
@@ -31,12 +31,12 @@ A model with rigid diaphragms or other constraints, connectors, self-weight stat
 |---|---|
 | Constraints (rigid diaphragms, equal or tied degrees of freedom), connector elements, a self-weight rule of its own | Solved as PRO does |
 | Response-spectrum cases on a spectrum the project carries | Solved as PRO does, with no certificate. Each value is the modes' maxima combined: those of one case do not happen together |
-| Response-spectrum cases on the spectrum of a seismic code, or in a model with constraints | Not computed: left out, with the combinations that take them, only with `accept_simplifications: true` |
+| Response-spectrum cases on the spectrum of a seismic code | Not computed: left out, with the combinations that take them, only with `accept_simplifications: true` |
 | Plates and shells | Solved as PRO does, meshed as the project says |
 | Supports restrained in a member's local axes | Refused: the engine solves them as global restraints today (issue #2949) |
 | P-Delta per combination, superposition with one-way members, no shear deformation, a torsion factor on concrete beams, left-hand axes | Honoured, and said in every answer |
 
-A project saved in Basic is solved with Basic's self-weight switch, as the app opens it; a rule left from a visit to PRO is not read. With constraints, P-Delta has no certificate and the mass each mode moves is not reliable: both answers say so. `explain_stiffness_method` takes no plates, constraints or connectors; the OpenSees script takes plates and rigid links, and no other constraint.
+A project saved in Basic is solved with Basic's self-weight switch, as the app opens it; a rule left from a visit to PRO is not read. With constraints, P-Delta has no certificate, and the answer says so. `explain_stiffness_method` takes no plates, constraints or connectors; the OpenSees script takes plates and rigid links, and no other constraint.
 
 ## Mass
 

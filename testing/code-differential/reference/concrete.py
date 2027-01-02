@@ -180,6 +180,38 @@ def pulled_moment(code, b, h, layers, fck, fyk, pull_kn):
     return moment_at(curve(code, b, h, layers, fck, fyk, npts=24000), -pull_kn)
 
 
+def flanged_moment(code, bw, h, bf, hf, layers, fck, fyk, n_kn, sagging):
+    """
+    Design moment of a T of web `bw` and flange `bf` x `hf` on top, kN·m, with a design axial force at mid-depth, compression
+    positive. `layers` are measured from the compressed face. Returns it about mid-depth, and the height of the T's centroid
+    over mid-depth, mm.
+    """
+    strips = [(hf, bf), (h - hf, bw)] if sagging else [(h - hf, bw), (hf, bf)]
+    blk = block(code, fck, fyk)
+    ag = sum(t * w for t, w in strips)
+    dt = max(d for d, _ in layers)
+    points, npts = [], 24000
+    for i in range(1, npts + 1):
+        c = h * 3.0 * i / npts
+        a = min(blk['beta'] * c, h)
+        n = m = top = 0.0
+        for t, w in strips:
+            deep = max(0.0, min(a, top + t) - top)
+            n += blk['fc'] * deep * w
+            m += blk['fc'] * deep * w * (h / 2 - top - deep / 2)
+            top += t
+        for d, area in layers:
+            fs = max(-blk['fyd'], min(blk['fyd'], blk['ecu'] * (c - d) / c * ES))
+            if d < a and fs > 0:
+                fs -= blk['fc']
+            n += fs * area
+            m += fs * area * (h / 2 - d)
+        phi = phi_of(code, fck, fyk, blk['ecu'] * (dt - c) / c, n, ag)
+        points.append((phi * n / 1e3, phi * m / 1e6))
+    rise = (bf - bw) * hf * (h - hf) / 2 / ag
+    return moment_at(points, n_kn), rise
+
+
 def least_moment(code, b, h, layers, fck, fyk, pull_kn):
     """
     Least sagging moment that balances a design pull once the top bars reach their design strength, kN·m, read twice:

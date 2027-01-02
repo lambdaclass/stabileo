@@ -159,7 +159,7 @@ export interface ReportData {
   // Advanced analysis results (modal, spectral, P-Delta, buckling)
   advancedResults?: {
     pdelta?: { disposition?: ReturnType<typeof knownIssueDisposition>; converged: boolean; iterations: number; b2Factor?: number; isStable?: boolean; loads?: string; imperfection?: number; imperfectionDirection?: 'X' | 'Y' };
-    modal?: { disposition?: ReturnType<typeof knownIssueDisposition>; modes: Array<{ frequency: number; period: number; participationX?: number; participationY?: number; participationZ?: number; massRatioX?: number; massRatioY?: number; massRatioZ?: number }>; totalMass?: number; finiteSpectrumDiagnostic?: string; ratiosWithheld?: boolean; structuredDiagnostics?: import('./types').StructuredDiagnostic[] };
+    modal?: { disposition?: ReturnType<typeof knownIssueDisposition>; modes: Array<{ frequency: number; period: number; participationX?: number; participationY?: number; participationZ?: number; massRatioX?: number; massRatioY?: number; massRatioZ?: number }>; totalMass?: number; finiteSpectrumDiagnostic?: string; structuredDiagnostics?: import('./types').StructuredDiagnostic[] };
     buckling?: { disposition?: ReturnType<typeof knownIssueDisposition>; factors: number[]; loads?: string };
     pushover?: { disposition?: ReturnType<typeof knownIssueDisposition>; loads: string; direction?: 'X' | 'Y'; collapseFactor?: number; hinges: number; mechanism: boolean };
     harmonic?: { disposition?: ReturnType<typeof knownIssueDisposition>; node: number; direction: string; damping: number; peakAmplitude?: number; peakFrequency?: number };
@@ -783,9 +783,8 @@ export function generateReportHtml(data: ReportData): string {
       }
       const finiteWarning = finiteSpectrumWarning(adv.modal, tr);
       if (finiteWarning) html.push(`<p role="status">${escHtml(finiteWarning)}</p>`);
-      if (adv.modal.ratiosWithheld) html.push(`<p>${escHtml(tr('pro.modalConstrained'))}</p>`);
       html.push(`<table><thead><tr><th>${escHtml(tr('report.mode'))}</th><th>f (Hz)</th><th>T (s)</th><th>Part. X</th><th>Part. Y</th><th>Part. Z</th><th>${escHtml(tr('adv.massRatio'))} X</th><th>${escHtml(tr('adv.massRatio'))} Y</th><th>${escHtml(tr('adv.massRatio'))} Z</th><th>ΣM X</th><th>ΣM Y</th><th>ΣM Z</th></tr></thead><tbody>`);
-      const rows = modalPresentation(frame, adv.modal.modes, adv.modal.ratiosWithheld);
+      const rows = modalPresentation(frame, adv.modal.modes);
       const pct = (v?: number) => (v != null ? `${(v * 100).toFixed(1)} %` : '—');
       for (let i = 0; i < adv.modal.modes.length; i++) {
         const m = adv.modal.modes[i];

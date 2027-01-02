@@ -42,6 +42,8 @@ export interface IfcExportInput {
   /** With `prisms`, the body is those (the slab net of the frame); without, the outline swept up its thickness. */
   slabs: Array<{ id: string; name: string; outline: V3[]; thickness: number; material?: string; props?: Record<string, PropValue>; prisms?: IfcPrismItem[] }>;
   walls: Array<{ id: string; name: string; a: V3; b: V3; height: number; thickness: number; material?: string; props?: Record<string, PropValue> }>;
+  /** Flat bodies at any slope: the mid-plane's outline, counter-clockwise about `normal`, its openings clockwise, half the thickness to each side. */
+  sloped?: Array<{ id: string; name: string; kind: 'slab' | 'wall' | 'flight'; outer: V3[]; holes?: V3[][]; normal: V3; thickness: number; material?: string; props?: Record<string, PropValue> }>;
   footings: Array<{ id: string; name: string; centre: V3; B: number; L: number; thickness: number; rotDeg: number; material?: string; props?: Record<string, PropValue> }>;
   bars: Array<{ id: string; mark: string; diameter: number; points: V3[]; role: 'main' | 'ligature'; assembly: string; length: number }>;
   parts: Array<{ id: string; kind: 'plate' | 'stiffener' | 'bolt' | 'anchor' | 'weld'; joint: string; center: V3; u: V3; v: V3; size: [number, number, number]; material?: string }>;
@@ -235,6 +237,29 @@ export function writeIfc(i: IfcExportInput): string {
     const el = s.add(`IFCWALL(${str(guid(`w:${w.id}`))},$,${str(w.name)},$,$,${place(w.a, [0, 0, 1], x)},${shape([extrude(prof, w.height)])},${str(w.id)},.SOLIDWALL.)`);
     contained[storeyOf(w.a[2])]!.push(el); withMaterial(el, w.material);
     if (w.props) psets.push([el, w.props, w.id]);
+  }
+
+  for (const sl of i.sloped ?? []) {
+    if (sl.outer.length < 3) continue;
+    const n = unit(sl.normal), x = unit(sub(sl.outer[1]!, sl.outer[0]!)), y = cross(n, x), h = sl.thickness / 2;
+    const moved = (p: V3, d: number): V3 => [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d];
+    const rings = [sl.outer, ...(sl.holes ?? [])], o = moved(sl.outer[0]!, -h);
+    let el: string;
+    if (sl.kind === 'slab') {
+      const flat = rings.map((r) => s.add(`IFCPOLYLINE((${[...r, r[0]!].map((p) => { const d = sub(p, sl.outer[0]!); return pt2(dot(d, x), dot(d, y)); }).join(',')}))`));
+      const prof = flat.length > 1 ? s.add(`IFCARBITRARYPROFILEDEFWITHVOIDS(.AREA.,$,${flat[0]},(${flat.slice(1).join(',')}))`) : s.add(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${flat[0]})`);
+      el = s.add(`IFCSLAB(${str(guid(`s:${sl.id}`))},$,${str(sl.name)},$,$,${place(o, n, x)},${shape([extrude(prof, sl.thickness)])},${str(sl.id)},.NOTDEFINED.)`);
+    } else {
+      const loop = (ps: V3[]) => s.add(`IFCPOLYLOOP((${ps.map((p) => pt(sub(p, sl.outer[0]!))).join(',')}))`);
+      const face = (ls: V3[][]) => s.add(`IFCFACE((${ls.map((l, k) => s.add(`${k ? 'IFCFACEBOUND' : 'IFCFACEOUTERBOUND'}(${loop(l)},.T.)`)).join(',')}))`);
+      const faces = [face(rings.map((r) => r.map((p) => moved(p, h)))), face(rings.map((r) => r.map((p) => moved(p, -h)).reverse())),
+        ...rings.flatMap((r) => r.map((p, k) => { const q = r[(k + 1) % r.length]!; return face([[moved(p, -h), moved(q, -h), moved(q, h), moved(p, h)]]); }))];
+      const solid = shape([s.add(`IFCFACETEDBREP(${s.add(`IFCCLOSEDSHELL((${faces.join(',')}))`)})`)], 'Brep');
+      const head = `${str(guid(`${sl.kind}:${sl.id}`))},$,${str(sl.name)},$,$,${place(sl.outer[0]!)},${solid},${str(sl.id)}`;
+      el = s.add(sl.kind === 'flight' ? `IFCSTAIRFLIGHT(${head},$,$,$,$,.STRAIGHT.)` : `IFCWALL(${head},.NOTDEFINED.)`);
+    }
+    contained[storeyOf(Math.min(...sl.outer.map((p) => p[2])))]!.push(el); withMaterial(el, sl.material);
+    if (sl.props && Object.keys(sl.props).length) psets.push([el, sl.props, sl.id]);
   }
 
   // ── Footings, from their underside.

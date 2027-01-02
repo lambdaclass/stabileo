@@ -1,0 +1,61 @@
+{
+  "id": "flanged-beams-axial-force",
+  "date": "2027-01-01",
+  "prs": [
+    3259
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "concreteTeeMembers",
+      "slabAsBeamFlangeUnderAci"
+    ],
+    "all": [
+      "space3D",
+      "concreteMembers"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Concrete beams with a flange and an axial force",
+    "es": "Vigas de hormigón con ala y esfuerzo axil",
+    "pt": "Vigas de concreto com mesa e esforço normal",
+    "de": "Betonbalken mit Flansch und Normalkraft",
+    "fr": "Poutres en béton avec table et effort normal",
+    "hu": "Fejlemezes betongerendák normálerővel",
+    "tr": "Başlıklı ve eksenel kuvvetli betonarme kirişler",
+    "it": "Travi in calcestruzzo con ala e sforzo normale",
+    "nl": "Betonbalken met flens en normaalkracht",
+    "zh": "带翼缘并承受轴力的混凝土梁",
+    "ru": "Железобетонные балки с полкой и продольной силой",
+    "id": "Balok beton bersayap dengan gaya aksial",
+    "ja": "フランジと軸力を持つコンクリート梁",
+    "vi": "Dầm bê tông có cánh và lực dọc",
+    "ko": "플랜지와 축력이 있는 콘크리트 보",
+    "pl": "Belki betonowe z półką i siłą osiową"
+  },
+  "explanation": {
+    "en": "The reinforcement sheets took the moment of a T or inverted L beam about its centroid and its resistance about mid-depth. Under CIRSOC 201 and ACI 318-19 the same happened with the slab taken as the beam's flange. With an axial force, a beam could show as verified with too little steel. Calculate and design the project again. Beams without axial force do not change.",
+    "es": "Las planillas de armado tomaban el momento de una viga de sección T o L invertida respecto de su baricentro y la resistencia respecto de media altura. Con CIRSOC 201 y ACI 318-19 pasaba lo mismo cuando la losa se toma como ala de la viga. Con esfuerzo axil, una viga podía figurar como verificada con poca armadura. Volvé a calcular y a diseñar el proyecto. Las vigas sin esfuerzo axil no cambian.",
+    "pt": "As planilhas de armadura tomavam o momento de uma viga de seção T ou L invertido em relação ao centroide e a resistência em relação à meia altura. Com CIRSOC 201 e ACI 318-19 acontecia o mesmo quando a laje é tomada como mesa da viga. Com esforço normal, uma viga podia aparecer como verificada com pouca armadura. Calcule e dimensione o projeto novamente. As vigas sem esforço normal não mudam.",
+    "de": "Die Bewehrungsblätter bezogen das Moment eines T-Balkens oder eines Balkens mit umgekehrtem L-Querschnitt auf seinen Schwerpunkt und den Widerstand auf die halbe Höhe. Nach CIRSOC 201 und ACI 318-19 geschah dasselbe, wenn die Platte als Flansch des Balkens angesetzt wird. Mit Normalkraft konnte ein Balken mit zu wenig Bewehrung als nachgewiesen erscheinen. Berechnen und bemessen Sie das Projekt erneut. Balken ohne Normalkraft ändern sich nicht.",
+    "fr": "Les feuilles de ferraillage prenaient le moment d'une poutre en T ou en L renversé par rapport à son centre de gravité et sa résistance par rapport à la mi-hauteur. Avec CIRSOC 201 et ACI 318-19, il en allait de même quand la dalle sert de table à la poutre. Avec un effort normal, une poutre pouvait apparaître comme vérifiée avec trop peu d'acier. Recalculez et redimensionnez le projet. Les poutres sans effort normal ne changent pas.",
+    "hu": "A vasalási lapok a T vagy fordított L keresztmetszetű gerenda nyomatékát a súlypontjára, az ellenállását a fél magasságra vonatkoztatták. A CIRSOC 201 és az ACI 318-19 szerint ugyanez történt, amikor a födém a gerenda fejlemeze. Normálerővel egy gerenda kevés vasalással is megfelelőnek látszhatott. Számítsa és méretezze újra a projektet. A normálerő nélküli gerendák nem változnak.",
+    "tr": "Donatı sayfaları T veya ters L kesitli bir kirişin momentini ağırlık merkezine, dayanımını ise yarı yüksekliğe göre alıyordu. CIRSOC 201 ve ACI 318-19'da döşeme kirişin başlığı olarak alındığında da aynısı oluyordu. Eksenel kuvvetle bir kiriş, yetersiz donatıyla doğrulanmış görünebiliyordu. Projeyi yeniden hesaplayın ve tasarlayın. Eksenel kuvvet taşımayan kirişler değişmez.",
+    "it": "Le schede di armatura prendevano il momento di una trave a T o a L rovescia rispetto al baricentro e la resistenza rispetto a metà altezza. Con CIRSOC 201 e ACI 318-19 accadeva lo stesso quando la soletta è presa come ala della trave. Con uno sforzo normale, una trave poteva risultare verificata con poca armatura. Ricalcola e riprogetta il progetto. Le travi senza sforzo normale non cambiano.",
+    "nl": "De wapeningsbladen namen het moment van een T-balk of een balk met omgekeerd L-profiel om het zwaartepunt en de weerstand om de halve hoogte. Volgens CIRSOC 201 en ACI 318-19 gebeurde hetzelfde wanneer de vloer als flens van de balk telt. Met een normaalkracht kon een balk met te weinig wapening als voldoende verschijnen. Bereken en dimensioneer het project opnieuw. Balken zonder normaalkracht veranderen niet.",
+    "zh": "配筋表对 T 形和倒 L 形截面梁的弯矩取自形心，而承载力取自截面半高处。按 CIRSOC 201 和 ACI 318-19，当楼板作为梁的翼缘时也有同样的问题。存在轴力时，配筋不足的梁可能显示为满足要求。请重新计算并设计该项目。没有轴力的梁不变。",
+    "ru": "Листы армирования брали момент балки таврового или Г-образного сечения относительно центра тяжести, а несущую способность — относительно середины высоты. По CIRSOC 201 и ACI 318-19 то же происходило, когда плита учитывается как полка балки. При продольной силе балка могла показываться как проходящая проверку при недостаточной арматуре. Выполните расчёт и подбор арматуры проекта заново. Балки без продольной силы не меняются.",
+    "id": "Lembar penulangan mengambil momen balok penampang T atau L terbalik terhadap titik beratnya dan kekuatannya terhadap tengah tinggi. Menurut CIRSOC 201 dan ACI 318-19 hal yang sama terjadi bila pelat diambil sebagai sayap balok. Dengan gaya aksial, sebuah balok bisa tampak memenuhi dengan tulangan yang kurang. Hitung dan rancang ulang proyek ini. Balok tanpa gaya aksial tidak berubah.",
+    "ja": "配筋シートは、T形断面や逆L形断面の梁のモーメントを図心まわり、耐力を断面高さの中央まわりで扱っていました。CIRSOC 201 と ACI 318-19 では、スラブを梁のフランジとして扱う場合にも同じことが起きていました。軸力があると、鉄筋が不足した梁が適合と表示されることがありました。プロジェクトを再計算し、設計し直してください。軸力のない梁は変わりません。",
+    "vi": "Các bảng cốt thép lấy mô men của dầm tiết diện chữ T hoặc chữ L ngược quanh trọng tâm và sức kháng quanh giữa chiều cao. Theo CIRSOC 201 và ACI 318-19, điều tương tự xảy ra khi sàn được lấy làm cánh của dầm. Khi có lực dọc, một dầm có thể hiển thị là đạt dù thiếu cốt thép. Hãy tính toán và thiết kế lại dự án. Dầm không có lực dọc không thay đổi.",
+    "ko": "배근 시트는 T형 또는 역L형 단면 보의 모멘트를 도심 기준으로, 강도를 단면 높이 중앙 기준으로 계산했습니다. CIRSOC 201과 ACI 318-19에서는 슬래브를 보의 플랜지로 볼 때도 같은 일이 있었습니다. 축력이 있으면 철근이 부족한 보가 검토를 통과한 것으로 표시될 수 있었습니다. 프로젝트를 다시 계산하고 설계하세요. 축력이 없는 보는 바뀌지 않습니다.",
+    "pl": "Arkusze zbrojenia brały moment belki o przekroju teowym lub w kształcie odwróconej litery L względem środka ciężkości, a nośność względem połowy wysokości. Według CIRSOC 201 i ACI 318-19 to samo działo się, gdy płyta jest półką belki. Przy sile osiowej belka mogła być pokazana jako spełniająca warunki mimo zbyt małego zbrojenia. Oblicz i zaprojektuj projekt ponownie. Belki bez siły osiowej nie zmieniają się."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-flanged-beams-axial-force.md",
+    "heading": "Concrete beams with a flange and an axial force"
+  }
+}

@@ -760,9 +760,7 @@ Los análisis avanzados de PRO:
   criterio que las combinaciones. El modal puede pedir modos **hasta el 90 % de la masa**: agrega
   modos hasta que la masa participante acumulada llega al 90 % en X y en Y, o avisa si el modelo no
   tiene más. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
-  factores). Con uniones entre nodos, las razones de masa del motor no son confiables: el modal da
-  frecuencias y formas pero usa la cantidad de modos pedida y lo avisa, y el espectral no se
-  ofrece. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
+  factores). Con diafragmas y uniones entre nodos da también las razones de masa. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
   parámetros (ca, cv, T1 a T3, γr, R y ξ), combina los modos por CQC (combinación cuadrática
   completa, con el ξ que se indica) o SRSS (raíz cuadrada de la suma de los cuadrados) y requiere
   haber corrido antes el modal. También puede usar uno de los **espectros del proyecto**: tablas de
@@ -851,8 +849,7 @@ mayorar. Usan el eje de las barras, sin su excentricidad, y las articulaciones d
 columnas **Vinc. i** y **Vinc. j**. Las deslizaderas y las liberaciones por grado de libertad que se
 definen al editar una barra se consideran en **Calcular**; antes de un análisis avanzado, el
 programa pide quitarlas. El **modal** trabaja con las barras y las placas del modelo; sus
-diafragmas se definen en **Especificaciones › Uniones entre nodos** (el panel indica cuántos hay), y
-con ellos da frecuencias y formas pero no razones de masa confiables.
+diafragmas se definen en **Especificaciones › Uniones entre nodos** (el panel indica cuántos hay).
 
 ### Reporte
 
