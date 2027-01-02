@@ -87,7 +87,7 @@ export function anchorPlan(bases: readonly SteelBase[], axes: readonly PlanAxis[
   out.push(...drawAxes(axes, box, s));
   const plan = finish('anchor-plan', tr('plan.steel.anchorPlan'), out, pts, s);
   const t = drawTable({
-    columns: [{ label: tr('plan.found.name'), width: 18 }, { label: tr('plan.steel.base'), width: 30 }, { label: tr('plan.steel.plate'), width: 40, align: 'center' }, { label: tr('plan.steel.anchors'), width: 34, align: 'center' }],
+    columns: [{ label: tr('plan.found.name'), width: 18 }, { label: tr('plan.steel.base'), width: 30 }, { label: tr('plan.steel.plate'), width: 40, align: 'center' }, { label: tr('plan.steel.anchors'), width: 46, align: 'center' }],
     rows: bases.map((b) => [b.name, b.kind, `${Math.round(b.N)}×${Math.round(b.B)}×${Math.round(b.t)}`, b.label]),
   });
   return [plan, { key: 'anchor-table', title: tr('plan.steel.plateTable'), primitives: t.primitives, width: t.width, height: t.height, origin: { x: 0, y: 0 }, paper: true }];
