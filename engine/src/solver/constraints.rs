@@ -666,13 +666,13 @@ fn mpc_dependent_term(mpc: &LinearMPCConstraint, dof_num: &DofNumbering) -> Opti
 /// `(c0, c1)` from the offset `r` of the slave (`ω × r` about the normal):
 /// XY (θz): (−dy, +dx); YZ (θx): (−dz, +dy); XZ (θy): (+dz, −dx). In 2D the
 /// plane is the model's own (x, z, θ) and the offset is (dx, dz).
-struct DiaphragmDofs {
-    d0: usize,
-    d1: usize,
-    dr: Option<usize>,
+pub(super) struct DiaphragmDofs {
+    pub(super) d0: usize,
+    pub(super) d1: usize,
+    pub(super) dr: Option<usize>,
 }
 
-fn diaphragm_dofs(plane: &str, is_3d: bool, dofs_per_node: usize) -> Result<DiaphragmDofs, String> {
+pub(super) fn diaphragm_dofs(plane: &str, is_3d: bool, dofs_per_node: usize) -> Result<DiaphragmDofs, String> {
     let plane = plane.to_ascii_uppercase();
     if is_3d {
         let rot = dofs_per_node >= 6;
@@ -2482,9 +2482,14 @@ impl FreeConstraintSystem {
 
     /// Build a constraint system for 3D.
     pub fn build_3d(input: &SolverInput3D, dof_num: &DofNumbering) -> Result<Option<Self>, String> {
-        if input.constraints.is_empty() { return Ok(None); }
+        Self::build_3d_with(input, &input.constraints, dof_num)
+    }
+
+    /// The system of `constraints` instead of the input's own.
+    pub(super) fn build_3d_with(input: &SolverInput3D, constraints: &[Constraint], dof_num: &DofNumbering) -> Result<Option<Self>, String> {
+        if constraints.is_empty() { return Ok(None); }
         let inclined = inclined_dofs_3d(input, dof_num);
-        let ct = build_constraint_transform(&input.constraints, dof_num, None, Some(&input.nodes), &inclined)?;
+        let ct = build_constraint_transform(constraints, dof_num, None, Some(&input.nodes), &inclined)?;
         Ok(Some(Self::from_transform(&ct, dof_num.n_free, 3).with_inclined(inclined)))
     }
 

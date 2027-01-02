@@ -189,16 +189,19 @@ impl ActiveStiffness {
         Self { dense, rows, cols, values, magnitude, accumulation_error }
     }
 
+    fn free(&self, dof: &DofNumbering) -> CscMatrix {
+        if self.dense.is_empty() {
+            tangent_free_sparse_triplets(&self.rows, &self.cols, &self.values, dof.n_free, &None)
+        } else {
+            super::stability::dense_free_block(&self.dense, dof)
+        }
+    }
+
     fn check(
         &self, rank: &super::stability::OperatorRank<'_>, dof: &DofNumbering,
         active_releases: Option<&super::stability::ReleasedRotations>,
     ) -> Result<(), String> {
-        let free = if self.dense.is_empty() {
-            tangent_free_sparse_triplets(&self.rows, &self.cols, &self.values, dof.n_free, &None)
-        } else {
-            super::stability::dense_free_block(&self.dense, dof)
-        };
-        rank.check_tangent(&free, &self.magnitude, &self.accumulation_error, active_releases)
+        rank.check_tangent(&self.free(dof), &self.magnitude, &self.accumulation_error, active_releases)
     }
 }
 
@@ -1709,8 +1712,15 @@ pub fn solve_corotational_3d(
     // Build constraint system (if constraints present)
     let cs = FreeConstraintSystem::build_3d(&input, &dof_num)?;
     super::stability::refuse_axial_tips_3d(input, &dof_num, cs.as_ref(), std::iter::empty())?;
-    let metric = super::convergence::EquilibriumMetric::for_3d(input, &dof_num, cs.as_ref())?;
+    let mut metric = super::convergence::EquilibriumMetric::for_3d(input, &dof_num, cs.as_ref())?;
     let ns = cs.as_ref().map_or(nf, |c| c.n_free_indep);
+    let arms = super::rigid_arms::RigidArms::space(input, &dof_num);
+    let tied_at = |u: &[f64]| match &arms {
+        Some(arms) => FreeConstraintSystem::build_3d_with(input, &arms.turned(u).ties(&input.constraints, dof_num.dofs_per_node), &dof_num),
+        None => Ok(None),
+    };
+    // How far each slave that a support holds is from the end of its turned arm.
+    let (mut gap, mut reach) = (vec![0.0; n - nf], 0.0);
 
     // Reference load vector from linear assembly
     let (asm, support_magnitude) = assembly::physical_stiffness(|| assembly::assemble_3d_with_magnitude(input, &dof_num));
@@ -1742,8 +1752,12 @@ pub fn solve_corotational_3d(
             total_iterations += 1;
 
             let mut f_int = vec![0.0; n];
-            let sparse_tangent = ns >= SPARSE_THRESHOLD;
             let u_geom = assembly::to_global(&u_full, n, &asm.inclined_transforms);
+            let turned_cs = tied_at(&u_geom)?;
+            let cs = if arms.is_some() { &turned_cs } else { &cs };
+            if let (Some(_), Some(cs)) = (&arms, cs) { metric.retie(cs)?; }
+            let ns = cs.as_ref().map_or(nf, |c| c.n_free_indep);
+            let sparse_tangent = ns >= SPARSE_THRESHOLD;
             let mut current_frames = std::collections::BTreeMap::new();
             let stiffness = ActiveStiffness::assemble(
                 &dof_num, sparse_tangent, &asm.inclined_transforms, &mut f_int,
@@ -1755,6 +1769,11 @@ pub fn solve_corotational_3d(
                         },
                     );
                     add_spring_contributions_3d(input, &dof_num, &u_geom, internal, &mut |i, j, k| scatter(i, j, k, k.abs()));
+                    if let Some(arms) = &arms {
+                        let applied = assembly::to_global(&f_ext, n, &asm.inclined_transforms);
+                        let unbalanced = applied.iter().zip(&*internal).map(|(f, r)| f - r).collect();
+                        arms.turned(&u_geom).emit(unbalanced, super::rigid_arms::Part::Whole, &mut |i, j, k| scatter(i, j, k, k.abs()));
+                    }
                 },
             );
             let ActiveStiffness { dense: k_t, rows: trip_rows, cols: trip_cols, values: trip_vals, .. } = &stiffness;
@@ -1766,29 +1785,31 @@ pub fn solve_corotational_3d(
             }
 
             // Reduce residual and check convergence on independent DOFs
-            let r_f: Vec<f64> = residual[..nf].to_vec();
+            let mut r_f: Vec<f64> = residual[..nf].to_vec();
             let rel_error = metric.relative_residual(&residual, &f_ext, None, cs.as_ref());
 
-            if rel_error < tolerance {
+            if rel_error < tolerance && gap.iter().all(|g: &f64| g.abs() <= tolerance * reach) {
                 let active_releases = if has_releases {
                     super::stability::released_rotations_in_frames(input, &dof_num, |e| current_frames.get(&e.id).copied())
                         .unwrap_or_default()
                 } else {
                     super::stability::ReleasedRotations::default()
                 };
-                stiffness.check(&rank, &dof_num, Some(&active_releases))?;
+                let turned_rank = arms.as_ref().map(|_| super::stability::OperatorRank::for_3d(input, &dof_num, cs.as_ref()));
+                stiffness.check(turned_rank.as_ref().unwrap_or(&rank), &dof_num, Some(&active_releases))?;
                 nr_converged = true;
                 break;
             }
 
             // Solve K_T * delta_u = R (with constraint reduction if present)
             let r_s = if let Some(ref cs) = cs {
+                if gap.iter().any(|&g| g != 0.0) { cs.subtract_prescribed_force(&stiffness.free(&dof_num), &mut r_f, &gap); }
                 cs.reduce_vector(&r_f)
             } else {
                 r_f
             };
 
-            let delta_u_indep = if modified_nr {
+            let delta_u_indep = if modified_nr && arms.is_none() {
                 if let Some(ref factor) = cached_factor {
                     solve_with_cached_factor(factor, &r_s)
                 } else if ns >= SPARSE_THRESHOLD {
@@ -1846,13 +1867,23 @@ pub fn solve_corotational_3d(
             };
 
             let delta_u = if let Some(ref cs) = cs {
-                cs.expand_solution(&delta_u_indep, MasterMotion::Homogeneous)
+                cs.expand_solution(&delta_u_indep, if arms.is_some() { MasterMotion::Prescribed(&gap) } else { MasterMotion::Homogeneous })
             } else {
                 delta_u_indep
             };
 
             for i in 0..nf {
                 u_full[i] += delta_u[i];
+            }
+            if let Some(arms) = &arms {
+                let before = assembly::to_global(&u_full, n, &asm.inclined_transforms);
+                let mut moved = before.clone();
+                arms.place(&mut moved);
+                for (m, b) in moved.iter_mut().zip(&before) { *m -= b; }
+                for frame in &asm.inclined_transforms { assembly::InclinedFrame::rotate(frame, &mut moved); }
+                for (u, m) in u_full[..nf].iter_mut().zip(&moved) { *u += m; }
+                for (g, m) in gap.iter_mut().zip(&moved[nf..]) { *g = -m; }
+                reach = before.iter().fold(0.0, |r, u| r.max(u.abs()));
             }
         }
 
@@ -1867,6 +1898,8 @@ pub fn solve_corotational_3d(
         converged_factor = load_factor;
     }
 
+    let turned_cs = tied_at(&assembly::to_global(&u_full, n, &asm.inclined_transforms))?;
+    let cs = if arms.is_some() { turned_cs } else { cs };
     let deformations = on_one_branch_3d(input, &dof_num, (&u_converged, &naturals), &u_full, left_hand)?;
     let max_displacement = compute_max_displacement_3d(&dof_num, &u_full);
     let scaled;

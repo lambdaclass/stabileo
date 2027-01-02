@@ -162,6 +162,13 @@ Stabileo has none of them (MD-1). Consequences:
   member and is refused ("No compressed elements", `dmgd::beam_in_pure_bending_has_no_buckling_problem`).
   A beam-column gets the axial-force $K_G$ only: its LTB interaction is ignored (unconservative
   for slender unbraced I-beams).
+- **Rigid arms follow the same rule.** An arm $\mathbf r$ that hands over a force $\mathbf q$ takes
+  $(\mathbf q\cdot\mathbf r)(\mathbf I-\hat{\mathbf q}\hat{\mathbf q}^T)$ on its master's rotations
+  (`rigid_arms.rs`). The exact term is $(\mathbf q\cdot\mathbf r)\mathbf I-\tfrac12(\mathbf r\mathbf q^T+\mathbf q\mathbf r^T)$.
+  The difference depends only on the moment $\mathbf r\times\mathbf q$, and its other half is the
+  end-moment term the members leave out (item 3): with the arm's half alone a frame on a 1 m bracket
+  buckles 26% above large displacements, without it 0.1% below. If the members ever count their
+  end moments, the arms have to take the exact term. Large displacements use it already.
 - **Shear flexibility in $K_G$** (the Timoshenko correction $P_{cr}\approx P_E/(1+P_E/(\kappa GA))$)
   is ignored; it matters only for very short, deep or built-up members.
 
