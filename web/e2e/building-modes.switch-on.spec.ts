@@ -37,6 +37,26 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('opt-steel').uncheck();
       await expect(page.getByTestId('steel-panel')).toHaveCount(0);
     });
+    test('the purlins of a shed rest on its rafters with their cleats checked, and go under them and back', async ({ pro: page }) => {
+      const seated = async () => (((await project(page)) as unknown as { elements: Array<[number, { seat?: { toward: number[] } }]> }).elements).filter(([, e]) => e.seat).map(([, e]) => e.seat!.toward[2]);
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example-shed').click({ timeout: 60_000 });
+      await expect(page.getByTestId('building-space')).toBeVisible();
+      await solveModel(page);
+      await page.getByTestId('steel-open').click();
+      await expect(page.getByTestId('steel-clash')).toHaveCount(0);
+      await page.getByTestId('steel-tab-all').click();
+      await page.getByTestId('steel-joint').filter({ hasText: 'Seat' }).first().click();
+      await expect(page.getByTestId('steel-one')).toContainText('Verifies');
+      await expect(page.getByTestId('seat-checks')).toContainText('%');
+      await expect(page.getByTestId('seat-up')).toHaveAttribute('aria-pressed', 'true');
+      expect(new Set(await seated())).toEqual(new Set([1]));
+      await page.getByTestId('seat-down').click();
+      await expect.poll(async () => (await seated()).filter((z) => z === -1).length).toBeGreaterThan(50);
+      await expect(page.getByTestId('steel-one')).toContainText('Not calculated');
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect.poll(async () => new Set(await seated()).size).toBe(1);
+    });
     test('the whole building is cut, measured between its corners, seen by parts and walked through', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-example').click();

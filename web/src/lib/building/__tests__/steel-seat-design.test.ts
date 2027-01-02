@@ -40,10 +40,13 @@ describe('a cleat', () => {
     expect(d.of('joint.typ.check.weld')!.demand).toBeCloseTo(2 * Math.hypot(25, 0.75), 6);
     expect([d.of('joint.typ.check.boltTensionShear'), d.unread]).toEqual([undefined, []]);
   });
-  it('pulled from its face: the bolts in tension, and the web under the washer not read', () => {
+  it('pulled from its face: the bolts in tension, and the web bent round each, half as strong by its end', () => {
     const d = at({ slope: 3 });
     expect(d.of('joint.typ.check.boltTensionShear')!.demand).toBeCloseTo(1.5, 9);
-    expect(d.unread).toEqual(['pullThrough']);
+    expect(d.of('bim.steel.check.webPull')!.demand).toBeCloseTo(1.5, 9);
+    expect(d.of('bim.steel.check.webPull')!.capacity).toBeCloseTo((0.9 * 2 * Math.PI * 0.24 * 4) / 4, 6);
+    expect(at({ slope: 3 }, { web: { ...base.web, end: 40 } }).of('bim.steel.check.webPull')!.capacity).toBeCloseTo((0.9 * Math.PI * 0.24 * 4) / 4, 6);
+    expect(d.unread).toEqual([]);
   });
   it('pulled along the bar: bent in its plane, and the two forces of a bolt as vectors', () => {
     const d = at({ up: 6, along: 8 });
@@ -94,6 +97,12 @@ describe('the loads of a seat', () => {
     const one = (k: number) => ({ actions: [{ force: v(4 * s, 0, -4 * c), moment: v(3 * k, 0, 0) }] }), r = seatLoads([one(1), one(-1)], axes)!;
     expect(r.loads[0]!.up).toBeCloseTo(8, 9);
     expect(r.loads[0]!.slope).toBeCloseTo(0, 9);
+    expect(r.loads[0]!.turn).toBeCloseTo(0, 9);
+  });
+  it('are taken at the axis of the bar, not at the node it stands off', () => {
+    const f = v(2, 0, 7), arm: [number, number, number] = [-0.25 * s, 0, 0.25 * c], m = v(0, arm[2] * f.x - arm[0] * f.z, 0);
+    const r = seatLoads([{ actions: [{ force: f, moment: m }] }], { ...axes, arm })!;
+    expect(r.loads[0]!.twist).toBeCloseTo(0, 9);
     expect(r.loads[0]!.turn).toBeCloseTo(0, 9);
   });
   it('are not known where a member was not read', () => { expect([seatLoads([], axes), seatLoads([{ actions: [{}] }], axes)]).toEqual([null, null]); });

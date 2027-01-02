@@ -4,14 +4,15 @@
  *
  * All the force goes through it, pressed down too, so the web of the bar is never asked to bear on
  * its edge. Bolts and welds are those of the joints (CIRSOC 301 J.2, J.3; NBR 8800). A web under 5 mm bears
- * by CIRSOC 303 E.3.1 and E.3.3. The plate bends by CIRSOC 301 F.11, its two bendings and its
+ * by CIRSOC 303 E.3.1 and E.3.3, which has no rule for a bolt pulling it square to its plane: that is
+ * the collapse of a plate under a point load, and half of it by the end of the bar. The plate bends by CIRSOC 301 F.11, its two bendings and its
  * tension added as ratios.
  */
 import { bearing, boltStrength, holeOf, row, weldRows } from '../../connection/typology/shared';
 import { flangeLocalBending } from '../../connection/column-web';
 import { jointProvisions, type BoltGrade, type JointCodeId } from '../../connection/provisions';
 import type { TypologyCheck } from '../../connection/typology';
-import type { Vec3 } from '../solids';
+import { add, cross, dot, sub, type Vec3 } from '../solids';
 
 /** What the bar does to its cleat in one combination: `up` lifts it off the host, `slope` pulls it away from the cleat's face, `along` runs with the bar; `turn` bends the cleat in its plane and `twist` across it. */
 export interface SeatLoad { up: number; slope: number; along: number; turn: number; twist: number }
@@ -31,27 +32,28 @@ export interface SeatInput {
   loads: readonly SeatLoad[];
 }
 
-export type SeatUnread = 'thinSheet' | 'pullThrough' | 'spin';
+export type SeatUnread = 'thinSheet' | 'spin';
 export interface SeatDesign { checks: TypologyCheck[]; /** What no clause read here covers. */ unread: SeatUnread[] }
 
 const E = 200000, THIN = 5;
 const LOOSE = 0.05, LOOSE_TURN = 0.01;
 
 type Vector = { x: number; y: number; z: number };
-const on = (a: Vector, n: Vec3) => a.x * n[0] + a.y * n[1] + a.z * n[2];
 
 /**
  * What a bar does to its cleat, combination by combination, from what the joint does to each of its
- * members there: `up` away from the host, `side` from its web to the cleat, `along` the bar.
+ * members there: `up` away from the host, `side` from its web to the cleat, `along` the bar. Their
+ * moments are about the node, and `arm` goes from it to the axis of the bar, m.
  */
-export function seatLoads(members: ReadonlyArray<{ actions?: ReadonlyArray<{ force?: Vector; moment?: Vector }> }>, axes: { up: Vec3; side: Vec3; along: Vec3 }): { loads: SeatLoad[]; spin: number } | null {
+export function seatLoads(members: ReadonlyArray<{ actions?: ReadonlyArray<{ force?: Vector; moment?: Vector }> }>, axes: { up: Vec3; side: Vec3; along: Vec3; arm?: Vec3 }): { loads: SeatLoad[]; spin: number } | null {
   const n = members[0]?.actions?.length ?? 0;
   if (!n || members.some((m) => m.actions?.length !== n || m.actions.some((a) => !a.force || !a.moment))) return null;
-  const sum = (k: number, of: 'force' | 'moment', a: Vec3) => members.reduce((t, m) => t + on(m.actions![k]![of]!, a), 0);
+  const xyz = (v: Vector): Vec3 => [v.x, v.y, v.z], total = (k: number, of: 'force' | 'moment') => members.reduce((t, m) => add(t, xyz(m.actions![k]![of]!)), [0, 0, 0] as Vec3);
+  const each = Array.from({ length: n }, (_, k) => { const F = total(k, 'force'), M = total(k, 'moment'); return { F, M: axes.arm ? sub(M, cross(axes.arm, F)) : M }; });
   let spin = 0;
-  const loads = Array.from({ length: n }, (_, k) => {
-    spin = Math.max(spin, Math.abs(sum(k, 'moment', axes.up)));
-    return { up: -sum(k, 'force', axes.up), slope: sum(k, 'force', axes.side), along: -sum(k, 'force', axes.along), turn: -sum(k, 'moment', axes.side), twist: -sum(k, 'moment', axes.along) };
+  const loads = each.map(({ F, M }): SeatLoad => {
+    spin = Math.max(spin, Math.abs(dot(M, axes.up)));
+    return { up: -dot(F, axes.up), slope: dot(F, axes.side), along: -dot(F, axes.along), turn: -dot(M, axes.side), twist: -dot(M, axes.along) };
   });
   return { loads, spin };
 }
@@ -80,13 +82,13 @@ export function designSeat(i: SeatInput): SeatDesign {
   const onCleat = bearing({ d, t, Fu: cp.plate.Fu, n: 1, lines: 1, le: Math.min(b / 2, 1.5 * d), pitch, code: i.code });
   const couple = (M: number) => (M ? Math.abs(M) * far : 0);
   const each = i.loads.map((l) => {
-    const N = Math.abs(l.up), v = Math.hypot(N / n, Math.abs(l.along) / n + couple(l.turn)), pull = Math.max(0, l.slope) / n + couple(l.twist);
-    if (pull > LOOSE) unread.add('pullThrough');
+    const N = Math.abs(l.up), v = Math.hypot(N / n, Math.abs(l.along) / n + couple(l.turn)), pull = Math.max(0, l.slope / n + couple(l.twist));
     const across = Math.abs(l.slope * reach) / 1000 + Math.abs(l.twist), within = Math.abs(l.along * reach) / 1000 + Math.abs(l.turn);
     const out = [row(cp.clause.boltShear, 'joint.typ.check.boltShear', v, one.shear, 'kN')];
     if (read) out.push(row(thin ? 'CIRSOC 303 E.3' : cp.clause.bearing, 'bim.steel.check.webBearing', v, onWeb, 'kN'));
     out.push(row(cp.clause.bearing, 'bim.steel.check.cleatBearing', v, onCleat, 'kN'));
     if (pull > LOOSE) out.push(row(cp.clause.combined, 'joint.typ.check.boltTensionShear', pull, cp.tensionBeside(d, i.bolts.grade, 'included', v) ?? 0, 'kN'));
+    if (pull > LOOSE) out.push(row('2π·Fy·t²/4', 'bim.steel.check.webPull', pull, (cp.yielding * (i.web.end === null ? 2 : 1) * Math.PI * i.web.Fy * i.web.t ** 2) / 4000, 'kN'));
     const weak = (cp.yielding * cp.plate.Fy * b * t * t) / 4e6, strong = cp.yielding * flatBending({ d: b, t, L: reach, Fy: cp.plate.Fy }), axial = (cp.yielding * cp.plate.Fy * b * t) / 1000;
     out.push(row('F.11', 'bim.steel.check.cleatBending', across / weak + within / strong + N / axial, 1, ''));
     const q = Math.hypot(N / (2 * b) + (1000 * across) / (t * b) + (3000 * within) / (b * b), l.slope / (2 * b), l.along / (2 * b));

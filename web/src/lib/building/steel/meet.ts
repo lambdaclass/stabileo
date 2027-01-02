@@ -27,7 +27,7 @@ export function carrierOf(list: readonly Here[]): Here | undefined {
 }
 
 const UP: Vec3 = [0, 0, 1];
-export interface Seat { bar: string; node: number; hosts: string[]; n: Vec3; /** From the node to where the bar lies on them, m. */ rise: number }
+export interface Seat { bar: string; node: number; hosts: string[]; n: Vec3; /** Whether `n` is up over a roof, or away from the middle of the building on a wall. */ out: boolean; /** From the node to where the bar lies on them, m. */ rise: number }
 const cold = (b: Bar) => b.profile.shape === 'channel' || b.profile.shape === 'zed';
 const level = (b: Bar) => Math.abs(b.x[2]) < 0.05;
 
@@ -52,10 +52,10 @@ export function seatsOf(meet: ReadonlyMap<number, Here[]>, bars: Iterable<Bar>, 
         const webs = others.filter((h) => !roof.includes(h) && h.bar.role !== 'column'), above = webs.some((h) => h.end !== null && dot(h.out, sum) > 0.2), under = webs.some((h) => h.end !== null && dot(h.out, sum) < -0.2);
         if (above && under) { all = false; break; }
         const n = above ? flip(sum) : sum, half = Math.abs(reachTo(b, b.y)) / 2;
-        seats.push({ bar: b.id, node, hosts: roof.map((h) => h.bar.id), n, rise: Math.max(...roof.map((h, i) => { const c = Math.abs(dot(ups[i]!, n)); return (reachAt(h, above ? flip(ups[i]!) : ups[i]!) + half * Math.sqrt(Math.max(0, 1 - c * c))) / c; })) });
+        seats.push({ bar: b.id, node, hosts: roof.map((h) => h.bar.id), n, out: n[2] > 0, rise: Math.max(...roof.map((h, i) => { const c = Math.abs(dot(ups[i]!, n)); return (reachAt(h, above ? flip(ups[i]!) : ups[i]!) + half * Math.sqrt(Math.max(0, 1 - c * c))) / c; })) });
       } else if (cold(b) && columns.length) {
         const c = columns[0]!.bar, side = acrossOf(cross(c.x, b.x), c.x), n = dot(b.toward ?? sub(nodePoint(node)!, middle), side) < 0 ? flip(side) : side;
-        seats.push({ bar: b.id, node, hosts: [c.id], n, rise: reachAt(columns[0]!, n) });
+        seats.push({ bar: b.id, node, hosts: [c.id], n, out: dot(sub(nodePoint(node)!, middle), n) >= 0, rise: reachAt(columns[0]!, n) });
       } else { all = false; break; }
     }
     if (all && seats.length && seats.every((s) => dot(s.n, seats[0]!.n) > 0.9)) out.set(b.id, seats);

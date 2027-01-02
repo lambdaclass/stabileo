@@ -1,11 +1,11 @@
 import { jointCode, jointCombinations } from '../../store/steel-demand-basis';
 import { activeResultSet3D, designCombinationsWithheld } from '../../store/active-results';
-import { resolveConcreteProperties } from '../../store/concrete-properties';
+import { jointContext, typologyContext } from '../../store/joint-typology';
 import { jointDesignStore } from '../../store/joint-design.svelte';
 import { modelStore } from '../../store';
 import { tensionStrength } from '../../connection/connecting-elements';
 import { holeOf } from '../../connection/typology/shared';
-import { sizeTypology, type JointMember, type JointSection, type Typology, type TypologyContext, type TypologyDesign } from '../../connection/typology';
+import { sizeTypology, type JointSection, type Typology, type TypologyContext, type TypologyDesign } from '../../connection/typology';
 
 interface EndForces { N: number; V: number; M: number; Mw: number }
 type Ends = Map<number, [EndForces, EndForces]>;
@@ -52,18 +52,8 @@ export function netTension(b: { elements: readonly number[] }, t: number, d: num
   return each.some((v) => v === null) ? null : Math.max(...(each as number[]));
 }
 
-/** The members of a node as the joint typologies read them; without results, with no forces. */
-export function contextAt(nodeId: number, elementIds: readonly number[]): TypologyContext {
-  const n = modelStore.nodes.get(nodeId)!, all = forces(), fc = resolveConcreteProperties().fc, { x: nx, y: ny, z: nz = 0 } = n;
-  const members = elementIds.map((id): JointMember => {
-    const e = modelStore.elements.get(id)!, atI = e.nodeI === nodeId, { x: ox, y: oy, z: oz = 0 } = modelStore.nodes.get(atI ? e.nodeJ : e.nodeI)!, d = [ox - nx, oy - ny, oz - nz] as const, L = Math.hypot(...d) || 1;
-    const dir = { x: d[0] / L, y: d[1] / L, z: d[2] / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, d[2] / L))) * 180) / Math.PI, f = all?.get(id)?.[atI ? 0 : 1];
-    const el = e as { releaseMyStart?: boolean; releaseMyEnd?: boolean }, r = atI ? e.releaseI : e.releaseJ;
-    return { id, kind: Math.abs(inclination) > 70 ? 'column' : e.type === 'truss' || Math.abs(inclination) > 20 ? 'brace' : 'beam', dir, inclination, section: sectionAt(id, atI), N: f?.N ?? 0, V: f?.V ?? 0, M: f?.M ?? 0, Mw: f?.Mw ?? 0, released: !!(r?.my || (atI ? el.releaseMyStart : el.releaseMyEnd)) };
-  });
-  const s = [...modelStore.supports.values()].find((q) => q.nodeId === nodeId) as { type?: string } | undefined;
-  return { nodeId, origin: { x: nx, y: ny, z: nz }, members, support: s ? (/fixed/i.test(s.type ?? '') ? 'fixed' : 'pinned') : null, code: jointCode(), ...(fc > 0 ? { concreteFc: fc } : {}) };
-}
+/** The members of a node as the joint sheets of PRO read them; without results, with no forces. */
+export const contextAt = (nodeId: number, elementIds: readonly number[]): TypologyContext => typologyContext(nodeId, elementIds) ?? jointContext(nodeId, elementIds, [])!;
 
 /** What a joint is made of, mm: the plate and where its bolts go in it, from the design that is checked. */
 export interface Layout { kind: Typology; w: number; h: number; t: number; d: number; leg: number; rows: number; bolts: Array<[number, number]>; stiffeners: boolean; plates: number; design: TypologyDesign; /** Whether forces were read for it. */ checked: boolean }
@@ -84,8 +74,8 @@ export function layoutFor(kind: Typology, ctx: TypologyContext, mainId: number, 
   const all = forces();
   if (sizedFor !== all) { sized.clear(); sizedFor = all; }
   const choice = jointDesignStore.choicesFor(ctx.nodeId).typology, stated = choice && choice.kind === kind && (choice.mainId === undefined || choice.mainId === mainId) ? choice.params : undefined;
-  const main = ctx.members.find((m) => m.id === mainId)!, r = (v: number) => Math.round(v * 10) / 10;
-  const key = JSON.stringify([kind, least, stated, ctx.code, ctx.support, [main, ...ctx.members.filter((m) => m !== main)].map((m) => [m.kind, m.section?.name, r(m.N), r(m.V), r(m.M), r(m.Mw ?? 0), r(m.inclination), m.released])]);
+  const main = ctx.members.find((m) => m.id === mainId)!, r = (v: number) => Math.round(v * 10) / 10, near = (v: { x: number; y: number; z: number }) => [v.x, v.y, v.z].map((k) => Math.round(k * 100) / 100 + 0);
+  const key = JSON.stringify([kind, least, stated, ctx.code, ctx.support, [main, ...ctx.members.filter((m) => m !== main)].map((m) => [m.kind, m.section?.name, r(m.N), r(m.V), r(m.M), r(m.Mw ?? 0), r(m.inclination), m.released, m.actions?.some((a) => a.N || a.V) ? [near(m.dir), m.depth && near(m.depth), m.actions.map((a) => [r(a.N), r(a.V), near(a.M)])] : null])]);
   let d = sized.get(key);
   if (!d) {
     const start = { ...stated, ...(least?.plateT ? { plateT: Math.max(least.plateT, stated?.plateT ?? 0) } : {}) };

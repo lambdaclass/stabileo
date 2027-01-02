@@ -16,7 +16,7 @@ const alike = (a: Here, b: Here) => { const p = profileHere(a), q = profileHere(
 
 /** How a bar that stops at another one is held by it. */
 function joint(h: Here, on: Here, node: Vec3, all: readonly Here[], bars: ReadonlyMap<string, FabBar>): Made {
-  const ctx = () => contextAt(h.node, [...new Set(all.flatMap((o) => (o.end === null ? o.bar.elements.filter((_, i) => o.bar.nodes[i] === h.node || o.bar.nodes[i + 1] === h.node) : [o.element])))]), size = (k: Parameters<typeof layoutFor>[0]): Layout => layoutFor(k, ctx(), h.element), line = dot(h.out, on.out);
+  const ctx = (of: readonly Here[]) => contextAt(h.node, [...new Set(of.flatMap((o) => (o.end === null ? o.bar.elements.filter((_, i) => o.bar.nodes[i] === h.node || o.bar.nodes[i + 1] === h.node) : [o.element])))]), size = (k: Parameters<typeof layoutFor>[0], of = all): Layout => layoutFor(k, ctx(of), h.element), line = dot(h.out, on.out);
   if (on.end !== null && line < -0.94 && h.bar.role !== 'column') {
     const tilt = Math.acos(Math.min(1, -line));
     if (!alike(h, on)) return none('noDetail');
@@ -31,7 +31,7 @@ function joint(h: Here, on: Here, node: Vec3, all: readonly Here[], bars: Readon
   if (f.kind === 'round' || profileHere(h).walls.length === 0) return none('noDetail');
   const rigid = !h.released;
   if (rigid && f.kind !== 'web') { const top = on.end !== null && on.bar.role === 'column'; return endPlate(h, on, node, size(top ? 'knee' : 'endPlate'), bars, top ? 'knee' : 'endPlate'); }
-  const m = finPlate(h, on, node, size('shearTab'), bars);
+  const m = finPlate(h, on, node, size('shearTab', all.filter((o) => o === h || o === on || o.end === null || o.released || o.bar.role === 'column')), bars);
   return rigid ? { ...m, why: 'rigidAsPinned' } : m;
 }
 
@@ -50,7 +50,7 @@ export function buildSteel(): SteelModel {
     const p = nodePoint(node)!, heavy = here.filter((h) => !byGusset(h.bar));
     if (supported.has(node)) {
       const col = heavy.find((h) => h.bar.role === 'column' && h.end !== null && h.out[2] > 0);
-      if (col) { const fixed = [...modelStore.supports.values()].some((s) => s.nodeId === node && /fixed/i.test(s.type)); joints.push(made(`j${node}b`, node, p, null, [col.bar.id], base(col, p, layoutFor(fixed ? 'baseFixed' : 'basePinned', contextAt(node, [...new Set(here.map((h) => h.element))]), col.element), bars))); }
+      if (col) { const ctx = contextAt(node, [...new Set(here.map((h) => h.element))]); joints.push(made(`j${node}b`, node, p, null, [col.bar.id], base(col, p, layoutFor(ctx.support === 'fixed' ? 'baseFixed' : 'basePinned', ctx, col.element), bars))); }
       else joints.push(made(`j${node}b`, node, p, null, here.map((h) => h.bar.id), none('bearing')));
     }
     const done = new Set<string>();

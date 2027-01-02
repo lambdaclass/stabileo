@@ -32,6 +32,10 @@ export interface SteelJoint {
   ratio?: number;
   /** From the axes of the calculation to where the bar stands, m. */
   off?: number;
+  /** How much farther out it stands than the calculation takes, for the plates under it, m. */
+  above?: number;
+  /** Whether that way is up over a roof, or away from the building on a wall. */
+  out?: boolean;
   /** The way a bar lies out from the one under it. */
   side?: Vec3;
   /** Its checks, where no joint sheet has them. */

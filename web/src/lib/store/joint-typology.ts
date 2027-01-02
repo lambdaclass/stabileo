@@ -7,6 +7,7 @@ import { modelStore, type Element, type Support } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { jointCode, jointCombinations } from './steel-demand-basis';
+import type { AnalysisResults3D } from '../engine/types-3d';
 import { resolveConcreteProperties } from './concrete-properties';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/model-embedding';
 import { supportDofs3D, turnSprings3D } from '../engine/support-dofs-3d';
@@ -50,15 +51,31 @@ function holdsTurn(s: Support, flat: boolean): boolean {
   } catch { return false; }
 }
 
+type EndForces = NonNullable<AnalysisResults3D['elementForces']>[number];
+const indexed = new WeakMap<readonly EndForces[], Map<number, EndForces>>();
+/** The forces of a member in a set of results, which are never edited in place. */
+function forcesIn(r: AnalysisResults3D, id: number): EndForces | undefined {
+  const all = r.elementForces;
+  if (!all) return undefined;
+  let by = indexed.get(all);
+  if (!by) indexed.set(all, by = new Map(all.map((f) => [f.elementId, f])));
+  return by.get(id);
+}
+
 /** The members of a joint as the typologies read them, upright: a flat model is read standing, as it is solved. */
 export function typologyContext(nodeId: number, elementIds: readonly number[]): TypologyContext | null {
-  const flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never), at = (id: number) => { const p = P(id); return p && projectNodeToScene(p, flat); };
-  const n = at(nodeId);
-  if (!n || designCombinationsWithheld()) return null;
+  if (designCombinationsWithheld()) return null;
   const perCombo = jointCombinations();
   if (!perCombo) return null;
   const single = perCombo.size === 0 ? activeResultSet3D() : null;
-  const forces = [...(perCombo.size ? perCombo.values() : single ? [single] : [])];
+  return jointContext(nodeId, elementIds, [...(perCombo.size ? perCombo.values() : single ? [single] : [])]);
+}
+
+/** The same for the results given; with none, its members carry nothing. */
+export function jointContext(nodeId: number, elementIds: readonly number[], forces: readonly AnalysisResults3D[]): TypologyContext | null {
+  const flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never), at = (id: number) => { const p = P(id); return p && projectNodeToScene(p, flat); };
+  const n = at(nodeId);
+  if (!n) return null;
   const members: JointMember[] = [];
   for (const id of elementIds) {
     const e = modelStore.elements.get(id);
@@ -74,7 +91,7 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
     const arm = flat ? none : memberOffsetAt(e, nodeId, modelStore.nodes, modelStore.sections);
     let N = 0, V = 0, M = 0, Mw = 0;
     for (const r of forces) {
-      const f = r.elementForces?.find((x) => x.elementId === id);
+      const f = forcesIn(r, id);
       if (!f) { actions.push({ N: 0, V: 0, M: none, force: none, moment: none }); continue; }
       const n0 = atI ? f.nStart : f.nEnd, v0 = atI ? Math.hypot(f.vyStart, f.vzStart) : Math.hypot(f.vyEnd, f.vzEnd), m0 = Math.abs(atI ? f.myStart : f.myEnd);
       if (Math.abs(n0) > Math.abs(N)) N = n0;
