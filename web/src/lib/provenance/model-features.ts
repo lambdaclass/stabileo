@@ -107,7 +107,7 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
-  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteSheetsByEurocode', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
@@ -873,6 +873,8 @@ const concreteCodeDeclared = (s: FeatureSnapshot): boolean => {
 };
 /** The concrete code its reinforcement sheets are checked by, resolved as the app does. */
 const sheetConcreteOf = (s: FeatureSnapshot): string => concreteCodeInForce({ own: s.designData?.rcSheets?.code, foreign: s.designData?.foreignCodes?.concrete, roles: s.regulations?.roles as never }).code;
+/** The codes whose concrete section is the Eurocode's. */
+const EUROCODE_CONCRETE = new Set<string>(['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete']);
 /** Its beams are checked by the engine's kernel of ACI 318 and CIRSOC 201, in the sheets or in the design by member. */
 const concreteUnderAciOrCirsoc = (s: FeatureSnapshot): boolean => {
   const role = s.regulations?.roles?.concrete?.adapterId ?? null;
@@ -1083,6 +1085,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (elements.some(e => e.type === 'frame' && familyOf(e.materialId) === 'concrete' && e.sectionId !== undefined && ['T', 'invL'].includes(sectionShape.get(e.sectionId) as string))) f.add('concreteTeeMembers');
     const flangeBeams = (s.designData?.designOptions ?? s.designData?.rcSheets)?.flangeBeams;
     if ((s.designData?.designOptions?.flange ?? s.designData?.rcSheets?.flange) === true && !(Array.isArray(flangeBeams) && !flangeBeams.length) && /^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('slabAsBeamFlangeUnderAci');
+    if (EUROCODE_CONCRETE.has(sheetConcreteOf(s))) f.add('concreteSheetsByEurocode');
     if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
     const diagonals = new Map<number, Set<number>>();
     for (const q of values(s.quads)) {

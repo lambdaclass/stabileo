@@ -180,6 +180,16 @@ def pulled_moment(code, b, h, layers, fck, fyk, pull_kn):
     return moment_at(curve(code, b, h, layers, fck, fyk, npts=24000), -pull_kn)
 
 
+def anchorage_length(fck, fyk, dia):
+    """
+    Design anchorage length of a straight bottom bar in tension by 8.4.2(2), 8.4.3(2) and 8.4.4(1) of EN 1992-1-1, mm, with
+    good bond, a bar of 32 mm or less, fck of 60 MPa or less and no reduction for cover, confinement or pressure.
+    """
+    fctd = 0.7 * 0.3 * fck ** (2 / 3) / 1.5
+    required = dia / 4 * (fyk / 1.15) / (2.25 * fctd)
+    return max(required, 0.3 * required, 10 * dia, 100.0)
+
+
 def flanged_moment(code, bw, h, bf, hf, layers, fck, fyk, n_kn, sagging):
     """
     Design moment of a T of web `bw` and flange `bf` x `hf` on top, kN·m, with a design axial force at mid-depth, compression

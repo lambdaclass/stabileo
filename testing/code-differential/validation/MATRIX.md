@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 5812 rows for the fast tier: 5798 are compared and 14 are kept for the record only. Of the 5403 comparisons of loads, steel and concrete, 5213 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
+The reference writes 5824 rows for the fast tier: 5810 are compared and 14 are kept for the record only. Of the 5415 comparisons of loads, steel and concrete, 5225 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -147,10 +147,10 @@ What the reference expects of each verdict row and what the product answered. A 
 | `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 7 of 17 | 364 of 366 | 1 |  | 1 |
 | `cirsoc-2005` | AR | cirsoc-201 | 2005 | reserved | reserved | — | 0 of 17 | — |  |  |  |
 | `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 7 of 17 | 364 of 366 | 1 |  | 1 |
-| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 17 | 152 of 156 |  |  | 4 |
-| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 17 | 154 of 156 |  |  | 2 |
-| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 17 | 152 of 156 |  |  | 4 |
-| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 6 of 17 | 150 of 156 |  |  | 6 |
+| `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 17 | 155 of 159 |  |  | 4 |
+| `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 17 | 157 of 159 |  |  | 2 |
+| `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 17 | 155 of 159 |  |  | 4 |
+| `ntc2018-concrete` | IT | ntc-it | 2018 | selectable | yes | 0 of 1 | 6 of 17 | 153 of 159 |  |  | 6 |
 | `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 6 of 17 | 223 of 226 |  |  | 3 |
 | `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 5 of 17 | 333 of 335 |  |  | 2 |
 | `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 6 of 17 | 198 of 201 |  |  | 3 |

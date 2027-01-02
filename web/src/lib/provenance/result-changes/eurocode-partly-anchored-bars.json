@@ -1,0 +1,55 @@
+{
+  "id": "eurocode-partly-anchored-bars",
+  "date": "2027-01-02",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "concreteSheetsByEurocode"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Cut bars in beams under the Eurocode",
+    "es": "Barras cortadas en vigas con el Eurocódigo",
+    "pt": "Barras cortadas em vigas com o Eurocódigo",
+    "de": "Gestaffelte Stäbe in Balken nach Eurocode",
+    "fr": "Barres arrêtées dans les poutres à l'Eurocode",
+    "hu": "Elvágott betétek gerendákban az Eurocode szerint",
+    "tr": "Eurocode ile kirişlerde kesilen çubuklar",
+    "it": "Barre interrotte nelle travi con l'Eurocodice",
+    "nl": "Ingekorte staven in balken volgens de Eurocode",
+    "zh": "欧洲规范下梁中截断的钢筋",
+    "ru": "Обрываемые стержни в балках по Еврокоду",
+    "id": "Batang yang dipotong pada balok menurut Eurocode",
+    "ja": "ユーロコードによる梁の途中で止めた鉄筋",
+    "vi": "Thanh bị cắt trong dầm theo Eurocode",
+    "ko": "유로코드에 따른 보의 절단 철근",
+    "pl": "Skracane pręty w belkach według Eurokodu"
+  },
+  "explanation": {
+    "en": "Design the concrete sheets again. Near the end of a cut bar, the beam sheets under EN 1992-1-1 and its British, Spanish and Italian versions counted it as a whole bar before it was fully anchored. In a 25 × 55 cm beam with two continuous Ø16 bars and two more that start 40 cm before the section, the sheets gave 163 kN·m and the bars hold 134. A beam could show as verified with bars cut too short. Look first at the lines whose cuts you set by hand. The other concrete codes do not change.",
+    "es": "Volvé a diseñar las planillas de hormigón. Cerca del extremo de una barra cortada, las planillas de vigas con EN 1992-1-1 y sus versiones británica, española e italiana la contaban como una barra entera antes de que tuviera todo su anclaje. En una viga de 25 × 55 cm con dos barras Ø16 corridas y otras dos que empiezan 40 cm antes de la sección, las planillas daban 163 kN·m y las barras resisten 134. Una viga podía figurar como verificada con barras demasiado cortas. Mirá primero las líneas en las que fijaste los cortes a mano. Los demás reglamentos de hormigón no cambian.",
+    "pt": "Dimensione novamente as planilhas de concreto. Perto da extremidade de uma barra cortada, as planilhas de vigas com a EN 1992-1-1 e as suas versões britânica, espanhola e italiana a contavam como uma barra inteira antes de ter toda a sua ancoragem. Em uma viga de 25 × 55 cm com duas barras Ø16 corridas e outras duas que começam 40 cm antes da seção, as planilhas davam 163 kN·m e as barras resistem a 134. Uma viga podia aparecer como verificada com barras curtas demais. Veja primeiro as linhas em que você definiu os cortes manualmente. As demais normas de concreto não mudam.",
+    "de": "Bemessen Sie die Stahlbetonblätter erneut. Nahe dem Ende eines gestaffelten Stabs zählten die Balkenblätter nach EN 1992-1-1 und deren britischer, spanischer und italienischer Fassung ihn als ganzen Stab, bevor er voll verankert war. In einem Balken 25 × 55 cm mit zwei durchlaufenden Stäben Ø16 und zwei weiteren, die 40 cm vor dem Schnitt beginnen, gaben die Blätter 163 kN·m an, die Stäbe tragen 134. Ein Balken konnte mit zu kurzen Stäben als nachgewiesen gelten. Prüfen Sie zuerst die Balkenzüge, deren Stablängen Sie von Hand festgelegt haben. Die anderen Betonnormen ändern sich nicht.",
+    "fr": "Dimensionnez à nouveau les feuilles de béton. Près de l'extrémité d'une barre arrêtée, les feuilles de poutres selon l'EN 1992-1-1 et ses versions britannique, espagnole et italienne la comptaient comme une barre entière avant qu'elle soit totalement ancrée. Dans une poutre de 25 × 55 cm avec deux barres Ø16 filantes et deux autres qui commencent 40 cm avant la section, les feuilles donnaient 163 kN·m et les barres résistent à 134. Une poutre pouvait s'afficher comme vérifiée avec des barres trop courtes. Regardez d'abord les files dont vous avez fixé les arrêts à la main. Les autres normes de béton ne changent pas.",
+    "hu": "Méretezze újra a vasbeton lapokat. Az elvágott betét végéhez közel az EN 1992-1-1, valamint brit, spanyol és olasz változata szerinti gerendalapok egész betétként vették számításba, mielőtt teljesen le lett volna horgonyozva. Egy 25 × 55 cm-es gerendában, amelyben két végigfutó Ø16 betét van és további kettő a keresztmetszet előtt 40 cm-rel kezdődik, a lapok 163 kN·m-t adtak, a betétek 134-et bírnak. Egy gerenda túl rövid betétekkel is megfeleltként szerepelhetett. Először azokat a gerendasorokat nézze meg, ahol a vágásokat kézzel adta meg. A többi betonszabvány nem változik.",
+    "tr": "Betonarme tablolarını yeniden tasarlayın. Kesilen bir çubuğun ucuna yakın bölgede, EN 1992-1-1 ile Britanya, İspanya ve İtalya sürümlerine göre hazırlanan kiriş tabloları çubuğu tam kenetlenmeden bütün bir çubuk olarak sayıyordu. Sürekli iki Ø16 çubuğu ve kesitten 40 cm önce başlayan iki çubuğu daha olan 25 × 55 cm bir kirişte tablolar 163 kN·m veriyordu; çubuklar 134 taşıyor. Bir kiriş fazla kısa kesilmiş çubuklarla sağlıyor görünebiliyordu. Önce kesim yerlerini elle belirlediğiniz kiriş hatlarına bakın. Diğer betonarme yönetmelikleri değişmez.",
+    "it": "Progetta di nuovo le schede del calcestruzzo. Vicino all'estremità di una barra interrotta, le schede delle travi secondo la EN 1992-1-1 e le sue versioni britannica, spagnola e italiana la contavano come barra intera prima che fosse del tutto ancorata. In una trave di 25 × 55 cm con due barre Ø16 correnti e altre due che iniziano 40 cm prima della sezione, le schede davano 163 kN·m e le barre ne reggono 134. Una trave poteva risultare verificata con barre troppo corte. Guarda prima le travate in cui hai fissato a mano le interruzioni. Le altre norme per il calcestruzzo non cambiano.",
+    "nl": "Ontwerp de betonbladen opnieuw. Bij het einde van een ingekorte staaf telden de balkbladen volgens EN 1992-1-1 en de Britse, Spaanse en Italiaanse versie die als een hele staaf voordat hij volledig verankerd was. In een balk van 25 × 55 cm met twee doorgaande staven Ø16 en nog twee die 40 cm vóór de doorsnede beginnen, gaven de bladen 163 kN·m en dragen de staven 134. Een balk kon als voldaan staan met te korte staven. Kijk eerst naar de balklijnen waarvan u de lengtes zelf hebt ingesteld. De andere betonnormen veranderen niet.",
+    "zh": "请重新设计混凝土配筋表。在截断钢筋的端部附近，按 EN 1992-1-1 及其英国、西班牙和意大利版本计算的梁配筋表，在钢筋尚未完全锚固时就将其计为整根钢筋。例如 25 × 55 cm 的梁有两根通长 Ø16，另有两根在截面前 40 cm 处开始，配筋表给出 163 kN·m，而钢筋实际能承受 134。钢筋截断过短的梁也可能显示为满足要求。请先查看您手动设定截断位置的连续梁。其他混凝土规范不变。",
+    "ru": "Выполните расчёт листов железобетона заново. Вблизи конца обрываемого стержня листы балок по EN 1992-1-1 и её британской, испанской и итальянской версиям учитывали его как целый стержень раньше, чем он был полностью заанкерен. В балке 25 × 55 см с двумя сквозными стержнями Ø16 и ещё двумя, которые начинаются за 40 см до сечения, листы давали 163 кН·м, а стержни выдерживают 134. Балка могла отображаться как проходящая проверку со слишком короткими стержнями. В первую очередь проверьте линии балок, где вы задали обрывы вручную. Остальные нормы для бетона не меняются.",
+    "id": "Desain ulang lembar beton. Di dekat ujung batang yang dipotong, lembar balok menurut EN 1992-1-1 serta versi Britania, Spanyol, dan Italia menghitungnya sebagai batang utuh sebelum tersalurkan penuh. Pada balok 25 × 55 cm dengan dua batang Ø16 menerus dan dua batang lagi yang mulai 40 cm sebelum penampang, lembar memberi 163 kN·m, sedangkan batang itu menahan 134. Balok bisa ditampilkan memenuhi syarat dengan batang yang terlalu pendek. Periksa dahulu baris balok yang pemotongannya Anda atur sendiri. Standar beton lainnya tidak berubah.",
+    "ja": "コンクリートの配筋シートを再設計してください。EN 1992-1-1 とその英国版、スペイン版、イタリア版による梁のシートは、途中で止めた鉄筋の端部付近で、十分に定着する前の鉄筋を 1 本分として数えていました。25 × 55 cm の梁に通し筋の Ø16 が 2 本あり、さらに 2 本が断面の 40 cm 手前から始まる場合、シートは 163 kN·m と示していましたが、鉄筋が負担できるのは 134 です。鉄筋が短すぎる梁が適合と表示されることがありました。まず、止め位置を手動で設定した梁の通りを確認してください。その他のコンクリート規準は変わりません。",
+    "vi": "Hãy thiết kế lại các bảng tính bê tông. Gần đầu một thanh bị cắt, bảng tính dầm theo EN 1992-1-1 và các phiên bản Anh, Tây Ban Nha và Ý tính thanh đó là một thanh nguyên trước khi nó được neo đủ. Với dầm 25 × 55 cm có hai thanh Ø16 chạy suốt và hai thanh nữa bắt đầu trước tiết diện 40 cm, bảng cho 163 kN·m trong khi cốt thép chịu được 134. Một dầm có thể hiển thị là đạt với các thanh quá ngắn. Hãy xem trước các dãy dầm mà bạn tự đặt vị trí cắt. Các tiêu chuẩn bê tông khác không thay đổi.",
+    "ko": "콘크리트 배근 시트를 다시 설계하세요. EN 1992-1-1과 그 영국, 스페인, 이탈리아 판에 따른 보 시트는 절단된 철근의 끝 부근에서 완전히 정착되기 전의 철근을 온전한 철근으로 계산했습니다. 연속 철근 Ø16 두 개가 있고 두 개가 단면 40 cm 앞에서 시작하는 25 × 55 cm 보에서 시트는 163 kN·m을 제시했지만 철근이 견디는 값은 134입니다. 철근이 너무 짧은 보가 만족으로 표시될 수 있었습니다. 절단 위치를 직접 지정한 보 라인을 먼저 확인하세요. 다른 콘크리트 기준은 바뀌지 않습니다.",
+    "pl": "Zaprojektuj arkusze zbrojenia ponownie. W pobliżu końca skróconego pręta arkusze belek według EN 1992-1-1 oraz jej wersji brytyjskiej, hiszpańskiej i włoskiej liczyły go jako cały pręt, zanim był w pełni zakotwiony. W belce 25 × 55 cm z dwoma ciągłymi prętami Ø16 i dwoma kolejnymi, które zaczynają się 40 cm przed przekrojem, arkusze podawały 163 kN·m, a pręty przenoszą 134. Belka mogła być oznaczona jako spełniająca warunki ze zbyt krótkimi prętami. Najpierw sprawdź linie belek, w których ręcznie ustawiono długości prętów. Pozostałe normy betonowe się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-eurocode-partly-anchored-bars.md",
+    "heading": "Bars partly anchored in beams under the Eurocode"
+  }
+}

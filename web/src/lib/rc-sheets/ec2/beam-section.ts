@@ -1,15 +1,18 @@
-import { barArea, barRows, faceBars, faceLayout } from '../bars';
+import { barArea, barRows, faceBars, faceLayout, groupsArea } from '../bars';
 import type { SectionName } from '../beam-row';
 import type { BarGroup, BeamAdopted } from '../types';
 import { momentCapacity, xuLimit, type Layer, type Mat, type Shape } from './basis';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 
 /** The face's rows as they are laid out and drawn, whatever groups name the bars. */
-export const faceLayers = (groups: readonly BarGroup[], b: number, cover: number, sd: number): Array<{ depth: number; area: number }> =>
-  barRows(faceBars(groups, b, cover, sd)).map((row) => {
+export const faceLayers = (groups: readonly BarGroup[], b: number, cover: number, sd: number): Array<{ depth: number; area: number }> => {
+  const bars = faceBars(groups.map((g) => ({ ...g, count: Math.ceil(g.count) })), b, cover, sd), whole = bars.reduce((s, x) => s + barArea(x.dia), 0);
+  const share = groups.every((g) => Number.isInteger(g.count)) || !(whole > 0) ? 1 : groupsArea([...groups]) / whole;
+  return barRows(bars).map((row) => {
     const area = row.reduce((s, x) => s + barArea(x.dia), 0);
-    return { depth: row.reduce((s, x) => s + barArea(x.dia) * x.depth, 0) / area, area: area * 1e-4 };
+    return { depth: row.reduce((s, x) => s + barArea(x.dia) * x.depth, 0) / area, area: area * share * 1e-4 };
   });
+};
 
 export interface BeamGeom { b: number; h: number; flange?: { bf: number; hf: number } }
 

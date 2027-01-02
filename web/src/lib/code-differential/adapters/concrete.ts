@@ -51,6 +51,26 @@ function sizeInTheSheets(s: ShapeInputs, L: number): { b: number; h: number } {
   return d ? { b: d.b, h: d.h } : { b: 0, h: 0 };
 }
 
+/** The strength a line's sheet gives at a station past the start of two of its bottom bars. */
+function anchoredLine(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as BeamInputs & { bottom: [Bars]; top: [Bars]; extra_bottom: Bars & { starts_mm: number }; station_mm: number }, L = i.span_m, w = c.load.w_kN_m!;
+  const nodes = new Map([[1, { id: 1, x: 0, y: 0, z: 3 }], [2, { id: 2, x: L, y: 0, z: 3 }]]);
+  const forces = {
+    elementId: 1, length: L, nStart: 0, nEnd: 0, myStart: 0, myEnd: 0, mzStart: 0, mzEnd: 0, mxStart: 0, mxEnd: 0, vyStart: 0, vyEnd: 0, vzStart: w * L / 2, vzEnd: -w * L / 2, hingeStart: false, hingeEnd: false,
+    qYI: 0, qYJ: 0, qZI: -w, qZJ: -w, distributedLoadsY: [], distributedLoadsZ: [], pointLoadsY: [], pointLoadsZ: [],
+  };
+  const demands = beamDemands({
+    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1 }]]), supportNodes: new Set([1, 2]), shells: { nodes }, sections: new Map([[1, { id: 1, shape: 'rect', b: i.b_mm / 1000, h: i.h_mm / 1000 }]]),
+    groups: [{ id: 1, name: 'V1', kind: 'beam', elements: [1], quads: [], plates: [] }], sets: [{ name: 'U', result: { elementForces: [forces] } }],
+  } as unknown as Parameters<typeof beamDemands>[0]);
+  const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, stirrupDia: i.stirrup.dia_mm, tieDia: i.stirrup.dia_mm, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
+  const rules = rulesFor(code), group = (x: Bars) => ({ count: x.count, dia: x.dia_mm }), none = { count: 0, dia: i.top[0].dia_mm }, from = i.extra_bottom.starts_mm / 1000;
+  const line = rules.beamLine(demands.map((d) => rules.beamRow(d, ctx as never, undefined, fmt)), ctx as never, {
+    bottom: group(i.bottom[0]), top: group(i.top[0]), spanBottom: [group(i.extra_bottom)], supportTop: [none, none], cuts: { bottom: [{ from, to: L - from }] },
+  }, fmt);
+  return { 'line.capacity': line.envelope.find((e) => Math.abs(e.x - i.station_mm / 1000) < 1e-6)?.phiPos ?? null };
+}
+
 function beam(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as BeamInputs;
   const pos = c.load.M_pos_kNm ?? 0, neg = c.load.M_neg_kNm ?? 0, vu = c.load.V_kN ?? 0, nu = c.load.N_kN ?? 0, L = i.span_m;
@@ -140,7 +160,7 @@ export function runConcrete(code: string, c: BankCase): Observed | { error: stri
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
-    return beam(code as SheetCode, c);
+    return c.group === 'beam.anchored' ? anchoredLine(code as SheetCode, c) : beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };
   }
