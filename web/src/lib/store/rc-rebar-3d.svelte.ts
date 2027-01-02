@@ -7,7 +7,6 @@ import type { SheetRows } from './rc-sheets.svelte';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { memberOffsetAt } from '../engine/member-offsets';
 import { rebar3d, type Frame, type Rebar3d, type Rebar3dFrames, type V3 } from '../rc-sheets/rebar-3d';
-import { WORLD } from '../rc-sheets/rebar-3d-geometry';
 import { ghost3d, type Ghost3d } from '../rc-sheets/rebar-3d-ghost';
 import type { PieceOptions } from '../rc-sheets/schedule/pieces';
 import type { SheetFamily } from '../rc-sheets/types';
@@ -140,7 +139,9 @@ export function modelFrames(rows: SheetRows): Rebar3dFrames {
     },
     punching(r) {
       const n = modelStore.nodes.get(r.demand.joint.nodeId);
-      return n ? { ...WORLD, o: v3(n) } : null;
+      if (!n) return null;
+      const j = r.demand.joint, a = ((j.turn ?? 0) * Math.PI) / 180, c = j.centre ?? j.at;
+      return { o: [c.x, c.y, v3(n)[2]], x: [Math.cos(a), Math.sin(a), 0], y: [-Math.sin(a), Math.cos(a), 0], z: [0, 0, 1] };
     },
   };
 }

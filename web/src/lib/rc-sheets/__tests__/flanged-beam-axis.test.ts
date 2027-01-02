@@ -58,6 +58,15 @@ describe('the moments a beam of T section is designed with', () => {
     expect(demand({ ...TEE, rotation: 180 }, 200, 20).combos[0]!.mSpan).toBeCloseTo(20 + 200 * E, 9);
   });
 
+  it('are about mid-depth too in an inverted L, and in a T upside down, which are designed with their web', () => {
+    const L_SHAPE = { ...TEE, shape: 'invL' };
+    for (const [section, rise] of [[L_SHAPE, E], [{ ...L_SHAPE, rotation: 180 }, -E], [{ ...TEE, rotation: 180 }, -E]] as const) for (const pull of [200, -200]) {
+      const d = demand(section, pull, -60), same = demand(WEB, pull, -60 - pull * rise);
+      expect(d.combos[0]!.mSpan).toBeCloseTo(-60 - pull * rise, 9);
+      for (const code of SHEET_CODE_LIST) expect(combo(row(code, d, cage(thin, thick))).ratio, code).toBeCloseTo(combo(row(code, same, cage(thin, thick))).ratio, 9);
+    }
+  });
+
   it('carry the amplification of a soft storey on the moment of the analysis alone', () => {
     const d = demand(TEE, 200, 20, { softStorey: () => ({ moment: 2, shear: 1 }), sets: [{ ...input(TEE, 200, 20).sets[0]!, seismic: true }] });
     expect(d.combos[0]!.mSpan).toBeCloseTo(2 * 20 - 200 * E, 9);

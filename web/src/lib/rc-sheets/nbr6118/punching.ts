@@ -1,6 +1,6 @@
-import { checkSlabJointPunching, slabJointPosition } from '../slab-punching';
+import { checkSlabJointPunching, jointPosition } from '../slab-punching';
 import type { Fmt } from '../format';
-import type { PunchingContext, PunchingDemand, PunchingRow } from '../punching-row';
+import { uncoveredLabel, type PunchingContext, type PunchingDemand, type PunchingRow } from '../punching-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup } from '../types';
 import { alphaV2, nbrMat } from './basis';
 
@@ -30,7 +30,7 @@ export const keOf = (d: number): number => Math.min(2, 1 + Math.sqrt(20 / (d * 1
  */
 export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): PunchingRow {
   const t = nbrMat({ fc: c.fc, fy: c.fy });
-  const position = slabJointPosition(d.joint.nodeId, d.adjoining);
+  const position = jointPosition(d.joint, d.adjoining, 2 * (d.thickness - c.cover - c.topBarDia / 1000), true);
   const r = checkSlabJointPunching({ panelId: d.key, joint: d.joint, position, thickness: d.thickness, cover: c.cover, topBarDiameterMm: c.topBarDia, fc: c.fc, qu: 0, staleAnalysis: false });
   const dd = d.thickness - c.cover - c.topBarDia / 1000;
   const bx = d.joint.b, by = d.joint.h;
@@ -55,7 +55,7 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
   const ok = !unsupported && rhoOk && crushOk;
   const tauRd1 = (rho: number) => 0.13 * ke * (100 * Math.min(rho, 0.02) * t.fck) ** (1 / 3);
   const verifications: CheckLine[] = unsupported
-    ? [check(interior ? 'rcSheets.v.punchingUnsupported' : 'rcSheets.nbr6118.v.punchingEdge', false, { clause: interior ? '19.5' : '19.5.2.3, 19.5.2.4', demand: position.position ?? '—' })]
+    ? [check(interior || position.pattern === 'columnShape' ? uncoveredLabel(position) : 'rcSheets.nbr6118.v.punchingEdge', false, { clause: interior ? '19.5' : '19.5.2.3, 19.5.2.4', demand: position.position ?? '—' })]
     : [
       check('rcSheets.v.punching', rhoOk, { clause: '19.5.3.2', demand: `τSd = ${fmt(gov!.tau, 3)} MPa`, capacity: `τRd1(ρ = 2 %) = ${fmt(tauRd1(0.02), 3)} MPa`, ratio: ratioOf(gov!.tau, tauRd1(0.02)) }),
       ...(rhoOk && gov!.rhoReq > 0 ? [check('rcSheets.nbr6118.v.punchingRho', true, { clause: '19.5.3.2', demand: `ρ ≥ ${fmt(gov!.rhoReq * 100, 3)} %`, capacity: '≤ 2 %' })] : []),

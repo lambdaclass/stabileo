@@ -187,6 +187,14 @@ export function footingLiftingColumns(d: FootingDemand): string[] {
   });
 }
 
+/** The columns standing on a footing whose section does not fill the rectangle they would be read as. */
+const columnsNotRectangular = (d: FootingDemand): string[] =>
+  [...new Set([d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => m.column?.notRectangular).map((m) => m.name))];
+
+/** The straps of a footing whose member the beams' sheets leave out for its section. */
+const strapsLeftOut = (d: FootingDemand): string[] =>
+  [...new Set([d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].flatMap((m) => (m.edge?.balance === 'strap' ? m.edge.partners : []).filter((p) => p.beam?.leftOut).map((p) => `${m.name} – ${p.name}`)))];
+
 function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
   const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
   if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
@@ -223,6 +231,10 @@ function designOf(code: FootingRowCode): FootingRowFn {
   return (d, c, adopted, fmt, cap) => {
     const noBase = () => emptyRow(d, c, check(d.soil ? 'rcSheets.v.footNoService' : 'rcSheets.v.footNoSoil', false, { clause: '§13.3.1.1' }));
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
+    const odd = code.bearingOnly ? [] : columnsNotRectangular(d);
+    if (odd.length) return emptyRow(d, c, check('rcSheets.v.footColumnShape', false, { demand: odd.join(', ') }));
+    const straps = code.bearingOnly ? [] : strapsLeftOut(d);
+    if (straps.length) return emptyRow(d, c, check('rcSheets.v.footStrapShape', false, { demand: straps.join(', ') }));
     if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
     if (!d.piles && !d.soil) return noBase();
     if (d.piles && d.column) return capRow(d, c, adopted, fmt, code) ?? emptyRow(d, c, check('rcSheets.v.footNoService', false, { clause: '§13.4.1.1' }));
@@ -262,11 +274,11 @@ const BEARING_ONLY: FootingRowCode = { ...CIRSOC_ONE_WAY, bearingOnly: true };
 export const uncoveredFootingRow: FootingRowFn = (d, c, adopted, fmt, cap) => {
   const base = footingRowFor(BEARING_ONLY)(d, c, adopted, fmt, cap);
   const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBetweenLines' || l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
-  const none = { dia: 0, spacing: 0 };
+  const none = { dia: 0, spacing: 0 }, straps = d.footing?.outOfScope ? [] : strapsLeftOut(d);
   const strip = (a: FootingAdopted): FootingAdopted => ({ B: a.B, L: a.L, h: a.h, ex: a.ex, ey: a.ey, x: none, y: none, ...(a.straps ? { straps: a.straps } : {}) });
   return {
     ...base, proposed: strip(base.proposed), adopted: strip(base.adopted), x: null, y: null, punching: null, dowels: null,
-    verifications: [...bearing, check('rcSheets.v.footCodeOut', false)], combos: { headers: [], rows: [] },
+    verifications: [...bearing, ...(straps.length ? [check('rcSheets.v.footStrapShape', false, { demand: straps.join(', ') })] : []), check('rcSheets.v.footCodeOut', false)], combos: { headers: [], rows: [] },
     status: 'none', utilization: base.bearing?.utilization ?? 0, steps: base.steps.filter((g) => g.title === 'rcSheets.g.footSoil' || g.title === 'rcSheets.g.footEdge').map((g) => (g.title === 'rcSheets.g.footEdge' ? { ...g, steps: g.steps.filter((x) => !x.label.startsWith('rcSheets.s.footTie')) } : g)), uncovered: true,
     ...(base.edge ? { edge: { ...base.edge, ties: [] } } : {}),
   };

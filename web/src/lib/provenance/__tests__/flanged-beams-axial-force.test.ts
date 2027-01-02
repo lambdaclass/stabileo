@@ -17,8 +17,8 @@ const told = (o: { section?: object; steel?: boolean; flange?: boolean; legacy?:
 } as unknown as FeatureSnapshot, null, o.mode ?? 'pro').changes.some((change) => change.id === 'flanged-beams-axial-force');
 
 describe('who is told of beams with a flange and an axial force', () => {
-  it('a project with a concrete T, under any concrete code', () => {
-    for (const sheets of [undefined, 'cirsoc201-2025', 'en1992-1-1', 'nbr6118-2023', 'nsr10-c-2010']) expect(told({ section: TEE, sheets }), sheets).toBe(true);
+  it('a project with a concrete T or inverted L, under any concrete code', () => {
+    for (const sheets of [undefined, 'cirsoc201-2025', 'en1992-1-1', 'nbr6118-2023', 'nsr10-c-2010']) for (const shape of ['T', 'invL']) expect(told({ section: { ...TEE, shape }, sheets }), `${shape} ${sheets}`).toBe(true);
   });
   it('one whose beams take the slab as their flange under CIRSOC 201 or ACI 318-19, wherever the option is kept', () => {
     for (const sheets of [undefined, 'cirsoc201-2025', 'aci318-19']) expect(told({ flange: true, sheets }), sheets).toBe(true);

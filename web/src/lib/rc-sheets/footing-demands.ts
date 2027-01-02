@@ -176,7 +176,7 @@ export function footingDemands(m: FootingDemandInput): FootingDemand[] {
     const z = p.z ?? 0;
     return {
       key: `footing:n${n}`, name: col?.name || `N${n}`, level: m.levelAt?.(z), nodeId: n, at: { ...at, z },
-      column: col ? { b: col.b, h: col.h, ...(col.rowKey ? { rowKey: col.rowKey } : {}), ...(col.storey ? { storey: col.storey } : {}) } : null,
+      column: col ? { b: col.b, h: col.h, ...(col.notRectangular ? { notRectangular: true as const } : {}), ...(col.rowKey ? { rowKey: col.rowKey } : {}), ...(col.storey ? { storey: col.storey } : {}) } : null,
       ...read, soil: null,
     };
   };

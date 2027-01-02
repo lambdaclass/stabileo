@@ -360,6 +360,8 @@ const overlay: Record<string, string> = {
   "flex.out.phiPn0": "φPn₀ (axial puro)",
   "float.elementRigid": "Rígida (marco)",
   "float.thermalUniformTip": "ΔTg: cambio de temperatura de toda la barra, igual en toda la sección. La alarga (+) o la acorta (−); si los apoyos no la dejan, aparece esfuerzo axial.",
+  "floors.need.lateral": "resistencia lateral (muros o núcleo)",
+  "floors.out.seismic": "en zona sísmica necesita muros que lleven el sismo, y acá no los hay",
   "fm.banner": "2D · marcos y reticulados · barras de Euler–Bernoulli (se desprecia la deformación por corte)",
   "fm.banner3d": "3D · marcos y reticulados espaciales · barras de Euler–Bernoulli, torsión de Saint-Venant",
   "fm.s1.barsNote": "Cada barra de marco aporta 3 (N, Q, M en un extremo; el otro sale del equilibrio de la propia barra), una menos por cada extremo articulado; cada barra de reticulado aporta 1 (N).",

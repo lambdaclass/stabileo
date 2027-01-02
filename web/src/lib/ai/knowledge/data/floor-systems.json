@@ -1,0 +1,74 @@
+{
+  "schema": "stabileo.knowledge.floors/1",
+  "version": 1,
+  "status": "experimental",
+  "systems": [
+    {
+      "id": "floor.solid.beams", "family": "monolithic", "modality": "generates", "slab": "solid", "beams": true,
+      "spanM": [3, 6], "params": { "maxAspect": 2 },
+      "byCode": { "en-1992-1-1": { "simpleDivisor": 25, "oneEndDivisor": 27, "continuousDivisor": 29, "minDepthM": 0.12, "stepM": 0.01 } },
+      "excludes": [], "needs": ["lateral"],
+      "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
+      "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },
+      "sources": [{ "id": "HOR-034", "at": "panel size and slab thickness" }, { "id": "ACI 318-19", "at": "7.3.1.1, 8.3.1.2" }, { "id": "IStructE, Conceptual design of buildings, 2020", "at": "Table 8.5, p. 110 (EN 1992-1-1)" }]
+    },
+    {
+      "id": "floor.joist.beams", "family": "monolithic", "modality": "generates", "slab": "joist", "beams": true,
+      "spanM": [5, 9.5], "params": { "simpleDivisor": 16, "oneEndDivisor": 18.5, "continuousDivisor": 21, "maxRibDepthRatio": 3.5, "minDepthM": 0.2, "stepM": 0.05 },
+      "byCode": { "en-1992-1-1": { "simpleDivisor": 16, "oneEndDivisor": 20.8, "continuousDivisor": 24, "barsM": 0.04 } },
+      "excludes": [], "needs": ["lateral"],
+      "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
+      "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },
+      "sources": [{ "id": "ACI 318-19", "at": "9.3.1.1, 9.8.1" }, { "id": "EN 1992-1-1", "at": "Table 7.4N, 7.4.2(2)" }, { "id": "Cobb, Structural Engineer's Pocket Book, 3rd ed.", "at": "p. 121" }]
+    },
+    {
+      "id": "floor.flat.plate", "family": "monolithic", "modality": "generates", "slab": "solid", "beams": false,
+      "spanM": [4, 7.5], "params": { "edgeDivisor": 30, "innerDivisor": 33, "minDepthM": 0.16, "maxDepthM": 0.3, "stepM": 0.01, "maxColumnDivisor": 12, "maxAspect": 2, "maxNeighbourRatio": 1.5 },
+      "byCode": { "en-1992-1-1": { "divisor": 25, "maxDepthM": 0.35 } },
+      "excludes": ["seismic"], "needs": ["punching", "lateral"],
+      "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
+      "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },
+      "sources": [{ "id": "ACI 318-19", "at": "8.3.1.1, 22.6.5" }, { "id": "EN 1992-1-1", "at": "6.4.3, 6.4.4" }, { "id": "IStructE, Conceptual design of buildings, 2020", "at": "Table 8.5, p. 110" }]
+    },
+    {
+      "id": "floor.waffle", "family": "monolithic", "modality": "generates", "slab": "waffle", "beams": false,
+      "spanM": [7, 9], "params": { "divisor": 20, "maxRibDepthRatio": 3.5, "minDepthM": 0.3, "maxDepthM": 0.45, "stepM": 0.05, "maxColumnDivisor": 12, "maxAspect": 1.5, "maxNeighbourRatio": 1.5 },
+      "excludes": ["seismic"], "needs": ["punching", "lateral"],
+      "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
+      "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },
+      "sources": [{ "id": "Cobb, Structural Engineer's Pocket Book, 3rd ed.", "at": "p. 121" }, { "id": "ACI 318-19", "at": "9.8.1, 22.6.5" }, { "id": "EN 1992-1-1", "at": "5.3.1(6), 6.4.4" }]
+    },
+    {
+      "id": "floor.hollowcore.beams", "family": "precast", "modality": "generates", "slab": "hollowCore", "beams": true,
+      "spanM": [5, 10], "params": { "maxSpanDepth": 35, "toppingM": 0.05 },
+      "excludes": [], "needs": ["producer", "bearing", "diaphragm", "wetJoints"],
+      "codes": ["any"],
+      "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "no" },
+      "sources": [{ "id": "CPCI Design Manual, 5th ed.", "at": "2.2.2, p. 2-8" }, { "id": "PCI, Designing with Precast and Prestressed Concrete", "at": "p. 4A-6" }]
+    },
+    {
+      "id": "floor.doubletee", "family": "precast", "modality": "conceptual",
+      "spanM": [12, 24], "params": { "minDivisor": 25, "maxDivisor": 35 },
+      "excludes": [], "needs": ["producer", "prestress", "bearing", "diaphragm"],
+      "codes": ["any"],
+      "capabilities": { "predimension": "partial", "generate": "no", "analyse": "no", "verify": "no" },
+      "sources": [{ "id": "CPCI Design Manual, 5th ed.", "at": "2.2.2, p. 2-8" }]
+    },
+    {
+      "id": "frame.precast.pinned", "family": "precast", "modality": "conceptual",
+      "spanM": [5, 12], "params": {},
+      "excludes": [], "needs": ["pinnedJoints", "bracing", "erection"],
+      "codes": ["any"],
+      "capabilities": { "predimension": "no", "generate": "no", "analyse": "no", "verify": "no" },
+      "sources": [{ "id": "HOR-065", "at": "skeletal frames" }]
+    },
+    {
+      "id": "floor.flat.posttensioned", "family": "monolithic", "modality": "conceptual",
+      "spanM": [6, 13], "params": { "minDivisor": 30, "maxDivisor": 40 },
+      "excludes": ["seismic"], "needs": ["tendons", "punching", "lateral"],
+      "codes": ["any"],
+      "capabilities": { "predimension": "partial", "generate": "no", "analyse": "no", "verify": "no" },
+      "sources": [{ "id": "IStructE, Conceptual design of buildings, 2020", "at": "Table 8.5, p. 110" }]
+    }
+  ]
+}

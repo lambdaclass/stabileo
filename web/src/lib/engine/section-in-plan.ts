@@ -25,3 +25,12 @@ export function planTurn(e: TurnedMember, a: Pt, b: Pt, sections?: ReadonlyMap<n
   const near = turn + 180 * Math.round((roll - turn) / 180);
   return Math.round(near * 1e9) / 1e9 + 0;
 }
+
+/** An upright member's section in plan with its axes named for X and Y: `x` the one nearest X, heading its way, `y` square to it, and the section's sides along them. */
+export interface PlanSection { x: V2; y: V2; b: number; h: number; turn: number }
+
+export function planSection(ax: PlanAxes, b: number, h: number): PlanSection {
+  const depthFirst = Math.abs(ax.h[0]) >= Math.abs(ax.b[0]) - 1e-9, u = depthFirst ? ax.h : ax.b, l = Math.hypot(u[0], u[1]) * (u[0] < 0 ? -1 : 1);
+  const x: V2 = [u[0] / l + 0, u[1] / l + 0], turn = (Math.atan2(x[1], x[0]) * 180) / Math.PI;
+  return { x, y: [-x[1] + 0, x[0]], ...(depthFirst ? { b: h, h: b } : { b, h }), turn: Math.abs(turn) < 1e-6 ? 0 : turn };
+}

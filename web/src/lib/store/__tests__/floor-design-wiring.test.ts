@@ -250,7 +250,7 @@ describe('detailingStore.generateFloors — the production command', () => {
     modelStore.addSurfaceLoad3D(quad, 12, 1);
     publishCombinations(
       [{ elementId: quad, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx: 40, my: 30, mxy: 8, vonMises: 0 }],
-      columns, -220,
+      columns, -30,
     );
     const r = detailingStore.generateFloors();
     const a = r!.assemblies[0];
@@ -265,12 +265,27 @@ describe('detailingStore.generateFloors — the production command', () => {
     const slab = a.families?.find((f) => f.family === 'slab');
     expect(slab, 'the production run must persist a slab design record').toBeTruthy();
     expect(slab!.certificate.status).toBe('CERTIFIED');
+    if (slab!.family !== 'slab') throw new Error('narrowing');
+    for (const p of slab!.punching) expect(p.utilization).toBeLessThan(1);
     expect(cond('allApplicableFamiliesCertified').passed).toBe(true);
 
     // And it is bound to the real steel: the record's bars are this assembly's bars.
     const ids = new Set(a.bars.map((b) => b.id));
     expect(slab!.barIds.length).toBeGreaterThan(0);
     for (const id of slab!.barIds) expect(ids.has(id), id).toBe(true);
+  });
+
+  it('certifies no panel whose corner columns only hold with slab out to their outer faces', () => {
+    const { quad, columns } = buildSlabModel();
+    modelStore.addSurfaceLoad3D(quad, 12, 1);
+    publishCombinations([{ elementId: quad, sigmaXx: 0, sigmaYy: 0, tauXy: 0, mx: 40, my: 30, mxy: 8, vonMises: 0 }], columns, -220);
+    const slab = detailingStore.generateFloors()!.assemblies[0].families!.find((f) => f.family === 'slab')!;
+    if (slab.family !== 'slab') throw new Error('narrowing');
+    for (const p of slab.punching) {
+      expect(p.perimeter!.bo).toBeCloseTo(0.4 + p.perimeter!.d, 9);
+      expect(p.utilization).toBeGreaterThan(1);
+    }
+    expect(slab.certificate.status).toBe('FAILED');
   });
 
   it('records the raw mx, my and mxy the design read, not only the transform', () => {
@@ -483,8 +498,10 @@ describe('punching F_direct — what beams deliver into the joint', () => {
     expect(Math.abs(joint.equilibriumResidual!)).toBeLessThan(1e-6);
 
     // The same joint with NO delivery would carry the full step less q·A:
-    // removing the beam must raise Vu by exactly the deducted 50.
-    const vuWithBeam = joint.Vu;
+    // removing the beam must raise what the slab brings by exactly the deducted 50; the beam's width
+    // leaves the slab's edge with it, so the load inside the perimeter is counted apart.
+    const crossing = (p: typeof joint) => p.Vu + p.contributions![0].loadInsidePerimeter;
+    const withBeam = crossing(joint);
     /**
      * `deleteEntities` takes ONE object argument.
      *
@@ -517,7 +534,7 @@ describe('punching F_direct — what beams deliver into the joint', () => {
     if (slab2.family !== 'slab') throw new Error('narrowing');
     const joint2 = slab2.punching.find((p) => p.nodeId === top[0])!;
     expect(joint2.contributions![0].directlyDelivered).toBeCloseTo(0, 6);
-    expect(joint2.Vu - vuWithBeam).toBeCloseTo(50, 6);
+    expect(crossing(joint2) - withBeam).toBeCloseTo(50, 6);
     // And the beam is not merely force-less but gone, so `directlyDelivered: 0` is the absence
     // of a member rather than the absence of its results.
     expect(modelStore.model.elements.has(beam)).toBe(false);

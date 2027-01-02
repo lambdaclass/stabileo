@@ -43,8 +43,12 @@ CONCRETE_OPTIONS = {
 }
 
 
-def presence(quantity, value, note=None):
-    out = dict(quantity=quantity, kind='presence', value=value, clause='-', source='national-practice')
+# shape, what becomes of a column of it, and of a beam
+MEMBER_SHAPES = (('rect', 'designed', 'designed'), ('CHS', 'left-out', 'left-out'), ('RHS', 'left-out', 'left-out'), ('L', 'left-out', 'left-out'), ('T', 'left-out', 'designed'), ('invL', 'left-out', 'designed'))
+
+
+def presence(quantity, value, note=None, source='national-practice'):
+    out = dict(quantity=quantity, kind='presence', value=value, clause='-', source=source)
     if note:
         out['note'] = note
     return out
@@ -61,6 +65,16 @@ def cases():
         out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/steel-role-absent/%s' % country, group='absent-role',
                         inputs=dict(country=country, unset=['steel']), hypotheses=['the project of the country with its steel role left unbound, as an older or imported project may be'], load={},
                         expect=[presence('steel.sheet', c['steel'], 'the steel code a new project of the country designs to, never another country\'s')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/concrete-role-absent/%s' % country, group='absent-role',
+                        inputs=dict(country=country, unset=['concrete']), hypotheses=['the project of the country with its concrete role left unbound, as an older or imported project may be'], load={},
+                        expect=[presence('concrete.sheet', c['concrete'], 'the concrete code a new project of the country designs to, never another country\'s')], required=['selection']))
+    for country in ('AR', 'US', 'EU', 'BR', 'IN', 'TR', 'MX', 'PE'):
+        for shape, column, beam in MEMBER_SHAPES:
+            out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/member-shape/%s/%s' % (shape, country), group='member-shape',
+                            inputs=dict(country=country, portal=dict(shape=shape, b_mm=500, h_mm=500, web_mm=0 if shape in ('rect', 'CHS') else 100 if shape == 'RHS' else 200, flange_mm=0 if shape in ('rect', 'CHS') else 100 if shape == 'RHS' else 150)),
+                            hypotheses=['a portal of concrete whose two columns and beam have this section, solved and taken to the sheets of the project\'s code',
+                                        'a section has the strength of its own concrete: the sheets reckon a rectangle, so they design a rectangle, and a beam whose web is one by its web, and say of any other that they do not'], load={},
+                            expect=[presence('column.sheet', column, source='statics'), presence('beam.sheet', beam, source='statics')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):

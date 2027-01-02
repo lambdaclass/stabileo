@@ -18,6 +18,14 @@ less those of the same frame without the slab, in kN/m²:
 | 6 × 5.5 m | 3.16 (+13 %) | 4.35 (+14 %) | 2.48 (−1 %) |
 | 8 × 8 m | 3.00 (+7 %) | 4.10 (+8 %) | 2.47 (−1 %) |
 | 12 × 10 m | 2.64 (−6 %) | 3.56 (−6 %) | 2.53 (+1 %) |
+| 6 × 3 m | 2.00 (−29 %) | 2.60 (−32 %) | 2.50 |
+| 6 × 4.2 m | 2.23 (−20 %) | 2.94 (−23 %) | 2.50 |
+| 6 × 5.4 m | 2.36 (−16 %) | 3.13 (−18 %) | 2.50 |
+| 6 × 5.41 m | 3.24 (+16 %) | 4.45 (+17 %) | 2.50 |
+
+The error grows as the panel narrows: at its worst about 0.95/width with planks 0.30 m and 0.86/width with
+planks 0.20 m, the width in metres, on either side. The joists and the waffles stay within 3 % in panels 3 m
+wide or more.
 
 Before each analysis the area load now takes the difference with the members the slab has in the model
 (`web/src/lib/model/building/slab-rib-weight.ts`), and every panel of the table weighs what its sheet

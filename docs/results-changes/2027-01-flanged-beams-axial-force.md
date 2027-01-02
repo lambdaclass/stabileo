@@ -2,10 +2,10 @@
 
 A moment together with an axial force needs an axis. The reinforcement sheets take a beam's resistance about mid-depth, with the axial force there. Two readings used another axis:
 
-- A bar modelled with a T section. The analysis gives its moments about the centroid, which stands above mid-depth. Every concrete code compared them with a resistance about mid-depth.
+- A bar modelled with a T or an inverted L section. The analysis gives its moments about the centroid, which stands above mid-depth. Every concrete code compared them with a resistance about mid-depth: that of the T, or that of the web alone for an inverted L and for a T upside down.
 - A rectangular bar that takes the slab as its flange, under CIRSOC 201 and ACI 318-19. The engine gives that section's resistance about the centroid of the T, and the sheets compared it with a moment about mid-depth.
 
-Both now use mid-depth: the moment of a T is taken there, `M = Mg + N·e` with compression positive, and so is the resistance the engine gives. The steps of the sheet state the axis and `e`. Deflections keep the moments about the centroid, which is where curvature takes them.
+Both now use mid-depth: the moment of a T or an inverted L is taken there, `M = Mg + N·e` with compression positive, and so is the resistance the engine gives. The steps of the sheet state the axis and `e`. Deflections keep the moments about the centroid, which is where curvature takes them.
 
 Web 25 × 55 cm, flange 12 cm thick, H-25 concrete, 3 cm of cover, 4Ø16 on the face the moment pulls and 2Ø10 on the other. The ratio of the combination:
 

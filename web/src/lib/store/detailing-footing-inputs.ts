@@ -34,7 +34,8 @@ import { resultsStore } from './results.svelte';
 // The app's own member classifier, shared with `member-context.ts`. Punching applicability
 // must not depend on the design run having populated `verificationStore.contexts`.
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
-import { computeLocalAxes3D } from '../engine/local-axes-3d';
+import { notRectangular } from './column-shape';
+import { columnInPlan, concreteBeamsAt, momentStep, nodesHeldOtherwise } from './slab-joint-members';
 import { withCaseEffects, singleSolveModel } from '../engine/case-effects';
 import type { ModelData } from '../engine/solver-service';
 // A store is a locale boundary, and these readings cross it where the store did.
@@ -168,7 +169,8 @@ export function collectFootingColumns(): Map<number, FootingColumn> {
     const el = modelStore.model.elements.get(f.columnElementId);
     if (!el) continue;
     const sec = modelStore.model.sections.get(el.sectionId);
-    if (!sec?.b || !sec?.h) continue;
+    const other = notRectangular(f.columnElementId);
+    if (!other && (!sec?.b || !sec?.h)) continue;
     // The starters must lap with the bars the verifier ACCEPTED for that column, so they are
     // read from the design outcome rather than invented here. `accepted` is present only for
     // a VERIFIED outcome, which is the right gate: starters lapping into steel that was
@@ -178,7 +180,7 @@ export function collectFootingColumns(): Map<number, FootingColumn> {
     const tie = accepted?.stirrups?.diameter;
     out.set(f.columnElementId, {
       elementId: f.columnElementId,
-      b: sec.b, h: sec.h,
+      b: sec?.b ?? 0, h: sec?.h ?? 0, ...(other ? { notRectangular: true as const } : {}),
       ...(bars ? { bars } : {}),
       ...(tie ? { tieDiaMm: tie } : {}),
     });
@@ -380,41 +382,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
     return sum + deliveredAt((setId === 0 ? singleLoads : solvedLoads).get(nodeId) ?? [], factorsBySet.get(setId), setId);
   };
 
-  /** Step in the column end moments across the joint, kN·m, about global x and y. */
-  const momentStep = (
-    legsHere: readonly Leg[], forces: ReadonlyMap<number, ElementForces3D>,
-  ): { x: number; y: number } => {
-    let mx = 0;
-    let my = 0;
-    for (const leg of legsHere) {
-      const f = forces.get(leg.elementId);
-      const el = modelStore.model.elements.get(leg.elementId);
-      if (!f || !el) continue;
-      const ni = modelStore.model.nodes.get(el.nodeI);
-      const nj = modelStore.model.nodes.get(el.nodeJ);
-      if (!ni || !nj) continue;
-      // Moment the ELEMENT exerts on the JOINT: the I-end fields are NOT inverted
-      // (m_start = f_i), the J-end fields ARE (m_end = −f_j), so element→joint is
-      // −reported at I and +reported at J. The local components must then be
-      // projected to global with the element's OWN frame — a column modelled
-      // top→base has ey flipped relative to the same column modelled base→top,
-      // so reading local my/mz without projecting gives the moment of a
-      // different building depending on how each member was drawn.
-      const axes = computeLocalAxes3D(
-        { id: ni.id, x: ni.x, y: ni.y, z: ni.z ?? 0 },
-        { id: nj.id, x: nj.x, y: nj.y, z: nj.z ?? 0 },
-      );
-      const [mmx, mmy, mmz] = leg.end === 'start'
-        ? [-f.mxStart, -f.myStart, -f.mzStart]
-        : [f.mxEnd, f.myEnd, f.mzEnd];
-      // M = mmx·ex + mmy·ey + mmz·ez — keep the two horizontal (joint-transfer)
-      // components. For a vertical column ex is vertical and drops out here.
-      mx += mmx * axes.ex[0] + mmy * axes.ey[0] + mmz * axes.ez[0];
-      my += mmx * axes.ex[1] + mmy * axes.ey[1] + mmz * axes.ez[1];
-    }
-    return { x: mx, y: my };
-  };
-
+  const held = nodesHeldOtherwise();
   const out = new Map<number, SlabColumnJoint>();
   for (const [nodeId, legsHere] of legs) {
     // Deterministic under any element iteration order.
@@ -426,6 +394,9 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
     // is.
     const perimeterLeg = below ?? above;
     if (!perimeterLeg) continue;
+    const node = modelStore.model.nodes.get(nodeId)!;
+    const { plan, off, aligned } = columnInPlan(nodeId, ordered, perimeterLeg);
+    const alone = !others.has(nodeId) && !held.has(nodeId) && ordered.length === (below ? 1 : 0) + (above ? 1 : 0) && aligned;
 
     const forces: SlabJointForce[] = [];
     for (const set of sets) {
@@ -434,7 +405,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
       // A combination with no force for either column carries no free body, so it is omitted
       // rather than entered as a pair of zeros that would read as a measured null step.
       if (ab === null && aa === null) continue;
-      const m = momentStep(ordered, set.forces);
+      const m = momentStep(ordered, set.forces, plan);
       forces.push({
         combinationId: set.id,
         combinationName: set.name,
@@ -446,13 +417,17 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
       });
     }
 
-    const node = modelStore.model.nodes.get(nodeId);
     out.set(nodeId, {
       nodeId,
-      at: { x: node?.x ?? 0, y: node?.y ?? 0 },
+      at: { x: node.x, y: node.y },
+      ...(Math.hypot(off.x, off.y) > 1e-9 ? { centre: { x: node.x + off.x, y: node.y + off.y } } : {}),
+      ...(plan.turn ? { turn: plan.turn } : {}),
       columnElementId: perimeterLeg.elementId,
-      b: perimeterLeg.b,
-      h: perimeterLeg.h,
+      ...(perimeterLeg.b && perimeterLeg.h && notRectangular(perimeterLeg.elementId) ? { notRectangular: true as const } : {}),
+      b: plan.b,
+      h: plan.h,
+      ...(alone ? { alone } : {}),
+      edgeBeams: concreteBeamsAt(nodeId, others.get(nodeId) ?? []),
       elementBelow: below?.elementId ?? null,
       elementAbove: above?.elementId ?? null,
       forces,

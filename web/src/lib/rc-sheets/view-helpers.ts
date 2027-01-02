@@ -35,11 +35,12 @@ export type PlanSide = 'px' | 'py' | 'nx' | 'ny';
  * (`free`), as an SVG path through `X`, `Y` (screen y down, so the plan's y is reversed); rounded
  * corners are quarter circles about the column's corners, swept the way that keeps them `off` out.
  */
-export function ringPath(o: { bx: number; by: number; off: number; rounded: boolean; free: ReadonlySet<PlanSide>; X: (x: number) => number; Y: (y: number) => number; k: number }): string {
+export function ringPath(o: { bx: number; by: number; off: number; rounded: boolean; free: ReadonlySet<PlanSide>; ends?: Partial<Record<PlanSide, number>>; X: (x: number) => number; Y: (y: number) => number; k: number }): string {
   const { bx, by, off, free, X, Y, k } = o, r = o.rounded;
   const ex = bx + off, ey = by + off;
-  const xa = free.has('nx') ? -bx : -ex, xb = free.has('px') ? bx : ex;
-  const ya = free.has('ny') ? -by : -ey, yb = free.has('py') ? by : ey;
+  const end = (s: PlanSide, face: number, closed: number) => (free.has(s) ? o.ends?.[s] ?? face : closed);
+  const xa = -end('nx', bx, ex), xb = end('px', bx, ex);
+  const ya = -end('ny', by, ey), yb = end('py', by, ey);
   const parts: string[] = [];
   const seg = (x1: number, y1: number, x2: number, y2: number) => parts.push(`M ${X(x1)} ${Y(y1)} L ${X(x2)} ${Y(y2)}`);
   const arc = (cx: number, cy: number, a0: number, a1: number) => {

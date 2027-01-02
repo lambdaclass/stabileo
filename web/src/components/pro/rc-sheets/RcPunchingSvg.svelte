@@ -9,35 +9,39 @@
   import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { PunchingFigure } from '../../../lib/rc-sheets/punching-row';
   import { ringPath } from '../../../lib/rc-sheets/view-helpers';
-  import { freeSides } from '../../../lib/rc-sheets/punching-bars';
+  import { freeSides, shortEdge, slabEnds } from '../../../lib/rc-sheets/punching-bars';
 
   let { fig, name }: { fig: PunchingFigure; name: string } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
 
-  const free = $derived(freeSides(fig));
+  const free = $derived(freeSides(fig)), ends = $derived(slabEnds(fig));
 
   const SIZE = 250, PAD = 34;
   const bx = $derived(fig.b / 2), by = $derived(fig.h / 2);
   const reach = $derived(fig.offset + (fig.reinforcement ? Math.max(0, fig.reinforcement.extent - fig.offset) : 0));
   const margin = $derived(Math.max(0.25, 0.6 * reach));
-  // The slab drawn: out to the perimeter and a margin, stopped at the column face on a free side.
+  // The slab drawn: out to the perimeter and a margin, stopped where it ends on a free side.
   const box = $derived({
-    x0: free.has('nx') ? -bx : -(bx + reach + margin), x1: free.has('px') ? bx : bx + reach + margin,
-    y0: free.has('ny') ? -by : -(by + reach + margin), y1: free.has('py') ? by : by + reach + margin,
+    x0: -(ends.nx ?? bx + reach + margin), x1: ends.px ?? bx + reach + margin,
+    y0: -(ends.ny ?? by + reach + margin), y1: ends.py ?? by + reach + margin,
   });
-  const k = $derived((SIZE - 2 * PAD) / Math.max(box.x1 - box.x0, box.y1 - box.y0));
-  const X = (x: number) => PAD + (x - box.x0) * k;
-  const Y = (y: number) => PAD + (box.y1 - y) * k;
-  const W = $derived(2 * PAD + (box.x1 - box.x0) * k), H = $derived(2 * PAD + (box.y1 - box.y0) * k);
+  const view = $derived({ x0: Math.min(box.x0, -bx), x1: Math.max(box.x1, bx), y0: Math.min(box.y0, -by), y1: Math.max(box.y1, by) });
+  const k = $derived((SIZE - 2 * PAD) / Math.max(view.x1 - view.x0, view.y1 - view.y0));
+  const X = (x: number) => PAD + (x - view.x0) * k;
+  const Y = (y: number) => PAD + (view.y1 - y) * k;
+  const W = $derived(2 * PAD + (view.x1 - view.x0) * k), H = $derived(2 * PAD + (view.y1 - view.y0) * k);
 
-  const ring = (off: number, rounded: boolean): string => ringPath({ bx, by, off, rounded, free, X, Y, k });
+  const ring = (off: number, rounded: boolean): string => ringPath({ bx, by, off, rounded, free, ends, X, Y, k });
   const lines = $derived(fig.reinforcement ? Array.from({ length: fig.reinforcement.lines }, (_, i) => fig.reinforcement!.spacing / 2 + i * fig.reinforcement!.spacing) : []);
+  const short = $derived(shortEdge(fig));
   const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const offLabel = $derived(fig.rounded ? `2d = ${cm(fig.offset)} cm` : `d/2 = ${cm(fig.offset)} cm`);
   const ties = (n: number, half: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -half / 2 + (i * half) / (n - 1)));
   const integrityX = $derived(fig.integrity ? ties(fig.integrity.x, by) : []);
   const integrityY = $derived(fig.integrity ? ties(fig.integrity.y, bx) : []);
-  const edges = $derived([...free].map((s) => s === 'px' ? { x1: X(bx), y1: Y(box.y0), x2: X(bx), y2: Y(box.y1) } : s === 'nx' ? { x1: X(-bx), y1: Y(box.y0), x2: X(-bx), y2: Y(box.y1) } : s === 'py' ? { x1: X(box.x0), y1: Y(by), x2: X(box.x1), y2: Y(by) } : { x1: X(box.x0), y1: Y(-by), x2: X(box.x1), y2: Y(-by) }));
+  const edges = $derived([...free].map((s) => s === 'px' || s === 'nx'
+    ? { x1: X(s === 'px' ? box.x1 : box.x0), y1: Y(box.y0), x2: X(s === 'px' ? box.x1 : box.x0), y2: Y(box.y1) }
+    : { x1: X(box.x0), y1: Y(s === 'py' ? box.y1 : box.y0), x2: X(box.x1), y2: Y(s === 'py' ? box.y1 : box.y0) }));
 </script>
 
 <figure class="rpu-fig" data-testid="rc-punching-figure" data-position={fig.position}>
@@ -59,6 +63,7 @@
   <ul class="rpu-notes">
     <li>{tp('rcSheets.punchFig.perimeter', { bo: fmt(fig.bo), d: cm(fig.d) })} — {fig.clause}</li>
     <li>{t(`rcSheets.punchFig.pos.${fig.position}`)}</li>
+    {#if short !== null}<li class="warn" data-testid="rc-punching-short-edge">{tp('rcSheets.punchFig.edgeAt', { e: cm(short) })}</li>{/if}
     {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (${planAxis('x')}) · ${fig.integrity.y} (${planAxis('y')})`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
     {#if fig.reinforcement}
       <li class="warn">{tpn('rcSheets.punchFig.stirrups', fig.reinforcement.lines, { dia: fig.reinforcement.legDiameter, s: cm(fig.reinforcement.spacing), legs: fig.reinforcement.legs, ext: cm(fig.reinforcement.extent) })} — {fig.reinforcement.clause}</li>

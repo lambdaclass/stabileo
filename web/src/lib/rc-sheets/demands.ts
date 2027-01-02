@@ -8,6 +8,7 @@ import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import { centroidRise } from './moment-axis';
 import type { SlabBeside } from '../engine/design/beam-flange';
+import { beamRectangle, isRectangle } from './section-shape';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
@@ -17,13 +18,14 @@ import type { StoreyStability, StoreyCaseStability } from '../engine/design/sway
 import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
 import type { LintelCombo, WallComboForces, WallDemand } from './wall-row';
 import type { PunchingDemand } from './punching-row';
-import type { SlabJointForce } from './slab-punching';
+import { withSlabEdges, type SlabJointForce } from './slab-punching';
 import type { Signed } from './types';
 import type { LevelGeometry, PlanBeam, PlanColumn } from './slab-plan';
 import type { CutForces } from './piers';
 import { computeLocalAxes3D, memberRoll, sectionTurn, statedLocalY } from '../engine/local-axes-3d';
-import { planAxes, planExtent } from '../engine/section-in-plan';
+import { planAxes, planExtent, planSection, type PlanSection } from '../engine/section-in-plan';
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
+import { slabContour, type ContourEdge } from '../engine/detailing/slab-free-edge';
 import { holds, meets } from './support-end';
 import { unbentPoints } from './pulled-through';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
@@ -67,8 +69,10 @@ export interface DemandSet {
 export interface DemandInput {
   nodes: ReadonlyMap<number, Pt>;
   elements: ReadonlyMap<number, El>;
-  sections: ReadonlyMap<number, { id: number; b?: number; h?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
+  sections: ReadonlyMap<number, { id: number; b?: number; h?: number; a?: number; rotation?: number; shape?: string; tw?: number; tf?: number }>;
   supportNodes: ReadonlySet<number>;
+  /** Nodes something other than a member or a shell gives a moment to. */
+  actedNodes?: ReadonlySet<number>;
   shells: ShellModel;
   groups: readonly DemandGroup[];
   sets: readonly DemandSet[];
@@ -262,18 +266,20 @@ function shearJumps(by: Map<number, ElementForces3D>, left: { e: El; forward: bo
   });
 }
 
-/** The least width and depth among a run's pieces: a piece of smaller section is checked with no more than it has. Null where one has no rectangle. */
+/** The least width and depth among a column's pieces: a piece of smaller section is checked with no more than it has. Null where one is no rectangle. */
 function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
   const secs = run.map(({ e }) => m.sections.get(e.sectionId));
-  if (!secs.every((x) => x?.b && x?.h)) return null;
+  if (!secs.every(isRectangle)) return null;
   return { b: Math.min(...secs.map((x) => x!.b!)), h: Math.min(...secs.map((x) => x!.h!)) };
 }
 
-const turnOf = (m: DemandInput, e: El): number => {
+type Turned = Pick<DemandInput, 'nodes' | 'sections'>;
+const turnOf = (m: Turned, e: El): number => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   return (((a && b ? sectionTurn(e, a, b, m.sections) : memberRoll(e, m.sections)) % 360) + 360) % 360;
 };
-const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
+const upsideDown = (m: DemandInput, e: El): boolean => { const r = turnOf(m, e); return r > 90 && r < 270; };
+const quarterOf = (m: Turned, e: El): 'upright' | 'turned' | null => {
   const r = turnOf(m, e) % 180;
   return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
 };
@@ -285,12 +291,11 @@ export function bending(m: DemandInput, e: El, f: StationForces): StationForces 
   return { ...f, my: c * f.my - s * f.mz + 0, mz: s * f.my + c * f.mz + 0, vy: c * f.vy - s * f.vz + 0, vz: s * f.vy + c * f.vz + 0 };
 }
 
-/** How far a T's axis, its centroid, stands above the middle of the depth it has as placed, m: below it, negative, where the T hangs upside down. */
+/** How far the axis of a T or an inverted L, its centroid, stands above the middle of the depth it has as placed, m: below it, negative, where it hangs upside down. */
 function axisRise(m: DemandInput, e: El): number {
-  const s = m.sections.get(e.sectionId);
-  if (s?.shape !== 'T' || !s.tw || !s.tf || !s.b || !s.h) return 0;
-  const r = turnOf(m, e);
-  return quarterOf(m, e) === 'turned' ? 0 : centroidRise(s.tw, s.h, { bf: s.b, hf: s.tf }) * (r > 90 && r < 270 ? -1 : 1);
+  const s = m.sections.get(e.sectionId), web = beamRectangle(s);
+  if (!web || isRectangle(s) || quarterOf(m, e) === 'turned') return 0;
+  return centroidRise(web.b, web.h, { bf: s!.b!, hf: s!.tf! }) * (upsideDown(m, e) ? -1 : 1);
 }
 
 /** A beam's forces with the moment about mid-depth, where the sheets take a section's strength. */
@@ -299,12 +304,15 @@ function aboutMidDepth(m: DemandInput, e: El, f: StationForces): StationForces {
   return rise && s.n ? { ...s, my: s.my - s.n * rise } : s;
 }
 
+/** The rectangle a beam is designed with as its section stands; null for a shape the sheets do not design, a T or an inverted L on its side among them. */
+export function sectionAsBent(m: Turned, e: El): { b: number; h: number } | null {
+  const s = m.sections.get(e.sectionId), r = beamRectangle(s);
+  if (!r || quarterOf(m, e) !== 'turned') return r;
+  return isRectangle(s) ? { b: r.h, h: r.b } : null;
+}
+
 function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
-  const secs = run.map(({ e }) => {
-    const s = m.sections.get(e.sectionId);
-    if (!s?.b || !s?.h) return null;
-    return quarterOf(m, e) === 'turned' ? { b: s.h, h: s.b } : { b: s.b, h: s.h };
-  });
+  const secs = run.map(({ e }) => sectionAsBent(m, e));
   if (!secs.every((x) => x)) return null;
   return { b: Math.min(...secs.map((x) => x!.b)), h: Math.min(...secs.map((x) => x!.h)) };
 }
@@ -495,7 +503,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const quarters = span.map(({ e }) => quarterOf(m, e));
       const turned = quarters.includes('turned');
       const oblique = span.filter((_, i) => quarters[i] === null).map(({ e }) => `e${e.id}`);
-      const tee = turned ? null : teeOf(m, span);
+      const tee = turned || span.some(({ e }) => upsideDown(m, e)) ? null : teeOf(m, span);
       const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
       const read = m.centroidMoments ? bending : aboutMidDepth;
@@ -1328,7 +1336,7 @@ function columnAbove(m: DemandInput, at: readonly El[], node: number, below: El)
   return e ? { e, forward: e.nodeI === node } : undefined;
 }
 
-function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined) {
+function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined, plan: PlanSection) {
   const axB = axesOf(m, below.e), axA = above ? axesOf(m, above.e) : null;
   if (!axB || (above && !axA)) return null;
   const sB = below.forward ? 1 : -1, sA = above?.forward === false ? -1 : 1;
@@ -1337,21 +1345,21 @@ function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above:
   return (b: StationForces | undefined, a: StationForces | undefined): Pick<SlabJointForce, 'unbalancedMomentX' | 'unbalancedMomentY'> => {
     const hb = world(b, axB, sB), ha = a && axA ? world(a, axA, sA) : [0, 0, 0];
     const d = [0, 1, 2].map((k) => hb[k]! - ha[k]!);
-    const on = (u: V3) => sB * (d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]);
-    return { unbalancedMomentX: on(axB.ey), unbalancedMomentY: on(axB.ez) };
+    const on = (u: [number, number]) => d[0]! * u[0] + d[1]! * u[1];
+    return { unbalancedMomentX: on(plan.x), unbalancedMomentY: on(plan.y) };
   };
 }
 
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
   const inc = incidence(m);
   type Shell = PunchingShell & { nodes: readonly number[]; thickness: number; normal: readonly number[] };
-  const shellsAt = new Map<number, Shell[]>();
+  const shellsAt = new Map<number, Shell[]>(), walled = new Set<number>();
   for (const [kind, map] of [['quad', m.shells.quads], ['plate', m.shells.plates]] as const) {
     for (const sh of map?.values() ?? []) {
       const pts = sh.nodes.map(n => m.nodes.get(n)).filter((p): p is Pt => !!p);
       if (pts.length < 3) continue;
       const ax = shellLocalAxes(kind, pts);
-      if (!ax || Math.abs(ax.ez[2]) < VERTICAL) continue;
+      if (!ax || Math.abs(ax.ez[2]) < VERTICAL) { for (const n of sh.nodes) walled.add(n); continue; }
       const shell = { ...sh, kind, normal: ax.ez };
       for (const n of sh.nodes) {
         const local = shellsAt.get(n) ?? [];
@@ -1375,6 +1383,18 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
     for (const shell of members) connected.set(shell, slab);
     return slab;
   };
+  const contours = new Map<readonly PunchingShell[], ContourEdge[]>();
+  const contourOf = (slab: readonly PunchingShell[]) => {
+    const known = contours.get(slab);
+    if (known) return known;
+    const made = slabContour(slab.map(({ kind, id }) => {
+      const sh = (kind === 'quad' ? m.shells.quads : m.shells.plates)!.get(id)!, off = shellOff(m, sh);
+      return sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q).map((q) => ({ x: q.x + off.x, y: q.y + off.y, z: zOf(q) }));
+    }));
+    contours.set(slab, made);
+    return made;
+  };
+  const beams = new Set(m.groups.filter((g) => g.kind === 'beam').flatMap((g) => g.elements));
   const out: SheetPunchingDemand[] = [];
   for (const g of m.groups) {
     if (g.kind !== 'column') continue;
@@ -1386,9 +1406,16 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       if (!shells?.length) return;
       if (shells.some((sh) => framedBothWays(m, inc.get(node) ?? [], sh.normal))) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
-      const sec = m.sections.get(r.e.sectionId);
-      const p = m.nodes.get(node)!;
-      const transfer = slabTransfer(m, r, above);
+      const p = m.nodes.get(node)!, thickness = Math.min(...shells.map((sh) => sh.thickness)), slab = slabOf(shells);
+      const ax = axesOf(m, r.e), sec = m.sections.get(r.e.sectionId), plan = planSection(ax ? { b: [ax.ey[0], ax.ey[1]], h: [ax.ez[0], ax.ez[1]] } : { b: [0, 1], h: [1, 0] }, sec?.b ?? 0.3, sec?.h ?? 0.3);
+      const centre = standingAt(m, r.e, node, p);
+      const edgeBeams = (inc.get(node) ?? []).filter((o) => beams.has(o.id)).flatMap((o) => {
+        const u = direction(m, o), k = o.nodeI === node ? 1 : -1, width = m.sections.get(o.sectionId)?.b;
+        return width ? [{ way: [k * u[0], k * u[1]] as const, at: standingAt(m, o, node, p), width }] : [];
+      });
+      const upper = above ? standingAt(m, above.e, node, p) : centre;
+      const alone = Math.hypot(upper.x - centre.x, upper.y - centre.y) < 1e-3 && !walled.has(node) && !m.supportNodes.has(node) && !m.actedNodes?.has(node) && (inc.get(node) ?? []).every((o) => o === r.e || o === above?.e);
+      const transfer = slabTransfer(m, r, above, plan);
       const forces: SlabJointForce[] = !transfer ? [] : m.sets.map((set, k) => {
         const by = forcesOf(set);
         const fb = by.get(r.e.id), fa = above ? by.get(above.e.id) : undefined;
@@ -1402,9 +1429,12 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       });
       out.push({
         key: `punching:${g.id}:${i}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(p)) : g.level,
-        thickness: Math.min(...shells.map((sh) => sh.thickness)),
-        slab: slabOf(shells),
-        joint: { nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: sec?.b ?? 0.3, h: sec?.h ?? 0.3, elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces },
+        thickness, slab,
+        joint: withSlabEdges({
+          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(isRectangle(sec) ? {} : { notRectangular: true as const }), ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
+          ...(Math.hypot(centre.x - p.x, centre.y - p.y) > 1e-9 ? { centre } : {}), ...(plan.turn ? { turn: plan.turn } : {}),
+          elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces,
+        }, contourOf(slab), thickness, zOf(p)),
         adjoining: shells.map((sh) => ({ elementId: sh.id, nodeIds: sh.nodes, points: sh.nodes.map((n) => m.nodes.get(n)!).map((q) => ({ id: q.id, x: q.x, y: q.y, z: q.z ?? 0 })) })),
       });
     });
