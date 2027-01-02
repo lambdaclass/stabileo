@@ -150,6 +150,24 @@ describe('zones', () => {
     expect(e.loads.map((l) => (l.data as { quadId: number }).quadId).sort()).toEqual([quads[0], quads[1]].sort());
   });
 
+  it('a zone that goes into a shell by no more than rounding leaves it out, and the analysis takes its loads', () => {
+    for (const [past, reached] of [[3e-7, 2], [1e-4, 2], [-1e-4, 2], [3e-3, 4]] as const) {
+      modelStore.clear();
+      const at = [0, 1, 2].map((i) => [0, 1, 2].map((j) => modelStore.addNode(2 * i, 2 * j, 3)));
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) modelStore.addQuad([at[i]![j]!, at[i + 1]![j]!, at[i + 1]![j + 1]!, at[i]![j + 1]!], 1, 0.2);
+      for (const n of at.flat()) modelStore.addSupport(n, 'fixed3d');
+      const caseId = modelStore.addLoadCase('L', 'L'), edge = [modelStore.addNode(2 + past, 0, 3), modelStore.addNode(2 + past, 4, 3)];
+      const zone = addLoadZone('left', [at[0]![0]!, edge[0]!, edge[1]!, at[0]![2]!]);
+      const def: FloorLoadDef = { caseId, q: 2, target: { by: 'zone', zoneId: zone }, distribution: 'slab' };
+      expect(expandDefinition(m(), def, {}, 1, { leftHand: false }).loads, `${past} m past the line`).toHaveLength(reached);
+      addFloorLoadDef('L', def);
+      syncDefinedLoads();
+      const res = modelStore.solve3D(false, false, true);
+      if (!res || typeof res === 'string') throw new Error(String(res));
+      expect(res.reactions.reduce((t, r) => t + r.fz, 0)).toBeCloseTo(2 * 2 * 4, 1);
+    }
+  });
+
   it('refuses an outline picked out of order, and says the area less its openings', () => {
     const { n } = bay();
     // 0,0 → 8,6 → 8,0 → 0,6 crosses itself.
