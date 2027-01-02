@@ -35,12 +35,12 @@ export function grab(net: NetworkData, levels: readonly Level[], systemId: strin
 
 /** Opens a run at a place along it: two runs and the point between them, from which another can leave. The point goes up and down with the level stated. */
 export function splitRun(net: NetworkData, levels: readonly Level[], runId: string, at: Vec3, id: NewId, levelId: string = net.joints.find((j) => j.id === net.runs.find((r) => r.id === runId)!.a)!.levelId): { net: NetworkData; joint: string } {
-  const joint: Joint = { id: id('j'), levelId, x: r4(at[0]), y: r4(at[1]), h: over(levels, levelId, at[2]) };
+  const [x, y, z] = at, joint: Joint = { id: id('j'), levelId, x: r4(x), y: r4(y), h: over(levels, levelId, z) };
   return { joint: joint.id, net: { ...net, joints: [...net.joints, joint], runs: net.runs.flatMap((r) => (r.id === runId ? [{ ...r, b: joint.id }, { ...r, id: id('t'), a: joint.id }] : [r])) } };
 }
 
 export function addJoint(net: NetworkData, s: Spot, id: NewId): { net: NetworkData; joint: string } {
-  const joint: Joint = { id: id('j'), levelId: s.levelId, x: r4(s.x), y: r4(s.y), h: r4(s.h) };
+  const { x, y, h } = s, joint: Joint = { id: id('j'), levelId: s.levelId, x: r4(x), y: r4(y), h: r4(h) };
   return { net: { ...net, joints: [...net.joints, joint] }, joint: joint.id };
 }
 
@@ -104,15 +104,15 @@ export function removeRuns(net: NetworkData, levels: readonly Level[], ids: Read
 export function moveRuns(net: NetworkData, ids: ReadonlySet<string>, by: Vec3): NetworkData {
   const mine = new Set(net.runs.filter((r) => ids.has(r.id)).flatMap((r) => [r.a, r.b]));
   const joints = new Set(mine);
-  const at = new Map(net.joints.map((j) => [j.id, j]));
-  if (by[0] || by[1]) for (let grew = true; grew;) {
+  const at = new Map(net.joints.map((j) => [j.id, j])), [dx, dy, dz] = by;
+  if (dx || dy) for (let grew = true; grew;) {
     grew = false;
     for (const r of net.runs) for (const [p, q] of [[r.a, r.b], [r.b, r.a]] as const) {
       const a = at.get(p), b = at.get(q);
       if (a && b && joints.has(p) && !joints.has(q) && Math.hypot(a.x - b.x, a.y - b.y) < 1e-3) { joints.add(q); grew = true; }
     }
   }
-  return { ...net, joints: net.joints.map((j) => (joints.has(j.id) ? { ...j, x: r4(j.x + by[0]), y: r4(j.y + by[1]), h: mine.has(j.id) ? r4(j.h + by[2]) : j.h } : j)) };
+  return { ...net, joints: net.joints.map((j) => (joints.has(j.id) ? { ...j, x: r4(j.x + dx), y: r4(j.y + dy), h: mine.has(j.id) ? r4(j.h + dz) : j.h } : j)) };
 }
 
 /** Everything joined to a run, through any number of points. */

@@ -24,7 +24,7 @@
   });
   const pads = $derived.by(() => {
     const out = new Map<string, { r: PlacedRun; up: boolean; down: boolean }>();
-    for (const r of risers) { const key = `${r.system.id}|${r.a[0].toFixed(2)}|${r.a[1].toFixed(2)}`, was = out.get(key); out.set(key, { r: was?.r ?? r, up: !!was?.up || hi(r) >= zone.z1 - 0.01, down: !!was?.down || lo(r) < zone.floor - 0.01 }); }
+    for (const r of risers) { const key = [r.system.id, ...r.a.slice(0, 2).map((v) => Math.round(v * 100))].join('|'), was = out.get(key); out.set(key, { r: was?.r ?? r, up: !!was?.up || hi(r) >= zone.z1 - 0.01, down: !!was?.down || lo(r) < zone.floor - 0.01 }); }
     return [...out.values()];
   });
   const seen = $derived(marks ? net.meetings.filter((m) => m.kind !== 'inside' && m.at[2] >= zone.z0 && m.at[2] < zone.z1) : []);

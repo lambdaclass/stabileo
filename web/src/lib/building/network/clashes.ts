@@ -104,9 +104,9 @@ export function meetings(net: NetworkData, placed: PlacedNetwork, building: Buil
       if (apart(b.box, e.box!)) continue;
       for (const span of joined(e.solids.flatMap((s) => within(b, s)))) {
         if (span[1] - span[0] < TOUCH) continue;
-        const kind = judge(b, e, span);
+        const kind = judge(b, e, span), along = Math.round(span[0] * 100);
         out.push({
-          id: `${b.r.run.id}|${e.uid}|${Math.round(span[0] * 100)}`, kind, run: b.r.run.id, other: e.uid, what: e.kind, levelId: e.levelId, at: at(b, (span[0] + span[1]) / 2), long: span[1] - span[0],
+          id: `${b.r.run.id}|${e.uid}|${along}`, kind, run: b.r.run.id, other: e.uid, what: e.kind, levelId: e.levelId, at: at(b, (span[0] + span[1]) / 2), long: span[1] - span[0],
           ...(kind === 'pass' ? { opening: { w: b.w + 2 * clear, h: b.h + 2 * clear, round: isRound(b.r.size) } } : {}),
         });
       }
