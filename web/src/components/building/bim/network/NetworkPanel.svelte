@@ -3,6 +3,7 @@
   import { uiStore } from '../../../../lib/store';
   import { bimUi } from '../../../../lib/building/ui.svelte';
   import { currentBuilding } from '../../../../lib/building/project';
+  import { goToJoint } from '../../../../lib/building/network/aim';
   import { commitNetwork, currentNetwork, fallsDown, network, newSystem, removeSystem, runsOf, saveSystem, storeyAt } from '../../../../lib/building/network/current';
   import { COLOUR, saySection } from '../../../../lib/building/network/look';
   import { CLEARANCE, OPEN_FROM, SERVICES, TRADE, type Service } from '../../../../lib/building/network/types';
@@ -27,14 +28,14 @@
   const heightOf = (f: DrainFault, run: string): number => { const r = now.runs.get(run)!; return f.joint ? now.placed.at.get(f.joint)![2] : (r.a[2] + r.b[2]) / 2; };
   const levelName = (id: string) => b.levels.find((l) => l.id === id)?.name ?? '';
   const name = (id: string) => now.runs.get(id)?.system.name ?? '';
-  const other = (m: Meeting) => { if (m.what === 'run') return name(m.other); const e = b.byUid.get(m.other); return `${t(`bim.kind.${m.what}`)} ${e?.mark ?? ''}`.trim(); };
+  const other = (m: Meeting) => { if (m.what === 'run') return name(m.other); if (m.joint) return t(`bim.steel.kind.${m.joint.kind}`); const e = b.byUid.get(m.other); return `${t(`bim.kind.${m.what}`)} ${e?.mark ?? ''}`.trim(); };
   function show(run: string, z: number) { bimUi.view = 'plan'; bimUi.use('select'); bimUi.levelId = storeyAt(b.levels, z); bimUi.pick([run]); bimUi.inspectorOpen = false; if (uiStore.isMobile) onclose(); }
-  const look = (m: Meeting) => show(m.run, m.at[2]);
+  const look = (m: Meeting) => (m.joint ? goToJoint(m) : show(m.run, m.at[2]));
   function add(service: Service) { const s = newSystem(service, t(`bim.service.${service}`)); saveSystem(s); open = s.id; }
 </script>
 
 {#snippet hits(list: Meeting[])}
-  <ul>{#each list.slice(0, 300) as m (m.id)}<li><button onclick={() => look(m)} data-testid="meeting"><span class="dot" style:background={COLOUR[now.runs.get(m.run)!.system.service]}></span><span><b>{name(m.run)} · {other(m)}</b><small>{levelName(storeyAt(b.levels, m.at[2]))}{#if m.opening}{' · '}{t('bim.net.opening')} {saySection(m.opening.round ? { d: m.opening.w } : { w: m.opening.w, h: m.opening.h })}{/if}</small>{#if states.has(m.id)}{@const k = states.get(m.id)!}<small class="state" class:bad={BAD.has(k)} class:waits={WAITS.has(k)} data-testid="pass-state" data-state={k}>{t(`bim.net.pass.${k}`)}</small>{/if}</span></button></li>{/each}</ul>
+  <ul>{#each list.slice(0, 300) as m (m.id)}<li><button onclick={() => look(m)} data-testid="meeting"><span class="dot" style:background={COLOUR[now.runs.get(m.run)!.system.service]}></span><span><b>{name(m.run)} · {other(m)}</b><small>{levelName(storeyAt(b.levels, m.at[2]))}{#if m.joint}{' · '}{t(m.joint.bolt ? 'bim.steel.bolts' : 'bim.steel.plates')}{/if}{#if m.opening}{' · '}{t('bim.net.opening')} {saySection(m.opening.round ? { d: m.opening.w } : { w: m.opening.w, h: m.opening.h })}{/if}</small>{#if states.has(m.id)}{@const k = states.get(m.id)!}<small class="state" class:bad={BAD.has(k)} class:waits={WAITS.has(k)} data-testid="pass-state" data-state={k}>{t(`bim.net.pass.${k}`)}</small>{/if}</span></button></li>{/each}</ul>
 {/snippet}
 
 <aside data-testid="network-panel">

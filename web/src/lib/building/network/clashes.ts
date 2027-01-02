@@ -1,7 +1,9 @@
 import { planIntersection, type PlanPolygon, type XY } from '../../engine/physical/physical-frame';
 import type { Building, BuildingElement } from '../building';
 import { add, asPrism, cross, cutSolid, dot, sub, unit, type Solid, type Vec3 } from '../solids';
+import type { JointKind, SteelModel } from '../steel/types';
 import { axesOf, type PlacedNetwork, type PlacedRun } from './solids';
+import { asBuilt, jointHits } from './steel';
 import { CLEARANCE, extentOf, isRound, TRADE, type NetworkData } from './types';
 
 /**
@@ -10,7 +12,8 @@ import { CLEARANCE, extentOf, isRound, TRADE, type NetworkData } from './types';
  */
 export type MeetingKind = 'pass' | 'inside' | 'clash';
 export interface Meeting {
-  id: string; kind: MeetingKind; run: string; other: string; /** What is met: an element's kind, or `run`. */ what: string;
+  id: string; kind: MeetingKind; run: string; other: string; /** What is met: an element's kind, `run`, or `joint` for what holds the steel together. */ what: string;
+  /** The joint of steel that is met, and whether only a bolt of it is. */ joint?: { kind: JointKind; bolt: boolean };
   levelId: string; at: Vec3; /** Metres of the run that are within it. */ long: number;
   /** The opening it asks for, with what it leaves free round the run: across and up, or round. */
   opening?: { w: number; h: number; round: boolean };
@@ -21,9 +24,9 @@ const BUILT = new Set([...STRUCTURE, 'wall', 'roof']);
 const TOUCH = 1e-3;
 type Span = [number, number];
 
-const joined = (spans: Span[]): Span[] => {
+const joined = (spans: Span[], gap = 2e-3): Span[] => {
   const out: Span[] = [];
-  for (const s of [...spans].sort((a, b) => a[0] - b[0])) { const last = out[out.length - 1]; if (last && s[0] <= last[1] + 2e-3) last[1] = Math.max(last[1], s[1]); else out.push([...s]); }
+  for (const s of [...spans].sort((a, b) => a[0] - b[0])) { const last = out[out.length - 1]; if (last && s[0] <= last[1] + gap) last[1] = Math.max(last[1], s[1]); else out.push([...s]); }
   return out;
 };
 
@@ -85,27 +88,29 @@ function between(a: Bar, b: Bar): { at: Vec3 } | null {
 
 const at = (b: Bar, s: number): Vec3 => add(b.r.a, [b.u[0] * s, b.u[1] * s, b.u[2] * s]);
 
-function judge(b: Bar, e: BuildingElement, span: Span): MeetingKind {
+type Met = Pick<BuildingElement, 'uid' | 'kind' | 'source' | 'levelId' | 'solids' | 'box' | 'line' | 'piece'> & { /** The way a bar of steel goes, and what of it can be opened. */ way?: Vec3; webs?: ReadonlySet<Solid>; /** What its flanges and its web stand apart at the most, m. */ deep?: number };
+function judge(b: Bar, e: Met, span: Span): MeetingKind {
   const through = span[0] > TOUCH && span[1] < b.r.length - TOUCH;
   if (e.source === 'architecture') return e.kind === 'wall' && !through ? 'inside' : through ? 'pass' : 'clash';
   if (e.kind === 'column' || e.kind === 'footing' || e.kind === 'brace' || e.kind === 'stair' || e.kind === 'ramp') return 'clash';
   const flat = Math.abs(b.u[2]) < 0.5;
   if (e.kind === 'slab') return flat ? (TRADE[b.r.system.service] === 'cable' ? 'inside' : 'clash') : through ? 'pass' : 'clash';
   if (e.kind === 'beam' && !flat) return 'clash';
-  const axis = e.line ?? e.piece?.axis, line = axis ? unit([axis.b.x - axis.a.x, axis.b.y - axis.a.y, 0]) : null;
+  const axis = e.line ?? e.piece?.axis, line = e.way ?? (axis ? unit([axis.b.x - axis.a.x, axis.b.y - axis.a.y, 0]) : null);
   return through && (!line || Math.abs(dot(line, b.u)) < 0.9) ? 'pass' : 'clash';
 }
 
-/** Everything a network meets: what of the building is in its way, and where two runs want the same room. */
-export function meetings(net: NetworkData, placed: PlacedNetwork, building: Building): Meeting[] {
+/** Everything a network meets: what of the building is in its way, the steel as it is built, and where two runs want the same room. */
+export function meetings(net: NetworkData, placed: PlacedNetwork, building: Building, steel: SteelModel | null = null): Meeting[] {
   const out: Meeting[] = [], clear = net.clearance ?? CLEARANCE, bars = placed.runs.filter((r) => !r.system.hidden).map(barOf);
-  const solid = building.elements.filter((e) => BUILT.has(e.kind) && e.box);
+  const made = asBuilt(building, steel), solid: Met[] = [...building.elements.filter((e) => BUILT.has(e.kind) && e.box && !made.instead.has(e.uid)), ...made.bars];
   for (const b of bars) {
     for (const e of solid) {
       if (apart(b.box, e.box!)) continue;
-      for (const span of joined(e.solids.flatMap((s) => within(b, s)))) {
+      for (const span of joined(e.solids.flatMap((s) => within(b, s)), e.deep)) {
         if (span[1] - span[0] < TOUCH) continue;
-        const kind = judge(b, e, span), along = Math.round(span[0] * 100);
+        const more = e.webs && e.solids.some((s) => !e.webs!.has(s) && within(b, s).some((q) => q[0] < span[1] && q[1] > span[0]));
+        const kind = more ? 'clash' : judge(b, e, span), along = Math.round(span[0] * 100);
         out.push({
           id: `${b.r.run.id}|${e.uid}|${along}`, kind, run: b.r.run.id, other: e.uid, what: e.kind, levelId: e.levelId, at: at(b, (span[0] + span[1]) / 2), long: span[1] - span[0],
           ...(kind === 'pass' ? { opening: { w: b.w + 2 * clear, h: b.h + 2 * clear, round: isRound(b.r.size) } } : {}),
@@ -113,6 +118,7 @@ export function meetings(net: NetworkData, placed: PlacedNetwork, building: Buil
       }
     }
   }
+  if (steel) for (const h of jointHits(placed, steel)) out.push({ id: `${h.run}|${h.joint.id}`, kind: 'clash', run: h.run, other: h.joint.id, what: 'joint', joint: { kind: h.joint.kind, bolt: h.bolt }, levelId: levelUnder(building, h.at[2]), at: h.at, long: 0 });
   const near = neighbours(net);
   for (let i = 0; i < bars.length; i++) for (let k = i + 1; k < bars.length; k++) {
     const a = bars[i]!, b = bars[k]!;

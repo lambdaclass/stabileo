@@ -10,14 +10,14 @@
   import { csv, openingRows, roomRows, takeoff } from '../../../lib/building/quantities';
   import { currentNetwork } from '../../../lib/building/network/current';
   import { networkTally } from '../../../lib/building/network/tally';
-  import { buildSteel } from '../../../lib/building/steel/model';
+  import { currentSteel } from '../../../lib/building/steel/current';
   import NetworkTable from './network/NetworkTable.svelte';
   import SteelShop from './steel/SteelShop.svelte';
   import { bimUi } from '../../../lib/building/ui.svelte';
 
   let table = $state<'takeoff' | 'rooms' | 'openings' | 'network' | 'shop'>('takeoff');
   let levelId = $state('');
-  const b = $derived(currentBuilding()), steel = $derived(buildSteel()), tabs = $derived(steel.bars.size ? (['takeoff', 'rooms', 'openings', 'network', 'shop'] as const) : (['takeoff', 'rooms', 'openings', 'network'] as const));
+  const b = $derived(currentBuilding()), steel = $derived(currentSteel()), tabs = $derived(steel.bars.size ? (['takeoff', 'rooms', 'openings', 'network', 'shop'] as const) : (['takeoff', 'rooms', 'openings', 'network'] as const));
   $effect(() => { if (table === 'shop' && !steel.bars.size) table = 'takeoff'; });
   const rows = $derived(takeoff(b, architecture(), (id) => modelStore.materials.get(id)?.rho, levelId || undefined));
   const rooms = $derived(roomRows(b).filter((r) => !levelId || r.levelId === levelId));
