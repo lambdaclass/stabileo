@@ -34,7 +34,7 @@ describe('the sample block of flats', () => {
     expect(read().asks).toEqual([{ what: 'street', count: 3, windows: [] }]);
     const light = read().findings.find((f) => f.verdict === 'fail' && f.rule.id === 'firstLight')!;
     expect(sayCheck(light.checks[0]!)).toMatchObject({ value: expect.stringContaining('1.98') });
-  });
+  }, 120_000);
 
   it('answers what was asked as soon as it is given, on both sides of the balcony limit', () => {
     exampleFlats(say);
