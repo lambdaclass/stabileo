@@ -64,9 +64,8 @@ const inOpening = (p: P2, e: BuildingElement): boolean => {
 };
 const LYING: ReadonlySet<string> = new Set(['slab', 'floor', 'ceiling', 'roof']);
 export function under(d: DrawingSpot | null, b: Building = currentBuilding()): { level?: string; room?: string; elements: BuildingElement[] } {
-  if (!d?.key.startsWith('plan:')) return { elements: [] };
-  const level = d.key.slice(5);
-  if (!b.levels.some((l) => l.id === level)) return { elements: [] };
+  const level = b.levels.find((l) => d?.key === `plan:${l.id}`)?.id;
+  if (!d || !level) return { elements: [] };
   const over = (q: PlanPolygon) => within([d.x, d.y], q.outer) && !q.holes.some((h) => within([d.x, d.y], h));
   const hit = storeyDrawing(b, level).areas.filter((a) => a.polygons.some(over)).map((a) => b.byUid.get(a.uid)).filter((e): e is BuildingElement => !!e);
   const gap = b.elements.find((e) => e.levelId === level && e.opening && e.line && inOpening(d, e));
