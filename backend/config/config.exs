@@ -60,12 +60,13 @@ cors_headers = [
   "X-Stainless-Retry-Count",
   "X-Stainless-Runtime",
   "X-Stainless-Runtime-Version",
-  "X-Stainless-Timeout"
+  "X-Stainless-Timeout",
+  "X-Stabileo-AI-Resend"
 ]
 
 config :cors_plug,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   headers: cors_headers,
-  expose: ["X-App-Version"]
+  expose: ["X-App-Version", "Retry-After"]
 
 import_config "#{config_env()}.exs"

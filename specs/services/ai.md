@@ -51,7 +51,7 @@ This spec covers the whole feature: the proxy, the ledger and the balance, buyin
 | `ai_balances` | `balance_micros` (integer, may be negative), `account_id` (unique) | One row per account, created with the first grant. Written only by `StabileoAi.Ledger`, under a row lock |
 | `ai_ledger_entries` | `kind` (enum above), `amount_micros` (signed), `balance_after_micros`, `ai_request_id` (usage), `admin_id` and `note` (admin grant), `source` and `external_id` (purchases, later) | `account_id`. Append-only: never updated or deleted |
 | `ai_payments` | `source` (`stripe`), `external_id` (the source's id for the checkout, set once it exists), `external_payment_id` (the source's id for the payment itself, which refunds and chargebacks name), `amount_cents`, `currency` (`usd`), `status` (`pending`, `paid`, `failed`, `expired`, `refunded`, `disputed`), `paid_at`, `refunded_cents` | `account_id`, set from the session when the checkout starts, never from the notification's contents alone |
-| `ai_requests` | `provider` (`openrouter`), `model` (OpenRouter's id), `status` (`started`, `completed`, `failed`, `cancelled`), `input_tokens` (uncached), `cached_input_tokens`, `cache_write_tokens`, `output_tokens`, `provider_cost_micros` (what OpenRouter charged), `charged_micros`, `provider_request_id` (OpenRouter's generation id), `cost_status` (`reported` in the answer, `pending` asked of OpenRouter after a cut, `fetched` from it, `missing` never known), `duration_ms`, `finished_at` | `account_id`, set from the session, never from input |
+| `ai_requests` | `provider` (`openrouter`), `model` (OpenRouter's id), `status` (`started`, `completed`, `failed`, `cancelled`), `input_tokens` (uncached), `cached_input_tokens`, `cache_write_tokens`, `output_tokens`, `provider_cost_micros` (what OpenRouter charged), `charged_micros`, `provider_request_id` (OpenRouter's generation id), `cost_status` (`reported` in the answer, `pending` asked of OpenRouter after a cut, `fetched` from it, `missing` never known), `duration_ms`, `finished_at`, `failure` (why OpenRouter did not answer, by category, never in its words) | `account_id`, set from the session, never from input |
 
 ## Endpoints
 
@@ -61,7 +61,7 @@ Product: `/api/v1/ai`, behind `StabileoAuth.Plugs.Authenticate` (product tokens)
 |--------|------|------------|---------|--------|
 | `GET` | `/account` | owner | `200 {data}`: `balance_micros`, `available` (the OpenRouter key is set), `model`, `max_output_tokens`, `purchases`, `balance_request` | 401, 403 `ai_service_disabled` |
 | `GET` | `/usage` | owner | `200 {data, meta}`: the account's ledger, newest first | 401, 403 |
-| `POST` | `/chat/completions` | owner | OpenRouter's response, streamed or whole, relayed as is | 401, 402 `insufficient_balance`, 403, 409 `request_in_flight`, 413, 422 `validation_error` with `details` per field (a model not offered, a field not allowed, an output limit over the cap, a tool that is not a function), 429 `rate_limited`, OpenRouter's own status and body when it answers with an error (a 403 goes out as 400), 502 `provider_error` (it could not be reached), 503 `provider_unavailable` (no key set, or OpenRouter refused Stabileo's own key or credit with a 401 or 402, whose body is not relayed) |
+| `POST` | `/chat/completions` | owner | OpenRouter's response, streamed or whole, relayed as is | 401, 402 `insufficient_balance`, 403, 409 `request_in_flight`, 413, 422 `validation_error` with `details` per field (a model not offered, a field not allowed, an output limit over the cap, a tool that is not a function), 429 `rate_limited`, OpenRouter's own status and body when it refuses the request itself (a 400, 404, 413 or 422), 400 `content_refused` (moderation) or `request_refused` (a 403 that names no limit), 502 `provider_error` (it could not be reached), 503 `provider_unavailable` (no key set), 503 `ai_interrupted` (OpenRouter refused Stabileo's key, quota or credit, is limiting requests or is down; `Retry-After` when the request may be sent once more) |
 | `DELETE` | `/requests/in-flight` | owner | `{data: {released}}`: the account's requests still marked started are closed as cancelled, so a request cut on its way stops blocking the next one. One still running is stopped first, and keeps blocking until it has; its cost is asked of OpenRouter | 401, 403 |
 
 | `POST` | `/purchases` | owner | `201 {data}`: `checkout_url` to send the browser to; body `amount_cents` | 401, 403 `ai_purchases_disabled`, 422 (amount off the list), 503 `payment_source_unavailable` |
@@ -86,7 +86,7 @@ Admin: `/api/v1/admin/ai`, behind `StabileoAuth.Plugs.Authenticate, app: "admin"
 | `GET` | `/model` | admin | `200 {data}`: `available` (the OpenRouter key is set), `model` in use, `models` listed | 401 |
 | `PUT` | `/model` | admin | `200 {data}`: the same after the change; body `model` | 401, 422 |
 
-- Errors from the proxy are in the backend's usual shape, with a status the browser's `kindForStatus` already maps (402 to `billing`, 429 to `rateLimited`); OpenRouter's own error body is relayed with its status, without Stabileo's key or account details. A 401 or 402 from OpenRouter is about Stabileo's account, not the person's, so it is never relayed: the person would read it as their own session or balance
+- Errors from the proxy are in the backend's usual shape, with a status the browser's `kindForStatus` already maps (402 to `billing`, 429 to `rateLimited`); OpenRouter's own error body is relayed only when it is about the request itself. What it says of Stabileo's account, of moderation or of a provider that is down goes out in Stabileo's words: the person would read the first as their own session or balance, and its figures are not theirs to see
 - `GET /account` also reports whether buying is available and the amounts offered
 - The admin account view includes the account's payments; the summary includes the amount paid
 - `PUT /api/v1/admin/settings` gains `ai_purchases_enabled`, `ai_service_enabled`, `ai_markup_percent` (0 to 500) and `ai_signup_grant_micros` (0 or more)
@@ -100,12 +100,12 @@ None beyond ownership. Admins act through the admin router.
 - `ai_balances`: state on one row. Every grant and charge runs in a transaction that locks the row `FOR UPDATE`, writes the ledger entry and updates the balance together. Test: concurrent charges and grants on real connections end at the exact sum
 - One request in flight per account: starting a request locks the balance row, refuses if a `started` request younger than the request timeout exists, then inserts the `ai_requests` row. Test: several starts at once, exactly one accepted
 - `ai_ledger_entries`: one `signup_grant` per account (partial unique index on `account_id` where `kind = 'signup_grant'`), one `usage` per request (unique on `ai_request_id`), and one entry per payment (unique on `source`, `external_id`), each with a duplicate-insert test
-- `ai_requests`: a `started` row whose process died stops counting as in flight after 15 minutes, and is closed as `failed`, uncharged, when the account next starts a request
+- `ai_requests`: a `started` row whose process died stops counting as in flight after 20 minutes, and is closed as `failed`, uncharged, when the account next starts a request. A live request always ends before that: the upstream is cut at 15 minutes even while it keeps sending, and the server repeats a request only when the refusal took a minute or less
 
 - `ai_payments`: one row per checkout (unique on `source`, `external_id`). Applying a notification locks the payment row, moves its status and writes the ledger entry in one transaction, so the same notification delivered twice, or two at once, adds the balance once. Test: the paid notification applied concurrently and repeatedly yields one `purchase` entry
 - Notifications can arrive out of order (a refund before the paid event): each is applied against the payment's current status, and one that cannot apply yet is answered 5xx so it is sent again
 
-No idempotency keys: a retried request is a new request to OpenRouter and is charged as one.
+No idempotency keys: a retried request is a new request to OpenRouter and is charged as one. The service repeats a request by itself at most once, and only when OpenRouter refused it before generating (`StabileoAi.ProviderFailure`): never after content, a cut, a timeout or a 5xx other than a 503, whose cost is uncertain. Each request to OpenRouter goes on a connection of its own and is sent once (`StabileoAi.HttpOnce`): Erlang's `:httpc` sends it again by itself when a connection it reuses drops, even with half the answer delivered, and when a 503 carries `Retry-After`, which it offers no way to turn off in OTP 27.
 
 ## Non-functional Requirements
 
@@ -125,7 +125,7 @@ No idempotency keys: a retried request is a new request to OpenRouter and is cha
 |------------|---------|
 | `stabileo_auth` | Authentication plugs, admin audit log |
 | `StabileoRepo.Features` | `ai_service_enabled`, the token's value at OpenRouter and starting balance |
-| An HTTP client that streams responses | Forwarding to OpenRouter |
+| Mint | The HTTP client that forwards to OpenRouter: streams, and never repeats a request |
 | OpenRouter (chat completions) | The models of the paid service, and the cost of each request |
 | Stripe (Checkout and webhooks) | The first payment source |
 | Oban | The payment check; persisted in Postgres, so it survives a restart or a deploy |
@@ -147,9 +147,18 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | Second request while one is in flight | 409 `request_in_flight` |
 | The caller hangs up mid-stream | OpenRouter is no longer read: the request closes as `cancelled` at once and the account can ask again |
 | Model off the list, field off the allowlist, output limit over the cap, body too large | 422 or 413; OpenRouter never called; nothing charged |
-| OpenRouter error without a cost | Error relayed with its status; request `failed`; nothing charged |
+| OpenRouter refuses the request itself (too long, a wrong field) | Error relayed with its status; request `failed`, `failure` `invalid_request`; nothing charged |
 | Error inside a 200 answer, streamed or whole | Relayed; request `failed` |
-| OpenRouter refuses Stabileo's key or credit (401, 402) | 503 `provider_unavailable` without OpenRouter's body; logged for staff; nothing charged |
+| OpenRouter refuses for Stabileo's own account: the key's limit, the organization's budget, the account's credit, the in-flight budget, the key itself | 503 `ai_interrupted` without OpenRouter's body; the category on the request and in the log; nothing charged, also after the costs of cut requests are asked; the account free to ask again |
+| The quota has room by the time it is read again | The same request goes to OpenRouter once more: one answer, one charge |
+| The account cancels before the request is sent, or while the quota is read again | Nothing is sent, or nothing more; request `cancelled`, nothing charged; 503 `ai_interrupted` without `Retry-After` |
+| OpenRouter's refusal is longer than 256 kB | It is not read further; its status alone says what it was |
+| OpenRouter's certificate is for another host, or signed by nobody the server trusts | Nothing is sent, the key included |
+| A limit that passes, with `Retry-After` of 30 s or less | 503 with `Retry-After`; the browser waits and sends the same request once more with `X-Stabileo-AI-Resend`; refused again, the answer carries no `Retry-After` |
+| Cancelled, or another account signed in, while the browser waits or renews the session | Nothing more is sent |
+| The connection to OpenRouter drops, before the answer or halfway through it | OpenRouter receives one request; what had arrived is kept and nothing is repeated |
+| The service stays interrupted | The person reads that the interruption is Stabileo's and nothing was taken from the balance; the request stays in the conversation with its button to send it again; drawings to be read stay attached, also when the answer was cut after it had started |
+| Moderation, or a 403 that names no limit | 400 without OpenRouter's body; not counted as want of funds |
 | Person cancels mid-answer, or the tab closes | OpenRouter no longer read; request `cancelled`, `cost_status` `pending`; charged once OpenRouter reports the generation's cost |
 | The upstream's timeout cuts an answer whose stream named its generation | Request `failed`, `pending`; the cost OpenRouter reports, plus the markup, charged once |
 | OpenRouter's report is not there yet | Asked again with a doubling wait; charged when it comes |
@@ -213,6 +222,7 @@ Checked on 2026-12-02 against the sources named. Each is something this design d
 | OpenRouter returns usage with every response, with no parameter to ask for it: `usage.cost` is "the total amount charged to your account", beside `prompt_tokens`, `completion_tokens`, `prompt_tokens_details.cached_tokens` and `cache_write_tokens`. When streamed it is in an extra chunk "sent just before the `[DONE]` message", whose one choice repeats the `finish_reason` | `openrouter.ai/docs`, usage accounting and streaming |
 | OpenRouter sends comment lines (`: OPENROUTER PROCESSING`) in a stream, and can answer 200 with an `error` object, streamed ("a chunk that carries a top-level `error`") or whole | `openrouter.ai/docs`, streaming and errors |
 | OpenRouter's statuses: 401 invalid credentials, 402 "insufficient credits", 403 moderation or permissions, 429 rate limited, 502 model down, 503 no provider available | `openrouter.ai/docs`, errors |
+| A limit names itself in `error.metadata.limit_source`: `openrouter_key_limit`, `openrouter_guardrail_budget` and `openrouter_workspace_budget` with a 403, `openrouter_credits` and `openrouter_in_flight_budget` with a 402. Budgets are refused "before it reaches a provider". The in-flight one is transient and comes with `Retry-After`; the others do not (read 2026-12-30) | `openrouter.ai/docs`, limits and errors |
 | OpenRouter passes the providers' prices through "without any markup" and charges 5.5% (0.80 dollars minimum) when credits are bought by card | `openrouter.ai/docs/faq` |
 | OpenRouter's ids for the listed models, and that it lists `max_completion_tokens`, `reasoning_effort`, `tools`, `tool_choice` and `response_format` for the four of the paid service but not `parallel_tool_calls`. For `google/gemini-4-neon` it does not list `max_completion_tokens`, so the paid service, which relies on that cap, does not offer it | `openrouter.ai/api/v1/models` |
 | The installed `openai` SDK (7.47.0) takes `baseURL` and sends its `apiKey` as `Authorization: Bearer` | `web/node_modules` |

@@ -98,6 +98,25 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :bad_gateway, "provider_error", "The AI provider could not be reached")
   end
 
+  def call(conn, {:error, {:ai_interrupted, retry_after}}) do
+    conn = if retry_after, do: put_resp_header(conn, "retry-after", "#{retry_after}"), else: conn
+
+    error(
+      conn,
+      :service_unavailable,
+      "ai_interrupted",
+      "Stabileo AI is interrupted for a moment. Nothing was charged"
+    )
+  end
+
+  def call(conn, {:error, :ai_content_refused}) do
+    error(conn, :bad_request, "content_refused", "The AI provider refused what was asked")
+  end
+
+  def call(conn, {:error, :ai_request_refused}) do
+    error(conn, :bad_request, "request_refused", "The AI provider refused this request")
+  end
+
   def call(conn, {:error, :ai_insufficient_balance}) do
     error(conn, :payment_required, "insufficient_balance", "Your AI balance has run out")
   end

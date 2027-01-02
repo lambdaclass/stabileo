@@ -35,7 +35,8 @@ export interface LlmRequest {
 }
 
 export interface LlmProgress {
-  phase: 'thinking' | 'writing';
+  /** `waiting`: the service is full for a moment and the request goes again by itself. */
+  phase: 'thinking' | 'writing' | 'waiting';
   tool?: string;
   input?: unknown;
 }
@@ -85,6 +86,15 @@ export class AiProviderError extends Error {
   }
 }
 
+/** Stabileo's service could not get an answer for a reason of its own; `resendAfterMs` when it says nothing was generated and the request may go once more. */
+export class AiInterruptedError extends AiProviderError {
+  readonly resendAfterMs: number | null;
+  constructor(resendAfterMs: number | null) {
+    super('unavailable', 503);
+    this.resendAfterMs = resendAfterMs;
+  }
+}
+
 /** The Stabileo AI service turned the request away (session, balance, busy, rate): said as it is, not as a bad answer. */
 export class AiServiceError extends Error {
   readonly status?: number;
@@ -119,7 +129,7 @@ export function shortDetail(message: string | undefined, apiKey = ''): string | 
 }
 
 export interface LlmProvider {
-  complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
+  complete(apiKey: string, req: LlmRequest, serviceUrl?: string, resend?: boolean): Promise<LlmResponse>;
 }
 
 const ERROR_CHAIN = 8;
