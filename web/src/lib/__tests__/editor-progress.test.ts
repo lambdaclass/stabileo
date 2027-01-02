@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { OutputBundle } from 'rollup';
 import { arrivedPaths, editorProgress, parseEditorFiles } from '../editor-progress';
-import { editorFiles } from '../../../scripts/editor-shell';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { editorFiles, editorShell } from '../../../scripts/editor-shell';
 
 describe('editorProgress', () => {
   const files = [['/assets/App-a.js', 600], ['/assets/dict-b.js', 300], ['/assets/App-c.css', 100]] as const;
@@ -26,6 +28,24 @@ describe('editorProgress', () => {
   it('reads the inline list, and none from a malformed one', () => {
     expect(parseEditorFiles('[["/assets/App-a.js",600]]')).toEqual([['/assets/App-a.js', 600]]);
     for (const bad of [null, '', '{', '{"a":1}', '[["/a.js","600"]]']) expect(parseEditorFiles(bad), String(bad)).toBeNull();
+  });
+});
+
+describe('editorShell', () => {
+  it('does not name the homepage as the address of the editor, and lists the editor files in the head', () => {
+    const landing = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
+    expect(landing).toContain('<link rel="canonical" href="https://stabileo.com/" />');
+    const shell = editorShell(landing, '<link rel="modulepreload" crossorigin href="/assets/App.js">');
+    expect(shell).not.toContain('rel="canonical"');
+    expect(shell).toContain('<link rel="modulepreload" crossorigin href="/assets/App.js">\n  </head>');
+    expect(shell.replace('    <link rel="modulepreload" crossorigin href="/assets/App.js">\n  ', '')).toBe(landing.replace('    <link rel="canonical" href="https://stabileo.com/" />\n', ''));
+  });
+});
+
+describe('editorShell with a file name the replacement would read as a pattern', () => {
+  it('writes the links as they are', () => {
+    const links = '<link rel="modulepreload" crossorigin href="/assets/a$&b$$c.js">';
+    expect(editorShell('<html>\n  <head>\n  </head>\n</html>', links)).toBe(`<html>\n  <head>\n      ${links}\n  </head>\n</html>`);
   });
 });
 
