@@ -539,13 +539,14 @@ function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): Mini
   return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
 }
 
-export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+/** `known`: the span's own proposal, when `adopted` are bars its line tries; it is then not searched for again. */
+export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, known?: BeamAdopted): BeamRow {
   const context = beamContext(given);
   let route: MinimumRoute = 'ordinary';
   if (reinforcementSheets() && (d.line?.spans ?? 1) === 1 && !d.missing?.length) {
     route = adopted ? placedMinimumRoute(d, context, adopted) : 'surplus';
   }
-  const row = designBeamRow(d, given, adopted, fmt, route);
+  const row = designBeamRow(d, given, adopted, fmt, route, known);
   if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, context, row.proposed) === 'ordinary') {
     return designBeamRow(d, given, adopted, fmt, 'ordinary');
   }
@@ -555,7 +556,7 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
 const heldBy = (tieDia: (dia: number) => number): HeldRule => ({ spacingClause: '§9.7.6.4.3', diaClause: '§9.7.6.4.2', tieDia, spacing: aciHeldSpacing });
 const CIRSOC_HELD = heldBy((dia) => CIRSOC_COLUMN.tieDia(dia)), ACI_HELD = heldBy((dia) => ACI_COLUMN.tieDia(dia));
 
-function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
+function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute, known?: BeamAdopted): BeamRow {
   const c = beamContext(given.seismic ? { ...given, diameters: jointBars(given.diameters, [d], given.mat.fy) } : given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -643,7 +644,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, ACI_TORSION_GAP).need, dia: torsionBar(c, 10) } }),
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
-  let proposed = initial, iterations = 0;
+  const verified = known ? adopted : undefined;
+  let proposed = verified ? known! : initial, iterations = 0;
   if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
     const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger) * 2, d, c, cage =>
       flexChecks(c, d, cage, read.face).every(f => f.ok)
@@ -651,8 +653,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       && groupsArea(cage.bottom) >= compressionAt(cage, false));
     if (faces) proposed = faces;
   }
-  let ev = evaluate(d, c, proposed, req, read);
-  let seis = seisOf(proposed);
+  let ev = evaluate(d, c, verified ?? proposed, req, read);
+  let seis = seisOf(verified ?? proposed);
   const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok));
   const loop = () => {
     for (let k = 0; !holds() && k < MAX_ITERATIONS; k++) {
@@ -675,7 +677,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       loop();
     }
   };
-  loop();
+  if (!verified) loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const faces = searchFaces(proposed, Math.max(bottomReq, provisionalBottom), Math.max(topReq, provisionalTop), d, c, (x) => flexChecks(c, d, x, read.face).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
@@ -685,8 +687,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   if (!adopted) loopCombos();
   const a = adopted ?? proposed;
   const compTop = compressionAt(a, true), compBottom = compressionAt(a, false);
-  const e = adopted ? evaluate(d, c, a, req, read) : ev;
-  const seisA = adopted ? seisOf(a) : seis;
+  const e = adopted && !verified ? evaluate(d, c, a, req, read) : ev;
+  const seisA = adopted && !verified ? seisOf(a) : seis;
   const ta = e.torsion;
   const { al: alReq, alMin } = ta, sMaxA = ta.sMax;
 
