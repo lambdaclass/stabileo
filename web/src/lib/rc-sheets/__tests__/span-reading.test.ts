@@ -4,7 +4,7 @@ import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET } from 
 import { beamRowFor } from '../aci318-08/beam';
 import { lineCodeOf } from '../aci318-08/line';
 import { beamLine, CIRSOC_2025_LINE, CIRSOC_LINE, type LineCode } from '../beam-line';
-import { beamRow, readingOf, type BeamContext, type BeamDemand, type BeamRow } from '../beam-row';
+import { beamRow, type BeamContext, type BeamDemand, type BeamRow } from '../beam-row';
 import { beamDemands } from '../demands';
 import { CE_SET, EC2_SET, NTC_SET, UK_SET } from '../ec2/basis';
 import { ec2LineCode } from '../ec2/beam-line';
@@ -81,9 +81,10 @@ describe.each(CODES)('a span read with the bars its line tries, under %s', (name
   it.each(contexts.flatMap(([under, c]) => Object.entries(LOADS).map(([load, o]) => [`${load}${under}`, c, o] as const)))('%s: gives what its whole design gives, in every trial, and the line the same bars', (_load, c, o) => {
     const rows = demandsOf(o).map((d) => design(d, c, undefined, fmt));
     let trials = 0;
-    const spanRow: LineCode['spanRow'] = (d, given, a, f) => {
+    const spanRow: LineCode['spanRow'] = (d, given, a, f, known) => {
       const full = design(d, given, a, f);
-      expect(whole(code.spanRow!(d, given, a, f) as BeamRow)).toStrictEqual(whole(full));
+      expect(known).toBeDefined();
+      expect(whole(code.spanRow!(d, given, a, f, known))).toStrictEqual(whole(full));
       trials++;
       return full;
     };
@@ -99,7 +100,8 @@ describe('the work of reading a trial', () => {
   it('is that of its own bars, without the sections its proposal would try', () => {
     const d = demandsOf(LOADS['more than its section carries'])[0]!;
     const tried: BeamAdopted = { bottom: [{ count: 4, dia: 25 }], top: [{ count: 4, dia: 25 }], stirrups: { dia: 10, legs: 2, spacing: 0.1 }, torsionLong: { count: 6, dia: 12 } };
-    const read = queries(() => readingOf(beamRow)(d, plain, tried, fmt)), designed = queries(() => beamRow(d, plain, tried, fmt));
+    const own = beamRow(d, plain, undefined, fmt).proposed;
+    const read = queries(() => beamRow(d, plain, tried, fmt, own)), designed = queries(() => beamRow(d, plain, tried, fmt));
     expect(read).toBeGreaterThan(0);
     expect(designed).toBeGreaterThan(5 * read);
   });

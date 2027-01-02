@@ -30,6 +30,21 @@ describe('the shortcuts of the search for bars', () => {
     expect(refused).toBeGreaterThan(200);
   });
 
+  it('a face already placed is the one it would be placed anew, for its own bars, width, cover, stirrup and aggregate', () => {
+    const asked: Array<[Parameters<typeof faceBars>, [number, number], string]> = [];
+    fc.assert(fc.property(fc.array(group(0), { minLength: 1, maxLength: 3 }), width, fc.constantFrom(0.02, 0.03, 0.05), fc.constantFrom(6, 8, 12), fc.constantFrom(10, 19, 40), fc.constantFrom(1, 4 / 3), (groups, b, cover, tie, aggregate, share) => {
+      setBeamAggregate(aggregate, share);
+      asked.push([[groups, b, cover, tie], [aggregate, share], JSON.stringify(faceBars(groups, b, cover, tie))]);
+    }), { numRuns: 2000, seed: 11 });
+    setBeamAggregate(DEFAULT_AGGREGATE_MM);
+    for (let k = 0; k <= 20_000; k++) faceBars([{ count: 2, dia: 10 }], 0.2 + k * 1e-6, 0.03, 8);
+    const [first] = asked;
+    setBeamAggregate(...first![1]);
+    expect(faceBars(...first![0]), 'forgotten, so placed anew').toBe(faceBars(...first![0]));
+    for (const [args, aggregate, was] of [...asked].reverse()) { setBeamAggregate(...aggregate); expect(JSON.stringify(faceBars(...args))).toBe(was); }
+    expect(new Set(asked.map(([, , was]) => was)).size).toBeGreaterThan(500);
+  });
+
   it('a pair of faces holds when all its bending checks do', () => {
     const c: BeamContext = { mat: { fc: 25, fy: 500 }, cover: 0.03, stirrupDia: 8, torsion: 'equilibrium', diameters: [10, 12, 16, 20, 25] };
     const seen = { yes: 0, no: 0 };
