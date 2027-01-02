@@ -191,7 +191,7 @@ describe('a flat model solved standing up, where offsets are not read', () => {
 
   it('gives no wind frequency with offsets, and says why', () => {
     const e = flat(true), r = windFrequenciesForPlan(plan(e[1]!), 0.25);
-    expect('error' in r && r.error).toMatch(/offset/i);
+    expect('error' in r && r.error).toMatch(/plane.*eccentricities/);
   });
   it('gives one without them', () => {
     const e = flat(false);
@@ -199,8 +199,8 @@ describe('a flat model solved standing up, where offsets are not read', () => {
   });
   it('runs no modal, buckling or dynamic analysis with offsets', () => {
     flat(true);
-    expect(() => meshedAnalysisInput()).toThrow(/offset/i);
-    expect(() => dynamicInput()).toThrow(/offset/i);
+    expect(() => meshedAnalysisInput()).toThrow(/plane.*eccentricities/);
+    expect(() => dynamicInput()).toThrow(/plane.*eccentricities/);
   });
 });
 

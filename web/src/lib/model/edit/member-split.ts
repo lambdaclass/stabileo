@@ -86,6 +86,12 @@ const segmentOf = (bounds: readonly number[], x: number): number => {
   return 0;
 };
 
+function endedAtCuts<S extends { a: number; b: number }>(span: S, bounds: readonly number[], rounding: number): S {
+  if (!rounding) return span;
+  const at = (x: number) => bounds.slice(1, -1).find((cut) => Math.abs(cut - x) <= rounding) ?? x;
+  return { ...span, a: at(span.a), b: at(span.b) };
+}
+
 /** A nodal load that names the member it weighs on, naming the segment that reaches its node. */
 export function onSegmentAtNode(l: Load, member: { id: number; nodeI: number; nodeJ: number }, segmentIds: readonly number[]): Load {
   if (l.type !== 'nodal3d' || l.data.carrier !== member.id) return l;
@@ -97,7 +103,7 @@ export function onSegmentAtNode(l: Load, member: { id: number; nodeI: number; no
  * The element's loads, redistributed over its segments.
  *
  * Returns the loads that do not belong to the element untouched, and the new ones. `newId` hands
- * out load ids.
+ * out load ids. `cutRounding`: how near a cut, in metres, the end of a distributed load is at it.
  */
 export function splitElementLoads(
   loads: readonly Load[],
@@ -108,6 +114,7 @@ export function splitElementLoads(
   segmentLengths: readonly number[],
   points?: MemberEndpoints,
   inherit: (descendant: Load, source: Load) => Load = load => load,
+  cutRounding = 0,
 ): { kept: Load[]; added: Load[] } {
   const kept: Load[] = [];
   const added: Load[] = [];
@@ -125,7 +132,7 @@ export function splitElementLoads(
     switch (l.type) {
       case 'distributed': {
         const d = l.data as DistributedLoad;
-        const source = canonicalSpanLoad(elementId, d.a ?? 0, d.b ?? L, L, [[d.qI, d.qJ]], points);
+        const source = endedAtCuts(canonicalSpanLoad(elementId, d.a ?? 0, d.b ?? L, L, [[d.qI, d.qJ]], points), bounds, cutRounding);
         for (let k = 0; k < segmentIds.length; k++) {
           const c = clipTrapezoid(source.a, source.b, source.values, bounds[k]!, bounds[k + 1]!, segmentIds[k]!, segmentLengths[k]!, spanMeasure(d));
           if (!c) continue;
@@ -139,7 +146,7 @@ export function splitElementLoads(
       }
       case 'distributed3d': {
         const d = l.data as DistributedLoad3D;
-        const source = canonicalSpanLoad(elementId, d.a ?? 0, d.b ?? L, L, [[d.qYI, d.qYJ], [d.qZI, d.qZJ], [d.qXI ?? 0, d.qXJ ?? 0]], points);
+        const source = endedAtCuts(canonicalSpanLoad(elementId, d.a ?? 0, d.b ?? L, L, [[d.qYI, d.qYJ], [d.qZI, d.qZJ], [d.qXI ?? 0, d.qXJ ?? 0]], points), bounds, cutRounding);
         for (let k = 0; k < segmentIds.length; k++) {
           const c = clipTrapezoid(source.a, source.b, source.values, bounds[k]!, bounds[k + 1]!, segmentIds[k]!, segmentLengths[k]!, spanMeasure(d));
           if (!c) continue;

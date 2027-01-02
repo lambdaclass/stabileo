@@ -11361,6 +11361,7 @@ const zh: Translations = {
   "lateral.seismicAssumed": "{role}，未声明：按主梁验算",
   "lateral.rolesHint": "每根梁的作用即项目所声明的：属于抗侧力体系时为主梁，不属于时为次梁。未声明的梁按主梁验算并以虚线绘制。几何会给出建议（两端均与柱或墙相接时为主梁），您可以采纳。单击梁以声明另一种作用。",
   "advanced.offsetsUnsupported": "模型声明了偏心（杆件插入点或壳偏移），而本分析在节点线上求解。为避免把居中的结果当作模型的结果，该分析未运行。静力分析、组合、P-Delta、屈曲和动力分析则包含这些偏心。",
+  'advanced.offsetsFlatModel': '该模型为平面模型，其分析在自身平面内沿节点连线求解，不计入杆件所声明的偏心。为避免把居中的结果当作模型的结果，本分析不会运行。请移除偏心后再运行。',
   "detailing.lapCheck.unarranged": "{joint} 处未布置搭接：钢筋 {bar} 与 {barB}（Ø{diameter}）共用同一中心线，相距 {offset} mm，而两根相接钢筋应为 {contact} mm，共 {pairs} 对。未对并排错位和使其分开的弯折建模，因此未验算搭接与相邻钢筋之间的净距（§25.5.1.2）。",
   "detailing.lapCheck.pitch": "{joint} 处非接触搭接：钢筋 {bar} 与 {barB} 中心距为 {offset} mm，超过 {limit} mm，即所需搭接长度（{lap} mm）的 1/5 与 150 mm 两者中的较小值（§25.5.1.3），共 {pairs} 对。",
   "detailing.lapCheck.short": "{joint} 处搭接过短：钢筋 {bar} 与 {barB}（Ø{diameter}）搭接 {overlap} mm，而需要 {required} mm，按 ℓd = {ld} mm、ψt = {psiT} 的 B 级搭接（表 25.5.2.1 和 §25.5.2.2），共 {pairs} 对。",

@@ -55,9 +55,8 @@ function refuseUnsupported(opts: { caseDisplacements?: boolean; offsets?: boolea
   // A jointed model would solve as rigid on the centerline: refused, as Solve's advanced paths do.
   if (modelStore.hasSlidingJoints()) throw new Error(t('advanced.slidingUnsupported'));
   if (modelStore.hasJoint3D()) throw new Error(t('advanced.jointsUnsupported'));
-  if (opts.offsets ? flatWithOffsets(modelStore.model) : hasOffsets(modelStore.model)) {
-    throw new Error(t('advanced.offsetsUnsupported'));
-  }
+  if (flatWithOffsets(modelStore.model)) throw new Error(t('advanced.offsetsFlatModel'));
+  if (!opts.offsets && hasOffsets(modelStore.model)) throw new Error(t('advanced.offsetsUnsupported'));
   // A case's imposed displacement on a direction no support holds is refused by node, as the
   // linear solve refuses it; the input builder could only drop it without a word.
   if (opts.caseDisplacements) {

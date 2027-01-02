@@ -10586,6 +10586,7 @@ const ko: Translations = {
   'lateral.seismicAssumed': "{role}, 미지정: 주부재로 검토됨",
   'lateral.rolesHint': "각 보의 역할은 프로젝트에서 지정한 것입니다. 횡력저항시스템의 일부이면 주부재, 아니면 보조 부재입니다. 지정하지 않은 보는 주부재로 검토하며 점선으로 그립니다. 형상이 역할을 제안하며(양 끝이 기둥이나 벽에 닿으면 주부재) 이를 채택할 수 있습니다. 보를 클릭하면 다른 역할로 지정합니다.",
   'advanced.offsetsUnsupported': "모델에 편심(부재 삽입점 또는 쉘 오프셋)이 지정되어 있는데, 이 해석은 절점선 기준으로 풀립니다. 중심 기준 결과가 모델의 결과로 제시되지 않도록 실행하지 않습니다. 정적 해석, 조합, P-Delta, 좌굴, 동적 해석에는 이것이 포함됩니다.",
+  'advanced.offsetsFlatModel': '이 모델은 평면 모델이며, 해석은 부재에 지정된 편심 없이 그 평면 안의 절점선 기준으로 풀립니다. 중심 기준 결과가 모델의 결과로 제시되지 않도록 이 해석은 실행하지 않습니다. 실행하려면 편심을 제거하세요.',
   'detailing.lapCheck.unarranged': "{joint}의 겹침 미배치: 철근 {bar}와 {barB} (Ø{diameter})가 중심선을 공유하며, 접촉한 두 철근의 {contact} mm에 비해 {offset} mm 떨어져 있습니다. {pairs}쌍. 나란히 이동하는 것도, 둘을 분리하는 굽힘도 모델링하지 않았으므로 인접 철근과의 겹침 순간격은 검토하지 않았습니다 (§25.5.1.2).",
   'detailing.lapCheck.pitch': "{joint}의 비접촉 겹침: 철근 {bar}와 {barB}의 중심 간 거리 {offset} mm가 {limit} mm를 넘습니다. 이는 필요 겹침 길이({lap} mm)의 1/5과 150 mm 중 작은 값입니다 (§25.5.1.3). {pairs}쌍.",
   'detailing.lapCheck.short': "{joint}의 겹침 길이 부족: 철근 {bar}와 {barB} (Ø{diameter})의 겹침은 {overlap} mm이고 {required} mm가 필요합니다. B급, ℓd = {ld} mm, ψt = {psiT} 기준 (표 25.5.2.1 및 §25.5.2.2). {pairs}쌍.",

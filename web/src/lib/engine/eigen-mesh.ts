@@ -65,7 +65,7 @@ export function basicBuckling3D(meshed: Meshed3D, numModes?: number) {
 }
 
 /** A dynamic result solved on the pieces with the nodes along the members left out: only the model's own nodes are drawn and listed. */
-export function onMemberNodes<R extends object>(result: R, sub: Subdivision): R {
+export function onMemberNodes<R extends object>(result: R, sub: Pick<Subdivision, 'inner' | 'helpers'>): R {
   const inner = new Set([...sub.inner.values()].flat());
   for (const h of sub.helpers ?? []) inner.add(h);
   if (!inner.size) return result;

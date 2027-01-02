@@ -345,7 +345,7 @@
    *  true (and toasts) when the run must be blocked. */
   function blockedByFlatOffsets(): boolean {
     if (!flatWithOffsets(modelStore.model)) return false;
-    uiStore.toast(t('advanced.offsetsUnsupported'), 'error');
+    uiStore.toast(t('advanced.offsetsFlatModel'), 'error');
     return true;
   }
 

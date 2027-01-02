@@ -8,7 +8,7 @@ The modal, spectral, time history and harmonic analyses in PRO cut each member i
 
 **A floor's load that a beam takes at its end node.** Beside a re-entrant corner of a floor, part of a region's load goes to the node at the end of its beam, and its mass to that beam. When the node was the second one of the beam, the piece that kept the beam's number did not reach it and the mass was left out. The report of the mass listed that weight among the loads that could not become mass.
 
-The same happened when a beam with such a load was cut by hand or had a variable section. Its load now follows the piece that reaches the node.
+The same happened when a beam with such a load was cut by hand or had a variable section. Its load now follows the piece that reaches the node. In a project saved after such a cut the load still names the beam that was cut, so generate the floor loads again.
 
 A weight stated on a group or a load zone stopped these analyses with an error, because the group did not reach the mass. It is read now.
 

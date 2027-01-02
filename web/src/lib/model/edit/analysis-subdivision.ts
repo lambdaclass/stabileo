@@ -45,18 +45,6 @@ function orientation(e: Element, ni: Node, nj: Node): Pick<Element, 'localYx' | 
   }
 }
 
-/**
- * A load whose end is a cut but for the rounding of the cut's own place ends at the cut. For a member
- * with offsets, whose cuts are measured from a sum the model does not hold.
- */
-function endedAtCuts(l: Load, bounds: readonly number[], points: readonly (readonly number[])[]): Load {
-  const reach = Math.max(bounds[bounds.length - 1]!, ...points.flat().map(Math.abs)), rounding = Number.EPSILON * 16 * reach;
-  const d = l.data as { a?: number; b?: number };
-  const at = (x: number | undefined) => x === undefined ? x : bounds.find((cut) => Math.abs(cut - x) <= rounding) ?? x;
-  const a = at(d.a), b = at(d.b);
-  return a === d.a && b === d.b ? l : { ...l, data: { ...l.data, a, b } } as Load;
-}
-
 export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
   const segments = new Map<number, number[]>();
   const inner = new Map<number, number[]>();
@@ -118,7 +106,10 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
     for (const [id, { member, ids, bounds, lengths, points }] of cuts) {
       const mine = own.get(id);
       if (!mine) continue;
-      const split = splitElementLoads(member.offset ? mine.map((l) => endedAtCuts(l, bounds, points)) : mine, id, bounds, ids, () => nextLoad++, lengths, points);
+      // The cuts of a member with offsets are measured from a sum the model does not hold: a load that
+      // ends at one of them does so but for that sum's rounding.
+      const rounding = member.offset ? Number.EPSILON * 16 * Math.max(...bounds, ...points.flat().map(Math.abs)) : 0;
+      const split = splitElementLoads(mine, id, bounds, ids, () => nextLoad++, lengths, points, undefined, rounding);
       out.push(...split.kept, ...split.added);
     }
     return out;

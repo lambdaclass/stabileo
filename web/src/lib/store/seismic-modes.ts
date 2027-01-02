@@ -27,7 +27,7 @@ export function planModalResult(plan: WindModalLoads, liveParticipation: number)
     if (!full(s.caseType, s.caseIndex)) continue;
     loads.push({ type: 'surface3d', data: { id: id++, quadId: s.quadId, q: s.q, caseId: s.caseType === 'D' ? DEAD : LIVE } });
   }
-  if (flatWithOffsets(modelStore.model)) return { error: t('advanced.offsetsUnsupported') };
+  if (flatWithOffsets(modelStore.model)) return { error: t('advanced.offsetsFlatModel') };
   const leftHand = uiStore.axisConvention3D === 'leftHand';
   let input;
   try {
