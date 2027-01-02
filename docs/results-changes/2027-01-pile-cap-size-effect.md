@@ -9,7 +9,7 @@ A deep section without stirrups carries less shear per unit of area than a shall
 | CIRSOC 201-2025 | §13.4.6.8 | With the piles at most four diameters apart: Vc = 0.17·λ·√f'c·bw·d one way, and λs = 1 two ways |
 | ACI 318-19 | §13.2.6.2 | It names shallow foundations; caps are not among them |
 
-The sheets now read the distance from each pile to the one nearest to it and take the largest. A single pile counts as far from any other.
+The sheets now read the widest distance the piles leave between them: the longest link of the shortest set of links that joins them all. On an even grid that is its spacing; two rows set apart are as far as the rows are, however close the piles of each. A single pile counts as far from any other.
 
 - CIRSOC 201-2025, up to four diameters: no result changes.
 - CIRSOC 201-2025, farther apart: λs counts in the punching, and the one-way strength is that of Table 22.5.5.1 for a section without stirrups, 0.66·λs·λ·ρw^(1/3)·√f'c, at most 0.42·λ·√f'c.

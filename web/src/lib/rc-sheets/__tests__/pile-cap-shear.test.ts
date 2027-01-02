@@ -41,12 +41,27 @@ describe('the shear strengths of a pile cap', () => {
     for (const k of [2.5, 3, 6]) expect(capShear(ACI_ONE_WAY, four(k), D).size(0.8)).toBeCloseTo(0.69, 3);
   });
 
-  it('each pile is measured to the one nearest to it', () => {
-    const quincunx = pilePatterns(5, 3 * D, 'x')[0]!;
-    expect(widestGap(quincunx)).toBeCloseTo(3 * D, 9);
-    expect(widestGap([[0, 0], [3 * D, 0], [8 * D, 0]])).toBeCloseTo(5 * D, 9);
+  it('the distance read is the widest the piles leave between them, groups set apart included', () => {
+    const grid = (nx: number, ny: number, sx: number, sy: number) => Array.from({ length: nx * ny }, (_, k) => [(k % nx) * sx * D, Math.floor(k / nx) * sy * D] as const);
+    for (const [name, piles, apart] of [
+      ['a quincunx at three', pilePatterns(5, 3 * D, 'x')[0]!, 3], ['four at three', grid(2, 2, 3, 3), 3], ['nine at four', grid(3, 3, 4, 4), 4],
+      ['three in a line, one of them far', [[0, 0], [3 * D, 0], [8 * D, 0]], 5], ['four at three by eight', grid(2, 2, 3, 8), 8], ['two rows of three, seven apart', grid(3, 2, 3, 7), 7],
+    ] as const) {
+      expect(widestGap(piles), name).toBeCloseTo(apart * D, 9);
+      expect(capShear(CIRSOC_ONE_WAY, piles, D).size(0.8) === 1, name).toBe(apart <= 4);
+    }
     expect(widestGap([[0, 0]])).toBe(Infinity);
-    expect(capShear(CIRSOC_ONE_WAY, [[0, 0], [3 * D, 0], [8 * D, 0]], D).size(0.8)).toBeLessThan(1);
+  });
+
+  it('the widest distance does not depend on the order of the piles, and no wider set of links would do', () => {
+    const at = fc.tuple(fc.double({ min: -6, max: 6, noNaN: true }), fc.double({ min: -6, max: 6, noNaN: true }));
+    fc.assert(fc.property(fc.array(at, { minLength: 2, maxLength: 9 }), (piles) => {
+      const gap = widestGap(piles), near = (p: readonly number[], q: readonly number[], r: number) => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!) <= r;
+      const joined = (r: number) => { const seen = [piles[0]!]; for (const p of seen) for (const q of piles) if (!seen.includes(q) && near(p, q, r)) seen.push(q); return seen.length === piles.length; };
+      expect(widestGap([...piles].reverse())).toBeCloseTo(gap, 9);
+      expect(joined(gap + 1e-9)).toBe(true);
+      if (gap > 1e-6) expect(joined(gap - 1e-9 * Math.max(1, gap))).toBe(false);
+    }));
   });
 
   it('never gives more than the strength without the size effect, nor a thicker cap more stress', () => {

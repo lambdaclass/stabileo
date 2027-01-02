@@ -801,8 +801,8 @@ def footing_cases():
     return cases
 
 
-# tag, the cap's side and depth, its piles' spacing in diameters, and the bars of each way
-CAPS = (('three-apart', 3.00, 0.65, 3.0, 16), ('four-apart', 3.60, 0.65, 4.0, 18), ('just-past-four', 3.60, 0.65, 4.05, 18), ('five-apart', 4.20, 0.85, 5.0, 22), ('six-apart', 4.80, 1.00, 6.0, 30))
+# tag, the cap's sides and depth, its piles' spacings in diameters, and the bars of each way
+CAPS = (('three-apart', (3.00,), 0.65, (3.0,), 16), ('four-apart', (3.60,), 0.65, (4.0,), 18), ('just-past-four', (3.60,), 0.65, (4.05,), 18), ('five-apart', (4.20,), 0.85, (5.0,), 22), ('six-apart', (4.80,), 1.00, (6.0,), 30), ('two-pairs-eight-apart', (3.00, 6.00), 0.65, (3.0, 8.0), 30))
 
 
 def cap_cases():
@@ -811,13 +811,15 @@ def cap_cases():
     band = VERDICT_BAND * TOL['rc.punching'][0]
     for code in FOOTING_CODES:
         src = concrete.source(code)
-        for tag, side, h, apart, bars in CAPS:
-            spacing = apart * pile
+        for tag, sides, h, apart, bars in CAPS:
+            spacing = [k * pile for k in apart]
             near = pilecap.close(code, spacing, pile)
             n = pilecap.two_way(code, column, h, cover, dia, spacing, pile, fck)
-            v = pilecap.one_way(code, side, h, cover, dia, bars, spacing, pile, fck)
+            v = pilecap.one_way(code, sides, h, cover, dia, bars, spacing, pile, fck)
             both, one = ('13.4.6.7, 13.4.6.8(b), 22.6.5.2', '13.4.6.5, 13.4.6.8(a)') if near else ('13.4.6.7, 22.5.5.1.3, 22.6.5.2', '13.4.6.5, 22.5.5.1, 22.5.5.1.3')
-            inputs = dict(side_m=side, h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, bars_each_way=bars, column_m=column, pile_dia_m=pile, pile_spacing_m=round(spacing, 4), fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+            inputs = dict(side_m=sides[0], h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, bars_each_way=bars, column_m=column, pile_dia_m=pile, pile_spacing_m=round(spacing[0], 4), fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+            if len(sides) > 1:
+                inputs.update(other_side_m=sides[1], other_pile_spacing_m=round(spacing[1], 4))
             for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
                 expect = [verdict('cap.punching.verdict', 'ok' if factor < 1 else 'fail', both, src)]
                 if label == 'half':

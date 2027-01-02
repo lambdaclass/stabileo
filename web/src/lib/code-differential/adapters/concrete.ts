@@ -144,16 +144,16 @@ function punching(code: SheetCode, c: BankCase): Observed {
 
 interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number; stirrups?: { dia_mm: number; lines: number; legs: number; first_mm: number; spacing_mm: number } }
 
-interface CapInputs { side_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; bars_each_way: number; column_m: number; pile_dia_m: number; pile_spacing_m: number; fck_MPa: number; fyk_MPa: number }
+interface CapInputs { side_m: number; other_side_m?: number; other_pile_spacing_m?: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; bars_each_way: number; column_m: number; pile_dia_m: number; pile_spacing_m: number; fck_MPa: number; fyk_MPa: number }
 
 /** A cap on four piles, its bars read at the height the piles' heads leave them. */
 function pileCap(code: SheetCode, c: BankCase): Observed {
-  const i = c.inputs as unknown as CapInputs, N = c.load.N_kN!, act = { combo: 'U', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, k = i.pile_spacing_m / 2, cover = Math.max(i.clear_cover_mm / 1000, 0.125);
-  const bars = { dia: i.bar_dia_mm, spacing: (i.side_m - 2 * cover - i.bar_dia_mm / 1000) / (i.bars_each_way - 1) + 1e-9 };
+  const i = c.inputs as unknown as CapInputs, N = c.load.N_kN!, act = { combo: 'U', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, k = i.pile_spacing_m / 2, k2 = (i.other_pile_spacing_m ?? i.pile_spacing_m) / 2, other = i.other_side_m ?? i.side_m, cover = Math.max(i.clear_cover_mm / 1000, 0.125);
+  const bars = (over: number) => ({ dia: i.bar_dia_mm, spacing: (over - 2 * cover - i.bar_dia_mm / 1000) / (i.bars_each_way - 1) + 1e-9 });
   const r = rulesFor(code).footingRow(
     { key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: i.column_m, h: i.column_m }, service: { ...act, combo: 'D + L' }, lateralLeftOut: 0, combos: [act], soil: { name: '', allowable: 300, presumed: true }, piles: { diameter: i.pile_dia_m, length: 12, capacity: N, source: 'presumed', efficiency: 1 } },
     { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, sizing: 'full', diameters: [16, 20, 25], columnBars: { count: 8, dia: 16, tension: false } },
-    { B: i.side_m, L: i.side_m, h: i.h_mm / 1000, ex: 0, ey: 0, x: bars, y: bars, piles: { diameter: i.pile_dia_m, length: 12, at: [[-k, -k], [k, -k], [k, k], [-k, k]], bars: { count: 8, dia: 16 }, hoop: { dia: 8, spacing: 0.2 } } }, fmt,
+    { B: i.side_m, L: other, h: i.h_mm / 1000, ex: 0, ey: 0, x: bars(other), y: bars(i.side_m), piles: { diameter: i.pile_dia_m, length: 12, at: [[-k, -k2], [k, -k2], [k, k2], [-k, k2]], bars: { count: 8, dia: 16 }, hoop: { dia: 8, spacing: 0.2 } } }, fmt,
   );
   const column = r.cap?.punching.find((p) => p.at === 'C1'), line = r.verifications.find((v) => v.label === 'rcSheets.v.footPunching');
   return { 'cap.punching.capacity': column ? (N * column.phiVc) / column.vu : null, 'cap.punching.verdict': line ? passes(line.ok) : 'withheld', 'cap.shear.capacity': r.cap?.shear.length ? Math.min(...r.cap.shear.map((s) => s.phiVc)) : null };
