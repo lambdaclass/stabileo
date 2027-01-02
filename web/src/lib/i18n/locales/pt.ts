@@ -18174,6 +18174,7 @@ const pt: Translations = {
   "rcSheets.s.tu": "Torção",
   "rcSheets.s.d": "Altura útil",
   "rcSheets.s.mus": "Momento reduzido à armadura tracionada",
+  "rcSheets.s.momentAxis": "Momento levado do centroide da seção T à meia altura",
   "rcSheets.s.hypA": "Hipótese A: ruptura controlada por tração",
   "rcSheets.s.alphaBeta": "Bloco de tensões",
   "rcSheets.s.noMoment": "Sem momento: governa a armadura mínima",

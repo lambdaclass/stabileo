@@ -106,7 +106,7 @@ export const FEATURE_IDS = [
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'steelOnItsOwnDeflection', 'steelIs800', 'combinationsByPDelta', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'steelCodeFromLoads', 'steelCodeFromConcrete', 'coldFormedOneWayPDelta', 'timberOrAluminiumMembers',
-  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'euroReducedPermanent', 'slabsWithoutSteelLimit', 'concreteMembers', 'concreteTeeMembers', 'slabAsBeamFlangeUnderAci', 'concreteCodeAsDeclared', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'concreteMembersNotRectangles', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
@@ -223,8 +223,8 @@ interface FeatureSnapshotFields {
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
-    designOptions?: { seismic?: boolean };
-    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    designOptions?: { seismic?: boolean; flange?: boolean; flangeBeams?: unknown };
+    rcSheets?: { code?: string; seismic?: boolean; flange?: boolean; flangeBeams?: unknown; adopted?: Record<string, unknown>; foundationSystem?: unknown; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
     foreignCodes?: { concrete?: string; steel?: string };
     steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
@@ -1077,6 +1077,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (f.has('concreteBarSchedule') && concreteCodeDeclared(s)) f.add('concreteCodeAsDeclared');
   if (concrete) {
     f.add('concreteMembers');
+    if (elements.some(e => e.type === 'frame' && familyOf(e.materialId) === 'concrete' && e.sectionId !== undefined && ['T', 'invL'].includes(sectionShape.get(e.sectionId) as string))) f.add('concreteTeeMembers');
+    const flangeBeams = (s.designData?.designOptions ?? s.designData?.rcSheets)?.flangeBeams;
+    if ((s.designData?.designOptions?.flange ?? s.designData?.rcSheets?.flange) === true && !(Array.isArray(flangeBeams) && !flangeBeams.length) && /^(cirsoc|aci318-19)/.test(sheetConcreteOf(s))) f.add('slabAsBeamFlangeUnderAci');
     if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
     const diagonals = new Map<number, Set<number>>();
     for (const q of values(s.quads)) {

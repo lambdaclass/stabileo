@@ -18574,6 +18574,7 @@ const ko: Translations = {
   'rcSheets.s.tu': "비틀림",
   'rcSheets.s.d': "유효깊이",
   'rcSheets.s.mus': "인장 철근 위치에 대한 모멘트",
+  'rcSheets.s.momentAxis': "T형 단면의 도심에서 단면 높이 중앙으로 옮긴 모멘트",
   'rcSheets.s.hypA': "가정 A: 인장지배",
   'rcSheets.s.alphaBeta': "응력 블록",
   'rcSheets.s.noMoment': "모멘트 없음: 최소 철근이 지배",

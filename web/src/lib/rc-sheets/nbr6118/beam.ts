@@ -1,8 +1,8 @@
 import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, sectionsRead, peakSection, searchFaces } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, relievedByCombo, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
-import { relievedFaces } from '../pulled-through';
+import { withMomentAxis } from '../moment-axis';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { toConfirm as U, alphaV2, nbrMat, type NbrMat } from './basis';
 import { barsAt, beamStrip, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, type SectionNeed, type NbrFlexure } from './beam-flexure';
@@ -178,8 +178,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const generous = isGenerous(verifications);
   const steps: StepGroup[] = [
     dataSteps(d, c, t, fmt),
-    flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt),
-    ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
+    withMomentAxis(flexureSteps('rcSheets.g.flexBottom', t, gPos, a.bottom, e.flex.filter((x) => x.sign === 'pos'), fmt), d, fmt, 'MSd', 'NSd'),
+    ...(topReq > 0 ? [withMomentAxis(flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt), d, fmt, 'MSd', 'NSd')] : []),
     shearSteps(d, t, e, a.stirrups, fmt),
     torsionSteps(c, e, a, fmt),
     {
@@ -239,6 +239,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: NbrMat, a: BeamAdopted, h
   const alProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
+  const relieved = relievedByCombo(d, c, a, t.fyd);
   return d.combos.map((k, i) => {
     const mr = (bars: { top: BarGroup[]; bottom: BarGroup[] }, sag: boolean, n: number) => (sag ? mrOf(d, c, t, bars.bottom, bars.top, sd, true, n) : mrOf(d, c, t, bars.top, bars.bottom, sd, false, n));
     const at = (m: number, bars: { top: BarGroup[]; bottom: BarGroup[] }, n: number, sag: boolean) => (sag === m >= 0 ? ratioOf(Math.abs(m), mr(bars, m >= 0, n)) : 0);
@@ -248,7 +249,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: NbrMat, a: BeamAdopted, h
     const carries = (b: { top: BarGroup[]; bottom: BarGroup[] }, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
     const moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
-    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, t.fyd);
+    const thin = relieved(k);
     const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
     const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))));

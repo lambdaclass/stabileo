@@ -8,6 +8,7 @@ import { regulationsForCountry } from '../../codes/country-defaults';
 import { loadFamilyOfRegulations, type LoadFamilyChoice } from '../../codes/families/stacks';
 import { REGULATIONS_SCHEMA_VERSION, type ProjectRegulations } from '../../codes/roles';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
+import { computeSectionProperties } from '../../data/section-shapes';
 import { checkerFor } from '../../steel-sheets/checkers';
 import { steelSheetCode } from '../../store/steel-sheet-code';
 import { buildSheet } from '../../steel-sheets/sheet';
@@ -23,12 +24,12 @@ interface Bars { count: number; dia_mm: number }
 interface JourneyInputs {
   country: string; material: 'steel' | 'concrete';
   frame?: { bay_m: number; height_m: number; columns_mm?: [number, number]; beams_mm?: [number, number]; columns?: string; beams?: string };
-  beam?: { span_m: number; section_mm: [number, number] };
+  beam?: { span_m: number; section_mm: [number, number]; web_mm?: number; flange_mm?: number };
   cantilever?: { height_m: number; drawn: 'upwards' | 'downwards'; columns?: string; columns_mm?: [number, number] };
   strut?: { height_m: number; drawn: 'upwards' | 'downwards'; columns?: string; columns_mm?: [number, number] };
   push_kN?: number; axial_kN?: number; end_moment_kNm?: number;
   fck_MPa?: number; fyk_MPa?: number; fy_MPa?: number; fu_MPa?: number;
-  dead_kPa?: number; gravity?: 'panels' | 'width'; tributary_width_m?: number; second_order?: boolean; line_load_kN_m?: number;
+  dead_kPa?: number; gravity?: 'panels' | 'width'; tributary_width_m?: number; second_order?: boolean; line_load_kN_m?: number; axial_load_kN_m?: number;
   beam_bars?: { bottom: Bars; top: Bars; stirrup: { dia_mm: number; legs: number; spacing_mm: number } };
   gravity_combination?: Record<string, number>; seismic_combination?: Record<string, number>;
 }
@@ -109,13 +110,15 @@ export function runJourney(c: BankCase): Observed | { error: string } {
     if (input.beam) {
       stage = 'model';
       const [b, h] = input.beam.section_mm;
-      const sec = modelStore.addSection(rect(b / 1000, h / 1000, 'beam') as never);
+      const { web_mm: web, flange_mm: flange } = input.beam;
+      const tee = web && flange ? computeSectionProperties('T-custom', { h: h / 1000, tw: web / 1000, bf: b / 1000, tf: flange / 1000 }) : null;
+      const sec = modelStore.addSection((tee ? { name: 'beam', ...tee } : rect(b / 1000, h / 1000, 'beam')) as never);
       const a = modelStore.addNode(0, 0, 0), e2 = modelStore.addNode(input.beam.span_m, 0, 0);
       modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: false, rz: false } } as never);
       modelStore.addSupport(e2, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } } as never);
       const beam = modelStore.addElement(a, e2, 'frame');
       modelStore.updateElementSection(beam, sec); modelStore.updateElementMaterial(beam, mat);
-      modelStore.addDistributedLoad3D(beam, 0, 0, -input.line_load_kN_m!, -input.line_load_kN_m!, undefined, undefined, 1);
+      modelStore.addDistributedLoad3D(beam, 0, 0, -input.line_load_kN_m!, -input.line_load_kN_m!, undefined, undefined, 1, input.axial_load_kN_m ? { qXI: input.axial_load_kN_m, qXJ: input.axial_load_kN_m } : undefined);
       modelStore.addCombination('U', [{ caseId: 1, factor: 1 }]);
       stage = 'solve';
       const run = solve(false);

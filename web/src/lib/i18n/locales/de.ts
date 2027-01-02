@@ -18370,6 +18370,7 @@ const de: Translations = {
   "rcSheets.s.tu": "Torsion",
   "rcSheets.s.d": "Statische Höhe",
   "rcSheets.s.mus": "Moment bezogen auf die Zugbewehrung",
+  "rcSheets.s.momentAxis": "Moment vom Schwerpunkt des T-Querschnitts auf halbe Höhe bezogen",
   "rcSheets.s.hypA": "Annahme A: zugbestimmtes Versagen",
   "rcSheets.s.alphaBeta": "Spannungsblock",
   "rcSheets.s.noMoment": "Kein Moment: Mindestbewehrung maßgebend",

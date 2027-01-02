@@ -18079,6 +18079,7 @@ const hu: Translations = {
   "rcSheets.s.tu": "Csavarás",
   "rcSheets.s.d": "Hasznos magasság",
   "rcSheets.s.mus": "A húzott vasalásra redukált nyomaték",
+  "rcSheets.s.momentAxis": "A T keresztmetszet súlypontjáról a fél magasságra átszámított nyomaték",
   "rcSheets.s.hypA": "„A” feltevés: húzás által vezérelt tönkremenetel",
   "rcSheets.s.alphaBeta": "Feszültségtömb",
   "rcSheets.s.noMoment": "Nincs nyomaték: a minimális vasalás a mértékadó",

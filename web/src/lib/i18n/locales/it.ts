@@ -17882,6 +17882,7 @@ const it: Translations = {
   "rcSheets.s.tu": "Torsione",
   "rcSheets.s.d": "Altezza utile",
   "rcSheets.s.mus": "Momento rispetto all’acciaio teso",
+  "rcSheets.s.momentAxis": "Momento riportato dal baricentro della sezione a T a metà altezza",
   "rcSheets.s.hypA": "Ipotesi A: controllata dalla trazione",
   "rcSheets.s.alphaBeta": "Diagramma delle tensioni",
   "rcSheets.s.noMoment": "Nessun momento: governa l’acciaio minimo",

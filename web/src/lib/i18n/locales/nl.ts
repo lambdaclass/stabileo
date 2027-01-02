@@ -18189,6 +18189,7 @@ const nl: Translations = {
   "rcSheets.s.tu": "Torsie",
   "rcSheets.s.d": "Effectieve hoogte",
   "rcSheets.s.mus": "Moment om het trekstaal",
+  "rcSheets.s.momentAxis": "Moment herleid van het zwaartepunt van de T-doorsnede naar halve hoogte",
   "rcSheets.s.hypA": "Hypothese A: trekgecontroleerd",
   "rcSheets.s.alphaBeta": "Spanningsblok",
   "rcSheets.s.noMoment": "Geen moment: het minimumstaal is maatgevend",

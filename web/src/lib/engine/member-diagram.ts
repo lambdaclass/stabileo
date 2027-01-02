@@ -419,6 +419,30 @@ export function envelopeStations(curves: DiagramCurve[], length: number, samples
   return sortedStations(stations);
 }
 
+/**
+ * The stations, as t, that `weights[0]`·a + `weights[1]`·b needs beside a's own: where it turns
+ * while b varies, and the cuts, where its slope jumps. None where b is constant to round-off.
+ */
+export function weightedSumStations(
+  a: Pick<DiagramCurve, 'polynomial'>, b: Pick<DiagramCurve, 'polynomial' | 'value'>, weights: readonly [number, number],
+  distances: ReadonlyMap<number, number>, length: number,
+): number[] {
+  const cuts = [...distances].sort(([p], [q]) => p - q);
+  const size = (p: readonly number[]) => p.reduce((sum, c) => sum + Math.abs(c), 0);
+  const fields = cuts.slice(1).map(([hi, x1], k) => b.polynomial(cuts[k]![0], hi, cuts[k]![1], x1));
+  const constant = CLOSED * Math.max(0, ...fields.map(size));
+  const varies = (p: readonly number[]) => size(p.slice(1)) > constant;
+  if (!fields.some(varies) && !cuts.slice(0, -1).some(([t]) => Math.abs(b.value({ t, right: true }) - b.value({ t })) > constant)) return [];
+  const combine = ([p, q]: number[]) => weights[0] * p! + weights[1] * q!;
+  const peaks = prepareIntervalExtrema(() => cuts, length, combine, (lo, hi, x0, x1) => {
+    const polynomials = [a.polynomial(lo, hi, x0, x1), b.polynomial(lo, hi, x0, x1)];
+    if (!varies(polynomials[1]!)) return { polynomials, roots: [] };
+    const derivative = polynomialDerivative(polynomials[0]!.map((c, i) => combine([c, polynomials[1]![i]!])));
+    return { polynomials, roots: polynomialRootCandidates(derivative).filter((u) => Math.abs(polynomialValue(derivative, u)) <= valueRounding(derivative)) };
+  })();
+  return sortedStations([...distances.keys(), ...peaks.map((peak) => peak.t)]);
+}
+
 export type MagnitudeMethod = 'abs' | 'srss' | 'transverseAbs';
 
 export function componentMagnitude(values: number[], method: MagnitudeMethod): number {
