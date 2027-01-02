@@ -1,10 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import { pressureField } from '../../engine/foundation/pressure-field';
-import { cageLegs, designCage, designDrop, designPunchingFix, punchingReading, sectionStress, sidesIn, type PunchingCase, type PunchingSite } from '../footing-punching';
+import { cageLegs, legsCrossed } from '../footing-cage';
+import { designCage, designDrop, designPunchingFix, punchingReading, type PunchingCase, type PunchingSite } from '../footing-punching';
+import { criticalSections, sectionStress, sidesIn } from '../footing-critical';
+import { columnRect } from '../footing-mechanics';
 
 const fc = 30, root = Math.sqrt(30), PHI = 0.75;
 const site = (o: Partial<PunchingSite> = {}): PunchingSite => ({ plan: { B: 6, L: 6, xc: 0, yc: 0, b: 0.4, h: 0.4 }, d: 0.5, stub: 0, fc, fy: 420, h: 0.6, cover: 0.05, reach: 2, ...o });
 const centred = (N: number, B = 6, L = 6): PunchingCase[] => [{ f: pressureField(B, L, N, 0, 0), a: { combo: 'U', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, combo: 'U' }];
+
+describe('stirrups round a column near an edge, where the section runs out to it', () => {
+  const plan = { B: 6, L: 6, xc: 2.4, yc: 0, b: 0.4, h: 0.4 }, cage = { dia: 12, spacing: 0.2, first: 0.1, lines: 3, legs: 15 };
+  const lines = cageLegs(plan, 0.5, 0.05, cage), inward = (l: (typeof lines)[number][number]) => l.toward[0] >= 0;
+  it('run out to the cover beside the column, and the section that runs out to the edge crosses none of those between the column and it', () => {
+    const [closed, out] = criticalSections(columnRect(plan), 0.25, 6, 6);
+    expect([closed!.sides.length, out!.sides.length]).toEqual([4, 3]);
+    expect(lines[0]!.some((l) => !inward(l))).toBe(true);
+    for (const line of lines) {
+      expect(Math.max(...line.filter(inward).map((l) => l.x))).toBeGreaterThan(2.6);
+      expect(Math.max(...line.map((l) => l.x))).toBeLessThan(3 - 0.05);
+    }
+    expect(legsCrossed(plan, 0.5, cage, lines, out!)).toBe(Math.min(...lines.map((l) => l.filter(inward).length)));
+    expect(legsCrossed(plan, 0.5, cage, [lines[0]!], out!)).toBeLessThan(lines[0]!.length);
+  });
+  it('the mirrored column has the mirrored legs', () => {
+    const key = (ls: ReturnType<typeof cageLegs>, s: number) => ls.map((l) => l.map((k) => [(s * k.x).toFixed(6), k.y.toFixed(6), s * k.toward[0] + 0, k.toward[1]].join()).sort());
+    expect(key(cageLegs({ ...plan, xc: -2.4 }, 0.5, 0.05, cage), -1)).toEqual(key(cageLegs(plan, 0.5, 0.05, cage), 1));
+  });
+  it('vs counts only them: legs·113,1·420/(bo·200) with bo = 0,9 + 2 × 1,05 m', () => {
+    const r = punchingReading([{ f: pressureField(6, 6, 900, 0, 0), a: { combo: 'U', N: 900, Mx: 0, My: 0, Vx: 0, Vy: 0 }, combo: 'U' }], site({ plan }), { cage })!;
+    const fewest = Math.min(...lines.map((l) => l.filter(inward).length));
+    expect(r.bo).toBeCloseTo(0.9 + 2 * 1.05, 9);
+    expect(r.legs).toBe(Math.min(...lines.map((l) => l.length)));
+    expect(r.legs).toBeGreaterThan(fewest);
+    expect(r.vs).toBeCloseTo((fewest * 113.1 * 420) / (3000 * 200), 3);
+  });
+});
 
 describe('punching in a footing, by hand', () => {
   it('a section of four sides carries Vu/(bo·d) with no moment', () => {

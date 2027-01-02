@@ -3,9 +3,10 @@ import { sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { presizeFooting } from '../model/foundation/presize';
 import { barArea } from './bars';
 import {
-  ASSUMED_FILL_WEIGHT, LIFTS, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, centredWeight, leanOf, UNLOADED, worseOf, type BandReading, r3, footingPunching, serviceBearing, shortSide, standingOf, stands, worstStanding,
-  baseWeight, upliftOf, type FootingPlan, type FootingPunching, type ServiceBearing, type StandingReading, type UpliftReading,
+  ASSUMED_FILL_WEIGHT, LIFTS, bearingHolds, bearingReading, bearingStrength, ceilTo, edgeFactorOf, faceReading, factoredField, centredWeight, leanOf, UNLOADED, worseOf, type BandReading, r3, serviceBearing, shortSide, standingOf, stands, worstStanding,
+  baseWeight, upliftOf, type FootingPlan, type ServiceBearing, type StandingReading, type UpliftReading,
 } from './footing-mechanics';
+import { footingPunching, type FootingPunching } from './footing-critical';
 import { bandShare, isBanded, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { placedDowelDiameter } from './footing-types';
 import type { ColumnBarsAtBase, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, FootingRowDowels } from './footing-types';

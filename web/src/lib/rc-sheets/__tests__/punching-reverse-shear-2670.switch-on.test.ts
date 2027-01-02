@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PressureField } from '../../engine/foundation/pressure-field';
-import { footingPunching } from '../footing-mechanics';
+import { footingPunching } from '../footing-critical';
 import { punchingReading, type PunchingSite } from '../footing-punching';
 
 const uniform = (q: number): PressureField => ({ at: () => q, qMax: q, contact: 1, plane: { a: 0, b: 0, c: q } } as unknown as PressureField);

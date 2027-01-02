@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { pressureField } from '../../engine/foundation/pressure-field';
-import { cageLegs, punchingReading, type PunchingCase, type PunchingSite } from '../footing-punching';
+import { cageLegs } from '../footing-cage';
+import { outToAnEdge } from './punching-by-hand';
+import { punchingReading, type PunchingCase, type PunchingSite } from '../footing-punching';
 
 const site = (B: number): PunchingSite => ({ plan: { B, L: B, xc: 0, yc: 0, b: 0.4, h: 0.4 }, d: 0.5, stub: 0, fc: 30, fy: 420, h: 0.6, cover: 0.05, reach: 2 });
 const centred = (N: number, B: number): PunchingCase[] => [{ f: pressureField(B, B, N, 0, 0), a: { combo: 'U', N, Mx: 0, My: 0, Vx: 0, Vy: 0 }, combo: 'U' }];
@@ -12,8 +14,10 @@ describe('§22.6.4.2: the section past the stirrups is read past the outermost l
     expect(cageLegs(s.plan, s.d, s.cover, cage).map((l) => l.length > 0)).toEqual([true, true, false]);
     const outer = punchingReading(centred(N, 1.8), s, { cage })!.sections.find((x) => x.at === 'outer');
     const xo = 0.4 + 2 * (0.375 + 0.25);
-    expect(outer?.bo).toBeCloseTo(4 * xo, 9);
-    expect(outer?.vu).toBeCloseTo((N - q * xo * xo) / (4 * xo * 0.5) / 1000, 6);
+    const hand = outToAnEdge(N, q, xo, xo / 2 + 0.9, 0.5);
+    expect(outer?.bo).toBeCloseTo(hand.bo, 9);
+    expect(outer?.vu).toBeCloseTo(hand.vu, 9);
+    expect(hand.vu).toBeGreaterThan((N - q * xo * xo) / (4 * xo * 0.5) / 1000);
   });
 
   it('with every line inside the footing, the section stands d/2 past the last requested line', () => {
@@ -21,8 +25,10 @@ describe('§22.6.4.2: the section past the stirrups is read past the outermost l
     expect(cageLegs(s.plan, s.d, s.cover, cage).every((l) => l.length > 0)).toBe(true);
     const outer = punchingReading(centred(N, 3), s, { cage })!.sections.find((x) => x.at === 'outer')!;
     const xo = 0.4 + 2 * (0.625 + 0.25);
-    expect(outer.bo).toBeCloseTo(4 * xo, 9);
-    expect(outer.vu).toBeCloseTo((N - q * xo * xo) / (4 * xo * 0.5) / 1000, 6);
+    const hand = outToAnEdge(N, q, xo, xo / 2 + 1.5, 0.5);
+    expect(outer.bo).toBeCloseTo(hand.bo, 9);
+    expect(outer.vu).toBeCloseTo(hand.vu, 9);
+    expect(hand.vu).toBeGreaterThan((N - q * xo * xo) / (4 * xo * 0.5) / 1000);
   });
 });
 

@@ -1,5 +1,6 @@
 import { crossTie, hookedStraight, type BarShape, type BendRules } from './shape';
-import { cageLegs, dropRect } from './footing-punching';
+import { cageLegs } from './footing-cage';
+import { dropRect } from './footing-punching';
 import type { FootingPlan } from './footing-mechanics';
 import { footingDetail, type FootingDetail, type FootingLayerBars } from './footing-detail';
 import { meshSpan } from './footing-mesh';

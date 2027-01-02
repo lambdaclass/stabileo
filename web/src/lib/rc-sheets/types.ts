@@ -166,7 +166,7 @@ export interface RcSheetsData {
 export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars'>;
 
 /** Raised whenever what the proposals propose changes, so the proposals adopted before it are proposed again. */
-export const RC_SHEETS_LOGIC = 33;
+export const RC_SHEETS_LOGIC = 34;
 
 export const defaultRcSheetsData = (): RcSheetsData => ({ version: 1, torsion: 'equilibrium', adopted: {} });
 
@@ -175,6 +175,8 @@ export interface Step {
   formula?: string;
   value?: string;
   ok?: boolean;
+  /** What its label leaves for the reader who asks. */
+  tip?: string;
 }
 
 export interface StepGroup { title: string; steps: Step[] }

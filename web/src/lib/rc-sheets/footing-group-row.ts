@@ -6,6 +6,7 @@ import { anchorageText, meshText } from './footing-mesh';
 import { analyseGroup, placeMembers, stripBandRatios, type GroupAnalysis } from './footing-group';
 import { groupPunchingFixes, proposeGroup, proposeGroupBars, proposeGroupDowels } from './footing-group-propose';
 import { tieLimits } from './footing-tie-bars';
+import { punchingReading } from './footing-punching';
 import { punchingChecks, punchingSteps } from './footing-punching-row';
 import { soilChecks, standingChecks, strapPullChecks, upliftChecks } from './footing-needs';
 import { liftedChecks } from './footing-lifted';
@@ -104,7 +105,7 @@ function steps(d: FootingDemand, g: FootingGroup, r: GroupAnalysis, a: FootingAd
     { label: `rcSheets.s.footVu${s.dir.toUpperCase()}`, formula: `${code.oneWayFormula} (${code.oneWayClause})`, value: `${fmt(s.vu, 1)} ≤ ${fmt(s.phiVc, 1)} kN`, ok: s.vu <= s.phiVc + 1e-6 },
     ...(s.Lo !== null ? [{ label: 'rcSheets.s.footRigid', formula: 'Lo = (4·E·I/(b·ks))^¼', value: `Lo = ${fmt(s.Lo, 2)} m · L = ${fmt(s.span, 2)} m${s.winkler ? ` · Winkler: y = ${fmt(s.winkler.y * 1000, 1)} mm, q = ${fmt(s.winkler.q, 0)} kPa` : ''}`, ok: s.rigid || !!s.winkler }] : []),
   ]);
-  const punch: Step[] = punchingSteps(r.columns, fmt);
+  const punch: Step[] = punchingSteps(r.columns, fmt, (i) => punchingReading(r.punching[i]!.cases, r.punching[i]!.site, r.columns[i]!.punching?.fix)?.told() ?? []);
   const ties: Step[] = [
     ...r.ties.map((t) => ({ label: 'rcSheets.s.footTieT', formula: `${t.column}: Tu = (Pu·e + |w|)/H`, value: `${fmt(t.Tu, 1)} kN (H = ${fmt(t.H, 2)} m) → ${t.count} Ø${t.dia}`, ok: t.asProvided >= t.asReq - 1e-6 })),
     ...r.straps.flatMap((t): Step[] => [

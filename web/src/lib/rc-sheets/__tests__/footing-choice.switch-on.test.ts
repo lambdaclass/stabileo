@@ -46,12 +46,12 @@ describe('the selection rule', () => {
     expect(lineOf(ds.slice(0, 3))).toBe('x');
     const strip = rules.footingRow(groupDemand({ kind: 'strip', axis: 'x', reason: 'overlap', members: ds.slice(0, 3) }), ctx, undefined, fmt);
     expect(strip.group!.columns.map((c) => c.name)).toEqual(['C1', 'C2', 'C3']);
-    expect(strip.verifications.filter((v) => !v.ok).map((v) => [v.label, v.clause])).toEqual([['rcSheets.u.footPunchSection', '§22.6.4.1 · C1'], ['rcSheets.u.footPunchSection', '§22.6.4.1 · C3']]);
+    expect(strip.verifications.filter((v) => !v.ok)).toEqual([]);
     const rows = choose(ds);
-    expect(kinds(rows)).toEqual(['isolated', 'mat']);
-    const mat = rows.find((r) => r.group)!;
-    expect(mat.group!.columns.map((c) => c.name)).toEqual(['C1', 'C2', 'C3']);
-    expect(mat.status, JSON.stringify(mat.verifications.filter((v) => !v.ok))).toBe('ok');
+    expect(kinds(rows)).toEqual(['isolated', 'strip']);
+    const built = rows.find((r) => r.group)!;
+    expect(built.group!.columns.map((c) => c.name)).toEqual(['C1', 'C2', 'C3']);
+    expect(built.status, JSON.stringify(built.verifications.filter((v) => !v.ok))).toBe('ok');
     expect(footingOverlaps(rows).pairs).toEqual([]);
   });
 

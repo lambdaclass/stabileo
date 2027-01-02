@@ -1,7 +1,8 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
 import type { PressureField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
-import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, cantileverAcross, sections, transverseMoment, ceilTo, centred, LIFTS, edgeFactorOf, r3, footingPunching, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, baseWeight, centredWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, shortSide, weightFactor, type BandReading, standingOf, stands, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingHolds, bearingReading, bandAcross, bearingStrength, beyond, columnRect, cantileverAcross, sections, transverseMoment, ceilTo, centred, LIFTS, edgeFactorOf, r3, serviceBearing, strips, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { footingPunching, type PunchingLoad } from './footing-critical';
 import { hookOver, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
 import { needsOf } from './footing-needs';
 import { MIN_D, columnDowels, footingSpacing, leverOf, layersOf, minThickness, preferredDiameters, stripReading, type ColumnDowelReading, type FootingRowCode } from './footing-design';
@@ -108,7 +109,7 @@ export interface CombinedAnalysis {
   along: FootingDirection; across: FootingDirection;
   top: { mu: number; asReq: number; asProvided: number; phiMn: number; anchorage: LayerAnchorage };
   bands: Array<{ width: number; mu: number; vu: number; asReq: number; asProvided: number; phiMn: number; phiVc: number; /** The length of the base its side that lifts is read over, m. */ reach: number; lifted: LiftedTop }>;
-  punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean }>;
+  punching: Array<{ vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean; load: PunchingLoad }>;
   bearingStrength: Array<{ column: number; footing: number; root: number; pu: number }>;
   dowels: Array<ColumnDowelReading | null>;
   sMax: number;
@@ -164,8 +165,8 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
       bandWorst[i] = worseOf(bandWorst[i]!, band);
       bandsHere.push(band);
       pu[i] = Math.max(pu[i]!, acts[i]!.N);
-      const pp = footingPunching(f, { ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, layers.d, acts[i]!, stub, c.fc);
-      if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name, sectionChecked: pp.sectionChecked };
+      const pp = footingPunching(f, { ...plan, xc: p.x, yc: p.y, b: p.b, h: p.h }, layers.d, acts[i]!, stub, c.fc, false, cols.flatMap((o, j) => (j === i ? [] : [{ name: o.demand.name, area: columnRect({ ...plan, xc: o.x, yc: o.y, b: o.b, h: o.h }), a: acts[j]! }])));
+      if (!punching[i] || pp.utilization > punching[i]!.utilization) punching[i] = { vu: pp.vu, phiVc: pp.phiVc, utilization: pp.utilization, bo: pp.bo, position: pp.position, combo: name, sectionChecked: pp.sectionChecked, load: pp.load };
       parts.push(pp.utilization);
     });
     perCombo.push({ combo: name, N: at.N, mx: at.Mx, my: at.My, qMax: f.qMax, parts: [lr.mBottom, lr.mTop, lr.vu, ...parts, own?.ratio ?? 0], bands: bandsHere });
