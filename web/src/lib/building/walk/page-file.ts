@@ -7,14 +7,14 @@ import type { Photo } from './types';
 const PAGE = 2400, PHOTO = 2048, THUMB = 180;
 export const MOST_PAGES = 60;
 
-function canvasOf(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+export function canvasOf(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width)); canvas.height = Math.max(1, Math.round(height));
   const ctx = plainContext(canvas)!;
   ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   return { canvas, ctx };
 }
-const jpeg = (c: HTMLCanvasElement, q: number): Promise<Blob> => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('not drawn'))), 'image/jpeg', q));
+export const jpeg = (c: HTMLCanvasElement, q: number): Promise<Blob> => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('not drawn'))), 'image/jpeg', q));
 
 async function openPdf(blob: Blob): Promise<PDFDocumentLoadingTask> {
   const pdfjs = await import('pdfjs-dist');

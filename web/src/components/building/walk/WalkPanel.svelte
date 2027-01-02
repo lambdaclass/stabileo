@@ -30,7 +30,7 @@
   {/if}
   <p class="lb">{tp('works.walk.marks', { n: marks.length })}</p>
   {#each marks as m (m.id)}<MarkRow {m} {d} {b} onopen={() => go({ kind: 'mark', id: m.id })} />{/each}
-  {#if !w.closedAt}
+  {#if w.closedAt}<button class="go" onclick={() => go({ kind: 'report', walkId: w.id })} data-testid="walk-report">{t('works.report.make')}</button>{:else}
     {#if blank}<p class="sub">{tp('works.walk.blank', { n: blank })}</p>{/if}
     <p class="sub">{t('works.walk.closeTip')}</p>
     <button class="go" onclick={close} data-testid="walk-close">{t('works.walk.close')}</button>

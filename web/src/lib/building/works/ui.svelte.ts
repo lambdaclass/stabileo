@@ -2,7 +2,7 @@ import type { ElementState } from './state';
 import type { By } from './records';
 
 export type WorksView = 'board' | 'schedule' | 'plan' | 'space' | 'measures' | 'records' | 'sheets' | 'marks';
-export type Panel = { kind: 'element'; uid: string } | { kind: 'record'; id: string } | { kind: 'pour'; replaces?: string } | { kind: 'rebar' } | { kind: 'progress' } | { kind: 'issue' } | { kind: 'test'; sampleId: string } | { kind: 'criterion' } | { kind: 'day'; replaces?: string } | { kind: 'phase'; id?: string } | { kind: 'assign' } | { kind: 'agree' } | { kind: 'mark'; id: string } | { kind: 'walk'; id: string } | { kind: 'plans' } | { kind: 'planName'; id: string };
+export type Panel = { kind: 'element'; uid: string } | { kind: 'record'; id: string } | { kind: 'pour'; replaces?: string } | { kind: 'rebar' } | { kind: 'progress' } | { kind: 'issue' } | { kind: 'test'; sampleId: string } | { kind: 'criterion' } | { kind: 'day'; replaces?: string } | { kind: 'phase'; id?: string } | { kind: 'assign' } | { kind: 'agree' } | { kind: 'mark'; id: string } | { kind: 'walk'; id: string } | { kind: 'plans' } | { kind: 'report'; walkId?: string } | { kind: 'planName'; id: string };
 /** The page on the table: one brought from outside, one issued here, or a level as it is drawn now. */
 export type PlaceRef = { kind: 'plan'; id: string; version?: string } | { kind: 'sheet'; n: string; id: string } | { kind: 'level'; id: string };
 export type MarkTool = 'pin' | 'cloud' | 'pencil';

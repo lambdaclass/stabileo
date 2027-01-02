@@ -36,6 +36,7 @@
   import ScheduleView from './ScheduleView.svelte';
   import { marksOf, openWalk, startWalk, walkData } from '../../../lib/building/walk/marks';
   import { refusal } from '../../../lib/building/walk/say';
+  import ReportForm from '../walk/ReportForm.svelte';
   import MarkPanel from '../walk/MarkPanel.svelte';
   import MarksView from '../walk/MarksView.svelte';
   import PlanNameForm from '../walk/PlanNameForm.svelte';
@@ -139,6 +140,7 @@
         <button role="menuitem" onclick={() => { menu = false; go({ kind: 'issue' }); }}>{t('works.act.issue')}</button>
         <button role="menuitem" onclick={() => { menu = false; go({ kind: 'day' }); }} data-testid="menu-day">{t('works.panel.day')}</button>
         <hr />
+        <button role="menuitem" onclick={() => { menu = false; go({ kind: 'report' }); }} data-testid="menu-report">{t('works.panel.report')}</button>
         <button role="menuitem" onclick={() => write(['log'], 'log', 'pdf')} data-testid="log-pdf">{t('works.list.log')} (PDF)</button>
         <button role="menuitem" onclick={() => write(LISTINGS, 'dossier', 'pdf')} data-testid="dossier-pdf">{t('works.dossier')} (PDF)</button>
         <button role="menuitem" onclick={() => write(LISTINGS, 'dossier', 'xlsx')} data-testid="dossier-xlsx">{t('works.dossier')} (XLSX)</button>
@@ -208,6 +210,7 @@
           {:else if p.kind === 'day'}<DayForm {...p.replaces ? { replaces: p.replaces } : {}} onsaved={back} />
           {:else if p.kind === 'phase'}<PhaseForm {...p.id ? { id: p.id } : {}} onsaved={() => go(null)} onclosed={() => go(null)} />
           {:else if p.kind === 'mark'}<MarkPanel id={p.id} done={() => go(null)} />
+          {:else if p.kind === 'report'}<ReportForm walkId={p.walkId ?? ''} {ready} />
           {:else if p.kind === 'walk'}<WalkPanel id={p.id} {go} />
           {:else if p.kind === 'plans'}<PlansForm onsaved={(ids) => { go(null); worksUi.view = 'sheets'; if (ids.length === 1) worksUi.place = { kind: 'plan', id: ids[0]! }; }} />
           {:else if p.kind === 'planName'}<PlanNameForm id={p.id} onsaved={() => go(null)} />

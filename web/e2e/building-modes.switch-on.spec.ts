@@ -427,6 +427,12 @@ if (BUILD_FEATURES.buildingModes) {
       expect(kept.marks[0].spot.page.x).toBeCloseTo(0.5, 2); expect(kept.marks[0].spot.page.y).toBeCloseTo(0.2, 2);
       expect(kept.walks[0].closedAt).toBeTruthy();
 
+      await page.getByTestId('walk-report').click();
+      await expect(page.getByTestId('report-count')).toContainText('2');
+      const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByTestId('report-make').click()]), bytes = readFileSync(await pdf.path()).toString('latin1');
+      expect(bytes.match(/\/Subtype \/Image/g)).toHaveLength(3);
+      await expect(page.getByTestId('report-row')).toHaveCount(1);
+      expect((await walk()).reports[0].marks).toEqual(kept.marks.map((m: { id: string }) => m.id));
       await page.getByTestId('works-panel').locator('.x').click();
       await page.getByTestId('works-sheet-back').click();
       await page.getByTestId('plans-add').click();

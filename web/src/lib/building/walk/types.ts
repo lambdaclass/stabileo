@@ -36,5 +36,7 @@ export interface PlanVersion {
   changed?: string;
 }
 export interface SitePlan { id: string; number: string; title: string; versions: PlanVersion[] }
-export interface WalkData { plans: SitePlan[]; walks: Walk[]; marks: Mark[] }
+/** A report as it was handed over: its PDF is kept as it came out, whatever happens to its marks afterwards. */
+export interface Report { id: string; number: number; kind: 'marks' | 'progress'; at: string; by: string; role?: string; to?: string; walkId?: string; from?: string; until?: string; marks: string[]; file: string; name: string }
+export interface WalkData { plans: SitePlan[]; walks: Walk[]; marks: Mark[]; reports?: Report[] }
 export const emptyWalk = (): WalkData => ({ plans: [], walks: [], marks: [] });

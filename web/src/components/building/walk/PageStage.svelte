@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { drawPart } from '../../../lib/building/walk/page-file';
+  import { cloudPath } from '../../../lib/building/walk/places';
   import { fileOf } from '../../../lib/building/walk/files';
   import type { Pt } from '../../../lib/building/walk/types';
 
@@ -106,11 +107,6 @@
 
   const xy = (p: Pt) => `${(p.x * wide).toFixed(1)} ${(p.y * wide).toFixed(1)}`;
   const stroke = (ps: readonly Pt[], closed: boolean) => `M${ps.map(xy).join('L')}${closed ? 'Z' : ''}`;
-  /** A cloud: bumps outwards along each side of the box. */
-  function cloud(ps: readonly Pt[]): string {
-    const q = ps.map((p) => ({ x: p.x * wide, y: p.y * wide }));
-    return `M${q[0]!.x} ${q[0]!.y}${q.map((a, i) => { const b = q[(i + 1) % q.length]!, L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(L / 16)), r = L / n / 2; return Array.from({ length: n }, (_, k) => `A${r} ${r} 0 0 1 ${a.x + ((b.x - a.x) * (k + 1)) / n} ${a.y + ((b.y - a.y) * (k + 1)) / n}`).join(''); }).join('')}Z`;
-  }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -121,7 +117,7 @@
   <canvas bind:this={sharp} class:live={sharpAt === key} aria-hidden="true"></canvas>
   <svg class="over" style:left="{corner.x}px" style:top="{corner.y}px" width={wide} height={wide * ratio} aria-hidden="true">
     {#each squares as s (`${s.x},${s.y}`)}<rect class="diff" x={s.x * wide} y={s.y * wide} width={s.side * wide} height={s.side * wide} />{/each}
-    {#each inks as i (i.id)}{#if i.points.length > 1}<path class="ink" style:stroke={i.tone} d={i.closed ? cloud(i.points) : stroke(i.points, false)} />{/if}{/each}
+    {#each inks as i (i.id)}{#if i.points.length > 1}<path class="ink" style:stroke={i.tone} d={i.closed ? cloudPath(i.points.map((p) => ({ x: p.x * wide, y: p.y * wide })), 8) : stroke(i.points, false)} />{/if}{/each}
     {#if line.length > 1}<path class="ink now" d={draw === 'cloud' ? stroke(boxed(line[0]!, line[1]!), true) : stroke(line, false)} />{/if}
     {#each picks as p, i (i)}<g class="pick"><circle cx={p.x * wide} cy={p.y * wide} r="9" /><circle class="dot" cx={p.x * wide} cy={p.y * wide} r="2" /><text x={p.x * wide + 13} y={p.y * wide - 9}>{i + 1}</text></g>{/each}
   </svg>
