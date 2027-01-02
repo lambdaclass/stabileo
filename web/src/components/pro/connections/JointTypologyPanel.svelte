@@ -7,6 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
   import { jointDesignStore } from '../../../lib/store/joint-design.svelte';
+  import { jointReason } from '../../../lib/store/joint-reason';
   import { proposeAllJoints, typologyContext } from '../../../lib/store/joint-typology';
   import { TYPOLOGIES, defaultParams, sizeTypology, type Typology, type TypologyParams } from '../../../lib/connection/typology';
   import { BOLT_GRADES } from '../../../lib/connection/bolted-joint';
@@ -27,11 +28,11 @@
     if (!ctx) return;
     const d = sizeTypology(choice.kind, ctx, choice.mainId);
     jointDesignStore.set(nodeId, { typology: { ...choice, params: d.params } });
-    note = d.state === 'designed' ? t('joint.typ.sized') : t(d.unresolvedKey ?? 'joint.typ.unresolved.limits');
+    note = d.state === 'designed' ? t('joint.typ.sized') : jointReason(d.unresolvedKey ?? 'joint.typ.unresolved.limits', d.unresolvedMoment);
   }
   function propose() {
     const r = proposeAllJoints([nodeId], true);
-    note = r.unresolved.length ? t(r.unresolved[0]!.reasonKey) : t('joint.typ.proposed');
+    note = r.unresolved.length ? jointReason(r.unresolved[0]!.reasonKey, r.unresolved[0]!.moment) : t('joint.typ.proposed');
   }
   const fmt = (x: number) => (Number.isFinite(x) ? x.toFixed(x < 10 ? 2 : 1) : '∞');
 </script>
@@ -70,7 +71,7 @@
   {/if}
 
   {#if design}
-    {#if design.unresolvedKey}<p class="jt-why" data-testid="joint-typ-why">{t(design.unresolvedKey)}</p>{/if}
+    {#if design.unresolvedKey}<p class="jt-why" data-testid="joint-typ-why">{jointReason(design.unresolvedKey, design.unresolvedMoment)}</p>{/if}
     {#each design.assumptions ?? [] as a (a)}<p class="jt-n">{t(a)}</p>{/each}
     {#if design.checks.length}
       <table class="jt-t" data-testid="joint-typ-checks">
