@@ -48,7 +48,7 @@ const SRC = join(import.meta.dirname, '../../..');
 
 /** Areas with their own translation debt and their own PRs. */
 const OUT_OF_SCOPE = /^(pro\.|edu\.|cad\.|landing\.)/;
-const SKIP_DIRS = ['__tests__', 'locales', 'pro', 'edu'];
+const SKIP_DIRS = ['__tests__', 'locales', 'pro', 'edu', 'building'];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

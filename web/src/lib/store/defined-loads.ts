@@ -44,6 +44,14 @@ export function expandDefinitions(): Expansion[] {
   return exp;
 }
 
+let together = 0;
+/** Many definitions and zones added or taken out as one: each would otherwise expand every other one again. */
+export function syncDefinedLoadsOnce(edit: () => void): void {
+  together++;
+  try { edit(); } finally { together--; }
+  syncDefinedLoads();
+}
+
 /**
  * Bring the definitions' loads up to date. Returns how many loads were written, or null when they
  * were already current.
@@ -54,6 +62,7 @@ export function expandDefinitions(): Expansion[] {
  * loads with it (`modelStore.removeGroup`), so none of those is kept this way.
  */
 export function syncDefinedLoads(): number | null {
+  if (__PUBLIC_FEATURES__.buildingModes && together) return null;
   const exp = expandDefinitions();
   const defs = new Set(exp.map((e) => e.defId));
   const orphan = (l: Load) => { const d = fromDefOf(l); return d !== undefined && !defs.has(d); };

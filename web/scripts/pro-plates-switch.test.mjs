@@ -32,6 +32,12 @@ test('the request check of the AI is off in production and on where it is tested
   assert.equal(featuresForMode('test').aiRequestCheck, true);
 });
 
+test('the building modes are off in production and on where they are tested', () => {
+  assert.equal(featuresForMode('production').buildingModes, false);
+  assert.equal(featuresForMode('development').buildingModes, true);
+  assert.equal(featuresForMode('test').buildingModes, true);
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('mesher translations are lazy in the unified profile and use the checkout dictionaries in production', async () => {
   const production = featuresForMode('production');

@@ -54,6 +54,8 @@ export interface SheetSetInput {
   layout?: SheetLayout;
   /** Pack the drawings densely (`composeSheets`). */
   dense?: boolean;
+  /** The number a sheet keeps, by its drawings; absent, its place in the set. */
+  numberOf?: (drawings: readonly string[], place: number) => string;
 }
 
 export function buildSheetSet(i: SheetSetInput): SetSheet[] {
@@ -99,7 +101,7 @@ export function buildSheetSet(i: SheetSetInput): SetSheet[] {
   }
   const num = (k: number) => `${i.settings.prefix}${String(i.settings.start + k).padStart(2, '0')}`;
   const sheets: SetSheet[] = composed.map((c, k) => {
-    const g = geometryOf(c.format), number = num(k + 1);
+    const g = geometryOf(c.format), number = __PUBLIC_FEATURES__.buildingModes && i.numberOf ? i.numberOf(c.drawings.map((d) => d.key), k + 1) : num(k + 1);
     const scales = [...new Set(c.drawings.filter((d) => !d.paper).map((d) => `1:${d.scale}`))].join(', ') || '—';
     const title = c.group && c.drawings.length > 1 ? c.group : c.drawings.length === 1 ? c.drawings[0]!.title : c.drawings.map((d) => d.title).slice(0, 3).join(' · ') + (c.drawings.length > 3 ? ' …' : '');
     const revision = i.revisions?.[number] ?? i.projectRevision;

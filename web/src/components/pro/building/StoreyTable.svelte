@@ -11,6 +11,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { fmt, newLevelId, type Level } from '../../../lib/model/grid';
   import { masterOf } from '../../../lib/model/similar-storeys';
+  import { storeyHeightOwned } from '../../../lib/store/storey-owner';
   import { withElevation } from '../../../lib/model/storeys';
   import { toDisplay, fromDisplay, unitLabel } from '../../../lib/utils/units';
   import { along } from '../../../lib/axes/display';
@@ -47,6 +48,7 @@
   function setHeight(l: Level, s: string) {
     const h = read(s), old = heightOf(l);
     if (h === null || old === null || h <= 0.01) return;
+    if (__PUBLIC_FEATURES__.buildingModes && storeyHeightOwned(l.id, h)) return;
     const d = h - old;
     setLevels(grid().levels.map((x) => (x.z > l.z + 1e-9 ? { ...x, z: x.z + d } : x)));
   }

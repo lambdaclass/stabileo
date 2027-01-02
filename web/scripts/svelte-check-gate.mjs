@@ -46,6 +46,7 @@ const GUARDED_PATHS = [
   // PRO's Specifications and drawn-section editors, written clean.
   'src/components/pro/spec/',
   'src/components/pro/section/',
+  'src/components/building/',
   // The assistant's cards and its drawer.
   'src/components/ai/',
   'src/components/AiDrawer.svelte',

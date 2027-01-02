@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
   import Icon from '../ribbon/Icon.svelte';
+  import BuildingModeButtons from '../building/BuildingModeButtons.svelte';
   import type { Workspace } from '../../lib/store/workspace-switch';
   import { modeLock } from '../../lib/store/mode-lock.svelte';
 
@@ -29,6 +30,9 @@
           <Icon name={o.icon} size={14} /><span class="ws-long">{t(o.key)}</span><span class="ws-short">{o.short}</span>
         </button>
       {/each}
+      {#if __PUBLIC_FEATURES__.buildingModes}
+        <BuildingModeButtons />
+      {/if}
     </div>
     <button
       class="ws-lock"
