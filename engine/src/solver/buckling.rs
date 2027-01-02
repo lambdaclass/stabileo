@@ -99,7 +99,9 @@ fn buckling_system_of_linear_2d(input: &SolverInput, linear: AnalysisResults) ->
     // The mean force Kg is built from, not the end average: under an axial
     // span load both end forces can be 0 with the member compressed.
     let mean_n = super::geometric_stiffness::mean_axial_forces_2d(input, &dof_num, &u);
-    let SparseAssemblyResult { k_ff, inclined_transforms_2d, .. } = assemble_sparse_2d(input, &dof_num);
+    let arms = super::rigid_arms::RigidArms::plane(input, &dof_num);
+    let SparseAssemblyResult { k_ff, k_full, f, inclined_transforms_2d, .. } = assemble_sparse_2d_ex(input, &dof_num, arms.is_some());
+    let arm_kg = arms.zip(k_full).map_or_else(Vec::new, |(arms, k)| arms.at_linear(&k, &f, &u, &inclined_transforms_2d));
     let cs = FreeConstraintSystem::build_2d(input, &dof_num)?;
     let member_dofs: Vec<(usize, Vec<usize>)> = crate::ordered::values(&input.elements)
         .map(|e| (e.id, dof_num.element_dofs(e.node_i, e.node_j)))
@@ -139,6 +141,7 @@ fn buckling_system_of_linear_2d(input: &SolverInput, linear: AnalysisResults) ->
                 }
             }
         }
+        for &(i, j, v) in &arm_kg { kg.add(i, j, v); }
         if !inclined_transforms_2d.is_empty() {
             kg = kg.rotate_inclined(&inclined_transforms_2d, nf);
         }
@@ -576,7 +579,9 @@ pub fn buckling_system_3d(input: &SolverInput3D) -> Result<BucklingSystem3D, Str
     let mean_n = super::geometric_stiffness::mean_axial_forces_3d(input, &dof_num, &u_full);
     let (span_axial, span_least) = span_axial_geometric_stiffness_3d(input, &dof_num);
     let compression = |id: &usize, n: f64| n + span_least.get(id).copied().unwrap_or(0.0).min(0.0);
-    let SparseAssemblyResult3D { k_ff, inclined_transforms, .. } = assemble_sparse_3d(input, &dof_num, false);
+    let arms = super::rigid_arms::RigidArms::space(input, &dof_num);
+    let SparseAssemblyResult3D { k_ff, k_full, f, inclined_transforms, .. } = assemble_sparse_3d(input, &dof_num, arms.is_some());
+    let arm_kg = arms.zip(k_full).map_or_else(Vec::new, |(arms, k)| arms.at_linear(&k, &f, &u_full, &inclined_transforms));
     let cs = FreeConstraintSystem::build_3d(input, &dof_num)?;
     let sections: HashMap<usize, &SolverSection3D> = crate::ordered::values(&input.sections).map(|s| (s.id, s)).collect();
     let member_dofs: Vec<(usize, Vec<usize>)> = crate::ordered::values(&input.elements)
@@ -625,6 +630,7 @@ pub fn buckling_system_3d(input: &SolverInput3D) -> Result<BucklingSystem3D, Str
                 }
             }
         }
+        for &(i, j, v) in &arm_kg { kg.add(i, j, v); }
 
         // `emit_geometric_stiffness_3d` includes every shell family's Kg (plates,
         // MITC4/9, solid and curved shells) off the same u_full since the feature

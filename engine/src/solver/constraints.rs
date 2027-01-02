@@ -2482,9 +2482,14 @@ impl FreeConstraintSystem {
 
     /// Build a constraint system for 3D.
     pub fn build_3d(input: &SolverInput3D, dof_num: &DofNumbering) -> Result<Option<Self>, String> {
-        if input.constraints.is_empty() { return Ok(None); }
+        Self::build_3d_with(input, &input.constraints, dof_num)
+    }
+
+    /// The system of `constraints` instead of the input's own.
+    pub(super) fn build_3d_with(input: &SolverInput3D, constraints: &[Constraint], dof_num: &DofNumbering) -> Result<Option<Self>, String> {
+        if constraints.is_empty() { return Ok(None); }
         let inclined = inclined_dofs_3d(input, dof_num);
-        let ct = build_constraint_transform(&input.constraints, dof_num, None, Some(&input.nodes), &inclined)?;
+        let ct = build_constraint_transform(constraints, dof_num, None, Some(&input.nodes), &inclined)?;
         Ok(Some(Self::from_transform(&ct, dof_num.n_free, 3).with_inclined(inclined)))
     }
 

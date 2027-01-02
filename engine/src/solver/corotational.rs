@@ -1711,6 +1711,11 @@ pub fn solve_corotational_3d(
     super::stability::refuse_axial_tips_3d(input, &dof_num, cs.as_ref(), std::iter::empty())?;
     let metric = super::convergence::EquilibriumMetric::for_3d(input, &dof_num, cs.as_ref())?;
     let ns = cs.as_ref().map_or(nf, |c| c.n_free_indep);
+    let arms = super::rigid_arms::RigidArms::space(input, &dof_num);
+    let tied_at = |u: &[f64]| match &arms {
+        Some(arms) => FreeConstraintSystem::build_3d_with(input, &arms.turned(u).ties(&input.constraints, dof_num.dofs_per_node), &dof_num),
+        None => Ok(None),
+    };
 
     // Reference load vector from linear assembly
     let (asm, support_magnitude) = assembly::physical_stiffness(|| assembly::assemble_3d_with_magnitude(input, &dof_num));
@@ -1744,6 +1749,8 @@ pub fn solve_corotational_3d(
             let mut f_int = vec![0.0; n];
             let sparse_tangent = ns >= SPARSE_THRESHOLD;
             let u_geom = assembly::to_global(&u_full, n, &asm.inclined_transforms);
+            let turned_cs = tied_at(&u_geom)?;
+            let cs = if arms.is_some() { &turned_cs } else { &cs };
             let mut current_frames = std::collections::BTreeMap::new();
             let stiffness = ActiveStiffness::assemble(
                 &dof_num, sparse_tangent, &asm.inclined_transforms, &mut f_int,
@@ -1755,6 +1762,11 @@ pub fn solve_corotational_3d(
                         },
                     );
                     add_spring_contributions_3d(input, &dof_num, &u_geom, internal, &mut |i, j, k| scatter(i, j, k, k.abs()));
+                    if let Some(arms) = &arms {
+                        let applied = assembly::to_global(&f_ext, n, &asm.inclined_transforms);
+                        let unbalanced = applied.iter().zip(&*internal).map(|(f, r)| f - r).collect();
+                        arms.turned(&u_geom).emit(unbalanced, &mut |i, j, k| scatter(i, j, k, k.abs()));
+                    }
                 },
             );
             let ActiveStiffness { dense: k_t, rows: trip_rows, cols: trip_cols, values: trip_vals, .. } = &stiffness;
@@ -1854,6 +1866,12 @@ pub fn solve_corotational_3d(
             for i in 0..nf {
                 u_full[i] += delta_u[i];
             }
+            if let Some(arms) = &arms {
+                let mut placed = assembly::to_global(&u_full, n, &asm.inclined_transforms);
+                arms.place(&mut placed);
+                for frame in &asm.inclined_transforms { assembly::InclinedFrame::rotate(frame, &mut placed); }
+                u_full[..nf].copy_from_slice(&placed[..nf]);
+            }
         }
 
         if !nr_converged {
@@ -1867,6 +1885,8 @@ pub fn solve_corotational_3d(
         converged_factor = load_factor;
     }
 
+    let turned_cs = tied_at(&assembly::to_global(&u_full, n, &asm.inclined_transforms))?;
+    let cs = if arms.is_some() { turned_cs } else { cs };
     let deformations = on_one_branch_3d(input, &dof_num, (&u_converged, &naturals), &u_full, left_hand)?;
     let max_displacement = compute_max_displacement_3d(&dof_num, &u_full);
     let scaled;
@@ -2205,7 +2225,7 @@ pub(crate) fn elongation(d0: &[f64], du: &[f64], l0: f64, l_n: f64) -> f64 {
 }
 
 /// Rotate `v` by the rotation vector `theta` (Rodrigues).
-fn rotate_by(theta: [f64; 3], v: &[f64; 3]) -> [f64; 3] {
+pub(super) fn rotate_by(theta: [f64; 3], v: &[f64; 3]) -> [f64; 3] {
     let t = (theta[0] * theta[0] + theta[1] * theta[1] + theta[2] * theta[2]).sqrt();
     if t < 1e-300 {
         return *v;

@@ -34,6 +34,8 @@ mod inclined_support_analyses;
 mod kinematics_invalid_input;
 #[path = "../modal_constrained_participation.rs"]
 mod modal_constrained_participation;
+#[path = "../rigid_arms_second_order.rs"]
+mod rigid_arms_second_order;
 #[path = "../modal_mechanism_refusal.rs"]
 mod modal_mechanism_refusal;
 #[path = "../nonlinear_solver_findings.rs"]
