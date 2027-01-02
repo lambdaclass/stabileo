@@ -6369,7 +6369,7 @@ const pl: Translations = {
   'pro.offsetActive': "Odsunięcie aktywne na tym pręcie.",
   'pro.offsetWarn': "Zmienia analizę — wprowadza momenty od mimośrodu w połączeniach.",
   "seat.position": "Położenie",
-  "seat.hint": "Pręt oparty na tym, co krzyżuje, przesuwa się o rzeczywistą odległość między osiami, odczytaną z obu przekrojów, i podąża za nimi, gdy się zmieniają. Obraca się swobodnie nad podporą: skręcanie belki nie daje mu momentu.",
+  "seat.hint": "Pręt oparty na tym, co krzyżuje, przesuwa się o rzeczywistą odległość między osiami, odczytaną z obu przekrojów, i podąża za nimi, gdy się zmieniają. Obraca się swobodnie nad podporą: skręcanie belki nie daje mu momentu. Obciążenie pręta działa w jego osi. Siła pozioma w jednym z jego węzłów działa na wysokości węzła i dodaje mu moment równy sile razy odległość między osiami: jeśli działa w osi, przyłóż ją do pręta.",
   "seat.nodes": "W swoich węzłach",
   "seat.over": "Oparty na tym, co krzyżuje",
   "seat.under": "Podwieszony pod tym, co krzyżuje",

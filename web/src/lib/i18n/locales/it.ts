@@ -7134,7 +7134,7 @@ const it: Translations = {
   'pro.offsetActive': "Eccentricità attiva su questa asta.",
   'pro.offsetWarn': "Cambia l’analisi: introduce momenti di eccentricità nei collegamenti.",
   "seat.position": "Posizione",
-  "seat.hint": "Appoggiata su ciò che incrocia, l’asta si sposta della distanza reale tra gli assi, letta dalle due sezioni, e le segue se cambiano. Ruota liberamente su ciò che la regge: la torsione di una trave non le dà momento.",
+  "seat.hint": "Appoggiata su ciò che incrocia, l’asta si sposta della distanza reale tra gli assi, letta dalle due sezioni, e le segue se cambiano. Ruota liberamente su ciò che la regge: la torsione di una trave non le dà momento. Un carico sull’asta agisce sul suo asse. Una forza orizzontale su uno dei suoi nodi agisce all’altezza del nodo e le aggiunge un momento, la forza per la distanza tra gli assi: se agisce sull’asse, applicatela all’asta.",
   "seat.nodes": "Nei suoi nodi",
   "seat.over": "Appoggiata su ciò che incrocia",
   "seat.under": "Appesa sotto ciò che incrocia",

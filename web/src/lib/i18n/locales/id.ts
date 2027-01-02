@@ -6474,7 +6474,7 @@ const id: Translations = {
   'pro.offsetActive': "Offset aktif pada batang ini.",
   'pro.offsetWarn': "Mengubah analisis — menimbulkan momen eksentrisitas pada sambungan.",
   "seat.position": "Posisi",
-  "seat.hint": "Bertumpu pada batang yang dilintasinya, batang bergeser sejauh jarak nyata antarsumbu, dibaca dari kedua penampang, dan mengikutinya jika berubah. Batang berputar bebas di atas penumpunya: puntir balok tidak memberinya momen.",
+  "seat.hint": "Bertumpu pada batang yang dilintasinya, batang bergeser sejauh jarak nyata antarsumbu, dibaca dari kedua penampang, dan mengikutinya jika berubah. Batang berputar bebas di atas penumpunya: puntir balok tidak memberinya momen. Beban pada batang bekerja pada sumbunya. Gaya horizontal pada salah satu titiknya bekerja setinggi titik itu dan menambah momen sebesar gaya kali jarak antar sumbu: jika bekerja pada sumbu, letakkan pada batang.",
   "seat.nodes": "Pada simpulnya",
   "seat.over": "Bertumpu pada yang dilintasinya",
   "seat.under": "Tergantung di bawah yang dilintasinya",

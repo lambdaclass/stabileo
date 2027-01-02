@@ -6370,7 +6370,7 @@ const vi: Translations = {
   'pro.offsetActive': "Độ lệch đang có hiệu lực trên thanh này.",
   'pro.offsetWarn': "Làm thay đổi phân tích — đưa vào các mô men lệch tâm tại các liên kết.",
   "seat.position": "Vị trí",
-  "seat.hint": "Khi tựa lên thanh mà nó cắt qua, thanh dịch đi đúng khoảng cách thực giữa các trục, đọc từ hai tiết diện, và đi theo khi chúng thay đổi. Thanh xoay tự do trên gối đỡ: dầm bị xoắn không gây mô men cho nó.",
+  "seat.hint": "Khi tựa lên thanh mà nó cắt qua, thanh dịch đi đúng khoảng cách thực giữa các trục, đọc từ hai tiết diện, và đi theo khi chúng thay đổi. Thanh xoay tự do trên gối đỡ: dầm bị xoắn không gây mô men cho nó. Tải đặt trên thanh tác dụng tại trục thanh. Lực ngang đặt tại một nút của thanh tác dụng ở cao độ của nút và gây thêm cho thanh một mô men bằng lực nhân khoảng cách giữa hai trục: nếu lực tác dụng tại trục, hãy đặt nó lên thanh.",
   "seat.nodes": "Tại các nút của nó",
   "seat.over": "Tựa lên thanh mà nó cắt qua",
   "seat.under": "Treo dưới thanh mà nó cắt qua",
