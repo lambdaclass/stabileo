@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 5812 rows for the fast tier: 5798 are compared and 14 are kept for the record only. Of the 5403 comparisons of loads, steel and concrete, 5213 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
+The reference writes 5851 rows for the fast tier: 5837 are compared and 14 are kept for the record only. Of the 5442 comparisons of loads, steel and concrete, 5252 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -22,7 +22,7 @@ What the reference expects of each verdict row and what the product answered. A 
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 1729 |
+| ok → ok | 1739 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -123,22 +123,22 @@ What the reference expects of each verdict row and what the product answered. A 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `inpres103-2018` | AR | inpres-cirsoc-103-i | 2018 | selectable | yes | 1 of 1 | 1 of 4 | 1 of 1 |  |  |  |
-| `en1998-1` | EU | en-1998-1 | 2004 | selectable | yes | 0 of 1 | 1 of 4 | 3 of 3 |  |  |  |
+| `en1998-1` | EU | en-1998-1 | 2004 | selectable | yes | 0 of 1 | 2 of 4 | 6 of 6 |  |  |  |
 | `asce7-22-seismic` | US | asce-7 | 2022 | selectable | yes | 0 of 1 | 3 of 4 | 4 of 5 |  |  | 1 |
-| `tbdy2018` | TR | tbdy | 2018 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
-| `nec15-seismic` | EC | nec-se-ds | 2015 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
+| `tbdy2018` | TR | tbdy | 2018 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
+| `nec15-seismic` | EC | nec-se-ds | 2015 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
 | `ntc23-seismic` | MX | ntc-sismo | 2023 | selectable | experimental | — | 0 of 4 | — |  |  |  |
-| `is1893-seismic` | IN | is-1893-1 | 2016 | selectable | yes | 0 of 1 | 3 of 4 | 5 of 5 |  |  |  |
-| `nsr10-seismic` | CO | nsr-10-a | 2010 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
-| `e030-seismic` | PE | e-030 | 2026 | selectable | yes | 0 of 1 | 3 of 4 | 5 of 5 |  |  |  |
-| `nbr15421-seismic` | BR | nbr-15421 | 2023 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
+| `is1893-seismic` | IN | is-1893-1 | 2016 | selectable | yes | 0 of 1 | 3 of 4 | 9 of 9 |  |  |  |
+| `nsr10-seismic` | CO | nsr-10-a | 2010 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
+| `e030-seismic` | PE | e-030 | 2026 | selectable | yes | 0 of 1 | 3 of 4 | 9 of 9 |  |  |  |
+| `nbr15421-seismic` | BR | nbr-15421 | 2023 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
 | `bnbc2020-seismic` | BD | bnbc | 2020 | selectable | yes | 1 of 1 | 1 of 4 | 2 of 2 |  |  |  |
-| `bcp2021-seismic` | PK | bcp | 2021 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
-| `nch433-seismic` | CL | nch-433 | 2026 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
+| `bcp2021-seismic` | PK | bcp | 2021 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
+| `nch433-seismic` | CL | nch-433 | 2026 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
 | `nch2369-seismic` | CL | nch-2369 | 2025 | selectable | experimental | — | 0 of 4 | — |  |  |  |
 | `nbds2023-seismic` | BO | nbds | 2023 | selectable | experimental | — | 0 of 4 | — |  |  |  |
 | `tcvn9386-seismic` | VN | tcvn-9386-1 | 2025 | selectable | yes | 0 of 1 | 1 of 4 | 2 of 2 |  |  |  |
-| `sni1726-seismic` | ID | sni-1726 | 2019 | selectable | yes | 0 of 1 | 2 of 4 | 4 of 4 |  |  |  |
+| `sni1726-seismic` | ID | sni-1726 | 2019 | selectable | yes | 0 of 1 | 3 of 4 | 8 of 8 |  |  |  |
 
 ## concrete
 
@@ -406,7 +406,7 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `en1991-1-4` | wind.distribution, wind.senses |
 | `cirsoc104-2005` |  |
 | `inpres103-2018` | seismic.weight, seismic.distribution, seismic.vertical |
-| `en1998-1` | seismic.weight, seismic.distribution, seismic.vertical |
+| `en1998-1` | seismic.weight, seismic.vertical |
 | `en1991-1-3` |  |
 | `en1990-uk` | combinations.service |
 | `en1991-1-1-uk` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
@@ -418,9 +418,9 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `ts500-2000-basis` | combinations.service |
 | `ts498-1997-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
 | `ts498-1997-wind` | wind.velocity-pressure, wind.senses |
-| `tbdy2018` | seismic.distribution, seismic.vertical |
+| `tbdy2018` | seismic.vertical |
 | `nec15-basis` | combinations.service |
-| `nec15-seismic` | seismic.distribution, seismic.vertical |
+| `nec15-seismic` | seismic.vertical |
 | `nbr8681-basis` | combinations.service |
 | `nbr6120-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
 | `nbr6123-wind` | wind.distribution, wind.senses |
@@ -432,24 +432,24 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `is1893-seismic` | seismic.vertical |
 | `nsr10-basis` | combinations.service |
 | `nsr10-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
-| `nsr10-seismic` | seismic.distribution, seismic.vertical |
+| `nsr10-seismic` | seismic.vertical |
 | `e060-basis` | combinations.service |
 | `e020-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
 | `e020-wind` | wind.velocity-pressure, wind.senses |
 | `e030-seismic` | seismic.vertical |
-| `nbr15421-seismic` | seismic.distribution, seismic.vertical |
+| `nbr15421-seismic` | seismic.vertical |
 | `bnbc2020-basis` | combinations.service |
 | `bnbc2020-wind` | wind.distribution, wind.senses |
 | `bnbc2020-seismic` | seismic.weight, seismic.distribution, seismic.vertical |
 | `bcp2021-basis` | combinations.service |
-| `bcp2021-seismic` | seismic.distribution, seismic.vertical |
+| `bcp2021-seismic` | seismic.vertical |
 | `nch1537-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
-| `nch433-seismic` | seismic.distribution, seismic.vertical |
+| `nch433-seismic` | seismic.vertical |
 | `tcvn2737-loads` | dead, live.reduction, live.patterns, roof-live, refusal-without-site-data |
 | `tcvn9386-seismic` | seismic.weight, seismic.distribution, seismic.vertical |
 | `sni1726-basis` | combinations.service |
 | `sni1727-wind` | wind.distribution, wind.senses |
-| `sni1726-seismic` | seismic.distribution, seismic.vertical |
+| `sni1726-seismic` | seismic.vertical |
 | `cirsoc` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `aci-aisc` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `eurocode` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |

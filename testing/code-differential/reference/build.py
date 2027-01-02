@@ -57,7 +57,7 @@ QUANTITY_CHECK = {
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
-    'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
+    'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'seismic.top-level-lever': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'flange-bracing': 'flexure.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
@@ -732,6 +732,15 @@ def load_cases():
                               load={}, expect=[e for e in expect if e['quantity'] in ('combinations.strength', 'live.total', 'dead.total', 'wind.senses')]
                               + [row('seismic.coefficient', 'action', '-', sm['c'](), 'load.resultant', sm['clause'], sm['source'])
                                  for fam, sm in loads.SEISMIC_EXTRA.items() if fam == family and sm.get('only')], required=['combinations']))
+        seismic = [e for e in expect if e['quantity'] in ('seismic.weight', 'seismic.base-shear')]
+        if family in loads.TOP_LIVE and seismic and family != 'us':
+            sm = loads.SEISMIC.get(family) or loads.SEISMIC_EXTRA[family]
+            cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/building-3x6x3-beams-set-off/%s' % family, group='building.offsets',
+                              inputs=dict(building=dict(loads.BUILDING, edge_beams_off=loads.EDGE_BEAMS_OFF), site=site, gravity='panels'),
+                              hypotheses=['the same building with the beams of one side of every floor set 0,40 m out of the plan and 0,30 m above their nodes', 'the floor weighs over its panel, the members over their axes'],
+                              load={}, expect=seismic + [row('seismic.top-level-lever', 'neutral', 'm', loads.top_lever(loads.TOP_LIVE[family], lo), 'load.resultant', sm['clause'], sm['source'],
+                                                             note='the top level: weight of the beam by its offset, over the weight of the level'),
+                                                         dict(quantity='plan.outcome', kind='verdict', value='ok', clause='-', source='statics')], required=['seismic']))
         if family in loads.SNOW:
             sn = loads.SNOW[family]
             pf = sn['pf'](sn['ground'])

@@ -25,6 +25,7 @@
  */
 
 import { engineFailureMessage } from '../engine-unavailable';
+import { memberReferenceLine } from '../member-offsets';
 import { memberMeanArea } from '../../section/variable';
 import type { CombinationInputs, LoadCombinationSpec, LoadSymbol } from '../../codes/cirsoc101/combinations';
 import { partitionLiveAllowance, type ElementKind, type OccupancyEntry } from '../../codes/cirsoc101/live-loads';
@@ -68,8 +69,9 @@ export interface LoadModelData extends GravityModel {
   elements: Map<number, {
     id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; type?: 'frame' | 'truss';
     offset?: import('../../model/element-3d-metadata').MemberOffset;
+    localYx?: number; localYy?: number; localYz?: number; rollAngle?: number;
   }>;
-  sections: Map<number, { id: number; a: number; drawn?: DrawnSection }>;
+  sections: Map<number, { id: number; a: number; rotation?: number; drawn?: DrawnSection }>;
   /**
    * Quads, for a floor or roof drawn with shells (`plan-gravity.ts`); their thickness and material
    * weigh a roof for §4.8.1.
@@ -552,7 +554,8 @@ export function selfWeightByLevel(
     const sec = model.sections.get(el.sectionId);
     const mat = model.materials.get(el.materialId);
     if (!nI || !nJ || !sec || !mat || !(sec.a > 0)) { skipped++; continue; }
-    const L = Math.hypot(nJ.x - nI.x, nJ.y - nI.y, elevationOf(nJ) - elevationOf(nI));
+    const { i, j } = memberReferenceLine(el, nI, nJ, model.sections);
+    const L = Math.hypot(j.x - i.x, j.y - i.y, j.z - i.z);
     // A member of variable section weighs its mean area along it (`section/variable.ts`).
     const meanRatio = (el as { variableSection?: unknown }).variableSection ? (memberMeanArea(model.sections as never, el as never) ?? sec.a) / sec.a : 1;
     const ends = [el.nodeI, el.nodeJ].map((id) => levelOfNode.get(id)).filter((lv) => lv !== undefined);
@@ -1300,7 +1303,8 @@ export function snowWeightByLevel(
     out[k]! += weight;
     if (observe && weight > 0) {
       const t = ((d.a ?? 0) + span * (d.q + 2 * qj) / (3 * (d.q + qj))) / L;
-      observe(k, weight, a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+      const { i, j } = memberReferenceLine(el, a, b, model.sections);
+      observe(k, weight, i.x + t * (j.x - i.x), i.y + t * (j.y - i.y));
     }
   }
   for (const n of nodal) {

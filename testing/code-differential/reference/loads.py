@@ -91,6 +91,15 @@ def top_share(live_fraction, occupancy_kpa, exponent):
     return moments[-1] / sum(moments)
 
 
+EDGE_BEAMS_OFF = dict(out_m=0.4, up_m=0.3)
+TOP_LIVE = dict({family: s['live'] for family, s in SEISMIC.items() if family in OFFICE_LIVE or s['live'] == 0}, eurocode=0.3)
+
+
+def top_lever(live_fraction, occupancy_kpa):
+    weight = LEVEL_DEAD[-1] + live_fraction * (occupancy_kpa or 0.0) * FLOOR_AREA
+    return -BUILDING['bay_m'] * BUILDING['member_area_m2'] * BUILDING['unit_weight_kN_m3'] * EDGE_BEAMS_OFF['out_m'] / weight
+
+
 DISTRIBUTION = {
     'us': dict(source='asce-7-22', clause='12.8.3 (k = 1 for T ≤ 0,5 s)', live=0.0, exponent=1),
     'india': dict(source='is-1893-1-2016', clause='7.6.3 (Qi ∝ Wi·hi²)', live=0.25, exponent=2),

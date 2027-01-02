@@ -2,14 +2,15 @@ import type { LoadModelData, LevelMass, PlannedDistributed, PlannedNodal } from 
 import { widthSpans, type GravityLayout } from './plan-gravity';
 import type { AreaLoadsResult } from './plan-area-loads';
 import { hasShellOffset } from '../shell-offsets';
-import { hasMemberOffset } from '../member-offsets';
+import { hasMemberOffset, memberReferenceLine } from '../member-offsets';
 import { pressureQuadrature } from './wind-pressure-field';
 import { createSectionWeight } from '../../section/weight';
 import type { MemberOffset, ShellOffset } from '../../model/element-3d-metadata';
 import { SupportMappingError, supportDofs3D } from '../support-dofs-3d';
 
 export type MassNode = { id: number; x: number; y: number; z: number };
-type LineGeometry = { elementId: number; nodeI: MassNode; nodeJ: MassNode; length: number; a: number; b: number };
+/** `a`, `b` and `length` run from node to node; `axis` is the length of a member set off from its nodes, whose loads the analysis lays along it. */
+type LineGeometry = { elementId: number; nodeI: MassNode; nodeJ: MassNode; length: number; a: number; b: number; axis?: number };
 type LineWeight = LineGeometry & { wi: number; wj: number; width?: number };
 export type MassMember = LineWeight & { kind: 'member' };
 type MassAtNode = LineWeight & { kind: 'nodal'; node: MassNode };
@@ -387,13 +388,34 @@ export function seismicRegenerationGeometry(model: SeismicGeometry) {
   };
 }
 
+/**
+ * Members set off from their nodes weigh where their axis is in plan. Each end keeps the height of its
+ * node, which is what puts the member on a level, so a purlin over its rafter stays on the rafter's.
+ */
+function onTheirAxes(geometry: Map<number, LineGeometry>, model: LoadModelData) {
+  const weightScale = new Map<number, number>(), axes: StructuralSegment[] = [];
+  const offset = [...geometry.values()].filter(g => hasMemberOffset(model.elements.get(g.elementId)!));
+  if (!offset.length) return { geometry, weightScale, axes };
+  const placed = new Map(geometry);
+  for (const g of offset) {
+    const { i, j } = memberReferenceLine(model.elements.get(g.elementId)!, g.nodeI, g.nodeJ, model.sections);
+    const nodeI = { ...g.nodeI, x: i.x, y: i.y }, nodeJ = { ...g.nodeJ, x: j.x, y: j.y };
+    const axis = Math.hypot(j.x - i.x, j.y - i.y, j.z - i.z);
+    placed.set(g.elementId, { ...g, nodeI, nodeJ, axis });
+    weightScale.set(g.elementId, axis / g.length);
+    axes.push([nodeI, nodeJ]);
+  }
+  return { geometry: placed, weightScale, axes };
+}
+
 export function buildSeismicModel(
   model: LoadModelData, layout: GravityLayout, area: AreaLoadsResult, width: number, liveFactor: number,
   snow: { distributed: PlannedDistributed[]; nodal: PlannedNodal[]; index: number; factor: number; panels: boolean } | undefined,
 ): SeismicModel {
   const topology = seismicTopology(model);
   if (topology.refusal) return { levels: [], datum: { refusal: topology.refusal } };
-  const { nodes, geometry, surfaces, component, storyNodes, runs } = topology;
+  const { nodes, surfaces, component, storyNodes, runs } = topology;
+  const { geometry, weightScale, axes } = onTheirAxes(topology.geometry, model);
   const byElevation = new Map<number, SeismicLevel>();
   const level = (elevation: number) => {
     if (!byElevation.has(elevation)) byElevation.set(elevation, {
@@ -427,13 +449,6 @@ export function buildSeismicModel(
       for (const l of levels) deny(l, reason);
     }
   });
-  const offsetMembers = new Set<number>();
-  for (const g of geometry.values()) {
-    if (hasMemberOffset(model.elements.get(g.elementId)!)) {
-      offsetMembers.add(g.elementId);
-      markMember(g.elementId, 'member');
-    }
-  }
   type Source = 'selfWeightKN' | 'superimposedKN' | 'liveTotalKN' | 'snow';
   const factorOf = (source: Source) => source === 'liveTotalKN' ? liveFactor : source === 'snow' ? snow!.factor : 1;
   let belowDatum = false;
@@ -452,7 +467,7 @@ export function buildSeismicModel(
   };
   const line = (source: Source, g: LineGeometry, wi: number, wj: number, strip?: number) => {
     if (!Number.isFinite(wi) || !Number.isFinite(wj) || wi < 0 || wj < 0) { markMember(g.elementId, 'weight'); return; }
-    if ((wi === 0 && wj === 0) || offsetMembers.has(g.elementId)) return;
+    if (wi === 0 && wj === 0) return;
     if (model.elements.get(g.elementId)!.type === 'truss') {
       markMember(g.elementId, 'member');
       return;
@@ -497,12 +512,11 @@ export function buildSeismicModel(
 
   const selfWeight = createSectionWeight(model.materials);
   for (const e of model.elements.values()) {
-    if (offsetMembers.has(e.id)) continue;
     const g = geometry.get(e.id), section = model.sections.get(e.sectionId);
     const features = e as { variableSection?: unknown };
     if (!section || !(section.a > 0)) { markMember(e.id, 'member'); continue; }
     let w: number;
-    try { w = selfWeight(section, e.materialId); }
+    try { w = selfWeight(section, e.materialId) * (weightScale.get(e.id) ?? 1); }
     catch { markMember(e.id, 'weight'); continue; }
     if (w === 0) continue;
     if (!g || features.variableSection || e.type === 'truss') {
@@ -602,7 +616,7 @@ export function buildSeismicModel(
   for (const g of geometry.values()) if (g.nodeI.z === g.nodeJ.z) level(g.nodeI.z);
   levels = [...byElevation.values()].sort((a, b) => a.elevation - b.elevation);
   for (const n of nodes.values()) if (component.nodes.has(n.id)) byElevation.get(n.z)?.nodeIds.push(n.id);
-  setStructuralPlanWidths(levels, component.segments);
+  setStructuralPlanWidths(levels, axes.length ? [...component.segments, ...axes] : component.segments);
   for (const allocate of distribute) allocate();
   if (belowDatum) return { levels: [], datum: { refusal: 'seismicBelowDatum' } };
   return { levels, datum: { elevation: component.elevation } };

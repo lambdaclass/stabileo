@@ -16,6 +16,7 @@ import { INPRES103_SEISMIC } from '../../../codes/families/cirsoc';
 import { bindRole } from '../../../codes/roles';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput, type PlannedNodal, type SeismicPlanSink } from '../load-plan';
 import { MODAL_SEISMIC_UNAVAILABLE } from '../seismic-generation';
+import { massSamples } from '../seismic-mass';
 import { input } from './gravity-width-mass-fixture';
 import { mesh, transform } from './snow-surface-round2-fixture';
 import { windResultants, remeshWind } from './wind-integration-fixture';
@@ -592,7 +593,7 @@ it('#2316 a zero-weight roof can require the dynamic method', () => {
   }
 });
 
-it('#2316 a massless offset member in the seismic footprint refuses generation', () => {
+it('an edge member set off past the footprint widens the plan accidental torsion is taken from, and weighs on its axis', () => {
   for (const rotated of [false, true]) for (const cuts of [[0, 4], [0, 1, 3, 4]]) {
     for (const code of [undefined, round2Code]) {
       const { model, byColumn } = round2Columns(cuts, rotated, false, 5);
@@ -607,15 +608,18 @@ it('#2316 a massless offset member in the seismic footprint refuses generation',
       verifyRound2Columns(model, byColumn, baseline, rotated, height / 2, w * baseline.seismic!.c, 10);
 
       atEdge.offset.j = rotated ? { x: -2, y: 0, z: 0 } : { x: 0, y: 2, z: 0 };
-      for (const materialId of [2, 1]) {
-        atEdge.materialId = materialId;
-        const plan = buildLoadPlan(seismicInput);
-        expect.soft(plan.outcome).toBe('BLOCKED');
-        expect.soft(plan.blockedKeys).toEqual([{ key: 'loadPlan.blocked.seismicMass.member', params: { elevation: height } }]);
-        expect.soft(plan.cases.filter(c => c.type === 'E')).toEqual([]);
-        expect.soft(plan.distributed.filter(d => d.caseType === 'E')).toEqual([]);
-        expect.soft(plan.combinations).toEqual([]);
-      }
+      verifyRound2Columns(model, byColumn, buildLoadPlan(seismicInput), rotated, height / 2, w * baseline.seismic!.c, 12);
+      atEdge.offset.j = rotated ? { x: 2, y: 0, z: 0 } : { x: 0, y: -2, z: 0 };
+      verifyRound2Columns(model, byColumn, buildLoadPlan(seismicInput), rotated, height / 2, w * baseline.seismic!.c, 10);
+
+      atEdge.offset.j = rotated ? { x: -2, y: 0, z: 0 } : { x: 0, y: 2, z: 0 };
+      atEdge.materialId = 1;
+      const top = buildLoadPlan(seismicInput).seismicModel!.levels.at(-1)!;
+      expect([...top.refusals]).toEqual([]);
+      expect(top.weightKN).toBeCloseTo(w * (height + 5), 10);
+      let moment = 0;
+      for (const mass of top.mass) massSamples(mass, (weight, x, y) => { moment += weight * (rotated ? -x : y); });
+      expect(moment).toBeCloseTo(w * 5 * 4.5, 10);
     }
   }
 });
