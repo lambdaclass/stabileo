@@ -18,6 +18,7 @@ import type { PlacedRun } from './solids';
 import { CLEARANCE, extentOf, isRound, OPEN_FROM, type OpenedPass } from './types';
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+const from = ({ x, y }: P2, u: number, v: number): P2 => ({ x: r4(x + u), y: r4(y + v) });
 const passesOn = (kind: string): Array<{ m: Meeting; e: BuildingElement; r: PlacedRun }> => {
   const now = currentNetwork(), b = currentBuilding();
   return now.meetings.flatMap((m) => { const e = b.byUid.get(m.other), r = now.runs.get(m.run); return m.kind === 'pass' && m.what === kind && e?.source === 'structure' && r ? [{ m, e, r }] : []; });
@@ -74,8 +75,8 @@ export function beamPasses(): BeamPass[] {
 }
 
 const ring = (c: P2, w: number, h: number, round: boolean): P2[] => round
-  ? Array.from({ length: 24 }, (_, i) => ({ x: r4(c.x + (w / 2) * Math.cos((i * Math.PI) / 12)), y: r4(c.y + (w / 2) * Math.sin((i * Math.PI) / 12)) }))
-  : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: r4(c.x + (i! * w) / 2), y: r4(c.y + (j! * h) / 2) }));
+  ? Array.from({ length: 24 }, (_, i) => from(c, (w / 2) * Math.cos((i * Math.PI) / 12), (w / 2) * Math.sin((i * Math.PI) / 12)))
+  : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => from(c, (i! * w) / 2, (j! * h) / 2));
 
 /** What a run takes of a slab in plan, with what is left free round it; a run that leans takes its way across too. */
 function outlineOf(r: PlacedRun, at: Vec3, depth: number, clear: number): P2[] {
@@ -106,7 +107,8 @@ export function wallPasses(): WallPass[] {
     if (through < 1e-3) return [];
     const skew = Math.abs(dot(u, along)) / through, up = Math.abs(u[2]) / through, wide = line.thickness;
     const width = r4(m.opening.w * Math.hypot(1, skew) + wide * skew), height = r4(m.opening.h * Math.hypot(1, up) + wide * up);
-    return [{ meeting: m.id, run: m.run, uid: m.other, groupId, size: Math.max(width, height), opening: { offset: r4(dot(sub(m.at, [line.a.x, line.a.y, 0]), along) - width / 2), width, sill: r4(m.at[2] - line.z0 - height / 2), height } }];
+    const middle = dot(sub(m.at, [line.a.x, line.a.y, 0]), along), up0 = m.at[2] - line.z0;
+    return [{ meeting: m.id, run: m.run, uid: m.other, groupId, size: Math.max(width, height), opening: { offset: r4(middle - width / 2), width, sill: r4(up0 - height / 2), height } }];
   });
 }
 
