@@ -13,28 +13,29 @@ const placed = (net: NetworkData, levels: readonly Level[]) => new Map(net.joint
 /** The height a point has over a level, from its height in the building. */
 export const over = (levels: readonly Level[], levelId: string, z: number): number => r4(z - (levels.find((l) => l.id === levelId)?.z ?? 0));
 
-/** What of a system a tap on the plan of a level takes hold of: one of its points, or a place along one of its runs. */
-export function grab(net: NetworkData, levels: readonly Level[], systemId: string, p: Plan, reach: number, zone: { z0: number; z1: number }): { joint: string } | { run: string; at: Vec3 } | null {
-  const at = placed(net, levels), mine = net.runs.filter((r) => r.systemId === systemId), inZone = (z: number) => z > zone.z0 - 1e-6 && z < zone.z1 + 1e-6;
-  let best: { d: number; z: number; hit: { joint: string } | { run: string; at: Vec3 } } | null = null;
-  const take = (d: number, z: number, hit: { joint: string } | { run: string; at: Vec3 }) => { if (d <= reach && inZone(z) && (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) < 1e-9 && z > best.z))) best = { d, z, hit }; };
-  for (const id of new Set(mine.flatMap((r) => [r.a, r.b]))) { const q = at.get(id); if (q) take(Math.hypot(q[0] - p.x, q[1] - p.y), q[2], { joint: id }); }
-  if (best) return (best as { hit: { joint: string } }).hit;
+/**
+ * What of a system a tap on the plan of a level takes hold of: one of its points, or a place along one of
+ * its runs. Where several stand one over the other, the one nearest the height `z`; a riser is taken at it.
+ */
+export function grab(net: NetworkData, levels: readonly Level[], systemId: string, p: Plan, reach: number, zone: { z0: number; z1: number }, z: number): { joint: string } | { run: string; at: Vec3 } | null {
+  const at = placed(net, levels), mine = net.runs.filter((r) => r.systemId === systemId && at.has(r.a) && at.has(r.b)), inZone = (v: number) => v > zone.z0 - 1e-6 && v < zone.z1 + 1e-6;
+  const upright = (r: Run) => Math.hypot(at.get(r.a)![0] - at.get(r.b)![0], at.get(r.a)![1] - at.get(r.b)![1]) < 1e-3;
+  const points: Array<{ d: number; off: number; hit: { joint: string } | { run: string; at: Vec3 } }> = [], lines: typeof points = [];
+  const take = (list: typeof points, q: Vec3, hit: (typeof points)[number]['hit'], more = 0) => { const d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d <= reach && inZone(q[2])) list.push({ d, off: Math.abs(q[2] - z) + more, hit }); };
+  for (const id of new Set(mine.flatMap((r) => [r.a, r.b]))) take(points, at.get(id)!, { joint: id });
   for (const r of mine) {
-    const a = at.get(r.a), b = at.get(r.b);
-    if (!a || !b) continue;
-    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
-    if (l2 < 1e-9) continue;
-    const k = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l2)), q: Vec3 = [a[0] + dx * k, a[1] + dy * k, a[2] + (b[2] - a[2]) * k];
-    take(Math.hypot(q[0] - p.x, q[1] - p.y), q[2], { run: r.id, at: q });
+    const a = at.get(r.a)!, b = at.get(r.b)!;
+    if (upright(r)) { const v = Math.max(Math.min(a[2], b[2]), Math.min(Math.max(a[2], b[2]), z)), q: Vec3 = [a[0], a[1], v]; take(points, q, { run: r.id, at: q }, 0.05); continue; }
+    const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / (dx * dx + dy * dy))), q: Vec3 = [a[0] + dx * k, a[1] + dy * k, a[2] + (b[2] - a[2]) * k];
+    take(lines, q, { run: r.id, at: q });
   }
-  return best ? (best as { hit: { run: string; at: Vec3 } }).hit : null;
+  const best = (list: typeof points) => list.sort((m, n) => (Math.abs(m.d - n.d) > 1e-3 ? m.d - n.d : m.off - n.off))[0]?.hit ?? null;
+  return best(points) ?? best(lines);
 }
 
-/** Opens a run at a place along it: two runs and the point between them, from which another can leave. */
-export function splitRun(net: NetworkData, levels: readonly Level[], runId: string, at: Vec3, id: NewId): { net: NetworkData; joint: string } {
-  const run = net.runs.find((r) => r.id === runId)!, near = net.joints.find((j) => j.id === run.a)!;
-  const joint: Joint = { id: id('j'), levelId: near.levelId, x: r4(at[0]), y: r4(at[1]), h: over(levels, near.levelId, at[2]) };
+/** Opens a run at a place along it: two runs and the point between them, from which another can leave. The point goes up and down with the level stated. */
+export function splitRun(net: NetworkData, levels: readonly Level[], runId: string, at: Vec3, id: NewId, levelId: string = net.joints.find((j) => j.id === net.runs.find((r) => r.id === runId)!.a)!.levelId): { net: NetworkData; joint: string } {
+  const joint: Joint = { id: id('j'), levelId, x: r4(at[0]), y: r4(at[1]), h: over(levels, levelId, at[2]) };
   return { joint: joint.id, net: { ...net, joints: [...net.joints, joint], runs: net.runs.flatMap((r) => (r.id === runId ? [{ ...r, b: joint.id }, { ...r, id: id('t'), a: joint.id }] : [r])) } };
 }
 
@@ -122,3 +123,26 @@ export function connected(net: NetworkData, runId: string): Set<string> {
 }
 
 export const runLength = (net: NetworkData, levels: readonly Level[], r: Run): number => { const a = net.joints.find((j) => j.id === r.a), b = net.joints.find((j) => j.id === r.b); return a && b ? length(sub(placeJoint(b, levels), placeJoint(a, levels))) : 0; };
+
+/** The runs that stand on one level, on others in place of theirs. What reaches a riser there joins it. */
+export function copyRuns(net: NetworkData, levels: readonly Level[], from: string, targets: readonly string[], id: NewId): { net: NetworkData; n: number } {
+  const on = new Map(net.joints.map((j) => [j.id, j.levelId])), within = (level: string) => net.runs.filter((r) => on.get(r.a) === level && on.get(r.b) === level), own = within(from), joints = new Map(net.joints.map((j) => [j.id, j]));
+  let out = removeRuns(net, levels, new Set(targets.flatMap((t) => within(t).map((r) => r.id)))), n = 0;
+  for (const levelId of targets) {
+    const made = new Map<string, string>();
+    const standing = (key: string, systemId: string): string => {
+      if (made.has(key)) return made.get(key)!;
+      const j = joints.get(key)!, p = placeJoint({ ...j, levelId }, levels), at = placed(out, levels), mine = out.runs.filter((r) => r.systemId === systemId), near = (q: Vec3) => length(sub(q, p)) < 2e-3;
+      let joint = mine.flatMap((r) => [r.a, r.b]).find((k) => near(at.get(k)!));
+      if (!joint) {
+        const through = mine.find((r) => { const a = at.get(r.a)!, v = sub(at.get(r.b)!, a), l = length(v); if (l < 1e-6) return false; const s = dot(sub(p, a), v) / l; return s > 1e-3 && s < l - 1e-3 && near([a[0] + (v[0] * s) / l, a[1] + (v[1] * s) / l, a[2] + (v[2] * s) / l]); });
+        const r = through ? splitRun(out, levels, through.id, p, id, levelId) : addJoint(out, { levelId, x: j.x, y: j.y, h: j.h }, id);
+        out = r.net; joint = r.joint;
+      }
+      made.set(key, joint);
+      return joint;
+    };
+    for (const r of own) { const a = standing(r.a, r.systemId), b = standing(r.b, r.systemId), before = out; out = joinJoints(out, r.systemId, a, b, id, r.size); if (out !== before) n++; }
+  }
+  return { net: out, n };
+}

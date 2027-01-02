@@ -8,14 +8,18 @@
   import { figure, inUnit, volumeFigure } from '../../../lib/building/format';
   import { currentBuilding } from '../../../lib/building/project';
   import { csv, openingRows, roomRows, takeoff } from '../../../lib/building/quantities';
+  import { currentNetwork } from '../../../lib/building/network/current';
+  import { networkTally } from '../../../lib/building/network/tally';
+  import NetworkTable from './network/NetworkTable.svelte';
   import { bimUi } from '../../../lib/building/ui.svelte';
 
-  let table = $state<'takeoff' | 'rooms' | 'openings'>('takeoff');
+  let table = $state<'takeoff' | 'rooms' | 'openings' | 'network'>('takeoff');
   let levelId = $state('');
   const b = $derived(currentBuilding());
   const rows = $derived(takeoff(b, architecture(), (id) => modelStore.materials.get(id)?.rho, levelId || undefined));
   const rooms = $derived(roomRows(b).filter((r) => !levelId || r.levelId === levelId));
   const openings = $derived(openingRows(levelId ? { ...b, elements: b.elements.filter((e) => e.levelId === levelId) } : b));
+  const levelOf = $derived(new Map(currentNetwork().elements.map((e) => [e.uid, e.levelId]))), tally = $derived(networkTally(currentNetwork().placed, (id) => !levelId || levelOf.get(id) === levelId));
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const show = (uids: string[]) => { const e = b.byUid.get(uids[0]!); if (e) bimUi.levelId = e.levelId; bimUi.view = 'plan'; bimUi.pick(uids); };
   const levelName = (id: string) => b.levels.find((l) => l.id === id)?.name ?? '';
@@ -28,6 +32,8 @@
       ? csv([t('bim.kindLabel'), t('bim.typeLabel'), t('bim.count'), `${t('bim.length')} (${L})`, `${t('bim.area')} (${A})`, `${t('bim.volume')} (${V})`, `${t('bim.weight')} (${F})`], rows.map((r) => [t(`bim.kind.${r.kind}`), r.type, r.count, len(r.length), ar(r.area), r2(toVolume(r.volume)), r.weight === null ? '' : r2(toQ(r.weight, 'force'))]), i18n.locale)
       : table === 'rooms'
         ? csv([t('bim.number'), t('bim.name'), t('bim.level'), `${t('bim.area')} (${A})`, `${t('bim.perimeter')} (${L})`, `${t('bim.height')} (${L})`, t('bim.finish.floor'), t('bim.finish.walls'), t('bim.finish.ceiling')], rooms.map((r) => [r.number, r.name, levelName(r.levelId), ar(r.area), len(r.perimeter), len(r.height), r.finishes.floor ?? '', r.finishes.walls ?? '', r.finishes.ceiling ?? '']), i18n.locale)
+        : table === 'network'
+          ? csv([t('bim.net.system'), t('bim.net.piece'), t('bim.net.size'), `${t('bim.length')} (${L})`, t('bim.count')], [...tally.runs.map((r) => [r.system.name, t('bim.net.run'), r.size, len(r.length), '']), ...tally.fittings.map((f) => [f.system.name, `${t(`bim.net.fitting.${f.kind}`)}${f.turn === undefined ? '' : ` ${f.turn}°`}`, f.size, '', f.count])], i18n.locale)
         : csv([t('bim.kindLabel'), t('bim.typeLabel'), `${t('bim.width')} (${L})`, `${t('bim.height')} (${L})`, `${t('bim.sill')} (${L})`, t('bim.count'), t('bim.mark')], openings.map((r) => [t(`bim.kind.${r.kind}`), r.type, len(r.width), len(r.height), len(r.sill), r.count, r.marks.join(' ')]), i18n.locale);
     downloadText(text, `${name}-${t(`bim.table.${table}`)}.csv`, 'text/csv');
   }
@@ -35,7 +41,7 @@
 
 <div class="tables" data-testid="bim-tables">
   <div class="bar">
-    <div class="seg" role="tablist">{#each ['takeoff', 'rooms', 'openings'] as const as k (k)}<button role="tab" aria-selected={table === k} class:on={table === k} onclick={() => (table = k)} data-testid="table-{k}">{t(`bim.table.${k}`)}</button>{/each}</div>
+    <div class="seg" role="tablist">{#each ['takeoff', 'rooms', 'openings', 'network'] as const as k (k)}<button role="tab" aria-selected={table === k} class:on={table === k} onclick={() => (table = k)} data-testid="table-{k}">{t(`bim.table.${k}`)}</button>{/each}</div>
     <select bind:value={levelId} aria-label={t('bim.level')}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select>
     <button class="csv" onclick={save}>CSV</button>
   </div>
@@ -63,6 +69,7 @@
         {#if rooms.length > 1}<tfoot><tr><th colspan="3">{t('bim.total')}</th><th class="n">{figure(total, 'planArea', 2)}</th><th colspan="5"></th></tr></tfoot>{/if}
       </table>
       {#if !rooms.length}<p>{t('bim.emptyRooms')}</p>{/if}
+    {:else if table === 'network'}<NetworkTable {tally} onshow={(runs) => { bimUi.levelId = levelOf.get(runs[0]!) ?? bimUi.levelId; bimUi.view = 'plan'; bimUi.use('select'); bimUi.pick(runs); }} />
     {:else}
       <table class="st-cards" use:cardTable>
         <thead><tr><th>{t('bim.kindLabel')}</th><th>{t('bim.typeLabel')}</th><th class="n">{inUnit(t('bim.width'), 'length')}</th><th class="n">{inUnit(t('bim.height'), 'length')}</th><th class="n">{inUnit(t('bim.sill'), 'length')}</th><th class="n">{t('bim.count')}</th><th>{t('bim.mark')}</th></tr></thead>

@@ -15,10 +15,12 @@
     /** Changes when another building is shown, which is framed anew. */
     frame: string;
     paint?: (uid: string) => string | undefined;
+    /** What is seen through, to look at the rest behind it. */
+    faint?: (uid: string) => boolean;
     onpick?: (uid: string | null, add: boolean) => void;
     label: string;
   }
-  let { elements, selected, frame, paint, onpick, label }: Props = $props();
+  let { elements, selected, frame, paint, faint, onpick, label }: Props = $props();
 
   let host = $state<HTMLDivElement>();
   let failed = $state(false);
@@ -112,11 +114,11 @@
     const chosen = colour(css('--st-selected') || '#e5482a');
     for (const e of elements) {
       if (!e.solids.length) continue;
-      const tone = TONES[toneOf(e)], stated = paint?.(e.uid), on = selected.has(e.uid), g = geometryOf(e), opacity = stated || on ? 1 : tone[2] ?? 1;
-      const material = new THREE.MeshStandardMaterial({ color: on ? chosen : stated ? colour(stated) : tone[light ? 1 : 0], roughness: 0.85, metalness: 0, side: THREE.DoubleSide, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const tone = TONES[toneOf(e)], stated = paint?.(e.uid), on = selected.has(e.uid), g = geometryOf(e), through = !on && !!faint?.(e.uid), opacity = through ? 0.1 : stated || on ? 1 : tone[2] ?? 1;
+      const material = new THREE.MeshStandardMaterial({ color: on ? chosen : stated ? colour(stated) : tone[light ? 1 : 0], roughness: 0.85, metalness: 0, side: THREE.DoubleSide, transparent: opacity < 1, opacity, depthWrite: !through, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       const mesh = new THREE.Mesh(g.mesh, material);
-      mesh.userData.uid = e.uid;
-      const edges = new THREE.LineSegments(g.edges, new THREE.LineBasicMaterial({ color: light ? 0x33424e : 0x0c1620, transparent: true, opacity: 0.45 }));
+      if (!through) mesh.userData.uid = e.uid;
+      const edges = new THREE.LineSegments(g.edges, new THREE.LineBasicMaterial({ color: light ? 0x33424e : 0x0c1620, transparent: true, opacity: through || e.kind === 'run' ? 0.12 : 0.45 }));
       edges.raycast = () => {};
       view.group.add(mesh, edges);
     }

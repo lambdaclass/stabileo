@@ -21,7 +21,6 @@ const BUILT = new Set([...STRUCTURE, 'wall', 'roof']);
 const TOUCH = 1e-3;
 type Span = [number, number];
 
-const overlap = (a: Span, b: Span) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
 const joined = (spans: Span[]): Span[] => {
   const out: Span[] = [];
   for (const s of [...spans].sort((a, b) => a[0] - b[0])) { const last = out[out.length - 1]; if (last && s[0] <= last[1] + 2e-3) last[1] = Math.max(last[1], s[1]); else out.push([...s]); }

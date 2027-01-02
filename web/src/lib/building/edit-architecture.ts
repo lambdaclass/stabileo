@@ -7,6 +7,7 @@ import { findRooms, innerPoint, roomAt } from './rooms';
 import { roofProblem, type RoofProblem } from './roof';
 import { directionOf, openingProblem, type OpeningProblem, type P2, type WallLine } from './wall-bodies';
 import { commitArchitecture, currentBuilding, levelAbove, newId, nextMark } from './project';
+import { copyRuns, removeRuns } from './network/route';
 
 const near = (p: P2, q: P2, tol = 0.005) => Math.hypot(p.x - q.x, p.y - q.y) <= tol;
 const round = (p: P2): P2 => ({ x: Math.round(p.x * 1e4) / 1e4, y: Math.round(p.y * 1e4) / 1e4 });
@@ -212,8 +213,9 @@ export function removeArchitecture(uids: readonly string[]): number {
   const walls = keep(a.walls).map((w) => (w.openings?.some((o) => set.has(o.id)) ? { ...w, openings: w.openings.filter((o) => !set.has(o.id)) } : w));
   const next = { walls, rooms: keep(a.rooms), floors: keep(a.floors), roofs: keep(a.roofs), separators: keep(a.separators), sections: keep(a.sections), dimensions: keep(a.dimensions) };
   const count = (x: { walls: ArchWall[]; rooms: unknown[]; floors?: unknown[]; roofs?: unknown[]; separators?: unknown[]; sections?: unknown[]; dimensions?: unknown[] }) => x.walls.length + x.walls.reduce((s, w) => s + (w.openings?.length ?? 0), 0) + x.rooms.length + (x.floors?.length ?? 0) + (x.roofs?.length ?? 0) + (x.separators?.length ?? 0) + (x.sections?.length ?? 0) + (x.dimensions?.length ?? 0);
-  const removed = count(a) - count(next);
-  if (removed) commitArchitecture(next);
+  const runs = new Set(a.network?.runs.filter((r) => set.has(r.id)).map((r) => r.id));
+  const removed = count(a) - count(next) + runs.size;
+  if (removed) commitArchitecture({ ...next, ...(a.network && runs.size ? { network: removeRuns(a.network, levels(), runs) } : {}) });
   return removed;
 }
 
@@ -238,7 +240,7 @@ export function saveOpeningType(t: OpeningType): { problem: OpeningProblem; wall
 export const openingTypeInUse = (id: string): number => architecture().walls.flatMap((w) => w.openings ?? []).concat(Object.values(architecture().hosted ?? {}).flat()).filter((o) => o.typeId === id).length;
 export const removeOpeningType = (id: string): boolean => { if (openingTypeInUse(id)) return false; commitArchitecture({ openingTypes: (architecture().openingTypes ?? []).filter((t) => t.id !== id) }); return true; };
 
-type Copied = Pick<ArchitectureData, 'walls' | 'rooms'> & Required<Pick<ArchitectureData, 'floors' | 'separators' | 'dimensions'>>;
+type Copied = Pick<ArchitectureData, 'walls' | 'rooms' | 'network'> & Required<Pick<ArchitectureData, 'floors' | 'separators' | 'dimensions'>>;
 
 /** A level's architecture as it stands on others, in place of what they had; walls that reached the next level reach theirs. */
 export function architectureCopied(a: ArchitectureData, from: string, targets: readonly string[]): { next: Copied; n: number } {
@@ -258,6 +260,7 @@ export function architectureCopied(a: ArchitectureData, from: string, targets: r
     for (const s of (a.separators ?? []).filter((x) => x.levelId === from)) { next.separators.push({ ...s, id: newId('x'), levelId }); n++; }
     for (const s of (a.dimensions ?? []).filter((x) => x.levelId === from)) next.dimensions.push({ ...s, id: newId('q'), levelId });
   }
+  if (a.network) { const copied = copyRuns(a.network, lv, from, targets, newId); next.network = copied.net; n += copied.n; }
   return { next, n };
 }
 

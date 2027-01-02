@@ -22,3 +22,6 @@ export const inUnit = (title: string, q: Quantity | 'volume'): string => `${titl
 /** Bars are weighed in kilograms, and in pounds where plans are read in feet. */
 export const massUnit = (): string => (unitQ('planArea') === 'ft²' ? 'lb' : 'kg');
 export const toMass = (kg: number): number => (massUnit() === 'lb' ? (kg * TF_KN) / 1000 / LBF_KN : kg);
+/** A pipe is named by its bore in millimetres, and in inches where sections are. */
+export const pipeUnit = (): string => (unitQ('sectionDim') === 'in' ? 'in' : 'mm');
+export const pipeFigure = (v: number): string => (pipeUnit() === 'in' ? String(Math.round(toQ(v, 'sectionDim') * 100) / 100) : String(Math.round(v * 1000)));

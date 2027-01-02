@@ -25,6 +25,12 @@
   import BimTables from './BimTables.svelte';
   import BimTypes from './BimTypes.svelte';
   import BimToolIcon from './BimToolIcon.svelte';
+  import { currentNetwork } from '../../../lib/building/network/current';
+  import { COLOUR } from '../../../lib/building/network/look';
+  import { pen } from '../../../lib/building/network/pen.svelte';
+  import NetworkPanel from './network/NetworkPanel.svelte';
+  import NetworkStrip from './network/NetworkStrip.svelte';
+  import RunInspector from './network/RunInspector.svelte';
 
   const started = $derived(buildingStarted());
   const known = $derived.by(() => { const n = modelStore.grid?.levels.length ?? 0; return n > 1 ? n : storeysOfModel().length; });
@@ -39,7 +45,7 @@
 
   const TOOLS: Array<{ id: BimTool; key: string; group: number }> = [
     { id: 'select', key: 'V', group: 0 }, { id: 'wall', key: 'W', group: 1 }, { id: 'door', key: 'D', group: 1 }, { id: 'window', key: 'N', group: 1 }, { id: 'room', key: 'R', group: 1 }, { id: 'floor', key: 'F', group: 1 }, { id: 'roof', key: 'T', group: 1 },
-    { id: 'column', key: 'C', group: 2 }, { id: 'beam', key: 'B', group: 2 }, { id: 'slab', key: 'L', group: 2 }, { id: 'stair', key: 'E', group: 2 }, { id: 'separator', key: 'P', group: 3 }, { id: 'section', key: 'S', group: 3 }, { id: 'measure', key: 'M', group: 3 }, { id: 'dimension', key: 'K', group: 3 },
+    { id: 'column', key: 'C', group: 2 }, { id: 'beam', key: 'B', group: 2 }, { id: 'slab', key: 'L', group: 2 }, { id: 'stair', key: 'E', group: 2 }, { id: 'run', key: 'I', group: 4 }, { id: 'separator', key: 'P', group: 3 }, { id: 'section', key: 'S', group: 3 }, { id: 'measure', key: 'M', group: 3 }, { id: 'dimension', key: 'K', group: 3 },
   ];
   const VIEWS: BimView[] = ['plan', 'section', 'space', 'tables', 'sheets', 'types', 'permit'];
 
@@ -52,13 +58,15 @@
     for (const k of ['door', 'window'] as const) if (!a.openingTypes?.some((o) => o.id === bimUi[k])) bimUi[k] = a.openingTypes?.find((o) => o.kind === k && (k === 'window' || o.width >= 0.85))?.id ?? a.openingTypes?.find((o) => o.kind === k)?.id ?? '';
     if (!bimUi.sectionId.startsWith('facade:') && !a.sections?.some((s) => s.id === bimUi.sectionId)) bimUi.sectionId = a.sections?.[0]?.id ?? 'facade:front';
   });
-  $effect(() => { void b; const gone = [...bimUi.selected].filter((id) => !b.byUid.has(id) && !a.separators?.some((s) => s.id === id) && !a.sections?.some((s) => s.id === id) && !a.dimensions?.some((s) => s.id === id)); if (gone.length) bimUi.pick([...bimUi.selected].filter((id) => !gone.includes(id))); });
+  $effect(() => { void b; const gone = [...bimUi.selected].filter((id) => !b.byUid.has(id) && !nets.runs.has(id) && !a.separators?.some((s) => s.id === id) && !a.sections?.some((s) => s.id === id) && !a.dimensions?.some((s) => s.id === id)); if (gone.length) bimUi.pick([...bimUi.selected].filter((id) => !gone.includes(id))); });
 
+  const nets = $derived(currentNetwork()), runPaint = (uid: string) => { const r = nets.runs.get(uid); return r && COLOUR[r.system.service]; };
+  const onlyRuns = $derived(bimUi.selected.size > 0 && [...bimUi.selected].every((id) => nets.runs.has(id)));
   const index = $derived(b.levels.findIndex((l) => l.id === bimUi.levelId));
   const go = (d: 1 | -1) => { const l = b.levels[index + d]; if (l) bimUi.levelId = l.id; };
   const section = $derived(bimUi.sectionId.startsWith('facade:') ? facadeLine(b, bimUi.sectionId.slice(7) as Facade) : a.sections?.find((s) => s.id === bimUi.sectionId));
-  const cut = $derived(bimUi.view === 'section' && section ? sectionDrawing(b, section) : null);
-  const shown = $derived.by(() => { const z = b.levels.find((l) => l.id === upTo)?.z; return b.elements.filter((e) => e.kind !== 'room' && (z === undefined || (b.levels.find((l) => l.id === e.levelId)?.z ?? 0) <= z + 1e-6)); });
+  const cut = $derived(bimUi.view === 'section' && section ? sectionDrawing(nets.shown.length ? { ...b, elements: [...b.elements, ...nets.shown] } : b, section) : null);
+  const shown = $derived.by(() => { const z = b.levels.find((l) => l.id === upTo)?.z; return [...b.elements, ...nets.shown].filter((e) => e.kind !== 'room' && (z === undefined || (b.levels.find((l) => l.id === e.levelId)?.z ?? 0) <= z + 1e-6)); });
   const toolName = (id: BimTool) => t(`bim.tool.${id}`);
 
   function begin() {
@@ -201,27 +209,29 @@
             {:else if bimUi.tool === 'stair'}
               <label class="nf">{t('bim.width')}<UnitInput value={bimUi.stair.width} qty="length" onchange={(v) => { if (v >= 0.5) bimUi.stair.width = v; }} /></label><label class="nf">{t('bim.waist')}<UnitInput value={bimUi.stair.waist} qty="sectionDim" onchange={(v) => { if (v > 0) bimUi.stair.waist = v; }} /></label><label class="nf">{t('bim.stairLive')}<UnitInput value={bimUi.stair.live} qty="areaLoad" onchange={(v) => { if (v >= 0) bimUi.stair.live = v; }} /></label>
               <button onclick={() => editor?.finish()} data-testid="stair-finish">{t('bim.finishStair')}</button>
+            {:else if bimUi.tool === 'run'}<NetworkStrip onstop={() => (editor ? editor.finish() : pen.stop())} />
             {/if}
             <div class="grow"></div>
-            <label class="ck"><input type="checkbox" bind:checked={bimUi.dimensions} data-testid="opt-dimensions" />{t('bim.showDimensions')}</label>
+            {#if !(uiStore.isMobile && bimUi.tool === 'run')}<label class="ck"><input type="checkbox" bind:checked={bimUi.dimensions} data-testid="opt-dimensions" />{t('bim.showDimensions')}</label>{/if}
             <label class="ck"><input type="checkbox" bind:checked={bimUi.ortho} />{t('bim.ortho')}</label>
-            <label class="ck"><input type="checkbox" bind:checked={bimUi.beams} />{t('bim.showBeams')}</label>
+            {#if !(uiStore.isMobile && bimUi.tool === 'run')}<label class="ck"><input type="checkbox" bind:checked={bimUi.beams} />{t('bim.showBeams')}</label>{/if}
           {:else if bimUi.view === 'section'}
             <select bind:value={bimUi.sectionId} aria-label={t('bim.kind.section')} data-testid="bim-section">{#each a.sections ?? [] as s (s.id)}<option value={s.id}>{t('bim.kind.section')} {s.name}</option>{/each}{#each FACADES as f (f)}<option value="facade:{f}">{t(`bim.facade.${f}`)}</option>{/each}</select>
             <button onclick={() => { bimUi.view = 'plan'; bimUi.use('section'); }}>{t('bim.newSection')}</button>
           {:else}
             <label class="nf">{t('bim.upTo')}<select bind:value={upTo}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>
+            {#if nets.shown.length}<label class="ck"><input type="checkbox" bind:checked={bimUi.through} data-testid="opt-through" />{t('bim.net.through')}</label>{/if}
           {/if}
         </div>
       {/if}
       <div class="stage">
         {#if bimUi.view === 'plan'}
           <BimPlanEditor bind:this={editor} />
-          <p class="hint" aria-live="polite">{bimUi.lay ? t(`bim.picture.${bimUi.lay.what}.${!bimUi.lay.a ? 1 : !bimUi.lay.b ? 2 : 3}`) : t(`bim.hint.${bimUi.tool}`)}</p>
+          <p class="hint" aria-live="polite">{bimUi.lay ? t(`bim.picture.${bimUi.lay.what}.${!bimUi.lay.a ? 1 : !bimUi.lay.b ? 2 : 3}`) : t(bimUi.tool === 'run' && !pen.system() ? 'bim.net.choose' : bimUi.tool === 'run' && pen.from ? 'bim.net.hintOn' : `bim.hint.${bimUi.tool}`)}</p>
         {:else if bimUi.view === 'section'}
-          {#if cut}<BuildingPlan drawing={cut} selected={bimUi.selected} frame={bimUi.sectionId} label={t('bim.view.section')} onrelease={(_p, uid, e, moved) => { if (!moved) { if (uid) { if (e.shiftKey) bimUi.toggle(uid); else bimUi.pick([uid]); } else bimUi.pick([]); } }} />
+          {#if cut}<BuildingPlan drawing={cut} selected={bimUi.selected} frame={bimUi.sectionId} paint={runPaint} label={t('bim.view.section')} onrelease={(_p, uid, e, moved) => { if (!moved) { if (uid) { if (e.shiftKey) bimUi.toggle(uid); else bimUi.pick([uid]); } else bimUi.pick([]); } }} />
           {:else}<p class="empty">{t('bim.noSection')}</p>{/if}
-        {:else if bimUi.view === 'space'}<BuildingSpace elements={shown} selected={bimUi.selected} frame="bim" label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
+        {:else if bimUi.view === 'space'}<BuildingSpace elements={shown} selected={bimUi.selected} frame="bim" paint={runPaint} faint={bimUi.through && nets.shown.length ? (uid) => !nets.runs.has(uid) : undefined} label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
         {:else if bimUi.view === 'tables'}<BimTables />
         {:else if bimUi.view === 'sheets'}<BimSheets />
         {:else if bimUi.view === 'permit'}<BimPermit />
@@ -229,8 +239,9 @@
       </div>
     </div>
     {#if (bimUi.view === 'plan' || bimUi.view === 'section' || bimUi.view === 'space') && bimUi.selected.size && bimUi.inspectorOpen}
-      <BimInspector onremove={removeSelected} onclose={() => bimUi.pick([])} />
-    {:else if bimUi.view === 'plan' && bimUi.side}<BimSide which={bimUi.side} onclose={() => (bimUi.side = '')} />
+      {#if onlyRuns}<RunInspector onremove={removeSelected} onclose={() => bimUi.pick([])} />{:else}<BimInspector onremove={removeSelected} onclose={() => bimUi.pick([])} />{/if}
+    {:else if bimUi.view === 'plan' && bimUi.side === 'network'}<NetworkPanel onclose={() => (bimUi.side = '')} />
+    {:else if bimUi.view === 'plan' && bimUi.side && bimUi.side !== 'network'}<BimSide which={bimUi.side} onclose={() => (bimUi.side = '')} />
     {/if}
   </div>
 {/if}

@@ -27,7 +27,7 @@ describe('drawing a network', () => {
 
   it('a branch opens the run it leaves from, and taking it away makes the run one again', () => {
     const id = ids(), a = addJoint(start(system('cold', { d: 0.032 })), { levelId: 'l0', x: 0, y: 0, h: 2.6 }, id), main = drawTo(a.net, levels, 'cold', a.joint, { spot: { levelId: 'l0', x: 6, y: 0 } }, id);
-    const held = grab(main.net, levels, 'cold', { x: 2, y: 0.05 }, 0.1, { z0: 0, z1: 3 });
+    const held = grab(main.net, levels, 'cold', { x: 2, y: 0.05 }, 0.1, { z0: 0, z1: 3 }, 2.6);
     expect(held).toMatchObject({ run: main.net.runs[0]!.id, at: [2, 0, 2.6] });
     const open = splitRun(main.net, levels, main.net.runs[0]!.id, (held as { at: Vec3 }).at, id), branch = drawTo(open.net, levels, 'cold', open.joint, { spot: { levelId: 'l0', x: 2, y: 3 } }, id);
     expect(placeNetwork(branch.net, levels).fittings.find((f) => f.joint === open.joint)!.kind).toBe('tee');

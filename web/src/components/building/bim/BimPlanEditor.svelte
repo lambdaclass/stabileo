@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { architecture } from '../../../lib/store/architecture';
@@ -22,7 +23,12 @@
   import { addBeam, addBearingOpening, addColumn, addSlab, moveStructure } from '../../../lib/building/edit-structure';
   import { movePicture } from '../../../lib/building/pictures';
   import { addStair, stairSpec, stairsOnPlan } from '../../../lib/building/stairs';
+  import { commitNetwork, currentNetwork, network, zoneOf } from '../../../lib/building/network/current';
+  import { pen } from '../../../lib/building/network/pen.svelte';
+  import { moveRuns } from '../../../lib/building/network/route';
+  import { COLOUR } from '../../../lib/building/network/look';
   import BuildingPlan from '../BuildingPlan.svelte';
+  import NetworkPlan from './network/NetworkPlan.svelte';
 
   const b = $derived(currentBuilding());
   const level = $derived(b.levels.find((l) => l.id === bimUi.levelId));
@@ -31,7 +37,12 @@
   const stairs = $derived.by(() => { void b; return stairsOnPlan(bimUi.levelId, CUT_HEIGHT); });
   const drawing = $derived(planDrawing(b, bimUi.levelId, { types: a.openingTypes ?? [], ...stairs, beams: bimUi.beams }));
   const axes = $derived(modelStore.grid?.axes ?? []);
-  const targets = $derived(snapTargets(b, bimUi.levelId, axes));
+  const targets = $derived.by(() => {
+    const t0 = snapTargets(b, bimUi.levelId, axes);
+    if (bimUi.tool !== 'run') return t0;
+    const { z0, z1 } = zoneOf(b.levels, bimUi.levelId), mine = currentNetwork().placed.runs.filter((r) => r.system.id === bimUi.run.systemId), near = (z: number) => z > z0 && z < z1;
+    return { ...t0, points: [...mine.flatMap((r) => [r.a, r.b]).filter((p) => near(p[2])).map((p) => ({ x: p[0], y: p[1], kind: 'end' as const })), ...t0.points], lines: [...mine.filter((r) => near(r.a[2]) || near(r.b[2])).map((r) => ({ a: { x: r.a[0], y: r.a[1] }, b: { x: r.b[0], y: r.b[1] } })).filter((l) => Math.hypot(l.a.x - l.b.x, l.a.y - l.b.y) > 1e-3), ...t0.lines] };
+  });
   const background = $derived.by(() => {
     if (!bimUi.underlays || !level) return '';
     let d = '';
@@ -65,9 +76,11 @@
   let space = $state.raw<FoundRoom | null>(null);
 
   const tool = $derived(bimUi.tool);
-  const TWO = ['wall', 'beam', 'slab', 'roof', 'separator', 'section', 'measure', 'stair', 'dimension'] as const;
+  const TWO = ['wall', 'beam', 'slab', 'roof', 'separator', 'section', 'measure', 'stair', 'dimension', 'run'] as const;
   const two = $derived((TWO as readonly string[]).includes(tool));
-  $effect(() => { void tool; void bimUi.levelId; last = null; first = null; typed = ''; drag = null; space = null; path = []; second = null; if (tool !== 'measure') measured = null; });
+  $effect(() => { if (tool !== 'run') pen.stop(); });
+  $effect(() => { void currentNetwork(); void pen.from; if (tool === 'run') { pen.check(); last = pen.plan(); } });
+  $effect(() => { void tool; void bimUi.levelId; last = tool === 'run' ? untrack(() => pen.plan()) : null; first = null; typed = ''; drag = null; space = null; path = []; second = null; if (tool !== 'measure') measured = null; });
 
   const wallType = $derived(a.constructions.find((c) => c.id === bimUi.wall.type));
   const wallThickness = $derived(wallType ? constructionProps(wallType).thickness : 0.15);
@@ -115,7 +128,7 @@
     if (uid && bimUi.selected.has(uid)) {
       const el = b.byUid.get(uid);
       if (el?.opening && el.host && a.walls.some((w) => w.id === el.host)) drag = { kind: 'opening', from: p, to: p, uid };
-      else if (el && ['wall', 'column', 'beam'].includes(el.kind)) drag = { kind: 'move', from: snap(p, targets, reach, null, { ortho: false, step }).p, to: p };
+      else if (currentNetwork().runs.has(uid) || (el && ['wall', 'column', 'beam'].includes(el.kind))) drag = { kind: 'move', from: snap(p, targets, reach, null, { ortho: false, step }).p, to: p };
     }
   }
 
@@ -151,6 +164,8 @@
     const walls = chosen.filter((x) => x.wall).map((x) => x.uid), structure = chosen.filter((x) => x.piece);
     if (walls.length) { const r = moveWalls(walls, v); if (r) say(r); }
     if (structure.length) moveStructure(structure, v);
+    const runs = new Set([...bimUi.selected].filter((id) => currentNetwork().runs.has(id)));
+    if (runs.size) commitNetwork(moveRuns(network(), runs, [v.x, v.y, 0]));
   }
 
   function place(p: P2, e: PointerEvent) {
@@ -178,6 +193,7 @@
 
   const along = (p: { a: P2; b: P2 }, q: P2) => { const { n } = directionOf(p); return (q.x - p.a.x) * n.x + (q.y - p.a.y) * n.y; };
   function point(q: P2) {
+    if (tool === 'run') { if (!pen.system()) { say('noSystem'); return; } pen.tap(q); last = pen.plan(); return; }
     if (tool === 'stair') { if (last && Math.hypot(q.x - last.x, q.y - last.y) < 1e-6) { finish(); return; } path = [...path, q]; last = q; return; }
     if (tool === 'dimension' && second) { addDimension(bimUi.levelId, last!, second, along({ a: last!, b: second }, q)); stop(); return; }
     if (!last) { last = q; first = q; measured = null; return; }
@@ -205,7 +221,7 @@
       if (['shape', 'notConvex', 'slope'].includes(r)) say('shape');
     }
   }
-  const stop = () => { last = null; first = null; typed = ''; path = []; second = null; };
+  const stop = () => { if (tool === 'run') pen.stop(); last = null; first = null; typed = ''; path = []; second = null; };
   /** Ends what is drawn corner by corner: the stair, or the walls. */
   export function finish(): void {
     if (tool !== 'stair' || path.length < 2) { stop(); return; }
@@ -263,6 +279,8 @@
   cursor={bimUi.lay ? 'crosshair' : tool === 'select' ? (hovered ? 'pointer' : 'default') : 'crosshair'} panOnDrag={tool === 'select' && !drag && !corners.length}
   onpress={press} onhover={hover} onrelease={release} ondouble={() => { if (two) finish(); }}>
   {#snippet over(px: number)}
+    <NetworkPlan {px} marks={tool === 'run' || bimUi.side === 'network'} move={drag?.kind === 'move' ? { x: drag.to.x - drag.from.x, y: drag.to.y - drag.from.y } : null} />
+    {#if tool === 'run' && last}<circle class="snap" cx={last.x} cy={-last.y} r={5 * px} style:stroke={pen.system() ? COLOUR[pen.system()!.service] : undefined} />{/if}
     {#each a.separators?.filter((s) => s.levelId === bimUi.levelId) ?? [] as s (s.id)}
       <path class="sep" class:on={bimUi.selected.has(s.id)} d="M{s.a.x} {-s.a.y}L{s.b.x} {-s.b.y}" data-uid={s.id} />
     {/each}
