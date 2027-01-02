@@ -28,9 +28,10 @@ import { CAUTIOUS_FAMILIES, memoElementState } from '../report/memoria/types';
 import { gridFromModel, sortedLevels } from '../model/grid';
 import { columnShapeOf } from '../engine/design/shaped-column';
 import { samplePath } from '../codes/cirsoc201/bar-geometry';
-import { writeIfc, type IfcExportInput, type ProfileSpec, type V3 } from '../ifc/ifc-writer';
+import { writeIfc, type IfcExportInput, type ProfileSpec, type PropValue, type V3 } from '../ifc/ifc-writer';
 import { planePatches, turned, type PlanePatch } from '../ifc/plane-patches';
 import { storedCirculations } from '../model/building/circulation-on-plan';
+import { assignFlights } from '../model/building/circulation-flights';
 import { verificationStore } from './verification.svelte';
 import type { SpanRef } from '../engine/design/design-spans';
 import { memberOffsetAt } from '../engine/member-offsets';
@@ -204,7 +205,14 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
   }
   const loose = new Map<string, { kind: 'slab' | 'wall'; keys: string[] }>(), leaning: PlanePatch[] = [];
   const shellBy = new Map(shells.map((s) => [s.key, s]));
-  for (const patch of patchesOf(shells.filter((s) => !used.has(s.key)), P)) {
+  // The shells of each flight of steps; a ramp on the way is an inclined slab.
+  const stairs = storedCirculations().filter((c) => c.kind === 'stair').map((c) => {
+    const parts = assignFlights(c.circulation.width, c.layout, c.quads, m).flights;
+    return { id: c.id, name: m.groups.get(c.id)?.name ?? '', flights: c.layout.flights.map((f, i) => ({ riser: f.riser, quads: f.kind === 'stairs' ? parts[i]! : [] })) };
+  });
+  const flightOf = new Map<string, { stair: number; flight: { riser?: number } }>();
+  for (const s of stairs) for (const f of s.flights) for (const q of f.quads) flightOf.set(`q${q}`, { stair: s.id, flight: f });
+  for (const patch of patchesOf(shells.filter((s) => !used.has(s.key)), P, (key) => flightOf.get(key)?.flight)) {
     const upright = patch.normal[2] <= UPRIGHT;
     if (!upright && heightOf(patch.outer) >= TOL) { leaning.push(patch); continue; }
     for (const k of patch.keys) {
@@ -221,22 +229,22 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
   }
   let ns = 0, nw = 0;
   for (const gr of loose.values()) groups.push({ name: gr.kind === 'slab' ? `L${++ns}` : `T${++nw}`, ...gr });
-  const lean = (as: 'plate' | 'flight', id: string, name: string, patches: readonly PlanePatch[], t: number, mat: number, props: Record<string, string | number> = {}) => patches.forEach((p, k) => {
-    const nth = patches.length > 1 ? k + 1 : 0, material = m.materials.get(mat)?.name;
-    sloped.push({ id: nth ? `${id}-${nth}` : id, name: nth ? `${name}.${nth}` : name, kind: as === 'flight' ? as : p.normal[2] < STEEP ? 'wall' : 'slab', outer: p.outer, holes: p.holes, normal: p.normal, thickness: t, ...(material ? { material } : {}), props });
+  const lean = (as: 'plate' | 'flight', id: string, name: string, patches: readonly PlanePatch[], props: (p: PlanePatch) => Record<string, PropValue> = () => ({}), of: { t?: number; mat?: number } = {}) => patches.forEach((p, k) => {
+    const nth = patches.length > 1 ? k + 1 : 0, own = shellBy.get(p.keys[0] ?? ''), t = of.t ?? own?.t, mat = of.mat ?? own?.mat;
+    if (t === undefined) return;
+    const material = mat === undefined ? undefined : m.materials.get(mat)?.name;
+    sloped.push({ id: nth ? `${id}-${nth}` : id, name: nth ? `${name}.${nth}` : name, kind: as === 'flight' ? as : p.normal[2] < STEEP ? 'wall' : 'slab', outer: p.outer, holes: p.holes, normal: p.normal, thickness: t, ...(material ? { material } : {}), props: props(p) });
   });
-  const stairs = storedCirculations().filter((c) => c.kind === 'stair').map((c) => ({ c, name: m.groups.get(c.id)?.name ?? '', quads: new Set(c.quads.map((q) => `q${q}`)) }));
-  for (const { c, name, quads } of stairs) {
-    const own = leaning.filter((p) => quads.has(p.keys[0]!)), first = own.length ? shellBy.get(own[0]!.keys[0]!)! : null;
-    if (first) lean('flight', `stair-${c.id}`, name, own, first.t, first.mat, c.layout.flights[0]?.riser ? { RiserHeight: c.layout.flights[0].riser } : {});
-  }
-  for (const p of leaning.filter((q) => !stairs.some((x) => x.quads.has(q.keys[0]!)))) { const s = shellBy.get(p.keys[0]!)!, name = `L${++ns}`; lean('plate', `slab-${name}`, name, [p], s.t, s.mat); }
+  const flightAt = (p: PlanePatch) => flightOf.get(p.keys[0]!);
+  for (const s of stairs) lean('flight', `stair-${s.id}`, s.name, leaning.filter((p) => flightAt(p)?.stair === s.id), (p): Record<string, PropValue> => { const riser = flightAt(p)!.flight.riser; return riser ? { RiserHeight: riser } : {}; });
+  for (const p of leaning) if (!flightAt(p)) { const name = `L${++ns}`; lean('plate', `slab-${name}`, name, [p]); }
   for (const gr of groups) {
     const ss = gr.keys.map((k) => shellBy.get(k)).filter((x): x is NonNullable<typeof x> => !!x);
     const surf = gr.plate ? plateSurfaceOf(gr.plate) : null, geo = surf ? plateGeometry(modelStore, gr.plate!) : null;
     const patches = geo ? [drawnPatch(geo)] : patchesOf(ss, P);
     if (patches.some((p) => p.normal[2] > UPRIGHT && heightOf(p.outer) > TOL)) {
-      lean('plate', `${gr.kind}-${gr.name}`, gr.name, patches, gr.t ?? ss[0]!.t, surf?.materialId ?? ss[0]!.mat, sheets?.surfaceProps(gr.kind, gr.name));
+      const props = sheets?.surfaceProps(gr.kind, gr.name);
+      lean('plate', `${gr.kind}-${gr.name}`, gr.name, patches, () => props ?? {}, { t: gr.t, mat: surf?.materialId });
       continue;
     }
     // A physical plate lying flat: its own outline and holes, curved sides drawn in 5° steps, mesh
@@ -252,8 +260,8 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
       if (net.every((x) => x)) { slabs.push({ id: `slab-${gr.name}`, name: gr.name, outline: hull(pts).map((p) => [p[0], p[1], z] as V3), ...rest, prisms: net.flatMap((x) => x!) }); continue; }
       const flat = (r: V3[]) => r.map((p) => [p[0], p[1]] as [number, number]);
       patches.forEach((p, k) => {
-        const nth = patches.length > 1 ? `-${k + 1}` : '', depth = gr.t ?? shellBy.get(p.keys[0] ?? '')?.t ?? t;
-        slabs.push({ id: `slab-${gr.name}${nth}`, name: gr.name + nth.replace('-', '.'), outline: p.outer.map((q) => [q[0], q[1], z] as V3), ...rest, thickness: depth, prisms: [{ z0: z - depth / 2, depth, outer: flat(p.outer), ...(p.holes.length ? { holes: p.holes.map(flat) } : {}) }] });
+        const nth = patches.length > 1 ? `-${k + 1}` : '', own = shellBy.get(p.keys[0] ?? ''), depth = gr.t ?? own?.t ?? t, made = m.materials.get(own?.mat ?? ss[0]!.mat)?.name;
+        slabs.push({ id: `slab-${gr.name}${nth}`, name: gr.name + nth.replace('-', '.'), outline: p.outer.map((q) => [q[0], q[1], z] as V3), ...rest, thickness: depth, ...(made ? { material: made } : {}), prisms: [{ z0: z - depth / 2, depth, outer: flat(p.outer), ...(p.holes.length ? { holes: p.holes.map(flat) } : {}) }] });
       });
     } else {
       const z0 = Math.min(...pts.map((p) => p[2])), z1 = Math.max(...pts.map((p) => p[2]));
@@ -296,12 +304,16 @@ export function projectIfcInput(tr: Tr, locale: string, projectName: string): If
 }
 
 const heightOf = (ring: readonly V3[]) => Math.max(...ring.map((p) => p[2])) - Math.min(...ring.map((p) => p[2]));
-const patchesOf = (shells: ReadonlyArray<{ key: string; nodes: number[]; t: number; mat: number }>, at: (node: number) => V3 | null) => planePatches(shells.map((s) => ({ key: s.key, nodes: s.nodes, body: `${s.t}|${s.mat}` })), at);
+/** The flat pieces of some shells: those of one thickness, one material and one `part` in each. */
+function patchesOf(shells: ReadonlyArray<{ key: string; nodes: number[]; t: number; mat: number }>, at: (node: number) => V3 | null, part: (key: string) => unknown = () => undefined): PlanePatch[] {
+  const parts = new Map<unknown, number>();
+  return planePatches(shells.map((s) => { const own = part(s.key); if (!parts.has(own)) parts.set(own, parts.size); return { key: s.key, nodes: s.nodes, body: `${s.t}|${s.mat}|${parts.get(own)}` }; }), at);
+}
 
 /** A plate's own outline and openings, turned about its upward normal. */
 function drawnPatch(geo: NonNullable<ReturnType<typeof plateGeometry>>): PlanePatch {
   const n = geo.frame.n as V3, normal: V3 = n[2] < 0 ? [-n[0], -n[1], -n[2]] : [...n];
-  return { keys: [], normal, outer: turned(geo.outer as V3[], normal, 1), holes: (geo.holes as V3[][]).map((h) => turned(h, normal, -1)) };
+  return { keys: [], normal, outer: turned(geo.outer as V3[], normal, 1), holes: (geo.holes as V3[][]).map((h) => turned(h, normal, -1)).filter((h) => h.length > 2) };
 }
 
 /** What the building covers in plan, a metre past it, for the axes to cross it. */

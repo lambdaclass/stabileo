@@ -58,6 +58,9 @@ export function turned(ring: readonly V3[], n: V3, way: 1 | -1): V3[] {
   return turn(r, n) * way > 0 ? r : r.reverse();
 }
 
+/** Whether a ring encloses more than the line a node left on a neighbour's side, or a seam, draws: 0.1 mm wide. */
+const wide = (ring: readonly V3[], n: V3) => Math.abs(turn(ring, n)) > 1e-4 * ring.reduce((s, p, i) => s + Math.hypot(...sub(ring[(i + 1) % ring.length]!, p)), 0);
+
 /** The flat pieces a mesh of shells is made of: the shells of one `body` (thickness, material) that share an edge and a plane, as one outline with its openings. */
 export function planePatches(shells: ReadonlyArray<{ key: string; nodes: readonly number[]; body: string }>, at: (node: number) => V3 | null): PlanePatch[] {
   const read = shells.flatMap((s) => {
@@ -99,7 +102,7 @@ export function planePatches(shells: ReadonlyArray<{ key: string; nodes: readonl
       const b = s.nodes[(k + 1) % s.nodes.length]!;
       if (!sides.delete(`${b}:${a}`)) sides.set(`${a}:${b}`, [a, b]);
     });
-    const rings = ringsOf([...sides.values()])?.map((r) => corners(r.map((n) => at(n)!)));
+    const rings = ringsOf([...sides.values()])?.map((r) => corners(r.map((n) => at(n)!))).filter((r) => wide(r, normal));
     const outer = rings?.filter((r) => turn(r, normal) > 0);
     if (outer?.length !== 1) return members.map((s) => ({ keys: [s.key], normal: s.normal, outer: s.nodes.map((n) => at(n)!), holes: [] }));
     return [{ keys: members.map((s) => s.key), normal, outer: outer[0]!, holes: rings!.filter((r) => turn(r, normal) <= 0) }];

@@ -45,6 +45,25 @@ describe('the flat pieces of a mesh', () => {
     expect(pieces.reduce((s, p) => s + area(p.outer, p.normal) + p.holes.reduce((h, r) => h + area(r, p.normal), 0), 0)).toBeCloseTo(7 * 1.25, 9);
   });
 
+  it.each([['on the line', 0], ['a hundredth of a millimetre off it', 1e-5]])('a node a finer neighbour leaves on a long side, %s, opens nothing', (_, off) => {
+    const { at, shells } = mesh(4, 3, 0.75, ['1,1', '2,1']);
+    const placed = (n: number): V3 => { const [x, y, z] = at(n); return n === 102 ? [x, y + off, z] : n === 202 ? [x, y - off, z] : [x, y, z]; };
+    const [p, ...rest] = planePatches([...shells, { key: 'long', nodes: [101, 103, 203, 201], body: 'a' }], placed);
+    expect(rest).toEqual([]);
+    expect(p!.holes).toEqual([]);
+    expect(p!.outer).toHaveLength(4);
+    expect(area(p!.outer, p!.normal)).toBeCloseTo(12 * 1.25, 9);
+  });
+
+  it('a seam of coincident nodes inside a piece opens nothing', () => {
+    const { at, shells } = mesh(4, 3, 0.75);
+    const twin = new Map([[102, 902]]), on = (n: number): V3 => at(n === 902 ? 102 : n);
+    const cut = shells.map((s) => (s.key === '1,1' || s.key === '2,1' ? { ...s, nodes: s.nodes.map((n) => twin.get(n) ?? n) } : s));
+    const pieces = planePatches(cut, on);
+    expect(pieces.every((p) => p.holes.every((h) => h.length > 2))).toBe(true);
+    expect(pieces.reduce((s, p) => s + area(p.outer, p.normal), 0)).toBeCloseTo(12 * 1.25, 9);
+  });
+
   it('a shell without area has no normal and no piece', () => {
     const at = (n: number): V3 => [n, 0, 0];
     expect(shellNormal([at(0), at(1), at(2)])).toBeNull();
