@@ -1,4 +1,5 @@
 import type { Vec3 } from '../solids';
+import type { TypologyCheck } from '../../connection/typology';
 import type { FabBar, Plate } from './fab';
 
 export const JOINT_KINDS = ['base', 'endPlate', 'finPlate', 'knee', 'apex', 'splice', 'butt', 'gusset', 'seat', 'cap', 'crossing', 'open'] as const;
@@ -31,6 +32,10 @@ export interface SteelJoint {
   ratio?: number;
   /** From the axes of the calculation to where the bar stands, m. */
   off?: number;
+  /** The way a bar lies out from the one under it. */
+  side?: Vec3;
+  /** Its checks, where no joint sheet has them. */
+  checks?: TypologyCheck[];
   typology?: string;
   /** What its bolts are made to. */
   grade?: string;

@@ -10,6 +10,7 @@
   import { depthOf } from '../../../lib/building/steel/profile';
   import { currentShop } from '../../../lib/building/steel/shop/current';
   import { seenFrom } from '../../../lib/building/steel/seen';
+  import SeatSection from './SeatSection.svelte';
   import { JOINT_STATES, type SteelJoint, type SteelModel } from '../../../lib/building/steel/types';
   import { bimUi } from '../../../lib/building/ui.svelte';
   import type { Vec3 } from '../../../lib/building/solids';
@@ -33,7 +34,9 @@
   const mark = $derived(bar ? currentShop(model).unitOf.get(bar.id) : undefined);
   const weight = $derived([...model.bars.values()].reduce((w, b) => w + barWeight(b), 0) + model.joints.reduce((w, j) => w + partsWeight(j), 0));
   const counts = $derived(JOINT_STATES.map((s) => ({ s, n: model.joints.filter((j) => j.state === s).length })).filter((c) => c.n));
-  const groups = $derived(alike(listed, (j) => [j.kind, j.state, j.why, j.reason, who([j.on, ...j.bars]), j.state === 'over' || j.state === 'holds' ? j.ratio?.toFixed(2) : ''].join('|')));
+  const likeness = (j: SteelJoint): string => [j.kind, j.state, j.why, j.reason, who([j.on, ...j.bars]), j.state === 'over' || j.state === 'holds' ? j.ratio?.toFixed(2) : ''].join('|');
+  const groups = $derived(alike(listed, likeness));
+  const groupOf = (j: SteelJoint): SteelJoint[] => model.joints.filter((o) => likeness(o) === likeness(j));
   const hits = $derived(alike(clashes, (c) => [name(c.a), name(c.b)].sort().join('|')));
   const next = <T,>(list: readonly T[], now: number): T => list[(now + 1) % list.length]!;
   let hit = $state('');
@@ -63,6 +66,7 @@
         {#if joint.off !== undefined}<dt>{t('bim.steel.off')}</dt><dd>{saySize(joint.off)}</dd>{/if}
         {#if joint.ratio !== undefined}<dt>{t('bim.steel.ratio')}</dt><dd>{Math.round(joint.ratio * 100)} %</dd>{/if}
       </dl>
+      {#if joint.kind === 'seat'}<SeatSection {joint} {model} alike={groupOf(joint)} />{/if}
       {#if joint.kind === 'crossing' && joint.state !== 'unchecked'}<p>{t('bim.steel.crossingNote')}</p>{/if}
       {#if joint.state === 'unread'}<p>{t('bim.steel.solveFirst')}</p>{/if}
     </section>

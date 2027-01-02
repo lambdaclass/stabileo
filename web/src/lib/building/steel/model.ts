@@ -76,10 +76,12 @@ export function buildSteel(): SteelModel {
     if (!b) continue;
     for (const end of [0, 1] as const) { const s = seats.find((q) => q.node === b.nodes[end ? b.nodes.length - 1 : 0]); if (s && !goesPast(parted, b, end)) { const host = meet.get(s.node)!.find((h) => s.hosts.includes(h.bar.id) || s.hosts.some((q) => sameSteel(whole, q, h.bar)))!, way = end ? b.x : k3(b.x, -1); stopAt(b, end, along(nodePoint(s.node)!, [way, reachAt(host, way) + 0.06]), way); } }
     const rise = lay(b, seats, (s) => head.get(s.node)?.over ?? 0);
-    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars, head.get(s.node)?.land ?? undefined, meet.get(s.node)!.flatMap((h) => (s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar)) ? [bars.get(h.bar.id)!] : [])))); }
+    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars, head.get(s.node)?.land ?? undefined, meet.get(s.node)!.flatMap((h) => (s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar)) ? [bars.get(h.bar.id)!] : [])), endFrom(b, s.node, host))); }
   }
   return { bars, joints, left };
 }
+/** How far past a node a bar that stops there reaches, m; null where it runs on. */
+const endFrom = (b: Bar, node: number, host: Here): number | null => { const i = b.nodes.indexOf(node); return i > 0 && i < b.nodes.length - 1 ? null : reachAt(host, i ? b.x : k3(b.x, -1)) + 0.06; };
 /** Whether another bar goes on from where one ends, in the same line. */
 const goesPast = (all: readonly Bar[], b: Bar, end: 0 | 1): boolean => { const n = b.nodes[end ? b.nodes.length - 1 : 0]!; return all.some((o) => o.id !== b.id && (o.nodes[0] === n || o.nodes[o.nodes.length - 1] === n) && Math.abs(dot(o.x, b.x)) > 0.99); };
 const sameSteel = (whole: readonly Bar[], id: string, b: Bar): boolean => whole.some((w) => w.id === id && w.elements.includes(b.elements[0]!));
