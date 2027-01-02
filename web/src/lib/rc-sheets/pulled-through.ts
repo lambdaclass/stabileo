@@ -55,3 +55,26 @@ export function unbentPoints(sections: ReadonlyArray<{ x: number; m: number; n: 
   }
   return out;
 }
+
+/** A moment, kN·m, its size, with the axial force that acts with it, kN, compression positive. */
+export interface BendingPair { m: number; n: number }
+
+/** Of the pairs that bend a section the same way, those the largest moment does not cover: each bends less than the one before it and has less compression, or more tension. */
+export function lesserPairs(pairs: readonly BendingPair[], largest: BendingPair): BendingPair[] {
+  const out: BendingPair[] = [];
+  let least = largest.n;
+  for (const p of [...pairs].sort((a, b) => b.m - a.m || a.n - b.n)) {
+    if (!(p.m > 1e-6) || !(p.n < least - 1e-6)) continue;
+    out.push(p);
+    least = p.n;
+  }
+  return out;
+}
+
+export interface FacePairs { pos: BendingPair[]; neg: BendingPair[] }
+
+/** A point of the envelope with the pairs of `seen` its largest moments do not cover. */
+export function withLesser<E extends { pos: number; neg: number; nPos?: number; nNeg?: number }>(e: E, seen: FacePairs): E & { lesser?: FacePairs } {
+  const pos = lesserPairs(seen.pos, { m: e.pos, n: e.nPos ?? 0 }), neg = lesserPairs(seen.neg, { m: e.neg, n: e.nNeg ?? 0 });
+  return pos.length || neg.length ? { ...e, lesser: { pos, neg } } : e;
+}

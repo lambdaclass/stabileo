@@ -238,7 +238,7 @@ function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): Be
 
 
 export function makeBeamRow(set: Ec2Set) {
-  return function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+  return function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, known?: BeamAdopted): BeamRow {
     const m = matOf(c.mat.fc, c.mat.fy, set.p);
     const req = requirement(set, d, c, m);
     const initial: BeamAdopted = {
@@ -247,8 +247,9 @@ export function makeBeamRow(set: Ec2Set) {
       stirrups: proposeStirrups(req.perLeg, req.legs, roundDown(req.sMax), c),
       ...(req.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, EC2_TORSION_GAP).need, dia: 10 } }),
     };
-    let proposed = initial, iterations = 0;
-    let ev = evaluate(set, d, c, proposed, req, m);
+    const verified = known ? adopted : undefined;
+    let proposed = verified ? known! : initial, iterations = 0;
+    let ev = evaluate(set, d, c, verified ?? proposed, req, m);
     const loop = () => {
       for (let k = 0; !ev.all && k < MAX_ITERATIONS; k++) {
         iterations++;
@@ -256,7 +257,7 @@ export function makeBeamRow(set: Ec2Set) {
         ev = evaluate(set, d, c, proposed, req, m);
       }
     };
-    loop();
+    if (!verified) loop();
     if (!adopted && !ev.flex.every((f) => f.ok)) {
       const faces = searchFaces(proposed, req.bottom, req.top, d, c, (x) => flexChecks(set, d, c, x, m).every((f) => f.ok));
       proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
@@ -278,7 +279,7 @@ export function makeBeamRow(set: Ec2Set) {
       loop();
     }
     const a = adopted ?? proposed;
-    const e = adopted ? evaluate(set, d, c, a, req, m) : ev;
+    const e = adopted && !verified ? evaluate(set, d, c, a, req, m) : ev;
     const checked = e.req;
     const combos = beamCombos(set, d, c, a, checked, m, fmt);
     const worst = combos.rows.reduce<(typeof combos.rows)[number] | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined);

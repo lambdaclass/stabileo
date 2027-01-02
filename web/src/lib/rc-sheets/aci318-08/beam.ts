@@ -6,6 +6,7 @@ import { leastHoop, frameOf } from '../e060-seismic/rules';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import type { Fmt } from '../format';
 import { withMomentAxis } from '../moment-axis';
+import { bendingAlong } from '../station-bending';
 import { allowedTie, check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
 import { Z_MAX, aci08Mat, crackSpacing, materialLimit, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, phiMnOf, sectionOf, type Aci08Flexure, type SectionNeed } from './beam-flexure';
@@ -148,7 +149,7 @@ export function allowedBars(c: BeamContext, set: Aci08Set): BeamContext {
   return least > 0 && diameters.length ? { ...c, diameters } : c;
 }
 
-export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow => {
+export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, known?: BeamAdopted): BeamRow => {
   const system = set.id === 'e060' ? given.seismic?.e060 : undefined, c = beamContext(system ? { ...given, diameters: jointDiameters(given.diameters, system, [d]) } : allowedBars(given, set));
   const t = aci08Mat(c.mat, set), needs = flexureNeeds(c, t, d, !!system);
   const heavier = (p: SectionNeed, q: SectionNeed) => (q.r.asReq > p.r.asReq + 1e-9 || (Math.abs(q.r.asReq - p.r.asReq) <= 1e-9 && q.env.value > p.env.value) ? q : p);
@@ -176,7 +177,8 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext,
     const hoop = allowedTie(c, leastHoop(Math.max(...[...initial.bottom, ...initial.top].map((g) => g.dia)), frameOf(system), 'beam'));
     if (hoop !== null && hoop > initial.stirrups.dia) initial.stirrups.dia = hoop;
   }
-  let proposed = initial, iterations = 0, ev = evaluate(d, c, t, proposed, req), seis = seisOf(proposed);
+  const verified = known ? adopted : undefined;
+  let proposed = verified ? known! : initial, iterations = 0, ev = evaluate(d, c, t, verified ?? proposed, req), seis = seisOf(verified ?? proposed);
   const loop = () => {
     for (let k = 0; !(ev.all && (!seis || seis.checks.every((x) => x.ok))) && k < MAX_ITERATIONS * (seis ? 2 : 1); k++) {
       iterations++;
@@ -188,7 +190,7 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext,
       seis = seisOf(proposed);
     }
   };
-  loop();
+  if (!verified) loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexChecks(c, t, d, x).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
@@ -196,7 +198,7 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext,
     seis = seisOf(proposed);
     if (faces) loop();
   }
-  const a = adopted ?? proposed, e = adopted ? evaluate(d, c, t, a, req) : ev, quake = adopted ? seisOf(a) : seis;
+  const a = adopted ?? proposed, e = adopted && !verified ? evaluate(d, c, t, a, req) : ev, quake = adopted && !verified ? seisOf(a) : seis;
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   const verifications = [...(missing ? [missing] : []), ...flangeUnknownCheck(d), ...checks(d, t, e, a, req, fmt), ...(quake?.checks ?? [])];
   const generous = isGenerous(verifications);
@@ -281,6 +283,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
   type Faces = { top: BarGroup[]; bottom: BarGroup[] };
   const strength = (bars: Faces, sag: boolean, n: number) => (sag ? phiMnOf(d, c, t, bars.bottom, bars.top, sd, true, n) : phiMnOf(d, c, t, bars.top, bars.bottom, sd, false, n));
   const relieved = relievedByCombo(d, c, a, 0.9 * t.fy);
+  const along = bendingAlong(d, a, strength);
   return d.combos.map((k, i) => {
     const at = (m: number, bars: Faces, n: number, sag: boolean) => (sag === m >= 0 ? ratioOf(Math.abs(m), strength(bars, sag, n)) : 0);
     const bars = { start: [S, k.nStart], span: [M, k.nSpan], end: [E, k.nEnd] } as const;
@@ -288,9 +291,9 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg), moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const carries = (b: Faces, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
-    const thin = relieved(k);
-    const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
-    const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
+    const thin = relieved(k), inner = along(k);
+    const pos = Math.max(axial, thin.bottom, inner.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
+    const neg = Math.max(thin.top, inner.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(strength(S, false, k.nStart), strength(E, false, k.nEnd), strength(M, false, k.nSpan))));
     const { sh, tor } = cases[i]!, spacing = Math.max(ratioOf(a.stirrups.spacing, spacingOf(cases[i]!)), legs >= legsOf(cases[i]!, d, c, t, sd) ? 0 : 2);
     const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0, tor.design ? ratioOf(tor.al, alProvided) : 0);
