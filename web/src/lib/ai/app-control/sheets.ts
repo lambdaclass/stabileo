@@ -12,6 +12,7 @@ import { fireSettings, patchFire } from '../../store/fire';
 import { floorSettings, floorVibration, setFloorSettings } from '../../store/floor-vibration';
 import { jointDesignStore } from '../../store/joint-design.svelte';
 import { equalizeJointPlates, jointsReport, proposeAllJoints, steelJoints } from '../../store/joint-typology';
+import { jointReason } from '../../store/joint-reason';
 import { defaultMasonryChoice, placeInfillStruts, removeInfillStruts, setMasonryChoice } from '../../store/masonry-infill';
 import { modelStore } from '../../store/model.svelte';
 import { CHECKED_SHEETS, downloadOtherWorkbook, elementRatio, elementStatus, otherSheets, refreshSheets, sheetElements, type CheckedSheet } from '../../store/other-sheets.svelte';
@@ -164,7 +165,7 @@ function designJoints(s: S): CommandEnd {
   const worst = all.filter((j) => j.worst !== null || j.unresolvedKey).sort((a, b) => (b.worst ?? 9) - (a.worst ?? 9)).slice(0, 12);
   return {
     ok: true,
-    data: { joints: all.length, proposed, made_alike: alike, ...(replaced.length ? { replaced: replaced.length, replacedNodes: replaced.slice(0, 20), replacedSaid: 'joints that had a typology have another now, and that is not undone: say so' } : {}), unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
+    data: { joints: all.length, proposed, made_alike: alike, ...(replaced.length ? { replaced: replaced.length, replacedNodes: replaced.slice(0, 20), replacedSaid: 'joints that had a typology have another now, and that is not undone: say so' } : {}), unresolved: unresolved.map((u) => ({ node: u.nodeId, why: jointReason(u.reasonKey, u.moment) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst, ...(j.unresolvedKey ? { why: jointReason(j.unresolvedKey, j.unresolvedMoment) } : {}) })), testing: t('rcSheets.testingNotice') },
   };
 }
 
