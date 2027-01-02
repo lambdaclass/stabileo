@@ -16,4 +16,6 @@ One span of the four-storey example under NSR-10, 25 × 55 cm in 25 MPa concrete
 
 The sheet showed that span as verified, with 0.74.
 
-Beams without axial force keep their results, and so do the sheets under CIRSOC 201 and ACI 318-19, which already read every combination inside the span.
+A beam without axial force can also be proposed with other bars. One that was short of a combination can get one bar more. Under the Eurocode one can get fewer, because its [partly anchored bars](2027-01-eurocode-partly-anchored-bars.md) now count for their share. In the beams compared, none that verified stops verifying.
+
+The sheets under CIRSOC 201 and ACI 318-19 keep their results: they already read every combination inside the span.

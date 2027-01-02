@@ -4,7 +4,7 @@ A bar that is cut inside a beam works in full only once it has its design anchor
 
 The same rounding also went the other way: where the two bars of a run were themselves partly anchored, at the end of a line, the section counted neither of them, and the sheet could reject a beam that holds or propose more steel than it needs.
 
-The section now holds the area the bars have developed, at the depth they stand. The bars that are proposed use the same check, so some of them are longer.
+The section now holds the area the bars have developed, at the depth they stand. The bars that are proposed use the same check, so a line can come out with more bars or with fewer.
 
 Beam 25 × 55 cm in C25, fyk 500 MPa, 3 cm of cover, 2Ø16 along the whole span and 2Ø16 more that start 1.00 m from the support. The design anchorage length is 646 mm with good bond (8.4.2(2), 8.4.3(2) and 8.4.4(1)):
 

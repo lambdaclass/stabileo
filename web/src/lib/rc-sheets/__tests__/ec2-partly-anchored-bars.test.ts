@@ -21,6 +21,18 @@ describe('bars of a face that work in part', () => {
     expect(layers([{ count: 2, dia: 16 }, { count: 1.24, dia: 16 }]).map((l) => l.depth)).toEqual([expect.closeTo(0.046, 9)]);
   });
 
+  /* 20 cm wide: three bars to a row, 48 and 91 mm from the face, the thickest first. Ø16 = 2,011 cm², Ø20 = 3,142 cm². */
+  it('each work by their own share: half a Ø20 in the outer row takes nothing from the Ø16 of the inner one', () => {
+    const rows = faceLayers([{ count: 2, dia: 16 }, { count: 0.5, dia: 20 }, { count: 2, dia: 16 }], 0.2, 0.03, 8);
+    expect(rows.map((l) => l.depth)).toEqual([expect.closeTo(0.048, 9), expect.closeTo(0.091, 9)]);
+    expect(rows.map((l) => l.area * 1e4)).toEqual([expect.closeTo(2 * 2.011 + 1.571, 3), expect.closeTo(2 * 2.011, 3)]);
+  });
+
+  it('stand outermost, among those of a size, where they are anchored least', () => {
+    const rows = faceLayers([{ count: 2, dia: 16 }, { count: 2, dia: 16 }, { count: 0.5, dia: 16 }], 0.2, 0.03, 8);
+    expect(rows.map((l) => l.area * 1e4)).toEqual([expect.closeTo(2.5 * 2.011, 3), expect.closeTo(2 * 2.011, 3)]);
+  });
+
   it('are the whole bars where every bar is anchored', () => {
     expect(area([{ count: 4, dia: 16 }])).toBeCloseTo(4 * barArea(16), 9);
   });

@@ -435,15 +435,15 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return { bottom, top, supportTop, spanBottom, bent, stirrups: sorted.map((r) => r.proposed.stirrups) };
   };
 
-  const strengths = new Map<BeamDemand, Map<string, number | undefined>>();
+  const strengths = new Map<LineQuery['demand'], Map<string, number>>();
   const strengthKey = ({ tension, compression, sd, sagging, nc }: LineQuery) => `${sd}|${sagging}|${nc ?? 0}|${[tension, compression].map((face) => face.map((g) => `${g.count}x${g.dia}`).join('+')).join('/')}`;
   /** The strength of each query, asked once: the bars tried share most of their sections. */
-  const capQueries = (qs: LineQuery[]): Array<number | undefined> => {
+  const capQueries = (qs: LineQuery[]): number[] => {
     if (code.largestOnly) return code.moments(c, qs);
     const keys = qs.map(strengthKey), of = qs.map((q) => { let by = strengths.get(q.demand); if (!by) strengths.set(q.demand, by = new Map()); return by; });
     const asked = qs.flatMap((_, i) => (of[i]!.has(keys[i]!) ? [] : [i])), read = asked.length ? code.moments(c, asked.map((i) => qs[i]!)) : [];
-    asked.forEach((i, j) => of[i]!.set(keys[i]!, read[j]));
-    return keys.map((key, i) => of[i]!.get(key));
+    asked.forEach((i, j) => of[i]!.set(keys[i]!, read[j]!));
+    return keys.map((key, i) => of[i]!.get(key)!);
   };
   const pulls = !code.largestOnly && spans.some((s) => s.row.demand.env?.some((e) => e.lesser));
   type Envelope = NonNullable<BeamDemand['env']>[number];
