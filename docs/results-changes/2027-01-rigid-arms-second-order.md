@@ -28,7 +28,43 @@ The force follows from the equilibrium of the nodes the arm joins, whichever is 
 
 ## Arms across the force
 
-A beam flush with the top of a slab, or a column set to one side of its node, hands its force over across the arm. Their results change by little or nothing: in the thirteen examples compared, moments change by 0.06 % of the model's largest at most.
+A beam flush with the top of a slab, or a column set to one side of its node, hands its force over across the arm. Their results change by little or nothing. Of the 87 PRO examples whose results are kept, the 25 that solve their combinations with P-Delta and have arms change, and the other 62 keep every number. In 22 of the 25 no value moves by more than 0.1 % of the largest of its table. The other three get closer to what stiff bars in place of the arms give:
+
+| Example | Arm behind it | Value | Before | Now | With a stiff bar in place of each arm |
+|---|---|---|---|---|---|
+| Footbridge with a truss at each side | the ties that join the slab's mesh to the truss, 0.35 m at most | largest shear of the slab | 80.23 | 79.77 | 79.82 kN/m |
+| Suspension bridge of three spans | the stiffening girder, 0.85 m below the line of its nodes | largest rotation about X | 4.886e-3 | 4.857e-3 | 4.858e-3 rad |
+| Continuous bridge on girders | the girders, 1.05 m below the slab | largest shear of the slab | 13.46 | 13.50 | 13.54 kN/m |
+
+What separates the last one from its bars is the coupling of bending and twisting described next. The change in each of the 25:
+
+| Example | Largest change, % of the largest of its table and unit | Where | Before | Now |
+|---|---|---|---|---|
+| pro-pedestrian-truss-bridge | 0.567 | shell's qy, element 9 | 80.228 | 79.774 kN/m |
+| pro-suspension-three-span | 0.392 | displacement θx, node 289 | 4.8864e-3 | 4.8571e-3 rad |
+| pro-girder-continuous | 0.206 | shell's qx, element 511 | 13.461 | 13.502 kN/m |
+| pro-stayed-inclined-pylon | 0.093 | reaction My, node 42 | -197,341 | -197,156 kN·m |
+| pro-girder-pretensioned | 0.056 | shell's my, element 193 | 3.8109 | 3.8031 kN·m/m |
+| pro-bridge-warren-deck | 0.049 | shell's my, element 11 | -60.636 | -60.604 kN·m/m |
+| pro-suspension-self-anchored | 0.045 | displacement uz, node 35 | -0.77043 | -0.77008 m |
+| pro-integral-bridge | 0.044 | displacement uz, node 13 | -0.098901 | -0.098857 m |
+| pro-steel-building-slabs | 0.040 | displacement θx, node 89 | 4.6829e-3 | 4.6848e-3 rad |
+| pro-stayed-single-pylon | 0.033 | displacement θy, node 51 | -8.9395e-3 | -8.9365e-3 rad |
+| pro-extradosed | 0.019 | displacement θy, node 20 | 6.5617e-3 | 6.5605e-3 rad |
+| pro-rc-steel-columns | 0.018 | shell's mx, element 728 | -20.738 | -20.742 kN·m/m |
+| pro-stayed-y-pylon | 0.016 | member's My, member 20 | -24,697 | -24,701 kN·m |
+| pro-stayed-a-pylon | 0.015 | member's My, member 20 | -24,488 | -24,491 kN·m |
+| pro-stayed-fan | 0.015 | member's My, member 20 | -24,447 | -24,451 kN·m |
+| pro-stayed-harp | 0.012 | displacement θx, node 153 | 3.5578e-3 | 3.5574e-3 rad |
+| pro-bridge-rail-continuous | 0.010 | shell's topVonMises, element 649 | 37,046 | 37,051 kN/m² |
+| pro-balanced-cantilever | 0.009 | reaction My, node 90 | 28,407 | 28,410 kN·m |
+| pro-stayed-semifan-h | 0.009 | member's My, member 85 | -28,738 | -28,735 kN·m |
+| pro-box-post-tensioned | 0.008 | member's My, member 16 | -20,104 | -20,106 kN·m |
+| pro-box-curved | 0.006 | member's My, member 32 | -19,091 | -19,093 kN·m |
+| pro-arch-rc-deck | 0.004 | displacement θy, node 1524 | -2.1177e-3 | -2.1178e-3 rad |
+| pro-arch-steel-deck | 0.001 | shell's bottomTresca, element 608 | 5466.5 | 5466.5 kN/m² |
+| pro-arch-one-side | 0.001 | displacement θx, node 1080 | 8.0593e-3 | 8.0592e-3 rad |
+| pro-slab-on-piles | < 0.001 | member's My, member 1 | -353.36 | -353.36 kN·m |
 
 The moment that force makes about the node turns with the arm as well, which couples bending and twisting. Half of that effect belongs to the arm and half to the members that take the moment, and the members leave theirs out. Counting the arm's half alone can err to either side: with it, a frame on a 1 m bracket read a critical load 26 % above what large displacements give, and without it 0.1 % below. So it is left out in both.
 
