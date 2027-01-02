@@ -25,6 +25,7 @@ import { sheetBars3d, pieceOptions } from '../rc-rebar-3d.svelte';
 import { scheduleElements } from '../../rc-sheets/schedule/pieces';
 import { rcSheetsWorkbook } from '../../rc-sheets/workbook';
 import { footingPreview } from '../rc-sheets-footing-preview.svelte';
+import { outToAnEdge } from '../../rc-sheets/__tests__/punching-by-hand';
 
 beforeAll(async () => {
   await wasmSolver.initSolver();
@@ -78,7 +79,16 @@ describe('the seven-storey foundation', () => {
     const stripOf = (n: string) => adopted.footing.find((r) => r.group?.kind === 'strip' && r.group.columns.some((c) => c.name === n));
     expect(stripOf('C8')?.group!.columns.map((c) => c.name)).toEqual(['C5', 'C6', 'C7', 'C8']);
     expect(stripOf('C12')?.group!.columns.map((c) => c.name)).toEqual(['C9', 'C10', 'C11', 'C12']);
-    expect(adopted.footing.flatMap((r) => failing(r).map((f) => `${r.name}: ${f}`))).toEqual(['C5 + C6 + C7 + C8: rcSheets.u.footPunchSection §22.6.4.1 · C5']);
+    expect(adopted.footing.flatMap((r) => failing(r).map((f) => `${r.name}: ${f}`))).toEqual([]);
+    const row = stripOf('C5')!, c5 = row.group!.columns.find((c) => c.name === 'C5')!, face = row.B / 2 + c5.x - c5.b / 2, far = (d: number) => face + c5.b + d / 2;
+    const d = (c5.punching!.bo - c5.h - 2 * (face + c5.b)) / 2, alone = outToAnEdge(c5.N, 0, c5.h + d, far(d), d);
+    expect(face).toBeCloseTo(0.35, 9);
+    expect(d / 2).toBeGreaterThan(face);
+    expect(d).toBeGreaterThan(row.h - 0.1);
+    expect(d).toBeLessThan(row.h - 0.05);
+    expect([c5.punching!.position, c5.punching!.sectionChecked]).toEqual(['edge', true]);
+    expect(Math.abs(c5.punching!.vu / alone.vu - 1), 'the force alone by hand; the soil under the section and the moment of the column pull opposite ways').toBeLessThan(0.05);
+    expect(c5.punching!.utilization).toBeLessThan(0.3);
     expect(sheetBars3d(adopted).some((b) => b.family === 'footing')).toBe(true);
     setFoundationSystem(null);
     expect(buildSheetRows().footing).toEqual([]);
