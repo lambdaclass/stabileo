@@ -1344,6 +1344,7 @@ const overlay: Record<string, string> = {
   "is801.refuse.twoFlange": "6.5 no cubre cargas opuestas, una en cada patín, a menos de 1.5·h",
   "is801.twist": "  Una carga fuera del centro de cortante hace girar al perfil C; 8.2 pide arriostramientos contra ese giro.",
   "joint.typ.assume.anchorage": "El concreto no se lee del modelo. Se supone que sigue {edge} mm más allá de los anclajes hacia todos los lados y {depth} mm por debajo de la placa, con los anclajes empotrados {embed} mm: compárelo con la zapata real. Los requisitos sísmicos de los anclajes no se verifican acá.",
+  "joint.typ.assume.baseTwoAxes": "Toma momentos en los dos ejes de la columna: la presión sobre el concreto es uniforme en la parte comprimida, y los anclajes se reparten la tensión según su distancia a ella. Es un criterio nuestro.",
   "joint.typ.assume.concrete": "El proyecto no declara concreto: el aplastamiento y el arrancamiento se calculan con H-25.",
   "joint.typ.assume.nbrAnchors": "Anclajes: barras ASTM A36 detalladas según la Tabla 18 de la NBR 8800 (anclaje, bordes y refuerzo del bloque); el cortante que excede la fricción pasa por arandelas soldadas a la placa.",
   "joint.typ.check.base.anchorConcrete": "Concreto mínimo para la tuerca del anclaje",

@@ -129,9 +129,16 @@ describe('weak-axis moment (#532)', () => {
     const tab = designTypology('shearTab', ctx([M({ id: 1, kind: 'beam', V: 100, released: true, Mw: 0.5 }), ...through]), P, 1);
     expect(tab.unresolvedKey).toBe('joint.typ.unresolved.weakAxisMoment');
   });
-  it('a fixed base with a weak-axis column moment is unresolved', () => {
-    const d = designTypology('baseFixed', ctx([M({ id: 1, kind: 'column', section: HEB240, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -800, V: 30, M: 50, Mw: 20 })], 'fixed'), { ...P, plateT: 20 }, 1);
-    expect(d.unresolvedKey).toBe('joint.typ.unresolved.weakAxisMoment');
+  it('a fixed base takes the moment about the weak axis in the plate, the anchors and the weld', () => {
+    const column = M({ id: 1, kind: 'column', section: { ...HEB240, shape: 'H' }, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -100, V: 30, M: 50, Mw: 20 });
+    const d = designTypology('baseFixed', ctx([column], 'fixed'), { ...P, plateT: 20, weldLeg: 8 }, 1), one = designTypology('baseFixed', ctx([{ ...column, Mw: 0 }], 'fixed'), { ...P, plateT: 20, weldLeg: 8 }, 1);
+    expect(d.unresolvedKey).toBeUndefined();
+    for (const k of ['base.plate', 'base.anchorTension', 'base.pullout', 'weld']) expect(get(d, `joint.typ.check.${k}`).demand, k).toBeGreaterThan(1.05 * get(one, `joint.typ.check.${k}`).demand);
+    expect([d.assumptions!.includes('joint.typ.assume.baseTwoAxes'), one.assumptions!.includes('joint.typ.assume.baseTwoAxes')]).toEqual([true, false]);
+    // The weld round an HEB 240, 480 + 460 + 412 = 1352 mm: about the strong axis 480·120² + 460·103² + 206³/6 = 13,249·10⁶ mm³,
+    // about the weak one (240³ + 240³ − 10³)/6 + 412·5² = 4,618·10⁶. At the tip of a flange 50000·120/13,249·10⁶ = 0,4529 kN/mm
+    // and 20000·120/4,618·10⁶ = 0,5197, with 30/1352 of shear across: 0,9728·1352 = 1315 kN. One moment alone, 613.
+    expect([get(d, 'joint.typ.check.weld').demand, get(one, 'joint.typ.check.weld').demand]).toEqual([expect.closeTo(1315.3, 0), expect.closeTo(613, 0)]);
   });
   it('a column ending at the joint (knee) or the other column of a splice counts', () => {
     const knee = designTypology('knee', ctx([M({ id: 1, kind: 'beam', M: 100, V: 50 }), { ...below, Mw: 5, M: 100 }]), plate, 1);

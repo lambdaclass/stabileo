@@ -167,7 +167,7 @@ describe('the sheets of a base', () => {
 });
 
 describe('a fixed base with a beam', () => {
-  it('takes both moments, and is not verified when the beam turns it across the column', () => {
+  it('takes both moments, whichever way the beam turns it', () => {
     const at = (along: 'x' | 'y') => {
       fresh();
       const foot = node(0, 0, 0), head = node(0, 0, 4), tip = along === 'x' ? node(2, 0, 0) : node(0, 2, 0), column = bar(foot, head, heb);
@@ -180,7 +180,11 @@ describe('a fixed base with a beam', () => {
     expect(Math.abs(ctx.members.reduce((a, m) => a + m.actions![0]!.moment!.y, 0))).toBeCloseTo(70, 6);
     expect(ctx.members.reduce((a, m) => a + m.actions![0]!.force!.z, 0)).toBeCloseTo(65, 6);
     expect(same.unresolvedKey).not.toBe('joint.typ.unresolved.weakAxisMoment');
-    expect(at('y')).toMatchObject({ state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' });
+    expect(same.assumptions).not.toContain('joint.typ.assume.baseTwoAxes');
+    const across = at('y'), pull = check(across, 'base.anchorTension')!;
+    expect(across).toMatchObject({ state: 'designed', assumptions: expect.arrayContaining(['joint.typ.assume.baseTwoAxes', 'joint.typ.assume.baseOthers']) });
+    // The 30 kN·m alone, over the distance between the outer anchors across the plate, is what two of them take at least.
+    expect(pull.demand).toBeGreaterThan(30 / ((across.params.plateB! - 100) / 1000) / 2 - 65 / 4);
   });
 });
 

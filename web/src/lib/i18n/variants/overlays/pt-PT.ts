@@ -410,6 +410,7 @@ const overlay: Record<string, string> = {
   "interop.importIntro": "Escolha o programa e o ficheiro. O Stabileo lê aqui, no navegador, e lista o que não conseguiu trazer antes de substituir qualquer coisa.",
   "interop.links.files": "Por ficheiro",
   "joint.typ.assume.anchorage": "O betão não é lido do modelo. Supõe-se que ele continue {edge} mm além dos chumbadores para todos os lados e {depth} mm abaixo da placa de base, com os chumbadores embutidos {embed} mm: compare com a sapata real. Os requisitos sísmicos dos chumbadores não são verificados aqui.",
+  "joint.typ.assume.baseTwoAxes": "Absorve momentos nos dois eixos do pilar: a pressão no betão é uniforme na parte comprimida, e os chumbadores repartem a tração conforme a distância até ela. É um critério nosso.",
   "joint.typ.assume.concrete": "O projeto não declara betão: a pressão e o arrancamento são calculados com fck = 25 MPa.",
   "joint.typ.check.base.anchorConcrete": "Betão mínimo para a porca do chumbador",
   "joint.typ.check.base.bearing": "Pressão sobre o betão",

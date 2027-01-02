@@ -5,7 +5,7 @@
  * column asks for them — so the result is the first arrangement that holds, not the heaviest.
  * What cannot be resolved here says why.
  */
-import { designBase, turnedAcross } from './base';
+import { designBase } from './base';
 import { designEndPlate } from './end-plate';
 import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
@@ -36,9 +36,10 @@ const WEAK_MOMENT_FLOOR = 0.01;
 const WEAK_MOMENT_RESIDUAL = 1e-6;
 
 /**
- * One evaluation of a typology with given parameters. The typologies carry the strong-axis moment
- * only: a weak-axis end moment beyond round-off of the strong-axis one (and 0,01 kN·m) on any
- * member but a column continuing through the joint leaves the joint unresolved.
+ * One evaluation of a typology with given parameters. A fixed base carries the moments about both
+ * axes of its column; the rest, the strong-axis one only: there, a weak-axis end moment beyond
+ * round-off of the strong-axis one (and 0,01 kN·m) on any member but a column continuing through the
+ * joint leaves the joint unresolved.
  */
 export function designTypology(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
   const upright = designStrongAxis(kind, ctx, p, mainId);
@@ -46,7 +47,7 @@ export function designTypology(kind: Typology, ctx: TypologyContext, p: Typology
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   const continuous = (m: JointMember) => kind !== 'splice' && m !== main && m.kind === 'column'
     && ctx.members.some((o) => o !== m && o.kind === 'column' && o.dir.x * m.dir.x + o.dir.y * m.dir.y + o.dir.z * m.dir.z < -1 + 1e-9);
-  const weak = (kind === 'baseFixed' && turnedAcross(ctx, WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL)) || ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
+  const weak = kind !== 'baseFixed' && ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
   const loose = momentNotCarried(kind, ctx, mainId);
   if (loose && loose.key) return { ...d, state: 'unresolved', unresolvedKey: loose.key, unresolvedMoment: { member: loose.member.id, value: loose.member.M } };
   return weak || loose ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;

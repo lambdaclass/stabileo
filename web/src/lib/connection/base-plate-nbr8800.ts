@@ -4,9 +4,12 @@
  * (axial compression) and T1 to T3 (axial tension). `N` along the column depth, `B` along its
  * flanges; mm, MPa, kN, kN·m. Shear beyond the friction goes to the anchors through washers welded
  * to the plate (6.7.2.5). The anchors are ASTM A36 rods detailed by Tabela 18, which is what
- * excludes their pull-out from the concrete.
+ * excludes their pull-out from the concrete. With a moment about the weak axis too, which those cases
+ * do not have, the forces are those of `base-equilibrium.ts`, and the plate and the anchors keep the
+ * same expressions.
  */
 import type { BasePlateCheck, BasePlateInput } from './base-plate';
+import { anchorPoints, plateForces, reachPast } from './base-equilibrium';
 
 const GA1 = 1.1, GA2 = 1.35, GC = 1.4, FRICTION = 0.45;
 
@@ -20,7 +23,7 @@ export const NBR_ANCHORS: ReadonlyArray<{ d: number; a1: number; a2: number; ta:
 
 export const nbrAnchorRow = (d: number) => NBR_ANCHORS.find((r) => r.d >= d) ?? NBR_ANCHORS[NBR_ANCHORS.length - 1]!;
 
-export interface NbrBasePlate { checks: Array<BasePlateCheck & { id: 'bearing' | 'plate' | 'anchorTension' | 'friction' | 'anchorShear' }>; anchorTensionKN: number; bearingLengthMm: number; kase: 'C1' | 'C2' | 'C3' | 'T1' | 'T2' | 'T3' }
+export interface NbrBasePlate { checks: Array<BasePlateCheck & { id: 'bearing' | 'plate' | 'anchorTension' | 'friction' | 'anchorShear' }>; anchorTensionKN: number; bearingLengthMm: number; kase: 'C1' | 'C2' | 'C3' | 'T1' | 'T2' | 'T3' | 'two axes' }
 
 /** 6.7.2.5: one anchor's shear through a washer welded to the plate, N, bent over the plate's depth beside its tension `Ft`. */
 export function weldedWasherShear(anchor: { diameter: number; Fu: number }, tp: number, fy: number, Ft: number, sRd: number): number {
@@ -51,7 +54,19 @@ export function checkBasePlateNbr(i: BasePlateInput): NbrBasePlate {
   };
 
   let Ft = 0, lc = 0, sSd = 0, tReq: number, kase: NbrBasePlate['kase'];
-  if (P > 0 && e <= (lx - P / (sRd * ly)) / 2) {
+  if (i.Mw) {
+    kase = 'two axes';
+    const held = plateForces(lx, ly, anchorPoints(nb, a, ly - 2 * a1), sRd, i.Pu, M / 1000, Math.abs(i.Mw) * 1000);
+    if (!held) {
+      row('bearing', '6.6.5', Infinity, sRd, 'MPa');
+      return { checks, anchorTensionKN: Infinity, bearingLengthMm: NaN, kase };
+    }
+    sSd = held.pressure;
+    lc = held.area / ly;
+    Ft = Math.max(...held.pulls) * 1000;
+    const pressed = Math.max(reachPast(held.region, 0, 0.475 * d, ly), reachPast(held.region, 1, 0.4 * bf, lx), held.area > A1 / 2 ? n0 : 0);
+    tReq = Math.max(pressed * Math.sqrt((2 * sSd) / f), pull(Ft));
+  } else if (P > 0 && e <= (lx - P / (sRd * ly)) / 2) {
     kase = M === 0 ? 'C1' : 'C2';
     lc = lx - 2 * e;
     sSd = P / (lc * ly);

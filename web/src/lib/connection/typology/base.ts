@@ -11,12 +11,12 @@ import { checkBasePlateNbr, nbrAnchorRow } from '../base-plate-nbr8800';
 import { depthFor, headPlateThickness, nutFlats } from '../anchor-concrete';
 import { jointProvisions } from '../provisions';
 import { add, assumed, box, dot, governing, norm, row, scale, stateOf, weldRows, v } from './shared';
-import type { JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams, V3 } from './types';
+import type { JointActions, JointMember, JointSection, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams, V3 } from './types';
 
 const NAME: Record<string, string> = { 'J.8': 'bearing', placa: 'plate', 'J.9 tracción': 'anchorTension', 'J.9 corte': 'anchorShear', '201 §17.6.1': 'anchorSteelTension', '201 §17.6.2': 'breakout', '201 §17.6.3': 'pullout', '201 §17.6.4': 'sideFace', '201 §17.7.1': 'anchorSteelShear', '201 §17.7.2': 'breakoutShear', '201 §17.7.3': 'pryout', '201 §17.8.3': 'interaction' };
 
-/** What the base passes to the concrete in one combination: `P` down (negative, it is lifted), `V` along the plate, kN, `M` about the column's strong axis and `T` about the vertical, kN·m. */
-interface BaseLoad { P: number; V: number; M: number; T: number }
+/** What the base passes to the concrete in one combination: `P` down (negative, it is lifted), `V` along the plate, kN, `M` and `Mw` about the column's strong and weak axes and `T` about the vertical, kN·m. */
+interface BaseLoad { P: number; V: number; M: number; Mw: number; T: number }
 
 /** The sum of a joint's forces and moments in each combination, or null where they were not read as vectors. */
 function sums(ctx: TypologyContext): Array<{ force: V3; moment: V3 }> | null {
@@ -34,6 +34,9 @@ const strongAxis = (col: JointMember): V3 | null => {
 /** Round-off of a solve, kN. */
 const LIFT_FLOOR = 0.01;
 
+/** Round-off of a solve about the weak axis, kN·m. */
+const WEAK_FLOOR = 1e-3;
+
 const PLATE_EDGE = 50;
 export const embedOf = (p: TypologyParams) => p.anchorEmbed ?? 300;
 export const concreteEdgeOf = (p: TypologyParams) => p.anchorEdge ?? 1.5 * embedOf(p);
@@ -49,8 +52,9 @@ function anchorPlaces(count: number): Array<[number, number]> {
 
 function baseLoads(ctx: TypologyContext, col: JointMember, fixed: boolean): BaseLoad[] {
   const all = sums(ctx), axis = strongAxis(col);
-  if (!all || !axis) return [{ P: -col.N, V: col.V, M: fixed ? col.M : 0, T: 0 }];
-  return all.map((r) => ({ P: r.force.z, V: Math.hypot(r.force.x, r.force.y), M: fixed ? Math.abs(dot(r.moment, axis)) : 0, T: Math.abs(r.moment.z) }));
+  if (!all || !axis) return [{ P: -col.N, V: col.V, M: fixed ? col.M : 0, Mw: fixed ? col.Mw ?? 0 : 0, T: 0 }];
+  const across = v(-axis.y, axis.x, 0), some = (m: number) => (m > WEAK_FLOOR ? m : 0);
+  return all.map((r) => ({ P: r.force.z, V: Math.hypot(r.force.x, r.force.y), M: fixed ? Math.abs(dot(r.moment, axis)) : 0, Mw: fixed ? some(Math.abs(dot(r.moment, across))) : 0, T: Math.abs(r.moment.z) }));
 }
 
 /** The shear of a base as if every anchor took what the one sheared most does, kN: its share of `V` and that of the turn about the vertical, by its distance from the centre, the two in line. */
@@ -59,20 +63,33 @@ function shearOf(load: BaseLoad, count: number, a: number, b: number): number {
   return load.V + (count * load.T * Math.max(...r)) / r.reduce((s, q) => s + q * q, 0);
 }
 
-/** Whether what reaches a fixed base also turns it about the column's weak axis, beyond the round-off of its strong one. */
-export function turnedAcross(ctx: TypologyContext, floor: number, residual: number): boolean {
-  const col = ctx.members.find((m) => m.kind === 'column'), axis = col && strongAxis(col), all = sums(ctx);
-  if (!axis || !all || ctx.members.length < 2) return false;
-  const across = v(-axis.y, axis.x, 0);
-  return all.some((r) => Math.abs(dot(r.moment, across)) > Math.max(floor, residual * Math.abs(dot(r.moment, axis))));
+/**
+ * The force on the weld that joins the column to its plate, kN: what its most loaded millimetre takes,
+ * as if all of it did. Along an I section it runs round both faces of the flanges and of the web; of
+ * any other, round its outside.
+ */
+function weldDemand(col: JointMember, length: number, loads: ReadonlyArray<{ N: number; V: number; M: number; Mw: number }>): number {
+  const s = col.section!, web = s.d - 2 * s.tf, inside = welded(s) - 2 * s.bf - 2 * web;
+  const strong = 2 * s.bf * (s.d / 2) ** 2 + inside * (s.d / 2 - s.tf) ** 2 + web ** 3 / 6;
+  const weak = s.bf ** 3 / 6 + (inside ? (s.bf ** 3 - s.tw ** 3) / 6 + 2 * web * (s.tw / 2) ** 2 : 2 * web * (s.bf / 2) ** 2);
+  return Math.max(...loads.map((l) => length * Math.hypot(l.V / length, Math.max(0, l.N) / length + (1000 * l.M * s.d) / 2 / strong + (1000 * l.Mw * s.bf) / 2 / weak)));
 }
+
+/** What a column brings about its weak axis in one combination, kN·m. */
+function turnAcross(a: JointActions, col: JointMember): number {
+  const axis = strongAxis(col);
+  return axis && a.moment ? Math.abs(dot(a.moment, v(-axis.y, axis.x, 0))) : col.Mw ?? 0;
+}
+
+/** Length of that weld, mm. */
+const welded = (s: JointSection) => 2 * s.bf + 2 * (s.d - 2 * s.tf) + (s.shape === 'I' || s.shape === 'H' ? 2 * (s.bf - s.tw) : 0);
 
 function cirsocBase(ctx: TypologyContext, col: JointMember, p: TypologyParams, load: BaseLoad, N: number, B: number): TypologyCheck[] {
   const s = col.section!, cp = jointProvisions(ctx.code);
   const r = checkBasePlate({
     column: { d: s.d, bf: s.bf, tf: s.tf }, plate: { N, B, t: p.plateT, Fy: cp.plate.Fy }, concrete: { fc: ctx.concreteFc ?? 25 },
     anchors: { count: p.anchors ?? 4, diameter: p.anchorD ?? 20, Fu: cp.plate.Fu, Fy: cp.plate.Fy, edge: PLATE_EDGE, hef: embedOf(p), headPlate: p.anchorHead, concreteEdge: concreteEdgeOf(p) },
-    Pu: load.P, Mu: load.M, Vu: load.V,
+    Pu: load.P, Mu: load.M, Mw: load.Mw, Vu: load.V,
   });
   const name = (key: string) => (key === 'J.9 tracción' && load.P < -LIFT_FLOOR ? 'uplift' : NAME[key] ?? 'other');
   return r.checks.map((c) => row(c.key, `joint.typ.check.base.${name(c.key)}`, c.demand, c.capacity, c.unit));
@@ -83,7 +100,7 @@ function nbrBase(ctx: TypologyContext, col: JointMember, p: TypologyParams, load
   const r = checkBasePlateNbr({
     column: { d: s.d, bf: s.bf, tf: s.tf }, plate: { N, B, t: p.plateT, Fy: cp.plate.Fy }, concrete: { fc: ctx.concreteFc ?? 25 },
     anchors: { count: p.anchors ?? 4, diameter: p.anchorD ?? 20, Fu: cp.plate.Fu, edge },
-    Pu: load.P, Mu: load.M, Vu: load.V,
+    Pu: load.P, Mu: load.M, Mw: load.Mw, Vu: load.V,
   });
   const checks = r.checks.map((c) => row(c.key, `joint.typ.check.base.${c.id}`, c.demand, c.capacity, c.unit));
   return r.anchorTensionKN > LIFT_FLOOR ? [...checks, row('Tabela 18', 'joint.typ.check.base.anchorConcrete', nbrAnchorRow(p.anchorD ?? 20).fck, ctx.concreteFc ?? 25, 'MPa')] : checks;
@@ -99,8 +116,9 @@ export function designBase(ctx: TypologyContext, col: JointMember, given: Typolo
   const N = Math.max(p.plateN ?? 0, least.N), B = Math.max(p.plateB ?? 0, least.B);
   const loads = baseLoads(ctx, col, fixed).map((l) => ({ ...l, V: shearOf(l, count, N / 2 - edge, B / 2 - edge) }));
   const checks = governing(loads.map((load) => (nbr ? nbrBase(ctx, col, p, load, N, B, edge) : cirsocBase(ctx, col, p, load, N, B))));
-  const perimeter = 2 * s.bf + 2 * (s.d - 2 * s.tf);
-  checks.push(...weldRows({ leg: p.weldLeg, length: perimeter, runs: 1, thicker: p.plateT, thinner: s.tf, demand: Math.max(...(col.actions?.length ? col.actions : [{ N: col.N, V: col.V, M: v(0, 0, col.M) }]).map((a) => Math.hypot(a.V, Math.max(0, a.N) + (fixed ? Math.hypot(a.M.x, a.M.y, a.M.z) / (s.d / 1000) : 0)))), label: 'joint.typ.check.weld', code: ctx.code }));
+  const ends = col.actions?.length ? col.actions.map((a) => ({ N: a.N, V: a.V, M: Math.hypot(a.M.x, a.M.y, a.M.z), Mw: turnAcross(a, col) })) : [{ N: col.N, V: col.V, M: col.M, Mw: col.Mw ?? 0 }];
+  const length = welded(s), weld = ends.map((e) => (fixed ? e : { ...e, M: 0, Mw: 0 }));
+  checks.push(...weldRows({ leg: p.weldLeg, length, runs: 1, thicker: p.plateT, thinner: s.tf, demand: weldDemand(col, length, weld), label: 'joint.typ.check.weld', code: ctx.code }));
   const embed = nbr ? anchor.h1 : embedOf(p), top = 2 * d, bottom = -(p.plateT + embed);
   const strong = strongAxis(col), across = strong ?? v(0, 1, 0), along = strong ? v(strong.y, -strong.x, 0) : v(1, 0, 0);
   const parts: Part[] = [box('plate', add(ctx.origin, v(0, 0, -p.plateT / 2000)), along, across, [N / 1000, B / 1000, p.plateT / 1000])];
@@ -113,6 +131,7 @@ export function designBase(ctx: TypologyContext, col: JointMember, given: Typolo
     ...assumed([
       ...(ctx.concreteFc ? [] : ['joint.typ.assume.concrete']),
       ...(nbr ? ['joint.typ.assume.nbrAnchors'] : inConcrete ? ['joint.typ.assume.anchorage', `joint.typ.assume.${p.anchorHead ? 'anchorPlate' : 'anchorNut'}`] : []),
+      ...(loads.some((l) => l.Mw) ? ['joint.typ.assume.baseTwoAxes'] : []),
       ...(ctx.members.some((m) => m.kind !== 'column') ? ['joint.typ.assume.baseOthers'] : []),
     ]),
     ...(inConcrete ? { assumptionValues: { embed, edge: concreteEdgeOf(p), depth: depthFor(embed), ...(p.anchorHead ? { side: p.anchorHead, thickness: headPlateThickness(d, p.anchorHead) } : {}) } } : {}),

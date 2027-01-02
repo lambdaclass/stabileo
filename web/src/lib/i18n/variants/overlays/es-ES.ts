@@ -860,6 +860,7 @@ const overlay: Record<string, string> = {
   "interop.f.partKind": "Se dejaron afuera piezas de tipo {kind}: solo se leen vigas y pilares.",
   "interop.f.surfaces": "Las superficies (losas y muros) todavía no se leen: quedaron afuera {count}.",
   "is801.twist": "  Una carga fuera del centro de cortante hace girar al perfil C; 8.2 pide arriostramientos contra ese giro.",
+  "joint.typ.assume.baseTwoAxes": "Toma momentos en los dos ejes del pilar: la presión sobre el hormigón es uniforme en la parte comprimida, y los anclajes se reparten la tracción según su distancia a ella. Es un criterio nuestro.",
   "joint.typ.assume.nbrAnchors": "Anclajes: barras ASTM A36 detalladas según la Tabla 18 de la NBR 8800 (anclaje, bordes y armadura del bloque); el cortante que excede la fricción pasa por arandelas soldadas a la placa.",
   "joint.typ.check.base.anchorShear": "Anclajes a cortante",
   "joint.typ.check.base.anchorSteelShear": "Acero de los anclajes a cortante, sobre mortero",
