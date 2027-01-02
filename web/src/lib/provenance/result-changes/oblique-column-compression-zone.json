@@ -5,7 +5,6 @@
   "area": "design",
   "when": {
     "all": [
-      "concreteMembers",
       "columnsUnderParabolaRectangle"
     ]
   },

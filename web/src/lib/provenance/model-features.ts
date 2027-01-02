@@ -956,7 +956,6 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const steelCode = roles.steel?.adapterId ?? null;
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
-  if ([concreteCode, s.designData?.rcSheets?.code].some((code) => code === 'nbr6118-2023' || code === 'is456-2000')) f.add('columnsUnderParabolaRectangle');
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
   if (s.combinations?.some((c) => { const by = (c as { origin?: { code?: unknown; rule?: unknown } } | null)?.origin; return by?.code === 'en1990' && typeof by.rule === 'string' && by.rule.startsWith('6.10b'); })) f.add('euroReducedPermanent');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
@@ -1163,6 +1162,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.some(mark => mark && typeof mark === 'object' && 'diameterMm' in mark && typeof mark.diameterMm === 'number' && mark.diameterMm > 32))) f.add('largeBvbsMark');
   if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.length > 0) || sheetRows.length > 0) f.add('savedBarSchedule');
   if (values(s.groups).some(g => (g.data as { kind?: string } | undefined)?.kind === 'wall')) f.add('wallInModel');
+  if (['nbr6118-2023', 'is456-2000'].includes(sheetConcreteOf(s)) && (f.has('concreteMembers') || (f.has('wallInModel') && f.has('concreteBarSchedule')))) f.add('columnsUnderParabolaRectangle');
   if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
     s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
