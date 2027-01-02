@@ -120,11 +120,28 @@ function punching(code: SheetCode, c: BankCase): Observed {
   return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 + 1e-9 ? 'ok' : 'fail' };
 }
 
+interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number }
+
+function footing(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!, [x, y] = i.column_at_m, [rx, ry] = i.resultant_at_m;
+  const act = { combo: 'U', N, Mx: -N * (ry - y), My: N * (rx - x), Vx: 0, Vy: 0 };
+  const bars = { dia: i.bar_dia_mm, spacing: 0.15 };
+  const r = rulesFor(code).footingRow(
+    { key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: i.column_x_m, h: i.column_y_m, ...(i.storey_m ? { storey: i.storey_m } : {}) }, service: { ...act, combo: 'D + L' }, lateralLeftOut: 0, combos: [act], soil: { name: '', allowable: 300, presumed: true },
+      ...(i.tied ? { edge: { anchor: [i.tied.includes('x') ? Math.sign(x) : 0, i.tied.includes('y') ? Math.sign(y) : 0], source: 'row', balance: 'tie', partners: [] } } : {}) },
+    { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, sizing: 'full', diameters: [10, 12, 16, 20, 25], preferred: { x: i.bar_dia_mm, y: i.bar_dia_mm }, columnBars: { count: 4, dia: 16, tension: false } },
+    { B: i.B_m, L: i.L_m, h: i.h_mm / 1000, ex: -x, ey: -y, x: bars, y: bars }, fmt,
+  );
+  const unread = r.verifications.some((v) => v.label === 'rcSheets.u.footPunchSection' && !v.ok);
+  return { 'footing.punching.perimeter': r.punching?.bo ?? null, 'footing.punching.capacity': r.punching ? N / r.punching.utilization : null, 'footing.punching.verdict': !r.punching || unread ? 'withheld' : passes(r.verifications.find((v) => v.label === 'rcSheets.v.footPunching')?.ok) };
+}
+
 export function runConcrete(code: string, c: BankCase): Observed | { error: string } {
   try {
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
+    if (c.group === 'footing') return footing(code as SheetCode, c);
     return beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };

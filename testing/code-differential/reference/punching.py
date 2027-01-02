@@ -173,14 +173,14 @@ def eccentric_stress(segments, d, v, ex, ey, whole=None):
     return max(abs(a + by_x * x + by_y * y) for s in segments for x, y in s) / 1000
 
 
-def allowed(law, c1, c2, d, bo, edges, fck):
+def allowed(law, c1, c2, d, bo, edges, fck, on_ground=False):
     beta = max(c1, c2) / min(c1, c2)
     if law == 'is456':
         return min(1.0, 0.5 + 1 / beta) * 0.25 * math.sqrt(fck)
     if law == 'ts500':
         return 0.35 * math.sqrt(fck) / 1.5
     alpha = {0: 40, 1: 30, 2: 20}[edges]
-    size = min(1.0, math.sqrt(2 / (1 + 0.004 * d * 1000))) if law == 'aci19' else 1.0
+    size = min(1.0, math.sqrt(2 / (1 + 0.004 * d * 1000))) if law == 'aci19' and not on_ground else 1.0
     return RULE[law]['phi'] * size * min(0.33, 0.17 * (1 + 2 / beta), 0.083 * (2 + alpha * d / bo)) * math.sqrt(fck)
 
 
@@ -305,3 +305,31 @@ def capacity(law, c1, c2, d, slab, fck, ex, ey, holes=()):
     pieces = [p for s in left for p in s]
     limit = min(allowed(law, c1, c2, d, bo, edges, fck), allowed(law, c1, c2, d, length(pieces), edges + gone, fck))
     return limit / eccentric_stress(pieces, d, 1.0, ex, ey, segments), length(pieces)
+
+
+def footing(law, base, column, at, d, fck, pressed):
+    """The force a column may bring a footing before it punches it, kN, and the control section, m.
+
+    The footing is base = (B, L), rigid and wholly in contact, its column of column = (c1, c2) at `at` from its middle, flush
+    with the lower edges where it is not clear of them. The force and the moments the column brings have their resultant at
+    `pressed` from the middle, which gives the soil's pressure. What punches is the force less the soil inside the section,
+    and its moment about the section's centroid that of the two.
+    """
+    (B, L), (c1, c2), (xc, yc), (rx, ry) = base, column, at, pressed
+    if abs(rx) / B + abs(ry) / L > 1 / 6:
+        raise ValueError('the base lifts')
+    if max(xc + c1 / 2 + d / 2 - B / 2, yc + c2 / 2 + d / 2 - L / 2) > 0:
+        raise ValueError('only the lower edges cut the section')
+    plan = (-B / 2 - xc, -L / 2 - yc, B / 2 - xc, L / 2 - yc)
+    bo, edges, segments = critical(c1, c2, d / 2, plan)
+    x0, x1 = (f(p[0] for s in segments for p in s) for f in (min, max))
+    y0, y1 = (f(p[1] for s in segments for p in s) for f in (min, max))
+    n, inside, turn_x, turn_y = 400, 0.0, 0.0, 0.0
+    for i in range(n):
+        for j in range(n):
+            x, y = x0 + (i + 0.5) * (x1 - x0) / n, y0 + (j + 0.5) * (y1 - y0) / n
+            push = (1 + 12 * rx * (x + xc) / B ** 2 + 12 * ry * (y + yc) / L ** 2) / (B * L) * (x1 - x0) * (y1 - y0) / n ** 2
+            inside, turn_x, turn_y = inside + push, turn_x + push * x, turn_y + push * y
+    v = 1 - inside
+    stress = eccentric_stress(segments, d, v, (rx - xc - turn_x) / v, (ry - yc - turn_y) / v)
+    return allowed(law, c1, c2, d, bo, edges, fck, on_ground=True) / stress, bo

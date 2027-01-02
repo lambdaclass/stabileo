@@ -77,7 +77,7 @@ export function criticalGeometry(b: number, h: number, d: number, position: Colu
     JcXY += d * L * mx * my;
   }
   return {
-    sides, bo, cx, cy, b1x: xr - xl, b2y: yt - yb, JcY, JcX, JcXY: lost > 1e-9 || ends || (open && free.xl !== free.xr && free.yb !== free.yt) ? JcXY : 0,
+    sides, bo, cx, cy, b1x: xr - xl, b2y: yt - yb, JcY, JcX, JcXY: lost > 1e-9 || ends || (free.xl !== free.xr && free.yb !== free.yt) ? JcXY : 0,
     cMaxX: Math.max(...sides.flatMap((s) => [Math.abs(s.x0 - cx), Math.abs(s.x1 - cx)])), cMaxY: Math.max(...sides.flatMap((s) => [Math.abs(s.y0 - cy), Math.abs(s.y1 - cy)])),
     enclosedArea, mid, lost, left: { x: kept(false), y: kept(true) }, wide: { x: spread(sides.flatMap((s) => [s.x0, s.x1])), y: spread(sides.flatMap((s) => [s.y0, s.y1])) },
   };

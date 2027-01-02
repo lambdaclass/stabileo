@@ -46,7 +46,7 @@ CHECKS = {
     'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
               'tension', 'interaction', 'tapered-members', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
     'concrete': ['beam.flexure', 'beam.effective-depth', 'beam.shear', 'beam.torsion', 'column.axial-flexure', 'column.axial-cap', 'column.biaxial', 'column.slenderness',
-                 'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
+                 'slab.flexure', 'punching', 'walls', 'footings', 'footings.punching', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
     'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening'],
@@ -55,7 +55,7 @@ CHECKS = {
 QUANTITY_CHECK = {
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
-    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
+    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
@@ -703,6 +703,43 @@ def punching_cases():
     return cases
 
 
+# tag, the footing's size, the column's, where its centre stands from the footing's middle, and where the force and the moments it brings have their resultant, m
+FOOTINGS = (('centred', (3.0, 2.8), (0.40, 0.40), (0.0, 0.0), ((0.0, 0.0), (0.15, -0.08))),
+            ('edge', (2.0, 2.4), (0.40, 0.40), (-0.80, 0.0), ((0.0, 0.0), (0.12, 0.10), (-0.10, -0.14))),
+            ('edge-across', (2.4, 1.8), (0.30, 0.50), (0.0, -0.65), ((0.0, 0.0), (0.15, 0.08))),
+            ('corner', (2.0, 2.0), (0.40, 0.40), (-0.80, -0.80), ((0.0, 0.0), (0.12, 0.12), (0.10, -0.06), (-0.12, 0.15))),
+            ('corner-oblong', (2.2, 1.8), (0.50, 0.30), (-0.85, -0.75), ((0.0, 0.0), (-0.10, 0.10))))
+FOOTING_CODES = ('aci318-19', 'cirsoc201-2025')
+# tag, the footing's size, the column's, where its centre stands from the footing's middle, the axes a tie at the column's head holds, where the force and the frame's own moments have their resultant, m
+TIED_FOOTINGS = (('tied-edge', (1.6, 3.0), (0.40, 0.40), (-0.60, 0.0), 'x', ((-0.60, 0.0), (-0.50, 0.12))),
+                 ('tied-square', (2.5, 2.5), (0.40, 0.40), (0.0, -1.05), 'y', ((0.0, -1.05), (-0.10, -0.95))),
+                 ('tied-corner', (1.8, 1.8), (0.40, 0.40), (-0.70, -0.70), 'xy', ((-0.70, -0.70), (-0.78, -0.60))))
+TIE_STOREY = 3.0
+
+
+def footing_cases():
+    """A tie at the column's head turns the column until the soil pushes evenly along the axis it holds, so what the column brings has its resultant at the footing's middle there, whatever the frame's own moment."""
+    loose = [(tag, base, column, at, '', k, pressed, pressed) for tag, base, column, at, resultants in FOOTINGS for k, pressed in enumerate(resultants)]
+    tied = [(tag, base, column, at, axes, k, brought, tuple(0.0 if a in axes else v for a, v in zip('xy', brought))) for tag, base, column, at, axes, all_brought in TIED_FOOTINGS for k, brought in enumerate(all_brought)]
+    cases, h, cover, dia, fck = [], 0.50, 0.05, 16, 25
+    d, band = h - cover - dia / 1000, VERDICT_BAND * TOL['rc.punching'][0]
+    for code in FOOTING_CODES:
+        law, src, clause = concrete.LAW[code]['law'], concrete.source(code), '13.2.6.2, 13.2.6.3, 22.6.4.1, 22.6.5.2, 8.4.4.2'
+        for tag, base, column, at, axes, k, brought, pressed in loose + tied:
+            n, bo = punching.footing(law, base, column, at, d, fck, pressed)
+            inputs = dict(B_m=base[0], L_m=base[1], h_mm=h * 1000, clear_cover_mm=cover * 1000, bar_dia_mm=dia, column_x_m=column[0], column_y_m=column[1], column_at_m=list(at), resultant_at_m=list(brought), fck_MPa=fck, fyk_MPa=concrete.steel_grade(code))
+            if axes:
+                inputs.update(tied=axes, storey_m=TIE_STOREY)
+            for label, factor in (('half', 0.5), ('below', 1 - band), ('above', 1 + band)):
+                expect = [row('footing.punching.perimeter', 'resistance', 'm', bo, 'rc.punching', clause, src), verdict('footing.punching.verdict', 'ok' if factor < 1 else 'fail', clause, src)]
+                if label == 'half':
+                    expect.append(row('footing.punching.capacity', 'resistance', 'kN', n, 'rc.punching', clause, src, note='the force of the column; bo = %.3f m, d = %.0f mm' % (bo, d * 1000)))
+                cases.append(dict(area='concrete', code=code, tier='fast', seed=None, group='footing', id='concrete/footing/%s-%d/%s/%s' % (tag, k + 1, label, code), required=['footings.punching'],
+                                  hypotheses=['rigid footing wholly in contact, its own weight left out', 'the soil inside the section deducted with its moment', 'even pressure along the axes a tie holds' if axes else 'no strap nor tie'],
+                                  inputs=inputs, load=dict(N_kN=round(factor * n, 4)), expect=expect))
+    return cases
+
+
 # tag, shape, width, depth, web, flange, m
 COLUMN_SHAPES = (('round', 'CHS', 0.35, 0.35, 0, 0), ('tee', 'T', 0.50, 0.50, 0.20, 0.20), ('angle', 'L', 0.50, 0.50, 0.20, 0.20))
 
@@ -862,7 +899,7 @@ def main():
     ap.add_argument('--out', default=BANK)
     args = ap.parse_args()
     sections.self_check()
-    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
+    banks = dict(steel=bundle('steel', steel_cases(args.seed, args.count)), concrete=bundle('concrete', concrete_cases(args.seed, args.count) + punching_cases() + opening_cases() + opening_cases_by_coefficient() + footing_cases() + shape_cases()), loads=bundle('loads', load_cases()), selection=bundle('selection', selection.cases()), journeys=bundle('journeys', journeys.cases(row)))
     ids = [c['id'] for b in banks.values() for c in b['cases']]
     if len(ids) != len(set(ids)):
         raise SystemExit('duplicate case id')
