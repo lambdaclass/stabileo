@@ -17,6 +17,7 @@ import { resultsStore } from './results.svelte';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { physicalGroups } from './physical';
 import { coverOf, designData, patchOwnDesignData } from './design-data';
+import { beamPasses } from './service-passes';
 import { concreteFc } from '../model/design-data';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
@@ -174,7 +175,7 @@ export interface OpeningCheck { entry: OpeningEntry; mu: number | null; vu: numb
 
 export function openingChecks(): OpeningCheck[] {
   const dd = designData();
-  return (specialElements().openings ?? []).map((entry) => {
+  return (__PUBLIC_FEATURES__.buildingModes ? [...(specialElements().openings ?? []), ...beamPasses()] : specialElements().openings ?? []).map((entry) => {
     const e = modelStore.elements.get(entry.elementId), s = e ? modelStore.sections.get(e.sectionId) : undefined, L = lengthOf(entry.elementId);
     const read = L > 0 ? envelopeAt(entry.elementId, entry.x / L) : null;
     if (!e || !s?.b || !s.h || !read) {

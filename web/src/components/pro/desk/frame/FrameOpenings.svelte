@@ -35,7 +35,7 @@
     <div class="fo-row" class:bad={o.status === 'fail'} data-testid="frame-opening-{o.entry.id}">
       <span>{tp('frameEd.openings.item', { lo: o.entry.lo.toFixed(2), ho: o.entry.ho.toFixed(2), x: o.lineX.toFixed(2) })}</span>
       <span>{o.status === 'fail' ? tp('frameEd.openings.fails', { clauses: o.failing.join(', ') }) : o.status === 'notVerified' ? t('frameEd.openings.notVerified') : tp('frameEd.openings.ok', { u: o.worst.toFixed(2) })}</span>
-      <button aria-label={t('frameEd.openings.remove')} onclick={() => removeEntry('openings', o.entry.id)}>×</button>
+      {#if !(__PUBLIC_FEATURES__.buildingModes && o.entry.id.startsWith('pass:'))}<button aria-label={t('frameEd.openings.remove')} onclick={() => removeEntry('openings', o.entry.id)}>×</button>{/if}
     </div>
   {/each}
   <div class="fo-row">

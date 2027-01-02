@@ -5,7 +5,9 @@
   import { currentBuilding } from '../../../../lib/building/project';
   import { commitNetwork, currentNetwork, fallsDown, network, newSystem, removeSystem, runsOf, saveSystem, storeyAt } from '../../../../lib/building/network/current';
   import { COLOUR, saySection } from '../../../../lib/building/network/look';
-  import { CLEARANCE, SERVICES, TRADE, type Service } from '../../../../lib/building/network/types';
+  import { CLEARANCE, OPEN_FROM, SERVICES, TRADE, type Service } from '../../../../lib/building/network/types';
+  import { bringPassesUpToDate, leftOver, toOpen } from '../../../../lib/building/network/passes';
+  import { BAD, passStates, WAITS, type PassState } from '../../../../lib/building/network/pass-state';
   import type { Meeting } from '../../../../lib/building/network/clashes';
   import type { DrainFault } from '../../../../lib/building/network/drains';
   import UnitInput from '../../../UnitInput.svelte';
@@ -16,6 +18,11 @@
   let tab = $state<'systems' | 'clash' | 'pass'>('systems');
   let open = $state('');
   const clashes = $derived(now.meetings.filter((m) => m.kind === 'clash')), passes = $derived(now.meetings.filter((m) => m.kind === 'pass'));
+  const states = $derived(tab === 'pass' ? passStates() : new Map<string, PassState>()), due = $derived(tab === 'pass' ? toOpen() : null), stale = $derived(tab === 'pass' ? leftOver() : []);
+  const waiting = $derived(due ? due.slabs.length + due.walls.length : 0), rank = (m: Meeting) => { const k = states.get(m.id); return !k ? 3 : BAD.has(k) ? 0 : WAITS.has(k) ? 1 : 2; };
+  const sorted = $derived([...passes].sort((p, q) => rank(p) - rank(q)));
+  let refused = $state(0);
+  function update() { refused = bringPassesUpToDate().refused.length; }
   const counts = $derived({ systems: net.systems.length, clash: clashes.length + now.faults.length, pass: passes.length });
   const heightOf = (f: DrainFault, run: string): number => { const r = now.runs.get(run)!; return f.joint ? now.placed.at.get(f.joint)![2] : (r.a[2] + r.b[2]) / 2; };
   const levelName = (id: string) => b.levels.find((l) => l.id === id)?.name ?? '';
@@ -27,7 +34,7 @@
 </script>
 
 {#snippet hits(list: Meeting[])}
-  <ul>{#each list.slice(0, 300) as m (m.id)}<li><button onclick={() => look(m)} data-testid="meeting"><span class="dot" style:background={COLOUR[now.runs.get(m.run)!.system.service]}></span><span><b>{name(m.run)} · {other(m)}</b><small>{levelName(storeyAt(b.levels, m.at[2]))}{#if m.opening}{' · '}{t('bim.net.opening')} {saySection(m.opening.round ? { d: m.opening.w } : { w: m.opening.w, h: m.opening.h })}{/if}</small></span></button></li>{/each}</ul>
+  <ul>{#each list.slice(0, 300) as m (m.id)}<li><button onclick={() => look(m)} data-testid="meeting"><span class="dot" style:background={COLOUR[now.runs.get(m.run)!.system.service]}></span><span><b>{name(m.run)} · {other(m)}</b><small>{levelName(storeyAt(b.levels, m.at[2]))}{#if m.opening}{' · '}{t('bim.net.opening')} {saySection(m.opening.round ? { d: m.opening.w } : { w: m.opening.w, h: m.opening.h })}{/if}</small>{#if states.has(m.id)}{@const k = states.get(m.id)!}<small class="state" class:bad={BAD.has(k)} class:waits={WAITS.has(k)} data-testid="pass-state" data-state={k}>{t(`bim.net.pass.${k}`)}</small>{/if}</span></button></li>{/each}</ul>
 {/snippet}
 
 <aside data-testid="network-panel">
@@ -57,7 +64,17 @@
       <li><button onclick={() => show(run, z)} data-testid="drain-fault"><span class="dot" style:background={COLOUR[now.runs.get(run)!.system.service]}></span><span><b>{name(run)} · {t(`bim.net.fault.${f.kind}`)}</b><small>{levelName(storeyAt(b.levels, z))}{#if f.kind === 'flat'}{' · '}{Math.round(f.fall! * 1e4) / 100} % / {Math.round(f.asked! * 1e4) / 100} %{/if}</small></span></button></li>{/each}</ul>
   {:else}
     <p class="sub">{t(passes.length ? 'bim.net.passAbout' : 'bim.net.noPass')}</p>
-    {@render hits(passes)}
+    {#if passes.length || stale.length}<label>{t('bim.net.openFrom')}<span><UnitInput value={net.openFrom ?? OPEN_FROM} qty="sectionDim" onchange={(v) => { if (v >= 0.1 && v < 5) commitNetwork({ ...net, openFrom: v }); }} testid="open-from" /></span></label>{/if}
+    {#if waiting || stale.length}
+      <div class="due" data-testid="passes-due">
+        {#if waiting}<span>{tp('bim.net.toOpen', { n: waiting })}</span>{/if}
+        {#if stale.length}<span>{tp('bim.net.toClose', { n: stale.length })}</span>{/if}
+        <button onclick={update} data-testid="passes-update">{t('bim.net.update')}</button>
+        <small>{t('bim.net.updateNote')}</small>
+      </div>
+    {/if}
+    {#if refused}<p class="sub bad" data-testid="passes-refused">{tp('bim.net.refused', { n: refused })}</p>{/if}
+    {@render hits(sorted)}
   {/if}
 </aside>
 
@@ -72,6 +89,7 @@
   .row .name { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 8px; border: none; background: none; text-align: left; } small { color: var(--st-text-2); font-size: 0.74rem; }
   .edit { display: grid; gap: 8px; padding: 8px 0 4px 30px; } label, .lb { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--st-text-2); } label > span { display: flex; align-items: center; gap: 5px; } label > input { width: 150px; } label :global(input[type='number']) { width: 76px; }
   .lb { flex-wrap: wrap; } .lb > :global(.size) { margin-left: auto; }
+  .state { display: block; margin-top: 2px; } .state.waits { color: var(--st-warn); } .state.bad, .sub.bad { color: var(--st-danger); } .due { display: grid; gap: 7px; padding: 10px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .sub { margin: 0; line-height: 1.45; color: var(--st-text-2); } ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } li button:not(.x) { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; text-align: left; } li span:last-child { display: grid; gap: 2px; } li b { font-weight: 600; }
   @media (max-width: 767px) { aside { position: absolute; inset: 0; width: auto; z-index: 12; border: none; } .x { width: 44px; height: 44px; } button:not(.x), select { min-height: 42px; } }
 </style>

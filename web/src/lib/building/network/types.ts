@@ -12,9 +12,12 @@ export interface System { id: string; name: string; service: Service; size: Sect
 /** A point of the network, `h` metres over its level, so that a storey made higher takes it along. */
 export interface Joint { id: string; levelId: string; x: number; y: number; h: number }
 export interface Run { id: string; systemId: string; a: string; b: string; size?: Section }
-export interface NetworkData { systems: System[]; joints: Joint[]; runs: Run[]; /** What a pass leaves free round what goes through it, m. */ clearance?: number }
+export interface NetworkData { systems: System[]; joints: Joint[]; runs: Run[]; /** What a pass leaves free round what goes through it, m. */ clearance?: number; /** Passes at least this wide are opened in the mesh of slabs and walls, m. */ openFrom?: number; opened?: OpenedPass[] }
+/** An opening made in a slab, by its outline in plan, or in a wall, for what runs through it. */
+export interface OpenedPass { id: string; other: string; outline?: Array<{ x: number; y: number }>; opening?: { offset: number; width: number; sill: number; height: number } }
 
 export const CLEARANCE = 0.025;
+export const OPEN_FROM = 0.3;
 export const emptyNetwork = (): NetworkData => ({ systems: [], joints: [], runs: [] });
 export const sizeOf = (r: Run, s: System): Section => r.size ?? s.size;
 export const isRound = (s: Section): s is { d: number } => 'd' in s;

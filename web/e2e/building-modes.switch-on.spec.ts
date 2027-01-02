@@ -79,6 +79,27 @@ if (BUILD_FEATURES.buildingModes) {
       n = (await project(page)).designData.architecture.network;
       expect(n.runs).toHaveLength(4);
     });
+    test('a duct through a beam is in the beam\'s design, and up through a slab it is opened in what is calculated', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await page.getByTestId('bim-view-plan').click();
+      await page.getByTestId('tool-run').click();
+      await page.getByTestId('run-system').selectOption('+supply');
+      await click(page, 2, 3); await click(page, 7, 3); await page.getByTestId('run-up').click(); await page.getByTestId('run-end').click();
+      const holes = async () => Object.values((await project(page)).groups as Array<[number, { data?: { kind?: string; surface?: { loops: number[] } } }]>).map(([, g]) => g).filter((g) => g.data?.kind === 'slab').reduce((n, g) => n + (g.data!.surface?.loops.length ?? 1) - 1, 0);
+      const before = await holes();
+      await page.getByTestId('network-panel-open').click();
+      await page.getByTestId('net-tab-pass').click();
+      const states = page.getByTestId('pass-state');
+      await expect(states.filter({ hasText: /./ }).first()).toBeVisible();
+      await expect(page.locator('[data-testid=pass-state][data-state=notSolved]')).toHaveCount(1);
+      await expect(page.locator('[data-testid=pass-state][data-state=open]')).toHaveCount(1);
+      await page.getByTestId('passes-update').click();
+      await expect(page.getByTestId('passes-due')).toHaveCount(0);
+      await expect(page.locator('[data-testid=pass-state][data-state=open]')).toHaveCount(0);
+      expect(await holes()).toBe(before + 1);
+      expect((await project(page)).designData.architecture.network.opened).toHaveLength(1);
+    });
     test('a house is drawn by its measures, its column is the calculation\'s, and it leaves as IFC', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-begin').click();

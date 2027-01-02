@@ -21,6 +21,7 @@ import { LINTEL_MESH_CHECK } from '../rc-sheets/wall-mesh-notice';
 import { check as checkLine } from '../rc-sheets/types';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
 import { withPunchingOpenings } from '../rc-sheets/punching-openings';
+import { slabPasses } from './service-passes';
 import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
 import { ribRow, withHeld, withRibs, type RibAdopted, type RibRow } from '../rc-sheets/rib-row';
 import { RIB_GROUP_KIND, ribSystem } from '../model/building/slab-ribs';
@@ -956,6 +957,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     rowFc.set(d.key, ctx.fc);
     const jz = modelStore.nodes.get(d.joint.nodeId)?.z ?? 0;
     const holes = slabHoles.filter((o) => Math.abs(o.z - jz) < 1e-3).flatMap((o) => o.holes ?? []);
+    if (__PUBLIC_FEATURES__.buildingModes) holes.push(...slabPasses(jz));
     punching.push(withPunchingOpenings(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)), code, holes));
     yield step();
   }
