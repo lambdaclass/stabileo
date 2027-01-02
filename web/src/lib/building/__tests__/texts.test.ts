@@ -1,3 +1,4 @@
+import { SERVICES } from '../network/types';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,8 +35,9 @@ describe('the texts of the building modes', () => {
     const family = (prefix: string, values: readonly string[]) => values.map((v) => `${prefix}.${v}`).filter((k) => !(k in en));
     expect([
       ...family('bim.kind', ['wall', 'column', 'beam', 'brace', 'slab', 'stair', 'ramp', 'footing', 'floor', 'ceiling', 'roof', 'room', 'door', 'window']),
-      ...['tool', 'hint'].flatMap((p) => family(`bim.${p}`, ['select', 'wall', 'door', 'window', 'room', 'floor', 'roof', 'column', 'beam', 'slab', 'separator', 'section', 'measure', 'stair', 'dimension'])),
-      ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase', 'stairTop', 'stairHole']), ...family('bim.facade', FACADES), ...family('bim.picture', ['unreadable', 'tooBig', 'scale.1', 'scale.2', 'scale.3', 'move.1', 'move.2']), ...family('bim.example', ['living', 'kitchen', 'toilet', 'laundry', 'bedroom', 'bathroom', 'hall']), ...family('bim.sheet', ['plan', 'section', 'facade', 'table']), ...family('bim.view', ['plan', 'section', 'space', 'tables', 'sheets', 'types', 'permit']),
+      ...['tool', 'hint'].flatMap((p) => family(`bim.${p}`, ['select', 'wall', 'door', 'window', 'room', 'floor', 'roof', 'column', 'beam', 'slab', 'separator', 'section', 'measure', 'stair', 'dimension', 'run'])),
+      ...family('bim.refused', ['short', 'repeated', 'outside', 'overlap', 'tooHigh', 'noType', 'openSpace', 'taken', 'shape', 'material', 'level', 'size', 'opening', 'place', 'notHere', 'onWall', 'typed', 'noDeadCase', 'stairTop', 'stairHole', 'noSystem']), ...family('bim.facade', FACADES), ...family('bim.picture', ['unreadable', 'tooBig', 'scale.1', 'scale.2', 'scale.3', 'move.1', 'move.2']), ...family('bim.example', ['living', 'kitchen', 'toilet', 'laundry', 'bedroom', 'bathroom', 'hall']), ...family('bim.sheet', ['plan', 'section', 'facade', 'table']), ...family('bim.view', ['plan', 'section', 'space', 'tables', 'sheets', 'types', 'permit']),
+      ...family('bim.service', SERVICES), ...family('bim.net.tab', ['systems', 'clash', 'pass']), ...family('bim.net.met', ['clash', 'pass']), ...family('bim.net.fault', ['flat', 'sag']), ...family('bim.net.fitting', ['reducer', 'elbow', 'tee', 'wye', 'cross', 'manifold']),
       ...family('bim.purpose', PURPOSES), ...family('bim.permit.tab', ['lot', 'rooms', 'review']), ...family('bim.permit.verdict', VERDICTS), ...family('bim.permit.subject', ['project', 'basement', 'balcony', 'court', 'dwelling']), ...family('bim.permit.field', ['datum', 'door.width', 'door.height']), ...family('bim.permit', ['least', 'most']),
       ...family('bim.unread', ['bearing', 'shape', 'noShape', 'level', 'opening']), ...family('bim.left', ['noWeight', 'noSupport']), ...family('bim.weighOn', ['beam', 'slab', 'both', 'ground']),
       ...family('works.state', STATES), ...family('works.rebar', REBAR_ITEMS), ...family('works.item', ['tickets', 'sector', 'fresh', 'temperature', 'samples', 'represents', 'results', 'steel']),

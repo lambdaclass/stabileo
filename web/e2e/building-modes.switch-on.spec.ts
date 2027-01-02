@@ -44,6 +44,41 @@ if (BUILD_FEATURES.buildingModes) {
       const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('permit-pdf').click()]);
       expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe('%PDF-');
     });
+    test('a pipe is drawn up a storey, a duct says which beam it goes through, and both are measured', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await page.getByTestId('bim-view-plan').click();
+      await page.getByTestId('tool-run').click();
+      await page.getByTestId('run-system').selectOption('+cold');
+      await click(page, 1, 1);
+      await page.mouse.move(...await at(page, 3, 1)); await page.keyboard.type('3'); await page.keyboard.press('Enter');
+      await page.getByTestId('run-up').click();
+      await click(page, 4, 3);
+      await page.getByTestId('run-end').click();
+      let n = (await project(page)).designData.architecture.network;
+      expect(n.joints.map((j: { x: number; y: number; h: number }) => [j.x, j.y, j.h])).toEqual([[1, 1, 0.5], [4, 1, 0.5], [4, 1, 0.5], [4, 3, 0.5]]);
+      expect(new Set(n.joints.map((j: { levelId: string }) => j.levelId)).size).toBe(2);
+
+      await page.getByTestId('bim-level').selectOption({ index: 0 });
+      await page.getByTestId('run-system').selectOption('+supply');
+      await click(page, 2, 3); await click(page, 7, 3); await page.getByTestId('run-end').click();
+      await page.getByTestId('network-panel-open').click();
+      await page.getByTestId('net-tab-pass').click();
+      const through = page.getByTestId('meeting');
+      await expect(through).toHaveCount(2);
+      await through.last().click();
+      await page.getByTestId('tool-select').click(); await click(page, 3, 3);
+      await expect(page.getByTestId('run-length')).toContainText('5.00');
+      const low = page.getByTestId('run-low'), h = Number((await low.inputValue()).replace(',', '.'));
+      await low.fill(String(h + 0.2)); await low.press('Enter');
+      await expect(page.getByTestId('network-plan')).toHaveAttribute('data-runs', '3');
+      await page.getByTestId('bim-view-tables').click(); await page.getByTestId('table-network').click();
+      await expect(page.getByTestId('net-row').nth(0)).toContainText('7.80');
+      await expect(page.getByTestId('net-row').nth(1)).toContainText('400 × 250 mm');
+      await expect(page.getByTestId('net-fitting').first()).toContainText('90°');
+      n = (await project(page)).designData.architecture.network;
+      expect(n.runs).toHaveLength(4);
+    });
     test('a house is drawn by its measures, its column is the calculation\'s, and it leaves as IFC', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-begin').click();

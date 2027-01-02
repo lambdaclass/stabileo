@@ -1,8 +1,9 @@
+import type { Section } from './network/types';
 import type { Verdict } from './permit/rules';
 import type { SheetFormat } from '../sheets/formats';
 import type { P2 } from './wall-bodies';
 
-export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'stair' | 'separator' | 'section' | 'measure' | 'dimension';
+export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'stair' | 'separator' | 'section' | 'measure' | 'dimension' | 'run';
 export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'sheets' | 'types' | 'permit';
 export type WallSide = 'centre' | 'left' | 'right';
 export type RoofShape = 'flat' | 'shed' | 'gable' | 'hip';
@@ -25,9 +26,13 @@ class BimUi {
   floor = $state<{ type: string; role: 'floor' | 'ceiling' }>({ type: '', role: 'floor' });
   roof = $state<{ type: string; shape: RoofShape; slope: number; overhang: number }>({ type: '', shape: 'gable', slope: 25, overhang: 0.4 });
   stair = $state({ width: 1.1, waist: 0.15, live: 3 });
+  /** What is being drawn of a service: its system, the height it goes at over the floor, and a size other than the system's. */
+  run = $state<{ systemId: string; h: number; size: Section | null }>({ systemId: '', h: 0.5, size: null });
+  /** In 3D, the building seen through so that its services show. */
+  through = $state(false);
   sectionDepth = $state(8);
   dimensions = $state(false);
-  side = $state<'' | 'background' | 'copy' | 'weights' | 'storey'>('');
+  side = $state<'' | 'background' | 'copy' | 'weights' | 'storey' | 'network'>('');
   /** A picture being scaled or moved by two points marked on the plan. */
   lay = $state<{ id: string; what: 'scale' | 'move'; a: P2 | null; b: P2 | null } | null>(null);
   sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number; /** The issue on screen, and the one it is compared with. */ seen: string; against: string }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0, seen: '', against: '' });
