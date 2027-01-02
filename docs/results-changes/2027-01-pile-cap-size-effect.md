@@ -44,6 +44,10 @@ Farther than four diameters apart the one-way shear governs most caps: its stren
 
 The steps of the cap's sheet say the distance read in diameters, λs and the clause.
 
+## Caps narrow enough to be cut from edge to edge
+
+Where the section d/2 from a column meets both long edges of a narrow cap, what is left of it are two sides that face each other, and nothing punches: the cap works in one direction, and §13.4.6.5(a) asks for its one-way shear. The sheet checks that at d from the column on every cap not designed by struts. It also keeps the reading at d/2, at the two-way strength, as an upper limit for the piles that stand between the two sections, which the one-way check leaves out. C 13.4.6.7 recommends a limit of that kind for them. This is as it was.
+
 ## Who is asked to check again
 
 The re-check notice is shown to projects whose foundations are designed under ACI 318-19 or CIRSOC 201-2025 and that have pile caps, or let the sheets found on piles.
