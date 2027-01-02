@@ -44,7 +44,8 @@ the application layer; the engine is untouched.
   check and named there (`statics-rows.ts` `spectral`).
 - A case on the code's spectrum keeps the γr/R written when it was ticked; when the regulation gives
   another, the case details and the solve say so (`staleCodeScale`), with a button to take it.
-- Projects with constraints are refused (the engine withholds participation factors there).
+- With constraints, the tied structure is solved under each mode's inertia forces (`modeResults`),
+  so the supports' reactions carry what goes through the ties.
 - User spectra are kept in `model.dynamics.spectra` (`setDynamics` keeps the other fields);
   `ProUserSpectra.svelte` edits them; the advanced spectral analysis can run on one.
 - `store/dynamic-input.ts`: one builder of the centerline input and the mass source for the advanced

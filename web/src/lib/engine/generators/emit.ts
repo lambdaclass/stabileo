@@ -276,6 +276,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
       ...(sJ !== undefined ? { variableSection: { sectionJ: sJ, ...(m.variableAt ? { segments: pieceSegments(m.variableAt[1] - m.variableAt[0]) } : {}) } } : {}),
       ...(roll !== 0 ? { rollAngle: roll } : {}),
       ...(m.bracing ? { bracing: m.bracing } : {}),
+      ...(m.seat ? { seat: m.seat } : {}),
       ...(m.releaseEnds ? { releaseI: { my: true, mz: true }, releaseJ: { my: true, mz: true } } : {}),
     };
   });

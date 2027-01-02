@@ -1,3 +1,4 @@
+import { syncMemberSeats } from '../store/member-seats';
 import { initSolver } from '../engine/wasm-solver';
 import { expandCombinations, modelCombinationCases, presentSymbols } from '../engine/loads/combination-cases';
 import { FrameBuilder } from '../pro/library/frame-builder';
@@ -24,6 +25,7 @@ async function open(name: string, tr: Tr, build: () => void, storeys: number, he
   if (modelStore.nodes.size + modelStore.elements.size > 0 || architecture().walls.length > 0 || works().records.length > 0) tabManager.createTab();
   uiStore.analysisMode = 'pro';
   build();
+  syncMemberSeats();
   const loaded = new Set(modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1));
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
   for (const c of [...modelStore.model.loadCases]) if (!loaded.has(c.id)) modelStore.removeLoadCase(c.id);
@@ -33,15 +35,6 @@ async function open(name: string, tr: Tr, build: () => void, storeys: number, he
   startBuilding({ storeys, height, baseName: tr('bim.groundFloor'), storeyName: (n) => tr('bim.storeyN', { n }) }, tr);
   countOwnWeight();
   historyStore.clear();
-}
-/** A rafter that varies is deepest where the portal bends it most: at the column, and not at the ridge. */
-function deepAtKnee(pieces: RecipeModel): RecipeModel {
-  for (const { fragment: f } of pieces) {
-    const at = new Map(f.nodes.map((n) => [n.id, n])), sections = new Map(f.sections.map((q) => [q.id, q])), slopes = f.elements.filter((e) => e.variableSection && Math.abs(at.get(e.nodeI)!.x - at.get(e.nodeJ)!.x) > 0.01);
-    const used = [...new Set(slopes.flatMap((e) => [e.sectionId, e.variableSection!.sectionJ]))], deep = used.map((id) => sections.get(id)!.h!), turned = Math.min(...deep) + Math.max(...deep), other = (id: number): number => used.find((o) => Math.abs(sections.get(o)!.h! + sections.get(id)!.h! - turned) < 1e-4) ?? id;
-    for (const e of slopes) { const j = other(e.variableSection!.sectionJ); e.sectionId = other(e.sectionId); e.variableSection = { ...e.variableSection!, sectionJ: j }; }
-  }
-  return pieces;
 }
 /** A base plate holds the column in the plane of its web, and turns freely across it. */
 function webOnlyAtTheBase(): void {
@@ -62,12 +55,19 @@ function webOnly(): void {
   }
 }
 
+/** A pin that stops the column turning about its own axis, as four anchors do. */
+const ON_ITS_PLATE = { type: 'custom3d', dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: true } } as const;
+/** Cold-formed purlins with their backs down the slope, so that they lean on their cleats. */
+function backsDown(): void {
+  for (const e of [...modelStore.elements.values()]) if (/^Pentaka C/.test(modelStore.sections.get(e.sectionId)?.name ?? '')) modelStore.updateElement(e.id, { rollAngle: (e.rollAngle ?? 0) + 180 });
+}
+
 /** A portal shed with its purlins, its bracing and its bases. */
 export async function exampleShed(tr: Tr): Promise<void> {
-  await open(tr('bim.steel.shed'), tr, () => { put(deepAtKnee(shedRecipe({
-    params: { spanM: 24, bayM: 6, frames: 7, clearHeightM: 6.5, columnKind: 'solid', variableColumns: true, truss: { kind: 'rolledPortal', riseM: 1.8, variableSection: true, rafterPanels: 8 } },
+  await open(tr('bim.steel.shed'), tr, () => { put(shedRecipe({
+    params: { spanM: 24, bayM: 6, frames: 7, clearHeightM: 6.5, columnKind: 'solid', variableColumns: true, truss: { kind: 'rolledPortal', riseM: 1.8, variableSection: true, rafterPanels: 8 }, purlinsSeated: true },
     profiles: { column: 'IPE 400', rafter: 'IPE 400', purlin: 'Pentaka C 200x80x30x2', bracing: 'L 64x64x6.4' }, wind: { speed: 45, exposure: 'C' }, cladding: 0.1,
-  }, { dead: tr('selfWeight.caseName'), roofLive: tr('library.case.roofLive'), windX: tr('library.case.windX'), windXSuction: tr('library.case.windXSuction'), windY: tr('library.case.windY') })!)); for (const q of [...modelStore.supports.values()]) modelStore.updateSupport(q.id, { type: 'pinned3d' }); webOnly(); }, 1, 6.5);
+  }, { dead: tr('selfWeight.caseName'), roofLive: tr('library.case.roofLive'), windX: tr('library.case.windX'), windXSuction: tr('library.case.windXSuction'), windY: tr('library.case.windY') })!); for (const q of [...modelStore.supports.values()]) modelStore.updateSupport(q.id, ON_ITS_PLATE); backsDown(); webOnly(); }, 1, 6.5);
 }
 
 /** A steel building of four storeys: frames one way, pinned beams and bracing the other. */

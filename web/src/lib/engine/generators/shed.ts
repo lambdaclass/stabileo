@@ -82,6 +82,8 @@ export interface ShedParams {
   truss: Omit<TrussParams, 'spanM'>;
   /** Purlins spanning between the frames on the top chord. */
   purlins: boolean;
+  /** The purlins rest on the rafters at the real distance between axes, turning freely over them, instead of framing into their nodes. */
+  purlinsSeated?: boolean;
   /**
    * Cross-bracing in the WALL planes, tying each column line along the building.
    *
@@ -621,12 +623,14 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
             // laid, does not re-lay itself when someone edits the pitch afterwards.
             rollAngleDeg: rollForSlope(truss, local),
             bracing: { top: 'continuous' },
+            ...(p.purlinsSeated ? { seat: { toward: [0, 0, 1] } } : {}),
           });
         }
       }
     }
     b.assumptions.add('generator.assume.purlinsRolledToPitch');
     b.assumptions.add('generator.assume.purlinTopFlangeHeld');
+    if (p.purlinsSeated) b.assumptions.add('generator.assume.purlinsSeated');
   }
 
   // ── Bracing ──

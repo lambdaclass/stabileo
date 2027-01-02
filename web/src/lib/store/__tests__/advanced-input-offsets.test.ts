@@ -1,15 +1,13 @@
 /**
- * The advanced analyses' input is built without the helper nodes and rigid arms that carry a
- * declared insertion (`dynamic-input.ts` `centerlineInput`, `seismic-modes.ts`). It used to be
- * handed out anyway: a model whose beams hang h/2 under their nodes got modes, spectra and
- * histories of the same beams centred on the nodes, presented as the model's. Refused now, as the
- * internal joints are; the static solve keeps them.
+ * The analyses whose solver takes rigid arms get the model with its offsets; the others
+ * (`centerlineInput` without `offsets`) refuse a model that has them rather than answer for the
+ * same members centred on their nodes.
  */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { modelStore } from '../model.svelte';
 import '../index';
 import { initSolver } from '../../engine/wasm-solver';
-import { centerlineInput, dynamicInput } from '../dynamic-input';
+import { centerlineInput, dynamicInput, meshedAnalysisInput } from '../dynamic-input';
 import { planModalResult } from '../seismic-modes';
 import { t } from '../../i18n';
 
@@ -24,14 +22,21 @@ function portal(offset: boolean) {
 }
 
 describe('an advanced analysis of a model with declared insertions', () => {
-  it('is refused, not solved centred', () => {
+  it('is refused where the solver has no arms, not solved centred', () => {
     portal(true);
     expect(() => centerlineInput()).toThrow(t('advanced.offsetsUnsupported'));
-    expect(() => dynamicInput()).toThrow(t('advanced.offsetsUnsupported'));
-    expect(planModalResult({ distributed: [], surface: [] } as never, 0.25)).toEqual({ error: t('advanced.offsetsUnsupported') });
-    // The static solve carries them: two arms for the beam's two ends.
-    const input = modelStore.buildSolverInput3D(false, false)!;
-    expect((input.constraints ?? []).filter((x) => (x as { type: string }).type === 'eccentricConnection').length).toBe(2);
+    expect(() => centerlineInput({ caseDisplacements: true })).toThrow(t('advanced.offsetsUnsupported'));
+  });
+
+  it('carries the arms the static solve has where it does', () => {
+    portal(true);
+    const arms = (input: { constraints?: unknown[] }) => (input.constraints ?? []).filter((x) => (x as { type: string }).type === 'eccentricConnection');
+    const solved = arms(modelStore.buildSolverInput3D(false, false)!);
+    expect(solved).toHaveLength(2);
+    expect(arms(centerlineInput({ offsets: true }))).toEqual(solved);
+    expect(arms(dynamicInput().input)).toEqual(solved);
+    expect(arms(meshedAnalysisInput().input)).toHaveLength(2);
+    expect(planModalResult({ distributed: [], surface: [] } as never, 0.25)).not.toHaveProperty('error');
   });
 
   it('runs as before where the model declares none', () => {

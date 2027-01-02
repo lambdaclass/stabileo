@@ -45,12 +45,12 @@ export function stateSelfWeight(): void {
   modelStore.adoptAnalysis({ selfWeight: (modelStore.solveAnalysis(false, uiStore.includeSelfWeight)?.selfWeight ?? []).filter((w) => !spectral.has(w.caseId)) });
 }
 
-/** Whether the model's response-spectrum cases are computed here: each on a spectrum the project carries, in a model without constraints. */
+/** Whether the model's response-spectrum cases are computed here: each on a spectrum the project carries. */
 export function spectralComputed(): boolean {
   const m = modelStore.model;
   const cases = m.loadCases.filter((c) => !!c.spectral);
   const carried = new Set((m.dynamics?.spectra ?? []).map((s) => s.id));
-  return cases.length > 0 && !m.constraints?.length
+  return cases.length > 0
     && cases.every((c) => { const s = (c.spectral as SpectralCaseDef).source; return s.kind === 'user' && carried.has(s.spectrumId); });
 }
 

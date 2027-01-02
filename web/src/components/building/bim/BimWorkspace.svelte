@@ -291,7 +291,7 @@
   .pop { position: absolute; right: 0; top: 36px; z-index: 20; min-width: 250px; max-height: 70vh; overflow: auto; padding: 6px; display: flex; flex-direction: column; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius-lg); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); }
   .pop button, .item { border: none; background: none; text-align: left; height: auto; min-height: 34px; padding: 7px 10px; display: flex; align-items: center; font-size: 0.8rem; color: var(--st-text); cursor: pointer; border-radius: var(--st-radius); } .item:hover { background: var(--st-surface-3); }
   .item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .pop hr { width: 100%; border: none; border-top: 1px solid var(--st-hair); margin: 5px 0; } .cap { padding: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
+  .pop hr { width: 100%; border: none; border-top: 1px solid var(--st-hair); margin: 5px 0; }
   .body { flex: 1; display: flex; min-height: 0; position: relative; }
   .rail { width: 74px; flex: none; overflow-y: auto; border-right: 1px solid var(--st-hair); background: var(--st-surface); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
   .rail button { height: auto; padding: 6px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-color: transparent; background: none; color: var(--st-text-2); }

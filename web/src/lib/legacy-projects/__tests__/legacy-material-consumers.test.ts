@@ -53,7 +53,9 @@ describe('legacy material consumer audit', () => {
     const base = modelStore.addNode(0, 0, 0), top = modelStore.addNode(0, 0, 3), tip = modelStore.addNode(4, 0, 3);
     const column = modelStore.addElement(base, top, 'frame'), beam = modelStore.addElement(top, tip, 'frame');
     modelStore.addSupport(base, 'fixed3d');
-    modelStore.addNodalLoad3D(tip, 0, 0, -1, 0, 0, 0, 1);
+    modelStore.addSupport(tip, 'fixed3d');
+    modelStore.updateElement(beam, { releaseI: { my: true, mz: true, t: false } });
+    modelStore.addDistributedLoad3D(beam, 0, 0, -5, -5, undefined, undefined, 1);
     const solved = modelStore.solve3D(false, false, true);
     if (!solved || typeof solved === 'string') throw new Error(String(solved));
     resultsStore.setResults3D(solved);

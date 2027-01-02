@@ -16,7 +16,7 @@ const alike = (a: Here, b: Here) => { const p = profileHere(a), q = profileHere(
 
 /** How a bar that stops at another one is held by it. */
 function joint(h: Here, on: Here, node: Vec3, all: readonly Here[], bars: ReadonlyMap<string, FabBar>): Made {
-  const ctx = () => contextAt(h.node, [...new Set(all.flatMap((o) => (o.end === null ? o.bar.elements.filter((_, i) => o.bar.nodes[i] === h.node || o.bar.nodes[i + 1] === h.node) : [o.element])))]), size = (k: Parameters<typeof layoutFor>[0]): Layout => layoutFor(k, ctx(), h.element), line = dot(h.out, on.out);
+  const ctx = (of: readonly Here[]) => contextAt(h.node, [...new Set(of.flatMap((o) => (o.end === null ? o.bar.elements.filter((_, i) => o.bar.nodes[i] === h.node || o.bar.nodes[i + 1] === h.node) : [o.element])))]), size = (k: Parameters<typeof layoutFor>[0], of = all): Layout => layoutFor(k, ctx(of), h.element), line = dot(h.out, on.out);
   if (on.end !== null && line < -0.94 && h.bar.role !== 'column') {
     const tilt = Math.acos(Math.min(1, -line));
     if (!alike(h, on)) return none('noDetail');
@@ -31,7 +31,7 @@ function joint(h: Here, on: Here, node: Vec3, all: readonly Here[], bars: Readon
   if (f.kind === 'round' || profileHere(h).walls.length === 0) return none('noDetail');
   const rigid = !h.released;
   if (rigid && f.kind !== 'web') { const top = on.end !== null && on.bar.role === 'column'; return endPlate(h, on, node, size(top ? 'knee' : 'endPlate'), bars, top ? 'knee' : 'endPlate'); }
-  const m = finPlate(h, on, node, size('shearTab'), bars);
+  const m = finPlate(h, on, node, size('shearTab', all.filter((o) => o === h || o === on || o.end === null || o.released || o.bar.role === 'column')), bars);
   return rigid ? { ...m, why: 'rigidAsPinned' } : m;
 }
 
@@ -50,7 +50,7 @@ export function buildSteel(): SteelModel {
     const p = nodePoint(node)!, heavy = here.filter((h) => !byGusset(h.bar));
     if (supported.has(node)) {
       const col = heavy.find((h) => h.bar.role === 'column' && h.end !== null && h.out[2] > 0);
-      if (col) { const fixed = [...modelStore.supports.values()].some((s) => s.nodeId === node && /fixed/i.test(s.type)); joints.push(made(`j${node}b`, node, p, null, [col.bar.id], base(col, p, layoutFor(fixed ? 'baseFixed' : 'basePinned', contextAt(node, [...new Set(here.map((h) => h.element))]), col.element), bars))); }
+      if (col) { const ctx = contextAt(node, [...new Set(here.map((h) => h.element))]); joints.push(made(`j${node}b`, node, p, null, [col.bar.id], base(col, p, layoutFor(ctx.support === 'fixed' ? 'baseFixed' : 'basePinned', ctx, col.element), bars))); }
       else joints.push(made(`j${node}b`, node, p, null, here.map((h) => h.bar.id), none('bearing')));
     }
     const done = new Set<string>();
@@ -76,10 +76,12 @@ export function buildSteel(): SteelModel {
     if (!b) continue;
     for (const end of [0, 1] as const) { const s = seats.find((q) => q.node === b.nodes[end ? b.nodes.length - 1 : 0]); if (s && !goesPast(parted, b, end)) { const host = meet.get(s.node)!.find((h) => s.hosts.includes(h.bar.id) || s.hosts.some((q) => sameSteel(whole, q, h.bar)))!, way = end ? b.x : k3(b.x, -1); stopAt(b, end, along(nodePoint(s.node)!, [way, reachAt(host, way) + 0.06]), way); } }
     const rise = lay(b, seats, (s) => head.get(s.node)?.over ?? 0);
-    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars, head.get(s.node)?.land ?? undefined, meet.get(s.node)!.flatMap((h) => (s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar)) ? [bars.get(h.bar.id)!] : [])))); }
+    for (const s of seats) { const host = meet.get(s.node)!.find((h) => s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar))); if (host) joints.push(seat(b, s, host, rise, s.rise + (head.get(s.node)?.land ? head.get(s.node)!.over : 0), bars, head.get(s.node)?.land ?? undefined, meet.get(s.node)!.flatMap((h) => (s.hosts.some((q) => h.bar.id === q || sameSteel(whole, q, h.bar)) ? [bars.get(h.bar.id)!] : [])), endFrom(b, s.node, host))); }
   }
   return { bars, joints, left };
 }
+/** How far past a node a bar that stops there reaches, m; null where it runs on. */
+const endFrom = (b: Bar, node: number, host: Here): number | null => { const i = b.nodes.indexOf(node); return i > 0 && i < b.nodes.length - 1 ? null : reachAt(host, i ? b.x : k3(b.x, -1)) + 0.06; };
 /** Whether another bar goes on from where one ends, in the same line. */
 const goesPast = (all: readonly Bar[], b: Bar, end: 0 | 1): boolean => { const n = b.nodes[end ? b.nodes.length - 1 : 0]!; return all.some((o) => o.id !== b.id && (o.nodes[0] === n || o.nodes[o.nodes.length - 1] === n) && Math.abs(dot(o.x, b.x)) > 0.99); };
 const sameSteel = (whole: readonly Bar[], id: string, b: Bar): boolean => whole.some((w) => w.id === id && w.elements.includes(b.elements[0]!));

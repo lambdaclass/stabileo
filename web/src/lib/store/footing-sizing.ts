@@ -47,7 +47,7 @@ export function sizeModelFootings(mode: SizingMode, ids?: number[]): SizedFootin
   }
   const writes = out.filter((o) => Object.keys(o.result.size).length > 0);
   // «Only the bars again»: bars fixed by hand stay unless the reinforcement is unlocked.
-  const rebar = mode === 'reinforce' ? out.filter((o) => { const f = modelStore.model.footings.get(o.id); return f?.mats && !f.locked?.reinforcement; }) : [];
+  const rebar = mode === 'reinforce' ? out.filter((o) => { const f = modelStore.model.footings.get(o.id); return o.result.reached && f?.mats && !f.locked?.reinforcement; }) : [];
   if (writes.length || rebar.length) modelStore.batchFoundation(() => {
     for (const o of writes) modelStore.updateFooting(o.id, o.result.size);
     for (const o of rebar) modelStore.updateFooting(o.id, { mats: undefined });

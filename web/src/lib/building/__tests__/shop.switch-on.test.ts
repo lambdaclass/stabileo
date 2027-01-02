@@ -48,7 +48,7 @@ it('a bolt is asked for with what it holds, two washers, the nut and two threads
   expect(boltLength({ d: 0.02, grip: 0.025 })).toBe(60);
 });
 
-describe.each([['shed', exampleShed, 85, 22], ['building', exampleSteel, 120, 15]])('the %s in the shop', (name, open, bars, kinds) => {
+describe.each([['shed', exampleShed, 85, 21], ['building', exampleSteel, 120, 15]])('the %s in the shop', (name, open, bars, kinds) => {
   const shop = (): ShopModel => marked(shopOf(buildSteel()), LETTERS);
   it('is all of it in units, once each, and weighs what the model weighs', async () => {
     await open(say);

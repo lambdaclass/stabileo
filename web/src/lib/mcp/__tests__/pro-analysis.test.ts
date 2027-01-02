@@ -65,14 +65,16 @@ describe('rigid diaphragms', () => {
     const s = session();
     const load = { ...storey, loads: [5, 6, 7, 8].map((nodeId) => ({ type: 'nodal3d', data: { nodeId, fx: nodeId === 5 ? 10 : 0, fy: 0, fz: -300, mx: 0, my: 0, mz: 0, caseId: 1 } })) };
     await s.call('create_model', load);
-    const free = { b: await s.call('buckling', { case: 'D', modes: 1 }), p: await s.call('pdelta', { case: 'D' }), m: await s.call('modal', { modes: 3 }) };
+    const free = { b: await s.call('buckling', { case: 'D', modes: 1 }), p: await s.call('pdelta', { case: 'D' }), m: await s.call('modal', { modes: 3 }), all: await s.call('modal', { modes: 3, until_mass: true }) };
     await s.call('set_project_rules', { add_diaphragms: [{ z: H }] });
-    const rigid = { b: await s.call('buckling', { case: 'D', modes: 1 }), p: await s.call('pdelta', { case: 'D' }), m: await s.call('modal', { modes: 3 }) };
+    const rigid = { b: await s.call('buckling', { case: 'D', modes: 1 }), p: await s.call('pdelta', { case: 'D' }), m: await s.call('modal', { modes: 3 }), all: await s.call('modal', { modes: 3, until_mass: true }) };
     expect(rigid.b.load_factors[0]).toBeGreaterThan(free.b.load_factors[0] * 1.02);
     expect(rigid.b.verification.status).toBe('certified');
     expect(rigid.m.first_global_mode.x.frequency_hz).toBeGreaterThan(free.m.first_global_mode.x.frequency_hz * 1.2);
     expect(rigid.m.total_mass_t).toBe(free.m.total_mass_t);
-    expect(rigid.m.note).toMatch(/participation ratios are not reliable/);
+    for (const d of ['x', 'y'] as const) {
+      expect(Math.abs(rigid.all.mass_captured[d] - free.all.mass_captured[d])).toBeLessThan(0.01);
+    }
     expect(rigid.p.converged).toBe(true);
     expect(rigid.p.verification).toMatchObject({ status: 'not_certified', reason: 'unsupported: constraints' });
     const linear = await s.call('node_results', { nodes: [rigid.p.largest_displacement.node], case: 'D' });

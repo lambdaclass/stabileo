@@ -44,6 +44,8 @@ describe('generated loads and combinations against the independent reference', (
 });
 
 describe('the code a project designs to', () => {
+  beforeAll(async () => { await initSolver(); }, 60_000);
+  afterAll(() => { uiStore.analysisMode = '3d'; });
   const cases = loadBank('selection');
   const groups = [...new Set(cases.map((c) => c.group))].map((g) => [g, cases.filter((c) => c.group === g)] as [string, BankCase[]]);
 

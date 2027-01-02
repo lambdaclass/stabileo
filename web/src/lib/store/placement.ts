@@ -294,7 +294,7 @@ export function applyPlacement(): number {
     changes.push(() => setPlateOffset(s.id, next.x || next.y || next.z ? next : undefined));
   }
   if (p.reference || p.edges) for (const e of [...modelStore.elements.values()]) {
-    if (e.type === 'truss' || (e.offset && e.offset.frame !== 'global')) continue;
+    if (e.type === 'truss' || e.seat || (e.offset && e.offset.frame !== 'global')) continue;
     const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
     if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) continue;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z };

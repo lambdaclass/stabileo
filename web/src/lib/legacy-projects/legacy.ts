@@ -298,7 +298,7 @@ export function modelFingerprint(): Values {
     out[`${k}.material`] = e.materialId;
     out[`${k}.section`] = e.sectionId;
     if (e.variableSection) out[`${k}.sectionJ`] = e.variableSection.sectionJ;
-    for (const f of ['releaseI', 'releaseJ', 'jointI', 'jointJ', 'offset', 'behaviour'] as const) {
+    for (const f of ['releaseI', 'releaseJ', 'jointI', 'jointJ', 'offset', 'seat', 'behaviour'] as const) {
       if (e[f] !== undefined) out[`${k}.${f}`] = JSON.stringify(e[f]);
     }
     for (const f of ['localYx', 'localYy', 'localYz', 'rollAngle', 'cablePretension'] as const) {

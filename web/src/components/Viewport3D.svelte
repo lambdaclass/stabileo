@@ -110,6 +110,7 @@
   import { nodeRadiusFor, diagonalOf, structureNodes } from '../lib/three/node-scale';
   import { jointSceneLayout, hasSceneContent } from '../lib/three/joint-layout';
   import { buildJointMeshes } from '../lib/three/joint-meshes';
+  import { stood } from '../lib/connection/typology';
   import { buildTypologyMeshes } from '../lib/three/joint-typology-meshes';
   import { jointDesignStore } from '../lib/store/joint-design.svelte';
   import { detectJoints } from '../lib/engine/connection-design';
@@ -535,6 +536,8 @@
     (window as unknown as { __jointScene?: unknown }).__jointScene = null;
     jointBoundingRadiusM = 0;
     jointCentreM = null;
+    const project2D = shouldProject2DModel(), shown = (c: { x: number; y: number; z: number }) => (project2D ? stood(c) : c);
+    jointsParent.rotation.x = project2D ? Math.PI / 2 : 0;
     /*
      * Restore the node marker first, unconditionally.
      *
@@ -567,7 +570,7 @@
       for (const mesh of built.meshes) jointsParent.add(mesh);
       nodesInstanced.suppress(nodeId);
       jointBoundingRadiusM = built.boundingRadiusM;
-      jointCentreM = built.centreM;
+      jointCentreM = built.centreM && shown(built.centreM);
       uiStore.jointSceneEmptyReasons = [];
       (window as unknown as { __jointMeshCount?: number }).__jointMeshCount = built.meshes.length;
       (window as unknown as { __jointScene?: unknown }).__jointScene = { typology: design.typology.kind, parts: design.typology.parts.map((p) => p.kind) };
@@ -598,7 +601,7 @@
      */
     if (built.meshes.length > 0) nodesInstanced.suppress(nodeId);
     jointBoundingRadiusM = built.boundingRadiusM;
-    jointCentreM = layout.plate ? { ...layout.plate.centreM } : null;
+    jointCentreM = layout.plate ? shown(layout.plate.centreM) : null;
 
     /*
      * What the scene actually contains, published for the specs.

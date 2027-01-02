@@ -36,7 +36,7 @@ import { amplification } from './pdelta-amplification';
 import { repeatedSolve3D } from './repeated-solve-3d';
 import { sectionShearAreas } from '../section/shear-areas';
 import { transverseSign } from './transverse-sign-2d';
-import { SupportMappingError, supportDofs3D } from './support-dofs-3d';
+import { SupportMappingError, supportDofs3D, turnSprings3D } from './support-dofs-3d';
 import { isPlaneRoller, isPlaneSupportType, planeMemberAngle, planeSupportUsesAngle, resolvePlaneSupportSettlement } from '../model/support-types';
 import { solve as solveStructure, solve3D as solve3DEngine, setAdvancedGuards, assertFiniteWire, finiteObjectWire, finiteWireJson, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope, computeEnvelope3D, solveMultiCase2D, solveMultiCase3D, input2DToWireObject, input3DToWireObject, solvePDelta3D, solvePDelta3DAsync } from './wasm-solver';
 import { solverProperties } from '../section/state';
@@ -59,7 +59,7 @@ import {
   postProcessShellStresses,
 } from './solver-shells';
 import { addConstraintConnectivity, addConstraintAdjacency } from './constraint-connectivity';
-import { expandMemberOffsets, pruneHelperNodeResults, modelHasMemberOffsets } from './member-offsets';
+import { expandMemberOffsets, pruneHelperNodeResults, modelHasMemberOffsets, type OffsetExpansion } from './member-offsets';
 import { expandSlidingJoints2D, modelHasSlidingJoints } from './sliding-joints';
 import { expandJoints3D, modelHasJoints3D, EMBED_XZ_DOF_PERMUTATION } from './expand-joints-3d';
 import { expandShellOffsets, modelHasShellOffsets } from './shell-offsets';
@@ -2043,7 +2043,7 @@ function buildValidatedSolverInput3D(
   /** A boolean for a solve of every load; a case's own self-weight loads for a case. */
   includeSelfWeight: boolean | SelfWeightLoad[] = false,
   userLeftHand = false,
-  opts: { expandMemberOffsets?: boolean; plateCases?: boolean | readonly number[] } = {},
+  opts: { expandMemberOffsets?: OffsetExpansion; plateCases?: boolean | readonly number[] } = {},
 ): SolverInput3D | null {
   return buildStructuralInput3D(model, opts.expandMemberOffsets, (active, input) =>
     checkedSolverLoads3D(active, input, active.loads, includeSelfWeight, userLeftHand, opts.plateCases ?? true));
@@ -2064,7 +2064,7 @@ export function reviewedStructure3D(model: ModelData, leftHand: boolean): Omit<S
 }
 
 function buildStructuralInput3D(
-  model: ModelData, expandOffsets: boolean | undefined,
+  model: ModelData, expandOffsets: OffsetExpansion | undefined,
   assemble: (model: ModelData, input: SolverInput3D) => SolverLoad3D[],
 ): SolverInput3D | null {
   requireModelInput(model);
@@ -2179,9 +2179,7 @@ function buildStructuralInput3D(
           kx: s.kx,
           ky: embedded2D ? undefined : s.ky,
           kz: embedded2D ? s.ky : (plane ? undefined : s.kz),
-          krx: embedded2D ? undefined : s.krx,
-          kry: embedded2D ? (s.kry ?? s.kz) : s.kry,
-          krz: embedded2D ? s.krz : (plane ? (s.krz ?? s.kz) : s.krz),
+          ...turnSprings3D(s, project2DToXZ),
           dx: s.dx,
           dy: embedded2D ? undefined : s.dy,
           dz: embedded2D ? supportDz : s.dz,
@@ -2224,11 +2222,8 @@ function buildStructuralInput3D(
   // Analytical member offsets (genuine 3D only): ephemerally expand offset
   // members into helper nodes + eccentric constraints. No-op (byte-identical
   // input) when no element carries an offset.
-  // Offsets expand only where the downstream solver demonstrably supports the
-  // generated eccentricConnection constraints (linear solve_3d + the combo
-  // paths). Advanced analyses (modal/spectral wire payloads don't even carry
-  // constraints; DSM viewer has no constraint handling) opt out and analyze
-  // the centerline — broken-but-plausible results would be worse.
+  // The readers with no constraint handling (the DSM viewer, the kinematic report)
+  // opt out and read the centerline.
   // Stiffness modifiers, through solve-only sections, before offsets split any member.
   applyStiffnessModifiers(input, model);
 
@@ -2245,10 +2240,10 @@ function buildStructuralInput3D(
     // per released end. Releases are meaningful on BOTH paths; on the flat-2D
     // embed the joint mask is remapped into the embedded solver frame (model XY
     // → solver XZ permutes the global DOF axes), so the correct axis is released.
-    // (advanced analyses opt out via expandMemberOffsets:false and are blocked in
-    // the UI when joints are present, so they never silently ignore a release.)
-    const jointHelpers = expandJoints3D(input, model.elements, project2DToXZ ? EMBED_XZ_DOF_PERMUTATION : undefined);
-    for (const h of expandSemiRigid3D(input, model.elements).helpers) jointHelpers.add(h);
+    // (the advanced analyses ask for 'insertions' and refuse a model with joints.)
+    const joints = expandOffsets !== 'insertions';
+    const jointHelpers = joints ? expandJoints3D(input, model.elements, project2DToXZ ? EMBED_XZ_DOF_PERMUTATION : undefined) : new Set<number>();
+    if (joints) for (const h of expandSemiRigid3D(input, model.elements).helpers) jointHelpers.add(h);
     // On the embed path the out-of-plane restraint pass that built `supports`
     // ran before expansion and only covered the original model nodes; the new
     // coincident helper nodes need the same out-of-plane lock (uy, rx, rz) or

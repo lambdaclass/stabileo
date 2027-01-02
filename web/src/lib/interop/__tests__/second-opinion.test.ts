@@ -202,6 +202,18 @@ describe('second opinion: ETABS drifts and periods', () => {
     for (const mo of out.opinion.modes) expect(mo.rel!, `mode ${mo.mode}`).toBeLessThan(0.01);
     expect(out.opinion.modes[0]!.oursDir).toBe('Y');
   });
+
+  it('says where each mode moves with nodes tied too', () => {
+    install(tower(), 'etabs');
+    const top = [...modelStore.nodes.values()].reduce((a, b) => ((b.z ?? 0) > (a.z ?? 0) ? b : a));
+    const tied = modelStore.addNode(top.x + 0.5, top.y, top.z ?? 0);
+    modelStore.model.constraints = [{ type: 'rigidLink', masterNode: top.id, slaveNode: tied, dofs: [0, 1, 2, 3, 4, 5] }];
+    const theirs = emptyResults('etabs');
+    theirs.modes = [{ mode: 1, period: 1 }, { mode: 2, period: 0.5 }];
+    const out = runSecondOpinion(theirs, 'etabs');
+    if (!out.ok) throw new Error(`${out.reason} ${out.detail}`);
+    expect(out.opinion.modes.map((m) => m.oursDir)).toEqual(['Y', 'X']);
+  });
 });
 
 describe('results tables, however they were exported', () => {

@@ -5,16 +5,19 @@
  * column asks for them — so the result is the first arrangement that holds, not the heaviest.
  * What cannot be resolved here says why.
  */
-import { designBase } from './base';
+import { designBase, turnedAcross } from './base';
 import { designEndPlate } from './end-plate';
 import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
 import { designSplice } from './splice';
 import { proposeTypology } from './propose';
+import { arriving, passing } from './meeting';
+import { endMoment, governing, laid, stateOf } from './shared';
 import type { JointMember, Typology, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 export * from './types';
 export { proposeTypology } from './propose';
+export { stood } from './shared';
 
 const BOLTS = [16, 20, 24, 27];
 
@@ -36,17 +39,46 @@ const WEAK_MOMENT_RESIDUAL = 1e-6;
  * member but a column continuing through the joint leaves the joint unresolved.
  */
 export function designTypology(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
-  const d = designStrongAxis(kind, ctx, p, mainId);
+  const upright = designStrongAxis(kind, ctx, p, mainId);
+  const d = ctx.flat ? { ...upright, parts: upright.parts.map((q) => ({ ...q, center: laid(q.center), u: laid(q.u), v: laid(q.v) })) } : upright;
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   const continuous = (m: JointMember) => kind !== 'splice' && m !== main && m.kind === 'column'
     && ctx.members.some((o) => o !== m && o.kind === 'column' && o.dir.x * m.dir.x + o.dir.y * m.dir.y + o.dir.z * m.dir.z < -1 + 1e-9);
-  const weak = ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
-  return weak ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
+  const weak = (kind === 'baseFixed' && turnedAcross(ctx, WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL)) || ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
+  const loose = momentNotCarried(kind, ctx, mainId);
+  if (loose && loose.key) return { ...d, state: 'unresolved', unresolvedKey: loose.key, unresolvedMoment: { member: loose.member.id, value: loose.member.M } };
+  return weak || loose ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
 }
 
+/**
+ * The member that brings a moment to a joint that carries none, a shear tab or a pinned base: no check
+ * of theirs reads it, so the joint is never `designed` with one, however small. The girder that passes
+ * under the beams it carries keeps its own. Without a key, the moment is about the weak axis.
+ */
+function momentNotCarried(kind: Typology, ctx: TypologyContext, mainId?: number): { member: JointMember; key?: string } | null {
+  const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0], column = ctx.members.find((m) => m.kind === 'column');
+  const through = kind === 'shearTab' && main ? passing(ctx, main) : [];
+  const ends = kind === 'basePinned' ? ctx.members.filter((m) => m.kind === 'column' || (!column && m === main))
+    : kind === 'shearTab' ? ctx.members.filter((m) => m === main || (m.kind === 'beam' && !through.includes(m))) : [];
+  const member = ends.reduce<JointMember | null>((worst, m) => (endMoment(m) > (worst ? endMoment(worst) : 0) ? m : worst), null);
+  if (!member) return null;
+  const strong = endMoment({ ...member, Mw: 0 }) > 0;
+  return { member, ...(strong ? { key: `joint.typ.unresolved.${kind}Moment${kind === 'shearTab' && !column ? 'NoColumn' : ''}` } : {}) };
+}
+
+/** One detail for every member that arrives: the main one's, with each check at the member closest to its limit. */
 function designStrongAxis(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   if (!main) return unresolved(kind, 'joint.typ.unresolved.noMembers', p);
+  const all = arriving(kind, ctx, main).map((m) => designFor(kind, ctx, m, p)), first = all[0]!;
+  if (all.length === 1) return first;
+  const open = all.find((d) => d.state === 'unresolved');
+  if (open) return { ...first, state: 'unresolved', unresolvedKey: open.unresolvedKey };
+  const checks = governing(all.map((d) => d.checks)), assumptions = [...new Set(all.flatMap((d) => d.assumptions ?? []))];
+  return { ...first, checks, state: stateOf(checks), ...(assumptions.length ? { assumptions } : {}) };
+}
+
+function designFor(kind: Typology, ctx: TypologyContext, main: JointMember, p: TypologyParams): TypologyDesign {
   const col = ctx.members.find((m) => m.kind === 'column' && m.id !== main.id) ?? null;
   const need = (m: typeof main | null) => !!m?.section;
   switch (kind) {
@@ -69,14 +101,16 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
   for (let k = 0; k < 60 && d.state === 'exceeded'; k++) {
     const fail = d.checks.filter((c) => c.ratio > 1 + 1e-9).map((c) => c.labelKey);
     const has = (s: string) => fail.some((f) => f.includes(s));
+    if (fail.every((f) => f.endsWith('.panelZone'))) break;
     const next = { ...p };
     const base = kind === 'basePinned' || kind === 'baseFixed';
     if (base) {
+      const anchored = ['anchor', 'uplift', 'breakout', 'pryout', 'interaction'].some((k) => has(`base.${k}`));
       // A base: the concrete by a larger plan, the plate by thickness, the anchors by diameter.
       if (has('base.bearing') && (d.params.plateN ?? 0) < 1200) { next.plateN = (d.params.plateN ?? 300) + 50; next.plateB = (d.params.plateB ?? 300) + 50; }
       else if (has('base.plate') && p.plateT < 60) next.plateT = p.plateT + 5;
-      else if ((has('base.anchor') || has('base.breakout')) && (p.anchorD ?? 20) < 36) next.anchorD = (p.anchorD ?? 20) + 4;
-      else if ((has('base.anchor') || has('base.breakout')) && (p.anchors ?? 4) < 8) next.anchors = (p.anchors ?? 4) + 2;
+      else if (anchored && (p.anchorD ?? 20) < 36) next.anchorD = (p.anchorD ?? 20) + 4;
+      else if (anchored && (p.anchors ?? 4) < 8) next.anchors = (p.anchors ?? 4) + 2;
       else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
       else break;
       p = next; d = designTypology(kind, ctx, p, mainId); continue;
@@ -91,7 +125,10 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
     p = next;
     d = designTypology(kind, ctx, p, mainId);
   }
-  if (d.state === 'exceeded') return { ...d, unresolvedKey: 'joint.typ.unresolved.limits' };
+  if (d.state === 'exceeded') {
+    const over = ['panelZone', 'supportWeb'].find((k) => d.checks.some((c) => c.ratio > 1 + 1e-9 && c.labelKey.endsWith(`.${k}`)));
+    return { ...d, unresolvedKey: `joint.typ.unresolved.${over ?? 'limits'}` };
+  }
   return d;
 }
 

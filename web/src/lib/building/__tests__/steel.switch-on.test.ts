@@ -173,7 +173,8 @@ describe('one joint for the drawing and for the check', () => {
     await open(tr); solve();
     const m = buildSteel();
     expect(steelClashes(m)).toEqual([]);
-    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['seat open'] : []);
+    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['base unresolved'] : []);
+    expect(new Set(m.joints.filter((j) => j.kind === 'base' && j.state !== 'holds').map((j) => j.reason))).toEqual(new Set(which === 'shed' ? ['joint.typ.unresolved.baseUplift'] : []));
     expect(Math.max(...m.joints.flatMap((j) => j.parts.filter((p) => p.kind !== 'grout').map((p) => p.t)))).toBeLessThan(0.0351);
   });
   it('two braces that cross are checked in tension at the hole of their bolt', async () => {

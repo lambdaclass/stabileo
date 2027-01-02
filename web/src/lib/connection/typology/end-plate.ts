@@ -9,8 +9,23 @@
 import { jointProvisions } from '../provisions';
 import { columnAtMomentJoint } from '../column-web';
 import { pryingCapacity } from '../prying';
+import { actionsOf } from './meeting';
 import { add, assumed, box, boltParts, boltStrength, cross, dot, holeOf, lateral, norm, row, scale, stateOf, weldRows } from './shared';
 import type { JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+
+/**
+ * The shear of the column's panel, kN: in each combination the flange forces of the beams in this
+ * plane, with their signs, less the column's shear. Never less than one beam's alone.
+ */
+function panelShear(ctx: TypologyContext, beam: JointMember): number | undefined {
+  const columns = ctx.members.filter((m) => m.kind === 'column'), axis = lateral(beam.dir);
+  const inPlane = ctx.members.filter((m) => m.kind === 'beam' && m.section && Math.abs(dot(m.dir, beam.dir)) > 0.9);
+  if (!beam.actions?.length || !inPlane.includes(beam) || inPlane.some((m) => !m.actions)) return undefined;
+  return Math.max(0, ...beam.actions.map((_, i) => {
+    const flange = inPlane.map((m) => dot(m.actions![i]!.M, axis) / ((m.section!.d - m.section!.tf) / 1000));
+    return Math.max(Math.abs(flange.reduce((a, b) => a + b, 0)), ...flange.map(Math.abs)) - Math.min(...columns.map((c) => actionsOf(c)[i]?.V ?? 0));
+  }));
+}
 
 export function designEndPlate(ctx: TypologyContext, beam: JointMember, column: JointMember | null, p: TypologyParams, kind: 'endPlate' | 'knee' | 'apex'): TypologyDesign {
   const s = beam.section!, d = p.boltD, t = p.plateT;
@@ -36,7 +51,7 @@ export function designEndPlate(ctx: TypologyContext, beam: JointMember, column: 
     const c = column.section;
     const col = columnAtMomentJoint({
       column: { d: c.d / 10, tw: c.tw / 10, tf: c.tf / 10, k: (c.tf + (c.r ?? 10)) / 10, Fy: c.Fy, A: c.A / 100 }, beam: { d: s.d / 10, tf: s.tf / 10 },
-      momentsKNm: [beam.M], columnShearKN: column.V, columnAxialKN: column.N, code: ctx.code,
+      momentsKNm: [beam.M], columnShearKN: column.V, columnAxialKN: column.N, panelShearKN: panelShear(ctx, beam), code: ctx.code,
       bothSides: ctx.members.some((m) => m !== beam && m.kind === 'beam' && dot(m.dir, beam.dir) < -0.9 && m.M > 0),
     });
     for (const k of col) {
