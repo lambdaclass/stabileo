@@ -5,7 +5,7 @@
 - The plate bends over the longest strip that the pressed part covers, and over each anchor by its real distance to the flange. An anchor beyond the tip of the flange stands farther than before, so a few plates are thicker.
 - The concrete breakout counts only the anchors that pull, with the eccentricity of their pull about each axis (CIRSOC 201 17.6.2.3). Each line of them is checked alone as well.
 
-**The weld of the column.** The moment was divided by the depth of the column and shared by the whole weld. The point of the weld that takes most is now checked, from the outline of the column: its tension, the moments about both axes, the shear and the turn about the vertical. The demand rises up to 3.3 times. In the examples no base that was designed fails: the utilization of their welds was 0.26 at most, and with the same fillets it is 0.63 at most. Sizing takes fillets of up to 25 mm in bases, for columns of round tube.
+**The weld of the column.** It takes the moment about the weak axis too. Sizing takes fillets of up to 25 mm in bases, for columns of round tube.
 
 **Columns alone on their support.** The list of joints had only the nodes where two members meet, so the foot of a column with nothing else there did not appear, and neither did its plate in the sheets or the quantities. It now does, when the column stands on the support and is steel.
 
