@@ -19401,6 +19401,7 @@ const ko: Translations = {
   'rcSheets.planFig.integrity': "보가 없는 기둥 {columns}개: 각 기둥 심부를 각 방향으로 최소 {n}개의 연속 하부 철근이 지납니다({clause}).",
   'rcSheets.planFig.cornerShort': "{where} 모서리({face}): {provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "기둥 {where}, 방향 {dir}: 심부를 지나는 연속 하부 철근은 {provided}개이며 {required}개가 필요합니다",
+  "rcSheets.planFig.integrityShortCut": "기둥 {where}, {dir} 방향: 연속 하부근 {provided}개가 코어를 지나며 {required}개가 필요합니다. 개구부가 기둥에서 겹침이음 길이 안에서 {cut}개를 자릅니다.",
   'rcSheets.planFig.schedule': "철근 묶음",
   'rcSheets.planFig.ldTop': "상부 ld",
   'rcSheets.planFig.ldh': "갈고리 ldh",

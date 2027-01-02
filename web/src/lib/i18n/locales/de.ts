@@ -19198,6 +19198,7 @@ const de: Translations = {
   "rcSheets.planFig.integrity": "{columns} Stützen ohne Balken: mindestens {n} durchlaufende untere Stäbe je Richtung gehen durch den Kern jeder Stütze ({clause}).",
   "rcSheets.planFig.cornerShort": "Ecke von {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Stütze {where}, Richtung {dir}: {provided} durchlaufende untere Stäbe gehen durch den Kern, {required} sind nötig",
+  "rcSheets.planFig.integrityShortCut": "Stütze {where}, Richtung {dir}: {provided} durchlaufende untere Stäbe gehen durch den Kern, {required} sind nötig. Eine Öffnung trennt {cut} innerhalb einer Übergreifungslänge ab der Stütze.",
   "rcSheets.planFig.schedule": "Stabpakete",
   "rcSheets.planFig.ldTop": "ld oben",
   "rcSheets.planFig.ldh": "ldh Haken",

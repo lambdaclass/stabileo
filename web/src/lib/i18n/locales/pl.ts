@@ -19401,6 +19401,7 @@ const pl: Translations = {
   'rcSheets.planFig.integrity': "Słupy bez belek: {columns}. Co najmniej {n} ciągłych prętów dolnych w każdym kierunku przechodzi przez rdzeń każdego z nich ({clause}).",
   'rcSheets.planFig.cornerShort': "Narożnik {where} ({face}): {provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "Słup {where}, kierunek {dir}: przez rdzeń przechodzi {provided} ciągłych prętów dolnych, a potrzeba {required}",
+  "rcSheets.planFig.integrityShortCut": "Słup {where}, kierunek {dir}: {provided} ciągłych prętów dolnych przechodzi przez rdzeń, a potrzeba {required}. Otwór przecina {cut} na długości zakładu od słupa.",
   'rcSheets.planFig.schedule': "Pakiety prętów",
   'rcSheets.planFig.ldTop': "ld górne",
   'rcSheets.planFig.ldh': "ldh hak",

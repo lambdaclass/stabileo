@@ -19199,6 +19199,7 @@ const tr: Translations = {
   "rcSheets.planFig.integrity": "Kirişsiz {columns} kolon: her doğrultuda en az {n} sürekli alt çubuk her birinin çekirdeğinden geçer ({clause}).",
   "rcSheets.planFig.cornerShort": "{where} köşesi ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Kolon {where}, {dir} doğrultusu: çekirdekten {provided} sürekli alt çubuk geçiyor, {required} gerekli",
+  "rcSheets.planFig.integrityShortCut": "{where} kolonu, {dir} yönü: çekirdekten {provided} sürekli alt donatı geçiyor, {required} gerekli. Bir boşluk kolondan bir bindirme boyu içinde {cut} donatıyı kesiyor.",
   "rcSheets.planFig.schedule": "Çubuk paketleri",
   "rcSheets.planFig.ldTop": "ld üst",
   "rcSheets.planFig.ldh": "ldh kanca",

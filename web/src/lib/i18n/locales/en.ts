@@ -19362,6 +19362,7 @@ const en: Record<string, string> = {
   "rcSheets.planFig.integrity": "{columns} columns with no beam: at least {n} continuous bottom bars each way run through the core of each ({clause}).",
   "rcSheets.planFig.cornerShort": "Corner of {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Column {where}, direction {dir}: {provided} continuous bottom bars run through the core and {required} are needed",
+  "rcSheets.planFig.integrityShortCut": "Column {where}, direction {dir}: {provided} continuous bottom bars run through the core and {required} are needed. An opening cuts {cut} within a lap of the column.",
   "rcSheets.planFig.schedule": "Bar packages",
   "rcSheets.planFig.ldTop": "ld top",
   "rcSheets.planFig.ldh": "ldh hook",

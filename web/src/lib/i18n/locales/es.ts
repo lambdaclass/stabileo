@@ -19351,6 +19351,7 @@ const es: Record<string, string> = {
   "rcSheets.planFig.integrity": "{columns} columnas sin vigas: al menos {n} barras inferiores continuas por dirección atraviesan el núcleo de cada una ({clause}).",
   "rcSheets.planFig.cornerShort": "Esquina de {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Columna {where}, dirección {dir}: {provided} barras inferiores continuas atraviesan el núcleo y hacen falta {required}",
+  "rcSheets.planFig.integrityShortCut": "Columna {where}, dirección {dir}: {provided} barras inferiores continuas atraviesan el núcleo y hacen falta {required}. Una abertura corta {cut} antes de un empalme desde la columna.",
   "rcSheets.planFig.schedule": "Paquetes de barras",
   "rcSheets.planFig.ldTop": "ld sup.",
   "rcSheets.planFig.ldh": "ldh gancho",

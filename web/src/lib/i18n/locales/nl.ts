@@ -19008,6 +19008,7 @@ const nl: Translations = {
   "rcSheets.planFig.integrity": "{columns} kolommen zonder ligger: minstens {n} doorgaande onderstaven in elke richting lopen door de kern van elke kolom ({clause}).",
   "rcSheets.planFig.cornerShort": "Hoek van {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Kolom {where}, richting {dir}: {provided} doorgaande onderstaven lopen door de kern en er zijn er {required} nodig",
+  "rcSheets.planFig.integrityShortCut": "Kolom {where}, richting {dir}: {provided} doorgaande onderstaven lopen door de kern en {required} zijn nodig. Een sparing doorsnijdt er {cut} binnen een overlappingslengte van de kolom.",
   "rcSheets.planFig.schedule": "Staafpakketten",
   "rcSheets.planFig.ldTop": "ld boven",
   "rcSheets.planFig.ldh": "ldh haak",

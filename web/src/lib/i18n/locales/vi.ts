@@ -19401,6 +19401,7 @@ const vi: Translations = {
   'rcSheets.planFig.integrity': "{columns} cột không có dầm: ít nhất {n} thanh dưới liên tục mỗi phương chạy qua lõi mỗi cột ({clause}).",
   'rcSheets.planFig.cornerShort': "Góc của {where} ({face}): {provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "Cột {where}, phương {dir}: {provided} thanh dưới liên tục chạy qua lõi và cần {required}",
+  "rcSheets.planFig.integrityShortCut": "Cột {where}, phương {dir}: {provided} thanh dưới liên tục xuyên qua lõi và cần {required}. Một lỗ mở cắt {cut} thanh trong một chiều dài nối chồng tính từ cột.",
   'rcSheets.planFig.schedule': "Các bó thanh thép",
   'rcSheets.planFig.ldTop': "ld lớp trên",
   'rcSheets.planFig.ldh': "ldh móc",

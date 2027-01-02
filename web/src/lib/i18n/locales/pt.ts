@@ -19004,6 +19004,7 @@ const pt: Translations = {
   "rcSheets.planFig.integrity": "{columns} pilares sem vigas: ao menos {n} barras inferiores contínuas por direção atravessam o núcleo de cada um ({clause}).",
   "rcSheets.planFig.cornerShort": "Canto de {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Pilar {where}, direção {dir}: {provided} barras inferiores contínuas atravessam o núcleo e são necessárias {required}",
+  "rcSheets.planFig.integrityShortCut": "Pilar {where}, direção {dir}: {provided} barras inferiores contínuas atravessam o núcleo e são necessárias {required}. Uma abertura corta {cut} antes de um traspasse a partir do pilar.",
   "rcSheets.planFig.schedule": "Pacotes de barras",
   "rcSheets.planFig.ldTop": "ld sup.",
   "rcSheets.planFig.ldh": "ldh gancho",

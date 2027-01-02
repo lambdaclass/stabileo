@@ -18927,6 +18927,7 @@ const zh: Translations = {
   "rcSheets.planFig.integrity": "{columns} 根无梁柱：每根柱的核心内，每个方向至少穿过 {n} 根连续底部钢筋 ({clause})。",
   "rcSheets.planFig.cornerShort": "{where} 的角部（{face}）：{provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "柱 {where}，{dir} 方向：核心内穿过 {provided} 根连续底部钢筋，需要 {required} 根",
+  "rcSheets.planFig.integrityShortCut": "柱 {where}，{dir} 方向：{provided} 根连续下部钢筋穿过柱核心，需要 {required} 根。洞口在距柱一个搭接长度内切断了 {cut} 根。",
   "rcSheets.planFig.schedule": "钢筋组",
   "rcSheets.planFig.ldTop": "顶部 ld",
   "rcSheets.planFig.ldh": "弯钩 ldh",

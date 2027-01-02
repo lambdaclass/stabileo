@@ -18858,6 +18858,7 @@ const hu: Translations = {
   "rcSheets.planFig.integrity": "{columns} gerenda nélküli oszlop: mindegyik magján irányonként legalább {n} folytonos alsó vas halad át ({clause}).",
   "rcSheets.planFig.cornerShort": "{where} sarka ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "{where} oszlop, {dir} irány: {provided} folytonos alsó vas halad át a magon, és {required} kell",
+  "rcSheets.planFig.integrityShortCut": "{where} oszlop, {dir} irány: {provided} folytonos alsó betét megy át a magon, és {required} szükséges. Egy nyílás {cut} betétet vág el az oszloptól egy toldási hosszon belül.",
   "rcSheets.planFig.schedule": "Vascsomagok",
   "rcSheets.planFig.ldTop": "ld felső",
   "rcSheets.planFig.ldh": "ldh kampó",

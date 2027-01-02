@@ -19401,6 +19401,7 @@ const ja: Translations = {
   'rcSheets.planFig.integrity': "梁のない柱 {columns} 本：各柱の核部を、各方向に少なくとも {n} 本の連続した下端筋が通ります（{clause}）。",
   'rcSheets.planFig.cornerShort': "{where} の隅（{face}）：{provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "柱 {where}、方向 {dir}：核部を通る連続した下端筋は {provided} 本で、{required} 本必要です",
+  "rcSheets.planFig.integrityShortCut": "柱 {where}、{dir} 方向：コアを通る連続下端筋は {provided} 本で、{required} 本必要です。開口が柱から重ね継手長さ以内で {cut} 本を切っています。",
   'rcSheets.planFig.schedule': "鉄筋の束",
   'rcSheets.planFig.ldTop': "上端 ld",
   'rcSheets.planFig.ldh': "フック ldh",

@@ -1,5 +1,6 @@
 import { faceOf, offAlong, reachFrom } from './plan-support';
 import { meshArea, proposeMesh } from './bars';
+import { clearBands, clearRun, shareOut, type Footprint } from './integrity-openings';
 import type { LevelGeometry, PlanDir, PlanIntegrity, PlanLayer, PlanRect, PlanSupport, SlabPackage, SlabPlanCheck, SlabPlanCode } from './slab-plan';
 import type { SlabFace, SlabRow } from './slab-row';
 
@@ -123,6 +124,9 @@ function squareCuts(a: number, b: number, boundaries: readonly number[]): number
 /**
  * §8.7.4.2.2: at each column no beam touches, the bottom bars of each direction continuous through
  * its core (inset `inset` from its faces); two more, lapped past the core, where fewer than `required`.
+ * A bar an opening cuts within that lap is not one. Those added go where the openings leave the
+ * core clear; where they leave none the slab ends there as at its own edge, and the bars are
+ * hooked at the opening if the column gives them their hooked length (`ldh`).
  */
 export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'beams' | 'columns'>, required: number, inset: number): PlanIntegrity[] {
   const y = barHeights(plan.cover);
@@ -136,11 +140,15 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
   for (const k of geom.columns.filter((q) => q.b > 0 && q.h > 0 && !geom.beams.some((b) => touches(b, q)))) {
     const host = plan.panels.filter((p) => k.x >= p.rect.x0 - TOL && k.x <= p.rect.x1 + TOL && k.y >= p.rect.y0 - TOL && k.y <= p.rect.y1 + TOL);
     if (!host.length) continue;
+    const openings = host.flatMap((p) => p.row.demand?.openings ?? []);
     for (const d of ['x', 'y'] as const) {
       const a = other(d);
       const at = (dd: PlanDir) => (dd === 'x' ? k.x : k.y) + offAlong(k, dd), ext = (dd: PlanDir) => (dd === 'x' ? k.b : k.h);
       const core: [number, number] = [at(d) - ext(d) / 2 + inset, at(d) + ext(d) / 2 - inset];
       const across: [number, number] = [at(a) - ext(a) / 2 + inset, at(a) + ext(a) / 2 - inset];
+      const column: Footprint = { from: at(d) - ext(d) / 2, to: at(d) + ext(d) / 2 };
+      const runOf = (v: number, half: number) => clearRun(openings, d, v, half, column);
+      const clearOf = (v: number, half: number, from: number, to: number) => { const run = runOf(v, half); return run.from <= from + 1e-6 && run.to >= to - 1e-6; };
       const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
       if (core[1] - core[0] < TOL || across[1] - across[0] < TOL) {
         out.push({ x: k.x, y: k.y, dir: d, bars: 0, required, dia });
@@ -160,29 +168,43 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
         return reach >= to - 1e-6;
       };
       const through = (pk: SlabPackage) => {
-        if (!bottomRuns(pk).some((r) => r.from <= Math.max(core[0], slab[0]) + 1e-6 && r.to >= Math.min(core[1], slab[1]) - 1e-6)) return 0;
+        if (!bottomRuns(pk).some((r) => r.from <= Math.max(core[0], slab[0]) + 1e-6 && r.to >= Math.min(core[1], slab[1]) - 1e-6)) return { whole: 0, cut: 0 };
         const l = plan.lap(pk.bars.dia, false, h, pk.bars.spacing);
         const from = Math.max(core[0] - l, slab[0]), to = Math.min(core[1] + l, slab[1]);
-        return barPositions(pk).filter((v) => v >= across[0] - 1e-9 && v <= across[1] + 1e-9 && continuous(v, from, to)).length;
+        const lines = barPositions(pk).filter((v) => v >= across[0] - 1e-9 && v <= across[1] + 1e-9 && continuous(v, from, to));
+        const whole = openings.length ? lines.filter((v) => clearOf(v, pk.bars.dia / 2000, from, to)).length : lines.length;
+        return { whole, cut: lines.length - whole };
       };
-      const count = () => plan.packages.reduce((t, pk) => t + through(pk), 0);
-      let bars = count();
+      const count = () => plan.packages.map(through).reduce((t, n) => ({ whole: t.whole + n.whole, cut: t.cut + n.cut }), { whole: 0, cut: 0 });
+      const there = count(), { cut } = there;
+      let bars = there.whole;
       if (bars < required) {
         const width = across[1] - across[0];
         const l = plan.lap(dia, false, h, width);
         const x0 = Math.max(core[0] - l, slab[0]), x1 = Math.min(core[1] + l, slab[1]);
         const yb = y.bottom(host[0]!.row, d, dia), leg = y.leg(h, yb, 'bottom', dia);
-        const pts: Array<[number, number]> = [
-          ...(x0 <= slab[0] + 1e-9 ? [[0, yb + leg] as [number, number]] : []), [0, yb], [x1 - x0, yb],
-          ...(x1 >= slab[1] - 1e-9 ? [[x1 - x0, yb + leg] as [number, number]] : []),
-        ];
-        plan.add({
-          layer: 'bottom', dir: d, kind: 'integrity', bars: { dia, spacing: width }, from: x0, to: x1, band: { from: across[0], to: across[1] },
-          shape: { pts, mandrel: plan.mandrel(dia), dia }, runs: [{ face: 'bottom', from: x0, to: x1 }], panels: host.map((p) => p.key), reach: [],
-        }, required);
-        bars = count();
+        const lay = (from: number, to: number, ends: readonly [boolean, boolean], band: readonly [number, number], n: number) => plan.add({
+          layer: 'bottom', dir: d, kind: 'integrity', bars: { dia, spacing: width }, from, to, band: { from: band[0], to: band[1] },
+          shape: { pts: [...(ends[0] ? [[0, yb + leg] as [number, number]] : []), [0, yb], [to - from, yb], ...(ends[1] ? [[to - from, yb + leg] as [number, number]] : [])], mandrel: plan.mandrel(dia), dia },
+          runs: [{ face: 'bottom', from, to }], panels: host.map((p) => p.key), reach: [],
+        }, n);
+        const apart = plan.cover + dia / 2000;
+        const edges = [x0 <= slab[0] + 1e-9, x1 >= slab[1] - 1e-9] as const;
+        const shared = openings.length ? shareOut(clearBands(across, (v) => clearOf(v, apart, x0, x1)), required, Math.max(2 * dia, dia + 25) / 1000) : [{ band: across, count: required }];
+        if (shared) {
+          for (const b of shared) lay(x0, x1, edges, b.band, b.count);
+          bars = count().whole;
+        } else {
+          const lines = Array.from({ length: Math.ceil(width / 0.005) + 1 }, (_, i, n = Math.ceil(width / 0.005)) => runOf(across[0] + (width * i) / n, apart));
+          const from = Math.max(x0, ...lines.map((r) => r.from + plan.cover)), to = Math.min(x1, ...lines.map((r) => r.to - plan.cover));
+          const atLo = from > x0 + 1e-6, atHi = to < x1 - 1e-6;
+          if (atLo !== atHi && (atHi ? to - column.from : column.to - from) >= plan.ldh(dia) - 1e-9) {
+            lay(from, to, [edges[0] || atLo, edges[1] || atHi], across, required);
+            bars += required;
+          }
+        }
       }
-      out.push({ x: k.x, y: k.y, dir: d, bars, required, dia });
+      out.push({ x: k.x, y: k.y, dir: d, bars, required, dia, ...(cut ? { cut } : {}) });
     }
   }
   return out;

@@ -19163,6 +19163,7 @@ const ru: Translations = {
   'rcSheets.planFig.integrity': "Колонн без балок: {columns}. Не менее {n} непрерывных нижних стержней в каждом направлении проходят через ядро каждой ({clause}).",
   'rcSheets.planFig.cornerShort': "Угол {where} ({face}): {provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "Колонна {where}, направление {dir}: через ядро проходят {provided} непрерывных нижних стержней, а требуется {required}",
+  "rcSheets.planFig.integrityShortCut": "Колонна {where}, направление {dir}: через ядро проходит непрерывных нижних стержней {provided}, нужно {required}. Проём перерезает {cut} в пределах длины нахлёстки от колонны.",
   'rcSheets.planFig.schedule': "Пакеты стержней",
   'rcSheets.planFig.ldTop': "ld верх",
   'rcSheets.planFig.ldh': "ldh крюк",

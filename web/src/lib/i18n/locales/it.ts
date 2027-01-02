@@ -18709,6 +18709,7 @@ const it: Translations = {
   "rcSheets.planFig.integrity": "{columns} pilastri senza trave: almeno {n} barre inferiori continue in ciascuna direzione passano nel nucleo di ciascuno ({clause}).",
   "rcSheets.planFig.cornerShort": "Angolo di {where} ({face}): {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Pilastro {where}, direzione {dir}: {provided} barre inferiori continue passano nel nucleo e ne servono {required}",
+  "rcSheets.planFig.integrityShortCut": "Pilastro {where}, direzione {dir}: {provided} barre inferiori continue attraversano il nucleo e ne servono {required}. Un'apertura ne taglia {cut} prima di una sovrapposizione dal pilastro.",
   "rcSheets.planFig.schedule": "Pacchetti di barre",
   "rcSheets.planFig.ldTop": "ld superiore",
   "rcSheets.planFig.ldh": "ldh gancio",

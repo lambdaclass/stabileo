@@ -19401,6 +19401,7 @@ const id: Translations = {
   'rcSheets.planFig.integrity': "{columns} kolom tanpa balok: setidaknya {n} batang bawah menerus ke setiap arah melewati inti masing-masing ({clause}).",
   'rcSheets.planFig.cornerShort': "Sudut {where} ({face}): {provided} < {required} cm²/m",
   'rcSheets.planFig.integrityShort': "Kolom {where}, arah {dir}: {provided} batang bawah menerus melewati inti dan diperlukan {required}",
+  "rcSheets.planFig.integrityShortCut": "Kolom {where}, arah {dir}: {provided} tulangan bawah menerus melewati inti dan diperlukan {required}. Sebuah bukaan memotong {cut} dalam satu panjang sambungan lewatan dari kolom.",
   'rcSheets.planFig.schedule': "Paket batang tulangan",
   'rcSheets.planFig.ldTop': "ld atas",
   'rcSheets.planFig.ldh': "ldh kait",

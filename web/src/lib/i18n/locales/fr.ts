@@ -19198,6 +19198,7 @@ const fr: Translations = {
   "rcSheets.planFig.integrity": "{columns} poteaux sans poutre : au moins {n} barres inférieures continues dans chaque direction traversent le noyau de chacun ({clause}).",
   "rcSheets.planFig.cornerShort": "Angle de {where} ({face}) : {provided} < {required} cm²/m",
   "rcSheets.planFig.integrityShort": "Poteau {where}, direction {dir} : {provided} barres inférieures continues traversent le noyau et il en faut {required}",
+  "rcSheets.planFig.integrityShortCut": "Poteau {where}, direction {dir} : {provided} barres inférieures continues traversent le noyau et il en faut {required}. Une ouverture en coupe {cut} avant un recouvrement à partir du poteau.",
   "rcSheets.planFig.schedule": "Paquets de barres",
   "rcSheets.planFig.ldTop": "ld sup.",
   "rcSheets.planFig.ldh": "ldh crochet",
