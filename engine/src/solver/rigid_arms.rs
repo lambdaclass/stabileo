@@ -9,7 +9,6 @@
 //! Under large displacements each arm turns with its master and ties its slave where it then is.
 
 use super::assembly::{to_global, InclinedFrame};
-use super::corotational::rotate_by;
 use super::dof::DofNumbering;
 use crate::linalg::CscMatrix;
 use crate::types::{Constraint, EccentricConnectionConstraint, SolverInput, SolverInput3D};
@@ -29,6 +28,17 @@ struct Arm {
 
 impl Arm {
     fn rotation(&self, u: &[f64]) -> [f64; 3] { self.rotations.map(|d| d.map_or(0.0, |d| u[d])) }
+}
+
+/// What the rotation vector `theta` moves the end of `r` by. Subtracting the two lengths instead
+/// leaves a rounding error the size of the arm's, which stiff members turn into force.
+fn swing(theta: [f64; 3], r: [f64; 3]) -> [f64; 3] {
+    let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let t = theta.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let sinc = |x: f64| if x < 1e-8 { 1.0 } else { x.sin() / x };
+    let (along, back) = (cross(theta, r), cross(theta, cross(theta, r)));
+    let half = sinc(t / 2.0);
+    [0, 1, 2].map(|d| sinc(t) * along[d] + 0.5 * half * half * back[d])
 }
 
 #[derive(Clone)]
@@ -97,7 +107,10 @@ impl RigidArms {
     /// The arms as the masters' rotations in `u` (global axes) leave them.
     pub(crate) fn turned(&self, u: &[f64]) -> Self {
         let mut out = self.clone();
-        for arm in &mut out.arms { arm.r = rotate_by(arm.rotation(u), &arm.r); }
+        for arm in &mut out.arms {
+            let moved = swing(arm.rotation(u), arm.r);
+            for (r, d) in arm.r.iter_mut().zip(moved) { *r += d; }
+        }
         out
     }
 
@@ -121,9 +134,9 @@ impl RigidArms {
     /// Puts each slave at the end of its turned arm (`u` in global axes), from these unturned arms.
     pub(crate) fn place(&self, u: &mut [f64]) {
         for arm in self.arms.iter().rev() {
-            let end = rotate_by(arm.rotation(u), &arm.r);
+            let moved = swing(arm.rotation(u), arm.r);
             for (axis, master) in self.translations[&arm.master].iter().enumerate() {
-                if let Some(d) = arm.tied[axis] { u[d] = master.map_or(0.0, |m| u[m]) + end[axis] - arm.r[axis]; }
+                if let Some(d) = arm.tied[axis] { u[d] = master.map_or(0.0, |m| u[m]) + moved[axis]; }
             }
         }
     }

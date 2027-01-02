@@ -278,6 +278,31 @@ fn under_large_displacements_an_arm_turns_with_its_node() {
 fn large(input: &SolverInput3D) -> AnalysisResults3D {
     let r = corotational::solve_corotational_3d(input, 60, 1e-8, 10, false).unwrap();
     assert!(r.converged, "{} iterations", r.iterations);
-    eprintln!("ITERATIONS {}", r.iterations);
     r.results
+}
+
+/// A 6 m cantilever beam set back 0.25 m from both its nodes along its own axis.
+fn set_back(load: f64) -> SolverInput3D {
+    let arm = |master: usize, slave: usize, x: f64| serde_json::json!({
+        "type": "eccentricConnection", "masterNode": master, "slaveNode": slave, "offsetX": x, "offsetY": 0.0, "offsetZ": 0.0, "releases": vec![false; 6],
+    });
+    let nodes: HashMap<String, SolverNode3D> = [0.0, 6.0, 3.0, 0.25, 5.75].into_iter().enumerate().map(|(k, x)| ((k + 1).to_string(), SolverNode3D { id: k + 1, x, y: 0.0, z: 0.0 })).collect();
+    let q = |element: usize, i: f64, j: f64| serde_json::json!({ "type": "distributed", "data": { "elementId": element, "qYI": 0.0, "qYJ": 0.0, "qZI": i * load, "qZJ": j * load } });
+    serde_json::from_value(serde_json::json!({
+        "nodes": nodes, "elements": HashMap::from([elem(1, 4, 3, 1), elem(2, 3, 5, 1)].map(|(id, e)| (id, SolverElement3D { local_yx: Some(0.0), local_yy: Some(1.0), local_yz: Some(0.0), ..e }))),
+        "constraints": [arm(1, 4, 0.25), arm(2, 5, -0.25)],
+        "materials": { "1": { "id": 1, "e": E, "nu": 0.3 } },
+        "sections": { "1": { "id": 1, "a": 0.0068998265206363625, "iy": 9.78559555065453e-5, "iz": 4.495504302837911e-6, "j": 4.666e-7 } },
+        "supports": { "1": { "nodeId": 1, "rx": true, "ry": true, "rz": true, "rrx": true, "rry": true, "rrz": true } },
+        "loads": [q(1, -2.0, -3.0), q(2, -3.0, -4.0)],
+    })).unwrap()
+}
+
+/// A stiff member turns a rounding error in the place of an arm's end into force.
+#[test]
+fn a_small_load_through_an_arm_converges_to_the_last_digits() {
+    for load in [0.05, 0.5, 1.0, 2.0] {
+        let r = corotational::solve_corotational_3d(&set_back(load), 50, 1e-12, 10, false).unwrap();
+        assert!(r.converged, "load {load}: {} iterations", r.iterations);
+    }
 }

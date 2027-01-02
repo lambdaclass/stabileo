@@ -2225,7 +2225,7 @@ pub(crate) fn elongation(d0: &[f64], du: &[f64], l0: f64, l_n: f64) -> f64 {
 }
 
 /// Rotate `v` by the rotation vector `theta` (Rodrigues).
-pub(super) fn rotate_by(theta: [f64; 3], v: &[f64; 3]) -> [f64; 3] {
+fn rotate_by(theta: [f64; 3], v: &[f64; 3]) -> [f64; 3] {
     let t = (theta[0] * theta[0] + theta[1] * theta[1] + theta[2] * theta[2]).sqrt();
     if t < 1e-300 {
         return *v;
