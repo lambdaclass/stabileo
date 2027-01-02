@@ -462,6 +462,7 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('run-system').selectOption('+cold');
       const height = page.getByTestId('run-height');
       await height.fill('3.95'); await height.press('Enter');
+      await page.getByTestId('size-d').fill('50'); await page.getByTestId('size-d').press('Enter');
       await click(page, 7.2, 2); await click(page, 7.2, -2); await page.getByTestId('run-end').click();
       await page.getByTestId('network-panel-open').click();
       await page.getByTestId('net-tab-clash').click();

@@ -6,6 +6,7 @@ import { passStates } from '../network/pass-state';
 import { jointHits } from '../network/steel';
 import { axesOf, placeNetwork } from '../network/solids';
 import { emptyNetwork, type NetworkData, type Section } from '../network/types';
+import { seatMembers } from '../../store/member-seats';
 import { exampleShed, exampleSteel } from '../examples-steel';
 import { currentBuilding } from '../project';
 import { add, cross, dot, sub, unit, type Vec3 } from '../solids';
@@ -56,6 +57,7 @@ describe('what runs by a steel beam', () => {
   });
   it('meets a purlin where it lies, over the rafter, and not at its axis in the model', async () => {
     await exampleShed(tr);
+    seatMembers([...modelStore.elements.values()].filter((e) => e.seat).map((e) => e.id), null);
     const bar = [...currentSteel().bars.values()].find((b) => Math.hypot(...b.move) > 0.1 && Math.abs(b.x[1]) > 0.99)!, p = standsAt(bar), mid = along(p, [bar.x, 3]), model = along(bar.a, [bar.x, 3]), of = (q: Vec3) => met({ d: 0.02 }, add(q, [-0.1, 0, 0]), add(q, [0.1, 0, 0]));
     expect(of(mid).length).toBeGreaterThan(0); expect(of(model)).toEqual([]);
   });

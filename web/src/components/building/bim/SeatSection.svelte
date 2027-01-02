@@ -12,7 +12,7 @@
   const members = $derived(new Set(alike.flatMap((j) => j.bars.flatMap((b) => model.bars.get(b)?.elements ?? []))).size);
   const stated = $derived(joint.why !== 'sideNotStated');
   const checks = $derived([...(joint.checks ?? [])].sort((a, b) => b.ratio - a.ratio));
-  const amount = (v: number, unit: string) => unit === 'kN' ? `${figure(v, 'force', 2)} ${unitQ('force')}` : saySize(v / 1000);
+  const amount = (v: number, unit: string) => unit === 'mm' ? saySize(v / 1000) : `${figure(v, 'force', 2)} ${unitQ('force')}`;
 </script>
 
 {#if joint.above}<p data-testid="seat-above">{tp('bim.steel.side.above', { v: saySize(joint.above) })}</p>{/if}
