@@ -7,6 +7,7 @@
   import { currentShop, freshMarks, gradeOf, hasFile, keepMarks, kilos, mainOf, nameOf, shopCsv, shopZip, SHOP_LISTS, STOCK, type ShopList } from '../../../../lib/building/steel/shop/current';
   import type { Single, Unit } from '../../../../lib/building/steel/shop/units';
   import type { SteelModel } from '../../../../lib/building/steel/types';
+  import { sheetItems } from '../../../../lib/building/sheets';
   import { bimUi } from '../../../../lib/building/ui.svelte';
 
   let { model }: { model: SteelModel } = $props();
@@ -19,6 +20,7 @@
   const show = (id: string) => { bimUi.steel.on = true; bimUi.steel.picked = id.split('#')[0]!; bimUi.view = 'space'; };
   const showUnit = (u: Unit) => show(u.places[0]!.ids[0]!);
   const unitWith = (s: Single): Unit | undefined => shop.units.find((u) => u.parts.some((p) => p.single === s));
+  function toSheets() { bimUi.sheets.off = sheetItems(tp).map((i) => i.id).filter((i) => !i.startsWith('steel:')); bimUi.sheets.seen = ''; bimUi.sheets.at = 0; bimUi.view = 'sheets'; }
   function saveList() { downloadText(shopCsv(shop, list), `${project()}-${t(`bim.shop.${list}`)}.csv`, 'text/csv'); keepMarks(shop); sent = ''; }
   function saveAll() { const { bytes, files } = shopZip(shop, project()); downloadBlob(new Blob([bytes], { type: 'application/zip' }), `${project()}-${t('bim.table.shop')}.zip`); keepMarks(shop); sent = files === shop.singles.length ? tp('bim.shop.sentAll', { n: files }) : tp('bim.shop.sent', { n: files, m: shop.singles.length - files }); }
 </script>
@@ -28,6 +30,7 @@
 <div class="head">
   <div class="seg" role="tablist">{#each SHOP_LISTS as l (l)}<button role="tab" aria-selected={list === l} class:on={list === l} onclick={() => (list = l)} data-testid="shop-{l}">{t(`bim.shop.${l}`)}</button>{/each}</div>
   <p class="sum" data-testid="shop-sum">{totals.join(' · ')}</p>
+  <button onclick={toSheets} data-testid="shop-sheets">{t('bim.shop.drawings')}</button>
   <button onclick={saveList} data-testid="shop-csv">CSV</button>
   <button class="go" onclick={saveAll} data-testid="shop-zip">{t('bim.shop.sendAll')}</button>
 </div>

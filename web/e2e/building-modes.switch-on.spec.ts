@@ -418,6 +418,17 @@ if (BUILD_FEATURES.buildingModes) {
       await expect(page.getByTestId('shop-sent')).toContainText('16 machine files');
       const data = (await project(page)).designData as unknown as { architecture: { steelMarks: { units: Record<string, string> } } };
       expect(Object.keys(data.architecture.steelMarks.units).length).toBe(14);
+      await page.getByTestId('shop-sheets').click();
+      await expect(page.getByTestId('sheet-item-steel')).toHaveCount(3);
+      const paper = page.getByTestId('sheet-paper'), pick = page.getByTestId('sheet-pick');
+      await expect(paper).toContainText('Plan at');
+      const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByTestId('sheets-pdf').click()]);
+      expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+      await pick.selectOption({ label: await pick.locator('option', { hasText: 'C1 ×' }).first().innerText() });
+      await expect(paper).toContainText('from the front');
+      await expect(paper).toContainText('HEB');
+      await page.getByTestId('bim-view-tables').click();
+      await page.getByTestId('table-shop').click();
       await page.getByTestId('shop-unit').first().getByRole('button', { name: 'Show in 3D' }).click();
       await expect(page.getByTestId('building-space')).toBeVisible();
       await page.getByRole('button', { name: 'Joints', exact: true }).click();

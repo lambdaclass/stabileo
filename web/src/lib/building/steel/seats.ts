@@ -1,6 +1,6 @@
 import { dot, sub } from '../solids';
 import { nodePoint } from './bars';
-import { along, k3, rect, type FabBar } from './fab';
+import { along, inSteel, k3, rect, type FabBar } from './fab';
 import { bolt, made, part, type Bars, type Made } from './frames';
 import { profileAt, reachAt, type Here, type Seat } from './meet';
 import { depthOf } from './profile';
@@ -16,7 +16,7 @@ export function lay(b: FabBar, seats: readonly Seat[], over: (s: Seat) => number
 }
 
 /** What holds a purlin or a girt on the bar under it: a cleat against its web, or bolts through the two flanges. */
-export function seat(b: FabBar, s: Seat, host: Here, rise: number, land: number, bars: Bars): SteelJoint {
+export function seat(b: FabBar, s: Seat, host: Here, rise: number, land: number, bars: Bars, cap: string | undefined, under: readonly FabBar[]): SteelJoint {
   const node = nodePoint(s.node)!, h = bars.get(host.bar.id)!, p = b.profile, q = profileAt(host.bar, s.node), { n } = s, out: Made = { kind: 'seat', parts: [], bolts: [], welds: [] }, axis = along(node, [n, rise]), own = -Math.min(...p.rings.flatMap((r) => r.outer.map((c) => c[0] * dot(b.y, n) + c[1] * dot(b.z, n)))), foot = along(node, [n, rise - own]), web = p.walls.find((w) => w.role === 'web'), upright = Math.abs(dot(b.z, n)) > 0.7;
   const wide = Math.min(0.12, Math.max(0.05, reachAt(host, b.x) + reachAt(host, k3(b.x, -1)))), gap = rise - own - land;
   if (!web) out.kind = 'open', out.why = 'noDetail';
@@ -24,7 +24,8 @@ export function seat(b: FabBar, s: Seat, host: Here, rise: number, land: number,
     const way = dot(b.z, n) > 0 ? b.y : k3(b.y, -1);
     for (const k of [-1, 1]) bolt(out, along(foot, [way, k * (p.y1 - p.y0) * 0.28], [n, (p.tf - q.tf) / 2]), n, 0.016, p.tf + q.tf + Math.max(0, gap), [b, h], []);
   } else if (upright) {
-    const back = web.c[0] >= 0 && p.shape === 'channel' ? 1 : -1, t = 0.006, D = depthOf(p), side = k3(b.y, back), at = along(axis, [b.y, web.c[0]], [side, p.tw / 2 + t / 2]), up = k3(b.z, dot(b.z, n) < 0 ? -1 : 1), low = (land - dot(sub(at, node), n) + (Math.abs(dot(side, n)) * t) / 2) / dot(up, n), cleat = part('cleat', at, b.x, up, t, rect(-wide / 2, wide / 2, low, D * 0.3), host.bar.id);
+    const back = web.c[0] >= 0 && p.shape === 'channel' ? 1 : -1, t = 0.006, D = depthOf(p), side = k3(b.y, back), at = along(axis, [b.y, web.c[0]], [side, p.tw / 2 + t / 2]), up = k3(b.z, dot(b.z, n) < 0 ? -1 : 1), low = (land - dot(sub(at, node), n) + (Math.abs(dot(side, n)) * t) / 2) / dot(up, n), cleat = part('cleat', at, b.x, up, t, rect(-wide / 2, wide / 2, low, D * 0.3)), foot = along(at, [up, low], [n, -0.003]), onto = cap ?? under.find((q) => inSteel(q, foot, 4e-3))?.id;
+    if (onto) cleat.of = onto; else out.why = 'noDetail';
     out.parts.push(cleat);
     for (const k of [-0.18, 0.18]) bolt(out, along(axis, [b.y, web.c[0]], [side, t / 2], [up, k * D]), side, 0.012, t + p.tw, [b], [cleat]);
     for (const k of [-1, 1]) out.welds.push({ a: along(at, [b.x, -wide / 2], [up, low], [side, (k * t) / 2]), b: along(at, [b.x, wide / 2], [up, low], [side, (k * t) / 2]), leg: 0.004, p: n, q: k3(side, k) });

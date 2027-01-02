@@ -39,7 +39,7 @@ class BimUi {
   side = $state<'' | 'background' | 'copy' | 'weights' | 'storey' | 'network'>('');
   /** A picture being scaled or moved by two points marked on the plan. */
   lay = $state<{ id: string; what: 'scale' | 'move'; a: P2 | null; b: P2 | null } | null>(null);
-  sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number; /** The issue on screen, and the one it is compared with. */ seen: string; against: string }>({ off: [], format: 'A2', scale: 0, dimensions: true, at: 0, seen: '', against: '' });
+  sheets = $state<{ off: string[]; format: SheetFormat; scale: number; dimensions: boolean; at: number; /** The issue on screen, and the one it is compared with. */ seen: string; against: string }>({ off: ['steel:units', 'steel:singles'], format: 'A2', scale: 0, dimensions: true, at: 0, seen: '', against: '' });
   permit = $state<{ tab: 'lot' | 'rooms' | 'review'; show: Verdict | ''; purpose: string; dwelling: string; corners: P2[] | null }>({ tab: 'lot', show: '', purpose: 'living', dwelling: 'A', corners: null });
   inspectorOpen = $state(false);
 

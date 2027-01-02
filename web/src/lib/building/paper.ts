@@ -7,7 +7,7 @@ import type { Dimension } from './dimensions';
 import { directionOf } from './wall-bodies';
 import type { Drawing, Stroke, Tone } from './views';
 
-const ARCH: Record<string, LayerDef> = Object.fromEntries(([['A-CUT', 7, 0.5], ['A-SEEN', 7, 0.18], ['A-THIN', 8, 0.13], ['A-OVER', 8, 0.18, true], ['A-SYMBOL', 7, 0.18], ['A-HATCH', 8, 0.09], ['A-AXIS', 1, 0.13, true], ['A-LEVEL', 3, 0.13, true], ['A-DIM', 3, 0.18], ['A-TEXT', 7, 0.18], ['A-SECTION', 1, 0.35, true], ['A-NOTE', 5, 0.25], ['A-CLOUD', 1, 0.5], ['A-ADDED', 5, 0.7], ['A-REMOVED', 1, 0.5, true]] as Array<[string, number, number, boolean?]>).map(([name, color, weight, dashed]) => [name, { name, color, weight, ...(dashed ? { dashed } : {}) }]));
+const ARCH: Record<string, LayerDef> = Object.fromEntries(([['A-CUT', 7, 0.5], ['A-SEEN', 7, 0.18], ['A-STEEL', 7, 0.35], ['A-THIN', 8, 0.13], ['A-OVER', 8, 0.18, true], ['A-SYMBOL', 7, 0.18], ['A-HATCH', 8, 0.09], ['A-AXIS', 1, 0.13, true], ['A-LEVEL', 3, 0.13, true], ['A-DIM', 3, 0.18], ['A-TEXT', 7, 0.18], ['A-SECTION', 1, 0.35, true], ['A-NOTE', 5, 0.25], ['A-CLOUD', 1, 0.5], ['A-ADDED', 5, 0.7], ['A-REMOVED', 1, 0.5, true]] as Array<[string, number, number, boolean?]>).map(([name, color, weight, dashed]) => [name, { name, color, weight, ...(dashed ? { dashed } : {}) }]));
 export const paperStyle: LayerStyle = (name) => ARCH[name] ?? layerDef(name);
 
 const STROKE: Record<Stroke, string> = { cut: 'A-CUT', seen: 'A-SEEN', over: 'A-OVER', thin: 'A-THIN', symbol: 'A-SYMBOL', axis: 'A-LEVEL' };
@@ -103,15 +103,19 @@ export function toPaper(d: Drawing, o: PaperOptions): DrawingInput {
       out.push({ kind: 'text', layer: 'A-TEXT', at: mm({ x: q.x + way * u.x * k * 0.7, y: q.y + way * u.y * k * 0.7 - (1.5 * o.scale) / MM }), text: s.name, height: LETTERS.section, align: 'center' });
     }
   }
-  for (const n of o.notes ?? []) {
-    const k = o.scale / MM, tip = [n.x, n.y] as XY, turn = [n.x + 6 * k, n.y + 8 * k] as XY;
-    out.push({ kind: 'polyline', layer: 'A-NOTE', points: [tip, turn, [turn[0] + 3 * k, turn[1]] as XY].map(mm) }, { kind: 'circle', layer: 'A-NOTE', c: mm(tip), r: 0.6 * o.scale, fill: true });
-    n.text.split('\n').forEach((line, i) => text([turn[0] + 4 * k, turn[1] - (1.2 + i * LETTERS.text * 1.4) * k], line, LETTERS.text, 'left', 'A-NOTE'));
-  }
+  out.push(...notesDrawn(o.notes ?? [], o.scale));
   const all = sized(out, o.scale);
   return { key: o.key, title: o.title, group: o.group, scale: o.scale, primitives: out, width: all.x1 - all.x0, height: all.y1 - all.y0, origin: { x: all.x0, y: all.y0 } };
 }
 
+/** Notes written by hand, each with its line to where it points. */
+export const notesDrawn = (notes: ReadonlyArray<{ x: number; y: number; text: string }>, scale: number): Primitive[] => notes.flatMap((n): Primitive[] => {
+  const x = n.x * MM, y = n.y * MM, turn = { x: x + 6 * scale, y: y + 8 * scale };
+  return [
+    { kind: 'polyline', layer: 'A-NOTE', points: [{ x, y }, turn, { x: turn.x + 3 * scale, y: turn.y }] }, { kind: 'circle', layer: 'A-NOTE', c: { x, y }, r: 0.6 * scale, fill: true },
+    ...n.text.split('\n').map((line, i): Primitive => ({ kind: 'text', layer: 'A-NOTE', at: { x: turn.x + 4 * scale, y: turn.y - (1.2 + i * LETTERS.text * 1.4) * scale }, text: line, height: LETTERS.text, align: 'left' })),
+  ];
+});
 /** The room a drawing takes with its texts and its dimensions, whose heights and offsets are of the paper. */
 function sized(ps: readonly Primitive[], scale: number) {
   const b = bounds(ps.map((p): Primitive => (p.kind === 'dimension' ? { ...p, offset: p.offset * scale } : p.kind === 'text' && p.align === 'center' ? { ...p, at: { x: p.at.x - p.text.length * p.height * 0.3 * scale, y: p.at.y } } : p)), scale), edge = 3 * scale;

@@ -73,6 +73,13 @@ export function wallsOfBar(b: FabBar): Array<Plate & { role: WallRole }> {
   });
 }
 
+/** Whether a place is in the steel of a bar, or within `slack` of it. */
+export function inSteel(b: FabBar, q: Vec3, slack = 2e-3): boolean {
+  const walls = wallsOfBar(b);
+  if (!walls.length) { const d = sub(q, standsAt(b)), y = dot(d, b.y), z = dot(d, b.z); return b.cuts.every((c) => dot(sub(q, c.p), c.n) > -slack) && y > b.profile.y0 - slack && y < b.profile.y1 + slack && z > b.profile.z0 - slack && z < b.profile.z1 + slack; }
+  return walls.some((w) => Math.abs(dot(sub(q, w.o), w.n)) < w.t / 2 + slack && w.outline.every((a, i) => { const e = w.outline[(i + 1) % w.outline.length]!, p = onPlate(w, q), l = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1; return ((e[0] - a[0]) * (p[1] - a[1]) - (e[1] - a[1]) * (p[0] - a[0])) / l > -slack; }));
+}
+
 /** Each corner of the profile's outline at both ends of the bar, on the cuts. */
 export function sweptRings(b: FabBar): Array<{ near: Vec3[]; far: Vec3[] }> {
   const a = standsAt(b);
