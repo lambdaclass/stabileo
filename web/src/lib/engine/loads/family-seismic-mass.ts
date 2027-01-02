@@ -2,7 +2,7 @@ import { EngineMessageError, msg } from '../../codes/message';
 import { seismicInventory } from '../../model/loads/seismic-inventory';
 import { fromLoadPlan } from '../../model/loads/generation-owner';
 import { G } from '../dynamics/requests';
-import { hasMemberOffset } from '../member-offsets';
+import { memberReferenceLine } from '../member-offsets';
 import { hasShellOffset } from '../shell-offsets';
 import { selfWeightByLevel, snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type PlannedDistributed, type PlannedNodal } from './load-plan';
 import type { WindModel } from './wind-cases';
@@ -12,6 +12,7 @@ import type { GravityLayout } from './plan-gravity';
 import type { RoofLiveInputs, RoofLiveResult } from '../../codes/cirsoc101/roof-live';
 
 type Point = { x: number; y: number };
+type ElementOf = LoadPlanInput['model']['elements'] extends Map<number, infer E> ? E : never;
 type Moment = { weight: number; x: number; y: number };
 const empty = (): Moment => ({ weight: 0, x: 0, y: 0 });
 function unresolved(): never { throw new EngineMessageError(msg('loadPlan.blocked.seismicMassLocation')); }
@@ -85,6 +86,7 @@ export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sin
   }));
   const level = (id: number) => levelOfNode.get(id) ?? unresolved();
   const node = (id: number) => model.nodes.get(id) ?? unresolved();
+  const axisOf = (e: ElementOf) => memberReferenceLine(e, node(e.nodeI), node(e.nodeJ), model.sections);
   const at = (k: number, source: keyof Omit<typeof sources[number], 'reference'>, w: number, p: Point) => {
     const m = sources[k] ?? unresolved();
     add(m[source], w, { x: p.x - m.reference.x, y: p.y - m.reference.y });
@@ -93,10 +95,10 @@ export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sin
   const sw = selfWeightByLevel(model, levelOfNode, levels.length, {
     member(id, w) {
       const e = model.elements.get(id)!;
-      if (hasMemberOffset(e) || model.sections.get(e.sectionId)?.drawn || 'variableSection' in e && e.variableSection) unresolved();
-      const a = node(e.nodeI), b = node(e.nodeJ);
-      at(level(a.id), 'self', w / 2, interpolate(a, b, 0.25));
-      at(level(b.id), 'self', w / 2, interpolate(a, b, 0.75));
+      if (model.sections.get(e.sectionId)?.drawn || 'variableSection' in e && e.variableSection) unresolved();
+      const axis = axisOf(e);
+      at(level(e.nodeI), 'self', w / 2, interpolate(axis.i, axis.j, 0.25));
+      at(level(e.nodeJ), 'self', w / 2, interpolate(axis.i, axis.j, 0.75));
     },
     shell(id, w) {
       const q = model.quads!.get(id)!;
@@ -134,10 +136,10 @@ export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sin
     }
   }
   for (const m of layout.widthMembers) {
-    const e = model.elements.get(m.elementId)!, a = node(e.nodeI), b = node(e.nodeJ);
+    const e = model.elements.get(m.elementId)!, { i, j } = axisOf(e);
     const roof = layout.roof.has(e.id), k = nearest(layout.zOf.get(e.id) ?? unresolved());
     if (m.spans) unresolved();
-    gravity(k, input.tributaryWidth * m.horizontalLength, m.length / m.horizontalLength, roof ? area.roofMass : area.floorMass, roof, interpolate(a, b, 0.5));
+    gravity(k, input.tributaryWidth * m.horizontalLength, m.length / m.horizontalLength, roof ? area.roofMass : area.floorMass, roof, interpolate(i, j, 0.5));
   }
   for (const shell of layout.shellQuads) {
     const q = model.quads?.get(shell.quadId) ?? unresolved();

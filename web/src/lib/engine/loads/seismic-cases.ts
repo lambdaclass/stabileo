@@ -76,13 +76,16 @@ function levelLoading(level: SeismicLevel, g: ReturnType<typeof geometryOf>, fx:
     switch (mass.kind) {
       case 'member': {
         if (spin !== 0 && mass.wi !== mass.wj) return { reason: 'torsion' };
+        const whole = mass.axis !== undefined && mass.a === 0 && mass.b === mass.length;
+        if (mass.axis !== undefined && !whole && Math.abs(mass.axis - mass.length) > 1e-9 * mass.length) return { reason: 'member' };
+        const along = whole ? mass.length / mass.axis! : 1;
         const x = (s: number) => mass.nodeI.x + (mass.nodeJ.x - mass.nodeI.x) * (s / mass.length);
         const y = (s: number) => mass.nodeI.y + (mass.nodeJ.y - mass.nodeI.y) * (s / mass.length);
-        const qX = mass.wi * (ax + turnX(y(mass.a))), qXJ = mass.wj * (ax + turnX(y(mass.b)));
-        const qY = mass.wi * (ay + turnY(x(mass.a))), qYJ = mass.wj * (ay + turnY(x(mass.b)));
+        const qX = along * mass.wi * (ax + turnX(y(mass.a))), qXJ = along * mass.wj * (ax + turnX(y(mass.b)));
+        const qY = along * mass.wi * (ay + turnY(x(mass.a))), qYJ = along * mass.wj * (ay + turnY(x(mass.b)));
         if (![qX, qXJ, qY, qYJ].every(Number.isFinite)) return { reason: 'torsion' };
         if (qX || qXJ || qY || qYJ) {
-          loads.distributed.push({ elementId: mass.elementId, frame: 'global', a: mass.a, b: mass.b, q: 0, qX, qXJ, qY, qYJ });
+          loads.distributed.push({ elementId: mass.elementId, frame: 'global', ...(whole ? {} : { a: mass.a, b: mass.b }), q: 0, qX, qXJ, qY, qYJ });
         }
         break;
       }

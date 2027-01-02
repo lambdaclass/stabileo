@@ -28,11 +28,12 @@ export const SITE: Record<LoadFamilyChoice, { codeInputs: Record<string, unknown
   indonesia: { codeInputs: { 'sni1727-wind': { V: 40, exposure: 'C' }, 'sni1726-seismic': { ss: 1.0, s1: 0.4, siteClass: 'D' } } },
 };
 
-interface Building { storeys: number; bay_m: number; storey_height_m: number; member_area_m2: number; unit_weight_kN_m3: number; dead_kPa: number }
+interface Building { storeys: number; bay_m: number; storey_height_m: number; member_area_m2: number; unit_weight_kN_m3: number; dead_kPa: number; edge_beams_off?: { out_m: number; up_m: number } }
 
 export function buildingModel(b: Building): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
-  const elements = new Map<number, { id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number }>();
+  const elements: LoadModelData['elements'] = new Map();
+  const off = b.edge_beams_off && { x: 0, y: -b.edge_beams_off.out_m, z: b.edge_beams_off.up_m };
   let nid = 1, eid = 1;
   const grid: number[][] = [];
   for (let s = 0; s <= b.storeys; s++) {
@@ -42,7 +43,7 @@ export function buildingModel(b: Building): LoadModelData {
   }
   for (let s = 0; s < b.storeys; s++) {
     for (let i = 0; i < 4; i++) elements.set(eid, { id: eid++, nodeI: grid[s]![i]!, nodeJ: grid[s + 1]![i]!, sectionId: 1, materialId: 1 });
-    for (let i = 0; i < 4; i++) elements.set(eid, { id: eid++, nodeI: grid[s + 1]![i]!, nodeJ: grid[s + 1]![(i + 1) % 4]!, sectionId: 1, materialId: 1 });
+    for (let i = 0; i < 4; i++) elements.set(eid, { id: eid++, nodeI: grid[s + 1]![i]!, nodeJ: grid[s + 1]![(i + 1) % 4]!, sectionId: 1, materialId: 1, ...(off && i === 0 ? { offset: { frame: 'global' as const, i: off, j: off } } : {}) });
   }
   return { nodes, elements, sections: new Map([[1, { id: 1, a: b.member_area_m2 }]]), materials: new Map([[1, { id: 1, rho: b.unit_weight_kN_m3 }]]), loadCases: [], supports: new Map(grid[0]!.map((id) => [id, { nodeId: id }])) } as LoadModelData;
 }
@@ -87,6 +88,18 @@ function resultants(p: LoadPlan, m: LoadModelData) {
   });
 }
 
+/** How far along y the force of the top level in X stands from the middle of the plan, m; cases of opposite accidental eccentricity cancel. */
+function topLever(p: LoadPlan, m: LoadModelData, top: number): number | null {
+  const at = [...m.nodes.values()].filter((n) => n.z === top), mid = (k: 'x' | 'y') => at.reduce((s, n) => s + n[k], 0) / at.length, [x0, y0] = [mid('x'), mid('y')];
+  const levers = p.cases.flatMap((c, i) => {
+    if (c.type !== 'E') return [];
+    const loads = p.nodal.filter((q) => q.caseIndex === i && m.nodes.get(q.nodeId)!.z === top), force = loads.reduce((s, q) => s + q.fx, 0);
+    if (Math.abs(force) < 1e-6) return [];
+    return [-loads.reduce((s, q) => { const n = m.nodes.get(q.nodeId)!; return s + (n.x - x0) * q.fy - (n.y - y0) * q.fx + (q.mz ?? 0); }, 0) / force];
+  });
+  return levers.length ? levers.reduce((s, v) => s + v, 0) / levers.length : null;
+}
+
 const factor = (p: LoadPlan, key: string): number | null => {
   const v = (p.factors as Record<string, { value?: unknown } | undefined>)[key]?.value;
   return typeof v === 'number' ? v : null;
@@ -124,6 +137,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
       'wind.velocity-pressure': factor(p, 'windQh'), 'wind.resultant-x': wind.length ? Math.max(...wind.map((k) => Math.abs(k.x))) : null, 'seismic.weight': weight, 'seismic.base-shear': shear,
       'seismic.coefficient': weight && shear ? shear / weight : null,
       'seismic.top-level-share': Math.abs(total) > 1e-9 ? lateral.filter((q) => Math.abs(q.z - top) < 1e-6).reduce((s2, q) => s2 + q.fx, 0) / total : null,
+      'seismic.top-level-lever': topLever(p, input.model, top),
       'combinations.strength': strength,
       'wind.senses': wind.length === 0 ? null : senses.every(Boolean) ? 'both senses of both axes' : `x+ ${senses[0]}, x− ${senses[1]}, y+ ${senses[2]}, y− ${senses[3]}`,
     };
