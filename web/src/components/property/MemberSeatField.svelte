@@ -37,7 +37,7 @@
   $effect(() => { chosen = byHand ? 'values' : held.length === 1 ? held[0]! : ''; });
 
   const one = $derived(frames.length === 1 ? frames[0] : undefined);
-  const far = (v: { x: number; y: number; z: number } | undefined): string => fmtQ(v ? Math.hypot(v.x, v.y, v.z) : 0, 'length');
+  const distance = (v: { x: number; y: number; z: number } | undefined): number => (v ? Math.hypot(v.x, v.y, v.z) : 0);
   const loose = $derived(frames.filter((e) => e.seat && !e.offset).length);
 
   const level = $derived(frames.filter(horizontal));
@@ -99,7 +99,7 @@
     {#if noColumn}<p class="ms-note warn" data-testid="member-place-no-column">{t('place.noColumn')}</p>{/if}
   {/if}
   {#if one?.seat && one.offset}
-    <p class="ms-note" data-testid="member-seat-distance">{t('seat.distance').replace('{i}', far(one.offset.i)).replace('{j}', far(one.offset.j))}</p>
+    <p class="ms-note" data-testid="member-seat-distance">{t('seat.distance').replace('{i}', fmtQ(distance(one.offset.i), 'length')).replace('{j}', fmtQ(distance(one.offset.j), 'length'))}</p>
   {:else if loose}
     <p class="ms-note warn" data-testid="member-seat-loose">{t('seat.loose').replace('{n}', String(loose))}</p>
   {/if}
