@@ -50,8 +50,8 @@ function plies(j: SteelJoint, m: SteelModel, k: number): Array<{ hole: boolean }
 beforeEach(clear);
 
 describe('the steel of a model as it is built', () => {
-  it.each([['shed', () => exampleShed(tr)], ['building', () => exampleSteel(tr)]])('every meeting of the example %s has its joint, and no two pieces take the same place', (_, build) => {
-    build();
+  it.each([['shed', () => exampleShed(tr)], ['building', () => exampleSteel(tr)]])('every meeting of the example %s has its joint, and no two pieces take the same place', async (_, build) => {
+    await build();
     const m = buildSteel(), at = new Map<number, number>();
     expect(m.left).toEqual([]);
     for (const b of m.bars.values()) for (const n of b.nodes) at.set(n, (at.get(n) ?? 0) + 1);
@@ -60,9 +60,9 @@ describe('the steel of a model as it is built', () => {
     expect(steelClashes(m)).toEqual([]);
   });
 
-  it('a bolt goes through two pieces at least, and each of them has its hole', () => {
+  it('a bolt goes through two pieces at least, and each of them has its hole', async () => {
     for (const build of [() => exampleShed(tr), () => exampleSteel(tr)]) {
-      clear(); build();
+      clear(); await build();
       const m = buildSteel(), wrong: string[] = [];
       for (const j of m.joints) j.bolts.forEach((b, k) => {
         if (b.anchor) return;
@@ -73,8 +73,8 @@ describe('the steel of a model as it is built', () => {
     }
   });
 
-  it('weighs what the bars weigh, but for what is cut and what joins them', () => {
-    exampleSteel(tr);
+  it('weighs what the bars weigh, but for what is cut and what joins them', async () => {
+    await exampleSteel(tr);
     const m = buildSteel(), cut = [...m.bars.values()].reduce((t, b) => t + barWeight(b), 0);
     const axis = [...modelStore.elements.values()].reduce((t, e) => { const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!; return t + Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) * modelStore.sections.get(e.sectionId)!.a * 78.5; }, 0);
     expect(cut).toBeLessThan(axis);
@@ -143,8 +143,9 @@ describe('a purlin on its portal', () => {
 });
 
 describe('one joint for the drawing and for the check', () => {
-  it('reads a node as PRO does', () => {
-    exampleSteel(tr); solve();
+  it('reads a node as PRO does', async () => {
+    await exampleSteel(tr); solve();
+    expect(buildSteel().joints.some((j) => j.state === 'unread')).toBe(false);
     let n = 0;
     for (const node of modelStore.nodes.keys()) {
       const ids = [...modelStore.elements.values()].filter((e) => e.nodeI === node || e.nodeJ === node).map((e) => e.id), pro = typologyContext(node, ids);
@@ -155,17 +156,33 @@ describe('one joint for the drawing and for the check', () => {
     }
     expect(n).toBeGreaterThan(40);
   });
-  it('has no state of its own until it is calculated, and then says how far each one goes', () => {
-    exampleSteel(tr);
+  it('has no state of its own until it is calculated, and then says how far each one goes or why it does not say', async () => {
+    await exampleSteel(tr);
     expect(buildSteel().joints.some((j) => j.state === 'holds' || j.state === 'over')).toBe(false);
     solve();
-    const m = buildSteel(), plates = m.joints.filter((j) => j.kind === 'endPlate' || j.kind === 'base' || j.kind === 'finPlate');
-    expect(plates.every((j) => j.ratio !== undefined && j.ratio > 0)).toBe(true);
-    for (const j of plates) if (j.state !== 'unresolved') expect(j.state).toBe(j.ratio! <= 1 ? 'holds' : 'over');
+    const m = buildSteel(), plates = m.joints.filter((j) => j.kind === 'endPlate' || j.kind === 'base' || j.kind === 'finPlate' || j.kind === 'knee');
+    expect(plates.filter((j) => j.state === 'holds').length).toBeGreaterThan(40);
+    for (const j of plates) {
+      if (j.state === 'unresolved') expect([j.reason !== undefined || j.why !== undefined, j.ratio]).toEqual([true, undefined]);
+      else { expect(j.state).toBe(j.ratio! <= 1 ? 'holds' : 'over'); expect(j.ratio!).toBeGreaterThan(0.02); expect(j.ratio === 1).toBe(false); }
+    }
     expect(steelClashes(m)).toEqual([]);
   });
-  it('a tapered bar is joined with the depth it has where it meets', () => {
-    exampleShed(tr);
+  it.each([['shed', exampleShed], ['building', exampleSteel]])('the calculated %s has no two pieces in the same place, and no plate thicker than a bigger bolt would leave it', async (_, open) => {
+    await open(tr); solve();
+    const m = buildSteel();
+    expect(steelClashes(m)).toEqual([]);
+    expect(Math.max(...m.joints.flatMap((j) => j.parts.filter((p) => p.kind !== 'grout').map((p) => p.t)))).toBeLessThan(0.0351);
+  });
+  it('no loads on the combinations is no verification', async () => {
+    await exampleSteel(tr);
+    modelStore.adoptAnalysis({ selfWeight: [] });
+    for (const l of [...modelStore.loads]) modelStore.removeLoad((l.data as { id: number }).id);
+    solve();
+    expect(buildSteel().joints.some((j) => j.state === 'holds')).toBe(false);
+  });
+  it('a tapered bar is joined with the depth it has where it meets', async () => {
+    await exampleShed(tr);
     const m = buildSteel(), knee = m.joints.find((j) => j.kind === 'knee')!, apex = m.joints.find((j) => j.kind === 'apex')!, high = (j: SteelJoint) => { const ys = j.parts[0]!.outline.map((q) => q[1]); return Math.max(...ys) - Math.min(...ys); };
     expect(high(knee)).toBeGreaterThan(0.79);
     expect(high(apex)).toBeLessThan(0.6);

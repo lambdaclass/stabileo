@@ -24,6 +24,8 @@ export interface SteelJoint {
   on: string | null; bars: string[];
   parts: Part[]; bolts: Bolt[]; welds: Weld[];
   state: JointState;
+  /** What the joint sheet says of a design it cannot close, by its key. */
+  reason?: string;
   why?: JointWhy;
   /** The largest ratio of its checks. */
   ratio?: number;

@@ -88,7 +88,7 @@
   }
   async function steelExample(which: 'exampleShed' | 'exampleSteel') {
     busy = 'example';
-    try { const all = await import('../../../lib/building/examples-steel'); await tick(); all[which](tp); bimUi.levelId = currentBuilding().levels[0]!.id; bimUi.use('select'); bimUi.view = 'space'; }
+    try { const all = await import('../../../lib/building/examples-steel'); await tick(); await all[which](tp); bimUi.levelId = currentBuilding().levels[0]!.id; bimUi.use('select'); bimUi.view = 'space'; }
     finally { busy = ''; }
   }
   const fileName = () => (modelStore.model.name || 'project').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'project';

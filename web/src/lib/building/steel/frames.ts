@@ -1,7 +1,7 @@
 import type { XY } from '../../engine/physical/physical-frame';
 import { add, cross, dot, sub, type Vec3 } from '../solids';
 import type { Layout } from './design';
-import { acrossOf, along, flip, k3, plate, rect, stopAt, type FabBar } from './fab';
+import { clipped, acrossOf, along, flip, k3, plate, rect, stopAt, type FabBar } from './fab';
 import { bisector, faceOf, onFace, profileHere, upOf, type Face } from './face';
 import type { Here } from './meet';
 import { depthOf, widthOf, type Profile } from './profile';
@@ -42,7 +42,7 @@ export function endPlate(h: Here, on: Here, node: Vec3, l: Layout, bars: Bars, k
 /** Plates between the flanges of the bar that goes on, facing the flanges of the one that comes. */
 function stiffeners(on: Here, node: Vec3, f: Face, up: Vec3, depth: number, tf: number): Part[] {
   const p = profileHere(on), x = on.bar.x, half = (widthOf(p) - p.tw) / 2;
-  return [1, -1].flatMap((e) => [1, -1].map((s) => part('stiffener', along(node, [x, (Math.sign(dot(up, x)) || 1) * e * (depth / 2 - tf / 2)], [on.bar.y, s * (p.tw / 2 + half / 2)]), on.bar.y, f.n, Math.max(tf, 0.006), rect(-half / 2, half / 2, -(depthOf(p) / 2 - p.tf), depthOf(p) / 2 - p.tf))));
+  return [1, -1].flatMap((e) => [1, -1].map((s) => part('stiffener', along(node, [x, (Math.sign(dot(up, x)) || 1) * e * (depth / 2 - tf / 2)], [on.bar.y, s * (p.tw / 2 + half / 2)]), on.bar.y, f.n, Math.max(tf, 0.006), rect(-half / 2, half / 2, -depthOf(p), depthOf(p))))).map((q) => ({ ...q, outline: [1, -1].reduce((ring, s) => { const g = faceOf(on, k3(f.n, s)); return clipped(q, ring, { p: along(node, [g.n, g.d - g.t]), n: k3(g.n, -1) }); }, q.outline) }));
 }
 
 /** A plate welded to the face, beside the web of the beam that it is bolted to, which is notched where the flanges would meet. */
@@ -136,9 +136,9 @@ export function headOf(c: Here, rafter: Here, node: Vec3, over: number, bars: Ba
   return part('cap', along(top, [up, -t / 2], [u, shift]), u, v, t, rect(-reach[0]! / 2, reach[0]! / 2, -reach[1]! / 2, reach[1]! / 2));
 }
 export const made = (id: string, node: number | null, at: Vec3, on: string | null, bars: string[], m: Made): SteelJoint => {
-  const d = m.layout?.design, worst = d?.checks.length ? Math.max(...d.checks.map((c) => c.ratio)) : undefined;
+  const d = m.layout?.design, strength = d?.checks.filter((c) => c.unit !== 'mm') ?? [], worst = strength.length ? Math.max(...strength.map((c) => c.ratio)) : undefined;
   return {
-    id, node, at, kind: m.kind, on, bars, parts: m.parts, bolts: m.bolts, welds: m.welds, ...(m.why ? { why: m.why } : {}), ...(d ? { typology: d.kind, main: d.mainId } : {}), ...(worst !== undefined && m.layout!.checked ? { ratio: worst } : {}),
+    id, node, at, kind: m.kind, on, bars, parts: m.parts, bolts: m.bolts, welds: m.welds, ...(m.why ? { why: m.why } : {}), ...(d ? { typology: d.kind, main: d.mainId } : {}), ...(worst !== undefined && m.layout!.checked && d!.state !== 'unresolved' ? { ratio: worst } : {}), ...(d?.unresolvedKey && m.layout!.checked ? { reason: d.unresolvedKey } : {}),
     state: m.kind === 'open' ? 'open' : !m.layout ? 'unchecked' : !m.layout.checked ? 'unread' : m.why || d!.state === 'unresolved' ? 'unresolved' : d!.state === 'exceeded' ? 'over' : 'holds',
   };
 };

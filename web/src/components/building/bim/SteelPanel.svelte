@@ -28,7 +28,7 @@
   const joint = $derived(joints.get(bimUi.steel.picked)), bar = $derived(model.bars.get(bimUi.steel.picked)), held = $derived(bar ? model.joints.filter((j) => j.on === bar.id || j.bars.includes(bar.id)) : []);
   const weight = $derived([...model.bars.values()].reduce((w, b) => w + barWeight(b), 0) + model.joints.reduce((w, j) => w + partsWeight(j), 0));
   const counts = $derived(JOINT_STATES.map((s) => ({ s, n: model.joints.filter((j) => j.state === s).length })).filter((c) => c.n));
-  const groups = $derived(alike(listed, (j) => [j.kind, j.state, j.why, who([j.on, ...j.bars]), j.state === 'over' || j.state === 'holds' ? j.ratio?.toFixed(2) : ''].join('|')));
+  const groups = $derived(alike(listed, (j) => [j.kind, j.state, j.why, j.reason, who([j.on, ...j.bars]), j.state === 'over' || j.state === 'holds' ? j.ratio?.toFixed(2) : ''].join('|')));
   const hits = $derived(alike(clashes, (c) => [name(c.a), name(c.b)].sort().join('|')));
   const next = <T,>(list: readonly T[], now: number): T => list[(now + 1) % list.length]!;
   let hit = $state('');
@@ -38,7 +38,7 @@
 
 {#snippet row(list: readonly SteelJoint[])}
   {@const j = list[0]!}{@const at = list.findIndex((x) => x.id === bimUi.steel.picked)}
-  <button class="row" class:on={at >= 0} onclick={() => show(next(list, at))} data-testid="steel-joint"><i style:background={colour(j)}></i><span><b>{t(`bim.steel.kind.${j.kind}`)}</b><small>{who([j.on, ...j.bars])}</small>{#if j.why}<small class="why">{t(`bim.steel.why.${j.why}`)}</small>{/if}</span><em>{#if list.length > 1}<b>{at >= 0 ? `${at + 1} / ` : '× '}{list.length}</b>{/if}{j.ratio !== undefined && j.state !== 'unresolved' ? `${Math.round(j.ratio * 100)} %` : t(`bim.steel.state.${j.state}`)}</em></button>
+  <button class="row" class:on={at >= 0} onclick={() => show(next(list, at))} data-testid="steel-joint"><i style:background={colour(j)}></i><span><b>{t(`bim.steel.kind.${j.kind}`)}</b><small>{who([j.on, ...j.bars])}</small>{#if j.why}<small class="why">{t(`bim.steel.why.${j.why}`)}</small>{:else if j.reason}<small class="why">{t(j.reason)}</small>{/if}</span><em>{#if list.length > 1}<b>{at >= 0 ? `${at + 1} / ` : '× '}{list.length}</b>{/if}{j.ratio !== undefined && j.state !== 'unresolved' ? `${Math.round(j.ratio * 100)} %` : t(`bim.steel.state.${j.state}`)}</em></button>
 {/snippet}
 
 <aside bind:this={side} data-testid="steel-panel">
@@ -47,6 +47,7 @@
     <section class="one" data-testid="steel-one">
       <h3>{t(`bim.steel.kind.${joint.kind}`)}<em style:--c={colour(joint)}>{t(`bim.steel.state.${joint.state}`)}</em></h3>
       {#if joint.why}<p class="why">{t(`bim.steel.why.${joint.why}`)}</p>{/if}
+      {#if joint.reason}<p class="why">{t(joint.reason)}</p>{/if}
       <dl>
         <dt>{t('bim.steel.members')}</dt><dd>{#each [joint.on, ...joint.bars].filter((x): x is string => !!x) as id (id)}<button class="link" onclick={() => (bimUi.steel.picked = id)}>{name(id)}</button>{/each}</dd>
         {#if joint.parts.length}<dt>{t('bim.steel.plates')}</dt><dd>{#each platesOf(joint) as p, i (i)}<span>{p.n > 1 ? `${p.n} × ` : ''}{saySize(p.w)} × {saySize(p.h)} × {saySize(p.t)}</span>{/each}</dd>{/if}

@@ -7,9 +7,9 @@ import { sizeTypology, type JointMember, type JointSection, type Typology, type 
 
 interface EndForces { N: number; V: number; M: number; Mw: number }
 type Ends = Map<number, [EndForces, EndForces]>;
-let read: { of: unknown; ends: Ends } | null = null;
+let read: { of: unknown; ends: Ends | null } | null = null;
 
-/** The largest end forces of every member over the combinations, as the joints are designed for; null without results. */
+/** The largest end forces of every member over the combinations, as the joints are designed for; null without results, and where no combination loads anything. */
 function forces(): Ends | null {
   if (designCombinationsWithheld()) return null;
   const perCombo = jointCombinations();
@@ -26,8 +26,9 @@ function forces(): Ends | null {
     }
     ends.set(f.elementId, had);
   }
-  read = { of, ends };
-  return ends;
+  const some = [...ends.values()].some((two) => two.some((e) => Math.abs(e.N) + e.V + e.M + e.Mw > 1e-9));
+  read = { of, ends: some ? ends : null };
+  return read.ends;
 }
 /** The profile a member has at one of its ends, as the typologies take it: the one at that end where it is of variable section. */
 function sectionAt(id: number, atI: boolean): JointSection | null {
@@ -54,6 +55,14 @@ export function contextAt(nodeId: number, elementIds: readonly number[]): Typolo
 /** What a joint is made of, mm: the plate and where its bolts go in it, from the design that is checked. */
 export interface Layout { kind: Typology; w: number; h: number; t: number; d: number; leg: number; rows: number; bolts: Array<[number, number]>; stiffeners: boolean; plates: number; design: TypologyDesign; /** Whether forces were read for it. */ checked: boolean }
 
+const DIAMETERS = [16, 20, 22, 24, 27];
+/** The thinnest plate that holds over the bolts there are: a bigger bolt before a plate nobody would cut. */
+function proposal(kind: Typology, ctx: TypologyContext, mainId: number, start: Parameters<typeof sizeTypology>[3]): TypologyDesign {
+  const first = sizeTypology(kind, ctx, mainId, start);
+  if (kind.startsWith('base') || first.state === 'unresolved' || first.params.plateT <= 15) return first;
+  return DIAMETERS.map((boltD) => sizeTypology(kind, ctx, mainId, { ...start, boltD })).reduce((best, d) => (d.state === 'designed' && (best.state !== 'designed' || d.params.plateT < best.params.plateT) ? d : best), first);
+}
+const WEAK = 'joint.typ.unresolved.weakAxisMoment';
 const sized = new Map<string, TypologyDesign>();
 let sizedFor: unknown = null;
 
@@ -65,7 +74,13 @@ export function layoutFor(kind: Typology, ctx: TypologyContext, mainId: number, 
   const main = ctx.members.find((m) => m.id === mainId)!, r = (v: number) => Math.round(v * 10) / 10;
   const key = JSON.stringify([kind, least, stated, ctx.code, ctx.support, [main, ...ctx.members.filter((m) => m !== main)].map((m) => [m.kind, m.section?.name, r(m.N), r(m.V), r(m.M), r(m.Mw ?? 0), r(m.inclination), m.released])]);
   let d = sized.get(key);
-  if (!d) { d = sizeTypology(kind, ctx, mainId, { ...stated, ...(least?.plateT ? { plateT: Math.max(least.plateT, stated?.plateT ?? 0) } : {}) }); sized.set(key, d); }
+  if (!d) {
+    const start = { ...stated, ...(least?.plateT ? { plateT: Math.max(least.plateT, stated?.plateT ?? 0) } : {}) };
+    d = stated ? sizeTypology(kind, ctx, mainId, start) : proposal(kind, ctx, mainId, start);
+    // What the sheet leaves open for a moment about the weak axis is drawn with the size the rest asks for, and stays open.
+    if (d.unresolvedKey === WEAK) d = { ...(stated ? sizeTypology : proposal)(kind, { ...ctx, members: ctx.members.map((m) => ({ ...m, Mw: 0 })) }, mainId, start), state: 'unresolved', unresolvedKey: WEAK };
+    sized.set(key, d);
+  }
   const first = d.parts[0], c = first?.center, rel = (p: { x: number; y: number; z: number }, a: { x: number; y: number; z: number }) => ((p.x - c!.x) * a.x + (p.y - c!.y) * a.y + (p.z - c!.z) * a.z) * 1000;
   return {
     kind, w: (first?.size[0] ?? 0) * 1000, h: (first?.size[1] ?? 0) * 1000, t: d.params.plateT, d: kind.startsWith('base') ? d.params.anchorD ?? 20 : d.params.boltD, leg: d.params.weldLeg, rows: d.params.rows,

@@ -31,8 +31,9 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('steel-joint').filter({ hasText: 'End plate' }).first().click();
       await expect(page.getByTestId('steel-one')).toContainText('Not calculated');
       await solveModel(page);
-      await expect(page.getByTestId('steel-one')).toContainText('%');
       await expect(page.getByTestId('steel-one')).not.toContainText('Not calculated');
+      await page.getByTestId('steel-joint').filter({ hasText: 'End plate' }).filter({ hasText: '%' }).first().click();
+      await expect(page.getByTestId('steel-one')).toContainText('Verifies');
       await page.getByTestId('opt-steel').uncheck();
       await expect(page.getByTestId('steel-panel')).toHaveCount(0);
     });
