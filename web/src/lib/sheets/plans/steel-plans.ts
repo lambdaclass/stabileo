@@ -13,7 +13,7 @@ import type { Tr } from './details';
 
 type V3 = { x: number; y: number; z: number };
 export interface SteelMember { name: string; a: V3; b: V3; profile: string; role: 'column' | 'beam' | 'brace' }
-export interface SteelBase { name: string; at: { x: number; y: number }; N: number; B: number; t: number; anchors: Array<{ x: number; y: number }>; anchorD: number; kind: string }
+export interface SteelBase { name: string; at: { x: number; y: number }; N: number; B: number; t: number; anchors: Array<{ x: number; y: number }>; anchorD: number; /** What the table says of them. */ label: string; kind: string }
 export interface JointSheetPart { kind: string; center: V3; u: V3; v: V3; size: [number, number, number] }
 export interface SteelJointSheet { name: string; kind: string; parts: JointSheetPart[]; members: SteelMember[]; at: V3; params: Array<[string, string]> }
 
@@ -88,7 +88,7 @@ export function anchorPlan(bases: readonly SteelBase[], axes: readonly PlanAxis[
   const plan = finish('anchor-plan', tr('plan.steel.anchorPlan'), out, pts, s);
   const t = drawTable({
     columns: [{ label: tr('plan.found.name'), width: 18 }, { label: tr('plan.steel.base'), width: 30 }, { label: tr('plan.steel.plate'), width: 40, align: 'center' }, { label: tr('plan.steel.anchors'), width: 34, align: 'center' }],
-    rows: bases.map((b) => [b.name, b.kind, `${Math.round(b.N)}×${Math.round(b.B)}×${Math.round(b.t)}`, `${b.anchors.length} Ø${b.anchorD}`]),
+    rows: bases.map((b) => [b.name, b.kind, `${Math.round(b.N)}×${Math.round(b.B)}×${Math.round(b.t)}`, b.label]),
   });
   return [plan, { key: 'anchor-table', title: tr('plan.steel.plateTable'), primitives: t.primitives, width: t.width, height: t.height, origin: { x: 0, y: 0 }, paper: true }];
 }

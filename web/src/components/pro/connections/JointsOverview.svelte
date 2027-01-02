@@ -27,7 +27,7 @@
             <td>{r.kind ? t(`joint.typ.kind.${r.kind}`) : '—'}</td>
             <td>{r.state ? t(`joint.typ.state.${r.state}`) : t('joint.typ.state.none')}</td>
             <td class="num">{r.worst !== null ? r.worst.toFixed(2) : ''}</td>
-            <td class="why">{r.unresolvedKey ? jointReason(r.unresolvedKey, r.unresolvedMoment) : r.assumptions.map((a) => t(a)).join(' ')}</td>
+            <td class="why">{r.unresolvedKey ? jointReason(r.unresolvedKey, r.unresolvedMoment) : r.assumptions.map((a) => tp(a, r.assumptionValues)).join(' ')}</td>
           </tr>
         {/each}
       </tbody>

@@ -70,17 +70,23 @@ describe('a base with a brace', () => {
     expect(check(d, 'base.bearing')).toBeUndefined();
     expect(check(d, 'base.interaction')).toBeDefined();
   });
-  it('is sized for it and left open: the heads of the anchors and the edges are not read, nor the weld of the brace', () => {
-    const { foot } = braced(200), d = proposed(foot);
-    expect([d.kind, d.state, d.unresolvedKey]).toEqual(['basePinned', 'unresolved', 'joint.typ.unresolved.baseUplift']);
+  it('is designed for it, and says what concrete it counts on and that the weld of the brace is not', () => {
+    const { foot } = braced(100), d = proposed(foot);
+    expect([d.kind, d.state, d.unresolvedKey]).toEqual(['basePinned', 'designed', undefined]);
     expect(Math.max(...d.checks.map((c) => c.ratio))).toBeLessThanOrEqual(1);
-    expect(d.params.anchorD! * d.params.anchors!).toBeGreaterThan(80);
-    expect(d.assumptions).toContain('joint.typ.assume.baseOthers');
+    for (const k of ['uplift', 'breakout', 'pullout', 'anchorSteelShear', 'breakoutShear']) expect(check(d, `base.${k}`), k).toBeDefined();
+    expect(d.assumptions).toEqual(expect.arrayContaining(['joint.typ.assume.anchorage', 'joint.typ.assume.anchorNut', 'joint.typ.assume.baseOthers']));
+    expect(d.assumptionValues).toMatchObject({ embed: d.params.anchorEmbed, edge: 1.5 * d.params.anchorEmbed! });
+  });
+  it('does not pass with more shear than that concrete takes towards its edge', () => {
+    const d = proposed(braced(200).foot);
+    expect([d.state, d.unresolvedKey]).toEqual(['exceeded', 'joint.typ.unresolved.limits']);
+    expect(check(d, 'base.breakoutShear')!.ratio).toBeGreaterThan(1);
   });
   it('without the push is the base of its column, and designed', () => {
     const { foot, column } = braced(0);
     expect(proposed(foot).state).toBe('designed');
-    expect(check(designTypology('basePinned', read(foot), P, column), 'base.bearing')!.demand).toBeCloseTo(50000 / 300 ** 2, 2);
+    expect(check(designTypology('basePinned', read(foot), P, column), 'base.bearing')!.demand).toBeCloseTo(50000 / (370 * 300), 2);
   });
   it('and by NBR 8800 it is lifted too', () => {
     const { foot, column } = braced(200), d = designTypology('basePinned', { ...read(foot), code: 'nbr8800' }, { ...P, plateT: 30 }, column);
@@ -108,8 +114,8 @@ describe('the combinations of a base', () => {
   it('a small uplift is not hidden by a larger compression', () => {
     const p = post(300, 0, [[1.4, 1], [-0.1, 1]]), d = designTypology('basePinned', { ...read(p.foot), support: 'pinned' }, P, p.column);
     expect(check(d, 'base.uplift')!.demand).toBeCloseTo(30 / 4, 6);
-    expect(check(d, 'base.bearing')!.demand).toBeCloseTo(420000 / 300 ** 2, 6);
-    for (const code of ['cirsoc301', 'nbr8800'] as const) expect(sizeTypology('basePinned', { ...read(p.foot), support: 'pinned', code }, p.column)).toMatchObject({ state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.baseUplift' });
+    expect(check(d, 'base.bearing')!.demand).toBeCloseTo(420000 / (370 * 300), 6);
+    for (const code of ['cirsoc301', 'nbr8800'] as const) expect(sizeTypology('basePinned', { ...read(p.foot), support: 'pinned', code }, p.column)).toMatchObject({ state: 'designed' });
   });
 });
 

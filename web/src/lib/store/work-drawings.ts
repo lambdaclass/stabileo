@@ -65,6 +65,8 @@ import { expandKey, siteData } from './site.svelte';
 import { builtBy, phaseEnd } from '../engine/site/phases';
 import { phasePlan, phaseSchedule, type PhaseGeometry } from '../sheets/plans/phase-plans';
 import { caseNameShown } from '../axes/case-names';
+import { headPlateThickness } from '../connection/anchor-concrete';
+import type { TypologyParams } from '../connection/typology';
 
 /** What a set can contain, in the order it is issued. `detailing` is the assemblies' own drawings. */
 export const PLAN_KINDS = ['notes', 'loads', 'formwork', 'setout', 'columns', 'colElev', 'beams', 'slabs', 'walls', 'detailing', 'foundations', 'fdnLoads', 'punching', 'stairs', 'tendons', 'steel', 'anchors', 'joints', 'bbs', 'details', 'corbels', 'phases'] as const;
@@ -585,12 +587,15 @@ function jointDesigns() {
   return steelJoints().map((j) => ({ ...j, design: jointDesignStore.designFor(j.nodeId, j.elementIds).typology })).filter((j) => j.design && j.design.state !== 'unresolved');
 }
 
+/** How many anchors, their diameter and, where the joint gives them, their depth in the concrete and the plate under the nut. */
+const anchorLabel = (n: number, p: TypologyParams) => `${n} Ø${p.anchorD ?? 20}${p.anchorEmbed ? ` × ${p.anchorEmbed}` : ''}${p.anchorHead ? ` + ${p.anchorHead}×${p.anchorHead}×${headPlateThickness(p.anchorD ?? 20, p.anchorHead)}` : ''}`;
+
 function anchors(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
   const up = uprightJoint();
   const bases: SteelBase[] = jointDesigns().filter((j) => j.design!.kind === 'basePinned' || j.design!.kind === 'baseFixed').map((j, i) => {
     const n = up(nodeAt(j.nodeId)), p = j.design!.params;
     return {
-      name: `PB${i + 1}`, at: { x: n.x, y: n.y }, N: p.plateN ?? 300, B: p.plateB ?? 300, t: p.plateT, anchorD: p.anchorD ?? 20,
+      name: `PB${i + 1}`, at: { x: n.x, y: n.y }, N: p.plateN ?? 300, B: p.plateB ?? 300, t: p.plateT, anchorD: p.anchorD ?? 20, label: anchorLabel(j.design!.parts.filter((q) => q.kind === 'anchor').length, p),
       anchors: j.design!.parts.filter((q) => q.kind === 'anchor').map((q) => { const o = up(q.center); return { x: o.x, y: o.y }; }), kind: c.tr(`joint.typ.kind.${j.design!.kind}`),
     };
   });
@@ -628,7 +633,7 @@ function joints(c: PlanContext): DrawingInput[] {
       [c.tr('plan.steel.p.plateT'), `${p.plateT} mm`], [c.tr('plan.steel.p.bolts'), `Ø${p.boltD} ${p.boltGrade}`], [c.tr('plan.steel.p.rows'), String(p.rows)], [c.tr('plan.steel.p.weld'), `${p.weldLeg} mm`],
       // Plate plan and anchors are a base's; the other typologies carry them as defaults only.
       ...(base(d.kind) && p.plateN ? [[c.tr('plan.steel.p.plate'), `${p.plateN}×${p.plateB ?? p.plateN}`] as [string, string]] : []),
-      ...(base(d.kind) && p.anchors ? [[c.tr('plan.steel.p.anchors'), `${p.anchors} Ø${p.anchorD ?? 20}`] as [string, string]] : []),
+      ...(base(d.kind) && p.anchors ? [[c.tr('plan.steel.p.anchors'), anchorLabel(d.parts.filter((q) => q.kind === 'anchor').length, p)] as [string, string]] : []),
     ];
     return jointSheet({ name: `U${i + 1}`, kind: c.tr(`joint.typ.kind.${d.kind}`), parts: d.parts.map((q) => ({ ...q, center: up(q.center), u: up(q.u), v: up(q.v) })), members, at: up(nodeAt(j.nodeId)), params }, c.tr);
   });

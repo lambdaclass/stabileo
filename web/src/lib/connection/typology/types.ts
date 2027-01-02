@@ -63,6 +63,8 @@ export interface TypologyParams {
   stiffeners?: boolean;
   /** Base plate plan, mm, and anchors. */
   plateN?: number; plateB?: number; anchorD?: number; anchors?: number;
+  /** Anchors in the concrete, mm: their depth, the side of the square plate under the nut (absent, the nut alone) and, when known, the distance from them to the edge of the concrete. */
+  anchorEmbed?: number; anchorHead?: number; anchorEdge?: number;
 }
 
 export interface TypologyCheck { key: string; labelKey: string; demand: number; capacity: number; unit: string; ratio: number }
@@ -86,4 +88,6 @@ export interface TypologyDesign {
   mainId?: number;
   /** What the design assumed for want of data, locale keys. */
   assumptions?: string[];
+  /** The values those texts name, mm. */
+  assumptionValues?: Record<string, number>;
 }
