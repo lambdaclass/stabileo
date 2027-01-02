@@ -80,6 +80,11 @@ def cases():
                         hypotheses=['a slab on nine columns meshed in shells, with one shell left out beside the middle column, solved and taken to the sheets of the project\'s code',
                                     'no stress crosses an opening: the two-way shear of the column beside it has less section for it, and that of a corner column a bay away keeps its own'], load={},
                         expect=[presence('beside.punching', 'reduced', source='statics'), presence('corner.punching', 'not-reduced', source='statics')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/rib-strips/%s' % country, group='rib-strips',
+                        inputs=dict(country=country, ribs=dict(width_m=6.0, bay_m=5.0, beam_b_mm=300, beam_h_mm=1000, strip_mm=300, h_mm=300, topping_mm=50, rib_mm=120, spacing_mm=600, dead_kPa=1.0)),
+                        hypotheses=['two bays of a ribbed slab over a beam, cast solid 300 mm from the faces of its beams, solved and taken to the sheets of the project\'s code',
+                                    'the ribs are of one piece with the solid strip: each runs from the first beam to the last, and the sagging in a bay and its share of the hogging over the beam make up no less than the moment of the bay on its own, w l^2 / 8 at its middle, whatever the code'], load={},
+                        expect=[presence('rib.run', 'beam-to-beam', source='statics'), presence('bay.moment', 'in-equilibrium', source='statics')], required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):

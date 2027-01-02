@@ -16,6 +16,7 @@
 import type { SlabBand, SlabPanelReinforcement } from '../../design-contract/reinforcement';
 import { woodArmer, SHRINKAGE_RATIO } from './slab-design';
 import { bandContains, bandShare } from './slab-bands';
+import { coverBoxes } from '../../model/plan-boxes';
 import { flexuralSteel, type RibbedGeometry } from '../design/slabs/ribbed';
 
 export interface PanelElement {
@@ -319,20 +320,12 @@ function ribBase(p: PanelInput, ribs: PanelRibs): SlabPanelReinforcement['base']
 
 /**
  * The solid zones of a ribbed panel (drops and solid bands: elements as deep as the ribs or
- * deeper), each as the plan box of its touching elements, with the solid minimum of 24.4.3.2 at
+ * deeper), each as the plan boxes that cover its elements, with the solid minimum of 24.4.3.2 at
  * its bottom both ways over what the rib base already gives.
  */
 function solidBands(p: PanelInput, ribs: PanelRibs, base: SlabPanelReinforcement['base']): SlabBand[] {
   const solid = p.elements.filter((e) => !isRibZone(e, ribs));
-  const box = (e: PanelElement) => ({ x0: e.cx - e.sx / 2, x1: e.cx + e.sx / 2, y0: e.cy - e.sy / 2, y1: e.cy + e.sy / 2 });
-  const zones: Array<{ x0: number; x1: number; y0: number; y1: number; t: number }> = [];
-  for (const e of solid) {
-    const b = { ...box(e), t: e.thickness };
-    const touching = zones.filter((z) => z.x0 <= b.x1 + 1e-3 && z.x1 >= b.x0 - 1e-3 && z.y0 <= b.y1 + 1e-3 && z.y1 >= b.y0 - 1e-3);
-    const merged = touching.reduce((m, z) => ({ x0: Math.min(m.x0, z.x0), x1: Math.max(m.x1, z.x1), y0: Math.min(m.y0, z.y0), y1: Math.max(m.y1, z.y1), t: Math.min(m.t, z.t) }), b);
-    for (const z of touching) zones.splice(zones.indexOf(z), 1);
-    zones.push(merged);
-  }
+  const zones = coverBoxes(solid.map((e) => ({ x0: e.cx - e.sx / 2, x1: e.cx + e.sx / 2, y0: e.cy - e.sy / 2, y1: e.cy + e.sy / 2 }))).map((z) => ({ ...z, t: Math.min(...z.from.map((i) => solid[i]!.thickness)) }));
   const out: SlabBand[] = [];
   zones.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((z, i) => {
     for (const dir of ['x', 'y'] as const) {

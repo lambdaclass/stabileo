@@ -1,7 +1,11 @@
 import { ribbedProperties, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
 import { CONCRETE_UNIT_WEIGHT, hollowCore } from './slab-catalogue';
 
-export interface Ribs { h: number; c: number; spacing: number; rib: number }
+export interface Ribs {
+  h: number; c: number; spacing: number; rib: number;
+  /** How far the slab is solid past the faces of the beams and walls it rests on, m (`solid-strips.ts`); absent or zero, its ribs reach them. */
+  solid?: number;
+}
 export const DEFAULT_RIBS: Ribs = { h: 0.3, c: 0.05, spacing: 0.6, rib: 0.12 };
 const MIN_RIBBED_DEPTH = 0.15;
 /** A waffle is solid over its columns, a sixth of the span to each side of them (`seatDropPanels`). */

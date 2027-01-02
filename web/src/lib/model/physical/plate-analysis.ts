@@ -3,7 +3,7 @@ import { cross, dot, type Vec3 } from '../edit/affine';
 import { pieceOf, type PieceModel } from '../curve-entity';
 import {
   arcInterior, boxOf, boxesMeet, circleThrough, externalFeatures, frameOfLoop, memberChains, nearPlate, nodeAt, onOutline, pairBoxes, plateBox, plateGeometry, plateKindOf, plateLoops,
-  PLANE_TOL, type Box, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
+  PLANE_TOL, type Box, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, stripSides, type ArcSampler, type PlateFrame, type PlateMeshSpec,
 } from './plate';
 
 type Shell = { id: number; nodes: readonly number[]; curved?: boolean };
@@ -197,7 +197,7 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains, walls }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains, walls, sides: stripSides(plateSurfaceOf(group), geo) }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';

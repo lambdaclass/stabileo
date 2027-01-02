@@ -12,8 +12,7 @@ import { patchGroupData } from './declare';
 import { firstMaterial, ribSystem, ribWeight } from './slab-ribs';
 import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { addDropLoads, addSlabLoad, precastModel, ribbedGeometry, ribbedModel, weighsSlab, type Ribs } from './slab-systems';
-import { area, areaInConvex } from '../../plan-reading/geometry';
-import type { Pt } from '../../plan-reading/types';
+import { areaInZones, outlineArea } from './solid-strips';
 
 interface System { loadId?: number }
 type Zone = { outline: Array<[number, number]> };
@@ -26,9 +25,8 @@ const loadOf = (id: number) => modelStore.model.groups.get(id)?.data as { q?: nu
 
 /** The slab's area less its holes and its solid heads, which hold no ribs, m². */
 function ribbedArea(o: SlabOutline, zones: readonly Zone[]): number {
-  const [outer, ...holes] = [o.pts, ...o.holes].map((loop) => loop.map((p): Pt => [p.x, p.y]));
-  const less = (of: (loop: Pt[]) => number) => of(outer!) - holes.reduce((t, h) => t + of(h), 0);
-  return less(area) - zones.reduce((t, z) => t + less((loop) => areaInConvex(loop, z.outline)), 0);
+  const whole = [o.pts, ...o.holes].map((loop) => outlineArea(loop.map((p) => [p.x, p.y] as const))).reduce((t, a) => t - a);
+  return whole - areaInZones(o.pts, o.holes, zones.map((z) => z.outline));
 }
 
 /** What the analysis multiplies the weight of these members by, downward: in the case given, or in the first that weighs them all. */
@@ -80,7 +78,7 @@ function settlement(o: SlabOutline, ribs: { ids: number[]; m3: number }): (() =>
   if (caseId === null) return null;
   const factor = weightFactor(ribs.ids, caseId), q = seated + factor * (ribWeight(s, rho) - rho * ribs.m3 / m2);
   if (loadId === undefined && (factor === 0 || Math.abs(q) < NONE)) return null;
-  const from = loadId !== undefined ? loadOf(loadId)!.q! : 0, heads = d.typology === 'waffle' && zones.length > 0 && !d.dropLoads?.length && Math.abs(q) >= NONE;
+  const from = loadId !== undefined ? loadOf(loadId)!.q! : 0, heads = zones.length > 0 && !d.dropLoads?.length && Math.abs(q) >= NONE;
   if (Math.abs(q - from) < SAME && own.loadId === loadId && !heads) return null;
   return () => {
     const id = loadId ?? addSlabLoad(o.id, caseId, q);

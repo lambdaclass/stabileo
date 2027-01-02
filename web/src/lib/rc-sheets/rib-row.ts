@@ -14,6 +14,8 @@ export interface RibAdopted {
   topping?: { dia: number; spacing: number };
   /** Top mesh over the solid heads round the columns. */
   heads?: { dia: number; spacing: number };
+  /** The mesh of the solid strips over the beams and walls: both ways, at the top and at the bottom. */
+  strips?: { dia: number; spacing: number };
 }
 
 export interface RibContext {
@@ -30,7 +32,7 @@ export interface RibRow {
   demand: RibDemand;
   proposed: RibAdopted; adopted: RibAdopted; isAdopted: boolean;
   /** Steel each rib asks below and above, m²; Av/s, m²/m; null where no ductile rib carries it. */
-  req: { bottom: number | null; top: number | null; avs: number | null; topping?: number; heads?: number | null };
+  req: { bottom: number | null; top: number | null; avs: number | null; topping?: number; heads?: number | null; strips?: number | null };
   /** Development of the bottom and top bars past where they are needed, m; their cover, m. */
   ld: { bottom: number; top: number }; cover: number;
   verifications: CheckLine[]; status: RowStatus; utilization: number; steps: StepGroup[];
@@ -75,7 +77,8 @@ const area = (b: { count: number; dia: number }) => b.count * barArea(b.dia) * 1
  * shear on the web without stirrups where the code allows it and with them past that, its
  * proportions and depth by the code; and with the slab's first way, the topping's mesh.
  */
-export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefined, fmt: Fmt, code: SheetCode): RibRow {
+export function ribRow(d: RibDemand, given: RibContext, adopted: RibAdopted | undefined, fmt: Fmt, code: SheetCode): RibRow {
+  const z = d.zones, c = { ...given, ...(z && given.topping ? { topping: { m: z.topping } } : {}), ...(z && given.heads ? { heads: { h: given.heads.h, m: z.heads } } : {}), ...(z ? { strips: { h: d.h, m: z.strips } } : {}) };
   const R = ribRules(code), m = { fc: c.fc, fy: c.fy };
   const shape: RibShape = { bw: d.bw, h: d.h, hf: d.hf, bf: d.spacing };
   const guess = 12, mesh0 = c.meshDiameters[0] ?? 6;
@@ -85,7 +88,9 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const topReq = d.mNeg.value > 1e-6 ? ribSteel(R, d.mNeg.value, shape, dTop(guess), false, m) : 0;
   const minB = R.asMin(d.bw, dBot(guess), m, { shape, sagging: true }), minT = d.mNeg.value > 1e-6 ? R.asMin(d.bw, dTop(guess), m, { shape, sagging: false }) : 0;
   const bottom = barsFor(Math.max(bottomReq ?? minB, minB), d.bw, c.cover, c.diameters, 3);
-  const top = barsFor(Math.max(topReq ?? 0, minT, barArea(10) * 1e-4), d.spacing, c.cover, c.diameters, 4);
+  const over = d.mSolid?.value ?? 0, whole: RibShape = { bw: d.spacing, h: d.h, hf: d.h, bf: d.spacing };
+  const overReq = over > 1e-6 ? ribSteel(R, over, whole, dTop(guess), false, m) : 0;
+  const top = barsFor(Math.max(topReq ?? 0, overReq ?? 0, minT, barArea(10) * 1e-4), d.spacing, c.cover, c.diameters, 4);
   const avsReq = R.stirrups(d.vu.value, d.bw, dBot(bottom.dia), area(bottom), m);
   const legs: 1 | 2 = d.bw >= 0.12 ? 2 : 1;
   const sMaxSt = R.stirrupSpacing(dBot(bottom.dia));
@@ -94,13 +99,16 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const toppingReq = tp && c.topping ? Math.max(tp.asMin, ribSteel(R, Math.abs(c.topping.m), { bw: 1, h: d.hf, hf: d.hf, bf: 1 }, d.hf / 2, false, m) ?? tp.asMin) : undefined;
   const head = c.heads ? { tp: R.topping(c.heads.h, m), dh: c.heads.h - c.cover - 0.006 } : null;
   const headsReq = head && c.heads ? ribSteel(R, c.heads.m, { bw: 1, h: c.heads.h, hf: c.heads.h, bf: 1 }, head.dh, false, m) : undefined;
+  const strip = c.strips ? { tp: R.topping(c.strips.h, m), d: c.strips.h - c.cover - 0.012 } : null;
+  const stripsReq = strip && c.strips ? ribSteel(R, c.strips.m, { bw: 1, h: c.strips.h, hf: c.strips.h, bf: 1 }, strip.d, false, m) : undefined;
   const proposed: RibAdopted = { bottom, top, ...(stirrups ? { stirrups } : {}), ...(tp && toppingReq !== undefined ? { topping: meshFor(toppingReq, tp.sMax, c.meshDiameters) } : {}),
-    ...(head && headsReq !== undefined ? { heads: meshFor(Math.max(headsReq ?? head.tp.asMin, head.tp.asMin), Math.min(head.tp.sMax, 0.25), c.meshDiameters) } : {}) };
+    ...(head && headsReq !== undefined ? { heads: meshFor(Math.max(headsReq ?? head.tp.asMin, head.tp.asMin), Math.min(head.tp.sMax, 0.25), c.meshDiameters) } : {}),
+    ...(strip && stripsReq !== undefined ? { strips: meshFor(Math.max(stripsReq ?? strip.tp.asMin, strip.tp.asMin), Math.min(strip.tp.sMax, 0.25), c.meshDiameters) } : {}) };
   const a = adopted ?? proposed;
 
   const db = dBot(a.bottom.dia), dt = dTop(a.top.dia);
   const asB = area(a.bottom), asT = area(a.top);
-  const pos = R.flexure(asB, shape, db, true, m), neg = R.flexure(asT, shape, dt, false, m);
+  const pos = R.flexure(asB, shape, db, true, m), neg = R.flexure(asT, shape, dt, false, m), solid = R.flexure(asT, whole, dt, false, m);
   const asMin = R.asMin(d.bw, db, m, { shape, sagging: true });
   const vc = R.vc(d.bw, db, asB, m);
   const avs = R.stirrups(d.vu.value, d.bw, db, asB, m);
@@ -116,6 +124,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
     ...limits.map((l) => check(l.label, l.ok, { clause: l.clause, demand: l.demand, capacity: l.capacity })),
     check('rcSheets.v.ribFlexPos', d.mPos.value <= pos.phiMn + 1e-6 && pos.ductile, { clause: R.clause.flexure, demand: knm(d.mPos.value), capacity: `${bars(a.bottom)} · φMn = ${knm(pos.phiMn)}`, ratio: ratioOf(d.mPos.value, pos.phiMn) }),
     ...(d.mNeg.value > 1e-6 ? [check('rcSheets.v.ribFlexNeg', d.mNeg.value <= neg.phiMn + 1e-6 && neg.ductile, { clause: R.clause.flexure, demand: knm(d.mNeg.value), capacity: `${bars(a.top)} · φMn = ${knm(neg.phiMn)}`, ratio: ratioOf(d.mNeg.value, neg.phiMn) })] : []),
+    ...(over > 1e-6 ? [check('rcSheets.v.ribFlexSolid', over <= solid.phiMn + 1e-6 && solid.ductile, { clause: R.clause.flexure, demand: knm(over), capacity: `${bars(a.top)} · φMn = ${knm(solid.phiMn)}`, ratio: ratioOf(over, solid.phiMn) })] : []),
     check('rcSheets.v.ribMin', asB >= asMin - 1e-12, { clause: R.clause.min, demand: cm2(asMin), capacity: cm2(asB), ratio: ratioOf(asMin, asB) }),
     check('rcSheets.v.ribShear', shearOk, avs === null
       ? { clause: R.clause.stirrups, demand: kn(d.vu.value), capacity: '—' }
@@ -127,6 +136,10 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
       const cap = hm ? R.flexure((barArea(hm.dia) * 1e-4) / hm.spacing, { bw: 1, h: c.heads!.h, hf: c.heads!.h, bf: 1 }, head.dh, false, m) : { phiMn: 0, ductile: false };
       return check('rcSheets.v.ribHeads', !!hm && need !== null && c.heads!.m <= cap.phiMn + 1e-6 && cap.ductile, { clause: R.clause.flexure, demand: `${fmt(c.heads!.m, 1)} kN·m/m`, capacity: hm ? `Ø${hm.dia} c/${fmt(hm.spacing * 100, 1)} · φMn = ${fmt(cap.phiMn, 1)} kN·m/m` : '—', ratio: ratioOf(c.heads!.m, cap.phiMn) });
     })(headsReq, a.heads)] : []),
+    ...(strip && c.strips ? [((need, sm) => {
+      const as = sm ? (barArea(sm.dia) * 1e-4) / sm.spacing : 0, cap = sm ? R.flexure(as, { bw: 1, h: need.h, hf: need.h, bf: 1 }, strip.d, false, m) : { phiMn: 0, ductile: false };
+      return check('rcSheets.v.ribStrips', !!sm && need.m <= cap.phiMn + 1e-6 && cap.ductile && as >= strip.tp.asMin - 1e-12 && sm.spacing <= strip.tp.sMax + 1e-9, { clause: R.clause.flexure, demand: `${fmt(need.m, 1)} kN·m/m · ≥ ${fmt(strip.tp.asMin * 1e4, 2)} cm²/m`, capacity: sm ? `Ø${sm.dia} c/${fmt(sm.spacing * 100, 1)} · φMn = ${fmt(cap.phiMn, 1)} kN·m/m` : '—', ratio: Math.max(ratioOf(need.m, cap.phiMn), ratioOf(strip.tp.asMin, as)) });
+    })(c.strips, a.strips)] : []),
   ];
   const missing = missingForceCheck(d.missing, 1);
   if (missing) v.unshift(missing);
@@ -143,7 +156,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
   return {
     family: 'rib', key: d.key, name: d.name, ...(d.level !== undefined ? { level: d.level } : {}), demand: d,
-    proposed, adopted: a, isAdopted: !!adopted, req: { bottom: bottomReq, top: topReq, avs, ...(toppingReq !== undefined ? { topping: toppingReq } : {}), ...(headsReq !== undefined ? { heads: headsReq } : {}) },
+    proposed, adopted: a, isAdopted: !!adopted, req: { bottom: bottomReq, top: topReq, avs, ...(toppingReq !== undefined ? { topping: toppingReq } : {}), ...(headsReq !== undefined ? { heads: headsReq } : {}), ...(stripsReq !== undefined ? { strips: stripsReq } : {}) },
     ld, cover: c.cover, verifications: v, status, utilization: governingRatio(v), steps,
   };
 }
@@ -161,7 +174,7 @@ export function withRibs(r: SlabRow, ribs: readonly RibRow[]): SlabRow {
   const bars = topping ? { bottomX: topping, bottomY: topping, topX: heads, topY: heads } : r.adopted;
   const lines = ribs.map((x) => check('rcSheets.v.ribs', x.status === 'ok', { demand: x.name, capacity: `${x.adopted.bottom.count}Ø${x.adopted.bottom.dia} · ${x.adopted.top.count}Ø${x.adopted.top.dia}`, ratio: x.utilization }));
   const kept = r.verifications.filter((v) => v.label === 'rcSheets.v.forcesMissing' || v.label === 'rcSheets.v.noForceCombos' || v.label === 'rcSheets.v.obliqueRoll');
-  const v = [...kept, ...lines, ...ribs.flatMap((x) => x.verifications.filter((l) => l.label === 'rcSheets.v.ribToppingMesh' || l.label === 'rcSheets.v.ribHeads'))];
+  const v = [...kept, ...lines, ...ribs.flatMap((x) => x.verifications.filter((l) => l.label === 'rcSheets.v.ribToppingMesh' || l.label === 'rcSheets.v.ribHeads' || l.label === 'rcSheets.v.ribStrips'))];
   return { ...r, adopted: { ...r.adopted, ...bars }, proposed: { ...r.proposed, ...bars }, verifications: v, status: v.every((l) => l.ok) ? 'ok' : 'fail', ribs: [...ribs] };
 }
 

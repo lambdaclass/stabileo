@@ -432,14 +432,15 @@ function ribSystemsOf(groups: DemandInput['groups']): RibSystemInput[] {
     if (g.kind !== RIB_GROUP_KIND) continue;
     const slabId = (g.data as { slab?: number } | undefined)?.slab;
     const slab = slabId === undefined ? undefined : modelStore.model.groups.get(slabId);
-    const data = slab?.data as { typology?: string; ribs?: { h: number; c: number; spacing: number; rib: number } } | undefined;
+    const data = slab?.data as { typology?: string; ribs?: { h: number; c: number; spacing: number; rib: number }; surface?: { zones?: Array<{ outline: Array<[number, number]>; kind?: string }> } } | undefined;
     if (!slab || !data?.ribs || (data.typology !== 'joist' && data.typology !== 'waffle')) continue;
     const sys = ribSystem(data as never, spanAngleOf(data as never) ?? 0);
     if (!sys) continue;
     const elements = (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId));
     if (!elements.length) continue;
     const level = groups.find((x) => x.id === slab.id)?.level;
-    out.push({ slab: slab.id, name: slab.name, ...(level ? { level } : {}), typology: data.typology, bw: data.ribs.rib, h: data.ribs.h, hf: data.ribs.c, spacing: data.ribs.spacing, drop: sys.drop, angles: sys.angles, elements });
+    const solid = (kind: string) => (data.surface?.zones ?? []).filter((z) => z.kind === kind).map((z) => z.outline), strips = solid('strip');
+    out.push({ slab: slab.id, name: slab.name, ...(level ? { level } : {}), typology: data.typology, bw: data.ribs.rib, h: data.ribs.h, hf: data.ribs.c, spacing: data.ribs.spacing, drop: sys.drop, angles: sys.angles, elements, ...(strips.length ? { strips, heads: solid('drop') } : {}) });
   }
   return out;
 }

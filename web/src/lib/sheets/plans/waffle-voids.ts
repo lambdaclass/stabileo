@@ -6,8 +6,9 @@
  * width, centred in it. Solid zones are the plan boxes of the elements as deep as the ribs.
  */
 import { loopArea, type PlanPoint } from '../../model/mesh-boundary';
+import type { PlanRect } from '../../model/plan-boxes';
 
-export interface PlanRect { x0: number; x1: number; y0: number; y1: number }
+export type { PlanRect };
 
 function inside(p: PlanPoint, loops: readonly PlanPoint[][]): boolean {
   let c = false;
@@ -18,22 +19,6 @@ function inside(p: PlanPoint, loops: readonly PlanPoint[][]): boolean {
     }
   }
   return c;
-}
-
-/** Touching boxes merged, so a drop meshed in many elements is one zone. */
-export function mergeBoxes(boxes: readonly PlanRect[], tol = 1e-3): PlanRect[] {
-  const zones: PlanRect[] = [];
-  for (const b0 of boxes) {
-    let b = { ...b0 };
-    for (;;) {
-      const i = zones.findIndex((z) => z.x0 <= b.x1 + tol && z.x1 >= b.x0 - tol && z.y0 <= b.y1 + tol && z.y1 >= b.y0 - tol);
-      if (i < 0) break;
-      const z = zones.splice(i, 1)[0]!;
-      b = { x0: Math.min(b.x0, z.x0), x1: Math.max(b.x1, z.x1), y0: Math.min(b.y0, z.y0), y1: Math.max(b.y1, z.y1) };
-    }
-    zones.push(b);
-  }
-  return zones;
 }
 
 export function waffleVoids(args: {

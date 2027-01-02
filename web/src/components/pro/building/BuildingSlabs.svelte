@@ -1,5 +1,6 @@
 <script lang="ts">
   import { unitQ } from '../../../lib/store/display-units.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import UnitInput from '../../UnitInput.svelte';
   /**
    * Slabs, drawn on the storey's ceiling: what the next one is (typology and thickness, shared with
@@ -29,6 +30,7 @@
       <label>{t('planDraw.topping')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.c} qty="sectionDim" unit={false} onchange={setRib('c')} testid="building-slab-ribs-c" /></label>
       <label>{t('planDraw.ribSpacing')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.spacing} qty="sectionDim" unit={false} onchange={setRib('spacing')} testid="building-slab-ribs-spacing" /></label>
       <label>{t('planDraw.ribWidth')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.rib} qty="sectionDim" unit={false} onchange={setRib('rib')} testid="building-slab-ribs-width" /></label>
+      <label><span>{t('planDraw.solidStrip')} ({unitQ('sectionDim')})<InfoTip text={t('planDraw.solidStripHint')} /></span><UnitInput value={sl.ribs.solid ?? 0} qty="sectionDim" unit={false} onchange={(v) => { if (v >= 0) sl.ribs.solid = v; }} testid="building-slab-ribs-solid" /></label>
     {:else}
       <label>{t('planDraw.thickness')} ({unitQ('sectionDim')})<UnitInput value={sl.thickness} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) sl.thickness = v; }} testid="building-slab-thickness" /></label>
     {/if}

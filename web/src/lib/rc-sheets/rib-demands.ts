@@ -1,5 +1,6 @@
 import { planAxis } from '../axes/plan-names';
 import { bending, chain, incidence, lengthOf, runStations, type DemandInput, type El } from './demands';
+import { barsAcross, laidAcrossStrips, momentsByZone, throughStrips, type BarStretch, type LaidRib, type RibStation } from './rib-strips';
 import type { Signed } from './types';
 
 /** A ribbed slab of the model as its ribs carry it: the slab, its ribs' section and spacing, and the rib members of each way. */
@@ -12,12 +13,16 @@ export interface RibSystemInput {
   /** Degrees from X each way of ribs runs. */
   angles: readonly number[];
   elements: readonly number[];
+  /** Its solid strips over the beams and walls, as their outlines in plan, m. */
+  strips?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
+  /** With strips, its solid heads over the columns, which its ribs run into as well. */
+  heads?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
 }
 
 export type RibEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
-/** One rib, from slab edge to slab edge: its length, where it bears, and where it hogs, m along it. */
-export interface RibLine { length: number; supports: number[]; hog: Array<[number, number]> }
+/** One rib, from slab edge to slab edge: its length, where it bears, where it hogs, and where it is lost in a solid strip, m along it. */
+export interface RibLine { length: number; supports: number[]; hog: Array<[number, number]>; solid?: Array<[number, number]> }
 
 /** The ribs of one way of a ribbed slab, as the most loaded of them asks: the T's moments, its shear, its longest span. */
 export interface RibDemand {
@@ -26,11 +31,15 @@ export interface RibDemand {
   bw: number; h: number; hf: number; spacing: number; clear: number;
   /** The T's moment, the rib's own plus its axial force times its lever to the topping: sagging and hogging, kN·m per rib. */
   mPos: Signed; mNeg: Signed;
+  /** The hogging over its supports in a slab solid there, on one spacing of the whole depth, kN·m. */
+  mSolid?: Signed;
   vu: Signed;
   span: { length: number; ends: RibEnds };
   /** A waffle's other way's longest span, m. */
   otherSpan?: number;
   lines: RibLine[];
+  /** How much the shells of a slab with strips bend in each of its parts, kN·m/m; on its first way. */
+  zones?: ReturnType<typeof momentsByZone>;
   memberKeys: string[];
   missing?: string[];
 }
@@ -90,6 +99,7 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
   const out: RibDemand[] = [];
   for (const s of systems) {
     const bears = (n: number) => m.supportNodes.has(n) || wallNodes.has(n) || (inc.get(n) ?? []).some((o) => !ribIds.has(o.id) && o.slabRib === undefined);
+    const across: BarStretch[][] = s.angles.map(() => []);
     s.angles.forEach((deg, way) => {
       const u = { x: Math.cos((deg * Math.PI) / 180), y: Math.sin((deg * Math.PI) / 180) };
       const mine = s.elements.filter((id) => {
@@ -100,29 +110,38 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
       });
       if (!mine.length) return;
       const lines: RibLine[] = [];
-      let mPos: Signed = { value: 0 }, mNeg: Signed = { value: 0 }, vu: Signed = { value: 0 };
+      let mPos: Signed = { value: 0 }, mNeg: Signed = { value: 0 }, vu: Signed = { value: 0 }, mSolid: Signed = { value: 0 };
       let span = { length: 0, ends: 'simple' as RibEnds };
       const missing = new Set<string>();
-      for (const run of runs(m, mine)) {
+      const whole = runs(m, mine).map((run) => {
         const nodes = [run[0]!.forward ? run[0]!.e.nodeI : run[0]!.e.nodeJ, ...run.map(({ e, forward }) => (forward ? e.nodeJ : e.nodeI))];
         const at: number[] = [0];
         for (const { e } of run) at.push(at[at.length - 1]! + lengthOf(m, e));
-        const length = at[at.length - 1]!;
-        const supports = nodes.flatMap((n, i) => (bears(n) ? [at[i]!] : []));
-        const read: Array<Array<{ x: number; m: number }>> = [];
+        return { run, nodes, at, length: at[at.length - 1]! };
+      });
+      const laid: LaidRib[] = s.strips?.length ? laidAcrossStrips(m, s, u, whole, bears)
+        : whole.map((r) => ({ off: 0, start: 0, runs: [{ ...r, from: 0, forward: true }], length: r.length, supports: r.nodes.flatMap((n, i) => (bears(n) ? [r.at[i]!] : [])), over: [] }));
+      for (const rib of laid) {
+        const { length, supports } = rib;
+        const read: RibStation[][] = [];
         for (const set of m.sets) {
-          const list = runStations(m, run, set, bending);
-          if (!list.length) { missing.add(set.name); continue; }
-          read.push(list.map(({ x, s: f }) => {
-            const mt = f.my + f.n * s.drop;
+          const parts = rib.runs.map((r) => {
+            const list = runStations(m, r.run, set, bending).map(({ x, s: f }): RibStation => ({ x: r.from + (r.forward ? x : r.length - x), m: f.my + f.n * s.drop, v: f.vz }));
+            return r.forward ? list : list.reverse();
+          });
+          if (!parts.some((p) => p.length)) { missing.add(set.name); continue; }
+          for (const { x, m: mt, v } of parts.flat()) {
             if (mt > mPos.value) mPos = { value: mt, source: { combo: set.name, x } };
             if (-mt > mNeg.value) mNeg = { value: -mt, source: { combo: set.name, x } };
-            if (Math.abs(f.vz) > vu.value) vu = { value: Math.abs(f.vz), source: { combo: set.name, x } };
-            return { x, m: mt };
-          }));
+            if (Math.abs(v) > vu.value) vu = { value: Math.abs(v), source: { combo: set.name, x } };
+          }
+          const through = rib.over.length ? throughStrips(s, rib, parts) : { list: parts.flat(), over: 0 };
+          if (through.over > mSolid.value) mSolid = { value: through.over, source: { combo: set.name } };
+          read.push(through.list);
         }
         const hog = hogZones(read);
-        lines.push({ length, supports, hog });
+        across[way]!.push(...barsAcross(rib, hog));
+        lines.push({ length, supports, hog, ...(rib.over.length ? { solid: rib.over } : {}) });
         const cuts = [0, ...supports.filter((x) => x > TOL && x < length - TOL), length];
         for (let i = 0; i + 1 < cuts.length; i++) {
           const L = cuts[i + 1]! - cuts[i]!;
@@ -136,11 +155,16 @@ export function ribDemands(m: DemandInput, systems: readonly RibSystemInput[]): 
         key: `rib:${s.slab}:${way}`, name: s.angles.length > 1 ? `${s.name}-${planAxis(Math.abs(u.x) >= Math.abs(u.y) ? 'x' : 'y')}` : s.name, ...(s.level ? { level: s.level } : {}),
         slab: s.slab, typology: s.typology, way, angle: deg,
         bw: s.bw, h: s.h, hf: s.hf, spacing: s.spacing, clear: Math.max(0, s.spacing - s.bw),
-        mPos, mNeg, vu, span, lines, memberKeys: mine.map((id) => `e${id}`),
+        mPos, mNeg, ...(s.strips?.length ? { mSolid } : {}), vu, span, lines, memberKeys: mine.map((id) => `e${id}`),
         ...(missing.size ? { missing: [...missing] } : {}),
       });
     });
-    const mine = out.filter((d) => d.slab === s.slab);
+    const mine = out.filter((d) => d.slab === s.slab), g = s.strips?.length ? m.groups.find((x) => x.id === s.slab) : undefined;
+    if (g) {
+      const zones = momentsByZone(m, g, s, across);
+      for (const d of mine) { const shells = zones.across[d.way]! * d.spacing; if (shells > (d.mSolid?.value ?? 0)) d.mSolid = { value: shells }; }
+      for (const d of mine) if (d.way === 0) d.zones = zones;
+    }
     if (mine.length === 2) { mine[0]!.otherSpan = mine[1]!.span.length; mine[1]!.otherSpan = mine[0]!.span.length; }
     if (mine.length === 2 && mine[0]!.name > mine[1]!.name) { const i = out.indexOf(mine[0]!); out.splice(i, 2, mine[1]!, mine[0]!); }
   }

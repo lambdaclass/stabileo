@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import UnitInput from '../../UnitInput.svelte';
   /**
    * A slab's system as fields: its typology, its thickness or its ribs, a hollow-core plank's width,
@@ -46,6 +47,7 @@
     <label>{t('planDraw.topping')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.c} qty="sectionDim" unit={false} onchange={(v) => rib('c', v)} testid="slab-ribs-c-{name}" /></label>
     <label>{t('planDraw.ribSpacing')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.spacing} qty="sectionDim" unit={false} onchange={(v) => rib('spacing', v)} testid="slab-ribs-spacing-{name}" /></label>
     <label>{t('planDraw.ribWidth')} ({unitQ('sectionDim')})<UnitInput value={s.ribs.rib} qty="sectionDim" unit={false} onchange={(v) => rib('rib', v)} testid="slab-ribs-width-{name}" /></label>
+    <label><span>{t('planDraw.solidStrip')} ({unitQ('sectionDim')})<InfoTip text={t('planDraw.solidStripHint')} /></span><UnitInput value={s.ribs.solid ?? 0} qty="sectionDim" unit={false} onchange={(v) => { if (v >= 0) edit({ ribs: { ...s.ribs, solid: v } }); }} testid="slab-ribs-solid-{name}" /></label>
   {:else}
     <label>{t('planDraw.thickness')} ({unitQ('sectionDim')})<UnitInput value={s.thickness} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) edit({ thickness: v }); }} testid="slab-thickness-{name}" /></label>
   {/if}

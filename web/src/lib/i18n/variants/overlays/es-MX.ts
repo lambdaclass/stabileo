@@ -1889,6 +1889,7 @@ const overlay: Record<string, string> = {
   "planDraw.refused.noWall": "Ahí no hay un muro de esta planta: empezá el hueco sobre uno.",
   "planDraw.refused.openingFit": "El hueco no entra en el muro: se sale de sus extremos o de su altura, o se superpone con otro.",
   "planDraw.slabMode.panelHint": "Un clic dentro de un contorno: el que cierran vigas y muros, o el que queda entre columnas alineadas; los lados sin apoyo quedan libres.",
+  "planDraw.solidStripHint": "Ancho de la franja maciza de concreto a lo largo de las vigas y los muros, desde sus caras. La malla, el peso y las barras la siguen. Con 0, los nervios llegan hasta la viga.",
   "planDraw.step.opening.0": "Hacé clic sobre un muro, donde empieza el hueco",
   "planDraw.step.panel.0": "Hacé clic dentro de un paño: cerrado por vigas o muros, o abierto entre columnas",
   "planDraw.step.polyline.0": "Hacé clic donde empieza el muro",
