@@ -1,0 +1,58 @@
+{
+  "id": "joint-base-weld",
+  "date": "2027-01-02",
+  "prs": [
+    3307
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "jointDesigns"
+      ],
+      [
+        "jointBases"
+      ]
+    ]
+  },
+  "title": {
+    "en": "The weld of a fixed base is checked where it takes most",
+    "es": "La soldadura de una base empotrada se verifica en su punto más cargado",
+    "pt": "A solda de uma base engastada é verificada no ponto mais solicitado",
+    "de": "Die Schweißnaht eines eingespannten Fußes wird an ihrer am stärksten beanspruchten Stelle nachgewiesen",
+    "fr": "La soudure d’un pied encastré est vérifiée là où elle est la plus sollicitée",
+    "hu": "A befogott talp varratát a legjobban igénybe vett pontján ellenőrizzük",
+    "tr": "Ankastre tabanın kaynağı en çok zorlanan noktasında kontrol ediliyor",
+    "it": "La saldatura di una base incastrata è verificata nel punto più sollecitato",
+    "nl": "De las van een ingeklemde voet wordt getoetst waar die het zwaarst belast is",
+    "zh": "固接柱脚的焊缝按受力最大的点验算",
+    "ru": "Шов защемлённой базы проверяется в наиболее нагруженной точке",
+    "id": "Las dasar jepit diperiksa di titik yang paling terbebani",
+    "ja": "固定柱脚の溶接を、最も負担の大きい点で検定します",
+    "vi": "Đường hàn của chân cột ngàm được kiểm tra tại điểm chịu lực lớn nhất",
+    "ko": "고정 주각의 용접을 가장 크게 부담하는 점에서 검토합니다",
+    "pl": "Spoina utwierdzonej podstawy jest sprawdzana w najbardziej obciążonym punkcie"
+  },
+  "explanation": {
+    "en": "Check the fixed steel bases with a moment again. The fillet between the column and its plate was asked for the moment shared by its whole length, which is less than the flanges take. It is now checked at the point that takes most. With the same fillet, its utilization is 2 to 3 times the one shown in I sections, and near 5 in a round tube. A base that showed as verified may not pass now. If it does not, propose it again or enter a larger fillet.",
+    "es": "Revisá de nuevo las bases metálicas empotradas con momento. Al filete entre la columna y su placa se le pedía el momento repartido en todo su largo, que es menos de lo que toman las alas. Ahora se verifica en el punto más cargado. Con el mismo filete, su utilización es de 2 a 3 veces la que se mostraba en perfiles doble T, y cerca de 5 en un tubo redondo. Una base que figuraba como verificada puede no cumplir ahora. Si no cumple, volvé a proponerla o cargá un filete mayor.",
+    "pt": "Revise de novo as bases metálicas engastadas com momento. Do filete entre o pilar e a placa se exigia o momento repartido em todo o comprimento, menos do que as mesas absorvem. Agora ele é verificado no ponto mais solicitado. Com o mesmo filete, sua utilização é de 2 a 3 vezes a que era mostrada em perfis I, e perto de 5 em um tubo redondo. Uma base que aparecia como verificada pode não atender agora. Se não atender, proponha-a de novo ou informe um filete maior.",
+    "de": "Prüfen Sie die eingespannten Stützenfüße aus Stahl mit Moment erneut. Der Kehlnaht zwischen Stütze und Platte wurde das Moment auf ihre ganze Länge verteilt zugewiesen; das ist weniger, als die Flansche aufnehmen. Jetzt wird sie an der am stärksten beanspruchten Stelle nachgewiesen. Bei gleicher Naht ist ihre Ausnutzung bei I-Profilen 2- bis 3-mal so groß wie angezeigt, bei einem Rundrohr fast 5-mal. Ein als erfüllt angezeigter Fuß kann jetzt nicht mehr genügen. Schlagen Sie ihn dann neu vor oder geben Sie eine größere Naht ein.",
+    "fr": "Vérifiez de nouveau les pieds de poteau métalliques encastrés avec un moment. Le cordon entre le poteau et sa platine recevait le moment réparti sur toute sa longueur, soit moins que ce que reprennent les semelles. Il est maintenant vérifié au point le plus sollicité. Avec le même cordon, son taux de travail vaut 2 à 3 fois celui affiché pour un profil en I, et près de 5 fois pour un tube rond. Un pied affiché comme vérifié peut ne plus l’être. Dans ce cas, proposez-le de nouveau ou saisissez un cordon plus grand.",
+    "hu": "Ellenőrizze újra a nyomatékkal terhelt befogott acél oszloptalpakat. Az oszlop és a talplemez közötti sarokvarrat a teljes hosszán elosztott nyomatékot kapta, ami kevesebb, mint amit az övek felvesznek. Most a legjobban igénybe vett pontján ellenőrizzük. Azonos varrattal a kihasználtsága I szelvényeknél a mutatott érték 2–3-szorosa, kör csőnél közel 5-szöröse. Egy megfeleltnek jelzett talp most nem biztos, hogy megfelel. Ha nem felel meg, javasolja újra, vagy adjon meg nagyobb varratot.",
+    "tr": "Moment alan ankastre çelik tabanları yeniden kontrol edin. Kolon ile levhası arasındaki köşe kaynağından, momentin tüm boyuna paylaştırılmış hali isteniyordu; bu, başlıkların aldığından azdır. Artık en çok zorlanan noktada kontrol ediliyor. Aynı kaynakla kullanım oranı I profillerde gösterilenin 2 ila 3 katı, yuvarlak boruda yaklaşık 5 katıdır. Sağlıyor görünen bir taban artık sağlamayabilir. Sağlamıyorsa yeniden önerin veya daha büyük bir kaynak girin.",
+    "it": "Controllare di nuovo le basi in acciaio incastrate con momento. Al cordone tra la colonna e la piastra si chiedeva il momento ripartito su tutta la sua lunghezza, meno di quanto assorbono le ali. Ora è verificato nel punto più sollecitato. Con lo stesso cordone, il suo sfruttamento è da 2 a 3 volte quello mostrato nei profili a I, e quasi 5 volte in un tubo tondo. Una base che risultava verificata può non esserlo più. In tal caso, proporla di nuovo o inserire un cordone maggiore.",
+    "nl": "Controleer de ingeklemde stalen voeten met een moment opnieuw. Van de hoeklas tussen de kolom en zijn plaat werd het moment verdeeld over de hele lengte gevraagd, minder dan de flenzen opnemen. Nu wordt hij getoetst op het zwaarst belaste punt. Met dezelfde las is de benutting bij I-profielen 2 tot 3 keer de getoonde waarde, en bij een ronde buis bijna 5 keer. Een voet die als goedgekeurd stond kan nu niet meer voldoen. Stel hem dan opnieuw voor of voer een grotere las in.",
+    "zh": "请重新检查有弯矩的固接钢柱脚。以前柱与底板之间的角焊缝按弯矩沿全长均摊来验算，小于翼缘实际承担的力。现在按受力最大的点验算。焊脚尺寸不变时，I 形截面的利用率是以前显示值的 2 至 3 倍，圆管接近 5 倍。原先显示通过的柱脚现在可能不满足。若不满足，请重新生成方案或输入更大的焊脚。",
+    "ru": "Проверьте заново стальные защемлённые базы с моментом. Для углового шва между колонной и плитой момент распределялся по всей длине, а это меньше, чем воспринимают полки. Теперь шов проверяется в наиболее нагруженной точке. При том же катете его использование в двутаврах в 2–3 раза больше показанного, а в круглой трубе почти в 5 раз. База, отмеченная как проходящая, теперь может не пройти. В этом случае предложите её заново или задайте больший катет.",
+    "id": "Periksa kembali dasar kolom baja jepit yang memikul momen. Las sudut antara kolom dan pelatnya sebelumnya dibebani momen yang dibagi ke seluruh panjangnya, lebih kecil daripada yang dipikul sayap. Kini las diperiksa di titik yang paling terbebani. Dengan las yang sama, rasio pemakaiannya 2 sampai 3 kali nilai yang ditampilkan pada profil I, dan hampir 5 kali pada pipa bulat. Dasar yang tampak memenuhi kini mungkin tidak lolos. Bila tidak lolos, usulkan kembali atau masukkan las yang lebih besar.",
+    "ja": "モーメントを受ける固定の鉄骨柱脚をもう一度確認してください。柱とベースプレートの隅肉溶接には、モーメントを全長で均等に割った力を求めていましたが、これはフランジが負担する力より小さい値です。現在は最も負担の大きい点で検定します。同じ脚長での検定比は、I 形断面で以前の表示の 2〜3 倍、円形鋼管では 5 倍近くになります。満足と表示されていた柱脚が満たさなくなることがあります。その場合は、もう一度提案するか、脚長を大きくしてください。",
+    "vi": "Hãy kiểm tra lại các chân cột thép ngàm có mô men. Đường hàn góc giữa cột và bản đế trước đây được tính với mô men chia đều trên toàn chiều dài, nhỏ hơn lực mà bản cánh chịu. Nay nó được kiểm tra tại điểm chịu lực lớn nhất. Với cùng đường hàn, hệ số sử dụng gấp 2 đến 3 lần giá trị từng hiển thị ở tiết diện chữ I, và gần 5 lần ở ống tròn. Chân cột từng báo đạt có thể nay không đạt. Nếu không đạt, hãy đề xuất lại hoặc nhập đường hàn lớn hơn.",
+    "ko": "모멘트를 받는 고정 강재 주각을 다시 확인하세요. 기둥과 베이스 플레이트 사이의 필릿 용접에는 모멘트를 전체 길이로 나눈 힘을 적용했는데, 이는 플랜지가 부담하는 힘보다 작습니다. 이제 가장 크게 부담하는 점에서 검토합니다. 같은 용접 치수에서 사용률은 I형 단면에서 이전 표시값의 2~3배, 원형 강관에서 거의 5배입니다. 만족으로 표시되던 주각이 이제 통과하지 못할 수 있습니다. 통과하지 못하면 다시 제안하거나 더 큰 용접 치수를 입력하세요.",
+    "pl": "Sprawdź ponownie utwierdzone stalowe podstawy z momentem. Od spoiny pachwinowej między słupem a blachą wymagano momentu rozłożonego na całej jej długości, czyli mniej, niż przejmują pasy. Teraz jest sprawdzana w najbardziej obciążonym punkcie. Przy tej samej spoinie jej wykorzystanie jest w dwuteownikach 2–3 razy większe od pokazywanego, a w rurze okrągłej prawie 5 razy. Podstawa oznaczona jako spełniająca może teraz nie spełniać. Wtedy zaproponuj ją ponownie albo wpisz większą spoinę."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2027-01-joint-base-weld.md",
+    "heading": "The weld of a fixed base is checked where it takes most"
+  }
+}
