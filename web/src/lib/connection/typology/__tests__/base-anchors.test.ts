@@ -66,3 +66,38 @@ describe('the anchors of a base', () => {
     }
   });
 });
+
+describe('what a base that does not pass lacks', () => {
+  const why = (d: TypologyDesign) => [d.state, d.unresolvedKey?.replace('joint.typ.unresolved.', '')];
+  const held = (section: JointSection, N: number, V: number, M: number, more: Partial<TypologyContext> = {}): TypologyContext => {
+    const c = foot(N, V, { support: 'fixed', ...more });
+    return { ...c, members: [{ ...c.members[0]!, section, M }] };
+  };
+  const tube = (d: number): JointSection => ({ name: `CHS ${d}×30`, d, bf: d, tf: 30, tw: 30, A: (Math.PI * (d - 30) * 30) / 100, Fy: 275, Fu: 430, shape: 'CHS' });
+
+  it('names the anchors, the plate, the concrete, the edge or the fillet, by the check farthest from its limit', () => {
+    const at = (ctx: TypologyContext, p: Partial<TypologyParams>) => designTypology('baseFixed', ctx, { ...P, ...p }, 1);
+    for (const [d, key, worst] of [
+      [at(held(HEB, 400, 5, 0), { anchorD: 20 }), 'baseAnchors', null],
+      [at(held(HEB, -900, 5, 0), { plateT: 8 }), 'basePlateThick', 'plate'],
+      [at(held(HEB, -9000, 5, 0), { plateT: 200 }), 'baseBearing', 'bearing'],
+      [at(held(HEB, -50, 200, 0), { anchors: 8, anchorD: 36, anchorEmbed: 600, anchorEdge: 100 }), 'baseEdge', 'breakoutShear'],
+      [at(held(HEB, -900, 5, 60), { plateT: 60, anchors: 8, anchorD: 36, anchorEmbed: 600, anchorEdge: 2000, weldLeg: 3 }), 'baseWeld', null],
+      [designTypology('basePinned', foot(20, 5, { code: 'nbr8800', concreteFc: 10 }), P, 1), 'baseConcrete', 'anchorConcrete'],
+    ] as const) {
+      expect(why(d)).toEqual(['exceeded', key]);
+      if (worst) expect(of(d, worst)!.ratio).toBe(Math.max(...d.checks.map((c) => c.ratio)));
+    }
+  });
+
+  it('keeps the reason after sizing to the limit, and gives none to a base that passes', () => {
+    expect(why(sizeTypology('baseFixed', held(HEB, 3000, 900, 0), 1))).toEqual(['exceeded', 'baseAnchors']);
+    expect(why(sizeTypology('baseFixed', held(HEB, -300, 10, 30), 1))).toEqual(['designed', undefined]);
+  });
+
+  it('takes the foot of a tube of 900 mm that no plate holds as another kind of base, and designs the one a plate does hold', () => {
+    expect(why(sizeTypology('baseFixed', held(tube(890), 3000, 2000, 500), 1))[0]).toBe('exceeded');
+    expect(why(sizeTypology('baseFixed', held(tube(900), 3000, 2000, 500), 1))).toEqual(['unresolved', 'baseLarge']);
+    expect(why(sizeTypology('baseFixed', held(tube(900), -300, 10, 20), 1))).toEqual(['designed', undefined]);
+  });
+});

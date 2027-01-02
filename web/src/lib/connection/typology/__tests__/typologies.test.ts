@@ -132,7 +132,7 @@ describe('weak-axis moment (#532)', () => {
   it('a fixed base takes the moment about the weak axis in the plate, the anchors and the weld', () => {
     const column = M({ id: 1, kind: 'column', section: { ...HEB240, shape: 'H' }, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -100, V: 30, M: 50, Mw: 20 });
     const d = designTypology('baseFixed', ctx([column], 'fixed'), { ...P, plateT: 20, weldLeg: 8 }, 1), one = designTypology('baseFixed', ctx([{ ...column, Mw: 0 }], 'fixed'), { ...P, plateT: 20, weldLeg: 8 }, 1);
-    expect(d.unresolvedKey).toBeUndefined();
+    expect(d.state).toBe('exceeded');
     for (const k of ['base.plate', 'base.anchorTension', 'base.pullout', 'weld']) expect(get(d, `joint.typ.check.${k}`).demand, k).toBeGreaterThan(1.05 * get(one, `joint.typ.check.${k}`).demand);
     expect([d.assumptions!.includes('joint.typ.assume.baseTwoAxes'), one.assumptions!.includes('joint.typ.assume.baseTwoAxes')]).toEqual([true, false]);
     // The weld round an HEB 240, 480 + 460 + 412 = 1352 mm: about the strong axis 480·120² + 460·103² + 206³/6 = 13,249·10⁶ mm³,

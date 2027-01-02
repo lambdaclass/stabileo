@@ -42,6 +42,13 @@ const WEAK_MOMENT_RESIDUAL = 1e-6;
  * joint leaves the joint unresolved.
  */
 export function designTypology(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
+  return settled(evaluate(kind, ctx, p, mainId));
+}
+
+/** The foot of a large tube that no plate here holds is another kind of base, not a plate that fails. */
+const settled = (d: TypologyDesign): TypologyDesign => (d.state === 'exceeded' && d.unresolvedKey === 'joint.typ.unresolved.baseLarge' ? { ...d, state: 'unresolved' } : d);
+
+function evaluate(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
   const upright = designStrongAxis(kind, ctx, p, mainId);
   const d = ctx.flat ? { ...upright, parts: upright.parts.map((q) => ({ ...q, center: laid(q.center), u: laid(q.u), v: laid(q.v) })) } : upright;
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
@@ -120,7 +127,7 @@ function nextAnchors(ctx: TypologyContext, p: TypologyParams, checks: readonly T
 
 export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: number, start?: Partial<TypologyParams>): TypologyDesign {
   let p: TypologyParams = { ...defaultParams(kind), ...start };
-  let d = designTypology(kind, ctx, p, mainId);
+  let d = evaluate(kind, ctx, p, mainId);
   for (let k = 0; k < 90 && d.state === 'exceeded'; k++) {
     const fail = d.checks.filter((c) => c.ratio > 1 + 1e-9).map((c) => c.labelKey);
     const has = (s: string) => fail.some((f) => f.includes(s));
@@ -135,7 +142,7 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
       else if (anchors) Object.assign(next, anchors);
       else if ((has('weldMin') || has('check.weld')) && p.weldLeg < 25) next.weldLeg = p.weldLeg + 1;
       else break;
-      p = next; d = designTypology(kind, ctx, p, mainId); continue;
+      p = next; d = evaluate(kind, ctx, p, mainId); continue;
     }
     if ((has('flangeBending') || has('webYielding') || has('webCrippling') || has('webBuckling')) && !p.stiffeners) next.stiffeners = true;
     else if (has('weldMax') && p.weldLeg > 3) next.weldLeg = p.weldLeg - 1;
@@ -145,11 +152,11 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
     else if (p.rows < 8) next.rows = p.rows + 1;
     else break;
     p = next;
-    d = designTypology(kind, ctx, p, mainId);
+    d = evaluate(kind, ctx, p, mainId);
   }
   if (d.state === 'exceeded') {
     const over = ['panelZone', 'supportWeb'].find((k) => d.checks.some((c) => c.ratio > 1 + 1e-9 && c.labelKey.endsWith(`.${k}`)));
-    return { ...d, unresolvedKey: `joint.typ.unresolved.${over ?? 'limits'}` };
+    return settled({ ...d, unresolvedKey: over || !d.unresolvedKey ? `joint.typ.unresolved.${over ?? 'limits'}` : d.unresolvedKey });
   }
   return d;
 }

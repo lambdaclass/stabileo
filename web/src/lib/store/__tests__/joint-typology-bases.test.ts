@@ -80,7 +80,7 @@ describe('a base with a brace', () => {
   });
   it('does not pass with more shear than that concrete takes towards its edge', () => {
     const d = proposed(braced(200).foot);
-    expect([d.state, d.unresolvedKey]).toEqual(['exceeded', 'joint.typ.unresolved.limits']);
+    expect([d.state, d.unresolvedKey]).toEqual(['exceeded', 'joint.typ.unresolved.baseEdge']);
     expect(check(d, 'base.breakoutShear')!.ratio).toBeGreaterThan(1);
   });
   it('without the push is the base of its column, and designed', () => {

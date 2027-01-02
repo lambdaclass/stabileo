@@ -92,6 +92,21 @@ function nbrBase(ctx: TypologyContext, col: JointMember, p: TypologyParams, load
   return r.anchorTensionKN > LIFT_FLOOR ? [...checks, row('Tabela 18', 'joint.typ.check.base.anchorConcrete', nbrAnchorRow(p.anchorD ?? 20).fck, ctx.concreteFc ?? 25, 'MPa')] : checks;
 }
 
+const LACKS: Record<string, string> = {
+  weld: 'baseWeld', weldMin: 'baseWeld', weldMax: 'baseWeld', 'base.plate': 'basePlateThick', 'base.bearing': 'baseBearing', 'base.breakoutShear': 'baseEdge', 'base.anchorConcrete': 'baseConcrete',
+};
+
+/** What a base that does not pass needs, by the check farthest from its limit. */
+function lacking(col: JointMember, checks: readonly TypologyCheck[]): string {
+  if (largeTube(col)) return 'joint.typ.unresolved.baseLarge';
+  const worst = checks.reduce((m, c) => (c.ratio > m.ratio ? c : m)).labelKey.replace('joint.typ.check.', '');
+  return `joint.typ.unresolved.${LACKS[worst] ?? 'baseAnchors'}`;
+}
+
+/** The side of a tube, mm, from which a foot that two lines of anchors do not hold is taken as another kind of base: a criterion of this design. */
+const LARGE_TUBE = 900;
+const largeTube = (col: JointMember) => (col.section?.shape === 'CHS' || col.section?.shape === 'RHS') && Math.max(col.section.d, col.section.bf) >= LARGE_TUBE;
+
 export function designBase(ctx: TypologyContext, col: JointMember, given: TypologyParams, fixed: boolean): TypologyDesign {
   const nbr = ctx.code === 'nbr8800', anchor = nbrAnchorRow(given.anchorD ?? 20), edge = nbr ? anchor.a1 : PLATE_EDGE;
   const p = nbr ? { ...given, anchorD: anchor.d } : given, count = p.anchors ?? 4, d = p.anchorD ?? 20;
@@ -114,6 +129,7 @@ export function designBase(ctx: TypologyContext, col: JointMember, given: Typolo
   const inConcrete = !nbr && checks.some((c) => c.labelKey.endsWith('.breakout') || c.labelKey.endsWith('.pryout'));
   return {
     kind: fixed ? 'baseFixed' : 'basePinned', params: { ...p, plateN: N, plateB: B, ...(nbr ? {} : { anchorEmbed: embed }) }, checks, parts, state: stateOf(checks), mainId: col.id,
+    ...(stateOf(checks) === 'exceeded' ? { unresolvedKey: lacking(col, checks) } : {}),
     ...assumed([
       ...(ctx.concreteFc ? [] : ['joint.typ.assume.concrete']),
       ...(nbr ? ['joint.typ.assume.nbrAnchors'] : inConcrete ? ['joint.typ.assume.anchorage', `joint.typ.assume.${p.anchorHead ? 'anchorPlate' : 'anchorNut'}`] : []),
