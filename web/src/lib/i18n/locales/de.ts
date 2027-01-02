@@ -18944,7 +18944,6 @@ const de: Translations = {
   "rcSheets.v.seisColHx": "Abstand gehaltener Stäbe hx",
   "rcSheets.s.seisColAsh": "Umschnürungsbewehrung",
   "rcSheets.s.punchIntegrity": "Integritätsbewehrung: durchlaufende untere Stäbe durch den Stützenkern",
-  "rcSheets.s.punchIntegrityCut": "Untere Stäbe durch die Stütze, die eine Öffnung innerhalb einer Übergreifungslänge trennt: nicht angerechnet",
   "rcSheets.v.punchingIntegrity": "Untere Integritätsstäbe durch die Stütze",
   "rcSheets.punchPos.interior": "Innenstütze",
   "rcSheets.punchPos.edge": "Randstütze",

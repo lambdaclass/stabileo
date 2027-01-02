@@ -18673,7 +18673,6 @@ const zh: Translations = {
   "rcSheets.v.seisColHx": "被约束钢筋间距 hx",
   "rcSheets.s.seisColAsh": "约束钢筋",
   "rcSheets.s.punchIntegrity": "整体性钢筋：贯穿柱核心的连续底部钢筋",
-  "rcSheets.s.punchIntegrityCut": "穿过柱而在一个搭接长度内被洞口切断的下部钢筋：不计入",
   "rcSheets.v.punchingIntegrity": "穿过柱的底部整体性钢筋",
   "rcSheets.punchPos.interior": "中柱",
   "rcSheets.punchPos.edge": "边柱",

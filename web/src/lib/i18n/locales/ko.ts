@@ -19147,7 +19147,6 @@ const ko: Translations = {
   'rcSheets.v.seisColHx': "지지된 철근 간 간격 hx",
   'rcSheets.s.seisColAsh': "구속 철근",
   'rcSheets.s.punchIntegrity': "일체성 철근: 기둥 심부를 지나는 연속 하부 철근",
-  "rcSheets.s.punchIntegrityCut": "기둥을 지나지만 겹침이음 길이 안에서 개구부에 잘리는 하부근: 세지 않음",
   'rcSheets.v.punchingIntegrity': "기둥을 지나는 하부 일체성 철근",
   'rcSheets.punchPos.interior': "내부 기둥",
   'rcSheets.punchPos.edge': "외부 기둥",

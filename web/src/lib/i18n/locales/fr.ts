@@ -18944,7 +18944,6 @@ const fr: Translations = {
   "rcSheets.v.seisColHx": "Espacement des barres tenues hx",
   "rcSheets.s.seisColAsh": "Armature de confinement",
   "rcSheets.s.punchIntegrity": "Armature d'intégrité : barres inférieures continues traversant le noyau du poteau",
-  "rcSheets.s.punchIntegrityCut": "Barres inférieures passant par le poteau qu'une ouverture coupe avant un recouvrement : non comptées",
   "rcSheets.v.punchingIntegrity": "Barres inférieures d'intégrité à travers le poteau",
   "rcSheets.punchPos.interior": "Poteau intérieur",
   "rcSheets.punchPos.edge": "Poteau de rive",

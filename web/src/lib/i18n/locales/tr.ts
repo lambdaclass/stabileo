@@ -18945,7 +18945,6 @@ const tr: Translations = {
   "rcSheets.v.seisColHx": "Tutulan çubuklar arası hx",
   "rcSheets.s.seisColAsh": "Sargı donatısı",
   "rcSheets.s.punchIntegrity": "Bütünlük donatısı: kolon çekirdeğinden geçen sürekli alt çubuklar",
-  "rcSheets.s.punchIntegrityCut": "Kolondan geçen ve bir boşluğun bindirme boyu içinde kestiği alt donatılar: sayılmaz",
   "rcSheets.v.punchingIntegrity": "Kolondan geçen alt bütünlük çubukları",
   "rcSheets.punchPos.interior": "İç kolon",
   "rcSheets.punchPos.edge": "Kenar kolon",

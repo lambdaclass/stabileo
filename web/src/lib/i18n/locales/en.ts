@@ -19108,7 +19108,6 @@ const en: Record<string, string> = {
   "rcSheets.v.seisColHx": "Spacing between held bars hx",
   "rcSheets.s.seisColAsh": "Confinement steel",
   "rcSheets.s.punchIntegrity": "Integrity steel: continuous bottom bars through the column core",
-  "rcSheets.s.punchIntegrityCut": "Bottom bars through the column that an opening cuts within a lap of it, not counted",
   "rcSheets.v.punchingIntegrity": "Bottom integrity bars through the column",
   "rcSheets.punchPos.interior": "Interior column",
   "rcSheets.punchPos.edge": "Edge column",

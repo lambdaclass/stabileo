@@ -18640,7 +18640,6 @@ const hu: Translations = {
   "solve.overBudgetYes": "Mégis számol",
   "rcSheets.opt.bentBars": "Pontos vasalás gerendákban: a mezővasak egy része a támaszok fölött felhajlik, és felveszi a negatív nyomatékot (45°-ban, a nyírásba nem számít bele)",
   "rcSheets.s.punchIntegrity": "Integritási vasalás: az oszlopmagon átvezetett folytonos alsó vasak",
-  "rcSheets.s.punchIntegrityCut": "Az oszlopon átmenő alsó betétek, amelyeket egy nyílás egy toldási hosszon belül elvág: nem számítanak",
   "rcSheets.v.punchingIntegrity": "Az oszlopon átvezetett alsó integritási vasak",
   "rcSheets.wallsToMesh.one": "1 falnak nincs hálója, vagy egyetlen elem: a falak táblázatához 0,5 m-es hálóra van szükség a síkbeli nyomaték meghatározásához.",
   "rcSheets.wallsToMesh.other": "{n} falnak nincs hálója, vagy egyetlen elem: a falak táblázatához 0,5 m-es hálóra van szükség a síkbeli nyomaték meghatározásához.",

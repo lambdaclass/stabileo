@@ -18762,7 +18762,6 @@ const nl: Translations = {
   "rcSheets.v.seisColHx": "Afstand tussen vastgehouden staven hx",
   "rcSheets.s.seisColAsh": "Omsnoeringsstaal",
   "rcSheets.s.punchIntegrity": "Integriteitsstaal: doorgaande onderstaven door de kern van de kolom",
-  "rcSheets.s.punchIntegrityCut": "Onderstaven door de kolom die een sparing binnen een overlappingslengte doorsnijdt: tellen niet mee",
   "rcSheets.v.punchingIntegrity": "Onderste integriteitsstaven door de kolom",
   "rcSheets.punchPos.interior": "Binnenkolom",
   "rcSheets.punchPos.edge": "Randkolom",

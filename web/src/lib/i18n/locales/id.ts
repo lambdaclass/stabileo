@@ -19147,7 +19147,6 @@ const id: Translations = {
   'rcSheets.v.seisColHx': "Jarak antar batang tertahan hx",
   'rcSheets.s.seisColAsh': "Tulangan pengekang",
   'rcSheets.s.punchIntegrity': "Tulangan integritas: batang bawah menerus melalui inti kolom",
-  "rcSheets.s.punchIntegrityCut": "Tulangan bawah melalui kolom yang dipotong bukaan dalam satu panjang sambungan lewatan: tidak dihitung",
   'rcSheets.v.punchingIntegrity': "Batang integritas bawah melalui kolom",
   'rcSheets.punchPos.interior': "Kolom dalam",
   'rcSheets.punchPos.edge': "Kolom tepi",

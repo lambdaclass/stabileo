@@ -19147,7 +19147,6 @@ const ja: Translations = {
   'rcSheets.v.seisColHx': "拘束された鉄筋の間隔 hx",
   'rcSheets.s.seisColAsh': "拘束鉄筋",
   'rcSheets.s.punchIntegrity': "インテグリティ鉄筋：柱の核部を通る連続した下端筋",
-  "rcSheets.s.punchIntegrityCut": "柱を通るが重ね継手長さ以内で開口に切られる下端筋：数えない",
   'rcSheets.v.punchingIntegrity': "柱を通る下端のインテグリティ鉄筋",
   'rcSheets.punchPos.interior': "内柱",
   'rcSheets.punchPos.edge': "外柱",

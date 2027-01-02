@@ -18917,7 +18917,6 @@ const ru: Translations = {
   'rcSheets.v.seisColHx': "Расстояние между закреплёнными стержнями hx",
   'rcSheets.s.seisColAsh': "Арматура обжатия",
   'rcSheets.s.punchIntegrity': "Арматура живучести: непрерывные нижние стержни через ядро колонны",
-  "rcSheets.s.punchIntegrityCut": "Нижние стержни через колонну, которые проём перерезает в пределах длины нахлёстки: не учитываются",
   'rcSheets.v.punchingIntegrity': "Нижние стержни живучести через колонну",
   'rcSheets.punchPos.interior': "Внутренняя колонна",
   'rcSheets.punchPos.edge': "Крайняя колонна",

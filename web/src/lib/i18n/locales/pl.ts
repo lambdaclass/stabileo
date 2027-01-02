@@ -19147,7 +19147,6 @@ const pl: Translations = {
   'rcSheets.v.seisColHx': "Rozstaw między przytrzymanymi prętami hx",
   'rcSheets.s.seisColAsh': "Zbrojenie skrępowania",
   'rcSheets.s.punchIntegrity': "Zbrojenie zapewniające integralność: ciągłe pręty dolne przez rdzeń słupa",
-  "rcSheets.s.punchIntegrityCut": "Pręty dolne przez słup, które otwór przecina na długości zakładu: nie są liczone",
   'rcSheets.v.punchingIntegrity': "Dolne pręty integralności przez słup",
   'rcSheets.punchPos.interior': "Słup wewnętrzny",
   'rcSheets.punchPos.edge': "Słup skrajny",

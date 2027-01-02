@@ -19147,7 +19147,6 @@ const vi: Translations = {
   'rcSheets.v.seisColHx': "Khoảng cách giữa các thanh được giữ hx",
   'rcSheets.s.seisColAsh': "Cốt thép bó",
   'rcSheets.s.punchIntegrity': "Thép liên tục kết cấu: thanh dưới liên tục qua lõi cột",
-  "rcSheets.s.punchIntegrityCut": "Thanh dưới xuyên qua cột bị lỗ mở cắt trong một chiều dài nối chồng: không tính",
   'rcSheets.v.punchingIntegrity': "Thanh liên tục kết cấu lớp dưới qua cột",
   'rcSheets.punchPos.interior': "Cột giữa",
   'rcSheets.punchPos.edge': "Cột biên",

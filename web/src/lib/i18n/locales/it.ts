@@ -18455,7 +18455,6 @@ const it: Translations = {
   "rcSheets.v.seisColHx": "Interasse tra le barre trattenute hx",
   "rcSheets.s.seisColAsh": "Armatura di confinamento",
   "rcSheets.s.punchIntegrity": "Armatura di integrità: barre inferiori continue attraverso il nucleo del pilastro",
-  "rcSheets.s.punchIntegrityCut": "Barre inferiori che passano per il pilastro e che un'apertura taglia prima di una sovrapposizione: non contano",
   "rcSheets.v.punchingIntegrity": "Barre inferiori di integrità attraverso il pilastro",
   "rcSheets.punchPos.interior": "Pilastro interno",
   "rcSheets.punchPos.edge": "Pilastro di bordo",

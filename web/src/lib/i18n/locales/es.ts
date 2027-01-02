@@ -19097,7 +19097,6 @@ const es: Record<string, string> = {
   "rcSheets.v.seisColHx": "Separación entre barras sujetas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamiento",
   "rcSheets.s.punchIntegrity": "Armadura de integridad: barras inferiores continuas que atraviesan el núcleo de la columna",
-  "rcSheets.s.punchIntegrityCut": "Barras inferiores que pasan por la columna y una abertura corta antes de un empalme: no cuentan",
   "rcSheets.v.punchingIntegrity": "Barras inferiores de integridad a través de la columna",
   "rcSheets.punchPos.interior": "Columna interior",
   "rcSheets.punchPos.edge": "Columna de borde",

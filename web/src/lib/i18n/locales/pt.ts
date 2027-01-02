@@ -18750,7 +18750,6 @@ const pt: Translations = {
   "rcSheets.v.seisColHx": "Espaçamento entre barras travadas hx",
   "rcSheets.s.seisColAsh": "Armadura de confinamento",
   "rcSheets.s.punchIntegrity": "Armadura de integridade: barras inferiores contínuas que atravessam o núcleo do pilar",
-  "rcSheets.s.punchIntegrityCut": "Barras inferiores que passam pelo pilar e uma abertura corta antes de um traspasse: não contam",
   "rcSheets.v.punchingIntegrity": "Barras inferiores de integridade através do pilar",
   "rcSheets.punchPos.interior": "Pilar interno",
   "rcSheets.punchPos.edge": "Pilar de borda",

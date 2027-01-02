@@ -953,7 +953,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     const plan = slabPlans.find((p) => p.level === (d.level ?? ''));
     const at = (dir: 'x' | 'y') => plan?.integrity.find((k) => k.dir === dir && Math.hypot(k.x - d.joint.at.x, k.y - d.joint.at.y) < 0.05);
     const ix = at('x'), iy = at('y');
-    const ctx = { fc, fy, cover: dd.covers.slab, topBarDia: topBarAt(slab, d.level, slabBars), ...(ix && iy ? { integrity: { x: ix.bars, y: iy.bars, required: ix.required, dia: Math.max(ix.dia, iy.dia), ...(ix.cut || iy.cut ? { cut: { x: ix.cut ?? 0, y: iy.cut ?? 0 } } : {}) } } : {}) };
+    const ctx = { fc, fy, cover: dd.covers.slab, topBarDia: topBarAt(slab, d.level, slabBars), ...(ix && iy ? { integrity: { x: ix.bars, y: iy.bars, required: ix.required, dia: Math.max(ix.dia, iy.dia) } } : {}) };
     redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => punchingRowOf(rules, code, x, o?.fc ? { ...ctx, fc: o.fc } : ctx, fmt)) as Redesign);
     rowFc.set(d.key, ctx.fc);
     punching.push(cached(d, [code, ctx, dec], () => punchingRowOf(rules, code, d, ctx, fmt)));

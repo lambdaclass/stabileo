@@ -1341,7 +1341,6 @@ const overlay: Record<string, string> = {
   "rcSheets.s.pierZone": "Zona de pilar: desde la cuantía mínima de pilar, primero mayor diámetro y después más barras",
   "rcSheets.s.punchEdge": "Borde de la losa, desde el centro del pilar",
   "rcSheets.s.punchIntegrity": "Armadura de integridad: barras inferiores continuas que atraviesan el núcleo del pilar",
-  "rcSheets.s.punchIntegrityCut": "Barras inferiores que pasan por el pilar y una abertura corta antes de un empalme: no cuentan",
   "rcSheets.s.punchSection": "Pilar y losa",
   "rcSheets.s.punchVu": "Cortante en la unión",
   "rcSheets.s.ribShear": "Cortante",

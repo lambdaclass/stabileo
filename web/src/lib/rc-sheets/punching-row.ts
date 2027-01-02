@@ -20,7 +20,7 @@ export interface PunchingDemand {
 export interface PunchingContext {
   fc: number; fy: number; cover: number; topBarDia: number;
   /** The bottom bars the level's slab plan carries continuous through the column core, each way, against those §8.7.4.2.2 asks. */
-  integrity?: { x: number; y: number; required: number; dia: number; /** Those an opening cuts within a lap of the column, each way. */ cut?: { x: number; y: number } };
+  integrity?: { x: number; y: number; required: number; dia: number };
 }
 
 /** §8.7.4.2.2: bottom bars of the column strip, each way, through the region the column's bars enclose. */
@@ -113,7 +113,6 @@ export function punchingRow(d: PunchingDemand, c: PunchingContext, fmt: Fmt): Pu
       ] : []),
       { label: 'rcSheets.s.punchVu', formula: 'Vu = ΔN − q·A; vu = Vu/(bo·d) + γv·Mu·c/Jc', value: `${fmt(r.Vu)} kN (${r.governingCombination ?? ''})`, ok: r.status === 'OK' },
       { label: 'rcSheets.s.punchIntegrity', formula: `${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (${planAxis('x')}) · ${integrityRequired} Ø${integrity?.dia ?? c.topBarDia} (${planAxis('y')}) (§8.7.4.2.2)`, value: c.integrity ? `${c.integrity.x} (${planAxis('x')}) · ${c.integrity.y} (${planAxis('y')})` : '', ...(c.integrity ? { ok: c.integrity.x >= c.integrity.required && c.integrity.y >= c.integrity.required } : {}) },
-      ...(c.integrity?.cut ? [{ label: 'rcSheets.s.punchIntegrityCut', value: `${c.integrity.cut.x} (${planAxis('x')}) · ${c.integrity.cut.y} (${planAxis('y')})` }] : []),
       { label: 'rcSheets.s.punchScope', value: '' },
     ],
   }];

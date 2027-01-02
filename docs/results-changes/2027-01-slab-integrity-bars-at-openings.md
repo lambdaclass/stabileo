@@ -14,7 +14,7 @@ Where fewer than two are left:
 
 - the added bars go on lines of the core the openings leave clear, with the slab's cover to the opening, lapped past the core on both sides;
 - where no such line is left and the opening is on one side only, the slab ends there as at its own edge. The two bars are hooked at the opening, if from the far face of the column to the hook there is the hooked development length ldh;
-- otherwise the joint is not verified. The plan and the steps of the punching sheet say how many bars the opening cuts.
+- otherwise the joint is not verified. The slab plan says how many bars the opening cuts.
 
 Hooking them at the opening reads the anchorage "at exterior supports" of the clause for a column with no slab past it on that side.
 
