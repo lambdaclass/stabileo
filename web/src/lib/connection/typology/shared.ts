@@ -1,7 +1,7 @@
 /** What every typology uses: vectors, bolt and weld strengths from the clause modules, parts, the state. */
 import { jointProvisions, type BoltGrade, type JointCodeId } from '../provisions';
 import { designFilletWeld } from '../fillet-weld';
-import type { Part, TypologyCheck, TypologyState, V3 } from './types';
+import type { JointMember, Part, TypologyCheck, TypologyState, V3 } from './types';
 
 export const v = (x: number, y: number, z: number): V3 => ({ x, y, z });
 export const add = (a: V3, b: V3): V3 => v(a.x + b.x, a.y + b.y, a.z + b.z);
@@ -12,6 +12,11 @@ export const norm = (a: V3): V3 => { const l = Math.hypot(a.x, a.y, a.z) || 1; r
 /** A horizontal unit vector across `d` (the lateral of a member), or global Y for a vertical one. */
 export const lateral = (d: V3): V3 => { const h = cross(v(0, 0, 1), d); return Math.hypot(h.x, h.y, h.z) < 1e-6 ? v(0, 1, 0) : norm(h); };
 export const Z = v(0, 0, 1);
+
+/** A point of a plane model standing in X–Z, where the model keeps it: turned about X onto X–Y. */
+export const laid = (a: V3): V3 => v(a.x, a.z, -a.y);
+/** The turn back: a point of a plane model, standing. */
+export const stood = (a: V3): V3 => v(a.x, -a.z, a.y);
 
 /** Standard hole, Tabla J.3.3: d + 2 mm up to Ø22, d + 3 mm from Ø24. */
 export const holeOf = (d: number) => d + (d <= 22 ? 2 : 3);
@@ -50,6 +55,12 @@ export function weldRows(i: { leg: number; length: number; runs: number; thicker
     if (c.id === 'maximumSize' && i.alongEdge) out.push(row(c.clause, 'joint.typ.check.weldMax', c.value, c.limit, 'mm'));
   }
   return out;
+}
+
+/** A member's largest end moment at the joint about either axis, kN·m; 0 where it is the round-off of its own forces acting at a metre. */
+export function endMoment(m: JointMember): number {
+  const M = Math.max(m.M, m.Mw ?? 0);
+  return M > 1e-6 * Math.max(1, Math.abs(m.N), m.V) ? M : 0;
 }
 
 export const row = (key: string, labelKey: string, demand: number, capacity: number, unit: string): TypologyCheck =>

@@ -79,7 +79,7 @@ import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } fro
 import { isMaterialDensity } from '../section/weight';
 import { DEFAULT_PLATE_MESH } from '../model/physical/plate';
 import { masonryCodeBeside } from '../masonry-sheets/types';
-import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isSupportType } from '../model/support-types';
+import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isPlaneSupportType, isSupportType } from '../model/support-types';
 
 export const ANALYSIS_KINDS = [
   'linear', 'pdelta', 'modal', 'buckling', 'spectral', 'timeHistory', 'plastic', 'nonlinear', 'harmonic', 'ssi',
@@ -110,7 +110,7 @@ export const FEATURE_IDS = [
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'masonryWallsByTmsOrEc6', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
-  'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'supportsHoldingTurn', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
+  'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'supportsHoldingTurn', 'jointsOfNoMoment', 'planeModelInSpace', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems', 'turningStairs',
   'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'sheetFootingsUnderLateralLoads', 'concreteMembersUnderAciOrCirsoc', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
@@ -1120,6 +1120,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (tableCovers() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
+  if (((jd as { joints?: Array<{ choices?: { typology?: { kind?: string } | null } }> } | undefined)?.joints ?? []).some((j) => ['shearTab', 'basePinned'].includes(j?.choices?.typology?.kind ?? ''))) f.add('jointsOfNoMoment');
 
   const quads = values(s.quads);
   if (unifiedPlates()) {
@@ -1251,6 +1252,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (supports.some(sp => isSupportType(sp.type) && sp.type.startsWith('roller'))) f.add('rollerSupports');
   if (supports.some(sp => sp.dofRestraints && isSupportType(sp.type) && sp.type !== 'custom3d')) f.add('namedSupportRestraintMasks');
   if (supports.some(sp => sp.dofRestraints || ['pinned', 'rollerX', 'rollerY', 'guidedX', 'guidedZ'].includes(sp.type ?? ''))) f.add('supportsHoldingTurn');
+  if (f.has('space3D') && elements.length && !values(s.quads).length && !values(s.plates).length && values(s.nodes).every(n => Math.abs(n.z ?? 0) <= 1e-9) && supports.every(sp => isPlaneSupportType(sp.type))) f.add('planeModelInSpace');
   if (supports.some(isBareCustom3D)) f.add('bareCustom3D');
   if (supports.some(sp => sp.isGlobal === false && !sp.dofRestraints && isPlaneRoller(sp.type))) f.add('localPlaneRoller');
   if (supports.some(isBareRollerZ)) f.add('bareRollerZ');

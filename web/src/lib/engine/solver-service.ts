@@ -36,7 +36,7 @@ import { amplification } from './pdelta-amplification';
 import { repeatedSolve3D } from './repeated-solve-3d';
 import { sectionShearAreas } from '../section/shear-areas';
 import { transverseSign } from './transverse-sign-2d';
-import { SupportMappingError, supportDofs3D } from './support-dofs-3d';
+import { SupportMappingError, supportDofs3D, turnSprings3D } from './support-dofs-3d';
 import { isPlaneRoller, isPlaneSupportType, planeMemberAngle, planeSupportUsesAngle, resolvePlaneSupportSettlement } from '../model/support-types';
 import { solve as solveStructure, solve3D as solve3DEngine, setAdvancedGuards, assertFiniteWire, finiteObjectWire, finiteWireJson, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope, computeEnvelope3D, solveMultiCase2D, solveMultiCase3D, input2DToWireObject, input3DToWireObject, solvePDelta3D, solvePDelta3DAsync } from './wasm-solver';
 import { solverProperties } from '../section/state';
@@ -2179,9 +2179,7 @@ function buildStructuralInput3D(
           kx: s.kx,
           ky: embedded2D ? undefined : s.ky,
           kz: embedded2D ? s.ky : (plane ? undefined : s.kz),
-          krx: embedded2D ? undefined : s.krx,
-          kry: embedded2D ? (s.kry ?? s.kz) : s.kry,
-          krz: embedded2D ? s.krz : (plane ? (s.krz ?? s.kz) : s.krz),
+          ...turnSprings3D(s, project2DToXZ),
           dx: s.dx,
           dy: embedded2D ? undefined : s.dy,
           dz: embedded2D ? supportDz : s.dz,

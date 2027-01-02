@@ -11,10 +11,12 @@ import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
 import { designSplice } from './splice';
 import { proposeTypology } from './propose';
+import { dot, endMoment, laid } from './shared';
 import type { JointMember, Typology, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 export * from './types';
 export { proposeTypology } from './propose';
+export { stood } from './shared';
 
 const BOLTS = [16, 20, 24, 27];
 
@@ -36,12 +38,30 @@ const WEAK_MOMENT_RESIDUAL = 1e-6;
  * member but a column continuing through the joint leaves the joint unresolved.
  */
 export function designTypology(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
-  const d = designStrongAxis(kind, ctx, p, mainId);
+  const upright = designStrongAxis(kind, ctx, p, mainId);
+  const d = ctx.flat ? { ...upright, parts: upright.parts.map((q) => ({ ...q, center: laid(q.center), u: laid(q.u), v: laid(q.v) })) } : upright;
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   const continuous = (m: JointMember) => kind !== 'splice' && m !== main && m.kind === 'column'
     && ctx.members.some((o) => o !== m && o.kind === 'column' && o.dir.x * m.dir.x + o.dir.y * m.dir.y + o.dir.z * m.dir.z < -1 + 1e-9);
   const weak = ctx.members.some((m) => !continuous(m) && (m.Mw ?? 0) > Math.max(WEAK_MOMENT_FLOOR, WEAK_MOMENT_RESIDUAL * m.M));
-  return weak ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
+  const loose = momentNotCarried(kind, ctx, mainId);
+  if (loose && loose.key) return { ...d, state: 'unresolved', unresolvedKey: loose.key, unresolvedMoment: { member: loose.member.id, value: loose.member.M } };
+  return weak || loose ? { ...d, state: 'unresolved', unresolvedKey: 'joint.typ.unresolved.weakAxisMoment' } : d;
+}
+
+/**
+ * The member that brings a moment to a joint that carries none, a shear tab or a pinned base: no check
+ * of theirs reads it, so the joint is never `designed` with one, however small. A girder passing under
+ * the beams it carries keeps its own. Without a key, the moment is about the weak axis.
+ */
+function momentNotCarried(kind: Typology, ctx: TypologyContext, mainId?: number): { member: JointMember; key?: string } | null {
+  const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0], column = ctx.members.find((m) => m.kind === 'column');
+  const passes = (m: JointMember) => m !== main && ctx.members.some((o) => o !== m && o !== main && dot(o.dir, m.dir) < -0.99);
+  const ends = kind === 'basePinned' ? [column ?? main] : kind === 'shearTab' ? ctx.members.filter((m) => m === main || (m.kind === 'beam' && (column || !passes(m)))) : [];
+  const member = ends.reduce<JointMember | null>((worst, m) => (m && endMoment(m) > (worst ? endMoment(worst) : 0) ? m : worst), null);
+  if (!member) return null;
+  const strong = endMoment({ ...member, Mw: 0 }) > 0;
+  return { member, ...(strong ? { key: `joint.typ.unresolved.${kind}Moment${kind === 'shearTab' && !column ? 'NoColumn' : ''}` } : {}) };
 }
 
 function designStrongAxis(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {

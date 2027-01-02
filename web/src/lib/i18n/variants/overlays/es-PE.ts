@@ -1009,6 +1009,8 @@ const overlay: Record<string, string> = {
   "joint.typ.check.webBolts": "Pernos del alma (doble cortante)",
   "joint.typ.kind.shearTab": "Chapa de cortante",
   "joint.typ.p.boltD": "Perno",
+  "joint.typ.unresolved.shearTabMoment": "La barra {bar} trae un momento de {m} a este nudo y una chapa de cortante no lo lleva. Usá una chapa de extremo, o articulá ese extremo en el modelo.",
+  "joint.typ.unresolved.shearTabMomentNoColumn": "La barra {bar} trae un momento de {m} a este nudo y una chapa de cortante no lo lleva. Ninguna tipología de acá lo pasa a otra viga: articulá ese extremo en el modelo, o diseñá el nudo a mano.",
   "joints.failed.wallMesh": "el muro no se pudo volver a mallar por el nodo nuevo",
   "joints.fixText.barToWall": "Un nodo en {wall} donde llega {a}, y el muro se vuelve a mallar por ahí",
   "joints.group.barToWall": "Barras sobre un muro",

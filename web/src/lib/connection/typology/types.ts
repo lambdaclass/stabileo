@@ -42,6 +42,8 @@ export interface TypologyContext {
   concreteFc?: number;
   /** The steel code; CIRSOC 301 when absent. */
   code?: JointCodeId;
+  /** The model is a plane one, read here standing: its parts go back to the plane it is kept in (`laid`). */
+  flat?: boolean;
 }
 
 export interface TypologyParams {
@@ -71,6 +73,8 @@ export interface TypologyDesign {
   state: TypologyState;
   /** Why it cannot be resolved here, a locale key. */
   unresolvedKey?: string;
+  /** The moment it was left unresolved for: the member that brings it and its value, kN·m. */
+  unresolvedMoment?: { member: number; value: number };
   /** The member the connection is detailed for (the beam, the brace, the column at a base). */
   mainId?: number;
   /** What the design assumed for want of data, locale keys. */
