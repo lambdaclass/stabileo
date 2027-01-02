@@ -186,8 +186,8 @@ export const seatOffsets = (model: SeatModel): Map<number, MemberOffset | null> 
 /** How far every member kept to a face of its columns moves at each end, m; null where its line meets no column. */
 export const faceShifts = (model: SeatModel): Map<number, Ends | null> => alongRuns(model, (m) => m.type !== 'truss' && !m.seat && m.place?.face?.join(), facedAt);
 
-/** How far a horizontal member's section goes above and below its axis, m. */
-export function depthOf(m: SeatMember, model: SeatModel): { above: number; below: number } | null {
-  const above = reachAlong(m, m.nodeI, [0, 0, 1], model), below = reachAlong(m, m.nodeI, [0, 0, -1], model);
+/** How far a horizontal member's section at one of its nodes goes above and below its axis, m. */
+export function depthOf(m: SeatMember, at: number, model: SeatModel): { above: number; below: number } | null {
+  const above = reachAlong(m, at, [0, 0, 1], model), below = reachAlong(m, at, [0, 0, -1], model);
   return above === null || below === null ? null : { above, below };
 }

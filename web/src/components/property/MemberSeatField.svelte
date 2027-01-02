@@ -27,7 +27,7 @@
     return !!stand && nearOffsets(e.offset, { frame: 'global', i: v, j: v });
   }
   const sideOf = (e: (typeof frames)[number]): string => {
-    if (!e.seat) return e.place || byProject(e) ? 'placed' : e.offset ? 'values' : 'nodes';
+    if (!e.seat) return (e.place && horizontal(e)) || byProject(e) ? 'placed' : e.offset ? 'values' : 'nodes';
     const size = Math.hypot(...e.seat.toward), at = e.seat.toward;
     return Object.keys(SIDES).find((k) => SIDES[k]!.every((c, n) => Math.abs(c - at[n]! / size) < 1e-6)) ?? 'turned';
   };
@@ -71,14 +71,14 @@
     <select value={chosen} {disabled} onchange={(e) => pick(e.currentTarget.value)} data-testid="member-seat-side">
       {#if chosen === '' || chosen === 'turned'}<option value={chosen}>{chosen ? t('seat.turned') : t('behaviour.mixed')}</option>{/if}
       <option value="nodes">{t('seat.nodes')}</option>
-      {#if level.length || chosen === 'placed'}<option value="placed">{t('seat.placed')}</option>{/if}
+      {#if level.length}<option value="placed">{t('seat.placed')}</option>{/if}
       <option value="over">{t('seat.over')}</option>
       <option value="under">{t('seat.under')}</option>
       {#each ['x+', 'x-', 'y+', 'y-'] as side}<option value={side}>{t('seat.side').replace('{axis}', axisOf(SIDES[side]!))}</option>{/each}
       <option value="values">{t('seat.values')}</option>
     </select>
   </label>
-  {#if chosen === 'placed' && level.length}
+  {#if chosen === 'placed'}
     <label class="pk-row">{t('place.level')}<InfoTip text={t('place.levelHint')} />
       <select value={height ?? 'mixed'} {disabled} onchange={(e) => placeMembers(ids, { level: (e.currentTarget.value || null) as BeamLevel | null })} data-testid="member-place-level">
         {#if height === undefined}<option value="mixed" disabled>{t('behaviour.mixed')}</option>{/if}

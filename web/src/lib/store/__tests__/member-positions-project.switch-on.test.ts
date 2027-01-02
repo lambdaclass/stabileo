@@ -51,6 +51,22 @@ describe('a beam placed on its own under a project that places the rest', () => 
     near(at(beams[0]!), [0, 0.05, -0.25]);
   });
 
+  it('let go of its face, goes back to the edge the project puts it on, with a height of its own or without', () => {
+    const { beams } = floor(), [first, second] = [beams[0]!, beams[2]!];
+    setLevelReference('slabTop');
+    setEdgesFlush(true);
+    for (const level of [undefined, 'under'] as const) {
+      placeMembers([first], { face: [0, 1, 0], ...(level ? { level } : {}) });
+      near(at(first), [0, 0.15 + 0.15 - 0.1, level ? -0.4 : -0.25]);
+      placeMembers([first], { face: null });
+      near(at(first), [0, 0.1, level ? -0.4 : -0.25]);
+    }
+    placeMembers([first], { level: null });
+    near(at(first), [0, 0.1, -0.25]);
+    near(at(second), [0, -0.1, -0.25]);
+    expect(modelStore.elements.get(first)!.place).toBeUndefined();
+  });
+
   it('follows a column moved to another fixed point', () => {
     const { beams } = floor();
     placeMembers([beams[0]!], { face: [0, 1, 0] });

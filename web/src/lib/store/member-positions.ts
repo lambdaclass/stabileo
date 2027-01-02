@@ -29,14 +29,14 @@ function placedOffsets(): Map<number, MemberOffset | undefined> {
   if (!placed.length) return out;
   const slabs = levelSlabs(), faces = placed.some((e) => e.place!.face) ? faceShifts(modelStore.model) : undefined;
   for (const e of placed) {
-    const { level, face } = e.place!, depth = depthOf(e, modelStore.model), project = sheetPlacement?.projectStand(e, slabs);
+    const { level, face } = e.place!, project = sheetPlacement?.projectStand(e, slabs);
     const slab = slabOver(slabs, at(e.nodeI)!, at(e.nodeJ)!), mid = slab?.offset?.z ?? 0, half = (slab?.t ?? 0) / 2;
-    const z = level && depth ? settled(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z ?? 0;
+    const rise = (node: number): number => { const depth = level && depthOf(e, node, modelStore.model); return level && depth ? settled(levelRise(level, depth, { top: mid + half, soffit: mid - half })) : project?.z ?? 0; };
     const own = (end: 'i' | 'j') => (e.offset?.frame === 'global' ? e.offset[end] : undefined) ?? zero;
     const shift = face ? faces!.get(e.id) : undefined;
     const end = (k: 'i' | 'j'): P3 => {
       const across = face ? shift?.[k] ?? [0, 0] : project?.d ?? [own(k).x, own(k).y];
-      return { x: settled(across[0]!), y: settled(across[1]!), z };
+      return { x: settled(across[0]!), y: settled(across[1]!), z: rise(k === 'i' ? e.nodeI : e.nodeJ) };
     };
     const i = end('i'), j = end('j'), moves = (v: P3) => !!(v.x || v.y || v.z);
     out.set(e.id, moves(i) || moves(j) ? { frame: 'global', i, j } : undefined);
@@ -67,7 +67,8 @@ export function placeMembers(ids: Iterable<number>, change: { level?: BeamLevel 
         const level = change.level === undefined ? e.place?.level : change.level ?? undefined, face = change.face === undefined ? e.place?.face : change.face ?? undefined;
         const place: MemberPlace = { ...(level ? { level } : {}), ...(face ? { face: [...face] } : {}) };
         const set = level || face ? place : undefined, stand = set ? undefined : sheetPlacement?.projectStand(e, levelSlabs());
-        const o = e.offset?.frame === 'global' && !e.seat ? e.offset : undefined, flat = (v: P3 | undefined) => ({ x: change.face === null ? 0 : v?.x ?? 0, y: change.face === null ? 0 : v?.y ?? 0, z: stand?.z ?? 0 });
+        const o = e.offset?.frame === 'global' && !e.seat ? e.offset : undefined, across = stand?.d ?? (change.face === null ? [0, 0] : undefined);
+        const flat = (v: P3 | undefined) => ({ x: across?.[0] ?? v?.x ?? 0, y: across?.[1] ?? v?.y ?? 0, z: stand?.z ?? 0 });
         const i = flat(o?.i), j = flat(o?.j);
         modelStore.updateElement(id, { seat: undefined, place: set, offset: i.x || i.y || i.z || j.x || j.y || j.z ? { frame: 'global', i, j } : undefined });
       }

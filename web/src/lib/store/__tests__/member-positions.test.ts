@@ -58,6 +58,30 @@ describe('a beam at a height of the slab over it', () => {
     expect(modelStore.modelVersion).toBe(version);
   });
 
+  it('with a section at each end, stands at its height at both', () => {
+    const { beams } = floor(), beam = beams[0]!;
+    modelStore.updateElement(beam, { variableSection: { sectionJ: rect(0.2, 0.9) } } as never);
+    for (const [level, i, j] of [['flush', 0.075 - 0.25, 0.075 - 0.45], ['under', -0.075 - 0.25, -0.075 - 0.45], ['upturned', -0.075 + 0.25, -0.075 + 0.45], ['centred', 0, 0]] as const) {
+      placeMembers([beam], { level });
+      near(at(beam), [0, 0, i]);
+      near(at(beam, 'j'), [0, 0, j]);
+    }
+  });
+
+  it('inclined afterwards stays where it was, and follows the slab again once level', () => {
+    const { beams, top, plate } = floor(), beam = beams[0]!;
+    placeMembers([beam], { level: 'under' });
+    modelStore.updateNode(top[1]!, 5, 0, 3.5);
+    flushDefinedLoadsSync();
+    near(at(beam), [0, 0, -0.325]);
+    setPlateProperties(plate, { thickness: 0.25 });
+    flushDefinedLoadsSync();
+    near(at(beam), [0, 0, -0.325]);
+    modelStore.updateNode(top[1]!, 5, 0, 3);
+    flushDefinedLoadsSync();
+    near(at(beam), [0, 0, -0.125 - 0.25]);
+  });
+
   it('with no slab over it is measured from its nodes', () => {
     const { beams, member, bm } = floor();
     const a = modelStore.addNode(10, 0, 3), b = modelStore.addNode(14, 0, 3), alone = member(a, b, bm);
