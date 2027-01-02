@@ -4,7 +4,8 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { today, works } from '../../../lib/building/works/records';
   import { concreteToBuild, inForce, isPour, statusOf, summaryOf } from '../../../lib/building/works/state';
-  import { SAMPLES_PER_LOT, lotOf } from '../../../lib/building/works/strength';
+  import { ruleFor, ruleName, whyNot } from '../../../lib/building/works/project-rule';
+  import { lotOf } from '../../../lib/building/works/strength';
   import { currentSchedule } from '../../../lib/building/works/schedule';
   import { isQuiet, pourWatch } from '../../../lib/building/works/watch';
   import { worksUi, type Panel } from '../../../lib/building/works/ui.svelte';
@@ -14,7 +15,8 @@
   const live = $derived(inForce(d.records, d.withdrawn).filter(isPour));
   const plan = $derived(currentSchedule());
   const odd = $derived(live.flatMap((p) => { const w = pourWatch(p, d); return isQuiet(w) ? [] : [{ p, why: [...(w.volume ? [t(`works.watch.short.${w.volume.sense}`)] : []), ...(w.noSteel.length ? [t('works.watch.short.noSteel')] : []), ...(w.lateSteel.length ? [t('works.watch.short.lateSteel')] : [])].join(', ') }]; }));
-  const lots = $derived(lotOf(live, inForce(d.tests, []), d.criterion).filter((l) => l.state !== 'none'));
+  const rule = $derived(ruleFor(d));
+  const lots = $derived(lotOf(live, inForce(d.tests, []), rule).filter((l) => l.state !== 'none'));
   const date = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(i18n.locale, { day: '2-digit', month: 'short' });
   const share = $derived(s.concrete > 0 ? s.poured / s.concrete : 0);
   const pct = (v: number) => (v > 0 && v < 0.1 ? (v * 100).toFixed(1) : String(Math.floor(v * 100 + 1e-9)));
@@ -55,11 +57,11 @@
   </section>
 
   <section class="wide">
-    <div class="head"><h3>{t('works.series')}</h3><button onclick={() => go({ kind: 'criterion' })} data-testid="open-criterion">{t(`works.mode.${d.criterion.mode}`)}</button></div>
+    <div class="head"><h3>{t('works.series')}</h3><button onclick={() => go({ kind: 'criterion' })} data-testid="open-criterion">{ruleName(d, rule, tp)}</button></div>
     {#each lots as l (`${l.fc}-${l.age}`)}
       <div class="lot" data-testid="lot-{l.fc}">
         <p><b>{sayStress(l.fc)}</b>, {tp('works.atDays', { n: l.age })} <span class="v {l.state}">{t(`works.lot.${l.state}`)}</span></p>
-        <p class="sub">{tp('works.limits', { mean: sayStress(l.limits.mean), each: sayStress(l.limits.each) })}{#if !l.enough}{' '}{tp('works.fewSamples', { n: SAMPLES_PER_LOT })}{/if}</p>
+        <p class="sub">{l.limits ? tp('works.limits', { mean: sayStress(l.limits.mean), each: sayStress(l.limits.each) }) : whyNot(rule, l.fc, tp)}{#if !l.enough}{' '}{tp('works.fewSamples', { n: rule.perLot })}{/if}</p>
         {#if l.points.length}<div class="wrap"><table><thead><tr><th>{t('works.sample')}</th><th>{t('works.date')}</th><th class="n">{t('works.result')}</th><th class="n">{t('works.runningMean')}</th></tr></thead><tbody>{#each l.points as x (x.sampleId)}<tr onclick={() => go({ kind: 'record', id: x.pourId })}><td>{x.mark}</td><td>{date(x.date)}</td><td class="n" class:bad={x.lowEach}>{sayStress(x.value)}{x.lowEach ? ' ✗' : ''}</td><td class="n" class:bad={x.lowMean}>{x.runningMean === null ? '—' : `${sayStress(x.runningMean)}${x.lowMean ? ' ✗' : ''}`}</td></tr>{/each}</tbody></table></div>{/if}
       </div>
     {/each}

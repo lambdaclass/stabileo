@@ -5,6 +5,7 @@
   import { currentBuilding } from '../../../lib/building/project';
   import { reply, today, withdraw, works } from '../../../lib/building/works/records';
   import { inForce, isDay, isIssue, isMeasure, isOpen, isPour, isRebar, recordState, type RecordItem } from '../../../lib/building/works/state';
+  import { ruleFor } from '../../../lib/building/works/project-rule';
   import { sampleStatus, testResult } from '../../../lib/building/works/strength';
   import { REBAR_ITEMS } from '../../../lib/building/works/types';
   import { checkedLate, pourWatch } from '../../../lib/building/works/watch';
@@ -12,7 +13,7 @@
   import WhoField from './WhoField.svelte';
 
   let { id, go }: { id: string; go: (p: Panel) => void } = $props();
-  const b = $derived(currentBuilding()), d = $derived(works()), r = $derived(d.records.find((x) => x.id === id));
+  const b = $derived(currentBuilding()), d = $derived(works()), r = $derived(d.records.find((x) => x.id === id)), rule = $derived(ruleFor(d));
   const live = $derived(inForce(d.records, d.withdrawn).some((x) => x.id === id));
   const gone = $derived(d.withdrawn.find((w) => w.recordId === id));
   const newer = $derived(d.records.find((x) => x.replaces === id));
@@ -43,16 +44,16 @@
     {#each r.deliveries as x (x.id)}<p class="tick"><b>{x.ticket}</b> · {sayVolume(x.volume)}{x.time ? ` · ${x.time}` : ''}{x.slump !== undefined ? ` · ${t('works.slump')} ${saySize(x.slump)}` : ''}{x.temperature !== undefined ? ` · ${x.temperature} °C` : ''}{x.waterAdded ? ` · ${t('works.water')} ${x.waterAdded} l` : ''}</p>{/each}
     <p class="lb">{t('works.samples')}</p>
     {#each r.samples as s (s.id)}
-      {@const st = sampleStatus(r, s.id, tests, d.criterion, today())}
+      {@const st = sampleStatus(r, s.id, tests, rule, today())}
       <div class="card small" data-testid="sample-{s.mark}">
         <div class="head"><strong>{s.mark}</strong><em class={st.state}>{t(`works.sample.${st.state}`)}{!st.result ? ` · ${date(st.dueDate)}` : ''}</em></div>
         {#if s.elements?.length}<p class="sub">{s.elements.map((u) => r.elements.find((e) => e.uid === u)?.mark).join(', ')}</p>{/if}
-        {#each tests.filter((x) => x.sampleId === s.id).sort((x, y) => x.date.localeCompare(y.date)) as x (x.id)}{@const q = testResult(x, r.date)}<p>{tp('works.ageNow', { n: q.ageDays })}: <b>{sayStress(q.mean)}</b> <span class="sub">({x.specimens.map((v) => figure(v.strength, 'stress', 1)).join(' · ')}{q.state !== 'valid' ? `, ${t(`works.test.${q.state}`)}` : ''})</span></p>{/each}
+        {#each tests.filter((x) => x.sampleId === s.id).sort((x, y) => x.date.localeCompare(y.date)) as x (x.id)}{@const q = testResult(x, r.date, rule)}<p>{tp('works.ageNow', { n: q.ageDays })}: <b>{sayStress(q.mean)}</b> <span class="sub">({x.specimens.map((v) => figure(v.strength, 'stress', 1)).join(' · ')}{q.state !== 'valid' ? `, ${t(`works.test.${q.state}`)}` : ''})</span></p>{/each}
         {#if live}<button onclick={() => go({ kind: 'test', sampleId: s.id })} data-testid="add-test-{s.mark}">{t('works.addTest')}</button>{/if}
       </div>
     {/each}
     {#if !r.samples.length}<p class="sub">{t('works.noSamples')}</p>{/if}
-    {#if rec}<p class="lb">{t('works.recordTitle')}</p><ul>{#each Object.keys(rec) as RecordItem[] as k (k)}<li class:yes={rec[k]}>{rec[k] ? '✓' : '·'} {t(`works.item.${k}`)}</li>{/each}</ul><p class="sub">{t('works.recordSource')}</p>{/if}
+    {#if rec}<p class="lb">{t('works.recordTitle')}</p><ul>{#each Object.keys(rec) as RecordItem[] as k (k)}<li class:yes={rec[k]}>{rec[k] ? '✓' : '·'} {t(`works.item.${k}`)}</li>{/each}</ul>{#if rule.country === 'AR'}<p class="sub">{t('works.recordSource')}</p>{/if}{/if}
   {:else if isRebar(r)}
     <p class="res {r.result}">{t(`works.result.${r.result}`)}</p>
     <ul>{#each REBAR_ITEMS.filter((k) => r.items[k]) as k (k)}<li class:yes={r.items[k]!.result === 'ok'} class:no={r.items[k]!.result === 'bad'}>{r.items[k]!.result === 'ok' ? '✓' : r.items[k]!.result === 'bad' ? '✗' : '–'} {t(`works.rebar.${k}`)}{r.items[k]!.note ? `: ${r.items[k]!.note}` : ''}</li>{/each}</ul>
