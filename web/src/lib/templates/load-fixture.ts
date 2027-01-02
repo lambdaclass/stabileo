@@ -48,6 +48,7 @@ export interface JSONModel {
     releaseJ?: { my?: boolean; mz?: boolean; t?: boolean };
     /** Analytical member offset (PR [7] eccentric framing). */
     offset?: Record<string, unknown>;
+    seat?: { toward: [number, number, number] };
     /**
      * Roll of the profile about the member axis, degrees.
      *
@@ -244,12 +245,13 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
     // Analytical member offset (PR [7]) and profile roll — both set directly on the
     // created element, because `FixtureLoader` exposes no setter for either.
     const steelCheck = STEEL_CHECK_FIELDS.filter((k) => (e as Record<string, unknown>)[k] !== undefined);
-    if (e.offset || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour || steelCheck.length) {
-      type Carried = { offset?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string } & Record<string, unknown>;
+    if (e.offset || e.seat || e.rollAngle !== undefined || e.variableSection || e.name || e.behaviour || steelCheck.length) {
+      type Carried = { offset?: unknown; seat?: unknown; rollAngle?: number; variableSection?: { sectionJ: number; segments?: number }; name?: string; behaviour?: string } & Record<string, unknown>;
       const created = (api.model as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId)
         ?? (api as unknown as { elements?: Map<number, Carried> }).elements?.get?.(newId);
       if (created) {
         if (e.offset) created.offset = JSON.parse(JSON.stringify(e.offset));
+        if (e.seat) created.seat = JSON.parse(JSON.stringify(e.seat));
         if (e.rollAngle !== undefined) created.rollAngle = e.rollAngle;
         if (e.variableSection) created.variableSection = { ...e.variableSection, sectionJ: secMap.get(e.variableSection.sectionJ) ?? e.variableSection.sectionJ };
         if (e.name) created.name = e.name;

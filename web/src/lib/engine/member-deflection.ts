@@ -54,6 +54,13 @@ export function eiOf(
 }
 
 type Pt = { x: number; y: number; z: number };
+/** How a member's end moves. `seated`: it turns on what carries it, so the rotation given is the joint's and the curve takes its own from the end moments. */
+export type EndMotion = Displacement3D & { seated?: boolean };
+
+/** The deflection moments at the ends of a span bend it into between its ends, from the curvature each gives there. */
+const bentByEnds = (xi: number, L: number, kI: number, kJ: number) =>
+  L * L * (kI * (xi * xi / 2 - xi ** 3 / 6 - xi / 3) + kJ * (xi ** 3 - xi) / 6);
+
 /** A member's displaced curve in its local axes, sampled from I to J. */
 export interface LocalCurve {
   L: number;
@@ -74,7 +81,7 @@ export interface LocalCurve {
  * relative to the chord needs to include 0 and 1.
  */
 export function memberLocalCurve(
-  nodeI: Pt, nodeJ: Pt, dispI: Displacement3D, dispJ: Displacement3D,
+  nodeI: Pt, nodeJ: Pt, dispI: EndMotion, dispJ: EndMotion,
   ef: ElementForces3D | undefined, ei: ElementEI | undefined,
   localY?: Pt, rollAngle?: number, leftHand?: boolean, segments: number | readonly number[] = 20,
 ): LocalCurve | null {
@@ -102,12 +109,16 @@ export function memberLocalCurve(
     dist: readonly { qI: number; qJ: number; a: number; b: number }[]) => recoverMember({
       space: 'spatial', length: L, ei, gas, vI, rI, vJ, rJ, hingeStart, hingeEnd, points, dist, positions: xis,
     });
-  const y = plane(vI, thZI, vJ, thZJ, ei?.EIz, ei?.GAz, !!ef?.releaseMzStart, !!ef?.releaseMzEnd,
+  const seated = !!dispI.seated || !!dispJ.seated;
+  const ends = (kI: number, kJ: number) => xis.map((xi) => (seated ? bentByEnds(xi, L, kI, kJ) : 0));
+  const bentY = ends((ef?.mzStart ?? 0) / (ei?.EIz ?? Infinity), (ef?.mzEnd ?? 0) / (ei?.EIz ?? Infinity));
+  const bentZ = ends((ef?.myStart ?? 0) / (ei?.EIy ?? Infinity), (ef?.myEnd ?? 0) / (ei?.EIy ?? Infinity));
+  const y = plane(vI, thZI, vJ, thZJ, ei?.EIz, ei?.GAz, seated || !!ef?.releaseMzStart, seated || !!ef?.releaseMzEnd,
     ef?.pointLoadsY ?? [], ef?.distributedLoadsY ?? []);
-  const z = plane(wI, -thYI, wJ, -thYJ, ei?.EIy, ei?.GAy, !!ef?.releaseMyStart, !!ef?.releaseMyEnd,
+  const z = plane(wI, -thYI, wJ, -thYJ, ei?.EIy, ei?.GAy, seated || !!ef?.releaseMyStart, seated || !!ef?.releaseMyEnd,
     ef?.pointLoadsZ ?? [], ef?.distributedLoadsZ ?? []);
   const out: LocalCurve = { L, ex, ey, ez, xi: [...xis], u: xis.map(xi => uI + xi * (uJ - uI)),
-    v: y.map(p => p.v), w: z.map(p => p.v) };
+    v: y.map((p, k) => p.v + bentY[k]!), w: z.map((p, k) => p.v + bentZ[k]!) };
   return out;
 }
 

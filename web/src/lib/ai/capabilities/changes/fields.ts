@@ -60,6 +60,7 @@ export const MEMBER = {
   stiffness: f(object({ a: factor, iy: factor, iz: factor, j: factor, preset: oneOf('column', 'wallUncracked', 'wallCracked', 'beam', 'slab') })),
   rollAngle: f(deg, { as: 'roll_angle' }), localYx: f(num(), { as: 'local_y_x' }), localYy: f(num(), { as: 'local_y_y' }), localYz: f(num(), { as: 'local_y_z' }),
   offset: f(object({ frame: oneOf('global', 'local'), i: VEC, j: VEC }, ['frame'])),
+  seat: f(object({ toward: list(num('global x, y, z of the side it sits on, e.g. [0, 0, 1] for a purlin over its rafters'), { exact: 3 }) }, ['toward'])),
   unbracedLength: f(num('m', { above: 0 }), { as: 'unbraced_length' }), kStrong: f(factor, { as: 'k_strong' }), kWeak: f(factor, { as: 'k_weak' }),
   tensionConnection: f(object({ i: END, j: END }), { as: 'end_connections' }),
   angleCompression: f(object({ endCondition: oneOf('concentric', 'e5aLong', 'e5aShort', 'e5bLong', 'e5bShort'), connectorSpacing: num('m', { above: 0 }), connector: oneOf('snugBolts', 'welded') }), { as: 'angle_compression' }),

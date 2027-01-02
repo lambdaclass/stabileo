@@ -5306,13 +5306,14 @@ function createModelStore() {
       model.elements = new Map(model.elements);
     },
 
-    /** Set (or clear, when offset is null) the analytical member offset on one element. */
+    /** Set (or clear, when offset is null) the analytical member offset on one element; one given by hand takes the place of its seat. */
     setElementOffset(elemId: number, offset: MemberOffset | null): void {
       if (!_undoBatching) _pushUndo?.();
       const elem = model.elements.get(elemId);
       if (!elem) return;
       const plain = $state.snapshot(elem) as Element;
       if (offset && (offset.i || offset.j)) plain.offset = offset; else delete plain.offset;
+      delete plain.seat;
       model.elements.set(elemId, plain);
       model.elements = new Map(model.elements);
     },
@@ -5325,6 +5326,7 @@ function createModelStore() {
         if (!elem) continue;
         const plain = $state.snapshot(elem) as Element;
         if (offset && (offset.i || offset.j)) plain.offset = { frame: offset.frame, ...(offset.i ? { i: { ...offset.i } } : {}), ...(offset.j ? { j: { ...offset.j } } : {}) }; else delete plain.offset;
+        delete plain.seat;
         model.elements.set(id, plain);
       }
       model.elements = new Map(model.elements);

@@ -10,7 +10,7 @@ import { parametricToolDefinitions } from '../parametric-tools';
 /** Where the assistant gives each parameter of a generator: a path in the tool, or `=` and why it gives none. A new parameter does not compile until it is told here. */
 const SHED: Readonly<Record<keyof ShedParams, string>> = {
   spanM: 'span_m', bayM: 'bay_m', spans: 'spans', frames: 'frames', clearHeightM: 'clear_height_m', columnKind: 'columns.kind', column: 'columns.width_m', variableColumns: 'columns.taper',
-  longitudinalBeams: 'eave_beams', roof: '= a shed has one', truss: 'truss.kind', purlins: 'purlins', wallBracing: 'bracing.walls', roofBracing: 'bracing.roof', trussBracing: 'bracing.between_trusses',
+  longitudinalBeams: 'eave_beams', roof: '= a shed has one', truss: 'truss.kind', purlins: 'purlins', purlinsSeated: 'purlins_seated', wallBracing: 'bracing.walls', roofBracing: 'bracing.roof', trussBracing: 'bracing.between_trusses',
   bracingBays: 'bracing.bays', craneLineBracing: 'bracing.crane_line', fixedBase: 'fixed_base', crane: 'crane.rail_height_m',
 };
 const COLUMN: Readonly<Record<keyof ShedParams['column'], string>> = { widthM: 'columns.width_m', divisions: 'columns.panels', lacing: 'columns.lacing', fixedBase: 'fixed_base' };

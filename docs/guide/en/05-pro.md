@@ -97,6 +97,15 @@ edited. Also:
   beam hangs below the slab. It is set in **Specifications › Members**. P-Delta, buckling, modal,
   spectral, harmonic and time-history analyses solve the model with it; large displacements,
   pushover, construction stages and influence lines refuse a model with offsets and say so.
+- **Member resting on what it crosses:** a purlin on a rafter, or a secondary beam on its main one.
+  In **Specifications › Members › Offsets**, **Position** rests the selected members on what they
+  cross, hangs them under it or sets them to one side. The distance between axes is read from both
+  sections at each end and follows them when they change. At each seat the member moves with the
+  beam and cannot roll over, and it turns freely in bending, so the twist of the beam gives it no
+  moment. Where it runs on over the beam it stays continuous. A member with releases keeps them. A
+  load on the member acts on its axis, and one on a node at the height of the node. A horizontal force
+  on a node halfway along a purlin gives it a moment, the force times the distance between axes: if it
+  acts on the purlin's axis, put it on the member.
 - Right-clicking a member: **edit** its material and section, open its **Specifications…**, or
   **subdivide** it into N parts (2 to 20). Right-clicking a supported node opens the support's
   specifications; **Add support** and **Add load** open their panel's card on that node. With
@@ -590,7 +599,8 @@ and offers to remove them as well; otherwise they stay and the plan is added bes
 - **Lattice column.**
 - **Shed:** span, frame spacing, number of frames, lattice or solid-web columns, purlins, and roof,
   truss and wall bracing. Solid-web columns can be **tapered**, with one depth at the base and
-  another at the head.
+  another at the head. **Resting on the rafters** sets each purlin at its real height over its
+  frame, turning freely over it.
 - **Structures:** space frame by bays (X, Y and storeys), plane frame, floor grid, continuous
   beam, space truss, lattice girder with X or K bracing, Howe roof truss, sawtooth roof, barrel
   vault, circular beam and dome. Bays are typed as "6; 7.5; 6".

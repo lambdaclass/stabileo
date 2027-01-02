@@ -15,7 +15,7 @@ import type { Element, Load, NodalLoad3D, DistributedLoad3D, PointLoadOnElement3
 import { carryPointLoad, carryThermal, carryPrestress, carrySurface } from '../loads/member-load-carry';
 import { applyAxial, applyPoint, applyVector, compose, isReflection, reflection, rotation, type Affine } from './affine';
 import { generatedMetadata } from './generated-metadata';
-import { carriedJoint, carriedOffset, carriedOrientation, carriedSupport, type EditWarning } from './transform-fields';
+import { carriedJoint, carriedOffset, carriedOrientation, carriedSeat, carriedSupport, type EditWarning } from './transform-fields';
 import { ambiguousRollerTransform, refuseSupportTransform, type SupportTransformRefusal } from './support-transform-refusal';
 import { closure, type EntitySet } from './fragment';
 import { coincidentNodeGroups, mergeNodesInto } from './cleanup';
@@ -123,6 +123,7 @@ export function transformInPlace(set: EntitySet, T: Affine, opts: { leftHand?: b
       patch.jointI = jI ?? undefined;
       patch.jointJ = jJ ?? undefined;
       patch.offset = carriedOffset(T, e.offset, o.sy, o.sz);
+      patch.seat = carriedSeat(T, e.seat);
       if (e.arc) {
         const mp = (v: { x: number; y: number; z: number }) => { const q = applyPoint(T, [v.x, v.y, v.z]); return { x: q[0], y: q[1], z: q[2] }; };
         patch.arc = { ...e.arc, id: e.arc.id, spec: { ...e.arc.spec, start: mp(e.arc.spec.start), through: mp(e.arc.spec.through), end: mp(e.arc.spec.end) } };

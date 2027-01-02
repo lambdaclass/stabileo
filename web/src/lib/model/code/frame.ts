@@ -166,6 +166,12 @@ export function transformSnapshot<T extends Obj>(snap: T, choice: AxesChoice, wa
       }
       const o = e.offset as Obj | undefined;
       if (o && o.frame === 'global') { vecXYZ(f, way, o.i); vecXYZ(f, way, o.j); }
+      const side = (e.seat as Obj | undefined)?.toward;
+      if (Array.isArray(side) && side.length === 3) {
+        const v = { x: side[0], y: side[1], z: side[2] };
+        vecXYZ(f, way, v);
+        (e.seat as Obj).toward = [v.x, v.y, v.z];
+      }
     }
     for (const key of ['quads', 'plates']) {
       for (const [, q] of (s[key] ?? []) as Array<[number, Obj]>) {

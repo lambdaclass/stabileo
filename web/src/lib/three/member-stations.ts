@@ -1,7 +1,7 @@
-import { memberLocalCurve, type ElementEI } from '../engine/member-deflection';
+import { memberLocalCurve, type ElementEI, type EndMotion } from '../engine/member-deflection';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { takesNoBending } from '../engine/member-loads';
-import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
+import type { ElementForces3D } from '../engine/types-3d';
 import type { Element } from '../store/model.svelte';
 
 type Pt = { x: number; y: number; z: number };
@@ -25,7 +25,7 @@ export interface MemberStations {
 
 export interface MemberMotion {
   nodeI: Pt; nodeJ: Pt;
-  dispI: Displacement3D; dispJ: Displacement3D;
+  dispI: EndMotion; dispJ: EndMotion;
   /** Its forces, for the shape its span loads give it; without them the shape is that of its end motions. */
   forces?: ElementForces3D;
   ei?: ElementEI;
@@ -79,8 +79,8 @@ export function memberStations(elem: Element, m: MemberMotion): MemberStations |
     const uI = dot(ex, a.ux, a.uy, a.uz), uJ = dot(ex, b.ux, b.uy, b.uz);
     const vI = dot(ey, a.ux, a.uy, a.uz), vJ = dot(ey, b.ux, b.uy, b.uz);
     const wI = dot(ez, a.ux, a.uy, a.uz), wJ = dot(ez, b.ux, b.uy, b.uz);
-    const [zI, zJ] = freeEndRotations(vI, dot(ez, a.rx, a.ry, a.rz), vJ, dot(ez, b.rx, b.ry, b.rz), L, !!elem.releaseI?.mz, !!elem.releaseJ?.mz);
-    const [yI, yJ] = freeEndRotations(wI, -dot(ey, a.rx, a.ry, a.rz), wJ, -dot(ey, b.rx, b.ry, b.rz), L, !!elem.releaseI?.my, !!elem.releaseJ?.my);
+    const [zI, zJ] = freeEndRotations(vI, dot(ez, a.rx, a.ry, a.rz), vJ, dot(ez, b.rx, b.ry, b.rz), L, a.seated || !!elem.releaseI?.mz, b.seated || !!elem.releaseJ?.mz);
+    const [yI, yJ] = freeEndRotations(wI, -dot(ey, a.rx, a.ry, a.rz), wJ, -dot(ey, b.rx, b.ry, b.rz), L, a.seated || !!elem.releaseI?.my, b.seated || !!elem.releaseJ?.my);
     for (let i = 0; i < n; i++) put(i, uI + XI[i]! * (uJ - uI), hermite(XI[i]!, vI, zI, vJ, zJ, L), hermite(XI[i]!, wI, yI, wJ, yJ, L));
   }
 

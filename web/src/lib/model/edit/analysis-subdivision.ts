@@ -9,7 +9,8 @@
  * across the bar, and the structure would be a mechanism there.
  *
  * A member with offsets is cut along its own axis, from a node at each end of it that
- * a rigid arm holds to the joint.
+ * a rigid arm holds to the joint. One that rests on what it crosses leaves each end's offset to
+ * the piece there, for the seat it takes instead of an arm (`engine/member-seats.ts`).
  */
 import type { ModelData } from '../../engine/solver-service';
 import { projectSelfWeightMembers, selfWeightMemberProjection } from '../../engine/self-weight';
@@ -81,10 +82,12 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
       nodes.set(node.id, node);
       added.push(node.id);
     }
-    const ends = [line ? held(e.nodeI, line.offsetI) : e.nodeI, ...added, line ? held(e.nodeJ, line.offsetJ) : e.nodeJ];
+    const armed = line && !e.seat ? line : null;
+    const ends = [armed ? held(e.nodeI, armed.offsetI) : e.nodeI, ...added, armed ? held(e.nodeJ, armed.offsetJ) : e.nodeJ];
     const ids = ends.slice(1).map((_, k) => (k === 0 ? id : nextElem++));
     const whole = line ? { ...e, ...orientation(e, ni, nj), offset: undefined } : e;
-    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(whole, k, n, k / n, (k + 1) / n, Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))), id: sid, nodeI: ends[k], nodeJ: ends[k + 1] } as Element));
+    ids.forEach((sid, k) => elements.set(sid, { ...segmentFields(whole, k, n, k / n, (k + 1) / n, Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))), id: sid, nodeI: ends[k], nodeJ: ends[k + 1],
+      ...(line && e.seat && k === 0 ? { offset: { frame: 'global', i: line.offsetI } } : line && e.seat && k === n - 1 ? { offset: { frame: 'global', j: line.offsetJ } } : {}) } as Element));
     const { bounds, lengths, points } = geometry.partition(e, nodes, elements, ids);
     const split = splitElementLoads(loads, id, bounds(), ids, () => nextLoad++, lengths, points);
     loads = [...split.kept, ...split.added];
