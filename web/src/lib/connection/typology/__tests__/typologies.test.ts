@@ -193,7 +193,9 @@ describe('the weld of a column to its plate', () => {
     const d = base('baseFixed', column('H'));
     expect(d.checks.filter((c) => c.ratio > 1).map((c) => c.labelKey)).toEqual(['joint.typ.check.weld']);
     expect(d.state).toBe('exceeded');
-    expect(base('baseFixed', column('H'), { weldLeg: 13 }).state).toBe('designed');
+    // J.2.1 takes 1,2 − 0,002·1352/w of a weld longer than 100 legs: 10 mm hold 1,135 kN/mm and 11 mm, 1,282.
+    expect([10, 11].map((weldLeg) => base('baseFixed', column('H'), { weldLeg }).state)).toEqual(['exceeded', 'designed']);
+    expect(get(base('baseFixed', column('H'), { weldLeg: 11 }), 'joint.typ.check.weld').ratio).toBeCloseTo(1.2681 / 1.2817, 2);
   });
   it('of a pinned base takes the pull and the shear over its whole length', () => {
     const weld = get(base('basePinned', column('H', { N: 150, V: 80 })), 'joint.typ.check.weld');

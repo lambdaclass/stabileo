@@ -7,7 +7,7 @@ The fillet that joins a steel column to its base plate was asked for the moment 
 HEB 240 with 140 kN·m, 20 kN of shear and a fillet of 8 mm, which holds 0.977 kN/mm:
 
 - Before: 140 / 0.24 = 583 kN over 892 mm, 0.65 kN/mm.
-- Now: 1352 mm of weld, with 480 · 120² + 460 · 103² + 206³ / 6 = 13.25 · 10⁶ mm³. At the tip of a flange, 140 000 · 120 / 13.25 · 10⁶ = 1.27 kN/mm. It needs 13 mm.
+- Now: 1352 mm of weld, with 480 · 120² + 460 · 103² + 206³ / 6 = 13.25 · 10⁶ mm³. At the tip of a flange, 140 000 · 120 / 13.25 · 10⁶ = 1.27 kN/mm. It needs 11 mm: a weld longer than 100 times its leg counts less (J.2.1), and 10 mm hold 1.14 kN/mm and 11 mm, 1.28.
 
 With the same fillet the utilization is 2 to 3 times the one shown in I sections, and near 5 in a round tube.
 
