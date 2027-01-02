@@ -22,7 +22,7 @@ const refusal = JSON.stringify({ structuredDiagnostics: [diagnostic] });
 function setup() {
   const scope: Record<string, any> = {
     advancedResults: {}, modalResult: null, spectralResult: null, bucklingResult: null, pdeltaResult: null,
-    modalModelVersion: null, modalAutoNote: null, modalConstrained: false, modalAuto: false,
+    modalModelVersion: null, modalAutoNote: null, modalAuto: false,
     published: { modal: null, buckling: null },
     modalElapsed: null, bucklingElapsed: null, pdeltaElapsed: null, pdeltaRefused: null,
     numModes: 2, numBucklingModes: 2, solveError: null, solving: false,

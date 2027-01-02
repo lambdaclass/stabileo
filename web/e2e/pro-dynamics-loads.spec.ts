@@ -12,8 +12,13 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const cases = (page: Page) => page.evaluate(() => window.__stabileo.loadCases());
 
 test.describe('@smoke PRO dynamics and moving loads as cases', () => {
-  test('a user spectrum and a spectral case in the results and the combinations', async ({ pro: page }) => {
+  for (const tied of [false, true]) test(`a user spectrum and a spectral case in the results and the combinations${tied ? ', with the top nodes tied' : ''}`, async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
+    if (tied) await page.evaluate(() => {
+      const s = window.__stabileo;
+      const [master, ...rest] = s.nodeIds().filter((n) => s.nodePos(n)!.z > 0);
+      for (const n of rest) window.__stabileoActions.tieNodes(master!, n, [0, 1]);
+    });
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('load-tab-dynamics').click();

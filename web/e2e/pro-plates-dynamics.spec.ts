@@ -275,6 +275,18 @@ test.describe('@smoke PRO plates and dynamics', () => {
     await expect(page.getByTestId('adv-modal-row-0')).toBeVisible();
   });
 
+  test('a building with diaphragms: modes until 90 % of the mass, and the share each one moves', async ({ pro: page }) => {
+    await loadModel(page, 'pro-edificio-7p');
+    await openProAnalysis(page, 'modal');
+    await expect(page.getByTestId('adv-diaphragms')).toBeVisible();
+    await page.getByTestId('modal-auto').check();
+    await page.getByTestId('adv-run-modal').click();
+    await expect(page.getByTestId('adv-modal-row-0')).toBeVisible({ timeout: 120_000 });
+    const shares = (await page.getByTestId('modal-auto-note').textContent())!.match(/\d+[.,]\d/g)!.map((v) => Number(v.replace(',', '.')));
+    expect(shares).toHaveLength(2);
+    for (const share of shares) { expect(share).toBeGreaterThanOrEqual(90); expect(share).toBeLessThanOrEqual(100); }
+  });
+
   test('advanced analyses refuse semi-rigid ends instead of treating them as rigid', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
     // Semi-rigid ends are set under Model › Specifications, members section (its default).
