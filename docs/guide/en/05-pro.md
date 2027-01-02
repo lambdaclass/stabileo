@@ -106,6 +106,15 @@ edited. Also:
   load on the member acts on its axis, and one on a node at the height of the node. A horizontal force
   on a node halfway along a purlin gives it a moment, the force times the distance between axes: if it
   acts on the purlin's axis, put it on the member.
+- **Beam placed by its slab and its columns:** the same list has **By the slab and the columns**, for
+  horizontal beams. **Height** sets it flush with the top of the slab, under it, upturned with its
+  bottom flush, or centred on it. **In plan** lines its face up with the face of the columns on the
+  side you choose. Both are read from the slab, the sections and the columns, and follow them when
+  they change. What you leave as the project's follows **Specifications › Fixed points**. Off the slab's
+  mid-plane, beam and slab work as one and the slab acts as a flange, as a rib does; centred, the beam
+  takes the moment alone.
+- **Offsets by values, one for each end:** with **Different at each end**, the beam goes from one
+  offset to the other along its length.
 - Right-clicking a member: **edit** its material and section, open its **Specifications…**, or
   **subdivide** it into N parts (2 to 20). Right-clicking a supported node opens the support's
   specifications; **Add support** and **Add load** open their panel's card on that node. With

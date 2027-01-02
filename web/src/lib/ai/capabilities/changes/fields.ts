@@ -7,6 +7,7 @@ import type { ModelSnapshot } from '../../../store/history.svelte';
 import type { Footing } from '../../../model/footing';
 import type { SoilProfile } from '../../../model/geotechnical';
 import { SUPPORT_TYPES } from '../../../model/support-types';
+import { BEAM_LEVELS } from '../../../model/element-3d-metadata';
 import { EIGEN_DIVISION_CHOICES } from '../../../engine/analysis-settings';
 import { anyOf, bool, int, type Kind, list, num, object, oneOf, text } from './kinds';
 
@@ -61,6 +62,10 @@ export const MEMBER = {
   rollAngle: f(deg, { as: 'roll_angle' }), localYx: f(num(), { as: 'local_y_x' }), localYy: f(num(), { as: 'local_y_y' }), localYz: f(num(), { as: 'local_y_z' }),
   offset: f(object({ frame: oneOf('global', 'local'), i: VEC, j: VEC }, ['frame'])),
   seat: f(object({ toward: list(num('global x, y, z of the side it sits on, e.g. [0, 0, 1] for a purlin over its rafters'), { exact: 3 }) }, ['toward'])),
+  place: f(object({
+    level: oneOf(...BEAM_LEVELS),
+    face: list(num('global x, y, z of the column face it lines up with, e.g. [0, 1, 0]'), { exact: 3 }),
+  })),
   unbracedLength: f(num('m', { above: 0 }), { as: 'unbraced_length' }), kStrong: f(factor, { as: 'k_strong' }), kWeak: f(factor, { as: 'k_weak' }),
   tensionConnection: f(object({ i: END, j: END }), { as: 'end_connections' }),
   angleCompression: f(object({ endCondition: oneOf('concentric', 'e5aLong', 'e5aShort', 'e5bLong', 'e5bShort'), connectorSpacing: num('m', { above: 0 }), connector: oneOf('snugBolts', 'welded') }), { as: 'angle_compression' }),

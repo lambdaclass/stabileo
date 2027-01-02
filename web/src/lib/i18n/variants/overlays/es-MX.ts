@@ -1831,6 +1831,7 @@ const overlay: Record<string, string> = {
   "physical.typ.concrete": "de concreto",
   "pieces.csvAxes": "Fuerzas en los ejes locales de cada segmento; en un arco conservan la orientación de la sección",
   "pieces.diagramLabel": "Fuerza a lo largo de la pieza",
+  "place.levelHint": "Se lee de la losa que tiene encima y la sigue si cambia. Fuera del eje de la losa, viga y losa trabajan unidas, sin deslizar, y la losa aporta como patín. Centrada, la viga toma el momento sola.",
   "plan.det.beam-cantilever.n": "El refuerzo superior Ø{d} del voladizo se ancla hacia el tramo interior al menos {back} mm desde la cara de la columna y termina con gancho en el extremo libre. La inferior entra en la columna.",
   "plan.det.beam-depth.n": "El refuerzo inferior de la viga más alta termina con gancho en la columna (ldh = {ldh} mm); la de la más baja entra ld = {ld} mm en la otra viga. La superior continúa (Ø{d}).",
   "plan.det.beam-end.n": "Al menos un tercio del refuerzo inferior entra 150 mm o más en el apoyo (9.7.3.8). La superior Ø{d} baja con gancho de {ext} mm; con gancho se ancla en ldh = {ldh} mm. Primer estribo a 50 mm de la cara.",

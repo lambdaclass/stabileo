@@ -31,7 +31,7 @@ import { isPlaneRoller, isUnresolvedSupport, remapSupportElement, resolvePlaneSu
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
 import type { Element, Section, Support, Joint3D, Load, NodalLoad3D, DistributedLoad3D, PointLoadOnElement3D, ThermalLoad, PrestressLoad3D, NodeDisplacement3D, SurfaceLoad3D } from '../../store/model.svelte';
 import { carryPointLoad, carryThermal, carryPrestress, carrySurface } from '../loads/member-load-carry';
-import type { MemberOffset, MemberSeat } from '../element-3d-metadata';
+import type { MemberOffset, MemberPlace, MemberSeat } from '../element-3d-metadata';
 import { applyAxial, applyVector, axisPermutation, compose, dot, isReflection, isTranslation, type Affine, type Vec3 } from './affine';
 
 export type EditWarning =
@@ -148,6 +148,16 @@ export function carriedSeat(T: Affine, seat: MemberSeat | undefined): MemberSeat
   if (!seat) return undefined;
   const w = applyVector(T, [...seat.toward]), size = Math.hypot(w[0], w[1], w[2]);
   return size > 0 ? { toward: [w[0] / size, w[1] / size, w[2] / size] } : undefined;
+}
+
+/** What a horizontal member stands by, turned with the model: kept while up stays up, for a slab's height says nothing of a bar that is no longer under it. */
+export function carriedPlace(T: Affine, place: MemberPlace | undefined): MemberPlace | undefined {
+  if (!place) return undefined;
+  const up = applyVector(T, [0, 0, 1]);
+  if (!(up[2] > 0) || Math.hypot(up[0], up[1]) > 1e-9 * up[2]) return undefined;
+  const face = place.face && applyVector(T, [...place.face]), size = face ? Math.hypot(...face) : 0;
+  const out = { ...(place.level ? { level: place.level } : {}), ...(face && size > 0 ? { face: [face[0] / size, face[1] / size, face[2] / size] as [number, number, number] } : {}) };
+  return out.level || out.face ? out : undefined;
 }
 
 /** A joint mask, permuted with the global axes, or null when the transform does not map them. */

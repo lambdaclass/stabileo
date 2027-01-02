@@ -101,8 +101,9 @@ function whyNot(a: Element, b: Element): RefuseReason | null {
   if (a.variableSection || b.variableSection) return 'variableSection';
   if (a.localYx !== b.localYx || a.localYy !== b.localYy || a.localYz !== b.localYz || (a.rollAngle ?? 0) !== (b.rollAngle ?? 0)) return 'differentProperties';
   if (released(a.releaseJ) || released(b.releaseI) || a.jointJ || b.jointI) return 'endConditions';
-  // Members seated on the same side take their offsets again from what they rest on.
-  if (a.seat || b.seat ? JSON.stringify(a.seat) !== JSON.stringify(b.seat) : a.offset?.j || b.offset?.i) return 'endConditions';
+  // Members that stand by the same things take their offsets again from them.
+  const by = (e: Element) => JSON.stringify([e.seat ?? null, e.place ?? null]);
+  if (a.seat || b.seat || a.place || b.place ? by(a) !== by(b) : a.offset?.j || b.offset?.i) return 'endConditions';
   // A semi-rigid end where the two meet is an end condition the merged member would lose.
   const sa = (a as { semiRigid?: { j?: unknown } }).semiRigid, sb = (b as { semiRigid?: { i?: unknown } }).semiRigid;
   if (sa?.j || sb?.i) return 'endConditions';

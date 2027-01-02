@@ -3,7 +3,7 @@ import { memberOffsetAt } from '../engine/member-offsets';
 import { drawingGeometry } from '../section/drawing';
 import { memberSectionAt, type VariableMemberLike } from '../section/variable';
 import type { Section } from '../store/model.svelte';
-import type { MemberOffset, MemberSeat } from './element-3d-metadata';
+import type { MemberOffset, MemberPlace, MemberSeat } from './element-3d-metadata';
 
 type V3 = [number, number, number];
 type Point = { x: number; y: number; z?: number };
@@ -11,7 +11,7 @@ type Point = { x: number; y: number; z?: number };
 export interface SeatMember extends VariableMemberLike {
   id: number; nodeI: number; nodeJ: number; rollAngle?: number;
   localYx?: number; localYy?: number; localYz?: number;
-  offset?: MemberOffset; seat?: MemberSeat;
+  offset?: MemberOffset; seat?: MemberSeat; place?: MemberPlace;
 }
 
 export interface SeatModel {
@@ -70,12 +70,16 @@ function clearing(planes: ReadonlyArray<{ n: V3; d: number }>): V3 | null {
 }
 
 /** The members that carry `m` at a node: what it crosses there, in a plane that looks to the side it sits on. */
-export function seatSupports(m: SeatMember, at: number, model: SeatModel, atNode: readonly SeatMember[]): Array<{ member: SeatMember; n: V3 }> {
-  const own = axesOf(m, model);
-  if (!own || !m.seat) return [];
-  const size = Math.hypot(...m.seat.toward);
-  if (!(size > 0)) return [];
-  const toward = scale(m.seat.toward, 1 / size);
+export const seatSupports = (m: SeatMember, at: number, model: SeatModel, atNode: readonly SeatMember[]): Crossed[] =>
+  m.seat ? crossedToward(m, m.seat.toward, at, model, atNode) : [];
+
+interface Crossed { member: SeatMember; n: V3 }
+
+/** What `m` crosses at a node in a plane that looks `side`, with that plane's normal. */
+function crossedToward(m: SeatMember, side: V3, at: number, model: SeatModel, atNode: readonly SeatMember[]): Crossed[] {
+  const own = axesOf(m, model), size = Math.hypot(...side);
+  if (!own || !(size > 0)) return [];
+  const toward = scale(side, 1 / size);
   return atNode.flatMap((other) => {
     if (other.id === m.id || other.seat || (other.nodeI !== at && other.nodeJ !== at) || (other.type && other.type !== 'frame')) return [];
     const axes = axesOf(other, model);
@@ -103,14 +107,28 @@ const byNode = (elements: Iterable<SeatMember>): Map<number, SeatMember[]> => {
   return at;
 };
 
-/** A seated member and the ones that carry on along it from its ends, as the nodes it passes in order. */
-function runOf(start: SeatMember, at: ReadonlyMap<number, SeatMember[]>, model: SeatModel): { nodes: number[]; members: SeatMember[] } {
+/** How far a run of members moves at a node to line up with the face of the column under it (over it, where none is) that looks `side`, from its axis, m. */
+function facedAt(run: readonly SeatMember[], at: number, model: SeatModel, atNode: readonly SeatMember[]): V3 | null {
+  const z = (id: number) => model.nodes.get(id)?.z ?? 0;
+  const planes = run.flatMap((m) => {
+    const crossed = crossedToward(m, m.place!.face!, at, model, atNode), below = crossed.filter(({ member: c }) => z(c.nodeI === at ? c.nodeJ : c.nodeI) < z(at));
+    return (below.length ? below : crossed).flatMap(({ member, n }) => {
+      const face = reachAlong(member, at, n, model), own = reachAlong(m, at, n, model), axis = memberOffsetAt(member, at, model.nodes, model.sections);
+      return face === null || own === null ? [] : [{ n, d: dot(n, [axis.x, axis.y, axis.z]) + face - own }];
+    });
+  });
+  const widest = planes.sort((a, b) => b.d - a.d)[0];
+  return widest ? scale(widest.n, widest.d) : null;
+}
+
+/** A member and the ones of its kind that carry on along it from its ends, as the nodes it passes in order. */
+function runOf(start: SeatMember, at: ReadonlyMap<number, SeatMember[]>, model: SeatModel, sameKind: (m: SeatMember) => boolean): { nodes: number[]; members: SeatMember[] } {
   const members = [start], nodes = [start.nodeI, start.nodeJ], taken = new Set([start.id]);
   for (const end of ['last', 'first'] as const) for (;;) {
     const node = end === 'last' ? nodes[nodes.length - 1]! : nodes[0]!, from = end === 'last' ? members[members.length - 1]! : members[0]!;
     const ax = axesOf(from, model);
     const next = ax && (at.get(node) ?? []).find((m) => {
-      if (!m.seat || taken.has(m.id)) return false;
+      if (!sameKind(m) || taken.has(m.id)) return false;
       const other = axesOf(m, model), runs = other && Math.hypot(...cross(ax.ex, other.ex)) < CROSSES;
       return !!runs && dot(ax.ex, other.ex) * ((m.nodeI === node) === (from.nodeJ === node) ? 1 : -1) > 0;
     });
@@ -123,21 +141,24 @@ function runOf(start: SeatMember, at: ReadonlyMap<number, SeatMember[]>, model: 
   return { nodes, members };
 }
 
+type Ends = { i: V3; j: V3 };
+
 /**
- * The offset every seated member takes from the sections it touches. A node where nothing carries it
- * lies on the line between the seats at either side, or on with the last one past them.
+ * Where the members `of` keeps stand at both ends, read run by run with `standAt`. A node where
+ * nothing places them lies on the line between the ones at either side, or on with the last one past them.
  */
-export function seatOffsets(model: SeatModel): Map<number, MemberOffset | null> {
-  const out = new Map<number, MemberOffset | null>(), at = byNode(model.elements.values());
+function alongRuns(model: SeatModel, of: (m: SeatMember) => unknown, standAt: typeof seatedAt): Map<number, Ends | null> {
+  const out = new Map<number, Ends | null>(), at = byNode(model.elements.values());
   for (const start of model.elements.values()) {
-    if (!start.seat || out.has(start.id)) continue;
-    const { nodes, members } = runOf(start, at, model);
+    const kind = of(start);
+    if (!kind || out.has(start.id)) continue;
+    const { nodes, members } = runOf(start, at, model, (m) => of(m) === kind);
     const along = [0];
     nodes.slice(1).forEach((n, i) => {
       const a = model.nodes.get(nodes[i]!), b = model.nodes.get(n);
       along.push(along[i]! + (a && b ? Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) : 0));
     });
-    const seats = nodes.map((n) => seatedAt(members.filter((m) => m.nodeI === n || m.nodeJ === n), n, model, at.get(n) ?? []));
+    const seats = nodes.map((n) => standAt(members.filter((m) => m.nodeI === n || m.nodeJ === n), n, model, at.get(n) ?? []));
     const offset = (k: number): V3 | null => {
       if (seats[k]) return seats[k]!;
       let a = k, b = k;
@@ -150,9 +171,23 @@ export function seatOffsets(model: SeatModel): Map<number, MemberOffset | null> 
     };
     for (const m of members) {
       const i = offset(nodes.indexOf(m.nodeI)), j = offset(nodes.indexOf(m.nodeJ));
-      const vec = (v: V3) => ({ x: v[0], y: v[1], z: v[2] });
-      out.set(m.id, i && j ? { frame: 'global', i: vec(i), j: vec(j) } : null);
+      out.set(m.id, i && j ? { i, j } : null);
     }
   }
   return out;
+}
+
+const vec = (v: V3) => ({ x: v[0], y: v[1], z: v[2] });
+
+/** The offset every seated member takes from the sections it touches. */
+export const seatOffsets = (model: SeatModel): Map<number, MemberOffset | null> =>
+  new Map([...alongRuns(model, (m) => !!m.seat, seatedAt)].map(([id, o]) => [id, o && { frame: 'global', i: vec(o.i), j: vec(o.j) }]));
+
+/** How far every member kept to a face of its columns moves at each end, m; null where its line meets no column. */
+export const faceShifts = (model: SeatModel): Map<number, Ends | null> => alongRuns(model, (m) => m.type !== 'truss' && !m.seat && m.place?.face?.join(), facedAt);
+
+/** How far a horizontal member's section at one of its nodes goes above and below its axis, m. */
+export function depthOf(m: SeatMember, at: number, model: SeatModel): { above: number; below: number } | null {
+  const above = reachAlong(m, at, [0, 0, 1], model), below = reachAlong(m, at, [0, 0, -1], model);
+  return above === null || below === null ? null : { above, below };
 }

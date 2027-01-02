@@ -407,6 +407,8 @@ const overlay: Record<string, string> = {
   "outdated.workbook": "Out of date: the model changed after the design and its detailing were generated. The design sheets describe the earlier model and are marked so in the file. Analyse, design and generate the detailing again.",
   "physical.automaticExplain": "What each set of bars and shells is: continuous beams, multistorey columns, slabs, walls, braces. They are read off the model as you build it, and design takes the kind from here. What was inferred from the geometry is marked; correct it and it becomes declared.",
   "physical.explain": "What each set of bars and shells is: continuous beams, multistorey columns, slabs, walls, braces. Design reads the kind from here. What was inferred from the geometry is marked; correct it and it becomes declared.",
+  "place.centred": "Centred on the slab",
+  "place.levelHint": "Read from the slab over it, which it follows if it changes. Off the slab’s mid-plane, beam and slab work as one, without slip, and the slab acts as a flange. Centred, the beam takes the moment alone.",
   "plan.det.column-lap.n": "The bars of the storey above are lapped {lap} mm above the floor: the larger of the compression lap ({lapC} mm) and the tension lap ({lapT} mm). Closer ties along the lap.",
   "plan.det.column-top.n": "The Ø{d} bars end with a {ext} mm 90° hook inside the roof beam or slab, the tail toward the column's centre, over ldh = {ldh} mm from the soffit.",
   "plan.det.column-top.t": "Column top at the last storey",

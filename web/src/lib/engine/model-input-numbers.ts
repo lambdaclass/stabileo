@@ -7,6 +7,7 @@ import { isPlaneSupportType, isSupportType, planeSupportUsesAngle } from '../mod
 import { rigidLinkDofs, type Constraint3D, type LinearMpcConstraint } from './types-3d';
 import { EIGEN_DIVISION_CHOICES, type AnalysisSettings, type SelfWeightLoad } from './analysis-settings';
 import type { StiffnessModifiers } from './member-behaviour';
+import { BEAM_LEVELS } from '../model/element-3d-metadata';
 import type { ModelData } from './solver-service';
 
 type NumberKeys<T> = { [K in keyof T]-?: Exclude<T[K], undefined> extends number ? K : never }[keyof T] & string;
@@ -340,7 +341,7 @@ const stiffnessFields = {
 const elementFields = {
   id: true, name: true, type: true, nodeI: true, nodeJ: true, materialId: true, sectionId: true,
   releaseI: true, releaseJ: true, jointI: true, jointJ: true, hingeStart: true, hingeEnd: true,
-  localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, seat: true, variableSection: true,
+  localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, seat: true, place: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
   angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, coldFormed: true, composite: true, slabRib: true,
@@ -393,6 +394,15 @@ function validateElement(path: string, value: unknown): void {
     const at = `${path}.seat.toward`, toward = recordAt(`${path}.seat`, row.seat).toward;
     arrayOf(at, toward, numberAt, 3);
     requireInputField(at, (toward as number[]).some((v) => v !== 0));
+  }
+  if (row.place !== undefined) {
+    const place = recordAt(`${path}.place`, row.place), at = `${path}.place.face`;
+    requireKnownFields(`${path}.place`, place, { level: 1, face: 1 });
+    optionalValue(`${path}.place.level`, place.level, [...BEAM_LEVELS]);
+    if (place.face !== undefined) {
+      arrayOf(at, place.face, numberAt, 3);
+      requireInputField(at, (place.face as number[]).some((v) => v !== 0));
+    }
   }
   if (row.stiffness !== undefined) {
     const at = `${path}.stiffness`;

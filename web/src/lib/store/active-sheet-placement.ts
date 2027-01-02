@@ -1,3 +1,3 @@
-import { applyPlacement, placementData, setLevelReference } from './placement';
+import { applyPlacement, placementData, projectStand, setLevelReference } from './placement';
 
-export const sheetPlacement = { applyPlacement, placementData, setLevelReference };
+export const sheetPlacement = { applyPlacement, placementData, projectStand, setLevelReference };
