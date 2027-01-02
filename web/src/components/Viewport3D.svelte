@@ -113,7 +113,7 @@
   import { stood } from '../lib/connection/typology';
   import { buildTypologyMeshes } from '../lib/three/joint-typology-meshes';
   import { jointDesignStore } from '../lib/store/joint-design.svelte';
-  import { detectJoints } from '../lib/engine/connection-design';
+  import { modelJoints } from '../lib/store/joint-typology';
   import { ElementsBatched } from '../lib/three/elements-batched';
   import { ShellBatch } from '../lib/three/shell-batch';
   import { ElementsPicking } from '../lib/three/elements-picking';
@@ -547,10 +547,7 @@
     if (selected.length !== 1) { uiStore.jointSceneEmptyReasons = []; return; }
 
     const nodeId = selected[0];
-    const joints = detectJoints(
-      modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never,
-    );
-    const joint = joints.find((j) => j.nodeId === nodeId);
+    const joint = modelJoints().find((j) => j.nodeId === nodeId);
     if (!joint) return;
 
     const design = jointDesignStore.designFor(nodeId, joint.elementIds);

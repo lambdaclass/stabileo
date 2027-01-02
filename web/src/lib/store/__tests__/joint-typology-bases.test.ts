@@ -10,7 +10,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { historyStore } from '../history.svelte';
 import { jointDesignStore } from '../joint-design.svelte';
-import { proposeAllJoints, typologyContext } from '../joint-typology';
+import { modelJoints, proposeAllJoints, steelJoints, typologyContext } from '../joint-typology';
 import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
@@ -250,5 +250,38 @@ describe('a column that hangs from its support', () => {
     const ctx = read(held), weld = (actions: unknown) => check(designTypology('basePinned', { ...ctx, members: ctx.members.map((m) => ({ ...m, N: 30, V: 40, actions: actions as never })) }, P, column), 'weld')!;
     expect(weld([]).demand).toBeCloseTo(50, 9);
     expect(weld([])).toEqual(weld(undefined));
+  });
+});
+
+describe('which supported nodes are joints', () => {
+  const at = (...ids: number[]) => ids.map((n) => steelJoints().some((j) => j.nodeId === n));
+  it('the foot of a column that stands alone on its support is one, with its base', () => {
+    const foot = node(0, 0, 0), head = node(0, 0, 4), low = node(6, 0, 4), top = node(6, 0, 8), end = node(10, 0, 4);
+    bar(foot, head, heb); bar(head, low, ipe); bar(low, top, heb); bar(low, end, ipe);
+    for (const n of [foot, top, end]) modelStore.addSupport(n, 'fixed3d');
+    push(head, [5, 0, -50]); solve();
+    expect(at(foot, head, low, top, end)).toEqual([true, true, true, false, false]);
+    expect(proposeAllJoints([foot]).proposed).toBe(1);
+    expect(workDrawings(null, new Set(['anchors']), planContext('en', 'A1')).get('anchors')).toHaveLength(2);
+  });
+  it('a pile that runs on through the springs of the ground is none, until something changes there', () => {
+    const build = (change: (upper: number, n: number) => void) => {
+      fresh();
+      const tip = node(0, 0, -8), mid = node(0, 0, -4), top = node(0, 0, 0), lower = bar(tip, mid, heb), upper = bar(mid, top, heb);
+      modelStore.addSupport(tip, 'fixed3d'); modelStore.addSupport(mid, 'spring3d', { kx: 1000, ky: 1000, kz: 0 } as never);
+      change(upper, mid); push(top, [5, 0, -50]); solve();
+      return { mid, tip, lower, upper };
+    };
+    const through = build(() => {});
+    expect(at(through.mid, through.tip)).toEqual([false, true]);
+    const other = build((upper) => modelStore.updateElementSection(upper, section('HEB', 'HEB 300')));
+    expect(at(other.mid)).toEqual([true]);
+    expect(modelJoints().length).toBe(2);
+  });
+  it('a beam that reaches a column running on through its support is joined to the column, not to a base', () => {
+    const tip = node(0, 0, -4), mid = node(0, 0, 0), top = node(0, 0, 4), far = node(4, 0, 0), heb2 = [bar(tip, mid, heb), bar(mid, top, heb)], beam = bar(mid, far, ipe);
+    modelStore.addSupport(tip, 'fixed3d'); modelStore.addSupport(mid, 'pinned3d'); push(far, [0, 0, -10]); solve();
+    expect(proposed(mid)).toMatchObject({ kind: 'endPlate', mainId: beam });
+    expect(heb2).toHaveLength(2);
   });
 });

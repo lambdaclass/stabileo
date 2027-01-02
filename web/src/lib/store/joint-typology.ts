@@ -17,8 +17,12 @@ import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { memberOffsetAt } from '../engine/member-offsets';
 import { memberSectionAt } from '../section/variable';
-import { add, cross } from '../connection/typology/shared';
-import { proposeAndSize, type JointActions, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams } from '../connection/typology';
+import { sameSize } from '../connection/typology/meeting';
+import { add, cross, dot, norm } from '../connection/typology/shared';
+import { proposeAndSize, type JointActions, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams, type V3 } from '../connection/typology';
+
+/** The sine of 70° from the horizontal, above which a bar is a column. */
+const COLUMN_RISE = Math.sin((70 * Math.PI) / 180);
 
 type At = { x: number; y: number; z: number };
 const P = (id: number) => modelStore.nodes.get(id) as { x: number; y: number; z?: number } | undefined;
@@ -70,7 +74,7 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
     if (!o) continue;
     const d = { x: o.x - n.x, y: o.y - n.y, z: o.z - n.z }, L = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / L, y: d.y / L, z: d.z / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, dir.z))) * 180) / Math.PI;
-    const kind: JointMember['kind'] = Math.abs(inclination) > 70 ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
+    const kind: JointMember['kind'] = Math.abs(dir.z) > COLUMN_RISE ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
     const offset = (id: number) => (flat ? { x: 0, y: 0, z: 0 } : memberOffsetAt(e, id, modelStore.nodes, modelStore.sections)), arm = offset(nodeId);
     const here = add(n, arm), there = add(o, offset(atI ? e.nodeJ : e.nodeI));
     const axes = atI ? axesOf(e, here, there, n, o) : axesOf(e, there, here, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
@@ -100,8 +104,33 @@ const steelJoint = (elementIds: readonly number[]) => elementIds.length > 0 && e
   return !!m && materialFamilyOf(m as never, catalogueGradeFamily).family === 'steel';
 });
 
+/** Which way a member leaves a node and whether it is a column there, as the joints read it. */
+function leaving(elementId: number, nodeId: number): V3 | null {
+  const e = modelStore.elements.get(elementId), flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never);
+  const a = e && P(nodeId), b = e && P(e.nodeI === nodeId ? e.nodeJ : e.nodeI);
+  if (!a || !b) return null;
+  const from = projectNodeToScene(a, flat), to = projectNodeToScene(b, flat), d = norm({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
+  return Math.abs(d.z) > COLUMN_RISE ? d : null;
+}
+
+/** A steel bar cut at a support it runs on through, as a pile is at each spring of the ground: nothing is joined there. */
+function runsOn(nodeId: number, elementIds: readonly number[]): boolean {
+  const [a, b] = elementIds, dirs = elementIds.map((id) => leaving(id, nodeId)), bars = elementIds.map((id) => modelStore.elements.get(id));
+  if (elementIds.length !== 2 || !dirs[0] || !dirs[1] || dot(dirs[0], dirs[1]) > -0.99 || !steelJoint(elementIds)) return false;
+  const free = bars.some((e) => { const r = e?.nodeI === nodeId ? e.releaseI : e?.releaseJ; return !!r && (r.my || r.mz); });
+  const one = sectionOf(a!, nodeId), other = sectionOf(b!, nodeId);
+  return !free && (one && other ? sameSize(one, other) : bars[0]?.sectionId === bars[1]?.sectionId);
+}
+
+/** The joints of the model: where members meet, and where a steel column stands alone on its support. */
+export function modelJoints() {
+  const supported = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
+  return detectJoints(modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never, { stands: (id, node) => (leaving(id, node)?.z ?? 0) > 0 && steelJoint([id]) })
+    .filter((j) => !supported.has(j.nodeId) || !runsOn(j.nodeId, j.elementIds));
+}
+
 export function steelJoints() {
-  return detectJoints(modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never).filter((j) => steelJoint(j.elementIds));
+  return modelJoints().filter((j) => steelJoint(j.elementIds));
 }
 
 export interface UnresolvedJoint { nodeId: number; reasonKey: string; moment?: TypologyDesign['unresolvedMoment'] }

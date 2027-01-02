@@ -2,6 +2,7 @@
  * Which typology a joint takes, from the members that meet at it and the support under it:
  *
  *   a column standing on a support               base: fixed when the support holds rotation, else pinned;
+ *                                                one that runs on below it, as a pile does, has none;
  *   a brace among the members, or a lattice      gusset (the most loaded member is the main one);
  *   (angles, round bars)
  *   two collinear members and nothing else       splice;
@@ -13,11 +14,17 @@
  *
  * Anything else is left unresolved with the reason.
  */
+import { sameSize } from './meeting';
 import { dot, endMoment } from './shared';
 import type { JointMember, Typology } from './types';
 
-export function proposeTypology(members: readonly JointMember[], support: 'fixed' | 'pinned' | null): { kind: Typology | null; reasonKey?: string; mainId?: number } {
+/** Whether a column runs on through the joint, of one size and not released there. */
+export const columnRunsOn = (members: readonly JointMember[]) => members.some((a, i) => a.kind === 'column' && !a.released
+  && members.slice(i + 1).some((b) => b.kind === 'column' && !b.released && dot(a.dir, b.dir) < -0.99 && sameSize(a.section, b.section)));
+
+export function proposeTypology(members: readonly JointMember[], under: 'fixed' | 'pinned' | null): { kind: Typology | null; reasonKey?: string; mainId?: number } {
   const cols = members.filter((m) => m.kind === 'column'), beams = members.filter((m) => m.kind === 'beam'), braces = members.filter((m) => m.kind === 'brace');
+  const support = columnRunsOn(members) ? null : under;
   if (support && cols.length) return { kind: support === 'fixed' ? 'baseFixed' : 'basePinned', mainId: cols[0]!.id };
   if (support) return { kind: null, reasonKey: 'joint.typ.unresolved.supportNoColumn' };
   // Angles, round bars or no section at all: a lattice, joined by gussets. The main member is the
