@@ -3,6 +3,7 @@ import type { ColumnDemand } from '../../rc-sheets/column-row';
 import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
 import { beamDemands, punchingDemands } from '../../rc-sheets/demands';
+import { punchingRowOf } from '../../rc-sheets/punching-openings';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
 import { verdictOf, type BankCase, type Observed } from '../compare';
@@ -115,24 +116,44 @@ function slab(code: SheetCode, c: BankCase): Observed {
   };
 }
 
-interface PunchingInputs { column_shape?: { shape: string; web_m: number; flange_m: number }; column_x_m: number; column_y_m: number; slab_m: [number, number, number, number]; h_mm: number; clear_cover_mm: number; top_bar_dia_mm: number; fck_MPa: number; fyk_MPa: number }
+interface PunchingInputs { openings_m?: Array<[number, number, number, number]>; column_turn_deg?: number; column_shape?: { shape: string; web_m: number; flange_m: number }; column_x_m: number; column_y_m: number; slab_m: [number, number, number, number]; h_mm: number; clear_cover_mm: number; top_bar_dia_mm: number; fck_MPa: number; fyk_MPa: number }
 
 /** A column under a slab meshed through its head, its section's depth along X as the app stands it with no roll. */
 function punching(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as PunchingInputs, v = c.load.V_kN ?? 0, Z = 3;
-  const xs = [...new Set([i.slab_m[0], 0, i.slab_m[2]])].sort((a, b) => a - b), ys = [...new Set([i.slab_m[1], 0, i.slab_m[3]])].sort((a, b) => a - b);
+  const holes = i.openings_m ?? [], lines = (k: 0 | 1) => [...new Set([i.slab_m[k], 0, i.slab_m[k + 2]!, ...holes.flatMap((o) => [o[k], o[k + 2]!])])].sort((a, b) => a - b), xs = lines(0), ys = lines(1);
   const nodes = new Map<number, { id: number; x: number; y: number; z: number }>([[1, { id: 1, x: 0, y: 0, z: 0 }]]), idAt = (ix: number, iy: number) => 10 + ix * 10 + iy;
   xs.forEach((x, ix) => ys.forEach((y, iy) => nodes.set(idAt(ix, iy), { id: idAt(ix, iy), x, y, z: Z })));
   const quads = new Map<number, { id: number; nodes: number[]; thickness: number }>();
-  for (let ix = 0; ix + 1 < xs.length; ix++) for (let iy = 0; iy + 1 < ys.length; iy++) quads.set(100 + quads.size, { id: 100 + quads.size, nodes: [idAt(ix, iy), idAt(ix + 1, iy), idAt(ix + 1, iy + 1), idAt(ix, iy + 1)], thickness: i.h_mm / 1000 });
-  const head = idAt(xs.indexOf(0), ys.indexOf(0)), mx = v * (c.load.ey_m ?? 0), my = v * (c.load.ex_m ?? 0);
+  for (let ix = 0; ix + 1 < xs.length; ix++) for (let iy = 0; iy + 1 < ys.length; iy++) {
+    const x = (xs[ix]! + xs[ix + 1]!) / 2, y = (ys[iy]! + ys[iy + 1]!) / 2;
+    if (!holes.some((o) => x > o[0] && x < o[2] && y > o[1] && y < o[3])) quads.set(100 + quads.size, { id: 100 + quads.size, nodes: [idAt(ix, iy), idAt(ix + 1, iy), idAt(ix + 1, iy + 1), idAt(ix, iy + 1)], thickness: i.h_mm / 1000 });
+  }
+  const head = idAt(xs.indexOf(0), ys.indexOf(0)), turn = ((i.column_turn_deg ?? 0) * Math.PI) / 180, ex = c.load.ex_m ?? 0, ey = c.load.ey_m ?? 0;
+  const my = v * (ex * Math.cos(turn) + ey * Math.sin(turn)), mx = v * (ey * Math.cos(turn) - ex * Math.sin(turn));
   const [d] = punchingDemands({
-    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: head, sectionId: 1 }]]), sections: new Map([[1, { id: 1, b: i.column_y_m, h: i.column_x_m, ...(i.column_shape && { shape: i.column_shape.shape, tw: i.column_shape.web_m, tf: i.column_shape.flange_m }) }]]), supportNodes: new Set([1]), shells: { nodes, quads },
+    nodes, elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: head, sectionId: 1, ...(turn && { rollAngle: i.column_turn_deg }) }]]), sections: new Map([[1, { id: 1, b: i.column_y_m, h: i.column_x_m, ...(i.column_shape && { shape: i.column_shape.shape, tw: i.column_shape.web_m, tf: i.column_shape.flange_m }) }]]), supportNodes: new Set([1]), shells: { nodes, quads },
     groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1], quads: [], plates: [] }],
     sets: [{ name: 'U', result: { elementForces: [{ elementId: 1, length: Z, nStart: -v, nEnd: -v, ...UNLOADED, mzEnd: mx, myEnd: my }] } }],
   } as never);
-  const r = rulesFor(code).punchingRow(d!, { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, topBarDia: i.top_bar_dia_mm }, fmt);
-  return { 'punching.perimeter': r.figure?.bo ?? null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 ? 'ok' : 'fail' };
+  const r = punchingRowOf(rulesFor(code), code, d!, { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, topBarDia: i.top_bar_dia_mm }, fmt);
+  return { 'punching.perimeter': r.figure ? r.figure.bo * (1 - (r.figure.opening?.share ?? 0)) : null, 'punching.capacity': r.utilization > 0 ? v / r.utilization : null, 'punching.verdict': r.status === 'none' ? 'withheld' : r.utilization <= 1 + 1e-9 ? 'ok' : 'fail' };
+}
+
+interface FootingInputs { B_m: number; L_m: number; h_mm: number; clear_cover_mm: number; bar_dia_mm: number; column_x_m: number; column_y_m: number; column_at_m: [number, number]; resultant_at_m: [number, number]; fck_MPa: number; fyk_MPa: number; tied?: string; storey_m?: number }
+
+function footing(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as FootingInputs, N = c.load.N_kN!, [x, y] = i.column_at_m, [rx, ry] = i.resultant_at_m;
+  const act = { combo: 'U', N, Mx: -N * (ry - y), My: N * (rx - x), Vx: 0, Vy: 0 };
+  const bars = { dia: i.bar_dia_mm, spacing: 0.15 };
+  const r = rulesFor(code).footingRow(
+    { key: 'footing:n1', name: 'C1', nodeId: 1, at: { x: 0, y: 0, z: 0 }, column: { b: i.column_x_m, h: i.column_y_m, ...(i.storey_m ? { storey: i.storey_m } : {}) }, service: { ...act, combo: 'D + L' }, lateralLeftOut: 0, combos: [act], soil: { name: '', allowable: 300, presumed: true },
+      ...(i.tied ? { edge: { anchor: [i.tied.includes('x') ? Math.sign(x) : 0, i.tied.includes('y') ? Math.sign(y) : 0], source: 'row', balance: 'tie', partners: [] } } : {}) },
+    { fc: i.fck_MPa, fy: i.fyk_MPa, cover: i.clear_cover_mm / 1000, sizing: 'full', diameters: [10, 12, 16, 20, 25], preferred: { x: i.bar_dia_mm, y: i.bar_dia_mm }, columnBars: { count: 4, dia: 16, tension: false } },
+    { B: i.B_m, L: i.L_m, h: i.h_mm / 1000, ex: -x, ey: -y, x: bars, y: bars }, fmt,
+  );
+  const unread = r.verifications.some((v) => v.label === 'rcSheets.u.footPunchSection' && !v.ok);
+  return { 'footing.punching.perimeter': r.punching?.bo ?? null, 'footing.punching.capacity': r.punching ? N / r.punching.utilization : null, 'footing.punching.verdict': !r.punching || unread ? 'withheld' : passes(r.verifications.find((v) => v.label === 'rcSheets.v.footPunching')?.ok) };
 }
 
 export function runConcrete(code: string, c: BankCase): Observed | { error: string } {
@@ -140,6 +161,7 @@ export function runConcrete(code: string, c: BankCase): Observed | { error: stri
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
+    if (c.group === 'footing') return footing(code as SheetCode, c);
     return beam(code as SheetCode, c);
   } catch (err) {
     return { error: (err as Error).message };

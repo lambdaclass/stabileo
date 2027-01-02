@@ -1,3 +1,4 @@
+import { isPlaneSupportType } from '../model/support-types';
 import type { Support } from '../store/model.svelte';
 
 export class SupportMappingError extends Error {}
@@ -18,6 +19,15 @@ export function supportDofs3D(s: Support, project2DToXZ = false): Restraints3D {
     ? 'custom support without restraints; set them explicitly.'
     : AMBIGUOUS_ROLLER_Z;
   throw new SupportMappingError(`Support ${s.id} (node ${s.nodeId}): ${reason}`);
+}
+
+/**
+ * A support's rotation springs about the axes of the space solve. A plane support keeps the one of its
+ * plane in `kz`, which a flat model stood up in X–Z turns about Y.
+ */
+export function turnSprings3D(s: Support, project2DToXZ = false): { krx?: number; kry?: number; krz?: number } {
+  const plane = !s.dofRestraints && isPlaneSupportType(s.type);
+  return plane && project2DToXZ ? { krx: undefined, kry: s.kry ?? s.kz, krz: s.krz } : { krx: s.krx, kry: s.kry, krz: plane ? (s.krz ?? s.kz) : s.krz };
 }
 
 function namedDofs3D(s: Support, project2DToXZ: boolean): Restraints3D | undefined {

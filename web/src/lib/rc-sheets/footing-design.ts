@@ -202,7 +202,7 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
     const fx = carriedX ? UNLOADED : rx, fy = carriedY ? UNLOADED : ry;
     cx = rx.cantilevers; cy = ry.cantilevers;
     wx = worseOf(wx, fx); wy = worseOf(wy, fy); pu = Math.max(pu, k.N);
-    const p = d.column ? footingPunching(f, plan, layers.d, bal.punch(k), stub, c.fc) : null;
+    const p = d.column ? footingPunching(f, plan, layers.d, bal.punch(k), stub, c.fc, bal.held) : null;
     if (p && (!punching || p.utilization > punching.utilization)) punching = { ...p, combo: k.combo };
     perCombo.push({ combo: k.combo, N: k.N, mx: k.Mx, my: k.My, qMax: f.qMax, fx, fy, pu: Math.max(p?.utilization ?? 0, own?.ratio ?? 0) });
   }

@@ -3,21 +3,28 @@
  * (their role, direction, section and end forces over the combinations), the proposal for every
  * joint, plates made equal across joints alike, and every joint's state.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Element, type Support } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { jointCode, jointCombinations } from './steel-demand-basis';
 import { resolveConcreteProperties } from './concrete-properties';
+import { shouldEmbedFlat2DModelIn3D } from '../engine/model-embedding';
+import { supportDofs3D, turnSprings3D } from '../engine/support-dofs-3d';
+import { projectNodeToScene } from '../geometry/coordinate-system';
 import { detectJoints } from '../engine/connection-design';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
-import { proposeAndSize, type JointMember, type JointSection, type TypologyContext, type TypologyParams } from '../connection/typology';
+import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
+import { memberSectionAt } from '../section/variable';
+import { proposeAndSize, type JointActions, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams } from '../connection/typology';
 
+type At = { x: number; y: number; z: number };
 const P = (id: number) => modelStore.nodes.get(id) as { x: number; y: number; z?: number } | undefined;
 
-function sectionOf(elementId: number): JointSection | null {
+/** A member's section where it meets the joint, as it is solved: of variable section, the one at that end. */
+function sectionOf(elementId: number, nodeId: number): JointSection | null {
   const e = modelStore.elements.get(elementId);
-  const s = e ? modelStore.sections.get(e.sectionId) as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
+  const s = e ? memberSectionAt(modelStore.sections, e, e.nodeI === nodeId ? 0 : 1) as unknown as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
   const m = e ? modelStore.materials.get(e.materialId) as { fy?: number; fu?: number } | undefined : undefined;
   // An angle or a tube has one wall thickness, which is both its «flange» and its «web».
   const tf = s?.tf ?? s?.t, tw = s?.tw ?? s?.t;
@@ -25,9 +32,26 @@ function sectionOf(elementId: number): JointSection | null {
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(s.r ? { r: s.r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
 }
 
-/** The members of a joint as the typologies read them. */
+/** Its local axes as it is solved, or null where two of its points coincide. */
+function axesOf(e: Element, i: At, j: At): ReturnType<typeof computeLocalAxes3D> | null {
+  const localY = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
+  try { return computeLocalAxes3D({ id: 0, ...i }, { id: 1, ...j }, localY, memberRoll(e, modelStore.sections)); } catch { return null; }
+}
+
+/** Whether a support holds a turn about a level axis, by a restraint or a spring, as it is solved: in a flat model stood up, about the one across its plane. */
+function holdsTurn(s: Support, flat: boolean): boolean {
+  const k = turnSprings3D(s, flat);
+  if ((k.krx ?? 0) > 0 || (k.kry ?? 0) > 0) return true;
+  try {
+    const d = supportDofs3D(s, flat);
+    return d.rry || (!flat && (d.rrx || (s.dofFrame === 'local' && d.rrz)));
+  } catch { return false; }
+}
+
+/** The members of a joint as the typologies read them, upright: a flat model is read standing, as it is solved. */
 export function typologyContext(nodeId: number, elementIds: readonly number[]): TypologyContext | null {
-  const n = P(nodeId);
+  const flat = shouldEmbedFlat2DModelIn3D(modelStore.model as never), at = (id: number) => { const p = P(id); return p && projectNodeToScene(p, flat); };
+  const n = at(nodeId);
   if (!n || designCombinationsWithheld()) return null;
   const perCombo = jointCombinations();
   if (!perCombo) return null;
@@ -37,27 +61,29 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
   for (const id of elementIds) {
     const e = modelStore.elements.get(id);
     if (!e) continue;
-    const atI = e.nodeI === nodeId, o = P(atI ? e.nodeJ : e.nodeI);
+    const atI = e.nodeI === nodeId, o = at(atI ? e.nodeJ : e.nodeI);
     if (!o) continue;
-    const d = { x: o.x - n.x, y: o.y - n.y, z: (o.z ?? 0) - (n.z ?? 0) }, L = Math.hypot(d.x, d.y, d.z) || 1;
+    const d = { x: o.x - n.x, y: o.y - n.y, z: o.z - n.z }, L = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / L, y: d.y / L, z: d.z / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, dir.z))) * 180) / Math.PI;
     const kind: JointMember['kind'] = Math.abs(inclination) > 70 ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
+    const axes = atI ? axesOf(e, n, o) : axesOf(e, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
+    const actions: JointActions[] = [];
     let N = 0, V = 0, M = 0, Mw = 0;
     for (const r of forces) {
       const f = r.elementForces?.find((x) => x.elementId === id);
-      if (!f) continue;
+      if (!f) { actions.push({ N: 0, V: 0, M: along([0, 0, 0], 0) }); continue; }
       const n0 = atI ? f.nStart : f.nEnd, v0 = atI ? Math.hypot(f.vyStart, f.vzStart) : Math.hypot(f.vyEnd, f.vzEnd), m0 = Math.abs(atI ? f.myStart : f.myEnd);
       if (Math.abs(n0) > Math.abs(N)) N = n0;
+      actions.push({ N: n0, V: v0, M: along(axes?.ey ?? [0, 0, 0], atI ? f.myStart : -f.myEnd) });
       V = Math.max(V, v0); M = Math.max(M, m0); Mw = Math.max(Mw, Math.abs(atI ? f.mzStart : f.mzEnd));
     }
-    const el = e as { releaseMyStart?: boolean; releaseMyEnd?: boolean; hingeStart?: boolean; hingeEnd?: boolean };
-    const released = atI ? !!(el.releaseMyStart || el.hingeStart) : !!(el.releaseMyEnd || el.hingeEnd);
-    members.push({ id, kind, dir, inclination, section: sectionOf(id), N, V, M, Mw, released });
+    const released = (atI ? e.releaseI : e.releaseJ)?.[flat ? 'mz' : 'my'] === true;
+    members.push({ id, kind, dir, inclination, section: sectionOf(id, nodeId), N, V, M, Mw, actions, ...(axes ? { depth: along(axes.ez, 1) } : {}), released });
   }
-  const sup = [...modelStore.supports.values()].find((s) => s.nodeId === nodeId) as { type?: string } | undefined;
-  const support = sup ? (/fixed/i.test(sup.type ?? '') ? 'fixed' : 'pinned') : null;
+  const under = [...modelStore.supports.values()].filter((s) => s.nodeId === nodeId);
+  const support = !under.length ? null : under.some((s) => holdsTurn(s, flat)) ? 'fixed' : 'pinned';
   const fc = resolveConcreteProperties().fc;
-  return { nodeId, origin: { x: n.x, y: n.y, z: n.z ?? 0 }, members, support, code: jointCode(), ...(fc > 0 ? { concreteFc: fc } : {}) };
+  return { nodeId, origin: n, members, support, code: jointCode(), ...(flat ? { flat } : {}), ...(fc > 0 ? { concreteFc: fc } : {}) };
 }
 
 const steelJoint = (elementIds: readonly number[]) => elementIds.length > 0 && elementIds.every((id) => {
@@ -69,10 +95,12 @@ export function steelJoints() {
   return detectJoints(modelStore.nodes as never, modelStore.elements as never, modelStore.supports as never).filter((j) => steelJoint(j.elementIds));
 }
 
+export interface UnresolvedJoint { nodeId: number; reasonKey: string; moment?: TypologyDesign['unresolvedMoment'] }
+
 /** Propose and size a typology at every steel joint (or those given) that has none. Returns how many. */
-export function proposeAllJoints(nodeIds?: readonly number[], overwrite = false): { proposed: number; unresolved: Array<{ nodeId: number; reasonKey: string }> } {
+export function proposeAllJoints(nodeIds?: readonly number[], overwrite = false): { proposed: number; unresolved: UnresolvedJoint[] } {
   let proposed = 0;
-  const unresolved: Array<{ nodeId: number; reasonKey: string }> = [];
+  const unresolved: UnresolvedJoint[] = [];
   for (const j of steelJoints()) {
     if (nodeIds && !nodeIds.includes(j.nodeId)) continue;
     if (!overwrite && jointDesignStore.choicesFor(j.nodeId).typology) continue;
@@ -81,7 +109,7 @@ export function proposeAllJoints(nodeIds?: readonly number[], overwrite = false)
     const r = proposeAndSize(ctx);
     if (!r.kind) { unresolved.push({ nodeId: j.nodeId, reasonKey: r.reasonKey }); continue; }
     jointDesignStore.set(j.nodeId, { typology: { kind: r.kind, params: r.params, ...(r.mainId !== undefined ? { mainId: r.mainId } : {}) } });
-    if (r.state === 'unresolved' || r.unresolvedKey) unresolved.push({ nodeId: j.nodeId, reasonKey: r.unresolvedKey ?? 'joint.typ.unresolved.limits' });
+    if (r.state === 'unresolved' || r.unresolvedKey) unresolved.push({ nodeId: j.nodeId, reasonKey: r.unresolvedKey ?? 'joint.typ.unresolved.limits', ...(r.unresolvedMoment ? { moment: r.unresolvedMoment } : {}) });
     proposed++;
   }
   return { proposed, unresolved };
@@ -98,7 +126,7 @@ export function equalizeJointPlates(nodeIds?: readonly number[]): number {
     if (nodeIds && !nodeIds.includes(j.nodeId)) continue;
     const t = jointDesignStore.choicesFor(j.nodeId).typology;
     if (!t?.params) continue;
-    const key = `${t.kind}|${j.elementIds.map((id) => sectionOf(id)?.name ?? '?').sort().join('+')}`;
+    const key = `${t.kind}|${j.elementIds.map((id) => sectionOf(id, j.nodeId)?.name ?? '?').sort().join('+')}`;
     groups.set(key, [...(groups.get(key) ?? []), { nodeId: j.nodeId, params: t.params }]);
   }
   let changed = 0;
@@ -129,5 +157,5 @@ export function jointState(j: { nodeId: number; elementIds: number[] }) {
   const c = jointDesignStore.choicesFor(j.nodeId);
   const d = c.typology ? jointDesignStore.designFor(j.nodeId, j.elementIds) : null;
   const worst = d?.typology ? Math.max(0, ...d.typology.checks.map((x) => x.ratio)) : null;
-  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null };
+  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null, ...(d?.typology?.unresolvedMoment ? { unresolvedMoment: d.typology.unresolvedMoment } : {}) };
 }

@@ -44,6 +44,7 @@ import type { Maturity } from '../../codes/maturity';
 import { msg, type EngineMessage } from '../../codes/message';
 import { designSlabPanel, type SlabDesignResult } from './slab-design';
 import { designWall, type WallDesignResult } from './wall-design';
+import { withinReach, withSlabOpenings } from './slab-openings';
 import { stressAlongWall } from './wall-axes';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from '../../rc-sheets/wall-design';
 import {
@@ -389,6 +390,16 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
     return made;
   };
 
+  const columnsAt = (level: number) => {
+    const nodes = new Set((slabPlanByLevel.get(levelKey(level)) ?? []).flatMap((s) => s.nodeIds));
+    return [...(input.slabColumns?.values() ?? [])].filter((j) => nodes.has(j.nodeId)).map((j) => j.at);
+  };
+  /** §22.6.4.3 of 2025, within 4h; 11.12.5 of 2005, within 10h or in the column strips. */
+  const openingsNear = (joint: SlabColumnJoint, level: number, thickness: number): SlabColumnJoint => {
+    const old = input.edition === '2005';
+    return withinReach(withSlabOpenings(joint, contourAt(level), { columns: columnsAt(level) }), (old ? 10 : 4) * thickness, old);
+  };
+
   const wallPieces: WallPiece[] = [];
   for (const shell of input.shells) {
     const pts = ptsOf(shell);
@@ -481,7 +492,7 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
         .filter((j): j is SlabColumnJoint => j !== undefined)
         // Node order, so the record is deterministic under any Map iteration order.
         .sort((a, b) => a.nodeId - b.nodeId)
-        .map((joint) => withSlabEdges(joint, contourAt(cls.level), shell.thickness))
+        .map((joint) => openingsNear(withSlabEdges(joint, contourAt(cls.level), shell.thickness), cls.level, shell.thickness))
         .map((joint) => checkSlabJointPunching({
           panelId: `P${shell.id}`,
           joint,
@@ -969,6 +980,7 @@ function slabRecord(args: {
     openBearingDeg: p.openBearingDeg,
     perimeter: p.perimeter,
     ...(p.reinforcement ? { reinforcement: { ...p.reinforcement } } : {}),
+    ...(p.openingLoss ? { openingLoss: p.openingLoss } : {}),
     contributions: p.contributions.map((c) => ({ ...c })),
     residualDenominator: p.contributions.find(
       (c) => c.combinationName === p.governingCombination)?.residualDenominator,

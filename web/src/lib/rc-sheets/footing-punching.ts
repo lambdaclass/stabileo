@@ -2,7 +2,7 @@ import type { PressureField } from '../engine/foundation/pressure-field';
 import { gammaV, type Side } from '../engine/detailing/punching-moment';
 import { PHI_SHEAR, sqrtFcCapped } from '../engine/detailing/punching-shear';
 import { barArea } from './bars';
-import { alphaOfSides, ceilTo, clip, columnRect, footingPunching, grow, plainPunchingVc, punchingShear, r3, sidesIn, soilInside, type FootingPlan, type Rect } from './footing-mechanics';
+import { alphaOfSides, ceilTo, clip, columnRect, footingPunching, grow, plainPunchingVc, punched, r3, sidesIn, soilOn, type FootingPlan, type Punch, type Rect } from './footing-mechanics';
 
 export { columnRect, sidesIn };
 import type { FootingAction, PunchingCage, PunchingDrop, PunchingFix, PunchingSection } from './footing-types';
@@ -15,7 +15,7 @@ export interface PunchingCase { f: PressureField; a: FootingAction; combo: strin
  * down to the footing's top (`stub`), concrete and steel, MPa, thickness and cover, and how far a
  * drop may run past the column's faces before it meets another column, m.
  */
-export interface PunchingSite { plan: FootingPlan; d: number; stub: number; fc: number; fy: number; h: number; cover: number; reach: number }
+export interface PunchingSite { plan: FootingPlan; d: number; stub: number; fc: number; fy: number; h: number; cover: number; reach: number; held?: boolean }
 
 export interface PunchingReading {
   vu: number; phiVc: number; utilization: number; bo: number; position: 'interior' | 'edge' | 'corner'; combo: string; sectionChecked: boolean;
@@ -39,27 +39,38 @@ export const dropRect = (p: FootingPlan, drop: PunchingDrop): Rect => clip(grow(
 const lenOf = (s: Side) => Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
 
 /**
- * The largest shear stress on a section of these sides, MPa (§8.4.4.2): Vu over bo·d and the
- * moments about the section's centroid, the column's own and Vu times its offset from the column,
- * each carried by eccentric shear in γv on Jc of the sides as laid.
+ * The largest shear stress on a section of these sides, MPa (§8.4.4.2): the shear over bo·d and
+ * its moments about the section's centroid, each carried by eccentric shear in γv on Jc of the
+ * sides as laid, about both axes at once. The moments are the statics of what punches where edges
+ * cut the section; round a whole one, or a `held` one, the column's own and the shear times its
+ * offset, in the worst of their senses.
  */
-export function sectionStress(sides: readonly Side[], d: number, Vu: number, Mx: number, My: number, xc: number, yc: number): { vu: number; bo: number } {
+export function sectionStress(sides: readonly Side[], d: number, on: Punch): { vu: number; bo: number } {
   const bo = sides.reduce((t, s) => t + lenOf(s), 0);
   if (!(bo > 1e-9)) return { vu: 0, bo: 0 };
   const cx = sides.reduce((t, s) => t + lenOf(s) * (s.x0 + s.x1) / 2, 0) / bo, cy = sides.reduce((t, s) => t + lenOf(s) * (s.y0 + s.y1) / 2, 0) / bo;
-  let JcY = 0, JcX = 0;
+  let JcY = 0, JcX = 0, JcXY = 0;
   for (const s of sides) {
     const L = lenOf(s), mx = (s.x0 + s.x1) / 2 - cx, my = (s.y0 + s.y1) / 2 - cy, alongX = Math.abs(s.y1 - s.y0) < 1e-12;
     JcY += alongX ? d * L ** 3 / 12 + L * d ** 3 / 12 + d * L * mx * mx : d * L * mx * mx;
     JcX += alongX ? d * L * my * my : d * L ** 3 / 12 + L * d ** 3 / 12 + d * L * my * my;
+    JcXY += d * L * mx * my;
   }
   const xs = sides.flatMap((s) => [s.x0, s.x1]), ys = sides.flatMap((s) => [s.y0, s.y1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const b1x = Math.max(x1 - x0, d), b2y = Math.max(y1 - y0, d);
-  const MscY = Math.abs(My) + Math.abs(Vu * (cx - xc)), MscX = Math.abs(Mx) + Math.abs(Vu * (cy - yc));
-  const vMy = JcY > 1e-12 ? (gammaV(b1x, b2y) * MscY * Math.max(x1 - cx, cx - x0)) / JcY : 0;
-  const vMx = JcX > 1e-12 ? (gammaV(b2y, b1x) * MscX * Math.max(y1 - cy, cy - y0)) / JcX : 0;
-  return { vu: (Vu / (bo * d) + vMy + vMx) / 1000, bo };
+  const gY = gammaV(b1x, b2y), gX = gammaV(b2y, b1x), mean = on.N / (bo * d), D = JcX * JcY - JcXY * JcXY;
+  const both = (mx: number, my: number): number => {
+    const alongX = (gY * mx * JcX - gX * my * JcXY) / D, alongY = (gX * my * JcY - gY * mx * JcXY) / D;
+    return Math.max(...xs.map((x, i) => Math.abs(mean + alongX * (x - cx) + alongY * (ys[i]! - cy))));
+  };
+  const turns = D > 1e-12 * JcX * JcY && D > 0;
+  if (sides.length < 4 && !on.held && turns) return { vu: both(on.x - on.N * cx, on.y - on.N * cy) / 1000, bo };
+  const MscY = Math.abs(on.own.x) + Math.abs(on.N * (cx - on.at.x)), MscX = Math.abs(on.own.y) + Math.abs(on.N * (cy - on.at.y));
+  const vMy = JcY > 1e-12 ? (gY * MscY * Math.max(x1 - cx, cx - x0)) / JcY : 0;
+  const vMx = JcX > 1e-12 ? (gX * MscX * Math.max(y1 - cy, cy - y0)) / JcX : 0;
+  const added = mean + vMy + vMx, skewed = turns && Math.abs(JcXY) > 1e-9 * Math.sqrt(JcX * JcY);
+  return { vu: Math.max(added, ...(skewed ? [both(MscY, MscX), both(-MscY, MscX), both(MscY, -MscX), both(-MscY, -MscX)] : [])) / 1000, bo };
 }
 
 /** vc of Table 22.6.5.2 for a loaded area of these proportions and a section of these sides, MPa (λs = 1, §13.2.6.2(b)). */
@@ -75,8 +86,7 @@ function outerReading(cases: readonly PunchingCase[], s: PunchingSite, area: Rec
   const inside = clip(r, p.B / 2, p.L / 2);
   let worst: PunchingSection | null = null;
   for (const k of cases) {
-    const Vu = punchingShear(k.a.N, soilInside(k.f, inside));
-    const st = sectionStress(sides, d, Vu, k.a.Mx - s.stub * k.a.Vy, k.a.My + s.stub * k.a.Vx, p.xc, p.yc);
+    const st = sectionStress(sides, d, punched(k.a, s.stub, { x: p.xc, y: p.yc }, soilOn(k.f, inside), !!s.held));
     const phiV = PHI_SHEAR * vcOf(sides, st.bo);
     if (!worst || st.vu / phiV > worst.vu / worst.phiV) worst = { at, vu: st.vu, phiV, bo: st.bo, d, combo: k.combo };
   }
@@ -115,7 +125,7 @@ export function punchingReading(cases: readonly PunchingCase[], s: PunchingSite,
   const hd = fix?.drop?.hd ?? 0;
   const dIn = hd > 0 && fix!.drop!.w >= (s.d + hd) / 2 - 1e-9 ? s.d + hd : s.d;
   let col: (ReturnType<typeof footingPunching> & { combo: string }) | null = null;
-  for (const k of cases) { const r = footingPunching(k.f, p, dIn, k.a, s.stub, s.fc); if (!col || r.vu > col.vu) col = { ...r, combo: k.combo }; }
+  for (const k of cases) { const r = footingPunching(k.f, p, dIn, k.a, s.stub, s.fc, s.held); if (!col || r.vu > col.vu) col = { ...r, combo: k.combo }; }
   const c = col!;
   let phiV = c.phiVc, vs: number | undefined, ceiling: number | undefined, legs: number | undefined;
   const sections: PunchingSection[] = [];

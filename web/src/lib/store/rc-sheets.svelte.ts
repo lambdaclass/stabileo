@@ -21,7 +21,7 @@ import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
 import { LINTEL_MESH_CHECK } from '../rc-sheets/wall-mesh-notice';
 import { check as checkLine } from '../rc-sheets/types';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
-import { withPunchingOpenings } from '../rc-sheets/punching-openings';
+import { punchingRowOf } from '../rc-sheets/punching-openings';
 import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
 import { ribRow, withHeld, withRibs, type RibAdopted, type RibRow } from '../rc-sheets/rib-row';
 import { RIB_GROUP_KIND, ribSystem } from '../model/building/slab-ribs';
@@ -939,7 +939,6 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   });
   const punching: PunchingRow[] = [];
   const slabStrength = new Map<(typeof D.punching)[number]['slab'], number>();
-  const slabHoles = D.punching.length ? slabOutlines() : [];
   for (const d of D.punching) {
     let fc = slabStrength.get(d.slab);
     if (fc === undefined) {
@@ -955,11 +954,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     const at = (dir: 'x' | 'y') => plan?.integrity.find((k) => k.dir === dir && Math.hypot(k.x - d.joint.at.x, k.y - d.joint.at.y) < 0.05);
     const ix = at('x'), iy = at('y');
     const ctx = { fc, fy, cover: dd.covers.slab, topBarDia: topBarAt(slab, d.level, slabBars), ...(ix && iy ? { integrity: { x: ix.bars, y: iy.bars, required: ix.required, dia: Math.max(ix.dia, iy.dia) } } : {}) };
-    redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => rules.punchingRow(x, o?.fc ? { ...ctx, fc: o.fc } : ctx, fmt)) as Redesign);
+    redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => punchingRowOf(rules, code, x, o?.fc ? { ...ctx, fc: o.fc } : ctx, fmt)) as Redesign);
     rowFc.set(d.key, ctx.fc);
-    const jz = modelStore.nodes.get(d.joint.nodeId)?.z ?? 0;
-    const holes = slabHoles.filter((o) => Math.abs(o.z - jz) < 1e-3).flatMap((o) => o.holes ?? []);
-    punching.push(withPunchingOpenings(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)), code, holes));
+    punching.push(cached(d, [code, ctx, dec], () => punchingRowOf(rules, code, d, ctx, fmt)));
     yield step();
   }
   const sort = <T extends { level?: string; name: string }>(rows: T[]) => rows.sort((a, b) => (a.level ?? '').localeCompare(b.level ?? '', undefined, { numeric: true }) || a.name.localeCompare(b.name, undefined, { numeric: true }));

@@ -52,6 +52,8 @@ export function columnAtMomentJoint(i: {
   momentsKNm: readonly number[]; columnShearKN: number; columnAxialKN: number; nearEnd?: boolean;
   /** Beams on both sides: the web is compressed from both flanges. */
   bothSides?: boolean; code?: JointCodeId;
+  /** The panel's shear where the caller has every beam's moment with its sign; else from `momentsKNm`. */
+  panelShearKN?: number;
 }): ColumnWebCheck[] {
   const cp = jointProvisions(i.code);
   const Mmax = Math.max(0, ...i.momentsKNm.map(Math.abs));
@@ -60,7 +62,7 @@ export function columnAtMomentJoint(i: {
   const wly = webLocalYielding({ k: i.column.k, N: i.beam.tf, tw: i.column.tw, Fyw: i.column.Fy, nearEnd: i.nearEnd });
   const Py = i.column.Fy * i.column.A / 10;
   const pz = panelZoneShear({ dc: i.column.d, tw: i.column.tw, Fy: i.column.Fy, Pu: Math.abs(i.columnAxialKN), Py }, i.code);
-  const vpz = panelZoneDemand({ momentsKNm: i.momentsKNm, db: i.beam.d - i.beam.tf, columnShearKN: i.columnShearKN });
+  const vpz = i.panelShearKN ?? panelZoneDemand({ momentsKNm: i.momentsKNm, db: i.beam.d - i.beam.tf, columnShearKN: i.columnShearKN });
   const crippling = webCrippling({ d: i.column.d, tw: i.column.tw, tf: i.column.tf, N: i.beam.tf, Fyw: i.column.Fy, nearEnd: i.nearEnd }, i.code);
   const row = (id: ColumnWebCheck['id'], demandKN: number, phiRnKN: number): ColumnWebCheck => ({ id, key: cp.clause[id], demandKN, phiRnKN, ratio: demandKN / phiRnKN, stiffener: demandKN > phiRnKN });
   const out = [row('flangeBending', Ff, flb), row('webYielding', Ff, wly), row('webCrippling', Ff, crippling)];

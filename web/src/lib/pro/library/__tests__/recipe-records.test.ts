@@ -111,3 +111,16 @@ describe('Scordelis-Lo solved', () => {
     expect(-uz / SCORDELIS_LO.deflection).toBeLessThan(1.03);
   }, 120_000);
 });
+
+describe('the haunched portal shed', () => {
+  it('is deep where column meets rafter, and shallow at the base and at the ridge', () => {
+    const [{ fragment: f }] = build('pro-shed-portal') as [RecipeModel[number]];
+    const at = new Map(f.nodes.map((n) => [n.id, n])), depth = new Map(f.sections.map((s) => [s.id, s.h!])), foot = Math.min(...f.nodes.map((n) => n.z));
+    const ends = f.elements.filter((e) => e.variableSection).flatMap((e) => [[e.nodeI, e.sectionId], [e.nodeJ, e.variableSection!.sectionJ]] as const);
+    const depths = (z: number) => [...new Set(ends.filter(([n]) => Math.abs(at.get(n)!.z - z) < 1e-6).map(([, s]) => depth.get(s)!))];
+    const levels = ends.map(([n]) => at.get(n)!.z), ridge = Math.max(...levels), knee = Math.max(...f.elements.filter((e) => e.variableSection && Math.abs(at.get(e.nodeI)!.x - at.get(e.nodeJ)!.x) < 1e-6).flatMap((e) => [at.get(e.nodeI)!.z, at.get(e.nodeJ)!.z]));
+    expect(knee).toBeGreaterThan(foot);
+    expect(knee).toBeLessThan(ridge);
+    expect(Math.min(...depths(knee))).toBeGreaterThan(Math.max(...depths(foot), ...depths(ridge)));
+  });
+});

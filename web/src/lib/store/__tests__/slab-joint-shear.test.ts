@@ -32,6 +32,13 @@ it('a joint the floor design does not support is not established, with or withou
   sheets.assemblies = [{ families: [{ family: 'slab', punching: [joint(1, 0, 'UNSUPPORTED'), joint(2, 300, 'UNSUPPORTED'), joint(3, 300, 'FAIL'), joint(4, 40, 'OK')] }] }];
   expect([...slabJointShears().values()].map((j) => j.established)).toEqual([false, false, true, true]);
 });
+it('a joint with openings near its column is marked, from the sheets and from the floor design, whichever of its shears is the largest', () => {
+  sheets.rows = { punching: [{ ...row(1, 200), figure: { opening: { share: 0.1 } } }, row(1, 350), { ...row(2, 90), figure: {} }] };
+  expect([...slabJointShears().values()].map((j) => [j.Vu, j.openings ?? false])).toEqual([[350, true], [90, false]]);
+  const joint = (nodeId: number, openingLoss?: number) => ({ nodeId, Vu: 40, status: 'OK', position: 'interior', governingCombination: 'U1', columnElementId: 3, openingLoss });
+  sheets.assemblies = [{ families: [{ family: 'slab', punching: [joint(1, 0.2), joint(2)] }] }];
+  expect([...slabJointShears().values()].map((j) => j.openings ?? false)).toEqual([true, false]);
+});
 it('a floor design of an earlier model gives no shear: the current sheets do, and nothing does where they are out of date too', () => {
   sheets.assemblies = [{ families: [{ family: 'slab', punching: [{ nodeId: 1, Vu: 40, position: 'interior', governingCombination: 'U1', columnElementId: 3, status: 'OK' }] }] }];
   sheets.floorStale = true;
