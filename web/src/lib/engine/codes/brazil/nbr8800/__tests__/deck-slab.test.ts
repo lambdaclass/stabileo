@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { DeckProfile } from '../../../../design/slabs/precast-floors';
-import { concreteModulus } from '../../../../../data/non-metal-grades';
 import { bondStrength, crackedInertia, deckSlabMoment, nbrDeckSlabRows, ribShear } from '../deck-slab';
 
 const deck: DeckProfile = { name: 'MF-75', hr: 0.075, t: 0.0008, as: 0.0011, ycg: 0.0375, fy: 280, ribWidth: 0.137, ribSpacing: 0.274, weight: 0.09, phiMnDeck: 6 };
@@ -40,7 +39,7 @@ describe('NBR 8800:2024 Annex N', () => {
   });
 
   it('the cracked inertia balances the first moments of the section', () => {
-    const n = 2e5 / concreteModulus('BR', 20), dF = 0.0925, x = (-n * 0.0011 + Math.sqrt((n * 0.0011) ** 2 + 2 * n * 0.0011 * dF));
+    const n = 2e5 / (0.85 * 5600 * Math.sqrt(20)), dF = 0.0925, x = (-n * 0.0011 + Math.sqrt((n * 0.0011) ** 2 + 2 * n * 0.0011 * dF));
     expect(x * x / 2).toBeCloseTo(n * 0.0011 * (dF - x), 12);
     expect(crackedInertia(deck, dF, n)).toBeCloseTo(x ** 3 / (3 * n) + 0.0011 * (dF - x) ** 2, 12);
     expect(crackedInertia(deck, dF, 3 * n)).toBeLessThan(crackedInertia(deck, dF, n));

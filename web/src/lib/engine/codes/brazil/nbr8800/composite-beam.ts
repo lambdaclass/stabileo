@@ -1,7 +1,6 @@
 /** Composite beams by NBR 8800:2024 Annex L: the plastic moment, the degree of interaction and the slab's longitudinal shear. */
 import { compositeBeamMoment, studFactors, type CompositeSpec, type SteelShape } from '../../../design/materials/composite';
-import { concreteModulus } from '../../../../data/non-metal-grades';
-import { E_STEEL, etaC, GAMMA_C, GAMMA_S } from './composite-column';
+import { E_STEEL, etaC, GAMMA_C, GAMMA_S, secantModulus } from './composite-column';
 import { GAMMA_A1 } from './section';
 
 export type BeamSpec = Extract<CompositeSpec, { kind: 'beam' }>;
@@ -10,7 +9,7 @@ const GAMMA_CS = 1.25;
 /** QRd of L.4.2.1, kN. */
 export function studStrength(studs: NonNullable<BeamSpec['studs']>, fck: number, deck?: BeamSpec['deck']): number {
   const area = Math.PI * (studs.d * 1e3) ** 2 / 4, { rg, rp } = studFactors(deck);
-  return Math.min(0.5 * area * Math.sqrt(fck * concreteModulus('BR', fck)), rg * rp * area * studs.fu) / GAMMA_CS / 1e3;
+  return Math.min(0.5 * area * Math.sqrt(fck * secantModulus(fck)), rg * rp * area * studs.fu) / GAMMA_CS / 1e3;
 }
 
 export interface BeamStrength { Mrd: number; Fhd: number; sumQ: number; eta: number; a: number; pnaInSlab: boolean; Qrd: number; fcd: number }

@@ -127,7 +127,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms', 'compositeBeams', 'compositeMembersByNbr',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -1313,6 +1313,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const coldFormed = () => values(s.sections).some((x) => isColdFormedSection(x as Parameters<typeof isColdFormedSection>[0]));
   if ((f.has('steelMembers') && (!HELD_LATE.has(steelCodeOf(s).code) || coldFormed())) || elements.some((e) => { const c = (e as { composite?: { kind?: string } }).composite; return !!c && c.kind !== 'beam'; })) f.add('steelOnItsOwnDeflection');
   if (f.has('steelMembers') && steelCodeOf(s).code === 'is800-2007') f.add('steelIs800');
+  const composites = elements.flatMap((e) => (e as { composite?: { kind?: string } }).composite ?? []);
+  if (composites.some((c) => c.kind === 'beam')) f.add('compositeBeams');
+  if (composites.length && steelCodeOf(s).code.startsWith('nbr8800')) f.add('compositeMembersByNbr');
   if (elements.length && s.analysis?.perCombination === 'pdelta') f.add('combinationsByPDelta');
   if (f.has('steelMembers') && s.analysis?.perCombination === 'pdelta' && (f.has('contactElements') || f.has('cableMembers') || supports.some((x) => x.curves)) && coldFormed()) f.add('coldFormedOneWayPDelta');
   addSelfWeightFeatures(s, materials, cases, f);
