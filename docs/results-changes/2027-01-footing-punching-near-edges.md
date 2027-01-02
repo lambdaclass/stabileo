@@ -52,9 +52,19 @@ The sections round a column and round a pile near the edge of its cap follow the
 
 The share of the moment that goes by shear depends on the extents of the section along the moment and across it (§8.4.4.2.2). In strips, mats and pile caps the sheets took them no shorter than d, which the standard does not say. They are now the section's own. Where a section is shorter than d one way the stress read changes by −9 % to +5 %, in most cases downwards.
 
+## Columns that stand together
+
+In strips, mats and combined footings each column was punched alone, whatever stood beside it. §22.6.4.1 puts the section round the columns as well as round the concentrated loads, and where the sections of two columns overlap the commentary to §13.2.7.2 asks for the least envelope that resists them together. A section now holds every column it reaches, whole: none is cut, since the concrete of a column does not shear through. What punches is the sum of their loads, with its moment, less the soil inside.
+
+Two columns of 30 × 30 cm, 0.70 m apart, near a corner of a 5 × 5 m mat with d = 0.50 m, bring 800 and 300 kN. Read one at a time they took 0.49 of the strength. Together, on the section that runs out to both edges, they take 1.11, and the mat no longer verifies. Columns further apart than d between faces, with no section of one reaching the other, keep their result.
+
 ## Stirrups
 
-Each section counts only the legs it crosses. One that runs out to an edge does not cross those between the column and that edge, which until now counted.
+Each section counts only the legs it crosses. One that runs out to an edge does not cross those between the column and that edge, which until now counted. The ceiling of §22.6.6.3 is checked on the largest stress of any section, and the sheet shows that one: it can be another than the section that governs against φVn. The legs the sheet gives for each line are those placed on it.
+
+## Drops
+
+Under a drop, a section that runs out to an edge leaves the drop on the way. Each side has the depth of the drop inside it and that of the base outside. Until now the whole section had the drop's.
 
 ## Who is asked to check again
 

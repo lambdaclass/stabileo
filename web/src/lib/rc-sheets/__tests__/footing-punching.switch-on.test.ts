@@ -20,8 +20,8 @@ describe('stirrups round a column near an edge, where the section runs out to it
       expect(Math.max(...line.filter(inward).map((l) => l.x))).toBeGreaterThan(2.6);
       expect(Math.max(...line.map((l) => l.x))).toBeLessThan(3 - 0.05);
     }
-    expect(legsCrossed(plan, cage, lines, out!)).toBe(Math.min(...lines.map((l) => l.filter(inward).length)));
-    expect(legsCrossed(plan, cage, [lines[0]!], out!)).toBeLessThan(lines[0]!.length);
+    expect(legsCrossed(plan, 0.5, cage, lines, out!)).toBe(Math.min(...lines.map((l) => l.filter(inward).length)));
+    expect(legsCrossed(plan, 0.5, cage, [lines[0]!], out!)).toBeLessThan(lines[0]!.length);
   });
   it('the mirrored column has the mirrored legs', () => {
     const key = (ls: ReturnType<typeof cageLegs>, s: number) => ls.map((l) => l.map((k) => [(s * k.x).toFixed(6), k.y.toFixed(6), s * k.toward[0] + 0, k.toward[1]].join()).sort());
@@ -31,7 +31,8 @@ describe('stirrups round a column near an edge, where the section runs out to it
     const r = punchingReading([{ f: pressureField(6, 6, 900, 0, 0), a: { combo: 'U', N: 900, Mx: 0, My: 0, Vx: 0, Vy: 0 }, combo: 'U' }], site({ plan }), { cage })!;
     const fewest = Math.min(...lines.map((l) => l.filter(inward).length));
     expect(r.bo).toBeCloseTo(0.9 + 2 * 1.05, 9);
-    expect(r.legs).toBe(fewest);
+    expect(r.legs).toBe(Math.min(...lines.map((l) => l.length)));
+    expect(r.legs).toBeGreaterThan(fewest);
     expect(r.vs).toBeCloseTo((fewest * 113.1 * 420) / (3000 * 200), 3);
   });
 });

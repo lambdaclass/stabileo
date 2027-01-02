@@ -27,13 +27,14 @@ function lineSides(p: FootingPlan, sections: readonly CriticalSection[], cover: 
   });
 }
 
-/** Where along a side of a line a section crosses its legs: the line's own length, or all of it towards an edge the section runs out to. */
-const crossedBy = (s: CriticalSection, line: Rect, end: End): readonly [number, number] | null => {
-  if (!Number.isFinite(s.rect[end])) return null;
+/** Where along a side of a line a section crosses its legs: the line's own length, or all of it towards an edge the section runs out to. Where it passes another column, d/2 beyond that one, it crosses none of these. */
+const crossedBy = (s: CriticalSection, line: Rect, end: End, own: Rect): readonly [number, number] | null => {
+  if (!Number.isFinite(s.rect[end]) || Math.abs(s.rect[end] - own[end]) > 1e-6) return null;
   const [lo, hi] = alongX(end) ? (['x0', 'x1'] as const) : (['y0', 'y1'] as const);
   return [Number.isFinite(s.rect[lo]) ? line[lo] : -Infinity, Number.isFinite(s.rect[hi]) ? line[hi] : Infinity];
 };
 
+const ownSection = (p: FootingPlan, d: number): Rect => grow(columnRect(p), d / 2);
 const sectionsOf = (p: FootingPlan, d: number) => criticalSections(columnRect(p), d / 2, p.B, p.L);
 const lineAt = (p: FootingPlan, cage: PunchingCage, k: number): Rect => grow(columnRect(p), cage.first + k * cage.spacing);
 
@@ -52,21 +53,22 @@ export function cageLegs(p: FootingPlan, d: number, cover: number, cage: Punchin
 }
 
 /** The legs a section d/2 from the column crosses, in the line that gives it fewest. */
-export function legsCrossed(p: FootingPlan, cage: PunchingCage, lines: readonly CageLeg[][], s: CriticalSection): number {
+export function legsCrossed(p: FootingPlan, d: number, cage: PunchingCage, lines: readonly CageLeg[][], s: CriticalSection): number {
+  const own = ownSection(p, d);
   const counts = lines.flatMap((legs, k) => (legs.length ? [legs.filter((l) => {
-    const span = crossedBy(s, lineAt(p, cage, k), endOf(l)), at = l.toward[0] ? l.y : l.x;
+    const span = crossedBy(s, lineAt(p, cage, k), endOf(l), own), at = l.toward[0] ? l.y : l.x;
     return !!span && at > span[0] - 1e-9 && at < span[1] + 1e-9;
   }).length] : []));
   return counts.length ? Math.min(...counts) : 0;
 }
 
-/** The length of a cage's first line, and the legs it takes for each section to cross the steel it needs, mm². */
+/** The length of a cage's first line, and the legs it takes for each section to cross the steel it needs, mm²: no number is enough where one that needs steel crosses none of the line. */
 export function legsFor(p: FootingPlan, d: number, cover: number, cage: Omit<PunchingCage, 'legs' | 'lines'>, needs: ReadonlyArray<{ section: CriticalSection; area: number }>): { total: number; legs: number } {
-  const sides = lineSides(p, sectionsOf(p, d), cover, cage.first), line = grow(columnRect(p), cage.first), total = sides.reduce((t, s) => t + lenOf(s), 0);
+  const own = ownSection(p, d), sides = lineSides(p, sectionsOf(p, d), cover, cage.first), line = grow(columnRect(p), cage.first), total = sides.reduce((t, s) => t + lenOf(s), 0);
   const crossed = (s: CriticalSection) => sides.reduce((t, k) => {
-    const span = crossedBy(s, line, k.end), [lo, hi] = alongX(k.end) ? [k.x0, k.x1] : [k.y0, k.y1];
+    const span = crossedBy(s, line, k.end, own), [lo, hi] = alongX(k.end) ? [k.x0, k.x1] : [k.y0, k.y1];
     return span ? t + Math.max(0, Math.min(hi, span[1]) - Math.max(lo, span[0])) : t;
   }, 0);
-  const legs = Math.max(2, ...needs.map((n) => Math.ceil((n.area / (barArea(cage.dia) * 100)) * (total / Math.max(1e-9, crossed(n.section))) - 1e-9)));
+  const legs = Math.max(2, ...needs.filter((n) => n.area > 0).map((n) => { const length = crossed(n.section); return length > 1e-9 ? Math.ceil((n.area / (barArea(cage.dia) * 100)) * (total / length) - 1e-9) : Infinity; }));
   return { total, legs };
 }
