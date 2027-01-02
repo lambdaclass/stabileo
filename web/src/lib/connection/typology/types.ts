@@ -15,6 +15,9 @@ export type V3 = { x: number; y: number; z: number };
 
 export interface JointSection { name: string; d: number; bf: number; tf: number; tw: number; r?: number; A: number; Fy: number; Fu: number; /** The catalogue's shape: I, H, U, L, RHS, CHS… */ shape?: string }
 
+/** What a member brings to the joint in one combination: axial (+ tension) and shear, kN, and its strong-axis moment as a vector on the joint, kN·m. */
+export interface JointActions { N: number; V: number; M: V3 }
+
 export interface JointMember {
   id: number;
   kind: 'column' | 'beam' | 'brace';
@@ -27,6 +30,10 @@ export interface JointMember {
   N: number; V: number; M: number;
   /** Its weak-axis end moment at the joint, envelope magnitude, kN·m. */
   Mw?: number;
+  /** The same by combination, in one order for every member of the joint. */
+  actions?: JointActions[];
+  /** Unit vector along its section's depth. */
+  depth?: V3;
   /** A moment release at this end. */
   released: boolean;
 }

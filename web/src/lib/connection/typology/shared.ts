@@ -30,13 +30,14 @@ export function boltStrength(d: number, grade: BoltGrade, code: JointCodeId | un
 /**
  * Bearing and tear-out of a bolt group on a part, per bolt, kN: deformation at service a concern,
  * each bolt min(1,2·Lc·t·Fu; 2,4·d·t·Fu), Lc the clear distance to the edge for the `lines` end
- * bolts and to the next hole for the rest, along the force.
+ * bolts and to the next hole for the rest, along the force. `across` is the share of the force
+ * square to the line of bolts (0 along it, 1 square to it), where every bolt has an edge at `le`.
  */
-export function bearing(o: { d: number; t: number; Fu: number; n: number; lines: number; le: number; pitch: number; code?: JointCodeId }): number {
+export function bearing(o: { d: number; t: number; Fu: number; n: number; lines: number; le: number; pitch: number; across?: number; code?: JointCodeId }): number {
   const dh = holeOf(o.d);
   const rn = (lc: number) => Math.min(1.2 * Math.max(0, lc) * o.t * o.Fu, 2.4 * o.d * o.t * o.Fu) / 1000;
-  const ends = Math.min(o.n, o.lines);
-  return (jointProvisions(o.code).rupture * (ends * rn(o.le - dh / 2) + (o.n - ends) * rn(o.pitch - dh))) / o.n;
+  const ends = Math.min(o.n, o.lines), s = o.across ?? 0, side = o.le / s, end = o.le / Math.sqrt(1 - s * s);
+  return (jointProvisions(o.code).rupture * (ends * rn(Math.min(end, side) - dh / 2) + (o.n - ends) * rn(Math.min(o.pitch - dh, side - dh / 2)))) / o.n;
 }
 
 /**
@@ -65,6 +66,9 @@ export function endMoment(m: JointMember): number {
 
 export const row = (key: string, labelKey: string, demand: number, capacity: number, unit: string): TypologyCheck =>
   ({ key, labelKey, demand, capacity, unit, ratio: capacity > 0 ? demand / capacity : demand > 0 ? Infinity : 0 });
+
+/** Of several rows, the one closest to its limit. */
+export const worstRow = (rows: readonly TypologyCheck[]): TypologyCheck => rows.reduce((a, b) => (b.ratio > a.ratio ? b : a));
 
 export const stateOf = (checks: readonly TypologyCheck[]): TypologyState => (checks.every((c) => c.ratio <= 1 + 1e-9) ? 'designed' : 'exceeded');
 

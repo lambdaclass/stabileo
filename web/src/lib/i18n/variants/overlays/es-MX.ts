@@ -1361,7 +1361,7 @@ const overlay: Record<string, string> = {
   "joint.typ.check.whitmore": "Sección de Whitmore a tensión",
   "joint.typ.kind.shearTab": "Chapa de cortante",
   "joint.typ.p.boltD": "Tornillo",
-  "joint.typ.unresolved.noSection": "La barra principal no tiene una sección con patines y alma (d, bf, tf, tw).",
+  "joint.typ.unresolved.noSection": "Una barra de este nudo no tiene una sección con patines y alma (d, bf, tf, tw).",
   "joint.typ.unresolved.shearTabMoment": "La barra {bar} trae un momento de {m} a este nudo y una chapa de cortante no lo lleva. Usá una chapa de extremo, o articulá ese extremo en el modelo.",
   "joint.typ.unresolved.shearTabMomentNoColumn": "La barra {bar} trae un momento de {m} a este nudo y una chapa de cortante no lo lleva. Ninguna tipología de acá lo pasa a otra viga: articulá ese extremo en el modelo, o diseñá el nudo a mano.",
   "joints.failed.wallMesh": "el muro no se pudo volver a mallar por el nodo nuevo",

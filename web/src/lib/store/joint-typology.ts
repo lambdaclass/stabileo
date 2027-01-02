@@ -3,7 +3,7 @@
  * (their role, direction, section and end forces over the combinations), the proposal for every
  * joint, plates made equal across joints alike, and every joint's state.
  */
-import { modelStore, type Support } from './model.svelte';
+import { modelStore, type Element, type Support } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { activeResultSet3D, designCombinationsWithheld } from './active-results';
 import { jointCode, jointCombinations } from './steel-demand-basis';
@@ -14,19 +14,28 @@ import { projectNodeToScene } from '../geometry/coordinate-system';
 import { detectJoints } from '../engine/connection-design';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
-import { proposeAndSize, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams } from '../connection/typology';
+import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
+import { memberSectionAt } from '../section/variable';
+import { proposeAndSize, type JointActions, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams } from '../connection/typology';
 
+type At = { x: number; y: number; z: number };
 const P = (id: number) => modelStore.nodes.get(id) as { x: number; y: number; z?: number } | undefined;
 
-/** A member's section where it meets the joint: of variable section, the one at that end. */
+/** A member's section where it meets the joint, as it is solved: of variable section, the one at that end. */
 function sectionOf(elementId: number, nodeId: number): JointSection | null {
   const e = modelStore.elements.get(elementId);
-  const s = e ? modelStore.sections.get(e.variableSection && e.nodeI !== nodeId ? e.variableSection.sectionJ : e.sectionId) as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
+  const s = e ? memberSectionAt(modelStore.sections, e, e.nodeI === nodeId ? 0 : 1) as unknown as { name: string; shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number; a?: number; r?: number } | undefined : undefined;
   const m = e ? modelStore.materials.get(e.materialId) as { fy?: number; fu?: number } | undefined : undefined;
   // An angle or a tube has one wall thickness, which is both its «flange» and its «web».
   const tf = s?.tf ?? s?.t, tw = s?.tw ?? s?.t;
   if (!s?.h || !s.b || !tf || !tw || !s.a) return null;
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(s.r ? { r: s.r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
+}
+
+/** Its local axes as it is solved, or null where two of its points coincide. */
+function axesOf(e: Element, i: At, j: At): ReturnType<typeof computeLocalAxes3D> | null {
+  const localY = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
+  try { return computeLocalAxes3D({ id: 0, ...i }, { id: 1, ...j }, localY, memberRoll(e, modelStore.sections)); } catch { return null; }
 }
 
 /** Whether a support holds a turn about a level axis, by a restraint or a spring, as it is solved: in a flat model stood up, about the one across its plane. */
@@ -57,16 +66,19 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
     const d = { x: o.x - n.x, y: o.y - n.y, z: o.z - n.z }, L = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / L, y: d.y / L, z: d.z / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, dir.z))) * 180) / Math.PI;
     const kind: JointMember['kind'] = Math.abs(inclination) > 70 ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
+    const axes = atI ? axesOf(e, n, o) : axesOf(e, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
+    const actions: JointActions[] = [];
     let N = 0, V = 0, M = 0, Mw = 0;
     for (const r of forces) {
       const f = r.elementForces?.find((x) => x.elementId === id);
-      if (!f) continue;
+      if (!f) { actions.push({ N: 0, V: 0, M: along([0, 0, 0], 0) }); continue; }
       const n0 = atI ? f.nStart : f.nEnd, v0 = atI ? Math.hypot(f.vyStart, f.vzStart) : Math.hypot(f.vyEnd, f.vzEnd), m0 = Math.abs(atI ? f.myStart : f.myEnd);
       if (Math.abs(n0) > Math.abs(N)) N = n0;
+      actions.push({ N: n0, V: v0, M: along(axes?.ey ?? [0, 0, 0], atI ? f.myStart : -f.myEnd) });
       V = Math.max(V, v0); M = Math.max(M, m0); Mw = Math.max(Mw, Math.abs(atI ? f.mzStart : f.mzEnd));
     }
     const released = (atI ? e.releaseI : e.releaseJ)?.[flat ? 'mz' : 'my'] === true;
-    members.push({ id, kind, dir, inclination, section: sectionOf(id, nodeId), N, V, M, Mw, released });
+    members.push({ id, kind, dir, inclination, section: sectionOf(id, nodeId), N, V, M, Mw, actions, ...(axes ? { depth: along(axes.ez, 1) } : {}), released });
   }
   const under = [...modelStore.supports.values()].filter((s) => s.nodeId === nodeId);
   const support = !under.length ? null : under.some((s) => holdsTurn(s, flat)) ? 'fixed' : 'pinned';

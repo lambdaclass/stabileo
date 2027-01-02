@@ -11,8 +11,9 @@ import { designGusset } from './gusset';
 import { designShearTab } from './shear-tab';
 import { designSplice } from './splice';
 import { proposeTypology } from './propose';
-import { dot, endMoment, laid } from './shared';
-import type { JointMember, Typology, TypologyContext, TypologyDesign, TypologyParams } from './types';
+import { arriving, passing } from './meeting';
+import { endMoment, laid, stateOf } from './shared';
+import type { JointMember, Typology, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 export * from './types';
 export { proposeTypology } from './propose';
@@ -51,22 +52,42 @@ export function designTypology(kind: Typology, ctx: TypologyContext, p: Typology
 
 /**
  * The member that brings a moment to a joint that carries none, a shear tab or a pinned base: no check
- * of theirs reads it, so the joint is never `designed` with one, however small. A girder passing under
- * the beams it carries keeps its own. Without a key, the moment is about the weak axis.
+ * of theirs reads it, so the joint is never `designed` with one, however small. The girder that passes
+ * under the beams it carries keeps its own. Without a key, the moment is about the weak axis.
  */
 function momentNotCarried(kind: Typology, ctx: TypologyContext, mainId?: number): { member: JointMember; key?: string } | null {
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0], column = ctx.members.find((m) => m.kind === 'column');
-  const passes = (m: JointMember) => m !== main && ctx.members.some((o) => o !== m && o !== main && dot(o.dir, m.dir) < -0.99);
-  const ends = kind === 'basePinned' ? [column ?? main] : kind === 'shearTab' ? ctx.members.filter((m) => m === main || (m.kind === 'beam' && (column || !passes(m)))) : [];
-  const member = ends.reduce<JointMember | null>((worst, m) => (m && endMoment(m) > (worst ? endMoment(worst) : 0) ? m : worst), null);
+  const through = kind === 'shearTab' && main ? passing(ctx, main) : [];
+  const ends = kind === 'basePinned' ? ctx.members.filter((m) => m.kind === 'column' || (!column && m === main))
+    : kind === 'shearTab' ? ctx.members.filter((m) => m === main || (m.kind === 'beam' && !through.includes(m))) : [];
+  const member = ends.reduce<JointMember | null>((worst, m) => (endMoment(m) > (worst ? endMoment(worst) : 0) ? m : worst), null);
   if (!member) return null;
   const strong = endMoment({ ...member, Mw: 0 }) > 0;
   return { member, ...(strong ? { key: `joint.typ.unresolved.${kind}Moment${kind === 'shearTab' && !column ? 'NoColumn' : ''}` } : {}) };
 }
 
+/** One detail for every member that arrives: the main one's, with each check at the member closest to its limit. */
 function designStrongAxis(kind: Typology, ctx: TypologyContext, p: TypologyParams, mainId?: number): TypologyDesign {
   const main = ctx.members.find((m) => m.id === mainId) ?? ctx.members[0];
   if (!main) return unresolved(kind, 'joint.typ.unresolved.noMembers', p);
+  const all = arriving(kind, ctx, main).map((m) => designFor(kind, ctx, m, p)), first = all[0]!;
+  if (all.length === 1) return first;
+  const open = all.find((d) => d.state === 'unresolved');
+  if (open) return { ...first, state: 'unresolved', unresolvedKey: open.unresolvedKey };
+  const worst = new Map<string, TypologyCheck>();
+  for (const d of all) {
+    const nth = new Map<string, number>();
+    for (const c of d.checks) {
+      const k = (nth.get(c.labelKey) ?? 0) + 1, key = `${c.labelKey}#${k}`, was = worst.get(key);
+      nth.set(c.labelKey, k);
+      if (!was || c.ratio > was.ratio) worst.set(key, c);
+    }
+  }
+  const checks = [...worst.values()], assumptions = [...new Set(all.flatMap((d) => d.assumptions ?? []))];
+  return { ...first, checks, state: stateOf(checks), ...(assumptions.length ? { assumptions } : {}) };
+}
+
+function designFor(kind: Typology, ctx: TypologyContext, main: JointMember, p: TypologyParams): TypologyDesign {
   const col = ctx.members.find((m) => m.kind === 'column' && m.id !== main.id) ?? null;
   const need = (m: typeof main | null) => !!m?.section;
   switch (kind) {
@@ -89,6 +110,7 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
   for (let k = 0; k < 60 && d.state === 'exceeded'; k++) {
     const fail = d.checks.filter((c) => c.ratio > 1 + 1e-9).map((c) => c.labelKey);
     const has = (s: string) => fail.some((f) => f.includes(s));
+    if (fail.every((f) => f.endsWith('.panelZone'))) break;
     const next = { ...p };
     const base = kind === 'basePinned' || kind === 'baseFixed';
     if (base) {
@@ -111,7 +133,10 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
     p = next;
     d = designTypology(kind, ctx, p, mainId);
   }
-  if (d.state === 'exceeded') return { ...d, unresolvedKey: 'joint.typ.unresolved.limits' };
+  if (d.state === 'exceeded') {
+    const over = ['panelZone', 'supportWeb'].find((k) => d.checks.some((c) => c.ratio > 1 + 1e-9 && c.labelKey.endsWith(`.${k}`)));
+    return { ...d, unresolvedKey: `joint.typ.unresolved.${over ?? 'limits'}` };
+  }
   return d;
 }
 
