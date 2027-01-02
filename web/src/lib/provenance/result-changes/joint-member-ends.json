@@ -14,7 +14,7 @@
         "variableSectionMembers",
         "hinges",
         "springs",
-        "supportsByRestraints"
+        "supportsHoldingTurn"
       ]
     ]
   },

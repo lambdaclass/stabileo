@@ -157,6 +157,17 @@ describe('the moment a support holds', () => {
     expect(member(c.foot, [c.id], c.id).M).toBeCloseTo(80, 6);
     expect([custom.kind, custom.params]).toEqual(['baseFixed', fixed.params]);
   });
+  it('is in the base of a plane pin placed in space, which is solved without turning about the level axes', () => {
+    const mid = steel(), heb = catalogue('HEB', 'HEB 200'), feet = [0, 6].map((x) => modelStore.addNode(x, 0, 0)), heads = [0, 6].map((x) => modelStore.addNode(x, 0, 4));
+    const columns = feet.map((n, i) => bar(n, heads[i]!, heb, mid)); modelStore.addElement(heads[0]!, heads[1]!, 'truss');
+    modelStore.addSupport(feet[0]!, 'pinned'); modelStore.addSupport(feet[1]!, 'fixed3d');
+    bar(heads[0]!, modelStore.addNode(0, 4, 4), heb, mid); modelStore.addSupport(modelStore.addNode(0, 4, 0), 'fixed3d'); bar(6, 5, heb, mid);
+    modelStore.addNodalLoad3D(heads[0]!, 20, 0, -50, 0, 0, 0, dead());
+    solve();
+    const base = typologyContext(feet[0]!, [columns[0]!])!;
+    expect(base.members[0]!.M).toBeGreaterThan(5);
+    expect(base.support).toBe('fixed');
+  });
   it('a support that lets it turn is a pinned base', () => {
     const mid = steel(), heb = catalogue('HEB', 'HEB 200'), feet = [0, 6].map((x) => modelStore.addNode(x, 0, 0)), heads = [0, 6].map((x) => modelStore.addNode(x, 0, 3));
     const columns = feet.map((n, i) => bar(n, heads[i]!, heb, mid)); bar(heads[0]!, heads[1]!, heb, mid);

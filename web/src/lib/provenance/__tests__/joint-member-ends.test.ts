@@ -19,9 +19,11 @@ describe('who is told that joints were read at the wrong end', () => {
     expect(told({ element: { releaseJ: { my: true, mz: false, t: false } } })).toBe(true);
     expect(told({ support: { type: 'custom3d', dofRestraints: hold } })).toBe(true);
     expect(told({ support: { type: 'spring3d', krx: 100 } })).toBe(true);
+    expect(told({ support: { type: 'pinned' } })).toBe(true);
   });
   it('not one of plain members on fixed supports, nor one without joints', () => {
     expect(told({})).toBe(false);
+    expect(told({ support: { type: 'pinned3d' } })).toBe(false);
     expect(told({ joints: false, element: { variableSection: { sectionJ: 2 } } })).toBe(false);
   });
 });
