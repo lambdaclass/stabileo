@@ -53,7 +53,7 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.every-station': 'beam.flexure', 'line.capacity': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.every-station': 'beam.flexure', 'line.capacity': 'beam.flexure', 'line.demand': 'beam.torsion', 'line.opposite-demand': 'beam.torsion', 'line.verdict': 'beam.torsion', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
@@ -516,6 +516,8 @@ def concrete_cases(seed=None, count=0):
                                           'the reference reads both pairs at that station; the worst asks %.3f of its strength' % worst],
                               load=dict(pairs=[dict(M_kNm=round(m, 4), N_kN=n) for m, n in loads]),
                               expect=[verdict('flexure.every-station', 'ok' if worst <= 1 else 'fail', concrete.clause(code, 'pm'), src)], required=['flexure']))
+        if law == 'is456':
+            cases += torsion_line_cases(code, src, fy, cover, stirrup)
         bw, h, bf, hf, fck, bar = 250, 550, 900, 120, 25, 16
         for form in ('tee', 'slab', 'invL'):
             for n in (-200.0, 200.0):
@@ -909,6 +911,42 @@ def bundle(area, cases):
     cases = unique(cases)
     return dict(schema=SCHEMA, area=area, checks=CHECKS[area], tolerances={k: dict(rel=v[0], why=v[1]) for k, v in TOL.items()}, verdictBand=VERDICT_BAND,
                 cases=[annotate(c) for c in cases])
+
+
+def torsion_line_cases(code, src, fy, cover, stirrup):
+    """A span whose bottom bars are fewer towards the supports, with the torsion of each section in its bending moment."""
+    out, tol = [], 'rc.is456'
+    b, h, fck, bar, run, extra, L, start, w = 250, 550, 25, 16, 3, 2, 6000.0, 1500.0, 24.0
+    top = (cover + stirrup + bar / 2, run * concrete.bar_area(bar))
+    length = concrete.is456_development(fck, fy, bar)
+
+    def strength(x):
+        share = min(1.0, max(0.0, min(x, L - x) - start) / length)
+        return concrete.beam_moment(code, b, h, [top, (h - cover - stirrup - bar / 2, (run + extra * share) * concrete.bar_area(bar))], fck, fy)
+
+    bending = lambda x: w * x * (L - x) / 2e6
+    for form in ('constant', 'reversing'):
+        twist = lambda x: 1.0 if form == 'constant' else abs(1 - 2 * x / L)
+        added = lambda t, x: concrete.is456_torsion_moment(t * twist(x), b, h)
+        use = lambda t: max((bending(x) + added(t, x)) / strength(x) for x in (start + 25.0 * i for i in range(61)))
+        for label, target in (('below', 1 - VERDICT_BAND * TOL[tol][0]), ('above', 1 + VERDICT_BAND * TOL[tol][0])):
+            lo, hi = 0.0, 200.0
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if use(mid) < target else (lo, mid)
+            t = round(lo, 2)
+            out.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/beam-torsion-line/b%dx%d-%dd%d-fc%d/%s/%s/%s' % (b, h, run + extra, bar, fck, form, label, code), group='beam.torsion-line',
+                            inputs=dict(b_mm=b, h_mm=h, bottom=[dict(count=run, dia_mm=bar)], extra_bottom=dict(count=extra, dia_mm=bar, starts_mm=start), top=[dict(count=run, dia_mm=bar)], stirrup=dict(dia_mm=stirrup, legs=2, spacing_mm=100),
+                                        clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy, span_m=L / 1e3, station_mm=start, opposite_station_mm=375.0),
+                            hypotheses=['simply supported under a uniform load, with %s' % ('the same torsion all along' if form == 'constant' else 'a torsion that goes from +T at one support to -T at the other, as an eccentric uniform load gives'),
+                                        'the torsion is needed for equilibrium, so 41.4.2 adds Tu(1 + D/b)/1.7 to the moment of each section, with the torsion of that section; 41.2 lets a section nearer than d from the support take the torsion at d and the reference does not use it',
+                                        'two of the five bottom bars start straight 1,5 m from each support and reach their strength %.0f mm further on' % length,
+                                        'without the torsion the section asks %.2f of its strength where they start; with it the line asks %.3f' % (bending(start) / strength(start), use(t))],
+                            load=dict(w_kN_m=w, T_start_kNm=t, T_end_kNm=t if form == 'constant' else -t),
+                            expect=[row('line.demand', 'demand', 'kN·m', bending(start) + added(t, start), 'load.resultant', '41.4.2', src, note='Me1 at the section where the extra bars start'),
+                                    *([row('line.opposite-demand', 'demand', 'kN·m', added(t, 375.0) - bending(375.0), 'load.resultant', '41.4.2.1', src, note='Me2 at 375 mm from the support, on the face the bending compresses')] if form == 'constant' and added(t, 375.0) > bending(375.0) else []),
+                                    verdict('line.verdict', 'ok' if use(t) <= 1 else 'fail', '41.4.2, 38.1, Annex G-1.1', src)], required=['flexure', 'torsion']))
+    return out
 
 
 def lines(data):

@@ -444,7 +444,7 @@ function ribSystemsOf(groups: DemandInput['groups']): RibSystemInput[] {
   return out;
 }
 
-function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number }): DemandInput {
+function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number; torsionBends?: true }): DemandInput {
   const supportsByNode = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, s]));
   const namer = storeyNamer();
   const holesOf = new Map(slabOutlines().filter((o) => o.holes?.length).map((o) => [o.id, o.holes!] as const));
@@ -478,7 +478,7 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     storeyOf: (id) => storeys.get(id),
     ...(soft.levels.length ? { softStorey: (kind, zTop) => (storeyOf(soft.levels, zTop) === null ? null : softFactor(soft, kind)) } : {}),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
-    groups, sets, dead, faces: opts.faces,
+    groups, sets, dead, faces: opts.faces, ...(opts.torsionBends ? { torsionBends: true } : {}),
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
     faceOffset: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].halfDepth ?? 0,
     outerFace: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].insertion?.outer,
@@ -666,7 +666,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const key = basis === 'combinations' ? resultsStore.perCombo3D : sets[0]!.result;
   const groupsRev = modelStore.model.groups;
   const crit = criteriaOf(dd.designOptions?.criteria);
-  const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
+  const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1, torsionBends: rules.torsionBends };
   const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
   const optsKey = JSON.stringify({ ...opts, axes: axesKey(), soft: seismicSettings().softStoreys, european, ...(code === 'e060-2009' ? { e060: true } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });

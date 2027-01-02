@@ -12,7 +12,7 @@ import { beamRectangle, isRectangle } from './section-shape';
 import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
-import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
+import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost, TwistedMoment } from './beam-row';
 import type { ColumnCase, ColumnDemand, ColumnSway } from './column-row';
 import type { StoreyStability, StoreyCaseStability } from '../engine/design/sway';
 import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
@@ -90,6 +90,8 @@ export interface DemandInput {
   faces?: boolean;
   /** Beams' moments left about their sections' centroids, as curvature takes them, and not about mid-depth, as the strength checks do. */
   centroidMoments?: boolean;
+  /** Each station of a beam keeps every combination's moment with the torsion that acts with it. */
+  torsionBends?: true;
   /** A column element's storey as read for sway. */
   storeyOf?: (elementId: number) => SheetStoreyStability | undefined;
   /** Half the support's extent along the beam at an element's end, m. */
@@ -540,6 +542,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const xs = spanStations(L, [x0, x1, xStar]);
       const env = xs.map((x) => ({ x, pos: 0, neg: 0, v: 0, vPos: 0, vNeg: 0, t: 0, nPos: 0, nNeg: 0, nV: 0 }));
       const pulled = stations.some((list) => list.some(({ s }) => Math.abs(s.n) > 1e-6)) ? xs.map((): FacePairs => ({ pos: [], neg: [] })) : null;
+      const twisted = m.torsionBends && stations.some((list) => list.some(({ s }) => Math.abs(s.torsion) > 1e-6)) ? xs.map((): TwistedMoment[] => []) : null;
       const missing: string[] = [];
       m.sets.forEach((set, i) => {
         const list = stations[i]!;
@@ -572,6 +575,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           t = Math.max(t, Math.abs(s.torsion));
           if (Math.abs(s.torsion) > tu.value) tu = { value: Math.abs(s.torsion), source: { combo: set.name, x } };
         }
+        if (twisted && t > 1e-6) xs.forEach((x, k) => { const f = at(x); if (Math.abs(f.torsion) > 1e-6) twisted[k]!.push({ m: f[flex], n: -f.n, t: Math.min(t, Math.abs(f.torsion)) }); });
         const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
           .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
@@ -592,7 +596,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ends: { start: endS, end: endE },
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
-        env: pulled ? env.map((e, k) => withLesser(e, pulled[k]!)) : env,
+        env: !pulled && !twisted ? env : env.map((e, k) => ({ ...(pulled ? withLesser(e, pulled[k]!) : e), ...(twisted?.[k]!.length ? { twisted: twisted[k]! } : {}) })),
         ...(raisedShear ? { amplifiedShear: raisedShear[0] } : {}),
         ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),

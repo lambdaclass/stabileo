@@ -2,9 +2,12 @@ import { faceLayout, groupsArea } from '../bars';
 import { beamLine as layoutLine, type CutoffInput, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
 import type { BeamContext, BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
+import { barArea, groupsArea } from '../bars';
+import type { BarGroup } from '../types';
 import { cutoffStations, type CutoffLegality } from '../cutoff';
+import { withLesser, type BendingPair } from '../pulled-through';
 import { IS456_BENDS, is456Mat, lapOf, ldOf, rhoMinBeam } from './basis';
-import { mrOf } from './beam-flexure';
+import { mrOf, torsionMoment } from './beam-flexure';
 import { shearState, vrOf } from './beam-shear';
 import { beamRow as is456BeamRow } from './beam';
 
@@ -56,4 +59,58 @@ export const IS456_LINE: LineCode = {
   },
 };
 
-export const beamLine = (rows: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => layoutLine(rows, c, a, fmt, IS456_LINE);
+const most = (pairs: readonly BendingPair[]): BendingPair => pairs.reduce((w, p) => (p.m > w.m || (p.m === w.m && p.n < w.n) ? p : w), { m: 0, n: 0 });
+
+/** The span with the equivalent moments of 41.4.2 along it where its torsion is designed: every combination's moment at a station with its own torsion there, Me1 on the face in tension and Me2 on the other where Mt passes Mu. */
+export function twistedRow(r: BeamRow): BeamRow {
+  const env = r.demand.env;
+  if (r.req.torsionNeglected || !env?.some((e) => e.twisted?.length)) return r;
+  return { ...r, demand: { ...r.demand, env: env.map(({ twisted, ...e }) => {
+    if (!twisted) return e;
+    const { lesser, ...own } = e, mt = twisted.map((p) => torsionMoment(p.t, r.b, r.h));
+    const pos = [{ m: e.pos, n: e.nPos ?? 0 }, ...(lesser?.pos ?? []), ...twisted.map((p, i) => ({ m: p.m + mt[i]!, n: p.n }))];
+    const neg = [{ m: e.neg, n: e.nNeg ?? 0 }, ...(lesser?.neg ?? []), ...twisted.map((p, i) => ({ m: mt[i]! - p.m, n: p.n }))];
+    const sag = most(pos), hog = most(neg);
+    return withLesser({ ...own, pos: sag.m, nPos: sag.n, neg: hog.m, nNeg: hog.n }, { pos, neg });
+  }) } };
+}
+
+/** The most bars a face takes along the whole line, and how many pairs of runs are tried. */
+const CONTINUOUS_BARS = 12, CONTINUOUS_TRIES = 6;
+
+/** The line's largest top and bottom steel in bars that run its whole length, lightest first: where torsion keeps a face in tension along the span, 26.2.3.2 may leave its extra bars nowhere to stop. */
+function continuous(p: LineAdopted, diameters: readonly number[]): LineAdopted[] {
+  const most = (run: BarGroup, extras: readonly BarGroup[]) => groupsArea([run]) + Math.max(0, ...extras.map((g) => groupsArea([g])));
+  const runs = (area: number) => diameters.map((dia) => ({ dia, count: Math.max(2, Math.ceil(area / barArea(dia) - 1e-9)) })).filter((g) => g.count <= CONTINUOUS_BARS);
+  const none = (extras: readonly BarGroup[]) => extras.map((g) => ({ ...g, count: 0 })), { cuts: _cuts, ...rest } = p;
+  const tops = runs(most(p.top, p.supportTop)), bottoms = runs(most(p.bottom, p.spanBottom));
+  return tops.flatMap((top) => bottoms.map((bottom) => ({ ...rest, top, bottom, supportTop: none(p.supportTop), spanBottom: none(p.spanBottom) })))
+    .sort((a, b) => groupsArea([a.top, a.bottom]) - groupsArea([b.top, b.bottom])).slice(0, CONTINUOUS_TRIES);
+}
+
+/** The bars proposed for the equivalent moments; where they leave a check unmet, the first to meet them all, and if none does the one that meets most, of those the moments alone propose and of bars that run the whole line. */
+function proposedFor(rows: BeamRow[], twisted: BeamRow[], lay: (from: BeamRow[], bars?: LineAdopted) => LineLayout, c: BeamContext, fmt: Fmt): LineLayout {
+  const order = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
+  const unmet = (l: LineLayout) => [l.verifications, ...l.spanAdopted.map((sa, k) => is456BeamRow(order[k]!.demand, c, sa, fmt).verifications)].flat().filter((v) => !v.ok).length;
+  const first = lay(twisted);
+  let best = { line: first, short: unmet(first) };
+  if (!best.short) return first;
+  const plain = lay(rows).proposed;
+  for (const bars of [plain, ...continuous(plain, c.diameters)]) {
+    const line = lay(twisted, bars), short = unmet(line);
+    if (short < best.short) best = { line, short };
+    if (!short) break;
+  }
+  if (best.line === first) return first;
+  const steps = best.line.steps.map((g) => ({ ...g, steps: g.steps.map((s) => (s.label === 'rcSheets.s.iterations' ? { ...s, value: String(first.iterations) } : s)) }));
+  return { ...best.line, proposed: best.line.adopted, isAdopted: false, iterations: first.iterations, steps };
+}
+
+export function beamLine(rows: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout {
+  const twisted = rows.map(twistedRow), lay = (from: BeamRow[], bars?: LineAdopted) => layoutLine(from, c, bars, fmt, IS456_LINE);
+  const layout = a || twisted.every((r, k) => r === rows[k]) ? lay(twisted, a) : proposedFor(rows, twisted, lay, c, fmt);
+  const added = rows.flatMap((r, k) => (twisted[k] === r ? [] : [{ r, mt: Math.max(...r.demand.env!.flatMap((e) => (e.twisted ?? []).map((p) => torsionMoment(p.t, r.b, r.h)))) }]));
+  if (!added.length) return layout;
+  const [method, ...rest] = layout.steps;
+  return { ...layout, steps: [{ ...method!, steps: [...added.map(({ r, mt }) => ({ label: 'rcSheets.is456.s.torsionMoment', formula: `${r.name}: Me(x) = Mu(x) + Mt(x); Mt = Tu·(1 + D/b)/1.7 (41.4.2)`, value: `Mt ≤ ${fmt(mt)} kN·m` })), ...method!.steps] }, ...rest] };
+}

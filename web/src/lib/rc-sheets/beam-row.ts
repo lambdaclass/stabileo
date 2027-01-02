@@ -51,6 +51,9 @@ export const SECTION_NAMES: readonly SectionName[] = ['start', 'span', 'end'];
 /** The envelope at one section: the largest sagging and hogging moment, kN·m, each with its combination and its axial force (kN, + compression). */
 export interface SectionEnv { x: number; pos: Signed; neg: Signed; nPos: number; nNeg: number }
 
+/** A combination's moment at a station, kN·m, sagging positive, with its axial force, kN, compression positive, and its torsion, kN·m, no more than it has at the critical section. */
+export interface TwistedMoment { m: number; n: number; t: number }
+
 /** One combination on a span: signed moments at the three sections, its own peaks anywhere, and V and T peaks. */
 export interface BeamStationAction { x: number; m: number; n: number; v: number; t: number; shear: boolean }
 
@@ -98,7 +101,7 @@ export interface BeamDemand {
   /** The physical beam this span belongs to and its place in it. */
   line?: { group: number; index: number; spans: number; startNode: number; endNode: number; lineName: string };
   /** Envelope along the span over all combinations: largest sagging, hogging (kN·m) and shear (kN), each with its axial force (kN, + compression). */
-  env?: Array<{ x: number; pos: number; neg: number; v: number; vPos?: number; vNeg?: number; t?: number; nPos?: number; nNeg?: number; nV?: number; /** Moments under the largest with less compression, or more tension, than it. */ lesser?: FacePairs }>;
+  env?: Array<{ x: number; pos: number; neg: number; v: number; vPos?: number; vNeg?: number; t?: number; nPos?: number; nNeg?: number; nV?: number; /** Moments under the largest with less compression, or more tension, than it. */ lesser?: FacePairs; twisted?: TwistedMoment[] }>;
   /** Half the support's extent along the beam at each end, m. */
   supportHalf?: { start: number; end: number };
   /** The gravity shear 1,2D + L from the solved cases, kN, larger end; NaN where the cases are not solved. */

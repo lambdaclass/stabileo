@@ -303,7 +303,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
     const moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
     const thin = relieved(k);
-    const inner = along(k);
+    const inner = along(k, tor.design ? (p) => torsionMoment(Math.min(p.t, k.t), d.b, d.h) : undefined);
     const pos = Math.max(axial, thin.bottom, inner.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos + mt, peak(sp, true)));
     const neg = Math.max(thin.top, inner.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       k.mNeg > 1e-9 ? ratioOf(k.mNeg + mt, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))) : 0);

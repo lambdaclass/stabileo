@@ -205,6 +205,17 @@ def worst_pair(code, b, h, layers, fck, fyk, pairs):
     return max(m / strength_with(code, b, h, layers, fck, fyk, n) for m, n in pairs)
 
 
+def is456_development(fck, fyk, dia):
+    """Development length of a deformed bar in tension by 26.2.1 and 26.2.1.1 of IS 456, mm."""
+    bond = {20: 1.2, 25: 1.4, 30: 1.5, 35: 1.7}[fck] * 1.6
+    return dia * 0.87 * fyk / (4 * bond)
+
+
+def is456_torsion_moment(tu, b, h):
+    """What a design torsion adds to the bending moment by 41.4.2 of IS 456, in the units of `tu`."""
+    return abs(tu) * (1 + h / b) / 1.7
+
+
 def flanged_moment(code, bw, h, bf, hf, layers, fck, fyk, n_kn, sagging):
     """
     Design moment of a T of web `bw` and flange `bf` x `hf` on top, kN·m, with a design axial force at mid-depth, compression
