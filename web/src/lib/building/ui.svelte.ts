@@ -2,6 +2,7 @@ import type { Section } from './network/types';
 import type { Verdict } from './permit/rules';
 import type { SheetFormat } from '../sheets/formats';
 import type { P2 } from './wall-bodies';
+import { SpaceTools } from './space/tools.svelte';
 
 export type BimTool = 'select' | 'wall' | 'door' | 'window' | 'room' | 'floor' | 'roof' | 'column' | 'beam' | 'slab' | 'stair' | 'separator' | 'section' | 'measure' | 'dimension' | 'run';
 export type BimView = 'plan' | 'section' | 'space' | 'tables' | 'sheets' | 'types' | 'permit';
@@ -32,6 +33,7 @@ class BimUi {
   through = $state(false);
   /** The steel as it is built: whether it is drawn so, what its colours say, and the piece or the joint chosen. */
   steel = $state<{ on: boolean; colours: 'part' | 'state'; alone: boolean; picked: string; list: boolean }>({ on: true, colours: 'part', alone: false, picked: '', list: false });
+  space = new SpaceTools();
   sectionDepth = $state(8);
   dimensions = $state(false);
   side = $state<'' | 'background' | 'copy' | 'weights' | 'storey' | 'network'>('');

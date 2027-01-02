@@ -37,6 +37,51 @@ if (BUILD_FEATURES.buildingModes) {
       await page.getByTestId('opt-steel').uncheck();
       await expect(page.getByTestId('steel-panel')).toHaveCount(0);
     });
+    test('the whole building is cut, measured between its corners, seen by parts and walked through', async ({ pro: page }) => {
+      await page.getByTestId('ws-bim').click();
+      await page.getByTestId('bim-example').click();
+      await page.getByTestId('bim-view-space').click();
+      await expect(page.getByTestId('building-space')).toHaveAttribute('data-solids', /^[1-9]\d/);
+      const space = page.getByTestId('building-space'), whole = Number(await space.getAttribute('data-solids'));
+      const at = async (q: number[]) => { const box = (await space.boundingBox())!, [x, y] = await page.evaluate((v) => (window as unknown as { __space: { screen(q: number[]): [number, number] } }).__space.screen(v), q); return [box.x + x, box.y + y] as const; };
+      const touch = async (q: number[]) => page.mouse.click(...(await at(q)));
+      await page.keyboard.press('m');
+      await touch([-0.1, -0.1, 0]); await touch([10.1, -0.1, 0]);
+      await expect(page.getByTestId('space-length')).toContainText('10.300 m');
+      await page.getByTestId('measure-clear').click();
+
+      await page.getByTestId('space-cut').click();
+      await page.getByTestId('cut-level').click();
+      await expect(page.getByTestId('space-bar')).toContainText('1.20 m');
+      const grip = (await page.getByTestId('cut-grip').boundingBox())!, [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 40, { steps: 4 }); await page.mouse.up();
+      await expect(page.getByTestId('space-bar')).not.toContainText('1.20 m');
+      await expect(space).toHaveAttribute('data-cuts', '1');
+
+      await page.getByTestId('space-walk').click();
+      await touch([3, 3, 0.05]);
+      await expect(space).toHaveAttribute('data-eye', /^3\.0\d,3\.0\d,0\.0\d|^2\.9\d,2\.9\d,0\.0\d/);
+      await page.keyboard.down('w'); await page.waitForTimeout(1500); await page.keyboard.up('w');
+      await expect(space).not.toHaveAttribute('data-eye', /^(3\.0|2\.9)/);
+      await page.getByTestId('walk-up').click();
+      await expect(space).toHaveAttribute('data-eye', /,2\.8\d$/);
+      await page.keyboard.press('Escape');
+      await expect(space).not.toHaveAttribute('data-eye');
+      await page.getByTestId('cuts-clear').click();
+      await expect(space).toHaveAttribute('data-cuts', '0');
+
+      await page.getByTestId('space-select').click();
+      await touch([-0.1, 2, 1]);
+      await expect(page.getByTestId('space-alone')).toBeEnabled();
+      await page.getByTestId('space-alone').click();
+      const few = Number(await space.getAttribute('data-solids'));
+      expect(few).toBeLessThan(whole / 4);
+      await page.getByTestId('space-grow').click();
+      await expect.poll(async () => Number(await space.getAttribute('data-solids'))).toBeGreaterThan(few);
+      await page.getByTestId('space-all-back').click();
+      await expect(space).toHaveAttribute('data-solids', String(whole));
+    });
+
     test('a block of flats is checked against its code, asks for what it lacks and leaves as a report', async ({ pro: page }) => {
       await page.getByTestId('ws-bim').click();
       await page.getByTestId('bim-example-flats').click();
