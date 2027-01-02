@@ -12,6 +12,9 @@ describe('which sections the sheets read as a rectangle', () => {
     ['one of no stated shape', { b: 0.3, h: 0.5 }, true],
     ['a generic one that fills its box', { shape: 'generic', b: 0.3, h: 0.5, a: 0.15 }, true],
     ['a generic one that does not', { shape: 'generic', b: 0.3, h: 0.5, a: 0.11 }, false],
+    ['a generic one short by the rounding of its area', { shape: 'generic', b: 0.3, h: 0.5, a: 0.1494 }, true],
+    ['a generic one short by 1 %', { shape: 'generic', b: 0.3, h: 0.5, a: 0.1485 }, false],
+    ['one of no width', { shape: 'generic', h: 0.5, a: 0.15 }, false],
     ['a round one', disc(0.5), false],
     ['a round one from another program', { ...disc(0.5), shape: 'circle' }, false],
     ['a tube', { ...disc(0.5), t: 0.06, a: 0.083 }, false],
@@ -20,10 +23,30 @@ describe('which sections the sheets read as a rectangle', () => {
     ['none', undefined, false],
   ])('%s', (_, s, yes) => expect(isRectangle(s)).toBe(yes));
 
+  it.each<[string, (a: number) => number]>([
+    ['m² to four decimals', (a) => Math.round(a * 1e4) / 1e4],
+    ['cm² to the unit', (a) => Math.round(a * 1e4) * 1e-4],
+    ['cm² to one decimal', (a) => Math.round(a * 1e5) * 1e-5],
+    ['three figures', (a) => Number(a.toPrecision(3))],
+  ])('an area stated in %s is its rectangle from 150 mm up, and not one short by 1.5 %%', (_, stated) => {
+    for (let b = 150; b <= 1000; b += 5) for (let h = 150; h <= 1000; h += 5) {
+      const box = { shape: 'generic', b: b / 1000, h: h / 1000 }, a = box.b * box.h;
+      if (!isRectangle({ ...box, a: stated(a) }) || isRectangle({ ...box, a: stated(0.985 * a) })) expect.fail(`${b} x ${h}`);
+    }
+  });
+
   it('designs a T and an inverted L beam with their web', () => {
     expect(beamRectangle(tee)).toEqual({ b: 0.25, h: 0.6 });
     expect(beamRectangle({ ...tee, shape: 'invL' })).toEqual({ b: 0.25, h: 0.6 });
     for (const shape of ['I', 'RHS', 'CHS', 'L', 'U', 'C', 'Z', 'circle']) expect(beamRectangle({ ...tee, shape }), shape).toBeNull();
+  });
+
+  it('designs neither with a web wider than the flange nor with a flange as deep as the section', () => {
+    for (const shape of ['T', 'invL']) {
+      expect(beamRectangle({ ...tee, shape, tw: 0.8 })).toEqual({ b: 0.8, h: 0.6 });
+      expect(beamRectangle({ ...tee, shape, tw: 0.81 })).toBeNull();
+      expect(beamRectangle({ ...tee, shape, tf: 0.6 })).toBeNull();
+    }
   });
 });
 
@@ -36,7 +59,7 @@ describe('a slab joint at a column that is not a rectangle', () => {
       groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1], quads: [], plates: [] }], sets: [],
     } as never)[0]!;
   };
-  it.each([['round', disc(0.5)], ['T', tee], ['inverted L', { ...tee, shape: 'invL' }], ['L', { ...tee, shape: 'L' }], ['hollow', { shape: 'RHS', b: 0.4, h: 0.4, t: 0.08, a: 0.1024 }]])('has no position for a %s one, whatever the slab round it', (_, section) => {
+  it.each([['round', disc(0.5)], ['T', tee], ['inverted L', { ...tee, shape: 'invL' }], ['L', { ...tee, shape: 'L' }], ['hollow', { shape: 'RHS', b: 0.4, h: 0.4, t: 0.08, a: 0.1024 }], ['generic of no depth', { shape: 'generic', b: 0.4, a: 0.16 }], ['generic of no width and depth', { shape: 'generic', a: 0.16 }]])('has no position for a %s one, whatever the slab round it', (_, section) => {
     const d = at(section), p = jointPosition(d.joint, d.adjoining, 0.08);
     expect(p).toMatchObject({ position: null, pattern: 'columnShape' });
   });

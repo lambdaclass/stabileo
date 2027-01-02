@@ -1412,7 +1412,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         key: `punching:${g.id}:${i}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(p)) : g.level,
         thickness, slab,
         joint: withSlabEdges({
-          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(sec?.b && sec.h && !isRectangle(sec) ? { notRectangular: true as const } : {}), ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
+          nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: plan.b, h: plan.h, ...(isRectangle(sec) ? {} : { notRectangular: true as const }), ...(alone ? { alone } : {}), ...(edgeBeams.length ? { edgeBeams } : {}),
           ...(Math.hypot(centre.x - p.x, centre.y - p.y) > 1e-9 ? { centre } : {}), ...(plan.turn ? { turn: plan.turn } : {}),
           elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces,
         }, contourOf(slab), thickness, zOf(p)),

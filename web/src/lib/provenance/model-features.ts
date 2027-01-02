@@ -1,5 +1,5 @@
 import { bracedAtHeavierCrossing } from './braced-crossings';
-import { isRectangle, type SheetSection } from '../rc-sheets/section-shape';
+import { designedAsBefore } from './concrete-sections';
 import { turnedBeamFeature } from './turned-beams';
 import { isSolidCircle } from '../section/solid-circle';
 import { storedAsItsBox } from '../section/boxed-assembly';
@@ -977,14 +977,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const sections = values(s.sections);
   const sectionShape = new Map(sections.map(section =>
     [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
-  const nodeAt = new Map(Array.isArray(s.nodes) ? s.nodes : []);
-  const boxes = new Map(sections.map((x) => [x.id, x as SheetSection] as const));
-  const designedAsItsBox = (shape: unknown, e: { nodeI: number; nodeJ: number; sectionId?: number }) => {
-    const sec = e.sectionId === undefined ? undefined : boxes.get(e.sectionId);
-    if (!sec?.b || !sec.h || isRectangle(sec)) return true;
-    const a = nodeAt.get(e.nodeI), b = nodeAt.get(e.nodeJ);
-    return shape === 'T' && !!a && !!b && Math.abs((a.z ?? 0) - (b.z ?? 0)) < Math.hypot(a.x - b.x, a.y - b.y);
-  };
+  const nodeAt = byId(s.nodes), sectionAt = byId(s.sections), facesOnConcrete = !!(s.quads?.length || s.plates?.length || s.footings?.length);
   const solidRound = new Set(sections.filter((x) => isSolidCircle(x as never)).map((x) => x.id));
   const sheared = new Set(sections.filter((x) => x.shearAreas != null).map((x) => x.id));
   const fiberSections = new Set(Object.entries(s.fiberSections ?? {})
@@ -1054,7 +1047,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (e.sectionId !== undefined && solidRound.has(e.sectionId)) steelSolidRound++;
       if ((e as { steelSlenderness?: { pretensioned?: boolean } }).steelSlenderness?.pretensioned) steelPretensioned++;
     } else if (fam === 'concrete' || e.reinforcement) {
-      if (!designedAsItsBox(e.sectionId === undefined ? undefined : sectionShape.get(e.sectionId), e)) f.add('concreteMembersNotRectangles');
+      if (!designedAsBefore(e, nodeAt, sectionAt, facesOnConcrete)) f.add('concreteMembersNotRectangles');
       concrete++;
       if (f.has('space3D') && e.type !== 'truss' && e.type !== 'cable' && (e.reinforcement || seismicFrameSetup)) f.add('seismicFrameAssessment');
     }

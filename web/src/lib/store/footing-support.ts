@@ -25,7 +25,9 @@ export function collectFootingSupport(): {
       const id = columnOn(n);
       const el = id === undefined ? undefined : modelStore.model.elements.get(id);
       const sec = el ? modelStore.model.sections.get(el.sectionId) : undefined;
-      if (id !== undefined && sec?.b && sec?.h) at.set(n, columns.get(id) ?? { elementId: id, b: sec.b, h: sec.h, ...(notRectangular(id) ? { notRectangular: true as const } : {}) });
+      if (id === undefined) continue;
+      const other = notRectangular(id);
+      if (other || (sec?.b && sec?.h)) at.set(n, columns.get(id) ?? { elementId: id, b: sec?.b ?? 0, h: sec?.h ?? 0, ...(other ? { notRectangular: true as const } : {}) });
     }
   }
   const wallThickness = new Map<number, number>();

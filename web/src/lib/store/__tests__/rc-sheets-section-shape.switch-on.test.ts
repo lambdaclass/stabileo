@@ -105,6 +105,16 @@ describe('concrete members that are not rectangles', () => {
     expect(leftFor(rows, 'beam')).toHaveLength(1);
   });
 
+  it('a T beam a file gives a web wider than its flange is left out, and not designed with that web', () => {
+    portal(RECT, TEE);
+    expect(buildSheetRows().beam).toHaveLength(1);
+    [...modelStore.sections.values()].find((x) => x.shape === 'T')!.tw = 0.9;
+    solve();
+    const rows = buildSheetRows();
+    expect(rows.beam).toEqual([]);
+    expect(leftFor(rows, 'beam')).toHaveLength(1);
+  });
+
   it('a T beam lying on its side is left out', () => {
     portal(RECT, TEE, 90);
     const rows = buildSheetRows();
@@ -188,6 +198,20 @@ describe('footings held by a strap beam that is not a rectangle', () => {
     expect(tied.verifications[0]).toMatchObject({ label: 'rcSheets.v.footStrapShape', ok: false, demand: `${tied.name} – ${tied.demand.edge!.partners[0]!.name}` });
     expect(other.length).toBeGreaterThan(0);
     for (const r of other) { expect(r.status).not.toBe('none'); expect(r.B).toBeGreaterThan(0); }
+  });
+  it('under a code the sheets design no footings to, the pressure on the soil is still shown, beside the reason', () => {
+    const held = footed(sectionForShape({ kind: 'circle', D: 0.7 })).tied.demand.nodeId;
+    for (const code of ['nbr6118-2023', 'en1992-1-1', 'ts500-2000', 'is456-2000'] as const) {
+      const rowsOf = (section: object) => { footed(section); setSheetCode(code); return buildSheetRows().footing.find((r) => r.demand.nodeId === held)!; };
+      const round = rowsOf(sectionForShape({ kind: 'circle', D: 0.7 })), square = rowsOf(sectionForShape({ kind: 'rect', b: 0.7, h: 0.7 }));
+      const labels = (r: typeof round) => r.verifications.map((v) => v.label);
+      expect(round.status, code).toBe(square.status);
+      expect(round.status, code).not.toBe('ok');
+      expect(round.bearing!.qMax, code).toBeGreaterThan(0);
+      expect(labels(round), code).toContain('rcSheets.v.footBearing');
+      expect(labels(round).filter((l) => l !== 'rcSheets.v.footStrapShape'), code).toEqual(labels(square));
+      expect(labels(round)[labels(round).indexOf('rcSheets.v.footCodeOut') - 1], code).toBe('rcSheets.v.footStrapShape');
+    }
   });
   it.each([['rectangle', sectionForShape({ kind: 'rect', b: 0.3, h: 0.7 })], ['T', STRAP_TEE]])('a %s keeps its design, with its own width', (_, section) => {
     const { tied } = footed(section);

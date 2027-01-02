@@ -233,7 +233,7 @@ function designOf(code: FootingRowCode): FootingRowFn {
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
     const odd = code.bearingOnly ? [] : columnsNotRectangular(d);
     if (odd.length) return emptyRow(d, c, check('rcSheets.v.footColumnShape', false, { demand: odd.join(', ') }));
-    const straps = strapsLeftOut(d);
+    const straps = code.bearingOnly ? [] : strapsLeftOut(d);
     if (straps.length) return emptyRow(d, c, check('rcSheets.v.footStrapShape', false, { demand: straps.join(', ') }));
     if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
     if (!d.piles && !d.soil) return noBase();
@@ -274,11 +274,11 @@ const BEARING_ONLY: FootingRowCode = { ...CIRSOC_ONE_WAY, bearingOnly: true };
 export const uncoveredFootingRow: FootingRowFn = (d, c, adopted, fmt, cap) => {
   const base = footingRowFor(BEARING_ONLY)(d, c, adopted, fmt, cap);
   const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBetweenLines' || l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
-  const none = { dia: 0, spacing: 0 };
+  const none = { dia: 0, spacing: 0 }, straps = d.footing?.outOfScope ? [] : strapsLeftOut(d);
   const strip = (a: FootingAdopted): FootingAdopted => ({ B: a.B, L: a.L, h: a.h, ex: a.ex, ey: a.ey, x: none, y: none, ...(a.straps ? { straps: a.straps } : {}) });
   return {
     ...base, proposed: strip(base.proposed), adopted: strip(base.adopted), x: null, y: null, punching: null, dowels: null,
-    verifications: [...bearing, check('rcSheets.v.footCodeOut', false)], combos: { headers: [], rows: [] },
+    verifications: [...bearing, ...(straps.length ? [check('rcSheets.v.footStrapShape', false, { demand: straps.join(', ') })] : []), check('rcSheets.v.footCodeOut', false)], combos: { headers: [], rows: [] },
     status: 'none', utilization: base.bearing?.utilization ?? 0, steps: base.steps.filter((g) => g.title === 'rcSheets.g.footSoil' || g.title === 'rcSheets.g.footEdge').map((g) => (g.title === 'rcSheets.g.footEdge' ? { ...g, steps: g.steps.filter((x) => !x.label.startsWith('rcSheets.s.footTie')) } : g)), uncovered: true,
     ...(base.edge ? { edge: { ...base.edge, ties: [] } } : {}),
   };
