@@ -125,6 +125,10 @@ export function createDiagramGroup3D(
   }
   const size = box.getSize(new THREE.Vector3());
   modelSize = Math.max(size.x, size.y, size.z, 1);
+  // Vertices are float32: they are held from the model's centre, which the group carries in
+  // doubles, so a model far from the origin is drawn as finely as one at it.
+  const origin = box.getCenter(new THREE.Vector3());
+  group.position.copy(origin);
 
   // Target diagram height: ~8% of model size, scaled by user multiplier
   const targetHeight = modelSize * 0.08 * scaleMult;
@@ -132,6 +136,7 @@ export function createDiagramGroup3D(
 
   const colors = diagramColors(kind);
   const perpDir = getDiagramLocalDirection(kind);
+  const style = diagramStyle(colors, MAX_FILL_OPACITY);
 
   // Build forces lookup
   const forcesMap = new Map<number, ElementForces3D>();
@@ -179,9 +184,9 @@ export function createDiagramGroup3D(
       const t = pt.t;
 
       // Baseline point (on element axis)
-      const bx = nI.x + t * (nJ.x - nI.x);
-      const by = nI.y + t * (nJ.y - nI.y);
-      const bz = (nI.z ?? 0) + t * ((nJ.z ?? 0) - (nI.z ?? 0));
+      const bx = (nI.x - origin.x) + t * (nJ.x - nI.x);
+      const by = (nI.y - origin.y) + t * (nJ.y - nI.y);
+      const bz = ((nI.z ?? 0) - origin.z) + t * ((nJ.z ?? 0) - (nI.z ?? 0));
 
       const offset = sign * pt.value * scale;
       const dx = bx + perpVec.x * offset;
@@ -212,37 +217,20 @@ export function createDiagramGroup3D(
       geo.setIndex(indices);
       geo.computeVertexNormals();
 
-      const fillMat = new THREE.MeshBasicMaterial({
-        color: colors.fill,
-        transparent: true,
-        opacity: MAX_FILL_OPACITY,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(geo, fillMat);
+      const mesh = new THREE.Mesh(geo, style.fill);
       // Store element info for raycaster tooltip
       mesh.userData = { type: 'diagram3dMesh', elementId: elemId, kind };
       group.add(mesh);
 
       // Create outline line (diagram curve)
       const lineGeo = new THREE.BufferGeometry().setFromPoints(diagramPoints);
-      const lineMat = new THREE.LineBasicMaterial({
-        color: colors.line,
-        linewidth: 2,
-      });
-      const line = new THREE.Line(lineGeo, lineMat);
+      const line = new THREE.Line(lineGeo, style.line);
       line.userData = { type: 'diagram3dLine', elementId: elemId, kind };
       group.add(line);
 
       // Draw perpendicular lines at start and end connecting baseline to diagram
-      const startLine = new THREE.BufferGeometry().setFromPoints([baselinePoints[0], diagramPoints[0]]);
-      const endLine = new THREE.BufferGeometry().setFromPoints([
-        baselinePoints[baselinePoints.length - 1],
-        diagramPoints[diagramPoints.length - 1],
-      ]);
-      const closeMat = new THREE.LineBasicMaterial({ color: colors.line, linewidth: 1 });
-      group.add(new THREE.Line(startLine, closeMat));
-      group.add(new THREE.Line(endLine, closeMat.clone()));
+      closeBetween(style, baselinePoints[0], diagramPoints[0]);
+      closeBetween(style, baselinePoints[baselinePoints.length - 1], diagramPoints[diagramPoints.length - 1]);
 
       // ── Max/min markers and labels ─────────────────────────────
       // Find indices of max and min values
@@ -302,7 +290,36 @@ export function createDiagramGroup3D(
     }
   }
 
+  addShared(group, style);
   return group;
+}
+
+/**
+ * What every member's diagram of one colour draws with: one set of materials for the group, and
+ * the closing lines at the members' ends, which no pointer reads, gathered to be drawn once
+ * (`addShared`).
+ */
+function diagramStyle(colors: { fill: number; line: number }, fillOpacity: number) {
+  return {
+    fill: new THREE.MeshBasicMaterial({ color: colors.fill, transparent: true, opacity: fillOpacity, side: THREE.DoubleSide, depthWrite: false }),
+    line: new THREE.LineBasicMaterial({ color: colors.line, linewidth: 2 }),
+    close: new THREE.LineBasicMaterial({ color: colors.line, linewidth: 1 }),
+    closing: [] as number[],
+  };
+}
+
+function closeBetween(style: ReturnType<typeof diagramStyle>, a: THREE.Vector3, b: THREE.Vector3): void {
+  style.closing.push(a.x, a.y, a.z, b.x, b.y, b.z);
+}
+
+function addShared(group: THREE.Group, style: ReturnType<typeof diagramStyle>): void {
+  if (style.closing.length > 0) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(style.closing, 3));
+    const lines = new THREE.LineSegments(geometry, style.close);
+    lines.userData = { type: 'diagram3dClosing' };
+    group.add(lines);
+  }
 }
 
 /**
@@ -336,10 +353,18 @@ export function createEnvelopeDiagramGroup3D(
   }
   const size = box.getSize(new THREE.Vector3());
   modelSize = Math.max(size.x, size.y, size.z, 1);
+  // Vertices are float32: they are held from the model's centre, which the group carries in
+  // doubles, so a model far from the origin is drawn as finely as one at it.
+  const origin = box.getCenter(new THREE.Vector3());
+  group.position.copy(origin);
 
   const targetHeight = modelSize * 0.08 * scaleMult;
   const scale = targetHeight / globalMax;
   const perpDir = getDiagramLocalDirection(kind);
+  const styles = {
+    pos: diagramStyle(envelopeColors('pos'), 0.25),
+    neg: diagramStyle(envelopeColors('neg'), 0.25),
+  };
 
   for (const envElem of envelopeData.elements) {
     const elem = elements.get(envElem.elementId);
@@ -371,6 +396,7 @@ export function createEnvelopeDiagramGroup3D(
     for (const curveType of ['pos', 'neg'] as const) {
       const values = curveType === 'pos' ? envElem.posValues : envElem.negValues;
       const colors = envelopeColors(curveType);
+      const style = styles[curveType];
 
       // Check if this curve has any significant values
       const maxAbs = Math.max(...values.map(Math.abs));
@@ -385,9 +411,9 @@ export function createEnvelopeDiagramGroup3D(
         const t = envElem.tPositions[j];
         const val = values[j];
 
-        const bx = nI.x + t * (nJ.x - nI.x);
-        const by = nI.y + t * (nJ.y - nI.y);
-        const bz = (nI.z ?? 0) + t * ((nJ.z ?? 0) - (nI.z ?? 0));
+        const bx = (nI.x - origin.x) + t * (nJ.x - nI.x);
+        const by = (nI.y - origin.y) + t * (nJ.y - nI.y);
+        const bz = ((nI.z ?? 0) - origin.z) + t * ((nJ.z ?? 0) - (nI.z ?? 0));
 
         const offset = sign * val * scale;
         const dx = bx + perpVec.x * offset;
@@ -414,33 +440,19 @@ export function createEnvelopeDiagramGroup3D(
         geo.setIndex(indices);
         geo.computeVertexNormals();
 
-        const fillMat = new THREE.MeshBasicMaterial({
-          color: colors.fill,
-          transparent: true,
-          opacity: 0.25,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        });
-        const mesh = new THREE.Mesh(geo, fillMat);
+        const mesh = new THREE.Mesh(geo, style.fill);
         mesh.userData = { type: 'diagram3dEnvelopeMesh', elementId: envElem.elementId, kind, curve: curveType };
         group.add(mesh);
 
         // Outline
         const lineGeo = new THREE.BufferGeometry().setFromPoints(diagramPoints);
-        const lineMat = new THREE.LineBasicMaterial({ color: colors.line, linewidth: 2 });
-        const line = new THREE.Line(lineGeo, lineMat);
+        const line = new THREE.Line(lineGeo, style.line);
         line.userData = { type: 'diagram3dEnvelopeLine', elementId: envElem.elementId, kind, curve: curveType };
         group.add(line);
 
         // Start/end closing lines
-        const startLine = new THREE.BufferGeometry().setFromPoints([baselinePoints[0], diagramPoints[0]]);
-        const endLine = new THREE.BufferGeometry().setFromPoints([
-          baselinePoints[baselinePoints.length - 1],
-          diagramPoints[diagramPoints.length - 1],
-        ]);
-        const closeMat = new THREE.LineBasicMaterial({ color: colors.line, linewidth: 1 });
-        group.add(new THREE.Line(startLine, closeMat));
-        group.add(new THREE.Line(endLine, closeMat.clone()));
+        closeBetween(style, baselinePoints[0], diagramPoints[0]);
+        closeBetween(style, baselinePoints[baselinePoints.length - 1], diagramPoints[diagramPoints.length - 1]);
 
         // Max value markers
         if (showValues) {
@@ -472,6 +484,8 @@ export function createEnvelopeDiagramGroup3D(
     }
   }
 
+  addShared(group, styles.pos);
+  addShared(group, styles.neg);
   return group;
 }
 
