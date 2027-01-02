@@ -19,6 +19,7 @@ import { classifyElement } from '../engine/codes/argentina/cirsoc201';
 import { physicalKindIndex } from '../model/physical';
 import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
 import { SHELL_OFFSET_EXPANSION_THRESHOLD } from '../engine/shell-offsets';
+import { columnReach, rigidAlongItself, rigidOverDistance, widensAColumn } from './rigid-arms';
 import { fromLoadPlan, loadGenerationOwner } from '../model/loads/generation-owner';
 import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
 import { isMagnitudeCombination } from '../engine/result-scopes';
@@ -127,7 +128,7 @@ export const FEATURE_IDS = [
   'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
-  'memberEndOffsets', 'bracedFlangeAtHeavierMember',
+  'memberEndOffsets', 'bracedFlangeAtHeavierMember', 'rigidArms',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -184,10 +185,11 @@ interface FeatureSnapshotFields {
   gapElements?: unknown[];
   nodeToSurfacePairs?: unknown[];
   upliftSupports?: unknown[];
+  footprintLinks?: Array<{ index?: number }>;
   nodes?: Entries<{ x: number; y: number; z?: number }>;
   materials?: Entries<Mat & { alpha?: number; userDefined?: boolean }>;
   elements?: Entries<Elem>;
-  sections?: Entries<{ id: number; name?: string; a?: number; shearAreas?: unknown; rotation?: number }>;
+  sections?: Entries<{ id: number; name?: string; a?: number; b?: number; h?: number; shearAreas?: unknown; rotation?: number }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
   supports?: Entries<Sup>;
   loads?: FeatureLoad[];
@@ -1025,6 +1027,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
     if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
+    if (rigidAlongItself(e.offset, placed.get(e.nodeI as never), placed.get(e.nodeJ as never))) f.add('rigidArms');
     if (e.type === 'frame' && (movesInPlan(e.offset?.frame, e.offset?.i) || movesInPlan(e.offset?.frame, e.offset?.j))) f.add('membersOffTheirNodes');
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
@@ -1279,6 +1282,11 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const constraints = Array.isArray(s.constraints) ? s.constraints : [];
   if (constraints.some(emptyRigidLink)) f.add('emptyRigidLinkMask');
   if (constraints.length) f.add('constraints');
+  const onMembers = new Set<unknown>(constraints.length ? elements.flatMap((e) => [e.nodeI, e.nodeJ]) : []);
+  const onShells = new Set<unknown>(constraints.length ? [...values(s.quads), ...values(s.plates)].flatMap((shell) => shell.nodes ?? []) : []);
+  const columns = constraints.length ? columnReach(elements, placed, turnedSections) : new Map<unknown, number>();
+  const slabTies = new Set((Array.isArray(s.footprintLinks) ? s.footprintLinks : []).map((l) => l?.index));
+  if (constraints.some((c, k) => rigidOverDistance(c, placed) && !slabTies.has(k) && !widensAColumn(c, placed, columns, onMembers, onShells))) f.add('rigidArms');
   if (constraints.some((c) => c && slaveNodes(c).some((n) => supportedNodes.has(n)))) f.add('constraintOnSupportedNode');
 
   const connectors = values(s.connectors);
