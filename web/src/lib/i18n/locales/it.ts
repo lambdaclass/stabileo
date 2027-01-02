@@ -9743,6 +9743,7 @@ const it: Translations = {
   'plan.steel.base': "Tipo",
   'plan.steel.plate': "Piastra N×B×t (mm)",
   'plan.steel.anchors': "Tirafondi",
+  'plan.steel.anchorConcrete': 'Calcestruzzo a lato / sotto (mm)',
   'plan.steel.elevation': "prospetto",
   'plan.steel.planView': "pianta",
   'plan.steel.param': "Parametro",

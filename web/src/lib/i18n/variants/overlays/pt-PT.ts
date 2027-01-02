@@ -680,6 +680,7 @@ const overlay: Record<string, string> = {
   "plan.det.w.lean": "Betão magro de {t} mm",
   "plan.fw.title": "Planta de cofragens — {level}",
   "plan.notes.concrete": "Betão: {v}.",
+  "plan.steel.anchorConcrete": "Betão ao lado / abaixo (mm)",
   "planDraw.deckHint": "A chapa sob o betão: 60 (nervuras de 58 mm a cada 207 mm), ou as de 2 e 3 polegadas a cada 12 polegadas.",
   "planDraw.directionHint": "A direção das vigotas, placas ou nervuras da cofragem de aço, como ângulo a partir do eixo X; X e Y a colocam sobre um eixo. As nervuras de uma laje nervurada bidirecional seguem essa direção e a perpendicular a ela.",
   "planDraw.typologyHint": "Do que é o próximo pilar: o aço e os tubos preenchidos são colocados pelo ponto fixo; o betão, a madeira e os perfis embutidos são desenhados.",

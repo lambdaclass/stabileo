@@ -12,7 +12,7 @@ A steel base lifted in any combination was sized and then left unresolved, becau
 
 **NBR 8800.** Its anchors are those of Tabela 18, which covers their pullout when the block has the concrete, the size and the reinforcement the table asks for. The diameter is now always one of the table, and the concrete is checked against its least strength when the anchors pull. With that, a lifted base is designed.
 
-**On the sheets.** The table of bases and the sheet of each joint give the depth of the anchors and the plate under the nut. Lifted bases are now in the plan of anchors, where unresolved joints are not drawn.
+**On the sheets.** The table of bases and the sheet of each joint give the depth of the anchors, the plate under the nut, and the concrete the base was checked with beside the anchors and below the plate. Lifted bases are now in the plan of anchors, where unresolved joints are not drawn.
 
 Not checked, and said in the joint: the seismic requirements for anchors, the reinforcement of the footing, and the weld or gusset of the braces and beams that reach the base. A fixed base with a moment about the weak axis of its column is still unresolved.
 

@@ -9307,6 +9307,7 @@ const nl: Translations = {
   "plan.steel.base": "Type",
   "plan.steel.plate": "Plaat N×B×t (mm)",
   "plan.steel.anchors": "Ankers",
+  'plan.steel.anchorConcrete': 'Beton opzij / eronder (mm)',
   "plan.steel.elevation": "aanzicht",
   "plan.steel.planView": "plattegrond",
   "plan.steel.param": "Parameter",

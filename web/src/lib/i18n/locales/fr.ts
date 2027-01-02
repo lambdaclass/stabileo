@@ -9110,6 +9110,7 @@ const fr: Translations = {
   'plan.steel.base': 'Type',
   'plan.steel.plate': 'Platine N×B×t (mm)',
   'plan.steel.anchors': 'Ancrages',
+  'plan.steel.anchorConcrete': 'Béton autour / dessous (mm)',
   'plan.steel.elevation': 'élévation',
   'plan.steel.planView': 'vue en plan',
   'plan.steel.param': 'Paramètre',

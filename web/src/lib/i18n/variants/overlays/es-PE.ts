@@ -1417,6 +1417,7 @@ const overlay: Record<string, string> = {
   "plan.notes.el.wall": "muros",
   "plan.notes.inspect": "No hormigonar sin la inspección de refuerzos por la dirección de obra.",
   "plan.notes.rebar": "Acero para refuerzos: {v}.",
+  "plan.steel.anchorConcrete": "Concreto al costado / debajo (mm)",
   "plan.steel.p.bolts": "Pernos",
   "planDraw.as.wall": "Muro",
   "planDraw.becomes": "Columna o muro",

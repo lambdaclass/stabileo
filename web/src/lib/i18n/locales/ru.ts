@@ -9571,6 +9571,7 @@ const ru: Translations = {
   'plan.steel.base': "Тип",
   'plan.steel.plate': "Плита N×B×t (mm)",
   'plan.steel.anchors': "Анкеры",
+  'plan.steel.anchorConcrete': 'Бетон сбоку / снизу (мм)',
   'plan.steel.elevation': "фасад",
   'plan.steel.planView': "план",
   'plan.steel.param': "Параметр",

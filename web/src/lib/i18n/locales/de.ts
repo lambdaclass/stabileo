@@ -9109,6 +9109,7 @@ const de: Translations = {
   'plan.steel.base': 'Typ',
   'plan.steel.plate': 'Platte N×B×t (mm)',
   'plan.steel.anchors': 'Anker',
+  'plan.steel.anchorConcrete': 'Beton seitlich / darunter (mm)',
   'plan.steel.elevation': 'Ansicht',
   'plan.steel.planView': 'Grundriss',
   'plan.steel.param': 'Parameter',

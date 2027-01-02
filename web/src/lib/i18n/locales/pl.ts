@@ -9083,6 +9083,7 @@ const pl: Translations = {
   'plan.steel.base': "Typ",
   'plan.steel.plate': "Blacha N×B×t (mm)",
   'plan.steel.anchors': "Kotwy",
+  'plan.steel.anchorConcrete': 'Beton obok / poniżej (mm)',
   'plan.steel.elevation': "widok",
   'plan.steel.planView': "rzut",
   'plan.steel.param': "Parametr",

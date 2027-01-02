@@ -119,6 +119,22 @@ describe('the combinations of a base', () => {
   });
 });
 
+describe('the sheets of a base', () => {
+  it('say how deep its anchors go and the concrete it was checked with, as the joint has them', () => {
+    const foot = node(0, 0, 0), head = node(0, 0, 4), far = node(4, 0, 4), other = node(4, 0, 0);
+    bar(foot, head, heb); bar(other, far, heb); bar(head, far, heb); bar(foot, far, heb, 'truss');
+    for (const n of [foot, other]) modelStore.addSupport(n, 'pinned3d');
+    for (const n of [head, far]) modelStore.addSupport(n, 'custom3d', undefined, inY);
+    push(head, [60, 0, -50]); solve();
+    const written = () => [...workDrawings(null, new Set(['anchors', 'joints']), planContext('en', 'A1')).values()].flat().flatMap((d) => d.primitives).flatMap((q) => (q.kind === 'text' ? [q.text] : []));
+    proposeAllJoints([foot]);
+    expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300', '≥ 450 / ≥ 400', '4 Ø20 × 300', '≥ 450 / ≥ 400']);
+    const t = jointDesignStore.choicesFor(foot).typology!;
+    jointDesignStore.set(foot, { typology: { ...t, params: { ...t.params, anchorEdge: 250, anchorHead: 60 } } });
+    expect(written().filter((w) => w.startsWith('4 Ø20') || w.startsWith('≥'))).toEqual(['4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400', '4 Ø20 × 300 + 60×60×15', '≥ 250 / ≥ 400']);
+  });
+});
+
 describe('a fixed base with a beam', () => {
   it('takes both moments, and is not verified when the beam turns it across the column', () => {
     const at = (along: 'x' | 'y') => {

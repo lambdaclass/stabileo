@@ -10087,6 +10087,7 @@ const es: Record<string, string> = {
   'plan.steel.base': 'Tipo',
   'plan.steel.plate': 'Placa N×B×t (mm)',
   'plan.steel.anchors': 'Anclajes',
+  'plan.steel.anchorConcrete': 'Hormigón al costado / debajo (mm)',
   'plan.steel.elevation': 'alzado',
   'plan.steel.planView': 'planta',
   'plan.steel.param': 'Parámetro',
