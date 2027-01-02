@@ -19286,6 +19286,7 @@ const fr: Translations = {
   "rcSheets.v.footOut.rotated": "Semelle tournée en plan : cette famille dimensionne des semelles aux côtés selon X et Y",
   "rcSheets.v.footNoColumn": "Aucun poteau ne repose sur l'appui de cette semelle",
   "rcSheets.v.footColumnShape": "Le poteau qu’elle porte n’est pas rectangulaire : la semelle n’est pas dimensionnée ici",
+  "rcSheets.v.footStrapShape": "La longrine de redressement a une section qui n’est pas dimensionnée ici : la semelle ne l’est pas non plus",
   "rcSheets.v.footCodeOut": "Ce règlement ne couvre pas encore le dimensionnement des semelles : seule la contrainte sur le sol est vérifiée",
   "rcSheets.v.footOverlap": "Chevauche une autre fondation : cette disposition demande de les réunir (filante ou radier ; voir la disposition recommandée ou le radier)",
   "rcSheets.g.footSoil": "Contrainte sur le sol (service)",

@@ -19538,6 +19538,7 @@ const id: Translations = {
   'rcSheets.v.footOut.rotated': "Fondasi telapak diputar pada denah: keluarga ini mendesain fondasi telapak dengan sisi searah X dan Y",
   'rcSheets.v.footNoColumn': "Tidak ada kolom yang berdiri di atas tumpuan fondasi telapak ini",
   'rcSheets.v.footColumnShape': "Kolom di atasnya tidak berbentuk persegi panjang: fondasi tidak didesain di sini",
+  'rcSheets.v.footStrapShape': "Balok penghubung memiliki penampang yang tidak didesain di sini: fondasi juga tidak",
   'rcSheets.v.footCodeOut': "Peraturan ini belum mencakup desain fondasi telapak: hanya tekanan tanah yang diperiksa",
   'rcSheets.v.footOverlap': "Bertumpuk dengan fondasi lain: tata letak ini memerlukan keduanya digabung (fondasi menerus atau rakit; lihat tata letak yang direkomendasikan atau rakit)",
   'rcSheets.g.footSoil': "Tekanan tanah (layan)",

@@ -19287,6 +19287,7 @@ const tr: Translations = {
   "rcSheets.v.footOut.rotated": "Planda döndürülmüş temel: bu aile kenarları X ve Y boyunca olan temelleri boyutlandırır",
   "rcSheets.v.footNoColumn": "Bu temelin mesnedinde kolon yok",
   "rcSheets.v.footColumnShape": "Üzerindeki kolon dikdörtgen değil: temel burada boyutlandırılmıyor",
+  "rcSheets.v.footStrapShape": "Bağ kirişinin kesiti burada boyutlandırılmıyor: temel de boyutlandırılmıyor",
   "rcSheets.v.footCodeOut": "Bu yönetmelik henüz temel tasarımını kapsamıyor: yalnızca zemin gerilmesi kontrol edilir",
   "rcSheets.v.footOverlap": "Başka bir temelle çakışıyor: bu düzen onların birleştirilmesini gerektirir (sürekli temel ya da radye; önerilen düzene veya radyeye bakın)",
   "rcSheets.g.footSoil": "Zemin gerilmesi (servis)",

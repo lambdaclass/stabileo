@@ -11,7 +11,7 @@ const v = (name: string, ratio?: number, ok = (ratio ?? 0) <= 1): CheckLine => c
 const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUplift capSecondary capStmAngle capTie capTieOnPiles capTop colBarMin colCornerLargest colCrank colLap colLapFit
   colMaxPitch colMinBar colMinSide colNoLayout colOffset colPatternDowels colSize colSpacing colSpliceC colSpliceT columnInPier columnTieLimit concurrentBeamStations crack
   crackNoService crossties deflLong deflNoTable deflection deflectionDepth deflectionNoService deflectionRoofService ductility everyCombo fitBottom fitTop flange
-  flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnShape footColumnTie
+  flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnShape footStrapShape footColumnTie
   footContact footDowelAnchor footDowelArea footDowelCover footGroup footGroupAnchor footMin footMinD footNeedsSoil footNoColumn footNoCompression footNoService footNoSoil
   footOut footOverlap footPier footPresumedSoil footPunchDetail footPunchSection footRigid footRigidUnknown footSpacing footSpacingTop footStrapNoPartner footStripPlaced
   footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing heldDia heldSpacing legs

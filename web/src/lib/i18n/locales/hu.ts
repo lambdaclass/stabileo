@@ -18944,6 +18944,7 @@ const hu: Translations = {
   "rcSheets.v.footOut.rotated": "Alaprajzban elforgatott alap: ez a család X és Y irányú oldalú alapokat méretez",
   "rcSheets.v.footNoColumn": "Ennek az alapnak a támaszán nem áll oszlop",
   "rcSheets.v.footColumnShape": "A rajta álló oszlop nem négyszög keresztmetszetű: az alapot itt nem méretezzük",
+  "rcSheets.v.footStrapShape": "A kiegyensúlyozó gerenda keresztmetszetét itt nem méretezzük: az alapot sem",
   "rcSheets.v.footCodeOut": "Ez a szabvány még nem terjed ki az alapok méretezésére: csak a talajfeszültséget ellenőrizzük",
   "rcSheets.v.footOverlap": "Átfedésben van egy másik alappal: ez a változat összevonást igényel (sávalap vagy lemezalap; lásd az ajánlott változatot vagy a lemezalapot)",
   "rcSheets.g.footSoil": "Talajfeszültség (használati)",

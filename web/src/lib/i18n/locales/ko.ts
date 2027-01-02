@@ -19538,6 +19538,7 @@ const ko: Translations = {
   'rcSheets.v.footOut.rotated': "평면에서 회전한 기초: 이 계열은 변이 X와 Y를 따르는 기초를 설계합니다",
   'rcSheets.v.footNoColumn': "이 기초의 지점 위에 기둥이 없습니다",
   'rcSheets.v.footColumnShape': "위에 놓인 기둥이 직사각형이 아님: 이 기초는 여기서 설계하지 않음",
+  'rcSheets.v.footStrapShape': "스트랩보의 단면은 여기서 설계하지 않음: 이 기초도 설계하지 않음",
   'rcSheets.v.footCodeOut': "이 기준은 아직 기초 설계를 다루지 않습니다. 지반 압력만 검토합니다",
   'rcSheets.v.footOverlap': "다른 기초와 겹칩니다. 이 배치는 결합이 필요합니다(줄기초 또는 매트기초. 권장 배치나 매트기초 참조)",
   'rcSheets.g.footSoil': "지반 압력(사용)",

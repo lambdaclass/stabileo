@@ -153,8 +153,8 @@ export interface StrapPartner {
   /** Between the two columns' axes, m. */
   L: number;
   column: { b: number; h: number } | null;
-  /** A strap beam the model has between the two: its physical member and section, m. */
-  beam?: { group: number; key: string; b: number; h: number };
+  /** A strap beam the model has between the two: its physical member and section, m, and whether that section is one the beams' sheets leave out. */
+  beam?: { group: number; key: string; b: number; h: number; leftOut?: true };
   /** The partner's permanent load, kN: what holds it down against the strap's pull. */
   permanent?: number;
 }

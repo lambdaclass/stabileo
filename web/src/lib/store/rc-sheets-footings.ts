@@ -25,10 +25,10 @@ import type { BeamContext, BeamDemand, BeamRow } from '../rc-sheets/beam-row';
 import type { LineLayout } from '../rc-sheets/beam-line';
 import type { SheetRules } from '../rc-sheets/codes';
 import type { ColumnRow } from '../rc-sheets/column-row';
-import type { DemandSet } from '../rc-sheets/demands';
+import { sectionAsBent, type DemandSet } from '../rc-sheets/demands';
 import type { Fmt } from '../rc-sheets/format';
 import { FOOTING_BAR_RANGE, listIn, type Adopted, type SheetCode } from '../rc-sheets/types';
-import { rcSheetsData, saveRcSheetsData, sheetCode } from './rc-sheets.svelte';
+import { inConcrete, rcSheetsData, saveRcSheetsData, sheetCode } from './rc-sheets.svelte';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingRow, FootingSetup, FootingSizing, FootingSolution, FootingSoil, FoundationSystem, PileSpec, StrapResult } from '../rc-sheets/footing-types';
 import { chooseFoundationsSteps, groupDemand, lineOf } from '../rc-sheets/footing-choice';
 import { footingConcrete } from '../rc-sheets/footing-layouts';
@@ -156,8 +156,8 @@ function columnAt(nodeId: number, atNode: (node: number) => readonly number[], s
 }
 
 /** The model's strap beams, one bar each between two nodes: their physical member and section. */
-function strapMembers(): Array<{ group: number; key: string; a: number; b: number; width: number; depth: number }> {
-  const out: Array<{ group: number; key: string; a: number; b: number; width: number; depth: number }> = [];
+function strapMembers(): Array<{ group: number; key: string; a: number; b: number; width: number; depth: number; leftOut?: true }> {
+  const out: ReturnType<typeof strapMembers> = [];
   for (const g of physicalGroups()) {
     if (g.physical.kind !== 'beam' || g.physical.typology !== 'strap') continue;
     const els = (g.members.elements ?? []).map((id) => modelStore.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e);
@@ -168,7 +168,8 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
     const sec = modelStore.sections.get(els[0]!.sectionId);
     if (tips.length !== 2 || !sec?.b || !sec?.h) continue;
     const { b: width, h: depth } = beamRectangle(sec) ?? { b: sec.b, h: sec.h };
-    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width, depth });
+    const leftOut = els.some((e) => inConcrete(e.materialId) && !sectionAsBent({ nodes: modelStore.nodes as never, sections: modelStore.sections as never }, e as never));
+    out.push({ group: g.id, key: `beam:${g.id}:0`, a: tips[0]!, b: tips[1]!, width, depth, ...(leftOut ? { leftOut: true as const } : {}) });
   }
   return out;
 }

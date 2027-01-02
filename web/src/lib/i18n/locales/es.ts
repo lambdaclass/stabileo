@@ -19439,6 +19439,7 @@ const es: Record<string, string> = {
   "rcSheets.v.footOut.rotated": "Base girada en planta: esta familia diseña bases con lados según X e Y",
   "rcSheets.v.footNoColumn": "No hay una columna sobre el apoyo de esta base",
   "rcSheets.v.footColumnShape": "La columna que apoya no es rectangular: la base no se diseña acá",
+  "rcSheets.v.footStrapShape": "La viga centradora tiene una sección que no se diseña acá: la base tampoco se diseña",
   "rcSheets.v.footCodeOut": "Este reglamento no cubre todavía el diseño de bases: sólo se verifica la tensión en el suelo",
   "rcSheets.v.footOverlap": "Se superpone con otra fundación: esta disposición necesita unirlas (corrida o platea; ver la recomendada o la platea)",
   "rcSheets.g.footSoil": "Tensión en el suelo (servicio)",

@@ -19015,6 +19015,7 @@ const zh: Translations = {
   "rcSheets.v.footOut.rotated": "基础在平面内发生旋转：此类型仅设计沿 X 和 Y 方向的基础",
   "rcSheets.v.footNoColumn": "此基础的支座上没有柱",
   "rcSheets.v.footColumnShape": "其上的柱不是矩形：此处不设计该基础",
+  "rcSheets.v.footStrapShape": "基础连梁的截面不在此处设计范围内：该基础也不设计",
   "rcSheets.v.footCodeOut": "该规范尚未涵盖基础设计：仅校核地基压力",
   "rcSheets.v.footOverlap": "与另一基础重叠：请将它们合并为一个",
   "rcSheets.g.footSoil": "地基压力（正常使用）",

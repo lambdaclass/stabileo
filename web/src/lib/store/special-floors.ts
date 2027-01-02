@@ -125,7 +125,7 @@ export function headChecks(): Array<{ nodeId: number; head: HeadChoice; rows: Ch
     const col = j ? m.elements.get(j.columnElementId) : undefined, sec = col ? m.sections.get(col.sectionId) : undefined;
     const rows: CheckRow[] = [];
     if (head.drop && node) rows.push(...dropPanelRules(head.drop, h, { x: bay(axesX, node.x) || head.drop.bx * 3, y: bay(axesY, node.y) || head.drop.by * 3 }));
-    const pos = j?.position === 'interior' || j?.position === 'edge' || j?.position === 'corner' ? j.position : null;
+    const pos = !j?.established ? null : j.position === 'interior' || j.position === 'edge' || j.position === 'corner' ? j.position : null;
     if (j && pos && sec?.b && sec.h) {
       rows.push(...headPunching({ Vu: j.Vu, qu: 0, slabH: h, cover: dd.covers.slab, barDia: 12, fc: (mat ? concreteFc(mat) : undefined) ?? 25,
         column: { b: sec.b, h: sec.h, ...(head.capital ? { capital: head.capital } : {}) }, ...(head.drop ? { drop: head.drop } : {}), position: pos, ...(j.comboName ? { comboName: j.comboName } : {}) }));

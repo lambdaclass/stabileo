@@ -17,6 +17,8 @@ import { collectSlabColumns } from '../detailing-footing-inputs';
 import { sheetsRun } from '../rc-sheets-view.svelte';
 import { headChecks, setHead } from '../special-floors';
 import { computeSectionProperties } from '../../data/section-shapes';
+import { patchDesignData } from '../design-data';
+import { placeFoundationBeams } from '../../model/foundation/generate';
 
 const D = 0.5;
 const RECT = sectionForShape({ kind: 'rect', b: D, h: D });
@@ -162,6 +164,41 @@ describe('footings under columns that are not rectangles', () => {
   });
 });
 
+describe('footings held by a strap beam that is not a rectangle', () => {
+  const footed = (section: object, roll = 0) => {
+    modelStore.clear(); resultsStore.clear();
+    expect(deserializeProject(readFileSync(new URL('../../export/__fixtures__/rc-footing-cad-poc.ded.json', import.meta.url), 'utf8'))).toBe(true);
+    setSheetCode('cirsoc201-2025');
+    patchDesignData({ propertyLines: { minX: true } });
+    const base = [...modelStore.supports.values()].map((s) => modelStore.nodes.get(s.nodeId)!), least = Math.min(...base.map((n) => n.x));
+    const edge = base.filter((n) => n.x - least < 1e-6).sort((p, q) => p.y - q.y)[0]!;
+    const inward = base.filter((n) => n.x - least > 1e-6 && Math.abs(n.y - edge.y) < 1e-6).sort((p, q) => p.x - q.x)[0]!;
+    const before = new Set(modelStore.elements.keys());
+    placeFoundationBeams([{ a: edge.id, b: inward.id, kind: 'strap' }], { sectionId: modelStore.addSection(section as never), materialId: [...modelStore.elements.values()][0]!.materialId });
+    for (const e of modelStore.elements.values()) if (!before.has(e.id) && roll) e.rollAngle = roll;
+    solve();
+    const held = buildSheetRows().footing.filter((r) => r.demand.edge);
+    return { tied: held.find((r) => r.demand.nodeId === edge.id)!, other: held.filter((r) => r.demand.nodeId !== edge.id) };
+  };
+  const STRAP_TEE = { ...computeSectionProperties('concrete-T', { bw: 0.3, hw: 0.58, bf: 0.8, hf: 0.12 })!, name: 'strap T' };
+  it.each([['round', sectionForShape({ kind: 'circle', D: 0.7 }), 0], ['T lying on its side', STRAP_TEE, 90]])('a %s one leaves its footing unverified with the reason, and the next footing as it was', (_, section, roll) => {
+    const { tied, other } = footed(section, roll);
+    expect(tied.status).toBe('none');
+    expect(tied.verifications).toHaveLength(1);
+    expect(tied.verifications[0]).toMatchObject({ label: 'rcSheets.v.footStrapShape', ok: false, demand: `${tied.name} – ${tied.demand.edge!.partners[0]!.name}` });
+    expect(other.length).toBeGreaterThan(0);
+    for (const r of other) { expect(r.status).not.toBe('none'); expect(r.B).toBeGreaterThan(0); }
+  });
+  it.each([['rectangle', sectionForShape({ kind: 'rect', b: 0.3, h: 0.7 })], ['T', STRAP_TEE]])('a %s keeps its design, with its own width', (_, section) => {
+    const { tied } = footed(section);
+    expect(tied.status).not.toBe('none');
+    expect(tied.edge!.straps).toHaveLength(1);
+    expect(tied.edge!.straps[0]!.b).toBeCloseTo(0.3, 9);
+    expect(tied.edge!.straps[0]!.h).toBeCloseTo(0.7, 9);
+    expect(tied.edge!.straps[0]!.beam).toBeDefined();
+  });
+});
+
 describe('slab joints at columns that are not rectangles', () => {
   const plate = (section: object, steel = false) => {
     modelStore.clear(); resultsStore.clear();
@@ -212,18 +249,21 @@ describe('slab joints at columns that are not rectangles', () => {
   });
 
   it('a drop panel or a capital over a joint with no shear established is not verified, and never passes on a shear of zero', () => {
-    const punchingOf = (section: object, capital?: number, lost = false) => {
+    const punchingOf = (section: object, capital?: number, lost?: object) => {
       plate(section);
       const rows = buildSheetRows(), node = [...modelStore.nodes.values()].find((n) => n.x === 4 && n.y === 4 && n.z === 3)!.id;
-      sheetsRun.rows = lost ? { ...rows, punching: rows.punching.map((r) => ({ ...r, position: '—', vu: 0 })) } : rows;
+      sheetsRun.rows = lost ? { ...rows, punching: rows.punching.map((r) => ({ ...r, status: 'none' as const, ...lost })) } : rows;
       setHead(node, { drop: { bx: 1.6, by: 1.6, depth: 0.1 }, ...(capital && { capital }) });
       const [head] = headChecks();
       sheetsRun.rows = null;
       return { status: head!.status, rows: head!.rows.filter((r) => /unching/.test(r.title)).map((r) => [r.titleKey, r.status === 'notVerified', r.ratio !== null && r.ratio > 0]) };
     };
-    for (const capital of [undefined, 0.9]) {
+    for (const code of ['aci318-19', 'nbr6118-2023'] as const) for (const capital of [undefined, 0.9]) {
+      setSheetCode(code);
       expect(punchingOf(ROUND, capital)).toMatchObject({ status: 'notVerified', rows: [['rcSheets.v.punchingShape', true, false]] });
-      expect(punchingOf(RECT, capital, true)).toMatchObject({ status: 'notVerified', rows: [['rcSheets.v.punchingUnsupported', true, false]] });
+      for (const lost of [{ position: '—', vu: 0 }, { position: 'interior', vu: 0 }, { position: 'interior', vu: 300 }]) {
+        expect(punchingOf(RECT, capital, lost), `${code} ${JSON.stringify(lost)}`).toMatchObject({ status: 'notVerified', rows: [['rcSheets.v.punchingUnsupported', true, false]] });
+      }
       expect(punchingOf(RECT, capital).rows).toEqual([['check.drop.inner', false, true], ['check.drop.outer', false, true]]);
     }
   });

@@ -19092,6 +19092,7 @@ const pt: Translations = {
   "rcSheets.v.footOut.rotated": "Sapata girada em planta: esta família dimensiona sapatas com lados segundo X e Y",
   "rcSheets.v.footNoColumn": "Não há pilar sobre o apoio desta sapata",
   "rcSheets.v.footColumnShape": "O pilar que apoia não é retangular: a fundação não é dimensionada aqui",
+  "rcSheets.v.footStrapShape": "A viga de equilíbrio tem uma seção que não é dimensionada aqui: a fundação também não é",
   "rcSheets.v.footCodeOut": "Este regulamento ainda não cobre o dimensionamento de sapatas: só se verifica a tensão no solo",
   "rcSheets.v.footOverlap": "Sobrepõe-se a outra fundação: esta disposição precisa uni-las (corrida ou radier; ver a recomendada ou o radier)",
   "rcSheets.g.footSoil": "Tensão no solo (serviço)",

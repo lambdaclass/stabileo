@@ -19538,6 +19538,7 @@ const ja: Translations = {
   'rcSheets.v.footOut.rotated': "平面で回転した基礎：この種別は辺が X と Y に沿った基礎を設計します",
   'rcSheets.v.footNoColumn': "この基礎の支点上に柱がありません",
   'rcSheets.v.footColumnShape': "載る柱が矩形ではないため、この基礎はここでは設計しません",
+  'rcSheets.v.footStrapShape': "つなぎ梁の断面はここでは設計しないため、この基礎も設計しません",
   'rcSheets.v.footCodeOut': "この規準はまだ基礎の設計に対応していません：接地圧のみを検定します",
   'rcSheets.v.footOverlap': "他の基礎と重なっています：この配置では結合が必要です（布基礎またはベタ基礎。推奨配置またはベタ基礎を参照）",
   'rcSheets.g.footSoil': "接地圧（使用時）",

@@ -19095,6 +19095,7 @@ const nl: Translations = {
   "rcSheets.v.footOut.rotated": "Fundering gedraaid op plattegrond: deze familie ontwerpt funderingen met zijden langs X en Y",
   "rcSheets.v.footNoColumn": "Op de oplegging van deze fundering staat geen kolom",
   "rcSheets.v.footColumnShape": "De kolom erop is niet rechthoekig: de fundering wordt hier niet gedimensioneerd",
+  "rcSheets.v.footStrapShape": "De koppelbalk heeft een doorsnede die hier niet wordt gedimensioneerd: de fundering ook niet",
   "rcSheets.v.footCodeOut": "Deze norm dekt het ontwerp van funderingen nog niet: alleen de gronddruk wordt gecontroleerd",
   "rcSheets.v.footOverlap": "Overlapt een andere fundering: deze indeling vereist dat ze worden samengevoegd (een strook of een funderingsplaat; zie de aanbevolen indeling of de funderingsplaat)",
   "rcSheets.g.footSoil": "Gronddruk (gebruik)",

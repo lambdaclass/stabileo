@@ -19286,6 +19286,7 @@ const de: Translations = {
   "rcSheets.v.footOut.rotated": "Im Grundriss gedrehtes Fundament: diese Familie bemisst Fundamente mit Seiten entlang X und Y",
   "rcSheets.v.footNoColumn": "Auf dem Auflager dieses Fundaments steht keine Stütze",
   "rcSheets.v.footColumnShape": "Die aufstehende Stütze ist nicht rechteckig: Das Fundament wird hier nicht bemessen",
+  "rcSheets.v.footStrapShape": "Der Zerrbalken hat einen Querschnitt, der hier nicht bemessen wird: Das Fundament wird auch nicht bemessen",
   "rcSheets.v.footCodeOut": "Diese Norm deckt die Fundamentbemessung noch nicht ab: nur die Bodenpressung wird nachgewiesen",
   "rcSheets.v.footOverlap": "Überschneidet ein anderes Fundament: diese Variante braucht sie vereint (Streifenfundament oder Bodenplatte; siehe die empfohlene Variante oder die Bodenplatte)",
   "rcSheets.g.footSoil": "Bodenpressung (Gebrauch)",

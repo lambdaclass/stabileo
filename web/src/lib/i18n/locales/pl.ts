@@ -19538,6 +19538,7 @@ const pl: Translations = {
   'rcSheets.v.footOut.rotated': "Stopa obrócona w rzucie: ta rodzina wymiaruje stopy o bokach wzdłuż X i Y",
   'rcSheets.v.footNoColumn': "Na podporze tej stopy nie stoi żaden słup",
   'rcSheets.v.footColumnShape': "Stojący na nim słup nie jest prostokątny: fundamentu nie wymiaruje się tutaj",
+  'rcSheets.v.footStrapShape': "Belka ściągająca ma przekrój, którego tutaj się nie wymiaruje: fundamentu też nie",
   'rcSheets.v.footCodeOut': "Ta norma nie obejmuje jeszcze wymiarowania stóp: sprawdzane jest tylko naprężenie pod stopą",
   'rcSheets.v.footOverlap': "Nachodzi na inny fundament: ten układ wymaga ich połączenia (ława lub płyta; zobacz zalecany układ lub płytę)",
   'rcSheets.g.footSoil': "Naprężenie pod stopą (użytkowe)",

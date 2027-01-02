@@ -191,6 +191,10 @@ export function footingLiftingColumns(d: FootingDemand): string[] {
 const columnsNotRectangular = (d: FootingDemand): string[] =>
   [...new Set([d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => m.column?.notRectangular).map((m) => m.name))];
 
+/** The straps of a footing whose member the beams' sheets leave out for its section. */
+const strapsLeftOut = (d: FootingDemand): string[] =>
+  [...new Set([d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].flatMap((m) => (m.edge?.balance === 'strap' ? m.edge.partners : []).filter((p) => p.beam?.leftOut).map((p) => `${m.name} – ${p.name}`)))];
+
 function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
   const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
   if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
@@ -229,6 +233,8 @@ function designOf(code: FootingRowCode): FootingRowFn {
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
     const odd = code.bearingOnly ? [] : columnsNotRectangular(d);
     if (odd.length) return emptyRow(d, c, check('rcSheets.v.footColumnShape', false, { demand: odd.join(', ') }));
+    const straps = strapsLeftOut(d);
+    if (straps.length) return emptyRow(d, c, check('rcSheets.v.footStrapShape', false, { demand: straps.join(', ') }));
     if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
     if (!d.piles && !d.soil) return noBase();
     if (d.piles && d.column) return capRow(d, c, adopted, fmt, code) ?? emptyRow(d, c, check('rcSheets.v.footNoService', false, { clause: '§13.4.1.1' }));

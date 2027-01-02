@@ -19450,6 +19450,7 @@ const en: Record<string, string> = {
   "rcSheets.v.footOut.rotated": "Footing turned in plan: this family designs footings with sides along X and Y",
   "rcSheets.v.footNoColumn": "No column stands on this footing's support",
   "rcSheets.v.footColumnShape": "The column standing on it is not a rectangle: the footing is not designed here",
+  "rcSheets.v.footStrapShape": "The strap beam has a section not designed here: neither is the footing",
   "rcSheets.v.footCodeOut": "This code does not cover footing design yet: only the soil pressure is checked",
   "rcSheets.v.footOverlap": "Overlaps another foundation: this layout needs them joined (a strip or a mat; see the recommended layout or the mat)",
   "rcSheets.g.footSoil": "Soil pressure (service)",

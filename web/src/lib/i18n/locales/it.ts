@@ -18797,6 +18797,7 @@ const it: Translations = {
   "rcSheets.v.footOut.rotated": "Plinto ruotato in pianta: questa famiglia dimensiona plinti con i lati lungo X e Y",
   "rcSheets.v.footNoColumn": "Nessun pilastro poggia sul vincolo di questo plinto",
   "rcSheets.v.footColumnShape": "Il pilastro che porta non è rettangolare: il plinto non viene dimensionato qui",
+  "rcSheets.v.footStrapShape": "La trave di collegamento ha una sezione che qui non viene dimensionata: nemmeno il plinto lo è",
   "rcSheets.v.footCodeOut": "Questa norma non copre ancora il dimensionamento dei plinti: si verifica solo la pressione sul terreno",
   "rcSheets.v.footOverlap": "Si sovrappone a un’altra fondazione: questa disposizione richiede di unirle (una trave o una platea; vedi la disposizione consigliata o la platea)",
   "rcSheets.g.footSoil": "Pressione sul terreno (esercizio)",

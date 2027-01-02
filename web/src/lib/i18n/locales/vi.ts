@@ -19538,6 +19538,7 @@ const vi: Translations = {
   'rcSheets.v.footOut.rotated': "Móng xoay trên mặt bằng: nhóm này thiết kế móng có cạnh theo X và Y",
   'rcSheets.v.footNoColumn': "Không có cột nào đứng trên gối tựa của móng này",
   'rcSheets.v.footColumnShape': "Cột đặt trên móng không phải hình chữ nhật: móng không được thiết kế ở đây",
+  'rcSheets.v.footStrapShape': "Dầm giằng có tiết diện không được thiết kế ở đây: móng cũng không được thiết kế",
   'rcSheets.v.footCodeOut': "Tiêu chuẩn này chưa bao gồm thiết kế móng: chỉ kiểm tra áp lực đất",
   'rcSheets.v.footOverlap': "Chồng lên một móng khác: phương án này cần gộp chúng lại (móng băng hoặc móng bè; xem phương án khuyến nghị hoặc móng bè)",
   'rcSheets.g.footSoil': "Áp lực đất (sử dụng)",
