@@ -862,6 +862,7 @@ const overlay: Record<string, string> = {
   "is801.twist": "  Una carga fuera del centro de cortante hace girar al perfil C; 8.2 pide arriostramientos contra ese giro.",
   "joint.typ.assume.nbrAnchors": "Anclajes: barras ASTM A36 detalladas según la Tabla 18 de la NBR 8800 (anclaje, bordes y armadura del bloque); el cortante que excede la fricción pasa por arandelas soldadas a la placa.",
   "joint.typ.check.base.anchorShear": "Anclajes a cortante",
+  "joint.typ.check.base.interaction": "Anclajes con tracción y cortante a la vez",
   "joint.typ.check.blockShear": "Bloque de cortante",
   "joint.typ.check.boltShear": "Tornillos a cortante",
   "joint.typ.check.boltTensionShear": "Tornillos a tracción y cortante",

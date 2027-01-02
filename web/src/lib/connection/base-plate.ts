@@ -10,9 +10,16 @@
  *   With a moment: e = M/P against ecrit = N/2 − P/(2·qmax); beyond it the anchors at f from the
  *   centre take T = qmax·Y − P, Y = (f + N/2) − √((f + N/2)² − 2P(e + f)/qmax); the plate is
  *   checked on the bearing side for fp and on the anchor side for T over x = f − d/2 + tf/2.
- *   Anchors (J.9 → Tabla J.3.2, threaded parts): φ = 0,75, Fnt = 0,75·Fu, Fnv = 0,40·Fu.
+ *   Lifted (P < 0) with 1000·M ≤ |P|·f, no part of the plate bears: each line of anchors takes
+ *   |P|/2 ± 1000·M/(2f). Beyond that it bears on one edge, with the same Y and T. The plate
+ *   bends over x for the line pulled most.
+ *   Anchors (J.9 → Tabla J.3.2, threaded parts): φ = 0,75, Fnt = 0,75·Fu, Fnv = 0,40·Fu; those
+ *   pulled and sheared at once, J.3.7: F'nt = 1,3·Fnt − (Fnt/(φ·Fnv))·fv ≤ Fnt.
  *   Concrete breakout (CIRSOC 201 Cap. 17): φ = 0,70, Ncbg = (ANc/ANco)·kc·√f'c·hef^1,5, kc = 10,
- *   the group's projected area without edges.
+ *   the group's projected area without edges, at most 3·hef between anchors; when both lines pull, the area of the two together
+ *   against twice the line pulled most. Pryout under shear (17.7.3): φ = 0,70, kcp·Ncpg of every
+ *   anchor, kcp = 2 from hef = 65 mm. The two together (17.8): where each passes 0,2 of what
+ *   governs it, in the steel or in the concrete, their ratios add up to 1,2 at most.
  *
  * N along the column depth, B along its flanges; mm, MPa, kN, kN·m.
  */
@@ -21,6 +28,7 @@ export interface BasePlateInput {
   plate: { N: number; B: number; t: number; Fy: number };
   concrete: { fc: number; /** Area of the support under the plate, mm²; absent, the plate's own (J.8: √(A2/A1) = 1 unless a larger support is described). */ A2?: number };
   anchors: { count: number; diameter: number; Fu: number; /** Distance of the anchor line from the plate edge, mm. */ edge: number; hef?: number; spacing?: number };
+  /** Compression; negative, the base is lifted. */
   Pu: number; Mu?: number; Vu?: number;
 }
 
@@ -33,41 +41,46 @@ export function checkBasePlate(i: BasePlateInput): { checks: BasePlateCheck[]; a
   const A1 = N * B, root = Math.min(2, Math.sqrt(Math.max(i.concrete.A2 ?? A1, A1) / A1));
   const fpMax = 0.6 * 0.85 * fc * root;                 // MPa
   const qMax = fpMax * B / 1000;                          // kN/mm
-  const P = Math.max(0, i.Pu), M = Math.abs(i.Mu ?? 0);
+  const P = i.Pu, M = Math.abs(i.Mu ?? 0), f = N / 2 - i.anchors.edge, x = f - d / 2 + tf / 2;
+  const pulled = (line: number) => 2.11 * Math.sqrt((line * 1000 * Math.max(0, x)) / (B * Fy));
   const checks: BasePlateCheck[] = [];
   const row = (key: string, demand: number, capacity: number, unit: string) => checks.push({ key, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit });
   const m = (N - 0.95 * d) / 2, n = (B - 0.8 * bf) / 2, ln = Math.sqrt(d * bf) / 4, l = Math.max(m, n, ln);
-  let T = 0, Y = N;
-  const e = P > 0 ? (M * 1000) / P : Infinity;            // mm
+  let T = 0, Y = N, both = false;
+  const e = P > 0 ? (M * 1000) / P : M > 0 ? Infinity : 0; // mm
   const ecrit = N / 2 - P / (2 * qMax);
-  if (M === 0 || e <= ecrit) {
+  if (P < 0 && M * 1000 <= -P * f) {
+    both = true;
+    Y = 0;
+    T = -P / 2 + (M * 1000) / (2 * f);
+    row('placa', pulled(T), t, 'mm');
+  } else if (M === 0 || e <= ecrit) {
     Y = M === 0 ? N : N - 2 * e;
     const fp = P * 1000 / (B * Y);
     row('J.8', fp, fpMax, 'MPa');
     const treq = M === 0 ? l * Math.sqrt((2 * P * 1000) / (0.9 * Fy * B * N)) : 1.5 * m * Math.sqrt(fp / Fy);
     row('placa', treq, t, 'mm');
   } else {
-    const f = N / 2 - i.anchors.edge;
-    const a = f + N / 2, disc = a * a - (2 * P * (e + f)) / qMax;
+    const a = f + N / 2, disc = a * a - (2 * (M * 1000 + P * f)) / qMax;
     if (disc < 0) { row('J.8', Infinity, fpMax, 'MPa'); return { checks, anchorTensionKN: Infinity, bearingLengthMm: NaN }; }
     Y = a - Math.sqrt(disc);
     T = qMax * Y - P;
     row('J.8', fpMax, fpMax, 'MPa');
     const tb = Y >= m ? 1.5 * m * Math.sqrt(fpMax / Fy) : 2.11 * Math.sqrt((fpMax * Y * (m - Y / 2)) / Fy);
-    const x = f - d / 2 + tf / 2;
-    const tt = T > 0 ? 2.11 * Math.sqrt((T * 1000 * Math.max(0, x)) / (B * Fy)) : 0;
-    row('placa', Math.max(tb, tt), t, 'mm');
+    row('placa', Math.max(tb, T > 0 ? pulled(T) : 0), t, 'mm');
   }
   // Anchors: the tension side carries T (half the group), every anchor shares the shear.
   const nt = Math.max(1, i.anchors.count / 2), Ab = area(i.anchors.diameter);
   const phiRnt = 0.75 * 0.75 * i.anchors.Fu * Ab / 1000, phiRnv = 0.75 * 0.4 * i.anchors.Fu * Ab / 1000;
-  if (T > 0) row('J.9 tracción', T / nt, phiRnt, 'kN');
-  if (i.Vu) row('J.9 corte', Math.abs(i.Vu) / i.anchors.count, phiRnv, 'kN');
-  if (T > 0) {
-    const hef = i.anchors.hef ?? 300, s = i.anchors.spacing ?? B - 2 * i.anchors.edge;
-    const ANco = 9 * hef * hef, ANc = (s * (nt - 1 > 0 ? 1 : 0) + 3 * hef) * 3 * hef;
-    const Nb = 10 * Math.sqrt(fc) * Math.pow(hef, 1.5) / 1000;
-    row('201 §17.6.2', T, 0.7 * Math.min(nt, ANc / ANco) * Nb, 'kN');
-  }
+  const V = Math.abs(i.Vu ?? 0), ratio = (...keys: string[]) => Math.max(0, ...checks.filter((c) => keys.includes(c.key)).map((c) => c.ratio));
+  if (T > 0) row('J.9 tracción', T / nt, phiRnt * Math.max(0, Math.min(1, 1.3 - V / i.anchors.count / phiRnv)), 'kN');
+  if (V) row('J.9 corte', V / i.anchors.count, phiRnv, 'kN');
+  const hef = i.anchors.hef ?? 300, s = i.anchors.spacing ?? B - 2 * i.anchors.edge;
+  const along = nt > 1 ? Math.min(s, 3 * hef * (nt - 1)) : 0, across = Math.min(2 * f, 3 * hef);
+  const cone = (lines: number) => 0.7 * Math.min(lines * nt, ((along + 3 * hef) * ((lines - 1) * across + 3 * hef)) / (9 * hef * hef)) * 10 * Math.sqrt(fc) * Math.pow(hef, 1.5) / 1000;
+  if (T > 0) row('201 §17.6.2', (both ? 2 : 1) * T, cone(both ? 2 : 1), 'kN');
+  if (V) row('201 §17.7.3', V, (hef < 65 ? 1 : 2) * cone(2), 'kN');
+  const rN = Math.max(T / nt / phiRnt, ratio('201 §17.6.2')), rV = ratio('J.9 corte', '201 §17.7.3');
+  if (rN > 0.2 && rV > 0.2) row('201 §17.8.3', rN + rV, 1.2, '');
   return { checks, anchorTensionKN: T, bearingLengthMm: Y };
 }

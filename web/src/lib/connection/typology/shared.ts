@@ -67,6 +67,20 @@ export function endMoment(m: JointMember): number {
 export const row = (key: string, labelKey: string, demand: number, capacity: number, unit: string): TypologyCheck =>
   ({ key, labelKey, demand, capacity, unit, ratio: capacity > 0 ? demand / capacity : demand > 0 ? Infinity : 0 });
 
+/** Of several designs of one detail, each check where it is closest to its limit. */
+export function governing(designs: ReadonlyArray<readonly TypologyCheck[]>): TypologyCheck[] {
+  const worst = new Map<string, TypologyCheck>();
+  for (const checks of designs) {
+    const nth = new Map<string, number>();
+    for (const c of checks) {
+      const k = (nth.get(c.labelKey) ?? 0) + 1, key = `${c.labelKey}#${k}`, was = worst.get(key);
+      nth.set(c.labelKey, k);
+      if (!was || c.ratio > was.ratio) worst.set(key, c);
+    }
+  }
+  return [...worst.values()];
+}
+
 /** Of several rows, the one closest to its limit. */
 export const worstRow = (rows: readonly TypologyCheck[]): TypologyCheck => rows.reduce((a, b) => (b.ratio > a.ratio ? b : a));
 

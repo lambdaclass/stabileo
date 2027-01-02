@@ -37,6 +37,52 @@ describe('a base plate', () => {
     expect(a.capacity).toBeCloseTo(65.38, 1);
     expect(a.demand).toBeCloseTo(154.6, 0);
   });
+  it('lifted, hangs from both lines of anchors while neither side bears', () => {
+    // 120 kN up and 9 kN·m, below 120·0,15 = 18: 60 + 9/0,30 = 90 kN on one line and 30 on the other. The plate bends
+    // over x = 150 − 120 + 8,5 = 38,5 mm: 2,11·√(90000·38,5/(400·240)) = 12,68 mm. The cone of the four:
+    // (300 + 900)²/(9·300²) = 1,778; 0,7·1,778·10·√25·300^1,5/1000 = 323,3 kN against 2·90.
+    const r = checkBasePlate({ ...base, Pu: -120, Mu: 9 }), of = (key: string) => r.checks.find((c) => c.key === key);
+    expect([r.anchorTensionKN, r.bearingLengthMm]).toEqual([expect.closeTo(90, 9), 0]);
+    expect(of('J.8')).toBeUndefined();
+    expect(of('J.9 tracción')!.demand).toBeCloseTo(45, 9);
+    expect(of('placa')!.demand).toBeCloseTo(12.68, 2);
+    expect(of('201 §17.6.2')).toMatchObject({ demand: expect.closeTo(180, 9), capacity: expect.closeTo(323.3, 1) });
+  });
+  it('lifted and turned, bears on one edge in equilibrium', () => {
+    const r = checkBasePlate({ ...base, Pu: -120, Mu: 150 }), C = 25.5 * 400 * r.bearingLengthMm / 1000;
+    expect(r.bearingLengthMm).toBeCloseTo(39.17, 1);
+    expect(r.anchorTensionKN - C).toBeCloseTo(120, 6);
+    expect(r.anchorTensionKN * 150 + C * (200 - r.bearingLengthMm / 2)).toBeCloseTo(150000, 3);
+  });
+  it('takes tension and shear at once in the anchors and in the concrete', () => {
+    // 120 kN up and 100 kN across: 30 and 25 kN per anchor. Steel (J.3.7): 65,38·(1,3 − 25/34,87) = 38,1 kN left.
+    // Pryout (17.7.3): 2·323,3 = 646,6 kN. Together (17.8.3): 30/65,38 + 25/34,87 = 1,176 ≤ 1,2.
+    const at = (Pu: number, Vu: number) => { const r = checkBasePlate({ ...base, Pu, Vu }); return (key: string) => r.checks.find((c) => c.key === key); };
+    const of = at(-120, 100);
+    expect(of('J.9 tracción')).toMatchObject({ demand: expect.closeTo(30, 9), capacity: expect.closeTo(38.12, 1) });
+    expect(of('201 §17.7.3')).toMatchObject({ demand: 100, capacity: expect.closeTo(646.6, 0) });
+    expect(of('201 §17.8.3')).toMatchObject({ demand: expect.closeTo(1.176, 3), capacity: 1.2 });
+    expect(at(-120, 110)('201 §17.8.3')!.ratio).toBeGreaterThan(1);
+    // 17.8.2: with a fifth or less of either there is nothing to add.
+    expect(at(-40, 100)('201 §17.8.3')).toBeUndefined();
+    expect(at(-120, 20)('201 §17.8.3')).toBeUndefined();
+  });
+  it('counts no concrete between lines of anchors more than 3·hef apart', () => {
+    // hef 100: each line reaches 150 mm, and the two at 400 mm do not meet.
+    const wide = { ...base, plate: { ...base.plate, N: 500 }, anchors: { ...base.anchors, hef: 100, spacing: 800 } };
+    const r = checkBasePlate({ ...wide, Pu: -120 }), one = (0.7 * 10 * Math.sqrt(base.concrete.fc) * 100 ** 1.5) / 1000;
+    expect(r.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo(one * base.anchors.count, 6);
+    const near = checkBasePlate({ ...wide, anchors: { ...wide.anchors, spacing: 300 }, Pu: -120 }), far = checkBasePlate({ ...wide, anchors: { ...wide.anchors, count: 6, spacing: 400 }, Pu: -120 });
+    expect(near.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo(4 * one, 6);
+    // Three at 200 mm in the line: (400 + 300)·(300 + 300)/90000 = 4,667 of one.
+    expect(far.checks.find((c) => c.key === '201 §17.6.2')!.capacity).toBeCloseTo((4.6667 * one), 1);
+  });
+  it('goes from compression to uplift without a jump', () => {
+    for (const Mu of [0, 40]) {
+      const [down, up] = [1e-6, -1e-6].map((Pu) => checkBasePlate({ ...base, Pu, Mu }));
+      expect(up!.anchorTensionKN).toBeCloseTo(down!.anchorTensionKN, 4);
+    }
+  });
 });
 
 describe('prying on a T-stub', () => {
