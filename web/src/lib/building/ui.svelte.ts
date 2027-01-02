@@ -1,3 +1,4 @@
+import type { Vec3 } from './solids';
 import type { Section } from './network/types';
 import type { Verdict } from './permit/rules';
 import type { SheetFormat } from '../sheets/formats';
@@ -32,7 +33,7 @@ class BimUi {
   /** In 3D, the building seen through so that its services show. */
   through = $state(false);
   /** The steel as it is built: whether it is drawn so, what its colours say, and the piece or the joint chosen. */
-  steel = $state<{ on: boolean; colours: 'part' | 'state'; alone: boolean; picked: string; list: boolean }>({ on: true, colours: 'part', alone: false, picked: '', list: false });
+  steel = $state<{ on: boolean; colours: 'part' | 'state'; alone: boolean; picked: string; list: boolean; /** Where the 3D view is asked to go next. */ aim?: { at: Vec3; side?: Vec3 } }>({ on: true, colours: 'part', alone: false, picked: '', list: false });
   space = new SpaceTools();
   sectionDepth = $state(8);
   dimensions = $state(false);

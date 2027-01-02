@@ -11,3 +11,10 @@ export function seenFrom(j: SteelJoint, m: SteelModel): Vec3 | undefined {
   const n = plate.n, way = dot(sub(plate.o, j.at), n) < 0 ? -1 : 1;
   return unit(along([0, 0, 0], [n, way * 0.9], [out, 0.3], [up, Math.abs(n[2]) > 0.8 ? 0 : 0.35]));
 }
+
+/** From where what runs by a joint is seen before it: off its side of the joint, and a little along it. */
+export function seenPast(j: SteelJoint, at: Vec3, way: Vec3): Vec3 {
+  const d = sub(at, j.at), s = dot(d, way), off = along(d, [way, -s]), l = Math.hypot(...off), flat = Math.hypot(way[0], way[1]) > 1e-6;
+  const out: Vec3 = l > 0.03 ? unit(off) : flat ? unit(cross(way, [0, 0, 1])) : [1, 0, 0];
+  return unit(along([0, 0, 0], [out, 1], [way, s > 0 ? -0.45 : 0.45], [[0, 0, 1], out[2] < -0.3 ? 0 : 0.2]));
+}

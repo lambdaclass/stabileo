@@ -1,12 +1,13 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { BuildingElement } from '../../../lib/building/building';
+  import { currentNetwork } from '../../../lib/building/network/current';
   import { currentBuilding } from '../../../lib/building/project';
   import { cutBy, type CutWay } from '../../../lib/building/space/cut';
   import { ALL_SHOWN, goneWith, grown, isShown, withItsOwn } from '../../../lib/building/space/seen';
   import { steelLook, ALL } from '../../../lib/building/steel/look';
   import type { SteelLook } from '../../../lib/building/steel/mesh';
-  import { buildSteel } from '../../../lib/building/steel/model';
+  import { currentSteel } from '../../../lib/building/steel/current';
   import type { SteelJoint } from '../../../lib/building/steel/types';
   import { boundsOf, type Vec3 } from '../../../lib/building/solids';
   import { bimUi } from '../../../lib/building/ui.svelte';
@@ -21,7 +22,7 @@
   let space = $state<BuildingSpace>();
 
   const tools = bimUi.space, showing = $derived(tools.showing);
-  const built = $derived(bimUi.steel.on ? buildSteel() : null), some = $derived(!!built && built.bars.size > 0);
+  const built = $derived(bimUi.steel.on ? currentSteel() : null), some = $derived(!!built && built.bars.size > 0);
   const members = $derived(new Set(built ? [...built.bars.values()].flatMap((b) => b.elements) : []));
   const whole = $derived(elements.filter((e) => !(some && e.piece?.elements.length && e.piece.elements.every((id) => members.has(id))) && !(some && bimUi.steel.alone)));
   const rest = $derived(showing === ALL_SHOWN ? whole : whole.filter((e) => isShown(showing, e.uid)));
@@ -29,8 +30,11 @@
   const shown = $derived(showing === ALL_SHOWN ? ALL : (j: SteelJoint) => isShown(showing, j.id));
   const look = $derived.by((): SteelLook => { const l = steelLook({ colours: bimUi.steel.colours, picked: bimUi.steel.picked, laid }); return showing === ALL_SHOWN ? l : { bar: (b) => (isShown(showing, b.id) ? l.bar(b) : null), joint: (j) => (isShown(showing, j.id) ? l.joint(j) : null) }; });
   const clashes = $derived(some && bimUi.steel.list ? steelClashes(built!) : []);
+  const runs = $derived(some && bimUi.steel.list ? currentNetwork().meetings.filter((m) => m.what === 'joint') : []);
   const steel = $derived(some ? { model: built!, look, shown } : null);
   const chosen = $derived([...bimUi.selected, ...(some && bimUi.steel.picked ? [bimUi.steel.picked] : [])]);
+
+  $effect(() => { const aim = bimUi.steel.aim; if (aim && space && steel) { bimUi.steel.aim = undefined; void tick().then(() => space?.look(aim.at, 0.8, aim.side)); } });
 
   const model = () => (some ? built : null);
   const clear = () => { bimUi.pick([]); bimUi.steel.picked = ''; };
@@ -53,6 +57,6 @@
   <BuildingSpace bind:this={space} elements={rest} selected={bimUi.selected} frame="bim" {paint} {faint} {steel} {tools} levels={currentBuilding().levels.map((l) => l.z)} onsteel={(id) => { bimUi.steel.picked = id; if (id) { bimUi.pick([]); bimUi.steel.list = true; } }} label={t('bim.view.space')} onpick={(uid, add) => { if (!uid) bimUi.pick([]); else if (add) bimUi.toggle(uid); else bimUi.pick([uid]); }} />
   <SpaceBar {tools} extent={() => space?.extent() ?? null} oncut={cut} onclimb={(up) => space?.climb(up)} onall={all} />
 </div>
-{#if some && bimUi.steel.list && !tools.walker}<SteelPanel model={built!} {clashes} onshow={(at, r, side) => space?.look(at, r, side)} onclose={() => { bimUi.steel.list = false; bimUi.steel.picked = ''; }} />{/if}
+{#if some && bimUi.steel.list && !tools.walker}<SteelPanel model={built!} {clashes} {runs} onshow={(at, r, side) => space?.look(at, r, side)} onclose={() => { bimUi.steel.list = false; bimUi.steel.picked = ''; }} />{/if}
 
 <style>.holder { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }</style>

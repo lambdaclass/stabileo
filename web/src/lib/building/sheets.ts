@@ -22,7 +22,7 @@ import { notesOn } from './revisions/notes';
 import { foldText } from './works/paper';
 import { steelBars } from './steel/bars';
 import type { FabBar } from './steel/fab';
-import { buildSteel } from './steel/model';
+import { currentSteel } from './steel/current';
 import { currentShop } from './steel/shop/current';
 import { erectionSheets } from './steel/shop/erection';
 import { singleSheets, unitSheets } from './steel/shop/sheets';
@@ -70,7 +70,7 @@ export function sheetDrawings(c: SheetChoice, tr: Tr): DrawingInput[] {
     if (!title) return [];
     const [kind, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)], group = tr(`bim.sheet.${kind}`);
     if (kind === 'steel') {
-      if (!steel) { const m = buildSteel(); steel = { bars: m.bars, shop: currentShop(m) }; }
+      if (!steel) { const m = currentSteel(); steel = { bars: m.bars, shop: currentShop(m) }; }
       const drawn = ref === 'erection' ? erectionSheets(steel.bars, steel.shop, c.format) : ref === 'units' ? unitSheets(steel.shop) : singleSheets(steel.shop);
       return drawn.map((d) => (d.scale ? { ...d, primitives: [...d.primitives, ...notesDrawn(notes(d.key), d.scale)] } : d));
     }
