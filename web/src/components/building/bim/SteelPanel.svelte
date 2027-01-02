@@ -5,6 +5,7 @@
   import type { FabBar } from '../../../lib/building/steel/fab';
   import { STATE_COLOUR } from '../../../lib/building/steel/look';
   import { depthOf } from '../../../lib/building/steel/profile';
+  import { currentShop } from '../../../lib/building/steel/shop/current';
   import { seenFrom } from '../../../lib/building/steel/seen';
   import { JOINT_STATES, type SteelJoint, type SteelModel } from '../../../lib/building/steel/types';
   import { bimUi } from '../../../lib/building/ui.svelte';
@@ -26,6 +27,7 @@
   const pending = $derived(model.joints.filter((j) => j.state === 'open' || j.state === 'over' || j.state === 'unresolved'));
   const listed = $derived(tab === 'pending' ? pending : model.joints), bolts = $derived(model.joints.reduce((n, j) => n + j.bolts.length, 0));
   const joint = $derived(joints.get(bimUi.steel.picked)), bar = $derived(model.bars.get(bimUi.steel.picked)), held = $derived(bar ? model.joints.filter((j) => j.on === bar.id || j.bars.includes(bar.id)) : []);
+  const mark = $derived(bar ? currentShop(model).unitOf.get(bar.id) : undefined);
   const weight = $derived([...model.bars.values()].reduce((w, b) => w + barWeight(b), 0) + model.joints.reduce((w, j) => w + partsWeight(j), 0));
   const counts = $derived(JOINT_STATES.map((s) => ({ s, n: model.joints.filter((j) => j.state === s).length })).filter((c) => c.n));
   const groups = $derived(alike(listed, (j) => [j.kind, j.state, j.why, j.reason, who([j.on, ...j.bars]), j.state === 'over' || j.state === 'holds' ? j.ratio?.toFixed(2) : ''].join('|')));
@@ -56,12 +58,13 @@
         {#if joint.off !== undefined}<dt>{t('bim.steel.off')}</dt><dd>{saySize(joint.off)}</dd>{/if}
         {#if joint.ratio !== undefined}<dt>{t('bim.steel.ratio')}</dt><dd>{Math.round(joint.ratio * 100)} %</dd>{/if}
       </dl>
+      {#if joint.kind === 'crossing' && joint.state !== 'unchecked'}<p>{t('bim.steel.crossingNote')}</p>{/if}
       {#if joint.state === 'unread'}<p>{t('bim.steel.solveFirst')}</p>{/if}
     </section>
   {:else if bar}
     <section class="one" data-testid="steel-one">
       <h3>{profile(bar)}</h3>
-      <dl><dt>{t('bim.length')}</dt><dd>{sayLength(cutLength(bar))}</dd><dt>{t('bim.weight')}</dt><dd>{sayForce(barWeight(bar))}</dd><dt>{t('bim.steel.joints')}</dt><dd>{#each held as j (j.id)}<button class="link" onclick={() => show(j)}>{t(`bim.steel.kind.${j.kind}`)}</button>{/each}</dd></dl>
+      <dl>{#if mark}<dt>{t('bim.shop.mark')}</dt><dd data-testid="steel-mark">{mark.mark}{mark.places.length > 1 ? ` × ${mark.places.length}` : ''}</dd>{/if}<dt>{t('bim.length')}</dt><dd>{sayLength(cutLength(bar))}</dd><dt>{t('bim.weight')}</dt><dd>{sayForce(barWeight(bar))}</dd><dt>{t('bim.steel.joints')}</dt><dd>{#each held as j (j.id)}<button class="link" onclick={() => show(j)}>{t(`bim.steel.kind.${j.kind}`)}</button>{/each}</dd></dl>
     </section>
   {/if}
   <p class="sum" data-testid="steel-sum">{tp('bim.steel.sum', { b: model.bars.size, j: model.joints.length, n: bolts })}<br />{t('bim.weight')}: {sayForce(weight)}</p>

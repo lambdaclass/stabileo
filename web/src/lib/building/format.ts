@@ -25,3 +25,5 @@ export const toMass = (kg: number): number => (massUnit() === 'lb' ? (kg * TF_KN
 /** A pipe is named by its bore in millimetres, and in inches where sections are. */
 export const pipeUnit = (): string => (unitQ('sectionDim') === 'in' ? 'in' : 'mm');
 export const pipeFigure = (v: number): string => (pipeUnit() === 'in' ? String(Math.round(toQ(v, 'sectionDim') * 100) / 100) : String(Math.round(v * 1000)));
+/** The thickness and the width of a plate are read in millimetres in a shop, and in inches where sections are. */
+export const plateSize = (v: number): string => (pipeUnit() === 'in' ? String(Math.round(toQ(v, 'sectionDim') * 1000) / 1000) : String(Math.round(v * 10000) / 10));

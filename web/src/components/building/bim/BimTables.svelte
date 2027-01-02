@@ -10,12 +10,15 @@
   import { csv, openingRows, roomRows, takeoff } from '../../../lib/building/quantities';
   import { currentNetwork } from '../../../lib/building/network/current';
   import { networkTally } from '../../../lib/building/network/tally';
+  import { buildSteel } from '../../../lib/building/steel/model';
   import NetworkTable from './network/NetworkTable.svelte';
+  import SteelShop from './steel/SteelShop.svelte';
   import { bimUi } from '../../../lib/building/ui.svelte';
 
-  let table = $state<'takeoff' | 'rooms' | 'openings' | 'network'>('takeoff');
+  let table = $state<'takeoff' | 'rooms' | 'openings' | 'network' | 'shop'>('takeoff');
   let levelId = $state('');
-  const b = $derived(currentBuilding());
+  const b = $derived(currentBuilding()), steel = $derived(buildSteel()), tabs = $derived(steel.bars.size ? (['takeoff', 'rooms', 'openings', 'network', 'shop'] as const) : (['takeoff', 'rooms', 'openings', 'network'] as const));
+  $effect(() => { if (table === 'shop' && !steel.bars.size) table = 'takeoff'; });
   const rows = $derived(takeoff(b, architecture(), (id) => modelStore.materials.get(id)?.rho, levelId || undefined));
   const rooms = $derived(roomRows(b).filter((r) => !levelId || r.levelId === levelId));
   const openings = $derived(openingRows(levelId ? { ...b, elements: b.elements.filter((e) => e.levelId === levelId) } : b));
@@ -41,9 +44,11 @@
 
 <div class="tables" data-testid="bim-tables">
   <div class="bar">
-    <div class="seg" role="tablist">{#each ['takeoff', 'rooms', 'openings', 'network'] as const as k (k)}<button role="tab" aria-selected={table === k} class:on={table === k} onclick={() => (table = k)} data-testid="table-{k}">{t(`bim.table.${k}`)}</button>{/each}</div>
-    <select bind:value={levelId} aria-label={t('bim.level')}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select>
-    <button class="csv" onclick={save}>CSV</button>
+    <div class="seg" role="tablist">{#each tabs as k (k)}<button role="tab" aria-selected={table === k} class:on={table === k} onclick={() => (table = k)} data-testid="table-{k}">{t(`bim.table.${k}`)}</button>{/each}</div>
+    {#if table !== 'shop'}
+      <select bind:value={levelId} aria-label={t('bim.level')}><option value="">{t('bim.wholeBuilding')}</option>{#each b.levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select>
+      <button class="csv" onclick={save}>CSV</button>
+    {/if}
   </div>
   <div class="scroll">
     {#if table === 'takeoff'}
@@ -69,6 +74,7 @@
         {#if rooms.length > 1}<tfoot><tr><th colspan="3">{t('bim.total')}</th><th class="n">{figure(total, 'planArea', 2)}</th><th colspan="5"></th></tr></tfoot>{/if}
       </table>
       {#if !rooms.length}<p>{t('bim.emptyRooms')}</p>{/if}
+    {:else if table === 'shop'}<SteelShop model={steel} />
     {:else if table === 'network'}<NetworkTable {tally} onshow={(runs) => { bimUi.levelId = levelOf.get(runs[0]!) ?? bimUi.levelId; bimUi.view = 'plan'; bimUi.use('select'); bimUi.pick(runs); }} />
     {:else}
       <table class="st-cards" use:cardTable>

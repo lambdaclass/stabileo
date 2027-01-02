@@ -10,7 +10,7 @@ export type JointWhy = (typeof JOINT_WHYS)[number];
 export const JOINT_STATES = ['holds', 'over', 'unresolved', 'unread', 'unchecked', 'open'] as const;
 export type JointState = (typeof JOINT_STATES)[number];
 export type PartKind = 'plate' | 'stiffener' | 'cleat' | 'filler' | 'tongue' | 'grout' | 'cap';
-export interface Part extends Plate { kind: PartKind }
+export interface Part extends Plate { kind: PartKind; /** The bar it is welded to in the shop; none where it goes loose to site. */ of?: string }
 /** A bolt or an anchor: the middle of what it holds together, the way it points, its diameter and how much it goes through, m. */
 export interface Bolt { at: Vec3; n: Vec3; d: number; grip: number; anchor?: number }
 /** A fillet: its line, its leg, and the two ways its legs lie, m. */
@@ -32,6 +32,8 @@ export interface SteelJoint {
   /** From the axes of the calculation to where the bar stands, m. */
   off?: number;
   typology?: string;
+  /** What its bolts are made to. */
+  grade?: string;
   /** The member of the calculation its forces were read at. */
   main?: number;
 }

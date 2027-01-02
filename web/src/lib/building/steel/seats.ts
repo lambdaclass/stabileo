@@ -24,7 +24,7 @@ export function seat(b: FabBar, s: Seat, host: Here, rise: number, land: number,
     const way = dot(b.z, n) > 0 ? b.y : k3(b.y, -1);
     for (const k of [-1, 1]) bolt(out, along(foot, [way, k * (p.y1 - p.y0) * 0.28], [n, (p.tf - q.tf) / 2]), n, 0.016, p.tf + q.tf + Math.max(0, gap), [b, h], []);
   } else if (upright) {
-    const back = web.c[0] >= 0 && p.shape === 'channel' ? 1 : -1, t = 0.006, D = depthOf(p), side = k3(b.y, back), at = along(axis, [b.y, web.c[0]], [side, p.tw / 2 + t / 2]), up = k3(b.z, dot(b.z, n) < 0 ? -1 : 1), low = (land - dot(sub(at, node), n) + (Math.abs(dot(side, n)) * t) / 2) / dot(up, n), cleat = part('cleat', at, b.x, up, t, rect(-wide / 2, wide / 2, low, D * 0.3));
+    const back = web.c[0] >= 0 && p.shape === 'channel' ? 1 : -1, t = 0.006, D = depthOf(p), side = k3(b.y, back), at = along(axis, [b.y, web.c[0]], [side, p.tw / 2 + t / 2]), up = k3(b.z, dot(b.z, n) < 0 ? -1 : 1), low = (land - dot(sub(at, node), n) + (Math.abs(dot(side, n)) * t) / 2) / dot(up, n), cleat = part('cleat', at, b.x, up, t, rect(-wide / 2, wide / 2, low, D * 0.3), host.bar.id);
     out.parts.push(cleat);
     for (const k of [-0.18, 0.18]) bolt(out, along(axis, [b.y, web.c[0]], [side, t / 2], [up, k * D]), side, 0.012, t + p.tw, [b], [cleat]);
     for (const k of [-1, 1]) out.welds.push({ a: along(at, [b.x, -wide / 2], [up, low], [side, (k * t) / 2]), b: along(at, [b.x, wide / 2], [up, low], [side, (k * t) / 2]), leg: 0.004, p: n, q: k3(side, k) });

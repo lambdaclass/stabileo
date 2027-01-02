@@ -11,7 +11,7 @@ export interface Made { kind: JointKind; parts: Part[]; bolts: Bolt[]; welds: We
 export type Bars = ReadonlyMap<string, FabBar>;
 export const mm = (v: number) => v / 1000;
 export const holeFor = (d: number) => d + (d <= 0.022 ? 0.002 : 0.003);
-export const part = (kind: PartKind, o: Vec3, u: Vec3, v: Vec3, t: number, outline: XY[]): Part => ({ kind, ...plate(o, u, v, t, outline) });
+export const part = (kind: PartKind, o: Vec3, u: Vec3, v: Vec3, t: number, outline: XY[], of?: string): Part => ({ kind, ...plate(o, u, v, t, outline), ...(of ? { of } : {}) });
 /** Bolts through the plates they hold, with the hole of each in every one. */
 export function bolt(into: Made, at: Vec3, n: Vec3, d: number, grip: number, through: readonly FabBar[], plates: readonly Part[]): void {
   into.bolts.push({ at, n, d, grip });
@@ -30,7 +30,7 @@ function around(p: Profile, o: Vec3, y: Vec3, z: Vec3, n: Vec3, leg: number): We
 /** A plate across the end of a beam, welded to it and bolted to the face it comes against. */
 export function endPlate(h: Here, on: Here, node: Vec3, l: Layout, bars: Bars, kind: 'endPlate' | 'knee'): Made {
   const f = faceOf(on, h.out), b = bars.get(h.bar.id)!, c = bars.get(on.bar.id)!, t = mm(l.t), p0 = onFace(h, node, f), v = acrossOf(upOf(h.bar), f.n), u = cross(v, f.n), k = 1 / Math.max(0.5, Math.abs(dot(v, upOf(h.bar))));
-  const out: Made = { kind, parts: [], bolts: [], welds: [], layout: l }, body = part('plate', along(p0, [f.n, t / 2]), u, v, t, rect(-mm(l.w) / 2, mm(l.w) / 2, (-mm(l.h) / 2) * k, (mm(l.h) / 2) * k));
+  const out: Made = { kind, parts: [], bolts: [], welds: [], layout: l }, body = part('plate', along(p0, [f.n, t / 2]), u, v, t, rect(-mm(l.w) / 2, mm(l.w) / 2, (-mm(l.h) / 2) * k, (mm(l.h) / 2) * k), h.bar.id);
   out.parts.push(body);
   stopAt(b, h.end!, along(p0, [f.n, t]), f.n);
   for (const [x, y] of l.bolts) bolt(out, along(p0, [u, mm(x)], [v, mm(y) * k], [f.n, (t - f.t) / 2]), f.n, mm(l.d), t + f.t, [c], [body]);
@@ -42,7 +42,7 @@ export function endPlate(h: Here, on: Here, node: Vec3, l: Layout, bars: Bars, k
 /** Plates between the flanges of the bar that goes on, facing the flanges of the one that comes. */
 function stiffeners(on: Here, node: Vec3, f: Face, up: Vec3, depth: number, tf: number): Part[] {
   const p = profileHere(on), x = on.bar.x, half = (widthOf(p) - p.tw) / 2;
-  return [1, -1].flatMap((e) => [1, -1].map((s) => part('stiffener', along(node, [x, (Math.sign(dot(up, x)) || 1) * e * (depth / 2 - tf / 2)], [on.bar.y, s * (p.tw / 2 + half / 2)]), on.bar.y, f.n, Math.max(tf, 0.006), rect(-half / 2, half / 2, -depthOf(p), depthOf(p))))).map((q) => ({ ...q, outline: [1, -1].reduce((ring, s) => { const g = faceOf(on, k3(f.n, s)); return clipped(q, ring, { p: along(node, [g.n, g.d - g.t]), n: k3(g.n, -1) }); }, q.outline) }));
+  return [1, -1].flatMap((e) => [1, -1].map((s) => part('stiffener', along(node, [x, (Math.sign(dot(up, x)) || 1) * e * (depth / 2 - tf / 2)], [on.bar.y, s * (p.tw / 2 + half / 2)]), on.bar.y, f.n, Math.max(tf, 0.006), rect(-half / 2, half / 2, -depthOf(p), depthOf(p)), on.bar.id))).map((q) => ({ ...q, outline: [1, -1].reduce((ring, s) => { const g = faceOf(on, k3(f.n, s)); return clipped(q, ring, { p: along(node, [g.n, g.d - g.t]), n: k3(g.n, -1) }); }, q.outline) }));
 }
 
 /** A plate welded to the face, beside the web of the beam that it is bolted to, which is notched where the flanges would meet. */
@@ -58,7 +58,7 @@ export function finPlate(h: Here, on: Here, node: Vec3, l: Layout, bars: Bars): 
   }
   const blocked = f.kind === 'web' && lift === null && widthOf(p) + 0.01 > f.w, reach = blocked ? past : 0;
   const L = reach + mm(l.w), hp = mm(l.h), upper = depthOf(p) / 2 - Math.max(notch.top, p.tf) - 0.008, lower = -depthOf(p) / 2 + Math.max(notch.low, p.tf) + 0.008, dz = Math.min(0, upper - hp / 2) + Math.max(0, lower + hp / 2);
-  const body = part('plate', along(p0, [side, off]), h.out, v, t, rect(0, L, dz - hp / 2, dz + hp / 2));
+  const body = part('plate', along(p0, [side, off]), h.out, v, t, rect(0, L, dz - hp / 2, dz + hp / 2), on.bar.id);
   out.parts.push(body);
   stopAt(b, h.end!, along(p0, [h.out, reach + GAP]), f.n);
   if (notch.top || notch.low) {
@@ -76,7 +76,7 @@ const UP: Vec3 = [0, 0, 1];
 /** A column on its plate, over the grout, held by the anchors. */
 export function base(h: Here, node: Vec3, l: Layout, bars: Bars): Made {
   const b = bars.get(h.bar.id)!, t = mm(l.t), u = acrossOf(h.bar.z, UP), v = cross(UP, u), out: Made = { kind: 'base', parts: [], bolts: [], welds: [], layout: l }, half: [number, number] = [mm(l.w) / 2, mm(l.h) / 2], grout = 0.03;
-  const body = part('plate', along(node, [UP, -t / 2]), u, v, t, rect(-half[0], half[0], -half[1], half[1]));
+  const body = part('plate', along(node, [UP, -t / 2]), u, v, t, rect(-half[0], half[0], -half[1], half[1]), h.bar.id);
   out.parts.push(body, part('grout', along(node, [UP, -t - grout / 2]), u, v, grout, rect(-half[0] - 0.02, half[0] + 0.02, -half[1] - 0.02, half[1] + 0.02)));
   stopAt(b, h.end!, node, UP);
   for (const [x, y] of l.bolts) { const at = along(node, [u, mm(x)], [v, mm(y)], [UP, -t / 2]); out.bolts.push({ at, n: UP, d: mm(l.d), grip: t, anchor: Math.max(0.3, mm(l.d) * 16) }); body.bores.push({ at: [mm(x), mm(y)], d: mm(l.d) + 0.006 }); }
@@ -87,7 +87,7 @@ export function base(h: Here, node: Vec3, l: Layout, bars: Bars): Made {
 /** Two rafters that meet at the top, each with its plate, bolted to one another. */
 export function apex(a: Here, c: Here, node: Vec3, l: Layout, bars: Bars): Made {
   const n = bisector(a.out, c.out), v = acrossOf(upOf(a.bar), n), u = cross(v, n), t = mm(l.t), k = 1 / Math.max(0.5, Math.abs(dot(v, upOf(a.bar)))), out: Made = { kind: 'apex', parts: [], bolts: [], welds: [], layout: l }, ring = rect(-mm(l.w) / 2, mm(l.w) / 2, (-mm(l.h) / 2) * k, (mm(l.h) / 2) * k);
-  const plates = ([[a, 1], [c, -1]] as const).map(([h, s]) => { const p = part('plate', along(node, [n, (s * t) / 2]), u, v, t, ring), m = k3(n, s); stopAt(bars.get(h.bar.id)!, h.end!, along(node, [n, s * t]), m); out.welds.push(...around(profileHere(h), along(node, [n, s * t]), h.bar.y, acrossOf(h.bar.z, n), m, mm(l.leg))); return p; });
+  const plates = ([[a, 1], [c, -1]] as const).map(([h, s]) => { const p = part('plate', along(node, [n, (s * t) / 2]), u, v, t, ring, h.bar.id), m = k3(n, s); stopAt(bars.get(h.bar.id)!, h.end!, along(node, [n, s * t]), m); out.welds.push(...around(profileHere(h), along(node, [n, s * t]), h.bar.y, acrossOf(h.bar.z, n), m, mm(l.leg))); return p; });
   out.parts.push(...plates);
   for (const [x, y] of l.bolts) bolt(out, along(node, [u, mm(x)], [v, mm(y) * k]), n, mm(l.d), 2 * t, [], plates);
   return out;
@@ -121,7 +121,7 @@ export function butt(a: Here, c: Here, node: Vec3, bars: Bars): Made {
 export function cap(h: Here, on: Here, node: Vec3, bars: Bars): Made {
   const f = faceOf(on, h.out), b = bars.get(h.bar.id)!, c = bars.get(on.bar.id)!, t = 0.016, d = 0.02, p = profileHere(h), p0 = onFace(h, node, f), u = acrossOf(on.bar.x, f.n), v = cross(f.n, u), out: Made = { kind: 'cap', parts: [], bolts: [], welds: [] };
   const wide = Math.max(Math.abs(dot(h.bar.y, v)) * widthOf(p) + Math.abs(dot(h.bar.z, v)) * depthOf(p), Math.min(f.w, 0.3)) + 0.02, longways = Math.abs(dot(h.bar.y, u)) * widthOf(p) + Math.abs(dot(h.bar.z, u)) * depthOf(p) + 0.14;
-  const body = part('cap', along(p0, [f.n, t / 2]), u, v, t, rect(-longways / 2, longways / 2, -wide / 2, wide / 2)), g = Math.min(f.w, wide) / 2 - 0.035;
+  const body = part('cap', along(p0, [f.n, t / 2]), u, v, t, rect(-longways / 2, longways / 2, -wide / 2, wide / 2), h.bar.id), g = Math.min(f.w, wide) / 2 - 0.035;
   out.parts.push(body);
   stopAt(b, h.end!, along(p0, [f.n, t]), f.n);
   for (const x of [-1, 1]) for (const y of [-1, 1]) bolt(out, along(p0, [u, x * (longways / 2 - 0.035)], [v, y * Math.max(0.03, g)], [f.n, (t - f.t) / 2]), f.n, d, t + f.t, [c], [body]);
@@ -133,12 +133,12 @@ export function headOf(c: Here, rafter: Here, node: Vec3, over: number, bars: Ba
   const b = bars.get(c.bar.id)!, p = profileHere(rafter), up = upOf(rafter.bar), t = 0.008, top = along(node, [up, (dot(rafter.bar.z, up) > 0 ? p.z1 : -p.z0) + over + t]), q = profileHere(c), u = acrossOf(rafter.out, up), v = cross(up, u), k = 1 / Math.max(0.3, Math.abs(dot(c.bar.x, up)));
   stopAt(b, c.end!, along(top, [up, -t]), flip(up));
   const reach = Math.abs(dot(c.bar.z, u)) > Math.abs(dot(c.bar.y, u)) ? [depthOf(q) * k, widthOf(q)] : [widthOf(q) * k, depthOf(q)], shift = dot(sub(along(node, [c.bar.x, dot(sub(top, node), up) / dot(c.bar.x, up)]), top), u);
-  return part('cap', along(top, [up, -t / 2], [u, shift]), u, v, t, rect(-reach[0]! / 2, reach[0]! / 2, -reach[1]! / 2, reach[1]! / 2));
+  return part('cap', along(top, [up, -t / 2], [u, shift]), u, v, t, rect(-reach[0]! / 2, reach[0]! / 2, -reach[1]! / 2, reach[1]! / 2), c.bar.id);
 }
 export const made = (id: string, node: number | null, at: Vec3, on: string | null, bars: string[], m: Made): SteelJoint => {
   const d = m.layout?.design, strength = d?.checks.filter((c) => c.unit !== 'mm') ?? [], worst = strength.length ? Math.max(...strength.map((c) => c.ratio)) : undefined;
   return {
-    id, node, at, kind: m.kind, on, bars, parts: m.parts, bolts: m.bolts, welds: m.welds, ...(m.why ? { why: m.why } : {}), ...(d ? { typology: d.kind, main: d.mainId } : {}), ...(worst !== undefined && m.layout!.checked && d!.state !== 'unresolved' ? { ratio: worst } : {}), ...(d?.unresolvedKey && m.layout!.checked ? { reason: d.unresolvedKey } : {}),
+    id, node, at, kind: m.kind, on, bars, parts: m.parts, bolts: m.bolts, welds: m.welds, ...(m.why ? { why: m.why } : {}), ...(d ? { typology: d.kind, main: d.mainId, ...(d.kind.startsWith('base') ? {} : { grade: d.params.boltGrade }) } : {}), ...(worst !== undefined && m.layout!.checked && d!.state !== 'unresolved' ? { ratio: worst } : {}), ...(d?.unresolvedKey && m.layout!.checked ? { reason: d.unresolvedKey } : {}),
     state: m.kind === 'open' ? 'open' : !m.layout ? 'unchecked' : !m.layout.checked ? 'unread' : m.why || d!.state === 'unresolved' ? 'unresolved' : d!.state === 'exceeded' ? 'over' : 'holds',
   };
 };

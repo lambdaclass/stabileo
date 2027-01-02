@@ -173,8 +173,25 @@ describe('one joint for the drawing and for the check', () => {
     await open(tr); solve();
     const m = buildSteel();
     expect(steelClashes(m)).toEqual([]);
-    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['crossing unchecked', 'seat open'] : ['crossing unchecked']);
+    expect([...new Set(m.joints.filter((j) => j.state !== 'holds').map((j) => `${j.kind} ${j.state}`))].sort()).toEqual(which === 'shed' ? ['seat open'] : []);
     expect(Math.max(...m.joints.flatMap((j) => j.parts.filter((p) => p.kind !== 'grout').map((p) => p.t)))).toBeLessThan(0.0351);
+  });
+  it('two braces that cross are checked in tension at the hole of their bolt', async () => {
+    await exampleSteel(tr);
+    expect([...new Set(buildSteel().joints.filter((j) => j.kind === 'crossing').map((j) => j.state))]).toEqual(['unread']);
+    solve();
+    const m = buildSteel(), made = m.joints.filter((j) => j.kind === 'crossing'), per = [...resultsStore.perCombo3D.values()];
+    expect(made.length).toBe(8);
+    for (const j of made) {
+      const used = j.bars.flatMap((id) => m.bars.get(id)!.elements).map((id) => {
+        const e = modelStore.elements.get(id)!, q = modelStore.sections.get(e.sectionId)!, { fy, fu } = modelStore.materials.get(e.materialId)!, A = q.a! * 1e6;
+        const N = Math.max(...per.map((r) => Math.abs(r.elementForces.find((f) => f.elementId === id)!.nStart)));
+        return (N * 1000) / Math.min(0.9 * fy! * A, 0.75 * (fu ?? 370) * (A - 18 * q.t! * 1000));
+      });
+      expect(j.ratio).toBeCloseTo(Math.max(...used), 3);
+      expect(j.state).toBe('holds');
+      for (const id of j.bars) { const b = m.bars.get(id)!, [bolt] = j.bolts, hole = b.bores.find((h) => Math.hypot(...sub(h.at, bolt!.at)) < 0.05)!, d = sub(hole.at, b.a); expect([dot(d, b.y) - b.profile.y0, dot(d, b.z) - b.profile.z0].some((v, i) => Math.abs(v - [b.profile.y1 - b.profile.y0, b.profile.z1 - b.profile.z0][i]! / 2) < 1e-4)).toBe(true); }
+    }
   });
   it('a moment across a bar is answered by the joint it goes through, and by the plate of a brace only where there is no other', async () => {
     await initSolver();
