@@ -63,7 +63,7 @@ import { footingPreview } from './rc-sheets-footing-preview.svelte';
 import { currentFootingDemands, designFootingStraps, footingContext, footingSizing, foundationRowsSteps, foundationSystem, isFootingKey, solutionsOf, strapKeyOf, withAdoptedCombined } from './rc-sheets-footings';
 import { withOverlaps } from '../rc-sheets/footing-overlaps';
 import { withStrapBeams } from '../rc-sheets/footing-strap';
-import { sheetStoreys, swayParts } from './rc-sheets-sway';
+import { sheetStoreys, swaySummedWhenRead } from './rc-sheets-sway';
 import { actedNodes } from './acted-nodes';
 import { setBeamAggregate } from '../rc-sheets/bars';
 import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
@@ -383,7 +383,7 @@ export function designSets(): { sets: DemandSet[]; basis: SheetRows['basis']; de
     const sets = [...solved].map(([id, result]) => {
       const c = combos.find((x) => x.id === id);
       const factors = c?.factors ?? [];
-      return { name: c?.name ?? `#${id}`, result, deadFactors: deadIds.map((d) => factors.filter((f) => f.caseId === d).reduce((s, f) => s + f.factor, 0)), seismic: factors.some((f) => quake.has(f.caseId) && f.factor !== 0), ...swayParts(factors, result) };
+      return swaySummedWhenRead({ name: c?.name ?? `#${id}`, result, deadFactors: deadIds.map((d) => factors.filter((f) => f.caseId === d).reduce((s, f) => s + f.factor, 0)), seismic: factors.some((f) => quake.has(f.caseId) && f.factor !== 0) }, factors);
     });
     return { sets, basis: 'combinations', dead };
   }

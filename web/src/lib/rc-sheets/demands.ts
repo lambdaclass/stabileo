@@ -700,6 +700,7 @@ export function uncoveredPairs<T extends MomentPair>(ends: readonly MomentPair[]
 
 export function columnDemands(m: DemandInput): ColumnDemand[] {
   const inc = incidence(m);
+  const swayForces = new Map<AnalysisResults3D, Map<number, ElementForces3D>>();
   const out: ColumnDemand[] = [];
   const deadBy = (m.dead ?? []).map((r) => new Map(r.elementForces.map((f) => [f.elementId, f])));
   const floorNodes = slabNodes(m);
@@ -732,7 +733,11 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
       const missing: string[] = [];
       const endMoments = (r: AnalysisResults3D | undefined, k: SoftFactor) => {
         if (!r) return undefined;
-        const by = new Map(r.elementForces.map((f) => [f.elementId, f]));
+        let by = swayForces.get(r);
+        if (!by) {
+          by = new Map(r.elementForces.map((f) => [f.elementId, f]));
+          swayForces.set(r, by);
+        }
         const lb = at(by.get(bottom.e.id), bottom.forward, 'bottom'), lt = at(by.get(top.e.id), top.forward, 'top');
         return lb && lt ? { mxTop: lt.my * k.moment, mxBot: lb.my * k.moment, myTop: lt.mz * k.moment, myBot: lb.mz * k.moment } : undefined;
       };

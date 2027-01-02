@@ -32,6 +32,13 @@ export function swayParts(factors: ReadonlyArray<{ caseId: number; factor: numbe
   return { ...(lateral ? { lateral } : {}), ...(quake ? { quake } : {}), ...(firstOrder ? { firstOrder } : {}) };
 }
 
+/** A set whose wind, earthquake and first-order sums are made once, when one of them is first read: only the demands need them, and an edit of bars reuses those. */
+export function swaySummedWhenRead(set: DemandSet, factors: ReadonlyArray<{ caseId: number; factor: number }>): DemandSet {
+  let parts: ReturnType<typeof swayParts> | undefined;
+  const read = (k: 'lateral' | 'quake' | 'firstOrder') => ({ enumerable: true, get: () => (parts ??= swayParts(factors, set.result))[k] });
+  return Object.defineProperties({ ...set }, { lateral: read('lateral'), quake: read('quake'), firstOrder: read('firstOrder') });
+}
+
 /** Each column element's storey read for sway from the sets' first-order states; `kMin` the least sway k the design takes for ΣPc. */
 export function sheetStoreys(columns: readonly number[], sets: readonly DemandSet[], kMin: number): Map<number, SheetStoreyStability> {
   const out = new Map<number, SheetStoreyStability>();

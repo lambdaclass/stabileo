@@ -3,7 +3,8 @@
  * how far they have got, and out of date (not designed again) when what they were designed from
  * changes. A bar layout adopted in them is their own edit and makes them no older.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import * as sway from '../rc-sheets-sway';
 import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
@@ -29,7 +30,7 @@ beforeEach(() => {
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
 /** A two-span 30×60 beam on three 40×40 columns, 3 m high, fixed at their feet, under 1,2 D + 1,6 L. */
-function solvedFrame() {
+function solvedFrame(wind = false) {
   const conc = modelStore.addMaterial({ name: 'H-30', e: 27000, nu: 0.2, rho: 25, fy: 30, fc: 30 });
   const col = modelStore.addSection({ name: '40×40', a: 0.16, iy: 0.4 ** 4 / 12, iz: 0.4 ** 4 / 12, j: 0.1406 * 0.4 ** 4, b: 0.4, h: 0.4, shape: 'rect' } as never);
   const bm = modelStore.addSection({ name: '30×60', a: 0.18, iy: 0.3 * 0.6 ** 3 / 12, iz: 0.6 * 0.3 ** 3 / 12, j: 0.0037, b: 0.3, h: 0.6, shape: 'rect' } as never);
@@ -44,6 +45,11 @@ function solvedFrame() {
   const L = modelStore.model.loadCases.find((c) => c.type === 'L')!.id;
   for (const b of beams) { modelStore.addDistributedLoad3D(b, 0, 0, -30, -30, undefined, undefined, D); modelStore.addDistributedLoad3D(b, 0, 0, -10, -10, undefined, undefined, L); }
   modelStore.addCombination('1.2D + 1.6L', [{ caseId: D, factor: 1.2 }, { caseId: L, factor: 1.6 }]);
+  if (wind) {
+    const W = modelStore.addLoadCase('Wind', 'W');
+    modelStore.addNodalLoad3D(top[0]!, 60, 0, 0, 0, 0, 0, W);
+    modelStore.addCombination('D + W', [{ caseId: D, factor: 1 }, { caseId: W, factor: 1 }]);
+  }
   recognizePhysicalElements();
   const all = modelStore.solve3D(false, false, true);
   if (!all || typeof all === 'string') throw new Error(String(all));
@@ -64,6 +70,29 @@ describe('designing the sheets on asking', () => {
     expect(rows.beam.length).toBeGreaterThan(0);
     expect(rows.column.length).toBeGreaterThan(0);
     expect(rows.beam.map((r) => r.key)).toEqual(buildSheetRows().beam.map((r) => r.key));
+  });
+
+  it('reuses lateral demands on a bar edit and rebuilds them on a demand option change', () => {
+    solvedFrame(true);
+    const parts = vi.spyOn(sway, 'swayParts');
+    try {
+      setRcOption('faces', false);
+      const first = buildSheetRows();
+      const wind = first.column[0]!.demand.cases.find(c => c.combo === 'D + W')!.sway;
+      expect(wind).toBeDefined();
+      expect(parts).toHaveBeenCalled();
+      parts.mockClear();
+      const beam = first.beam[0]!;
+      setAdopted(beam.key, beam.proposed);
+      expect(buildSheetRows().column.map(r => r.demand)).toEqual(first.column.map(r => r.demand));
+      expect(parts).not.toHaveBeenCalled();
+      setRcOption('faces', true);
+      const fresh = buildSheetRows();
+      expect(parts).toHaveBeenCalled();
+      expect(fresh.column[0]!.demand.cases.find(c => c.combo === 'D + W')!.sway).toEqual(wind);
+    } finally {
+      parts.mockRestore();
+    }
   });
 
   it('a new project lets go of the last design: no row is designed again from its demands', async () => {
