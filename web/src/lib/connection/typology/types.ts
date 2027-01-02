@@ -15,8 +15,8 @@ export type V3 = { x: number; y: number; z: number };
 
 export interface JointSection { name: string; d: number; bf: number; tf: number; tw: number; r?: number; A: number; Fy: number; Fu: number; /** The catalogue's shape: I, H, U, L, RHS, CHS… */ shape?: string }
 
-/** What a member brings to the joint in one combination: axial (+ tension) and shear, kN, and its strong-axis moment as a vector on the joint, kN·m. */
-export interface JointActions { N: number; V: number; M: V3 }
+/** What a member brings to the joint in one combination: axial (+ tension) and shear, kN, and its strong-axis moment as a vector on the joint, kN·m; `force` and `moment`, the whole of what the joint does to it, in upright axes: over every member, the reaction. */
+export interface JointActions { N: number; V: number; M: V3; force?: V3; moment?: V3 }
 
 export interface JointMember {
   id: number;

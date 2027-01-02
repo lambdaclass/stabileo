@@ -15,7 +15,9 @@ import { detectJoints } from '../engine/connection-design';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
+import { memberOffsetAt } from '../engine/member-offsets';
 import { memberSectionAt } from '../section/variable';
+import { add, cross } from '../connection/typology/shared';
 import { proposeAndSize, type JointActions, type JointMember, type JointSection, type TypologyContext, type TypologyDesign, type TypologyParams } from '../connection/typology';
 
 type At = { x: number; y: number; z: number };
@@ -67,14 +69,17 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
     const dir = { x: d.x / L, y: d.y / L, z: d.z / L }, inclination = (Math.asin(Math.max(-1, Math.min(1, dir.z))) * 180) / Math.PI;
     const kind: JointMember['kind'] = Math.abs(inclination) > 70 ? 'column' : (e.type === 'truss' || (Math.abs(inclination) > 20)) ? 'brace' : 'beam';
     const axes = atI ? axesOf(e, n, o) : axesOf(e, o, n), along = (a: readonly number[], k: number) => ({ x: a[0]! * k, y: a[1]! * k, z: a[2]! * k });
-    const actions: JointActions[] = [];
+    const actions: JointActions[] = [], none = along([0, 0, 0], 0), s = atI ? 1 : -1;
+    const whole = (a: number, b: number, c: number) => (axes ? along([0, 1, 2].map((k) => a * axes.ex[k]! + b * axes.ey[k]! + c * axes.ez[k]!), s) : none);
+    const arm = flat ? none : memberOffsetAt(e, nodeId, modelStore.nodes, modelStore.sections);
     let N = 0, V = 0, M = 0, Mw = 0;
     for (const r of forces) {
       const f = r.elementForces?.find((x) => x.elementId === id);
-      if (!f) { actions.push({ N: 0, V: 0, M: along([0, 0, 0], 0) }); continue; }
+      if (!f) { actions.push({ N: 0, V: 0, M: none, force: none, moment: none }); continue; }
       const n0 = atI ? f.nStart : f.nEnd, v0 = atI ? Math.hypot(f.vyStart, f.vzStart) : Math.hypot(f.vyEnd, f.vzEnd), m0 = Math.abs(atI ? f.myStart : f.myEnd);
       if (Math.abs(n0) > Math.abs(N)) N = n0;
-      actions.push({ N: n0, V: v0, M: along(axes?.ey ?? [0, 0, 0], atI ? f.myStart : -f.myEnd) });
+      const force = atI ? whole(-f.nStart, f.vyStart, f.vzStart) : whole(-f.nEnd, f.vyEnd, f.vzEnd), turning = atI ? whole(f.mxStart, f.myStart, f.mzStart) : whole(f.mxEnd, f.myEnd, f.mzEnd);
+      actions.push({ N: n0, V: v0, M: along(axes?.ey ?? [0, 0, 0], atI ? f.myStart : -f.myEnd), force, moment: add(turning, cross(arm, force)) });
       V = Math.max(V, v0); M = Math.max(M, m0); Mw = Math.max(Mw, Math.abs(atI ? f.mzStart : f.mzEnd));
     }
     const released = (atI ? e.releaseI : e.releaseJ)?.[flat ? 'mz' : 'my'] === true;
@@ -157,5 +162,5 @@ export function jointState(j: { nodeId: number; elementIds: number[] }) {
   const c = jointDesignStore.choicesFor(j.nodeId);
   const d = c.typology ? jointDesignStore.designFor(j.nodeId, j.elementIds) : null;
   const worst = d?.typology ? Math.max(0, ...d.typology.checks.map((x) => x.ratio)) : null;
-  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null, ...(d?.typology?.unresolvedMoment ? { unresolvedMoment: d.typology.unresolvedMoment } : {}) };
+  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null, assumptions: d?.typology?.assumptions ?? [], ...(d?.typology?.unresolvedMoment ? { unresolvedMoment: d.typology.unresolvedMoment } : {}) };
 }
