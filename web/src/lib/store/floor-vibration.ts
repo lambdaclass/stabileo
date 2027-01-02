@@ -9,6 +9,7 @@ import { assessFloor, COMFORT, dampingOf, liveShare, slabInertia, uncrackedInert
 import { floorVibrationOf, type FloorVibrationSettings } from '../model/floor-vibration';
 import { floorBays, type FloorBayGeometry } from '../steel-sheets/floor-bays';
 import type { SheetPiece } from '../steel-sheets/sheet';
+import { formHeight } from '../engine/design/materials/composite';
 import type { BeamSpec } from '../engine/codes/brazil/nbr8800/composite-beam';
 
 export type FloorSettings = Required<Omit<FloorVibrationSettings, 'tc' | 'hF' | 'mass'>> & Pick<FloorVibrationSettings, 'tc' | 'hF' | 'mass'>;
@@ -69,7 +70,7 @@ function assess(bay: FloorBayGeometry, secondary: readonly SheetPiece[], main: r
   if (bay.irregular) return gap('irregular');
   if (!tc) return gap('slab');
   if (mass === undefined) return gap('mass');
-  const slab = { tc, hF: s.hF ?? spec?.deck?.hF ?? 0, light: s.light };
+  const slab = { tc, hF: s.hF ?? (spec ? formHeight(spec) : 0), light: s.light };
   const inertia = (pieces: readonly SheetPiece[], L: number, spacing: number, oneSided: boolean) => {
     const each = pieces.map((p) => { const sec = modelStore.sections.get(p.sectionId), shape = sec && steelShape(sec as never, 250); return shape && shape.iy > 0 && shape.a > 0 ? uncrackedInertia(shape, slab, L, spacing, oneSided) : 0; });
     return Math.min(...each);

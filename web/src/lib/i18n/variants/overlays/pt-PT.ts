@@ -628,6 +628,7 @@ const overlay: Record<string, string> = {
   "mat.composite.casting": "Casos de carga que atuam antes do endurecimento do betão (todas as vigas não escoradas)",
   "mat.composite.deck": "Altura da cofragem de aço (m)",
   "mat.composite.hint": "Um elemento de aço torna-se misto: pilar preenchido com betão, perfil revestido de betão armado, ou viga sob laje com conectores.",
+  "mat.composite.precastHint": "Espessura da pré-laje de betão sobre a qual a laje é concretada, apoiada na mesa. A espessura da laje passa a ser o betão lançado acima dela: a pré-laje dá altura, e só esse betão trabalha à compressão. Vazio: sem pré-laje.",
   "mat.composite.ribs": "Nervuras da cofragem",
   "mat.lead": "Madeira (CIRSOC 601, NBR 7190-1), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-betão (NBR 8800, AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.",
   "mat.save": "Guardar",

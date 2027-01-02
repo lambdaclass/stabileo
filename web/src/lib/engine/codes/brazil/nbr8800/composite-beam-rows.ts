@@ -1,6 +1,6 @@
 /** The check rows of a composite beam by NBR 8800:2024 Annex L. */
 import type { CheckRow } from '../../../../design-contract';
-import type { SteelShape } from '../../../design/materials/composite';
+import { formHeight, type SteelShape } from '../../../design/materials/composite';
 import { beamStrength, leastInteraction, slabShear, type BeamSpec, type BeamStrength } from './composite-beam';
 import { E_STEEL } from './composite-column';
 import { inp, Rows, shearRow, steelMember, type NbrCompositeDemand, type NbrCompositeGeometry } from './composite-rows';
@@ -47,12 +47,30 @@ function elasticRows(rows: Rows, s: SteelShape, spec: BeamSpec, b: BeamStrength,
   }
 }
 
+/**
+ * L.2.7-b beside precast concrete forms, and L.4.1 for studs whose length is stated. The head has to clear the
+ * bars that lie on the form, whose place is not read: a stud less than its diameter over the form is left open.
+ */
+function studRows(rows: Rows, spec: BeamSpec, studs: NonNullable<BeamSpec['studs']>, bf: number): void {
+  const d = studs.d * 1e3, tp = spec.deck ? 0 : (spec.precast?.h ?? 0) * 1e3, hcs = studs.h === undefined ? undefined : studs.h * 1e3;
+  if (tp > 0) {
+    rows.add('precastFlange', 'Flange width beside the precast form', 'L.2.7-b', 'bf ≥ max(tp + Ø + 40 mm; 140 mm)', Math.max(tp + d + 40, 140), bf * 1e3, 'mm', [inp('tp', tp, 'mm'), inp('Ø', d, 'mm')]);
+    if (hcs === undefined || hcs > tp && hcs < tp + d) rows.hold('precastStud', 'Stud above the precast form', 'L.2.7-b', 'hcs > tp', 'notVerified');
+    else rows.above('precastStud', 'Stud above the precast form', 'L.2.7-b', 'hcs > tp', tp, hcs, 'mm');
+  }
+  if (hcs === undefined) return;
+  rows.add('studLength', 'Stud length', 'L.4.1', 'hcs ≥ 4·Ø', 4 * d, hcs, 'mm', []);
+  const top = (formHeight(spec) + spec.tc) * 1e3;
+  rows.add('studLength', 'Stud length', 'L.4.1', 'hcs + 10 mm ≤ tp + tc', hcs + 10, top, 'mm', []);
+}
+
 export function beamRows(s: SteelShape, spec: BeamSpec, geo: NbrCompositeGeometry, demands: readonly NbrCompositeDemand[]): CheckRow[] {
   const rows = new Rows(), m = s.kind === 'I' && s.tf && s.tw ? steelMember(s, geo) : null;
   if (!m) { rows.hold('beamShape', 'Composite beam', 'L.1.1', 'I', 'unsupported'); return rows.list(); }
   const web = m.sec.h / m.sec.tw, root = Math.sqrt(E_STEEL / s.fy), elastic = web > 3.76 * root;
   if (web > 5.7 * root) { rows.hold('beamShape', 'Composite beam', 'L.2.3.1.2', `h/tw = ${web.toFixed(1)} > 5,70·√(E/fy) = ${(5.7 * root).toFixed(1)}`, 'unsupported'); return rows.list(); }
   if (spec.deck && (spec.deck.hF > 0.075 || spec.tc < 0.05)) { rows.hold('beamShape', 'Composite beam', 'L.2.6.1', 'hF ≤ 75 mm; tc ≥ 50 mm', 'unsupported'); return rows.list(); }
+  if (!spec.deck && (spec.precast?.h ?? 0) > 0.075) { rows.hold('beamShape', 'Composite beam', 'L.2.7-a', 'tp ≤ 75 mm', 'unsupported'); return rows.list(); }
   const b = beamStrength(s, spec), sag = Math.max(0, ...demands.map((d) => d.mStrong));
   const steps = [
     `fyd = ${(s.fy / GAMMA_A1).toFixed(1)} MPa, ηc·fcd = ${b.fcd.toFixed(2)} MPa`, `Fhd = min(Aa·fyd; 0,85·ηc·fcd·b·tc) = ${b.Fhd.toFixed(0)} kN`,
@@ -77,6 +95,7 @@ export function beamRows(s: SteelShape, spec: BeamSpec, geo: NbrCompositeGeometr
     const thin = 2.5 * m.sec.tf, d = spec.studs.d * 1e3;
     if (d > thin && !(spec.deck && d > 19)) rows.hold('studSize', 'Stud diameter', 'L.4.4.1', `Ø = ${d.toFixed(0)} mm > 2,5·tf = ${thin.toFixed(1)} mm`, 'notVerified');
     else rows.add('studSize', 'Stud diameter', spec.deck ? 'L.2.6.1' : 'L.4.4.1', spec.deck ? 'Ø ≤ min(2,5·tf; 19 mm)' : 'Ø ≤ 2,5·tf', d, spec.deck ? Math.min(thin, 19) : thin, 'mm', []);
+    studRows(rows, spec, spec.studs, s.b);
   }
   if (spec.asT === undefined) rows.hold('slabShear', 'Longitudinal shear in the slab', 'L.1.3.4', 'As/s', 'notVerified');
   else {

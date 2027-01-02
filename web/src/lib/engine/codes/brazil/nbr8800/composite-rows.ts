@@ -26,6 +26,11 @@ export class Rows {
       ...(dm ? { combination: dm.comboName, location: `x = ${dm.x.toFixed(2)} m` } : {}), ...(steps.length ? { derivation: steps } : {}),
     });
   }
+  /** A length that has to pass a limit: reaching it is not enough. */
+  above(key: string, title: string, clause: string, formula: string, limit: number, value: number, unit: string): void {
+    this.add(key, title, clause, formula, limit, value, unit, []);
+    if (value <= limit) this.worst.set(key, { ...this.worst.get(key)!, status: 'fail' });
+  }
   hold(key: string, title: string, clause: string, formula: string, status: 'unsupported' | 'notVerified'): void {
     this.worst.set(key, { ...NBR8800_COMPOSITE, clause, title, titleKey: `check.composite.${key}`, formula, inputs: [], ratio: null, status });
   }

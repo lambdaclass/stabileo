@@ -18,12 +18,12 @@
   const nbrComposite = $derived(compositeRegulation().code === 'nbr-8800');
   let member = $state<number | null>(null);
   let ckind = $state<'none' | CompositeSpec['kind']>('none');
-  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hF: '', ribs: 'perpendicular', perRib: '1', asT: '', construction: '' });
+  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hs: '', hF: '', tp: '', ribs: 'perpendicular', perRib: '1', asT: '', construction: '' });
   function pick(id: number) {
     member = id;
     const c = (modelStore.elements.get(id) as { composite?: CompositeSpec } | undefined)?.composite;
     ckind = c?.kind ?? 'none';
-    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hF: c.deck ? String(c.deck.hF) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '', construction: c.construction ?? '' } : {}) };
+    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hs: c.studs?.h ? String(Math.round(c.studs.h * 1e6) / 1e3) : '', hF: c.deck ? String(c.deck.hF) : '', tp: c.precast ? String(c.precast.h) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '', construction: c.construction ?? '' } : {}) };
   }
   const casting = $derived(castingCases());
   function setCasting(id: number, on: boolean) {
@@ -36,8 +36,8 @@
     const spec: CompositeSpec | undefined = ckind === 'none' ? undefined
       : ckind === 'filled' ? { kind: 'filled', fc }
       : ckind === 'encased' ? { kind: 'encased', fc, b: num(cf.b!) ?? 0.4, h: num(cf.h!) ?? 0.4, ...(num(cf.as!) ? { rebar: { as: num(cf.as!)! / 1e4, fy: num(cf.fy!) ?? 420 } } : {}) }
-      : { kind: 'beam', fc, bEff: num(cf.bEff!) ?? 1, tc: num(cf.tc!) ?? 0.1, ...(num(cf.n!) ? { studs: { count: Math.round(num(cf.n!)!), d: (num(cf.d!) ?? 19) / 1000, fu: num(cf.fu!) ?? 450 } } : {}),
-        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}), ...(cf.construction ? { construction: cf.construction as 'shored' | 'unshored' } : {}) };
+      : { kind: 'beam', fc, bEff: num(cf.bEff!) ?? 1, tc: num(cf.tc!) ?? 0.1, ...(num(cf.n!) ? { studs: { count: Math.round(num(cf.n!)!), d: (num(cf.d!) ?? 19) / 1000, fu: num(cf.fu!) ?? 450, ...(num(cf.hs!) ? { h: num(cf.hs!)! / 1000 } : {}) } } : {}),
+        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : num(cf.tp!) ? { precast: { h: num(cf.tp!)! } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}), ...(cf.construction ? { construction: cf.construction as 'shored' | 'unshored' } : {}) };
     modelStore.setElementDesign(member, { composite: spec });
     onsaved?.(member);
   }
@@ -66,7 +66,9 @@
         {:else if ckind === 'beam'}
           <label>{t('mat.composite.bEff')} <input inputmode="decimal" bind:value={cf.bEff} data-testid="mat-composite-beff" /></label><label>{t('mat.composite.tc')} <input inputmode="decimal" bind:value={cf.tc} /></label>
           <label>{t('mat.composite.studs')} <input inputmode="numeric" bind:value={cf.n} /></label><label>Ø (mm) <input inputmode="decimal" bind:value={cf.d} /></label><label>Fu (MPa) <input inputmode="decimal" bind:value={cf.fu} /></label>
-          <label>{t('mat.composite.deck')} <input inputmode="decimal" bind:value={cf.hF} data-testid="mat-composite-deck" /></label>
+          {#if nbrComposite && num(cf.n!)}<label><span>{t('mat.composite.studHeight')}<InfoTip text={t('mat.composite.studHeightHint')} /></span> <input inputmode="decimal" bind:value={cf.hs} data-testid="mat-composite-stud-height" /></label>{/if}
+          {#if !num(cf.tp!)}<label>{t('mat.composite.deck')} <input inputmode="decimal" bind:value={cf.hF} data-testid="mat-composite-deck" /></label>{/if}
+          {#if !num(cf.hF!)}<label><span>{t('mat.composite.precast')}<InfoTip text={t('mat.composite.precastHint')} /></span> <input inputmode="decimal" bind:value={cf.tp} data-testid="mat-composite-precast" /></label>{/if}
           {#if num(cf.hF!)}
             <label>{t('mat.composite.ribs')} <select bind:value={cf.ribs} data-testid="mat-composite-ribs"><option value="perpendicular">{t('mat.composite.ribsAcross')}</option><option value="parallel">{t('mat.composite.ribsAlong')}</option></select></label>
             {#if cf.ribs !== 'parallel'}<label>{t('mat.composite.perRib')} <input inputmode="numeric" bind:value={cf.perRib} /></label>{/if}

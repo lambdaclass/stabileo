@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 5856 rows for the fast tier: 5842 are compared and 14 are kept for the record only. Of the 5447 comparisons of loads, steel and concrete, 5257 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
+The reference writes 5893 rows for the fast tier: 5879 are compared and 14 are kept for the record only. Of the 5484 comparisons of loads, steel and concrete, 5294 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 309 checks of the code a project designs to: 309 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,15 +18,15 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 1213 |
+| fail → fail | 1216 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 1739 |
+| ok → ok | 1757 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
-| withheld → withheld | 139 |
+| withheld → withheld | 140 |
 
 ## basis
 
@@ -168,7 +168,7 @@ What the reference expects of each verdict row and what the product answered. A 
 | `cirsoc301-2018` | AR | cirsoc-301 | 2018 | experimental | yes | 1 of 1 | 11 of 18 | 83 of 86 |  | 1 | 2 |
 | `aisc360-22` | US | aisc-360 | 2022 | experimental | yes | 0 of 1 | 11 of 18 | 103 of 106 |  | 1 | 2 |
 | `nsr10-f2` | CO | nsr-10-f | 2010 | experimental | yes | 1 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
-| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 11 of 18 | 100 of 106 |  | 1 | 5 |
+| `nbr8800-2024` | BR | nbr-8800 | 2024 | experimental | yes | 0 of 1 | 11 of 18 | 137 of 143 |  | 1 | 5 |
 | `nbr8800-2008` | BR | nbr-8800 | 2008 | experimental | yes | 0 of 1 | 10 of 18 | 77 of 84 |  | 1 | 6 |
 | `e090-2006` | PE | e-090 | 2006 | experimental | yes | 1 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
 | `nch427-2016` | CL | nch-427-1 | 2016 | experimental | yes | 0 of 1 | 10 of 18 | 81 of 84 |  | 1 | 2 |
