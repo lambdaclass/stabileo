@@ -22,6 +22,7 @@
  */
 import { cross, dot, norm, unit, type Vec3 } from '../edit/affine';
 import type { MeshInput, MeshOutput } from '../edit/mesher';
+import { outerSides } from '../building/solid-strips';
 
 export interface PlateMeshSpec {
   /** Target element size, m. */
@@ -86,11 +87,12 @@ export interface PlateSurface {
   /** A slab raised (or lowered, negative) from its storey's level, m: its face goes there, on the same nodes. */
   rise?: number;
   /**
-   * Parts of the plate of another thickness, as a waffle slab's solid drop panels at its columns:
-   * each an outline in plan and its thickness, m. Every mesh gives the shells inside it that
-   * thickness, and the face offset that goes with it.
+   * Parts of the plate of another thickness, as a waffle slab's solid drop panels at its columns or
+   * a ribbed slab's solid strips over its beams: each an outline in plan and its thickness, m.
+   * Every mesh gives the shells inside it that thickness, and the face offset that goes with it;
+   * it also follows the sides of a `strip`, which can be narrower than a cell.
    */
-  zones?: Array<{ outline: Array<[number, number]>; thickness: number; kind?: 'drop' }>;
+  zones?: Array<{ outline: Array<[number, number]>; thickness: number; kind?: 'drop' | 'strip' }>;
   /** Set when the current mesh was made: what it was made from, and what it is. */
   meshed?: {
     signature: string; cells: number; quality: MeshQuality;
@@ -384,7 +386,7 @@ export function memberChains(m: PlateModel, owned: ReadonlySet<number>): Array<[
  * plane inside the plate come back as the point where they cross; nodes of other things on the
  * plate as points. `owned` are the nodes the plate's own mesh created, which do not count.
  */
-export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; bare?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]>; walls?: ReadonlyArray<readonly [number, number]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]>; bare?: Vec3[] } {
+export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; bare?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]>; walls?: ReadonlyArray<readonly [number, number]>; sides?: ReadonlyArray<readonly [Vec3, Vec3]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]>; bare?: Vec3[] } {
   const chains = opts.chains ?? memberChains(m, owned);
   const pos = (id: number) => v3(m.nodes.get(id)!);
   const points: Vec3[] = [];
@@ -420,6 +422,10 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     segments.push([pa, pb]);
     external.add(a); external.add(b);
   }
+  for (const [pa, pb] of opts.sides ?? []) for (const [p, q] of cutAtCrossings(pa, pb, segments, geo.frame)) {
+    const mid: Vec3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+    if (insidePlate(geo, mid) && !onOutline(geo, mid) && !segments.some(([sa, sb]) => alongSegment(mid, sa, sb, WALL_ON_MEMBER))) segments.push([p, q]);
+  }
   for (const id of external) {
     if (owned.has(id) || loopNodes.has(id)) continue;
     const p = pos(id);
@@ -436,6 +442,12 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     if (inPlane(p) && (onOutline(geo, p) || insidePlate(geo, p))) { points.push(p); if (opts.bare?.has(id)) bare.push(p); }
   }
   return { points, segments: joinCollinear(segments), ...(bare.length ? { bare } : {}) };
+}
+
+/** The sides of a slab's solid strips, which its mesh follows: a strip can be narrower than a cell. */
+export function stripSides(surface: Pick<PlateSurface, 'zones'> | null, geo: PlateGeometry): Array<[Vec3, Vec3]> {
+  const z = geo.outer[0]?.[2] ?? 0;
+  return outerSides((surface?.zones ?? []).filter((s) => s.kind === 'strip').map((s) => s.outline)).map(([a, b]) => [[a.x, a.y, z], [b.x, b.y, z]]);
 }
 
 const WALL_ON_MEMBER = 0.02;
@@ -506,6 +518,17 @@ function alongSegment(p: Vec3, a: Vec3, b: Vec3, tol: number): boolean {
   if (t < -1e-9 || t > 1 + 1e-9) return false;
   const q: Vec3 = [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t];
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= tol;
+}
+
+/** The segment `a`→`b` cut where it crosses any of these. */
+function cutAtCrossings(a: Vec3, b: Vec3, others: ReadonlyArray<readonly [Vec3, Vec3]>, f: PlateFrame): Array<[Vec3, Vec3]> {
+  const [p, q] = [to2(f, a), to2(f, b)];
+  const at = others.filter(([c, d]) => crossesInside(a, b, c, d, f)).map(([c, d]) => {
+    const [r, s] = [to2(f, c), to2(f, d)], e = [s[0] - r[0], s[1] - r[1]] as const, u = [q[0] - p[0], q[1] - p[1]] as const;
+    return ((r[0] - p[0]) * e[1] - (r[1] - p[1]) * e[0]) / (u[0] * e[1] - u[1] * e[0]);
+  });
+  const ts = [0, ...at.sort((x, y) => x - y), 1], on = (t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  return ts.slice(1).flatMap((t, k): Array<[Vec3, Vec3]> => (t - ts[k]! > 1e-9 ? [[on(ts[k]!), on(t)]] : []));
 }
 
 /** Pieces of one straight line joined end to end into one, so a member cut at a node reads as the member it was. */

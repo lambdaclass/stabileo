@@ -125,6 +125,10 @@ cuadrilátero**. Se le asigna material y espesor.
 - **Offset de losa/muro (excéntrico):** desplaza el plano medio de la placa, por ejemplo para
   alinear la cara superior de la losa con el nivel de piso. Se define en
   **Especificaciones › Superficies**.
+- **Macizo en vigas:** una losa nervurada o casetonada puede ser maciza a lo largo de las vigas y los
+  muros en que apoya, hasta un ancho medido desde sus caras. La malla, el peso, los nervios y sus
+  barras la siguen, también cuando se agrega o se mueve una viga. Se define junto con los nervios, en
+  **Edificio** o en **Especificaciones › Superficies**; con 0, los nervios llegan hasta la viga.
 
 > **Cómo se conectan las placas con las barras:** sólo a través de **nodos compartidos**. Una
 > viga que pasa por debajo de una losa sin compartir nodos con ella no está conectada. El panel

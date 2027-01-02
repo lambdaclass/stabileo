@@ -209,6 +209,12 @@ function slabPieces(r: SlabRow, o: PieceOptions, R: BendRules): ScheduleElement 
 }
 
 /** The bars round a slab's openings, both sides of each, as their own element beside the panel's layers or its level's packages. */
+/** The lengths of a rib clear of the solid strips it runs into, m. */
+function ribStretches(line: { length: number; solid?: ReadonlyArray<readonly [number, number]> }): number[] {
+  const cuts = [0, ...(line.solid ?? []).flat(), line.length];
+  return cuts.flatMap((x, k) => (k % 2 === 1 && x - cuts[k - 1]! > 1e-3 ? [x - cuts[k - 1]!] : []));
+}
+
 /**
  * A ribbed slab's ribs as their bars: in every rib its bottom bars from edge to edge, its top bars over
  * each stretch it hogs, run on by their development each side within the rib, and its stirrups where
@@ -220,7 +226,7 @@ export function ribPieces(r: SlabRow, R: BendRules): ScheduleElement {
     return rib.demand.lines.flatMap((line) => [
       { kind: 'ribBottom' as const, count: a.bottom.count, shape: straightBar(Math.max(0.1, line.length - 2 * cover), a.bottom.dia, R) },
       ...line.hog.map(([x0, x1]) => ({ kind: 'ribTop' as const, count: a.top.count, shape: straightBar(Math.max(0.1, Math.min(line.length, x1 + rib.ld.top) - Math.max(0, x0 - rib.ld.top)), a.top.dia, R) })),
-      ...(st ? [{ kind: 'stirrup' as const, count: Math.floor(line.length / st.spacing) + 1, shape: hoop(rib.demand.bw - 2 * cover - st.dia / 1000, rib.demand.h - 2 * cover - st.dia / 1000, st.dia, R) }] : []),
+      ...(st ? [{ kind: 'stirrup' as const, count: ribStretches(line).reduce((n, L) => n + Math.floor(L / st.spacing) + 1, 0), shape: hoop(rib.demand.bw - 2 * cover - st.dia / 1000, rib.demand.h - 2 * cover - st.dia / 1000, st.dia, R) }] : []),
     ]);
   });
   return { key: `${r.key}:ribs`, name: r.name, level: r.level, family: 'slab', pieces };

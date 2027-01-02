@@ -48,7 +48,8 @@ import { anchorageFunctions } from '../codes/cirsoc201/anchorage';
 import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-basis';
 import { boundaryLoops } from '../model/mesh-boundary';
 import { plateSurfaceOf } from '../model/physical/plate';
-import { mergeBoxes, waffleVoids } from '../sheets/plans/waffle-voids';
+import { coverBoxes } from '../model/plan-boxes';
+import { waffleVoids } from '../sheets/plans/waffle-voids';
 import { SLAB_LAYERS, slabBreakdown, slabLayerPlan, slabMarks, type PlanSlabPanel } from '../sheets/plans/slab-plan';
 import { storedDecisions } from './design-decisions';
 import { savedLinePieces } from './beam-line-store';
@@ -333,7 +334,7 @@ function waffleOf(g: ReturnType<typeof physicalGroups>[number], loops: Array<Arr
     const ps = q.nodes.map((n) => m.nodes.get(n)!).filter(Boolean);
     return [{ x0: Math.min(...ps.map((p) => p.x)), x1: Math.max(...ps.map((p) => p.x)), y0: Math.min(...ps.map((p) => p.y)), y1: Math.max(...ps.map((p) => p.y)) }];
   });
-  const solids = mergeBoxes(solidBoxes);
+  const solids = coverBoxes(solidBoxes).map(({ from: _, ...box }) => box);
   const voids = waffleVoids({ loops, solids, spacingX: rib.spacingX, spacingY: rib.spacingY ?? rib.spacingX, ribWidth: rib.ribBottom });
   const cm = (v: number) => Math.round(v * 100);
   return { voids, solids, label: `${cm(rib.h - rib.c)}+${cm(rib.c)} · ${cm(rib.spacingX)}×${cm(rib.spacingY ?? rib.spacingX)}` };

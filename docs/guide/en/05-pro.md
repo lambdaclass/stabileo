@@ -120,6 +120,10 @@ quadrilateral**. It is given a material and a thickness.
   in **Specifications › Surfaces**.
 - **Shell offset (eccentric):** shifts the plate's mid-plane, for instance to line up the top face
   of the slab with the floor level. It is set in **Specifications › Surfaces**.
+- **Solid over beams:** a ribbed or waffle slab can be solid along the beams and walls it rests on,
+  to a width measured from their faces. The mesh, the weight, the ribs and their bars follow it, and
+  so they do when a beam is added or moved. It is set with the slab's ribs, in **Building** or in
+  **Specifications › Surfaces**; at 0 the ribs reach the beam.
 
 > **How plates connect to members:** only through **shared nodes**. A beam running under a slab
 > without sharing nodes with it is not connected. The panel warns when a plate has a loose corner.

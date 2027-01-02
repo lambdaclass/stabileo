@@ -20,7 +20,7 @@
   <section class="rsr" data-testid="rc-rib" data-status={r.status}>
     <h5>{tp('rcSheets.ribs.title', { name: r.name, n: r.demand.lines.length, bw: fmt(r.demand.bw * 100, 0), h: fmt(r.demand.h * 100, 0), s: fmt(r.demand.spacing * 100, 0) })}</h5>
     <RcSectionSvg drawing={drawingOf(r)} title={r.name} />
-    <p class="note" data-testid="rc-rib-bars">{tp('rcSheets.ribs.bars', { bottom: `${r.adopted.bottom.count}Ø${r.adopted.bottom.dia}`, top: `${r.adopted.top.count}Ø${r.adopted.top.dia}` })}{#if r.adopted.stirrups} · {r.adopted.stirrups.legs}·Ø{r.adopted.stirrups.dia} c/{fmt(r.adopted.stirrups.spacing * 100, 1)}{/if}{#if r.adopted.topping} · {tp('rcSheets.ribs.topping', { dia: r.adopted.topping.dia, s: fmt(r.adopted.topping.spacing * 100, 1) })}{/if}</p>
+    <p class="note" data-testid="rc-rib-bars">{tp('rcSheets.ribs.bars', { bottom: `${r.adopted.bottom.count}Ø${r.adopted.bottom.dia}`, top: `${r.adopted.top.count}Ø${r.adopted.top.dia}` })}{#if r.adopted.stirrups} · {r.adopted.stirrups.legs}·Ø{r.adopted.stirrups.dia} c/{fmt(r.adopted.stirrups.spacing * 100, 1)}{/if}{#if r.adopted.topping} · {tp('rcSheets.ribs.topping', { dia: r.adopted.topping.dia, s: fmt(r.adopted.topping.spacing * 100, 1) })}{/if}{#if r.adopted.strips} · {tp('rcSheets.ribs.strips', { dia: r.adopted.strips.dia, s: fmt(r.adopted.strips.spacing * 100, 1) })}{/if}</p>
     <RcChecks lines={r.verifications} kind="beam" />
     <RcSteps groups={r.steps} />
   </section>

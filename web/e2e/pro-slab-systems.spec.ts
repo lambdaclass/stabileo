@@ -53,6 +53,37 @@ test.describe('@smoke slab systems', () => {
     await expect.poll(async () => (await slab(page, name))?.spanAngle).toBeCloseTo(90, 6);
   });
 
+  test('a ribbed slab takes a width solid over its beams, and gives it back', async ({ pro: page }) => {
+    await loadModel(page, '3d-portal-frame');
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-shells').click();
+    await page.getByTestId('draw-plate').click();
+    const at = (id: number) => page.evaluate((n) => window.__stabileo.nodeScreenPos(n), id);
+    for (const n of [5, 6, 8, 7, 5]) { await page.waitForTimeout(80); const p = (await at(n))!; await page.mouse.click(p.x, p.y); }
+    await expect.poll(() => page.evaluate(() => window.__stabileo.plates().length)).toBe(1);
+    await page.getByTestId('draw-stop').click();
+    const name = (await groups(page)).find((g) => (g.data as { surface?: unknown } | undefined)?.surface)!.name;
+    const strips = async () => {
+      const surface = (await groups(page)).find((g) => g.name === name)?.data?.surface as { zones?: Array<{ kind?: string }> } | undefined;
+      return (surface?.zones ?? []).filter((z) => z.kind === 'strip').length;
+    };
+
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-surfaces').click();
+    const card = page.getByTestId('spec-plate-system');
+    await card.getByTestId(`plate-type-${name}`).selectOption('joist');
+    const solid = card.getByTestId(`slab-ribs-solid-${name}`);
+    await expect(solid).toBeVisible();
+    expect(await strips(), 'a slab is ribbed to its beams until asked otherwise').toBe(0);
+    await solid.fill('40');
+    await solid.press('Tab');
+    await expect.poll(async () => ((await slab(page, name))?.ribs as { solid?: number } | undefined)?.solid).toBeCloseTo(0.4, 6);
+    await expect.poll(strips).toBeGreaterThan(0);
+    await solid.fill('0');
+    await solid.press('Tab');
+    await expect.poll(strips).toBe(0);
+  });
+
   test('a joist slab drawn at 45° from the bar, turned from its list', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();
     await ribbonCmd(page, 'building');

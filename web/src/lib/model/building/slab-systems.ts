@@ -8,16 +8,18 @@
 import { modelStore } from '../../store/model.svelte';
 import { setSlabSystem } from '../../store/special-floors';
 import { addFloorLoadDef, removeFloorLoadDef, removeLoadZone } from '../../store/defined-loads';
-import { addPlateLoad, physicalPlates, plateEntry, setPlateProperties, setPlateZones } from '../../store/physical-plates';
-import { slabOutlines } from './slab-outlines';
+import { addPlateLoad, onBeforePlateAnalysis, plateEntry, setPlateProperties, setPlateZones } from '../../store/physical-plates';
+import { slabOutlines, type SlabOutline } from './slab-outlines';
 import { createUseZone, deadCaseId } from '../../store/use-zones';
 import { patchGroupData } from './declare';
-import { columnsAtLevel, distToSegment, type P2 } from './draw-on-plan';
+import { beamsAtLevel, columnsAtLevel, distToSegment, type P2 } from './draw-on-plan';
+import { wallsAtLevel } from './plan-supports';
+import { solidStrips, wholeBands, type Band, type Outline } from './solid-strips';
 import { insidePolygon } from './slab-panels';
 import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from './slab-catalogue';
 import { angleAxis, spanDegrees, type SpanDir } from './slab-span';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
-import { ribSystem, ribWeight } from './slab-ribs';
+import { outdateMeshesRibsMiss, ribSystem, ribWeight, syncSlabRibs } from './slab-ribs';
 import { ribbedGeometry, type Ribs } from './slab-weight';
 
 export { DEFAULT_RIBS, ribbedGeometry, type Ribs } from './slab-weight';
@@ -102,57 +104,87 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
   return m;
 }
 
+type SolidZone = { outline: Outline; thickness: number; kind: 'drop' | 'strip' };
+
+/** A waffle slab's solid heads over the columns it rests on: L/6 from each one's axis towards each neighbour, within the slab. */
+function dropPanels(poly: readonly P2[], z: number, h: number): SolidZone[] {
+  const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y);
+  const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  const cols = columnsAtLevel(z).map((c) => c.footprint.center).filter((c) => insidePolygon(c, poly) || poly.some((p, k) => distToSegment(c, p, poly[(k + 1) % poly.length]!) < 0.3));
+  const span = (c: P2, dir: [number, number]) => {
+    let best = Infinity;
+    for (const o of cols) {
+      const dx = o.x - c.x, dy = o.y - c.y, along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * -dir[1] + dy * dir[0]);
+      if (along > 0.3 && across < 0.5) best = Math.min(best, along);
+    }
+    return best;
+  };
+  return cols.flatMap((c): SolidZone[] => {
+    const reach = ([+1, -1] as const).map((s) => [span(c, [s, 0]), span(c, [0, s])]);
+    const ext = (l: number, other: number) => (Number.isFinite(l) ? l / 6 : Number.isFinite(other) ? other / 6 : 0);
+    const xp = ext(reach[0]![0]!, reach[1]![0]!), xm = ext(reach[1]![0]!, reach[0]![0]!), yp = ext(reach[0]![1]!, reach[1]![1]!), ym = ext(reach[1]![1]!, reach[0]![1]!);
+    const x0 = Math.max(box.x0, c.x - xm), x1 = Math.min(box.x1, c.x + xp), y0 = Math.max(box.y0, c.y - ym), y1 = Math.min(box.y1, c.y + yp);
+    return x1 - x0 < 0.1 || y1 - y0 < 0.1 ? [] : [{ outline: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], thickness: h, kind: 'drop' }];
+  });
+}
+
+const supportsAt = (z: number): Band[] => wholeBands([...beamsAtLevel(z), ...wallsAtLevel(z)]);
+
+/** Where a ribbed slab is solid as the model stands: a waffle's heads, and its strips over the beams and walls of its level. */
+function solidZones(o: SlabOutline, typology: string, ribs: Ribs, supports: (z: number) => Band[] = supportsAt): SolidZone[] {
+  const heads = typology === 'waffle' ? dropPanels(o.pts, o.z, ribs.h) : [];
+  if (!((ribs.solid ?? 0) > 0)) return heads;
+  const strips = solidStrips(o, ribs.solid!, supports(o.z), heads.map((h) => h.outline));
+  return [...heads, ...strips.map((outline): SolidZone => ({ outline, thickness: ribs.h, kind: 'strip' }))];
+}
+
 /**
- * A waffle slab's drop panels: solid, its full depth, about each column it rests on, reaching L/6
- * from the column's axis towards each neighbouring column (CIRSOC 201-2025 8.2.4, as ACI 318-19
- * 8.2.4), or as far towards a side with none as towards the other, within the slab. They are zones
- * of the plate of that thickness (`setPlateZones`); the ribs' weight made up over the whole slab is
- * taken off them by an area load, since there the shells already weigh the solid depth. Placed again
- * from scratch each time; none for a slab that is not a waffle.
+ * A ribbed slab's solid zones: a waffle's drop panels, its full depth about each column it rests on,
+ * reaching L/6 from the column's axis towards each neighbouring column (CIRSOC 201-2025 8.2.4, as
+ * ACI 318-19 8.2.4), or as far towards a side with none as towards the other, within the slab; and
+ * its strips over the beams and walls that carry it (`solid-strips.ts`). They are zones of the plate
+ * of that thickness (`setPlateZones`); the ribs' weight made up over the whole slab is taken off them
+ * by an area load, since there the shells already weigh the solid depth. Placed again from scratch
+ * each time; none for a slab without ribs.
  */
 export function seatDropPanels(groupId: number): number {
-  const e = physicalPlates().find((p) => p.id === groupId);
+  const e = plateEntry(groupId), o = e && slabOutlines().find((x) => x.id === groupId);
   if (!e) return 0;
   const d = e.group.data as { typology?: string; ribs?: Ribs; dropLoads?: number[] } | undefined;
   let n = 0;
   modelStore.batch(() => {
     for (const id of d?.dropLoads ?? []) if (modelStore.model.groups.has(id)) { const def = modelStore.model.groups.get(id)!; const zoneId = (def.data as { target?: { zoneId?: number } } | undefined)?.target?.zoneId; removeFloorLoadDef(id); if (zoneId !== undefined && modelStore.model.groups.has(zoneId)) removeLoadZone(zoneId); }
-    const geom = d?.typology === 'waffle' && d.ribs ? ribbedGeometry('waffle', d.ribs) : null;
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((id) => modelStore.nodes.get(id)).filter((p): p is NonNullable<typeof p> => !!p);
-    if (!geom || ns.length < 3) {
+    const geom = d?.ribs ? ribbedGeometry(d.typology, d.ribs) : null, holds = geom && (d?.typology === 'waffle' || (d?.ribs?.solid ?? 0) > 0);
+    if (!geom || !holds || !o) {
       setPlateZones(groupId, undefined);
       if (d?.dropLoads) patchGroupData(groupId, { dropLoads: undefined });
       return;
     }
-    const z = ns[0]!.z ?? 0;
-    const poly = ns.map((p) => ({ x: p.x, y: p.y }));
-    const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y);
-    const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-    const cols = columnsAtLevel(z).map((c) => c.footprint.center).filter((c) => insidePolygon(c, poly) || poly.some((p, k) => distToSegment(c, p, poly[(k + 1) % poly.length]!) < 0.3));
-    const span = (c: P2, dir: [number, number]) => {
-      let best = Infinity;
-      for (const o of cols) {
-        const dx = o.x - c.x, dy = o.y - c.y, along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * -dir[1] + dy * dir[0]);
-        if (along > 0.3 && across < 0.5) best = Math.min(best, along);
-      }
-      return best;
-    };
-    const zones: Array<{ outline: Array<[number, number]>; thickness: number; kind: 'drop' }> = [];
-    for (const c of cols) {
-      const reach = ([+1, -1] as const).map((s) => [span(c, [s, 0]), span(c, [0, s])]);
-      const ext = (l: number, other: number) => (Number.isFinite(l) ? l / 6 : Number.isFinite(other) ? other / 6 : 0);
-      const xp = ext(reach[0]![0]!, reach[1]![0]!), xm = ext(reach[1]![0]!, reach[0]![0]!), yp = ext(reach[0]![1]!, reach[1]![1]!), ym = ext(reach[1]![1]!, reach[0]![1]!);
-      const x0 = Math.max(box.x0, c.x - xm), x1 = Math.min(box.x1, c.x + xp), y0 = Math.max(box.y0, c.y - ym), y1 = Math.min(box.y1, c.y + yp);
-      if (x1 - x0 < 0.1 || y1 - y0 < 0.1) continue;
-      zones.push({ outline: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], thickness: geom.h, kind: 'drop' });
-    }
+    const zones = solidZones(o, d!.typology!, d!.ribs!);
     setPlateZones(groupId, zones);
     const dead = deadCaseId(), extra = ribbedModel(geom).extraWeight;
-    patchGroupData(groupId, { dropLoads: dead !== null && Math.abs(extra) > 1e-6 ? addDropLoads(e.name, z, zones, dead, -extra) : [] });
+    patchGroupData(groupId, { dropLoads: dead !== null && Math.abs(extra) > 1e-6 ? addDropLoads(e.name, o.z, zones, dead, -extra) : [] });
     n = zones.length;
   });
   return n;
 }
+
+const placed = (zones: ReadonlyArray<{ outline: ReadonlyArray<readonly [number, number]>; thickness: number }>) =>
+  JSON.stringify(zones.map((z) => [Math.round(z.thickness * 1e6), z.outline.map(([x, y]) => [Math.round(x * 1e5), Math.round(y * 1e5)])]));
+
+/** The slabs whose solid strips do not lie where their beams and walls are now, seated again; how many. */
+export function syncSolidStrips(): number {
+  const known = new Map<number, Band[]>(), supports = (z: number) => { const at = known.get(z) ?? supportsAt(z); known.set(z, at); return at; };
+  const moved = slabOutlines().filter((o) => {
+    const d = modelStore.model.groups.get(o.id)?.data as { typology?: string; ribs?: Ribs; surface?: { zones?: SolidZone[] } } | undefined;
+    if (!((d?.ribs?.solid ?? 0) > 0) || !ribbedGeometry(d!.typology, d!.ribs!) || !plateEntry(o.id)) return false;
+    return placed(solidZones(o, d!.typology!, d!.ribs!, supports)) !== placed(d!.surface?.zones ?? []);
+  });
+  if (moved.length) modelStore.batch(() => { for (const o of moved) seatDropPanels(o.id); });
+  return moved.length;
+}
+
+onBeforePlateAnalysis(() => { if (syncSolidStrips()) { syncSlabRibs(); outdateMeshesRibsMiss(); } });
 
 /** An area load on each of a slab's drop panels; their ids. */
 export function addDropLoads(name: string, z: number, zones: ReadonlyArray<{ outline: ReadonlyArray<readonly [number, number]> }>, caseId: number, q: number): number[] {

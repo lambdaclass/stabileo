@@ -168,7 +168,7 @@ function forcesOf(set: DemandSet): Map<number, ElementForces3D> {
 type KeyedRows = { rows: ShellCentreRow[]; at: Map<string, number> };
 const shellRowsOf = new WeakMap<DemandSet['result'], WeakMap<ShellModel, KeyedRows>>();
 /** The shells' centre rows of one result, computed once, in their own order, for the shells of `keys`. */
-function shellRowsIn(set: DemandSet, shells: ShellModel, keys: ReadonlySet<string>): ShellCentreRow[] {
+export function shellRowsIn(set: DemandSet, shells: ShellModel, keys: ReadonlySet<string>): ShellCentreRow[] {
   let byModel = shellRowsOf.get(set.result);
   if (!byModel) { byModel = new WeakMap(); shellRowsOf.set(set.result, byModel); }
   let k = byModel.get(shells);

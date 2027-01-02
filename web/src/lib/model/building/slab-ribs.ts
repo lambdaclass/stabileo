@@ -170,9 +170,11 @@ function placeRibs(slabId: number, o: SlabOutline, s: RibSystem, sig: string, zo
   const nodeAt = nodeFinder();
   const surface = plateEntry(slabId)?.surface;
   const dz = (surface ? plateFaceShift(surface) : o.rise - s.topping / 2) - s.drop;
+  // A rib that stopped short of its solid strip would leave the topping alone to carry its moment there.
+  const least = surface?.zones?.some((z) => z.kind === 'strip') ? 0.005 : 0.05;
   const elements: number[] = [];
   for (const [a, b] of pieces) {
-    if (Math.hypot(b.x - a.x, b.y - a.y) < 0.05) continue;
+    if (Math.hypot(b.x - a.x, b.y - a.y) < least) continue;
     const i = nodeAt(a.x, a.y, o.z), j = nodeAt(b.x, b.y, o.z);
     if (i === j) continue;
     const id = modelStore.addElement(i, j);
