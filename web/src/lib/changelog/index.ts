@@ -47,6 +47,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       { id: 'SA-2026-153', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-153-members-reversed.md', area: 'pro' },
       { id: 'SA-2026-156', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-156-footings-off-their-base.md', area: 'pro' },
       { id: 'SA-2026-158', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-158-concrete-beams-pulled-along-their-axis.md', area: 'pro' },
+      { id: 'SA-2027-001', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2027-001-plank-slab-weight.md', area: 'pro' },
+      { id: 'SA-2027-002', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2027-002-free-flange-under-heavy-purlin.md', area: 'pro' },
     ],
     areas: ['pro', 'pro', 'pro', 'pro', 'pro', 'app', 'site', 'engine', 'pro', 'pro', 'pro', 'pro', 'basic', 'pro', 'app'],
     shot: {

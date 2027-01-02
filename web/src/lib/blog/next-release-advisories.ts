@@ -46,6 +46,8 @@ const nextReleaseAdvisories = [
   'SA-2026-153-members-reversed.md',
   'SA-2026-156-footings-off-their-base.md',
   'SA-2026-158-concrete-beams-pulled-along-their-axis.md',
+  'SA-2027-001-plank-slab-weight.md',
+  'SA-2027-002-free-flange-under-heavy-purlin.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {
