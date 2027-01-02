@@ -1,10 +1,9 @@
 import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, sectionsRead, peakSection, searchFaces } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, relievedByCombo, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import { heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
-import { relievedFaces } from '../pulled-through';
 import { withMomentAxis } from '../moment-axis';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
@@ -285,6 +284,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
   const cases = shearCases(d, c, t, a, hogging).slice(1);
   const legs = Math.max(1, a.stirrups.legs);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
+  const relieved = relievedByCombo(d, c, a, t.fyd);
   return d.combos.map((k, i) => {
     const { sh, tor } = cases[i]!;
     const mt = tor.design ? torsionMoment(tor.tdDesign, d.b, d.h) : 0;
@@ -300,7 +300,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
     const carries = (b: { top: BarGroup[]; bottom: BarGroup[] }, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
     const moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
-    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, t.fyd);
+    const thin = relieved(k);
     const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos + mt, peak(sp, true)));
     const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       k.mNeg > 1e-9 ? ratioOf(k.mNeg + mt, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))) : 0);

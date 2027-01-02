@@ -1,17 +1,17 @@
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { evaluateBeamSections, type BeamSectionQuery, type BeamSectionAnswer } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { checkSheetFlexure, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
-import { barArea, faceLayout, groupsArea } from './bars';
+import { barArea } from './bars';
+import { faceReader, type ReadFace } from './cage-reading';
 import { centroidRise } from './moment-axis';
 import type { BarGroup, Stirrups } from './types';
 
 /** The kernel query for one section: `tension` bars against the moment, `compression` on the other face; the flange counts only when sagging. */
-export function sectionQuery(c: { mat: { fc: number; fy: number }; cover: number }, d: { b: number; h: number; flange?: { bf: number; hf: number } }, tension: BarGroup[], compression: BarGroup[], stirrupDia: number, nc = 0, shear?: Stirrups, sagging = false): BeamSectionQuery {
-  const t = faceLayout(tension, d.b, c.cover, stirrupDia);
-  const k = faceLayout(compression, d.b, c.cover, stirrupDia);
+export function sectionQuery(c: { mat: { fc: number; fy: number }; cover: number }, d: { b: number; h: number; flange?: { bf: number; hf: number } }, tension: BarGroup[], compression: BarGroup[], stirrupDia: number, nc = 0, shear?: Stirrups, sagging = false, read: ReadFace = faceReader(d.b, c.cover)): BeamSectionQuery {
+  const t = read(tension, stirrupDia), k = read(compression, stirrupDia);
   return {
-    edition: '2025', fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: d.b, h: d.h, d: d.h - t.centroidFromFace,
-    As: groupsArea(tension) * 1e-4, AsComp: groupsArea(compression) * 1e-4, dPrime: k.centroidFromFace,
+    edition: '2025', fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: d.b, h: d.h, d: d.h - t.centroid,
+    As: t.area * 1e-4, AsComp: k.area * 1e-4, dPrime: k.centroid,
     Ag: d.b * d.h, NuCompression: nc * 1e3,
     ...(shear ? { Av: shear.legs * barArea(shear.dia) * 1e-4, s: shear.spacing, fyt: shearFy(c.mat.fy) * 1e6 } : {}),
     ...(sagging && d.flange ? { bf: d.flange.bf, hf: d.flange.hf } : {}),

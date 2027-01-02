@@ -1,11 +1,10 @@
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, beamContext, compressionMargin, hangerBar, improveSeismic, sectionsRead, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, beamContext, compressionMargin, hangerBar, improveSeismic, relievedByCombo, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
 import { beamChapter21, jointDiameters } from '../e060-seismic/beam';
 import { leastHoop, frameOf } from '../e060-seismic/rules';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import type { Fmt } from '../format';
-import { relievedFaces } from '../pulled-through';
 import { withMomentAxis } from '../moment-axis';
 import { allowedTie, check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
 import { Z_MAX, aci08Mat, crackSpacing, materialLimit, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
@@ -281,6 +280,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
   type Faces = { top: BarGroup[]; bottom: BarGroup[] };
   const strength = (bars: Faces, sag: boolean, n: number) => (sag ? phiMnOf(d, c, t, bars.bottom, bars.top, sd, true, n) : phiMnOf(d, c, t, bars.top, bars.bottom, sd, false, n));
+  const relieved = relievedByCombo(d, c, a, 0.9 * t.fy);
   return d.combos.map((k, i) => {
     const at = (m: number, bars: Faces, n: number, sag: boolean) => (sag === m >= 0 ? ratioOf(Math.abs(m), strength(bars, sag, n)) : 0);
     const bars = { start: [S, k.nStart], span: [M, k.nSpan], end: [E, k.nEnd] } as const;
@@ -288,7 +288,7 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
     const sp = peakSection(d, k.xPos) ?? 'span', sn = peakSection(d, k.xNeg), moment = { start: k.mStart, span: k.mSpan, end: k.mEnd };
     const carries = (b: Faces, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(moment[s], bars[s][1], () => carries(bars[s][0], bars[s][1]))));
-    const thin = relievedFaces(sectionsRead(d, k, a), { b: d.b, h: d.h, cover: c.cover, stirrupDia: sd }, 0.9 * t.fy);
+    const thin = relieved(k);
     const pos = Math.max(axial, thin.bottom, at(k.mStart, S, k.nStart, true), at(k.mSpan, M, k.nSpan, true), at(k.mEnd, E, k.nEnd, true), ratioOf(k.mPos, peak(sp, true)));
     const neg = Math.max(thin.top, at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(strength(S, false, k.nStart), strength(E, false, k.nEnd), strength(M, false, k.nSpan))));
