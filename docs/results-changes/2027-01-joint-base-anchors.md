@@ -10,6 +10,12 @@ A steel base lifted in any combination was sized and then left unresolved, becau
 
 **Where the anchors stand.** They were on the line of the faces of the column, at the tips of its flanges, where the nut does not fit. They now clear the column by half a nut, the weld and 5 mm, and the plate is as much longer. With six or eight anchors the drawing showed two in each line and the rest between the lines, while the checks counted half of them in each. The drawing now has the same two lines, with four diameters between anchors at least. Sizing takes Ø20, 24, 30 and 36.
 
+**A base turned about the vertical.** The turn was not read. It is now added to the shear of the anchor it shears most, by the distance from each anchor to the center, and the checks of the group take the shear as if every anchor had that much. In the examples it reaches 64 bases, up to 14 kN·m, none of them designed before or now.
+
+**A column turned in plan.** The plate and its anchors were drawn with their length along X in any case. They are now drawn along the depth of the column, in 3D and on the sheets.
+
+**A column that hangs from its support.** It is left unresolved with its own reason, because the concrete would be above it.
+
 **NBR 8800.** Its anchors are those of Tabela 18, which covers their pullout when the block has the concrete, the size and the reinforcement the table asks for. The diameter is now always one of the table, and the concrete is checked against its least strength when the anchors pull. With that, a lifted base is designed.
 
 **On the sheets.** The table of bases and the sheet of each joint give the depth of the anchors, the plate under the nut, and the concrete the base was checked with beside the anchors and below the plate. Lifted bases are now in the plan of anchors, where unresolved joints are not drawn.
