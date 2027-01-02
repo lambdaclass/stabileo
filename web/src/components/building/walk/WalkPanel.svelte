@@ -2,7 +2,6 @@
   import { i18n, t, tp } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import { currentBuilding } from '../../../lib/building/project';
-  import { dateSaid } from '../../../lib/building/works/records';
   import { refusal } from '../../../lib/building/walk/say';
   import type { Panel } from '../../../lib/building/works/ui.svelte';
   import { closeWalk, editWalk, isBlank, marksOf, walkData } from '../../../lib/building/walk/marks';

@@ -17,7 +17,7 @@
   let { id, done }: { id: string; done: () => void } = $props();
   const d = $derived(walkData()), m = $derived(d.marks.find((x) => x.id === id)), b = $derived(currentBuilding());
   const writing = $derived(!!m && openWalk(d)?.id === m.walkId);
-  const state = $derived(m ? stateOf(m) : 'open'), look = $derived(m ? lookAgain(m, d, b) : null);
+  const stands = $derived(m ? stateOf(m) : 'open'), look = $derived(m ? lookAgain(m, d, b) : null);
   const here = $derived(m && writing ? under(drawingOf(m.spot, d.plans), b).elements : []);
   const people = $derived([...new Set([...d.marks.flatMap((x) => [x.to ?? '', ...x.notes.map((n) => n.to ?? '')]), ...works().people.map((p) => p.name)].map((x) => x.trim()).filter(Boolean))]);
   const lately = $derived([...new Set(d.marks.filter((x) => x.id !== id).reverse().map(givenTo).filter(Boolean))].slice(0, 4));
@@ -58,7 +58,7 @@
     <datalist id="mark-people">{#each people as p (p)}<option value={p}></option>{/each}</datalist>
     <div class="end"><button class="no" onclick={() => { clearTimeout(wait); wait = undefined; dropMark(id); done(); }} data-testid="mark-drop">{t('bim.delete')}</button><button class="go" onclick={() => { keep(); done(); }} data-testid="mark-done">{t('works.mark.done')}</button></div>
   {:else}
-    <p class="st"><i style:background={TONE[m.kind === 'progress' ? 'progress' : state]}></i><b data-testid="mark-state">{m.kind === 'progress' ? t('works.markKind.progress') : t(`works.markState.${state}`)}</b><span>{t(`works.markKind.${m.kind}`)}</span></p>
+    <p class="st"><i style:background={TONE[m.kind === 'progress' ? 'progress' : stands]}></i><b data-testid="mark-state">{m.kind === 'progress' ? t('works.markKind.progress') : t(`works.markState.${stands}`)}</b><span>{t(`works.markKind.${m.kind}`)}</span></p>
     {#if m.text}<p class="text">{m.text}</p>{/if}
     {#if m.photos.length}<PhotoStrip photos={m.photos} />{/if}
     <dl>{#if givenTo(m)}<dt>{t('works.mark.to')}</dt><dd>{givenTo(m)}</dd>{/if}{#if dueOn(m)}<dt>{t('works.due')}</dt><dd>{dateSaid(dueOn(m), i18n.locale)}</dd>{/if}<dt>{t('works.signedBy')}</dt><dd>{m.by}{m.role ? `, ${m.role}` : ''} · {dateSaid(m.at, i18n.locale)}</dd></dl>
@@ -71,11 +71,11 @@
       {#if more}<div class="two"><label>{t('works.mark.to')}<input bind:value={to} list="mark-people-2" /></label><label>{t('works.due')}<input type="date" bind:value={due} /></label></div><datalist id="mark-people-2">{#each people as p (p)}<option value={p}></option>{/each}</datalist>{:else}<button class="link" onclick={() => (more = true)}>{t('works.mark.regive')}</button>{/if}
       <WhoField />
       <div class="row">
-        {#if m.kind !== 'progress' && state === 'open'}<button class="go" onclick={() => note({ state: 'fixed' })} data-testid="note-fixed">{t('works.mark.fixed')}</button>{/if}
-        {#if m.kind !== 'progress' && (state === 'open' || state === 'fixed')}<button class:go={state === 'fixed'} onclick={() => note({ state: 'closed' })} data-testid="note-closed">{t('works.mark.close')}</button>{/if}
-        {#if m.kind !== 'progress' && state !== 'open'}<button onclick={() => note({ state: 'open' })} data-testid="note-open">{t('works.mark.reopen')}</button>{/if}
+        {#if m.kind !== 'progress' && stands === 'open'}<button class="go" onclick={() => note({ state: 'fixed' })} data-testid="note-fixed">{t('works.mark.fixed')}</button>{/if}
+        {#if m.kind !== 'progress' && (stands === 'open' || stands === 'fixed')}<button class:go={stands === 'fixed'} onclick={() => note({ state: 'closed' })} data-testid="note-closed">{t('works.mark.close')}</button>{/if}
+        {#if m.kind !== 'progress' && stands !== 'open'}<button onclick={() => note({ state: 'open' })} data-testid="note-open">{t('works.mark.reopen')}</button>{/if}
         <button onclick={() => note()} data-testid="note-add">{t('works.send')}</button>
-        {#if state !== 'void'}<button class="no" onclick={() => note({ state: 'void' })} data-testid="note-void">{t('works.mark.void')}</button>{/if}
+        {#if stands !== 'void'}<button class="no" onclick={() => note({ state: 'void' })} data-testid="note-void">{t('works.mark.void')}</button>{/if}
       </div>
     </div>
     {#if photosOf(m).length === 0 && !m.text}<p class="sub">{t('works.mark.empty')}</p>{/if}
