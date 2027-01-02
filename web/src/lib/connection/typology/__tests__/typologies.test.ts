@@ -175,3 +175,30 @@ describe('the typologies under NBR 8800:2024', () => {
     expect(d.assumptions).toEqual(['joint.typ.assume.minimumForce']);
   });
 });
+
+describe('the weld of a column to its plate', () => {
+  const column = (shape: string, over: Partial<JointMember> = {}) => M({ id: 1, kind: 'column', section: { ...HEB240, shape }, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -800, V: 20, M: 140, ...over });
+  const held = { ...P, plateT: 50, plateN: 600, plateB: 500, anchors: 4, anchorD: 24, weldLeg: 8 };
+  const base = (kind: 'baseFixed' | 'basePinned', m: JointMember, p: Partial<typeof held> = {}) => designTypology(kind, { ...ctx([m], kind === 'baseFixed' ? 'fixed' : 'pinned'), concreteFc: 30 }, { ...held, ...p }, 1);
+  it('takes the moment at the tip of its flanges, not shared by the whole weld', () => {
+    // HEB 240: 480 + 460 + 412 = 1352 mm of weld and 480·120² + 460·103² + 206³/6 = 13,249·10⁶ mm³.
+    // 140000·120/13,249·10⁶ = 1,2680 kN/mm beside 20/1352 of shear: 1714 kN, and 8 mm hold 0,977 kN/mm.
+    const d = base('baseFixed', column('H')), weld = get(d, 'joint.typ.check.weld');
+    expect(weld.demand).toBeCloseTo(1352 * Math.hypot((140000 * 120) / 13.24949e6, 20 / 1352), 0);
+    expect(weld.ratio).toBeGreaterThan(1.29);
+  });
+  it('with the fillet that held while the moment was shared, the base does not pass', () => {
+    const shared = Math.hypot(20, 140 / 0.24) / (0.977 * 892);
+    expect(shared).toBeLessThan(0.7);
+    const d = base('baseFixed', column('H'));
+    expect(d.checks.filter((c) => c.ratio > 1).map((c) => c.labelKey)).toEqual(['joint.typ.check.weld']);
+    expect(d.state).toBe('exceeded');
+    // J.2.1 takes 1,2 − 0,002·1352/w of a weld longer than 100 legs: 10 mm hold 1,135 kN/mm and 11 mm, 1,282.
+    expect([10, 11].map((weldLeg) => base('baseFixed', column('H'), { weldLeg }).state)).toEqual(['exceeded', 'designed']);
+    expect(get(base('baseFixed', column('H'), { weldLeg: 11 }), 'joint.typ.check.weld').ratio).toBeCloseTo(1.2681 / 1.2817, 2);
+  });
+  it('of a pinned base takes the pull and the shear over its whole length', () => {
+    const weld = get(base('basePinned', column('H', { N: 150, V: 80 })), 'joint.typ.check.weld');
+    expect(weld.demand).toBeCloseTo(Math.hypot(150, 80), 6);
+  });
+});

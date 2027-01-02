@@ -7,6 +7,7 @@
  * (CIRSOC 201 17.6.3) and the edges of the concrete can govern and are not read.
  */
 import { checkBasePlate } from '../base-plate';
+import { baseWeld, baseWeldForce } from '../base-weld';
 import { checkBasePlateNbr, nbrAnchorRow } from '../base-plate-nbr8800';
 import { jointProvisions } from '../provisions';
 import { add, assumed, box, dot, governing, norm, row, stateOf, weldRows, v } from './shared';
@@ -76,8 +77,9 @@ export function designBase(ctx: TypologyContext, col: JointMember, p: TypologyPa
   const N = Math.max(p.plateN ?? 0, nbr ? least.N : 0) || least.N, B = Math.max(p.plateB ?? 0, nbr ? least.B : 0) || least.B;
   const loads = baseLoads(ctx, col, fixed), lifted = loads.some((l) => l.P < -LIFT_FLOOR);
   const checks = governing(loads.map((load) => (nbr ? nbrBase(ctx, col, p, load, N, B, edge) : cirsocBase(ctx, col, p, load, N, B))));
-  const perimeter = 2 * s.bf + 2 * (s.d - 2 * s.tf);
-  checks.push(...weldRows({ leg: p.weldLeg, length: perimeter, runs: 1, thicker: p.plateT, thinner: s.tf, demand: Math.max(...(col.actions?.length ? col.actions : [{ N: col.N, V: col.V, M: v(0, 0, col.M) }]).map((a) => Math.hypot(a.V, Math.max(0, a.N) + (fixed ? Math.hypot(a.M.x, a.M.y, a.M.z) / (s.d / 1000) : 0)))), label: 'joint.typ.check.weld', code: ctx.code }));
+  const ends = col.actions?.length ? col.actions.map((a) => ({ N: a.N, V: a.V, M: Math.hypot(a.M.x, a.M.y, a.M.z), Mw: 0, T: Math.abs(a.moment?.z ?? 0) })) : [{ N: col.N, V: col.V, M: col.M, Mw: 0, T: 0 }];
+  const weld = baseWeld(s), most = Math.max(...ends.map((e) => baseWeldForce(weld, fixed ? e : { ...e, M: 0 })));
+  checks.push(...weldRows({ leg: p.weldLeg, length: weld.length, runs: 1, thicker: p.plateT, thinner: s.tf, demand: most * weld.length, label: 'joint.typ.check.weld', code: ctx.code }));
   const parts: Part[] = [box('plate', add(ctx.origin, v(0, 0, -p.plateT / 2000)), v(1, 0, 0), v(0, 1, 0), [N / 1000, B / 1000, p.plateT / 1000])];
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].slice(0, p.anchors ?? 4)) {
     parts.push(box('anchor', add(ctx.origin, v((x! * (N / 2 - edge)) / 1000, (y! * (B / 2 - edge)) / 1000, -0.15)), v(1, 0, 0), v(0, 1, 0), [(p.anchorD ?? 20) / 1000, (p.anchorD ?? 20) / 1000, 0.32]));
