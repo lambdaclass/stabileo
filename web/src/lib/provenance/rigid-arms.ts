@@ -21,21 +21,25 @@ export function rigidOverDistance(link: Record<string, unknown>, nodes: Readonly
   return link?.type === 'rigidLink' && !!a && !!b && size(between(a, b)) > SEEN;
 }
 
-/** The nodes where one member ends and nothing in `others` arrives. */
-export function looseNodes(members: ReadonlyArray<{ nodeI: number; nodeJ: number }>, others: readonly unknown[]): Set<unknown> {
-  const once = new Set<unknown>(), more = new Set<unknown>(others);
-  for (const node of members.flatMap((m) => [m.nodeI, m.nodeJ])) (once.has(node) ? more : once).add(node);
-  return new Set([...once].filter((node) => !more.has(node)));
+type Member = { type?: string; nodeI: number; nodeJ: number; sectionId?: number };
+
+/** How far from its axis the section of the column that ends at each node reaches, as its corner does. */
+export function columnReach(members: readonly Member[], nodes: ReadonlyMap<unknown, Point>, sections: ReadonlyMap<unknown, { b?: number; h?: number }>): Map<unknown, number> {
+  const reach = new Map<unknown, number>();
+  for (const m of members) {
+    const a = nodes.get(m.nodeI), b = nodes.get(m.nodeJ), section = sections.get(m.sectionId);
+    if (m.type !== 'frame' || !a || !b || !section?.b || !section.h) continue;
+    const d = between(a, b);
+    if (Math.abs(d.z!) <= Math.hypot(d.x!, d.y!)) continue;
+    for (const n of [m.nodeI, m.nodeJ]) reach.set(n, Math.max(reach.get(n) ?? 0, Math.hypot(section.b, section.h) / 2));
+  }
+  return reach;
 }
 
-/** Whether a member that is not level stands beside its node at a loose end, where its load can twist it. */
-export function besideALooseEnd(offset: Insertion | undefined, a: Point | undefined, b: Point | undefined, loose: readonly [boolean, boolean]): boolean {
-  if (!offset || !a || !b || Math.abs(between(a, b).z!) <= SEEN) return false;
-  return [offset.i, offset.j].some((o, k) => loose[k] && !!o && size(o) > SEEN);
-}
-
-/** Whether a link only widens a column's hold on a slab: level, and ending on the slab's mesh where no member arrives. */
-export function widensAColumn(link: Record<string, unknown>, nodes: ReadonlyMap<unknown, Point>, onMembers: ReadonlySet<unknown>, onShells: ReadonlySet<unknown>): boolean {
-  const a = nodes.get(link?.masterNode), b = nodes.get(link?.slaveNode);
-  return link?.type === 'rigidLink' && !!a && !!b && Math.abs(between(a, b).z!) <= SEEN && onShells.has(link.slaveNode) && !onMembers.has(link.slaveNode);
+/** Whether a link only widens a column's hold on a slab: level, within the column's own section, and ending on the slab's mesh where no member arrives. */
+export function widensAColumn(link: Record<string, unknown>, nodes: ReadonlyMap<unknown, Point>, columns: ReadonlyMap<unknown, number>, onMembers: ReadonlySet<unknown>, onShells: ReadonlySet<unknown>): boolean {
+  const a = nodes.get(link?.masterNode), b = nodes.get(link?.slaveNode), reach = columns.get(link?.masterNode);
+  if (link?.type !== 'rigidLink' || !a || !b || reach === undefined) return false;
+  const d = between(a, b);
+  return Math.abs(d.z!) <= SEEN && size(d) <= reach + SEEN && onShells.has(link.slaveNode) && !onMembers.has(link.slaveNode);
 }

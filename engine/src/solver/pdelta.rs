@@ -100,7 +100,7 @@ fn k_with_geometric_2d(input: &SolverInput, dof_num: &DofNumbering, asm: &Assemb
     super::geometric_stiffness::add_geometric_stiffness_2d(input, dof_num, &global, &mut kg);
     if let Some(arms) = arms {
         let elastic = to_global_2d(&super::equilibrium::dense_residual(&asm.k, &asm.f, u), its);
-        arms.emit(super::equilibrium::dense_residual(&kg, &elastic, &global), &mut |i, j, v| kg[i * n + j] += v);
+        arms.emit(super::equilibrium::dense_residual(&kg, &elastic, &global), super::rigid_arms::Part::Lean, &mut |i, j, v| kg[i * n + j] += v);
     }
     let mut unused = vec![0.0; n];
     for it in its { apply_inclined_transform_2d(&mut kg, &mut unused, n, &it.dofs, &it.r); }
@@ -122,7 +122,7 @@ fn k_with_geometric_3d(input: &SolverInput3D, dof_num: &DofNumbering, asm: &Asse
     super::geometric_stiffness::add_geometric_stiffness_3d(input, dof_num, &global, &mut kg);
     if let Some(arms) = arms {
         let elastic = to_global_3d(&super::equilibrium::dense_residual(&asm.k, &asm.f, u), its);
-        arms.emit(super::equilibrium::dense_residual(&kg, &elastic, &global), &mut |i, j, v| kg[i * n + j] += v);
+        arms.emit(super::equilibrium::dense_residual(&kg, &elastic, &global), super::rigid_arms::Part::Lean, &mut |i, j, v| kg[i * n + j] += v);
     }
     let mut unused = vec![0.0; n];
     for it in its { apply_inclined_transform(&mut kg, &mut unused, n, &it.dofs, &it.r); }
@@ -302,7 +302,7 @@ impl PDeltaSystem2D {
                 let k = &a.k_full;
                 if let Some(arms) = super::rigid_arms::RigidArms::plane(input, dofs) {
                     let elastic = to_global_2d(&super::equilibrium::sparse_residual(k, &a.f, u), &a.its);
-                    arms.emit(less_triplets(elastic, (&rows, &cols, &vals), &global), &mut |i, j, v| if i >= j { rows.push(i); cols.push(j); vals.push(v); });
+                    arms.emit(less_triplets(elastic, (&rows, &cols, &vals), &global), super::rigid_arms::Part::Lean, &mut |i, j, v| if i >= j { rows.push(i); cols.push(j); vals.push(v); });
                 }
                 for it in &a.its {
                     apply_inclined_transform_triplets_2d(&mut rows, &mut cols, &mut vals, &it.dofs, &it.r);
@@ -637,7 +637,7 @@ impl PDeltaSystem3D {
                 let k = a.k_full.as_ref().expect("P-Delta assembles full sparse K for reactions");
                 if let Some(arms) = super::rigid_arms::RigidArms::space(input, dofs) {
                     let elastic = to_global_3d(&super::equilibrium::sparse_residual(k, &a.f, u), &a.inclined_transforms);
-                    arms.emit(less_triplets(elastic, (&rows, &cols, &vals), &global), &mut |i, j, v| if i >= j { rows.push(i); cols.push(j); vals.push(v); });
+                    arms.emit(less_triplets(elastic, (&rows, &cols, &vals), &global), super::rigid_arms::Part::Lean, &mut |i, j, v| if i >= j { rows.push(i); cols.push(j); vals.push(v); });
                 }
                 for it in &a.inclined_transforms {
                     apply_inclined_transform_triplets_k(&mut rows, &mut cols, &mut vals, &it.dofs, &it.r);

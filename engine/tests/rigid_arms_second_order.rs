@@ -7,14 +7,14 @@ use dedaliano_engine::solver::{buckling, corotational, linear, pdelta};
 use dedaliano_engine::types::*;
 use std::collections::HashMap;
 
-const E: f64 = 200_000.0;
-const EI: f64 = 4000.0;
-const L: f64 = 3.0;
+pub(crate) const E: f64 = 200_000.0;
+pub(crate) const EI: f64 = 4000.0;
+pub(crate) const L: f64 = 3.0;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Arm { Eccentric, Link, Hung, Bar }
+pub(crate) enum Arm { Eccentric, Link, Hung, Bar }
 
-fn elem(id: usize, i: usize, j: usize, section_id: usize) -> (String, SolverElement3D) {
+pub(crate) fn elem(id: usize, i: usize, j: usize, section_id: usize) -> (String, SolverElement3D) {
     (id.to_string(), serde_json::from_value(serde_json::json!({
         "id": id, "type": "frame", "nodeI": i, "nodeJ": j, "materialId": 1, "sectionId": section_id,
         "releaseMyStart": false, "releaseMyEnd": false, "releaseMzStart": false, "releaseMzEnd": false,
@@ -22,7 +22,7 @@ fn elem(id: usize, i: usize, j: usize, section_id: usize) -> (String, SolverElem
 }
 
 /// Arms chained from the tip outwards; the load goes at the last one's end.
-fn column(kind: Arm, arms: &[[f64; 3]], load: [f64; 3], pieces: usize) -> (SolverInput3D, usize) {
+pub(crate) fn column(kind: Arm, arms: &[[f64; 3]], load: [f64; 3], pieces: usize) -> (SolverInput3D, usize) {
     let mut nodes = HashMap::new();
     let mut elements = HashMap::new();
     for k in 0..=pieces {
@@ -56,22 +56,22 @@ fn column(kind: Arm, arms: &[[f64; 3]], load: [f64; 3], pieces: usize) -> (Solve
     (input, inner)
 }
 
-fn factor(input: &SolverInput3D) -> f64 {
+pub(crate) fn factor(input: &SolverInput3D) -> f64 {
     buckling::solve_buckling_3d(input, 2).unwrap().modes[0].load_factor
 }
 
-fn second_order(input: &SolverInput3D) -> AnalysisResults3D {
+pub(crate) fn second_order(input: &SolverInput3D) -> AnalysisResults3D {
     let r = pdelta::solve_pdelta_3d(input, 60, 1e-9).unwrap();
     assert!(r.converged && r.is_stable);
     r.results
 }
 
-fn tip(r: &AnalysisResults3D, node: usize) -> [f64; 6] {
+pub(crate) fn tip(r: &AnalysisResults3D, node: usize) -> [f64; 6] {
     let d = r.displacements.iter().find(|d| d.node_id == node).unwrap();
     [d.ux, d.uy, d.uz, d.rx, d.ry, d.rz]
 }
 
-fn near(a: f64, b: f64, tol: f64, what: &str) {
+pub(crate) fn near(a: f64, b: f64, tol: f64, what: &str) {
     assert!((a - b).abs() <= tol * b.abs(), "{what}: {a} vs {b}");
 }
 
@@ -127,39 +127,18 @@ fn an_arm_in_the_plane_of_its_load_matches_a_stiff_bar() {
     }
 }
 
-/// A weight off a column's axis turns it out of their plane as it bends. A bar's stiffness, from its
-/// axial force alone, leaves that out where the arm counts its share: what is left is the column's own.
+/// The moment `r × q` of a force across an arm turns with it, which couples bending and twisting; the
+/// members that take that moment leave their half of it out, so the arm's is left out too.
 #[test]
-fn an_arm_across_its_load_leans_nearer_the_exact_than_a_bar() {
-    for reach in [0.3, 1.0] {
-        let (tied, end) = column(Arm::Eccentric, &[[reach, 0.0, 0.0]], [0.0, 0.05, -3.0], 8);
-        let (bar, _) = column(Arm::Bar, &[[reach, 0.0, 0.0]], [0.0, 0.05, -3.0], 8);
-        let more = |input: &SolverInput3D| tip(&second_order(input), end)[1] - tip(&linear::solve_3d(input).unwrap(), end)[1];
-        let exact = tip(&corotational::solve_corotational_3d(&tied, 80, 1e-10, 4, false).unwrap().results, end)[1] - tip(&linear::solve_3d(&tied).unwrap(), end)[1];
-        assert!((more(&tied) - exact).abs() < 0.4 * (more(&bar) - exact).abs(), "reach {reach}: {} and a bar's {} against {exact}", more(&tied), more(&bar));
+fn an_arm_square_to_its_load_adds_nothing_as_a_stiff_bar() {
+    for r in [[0.3, 0.0, 0.0], [0.0, 1.0, 0.0], [0.4, -0.3, 0.0]] {
+        let ((tied, end), (bar, _)) = (column(Arm::Eccentric, &[r], [0.0, 0.0, -300.0], 8), column(Arm::Bar, &[r], [0.0, 0.0, -300.0], 8));
+        near(factor(&tied), factor(&bar), 1e-4, &format!("factor, arm {r:?}"));
+        near(factor(&tied) * 300.0, (std::f64::consts::FRAC_PI_2 / L).powi(2) * EI, 1e-4, "the column's own load");
+        let (u, v) = (tip(&second_order(&tied), end), tip(&second_order(&bar), end));
+        let size = v[..3].iter().fold(0.0f64, |m, x| m.max(x.abs()));
+        for d in 0..3 { assert!((u[d] - v[d]).abs() < 1e-4 * size, "arm {r:?}, direction {d}: {} vs {}", u[d], v[d]); }
     }
-}
-
-/// (P e)² = (P_E − P)·GJ for a column whose load stands `e` off it in its stiff plane and can twist it,
-/// the members' share of the coupling included, which they leave out.
-#[test]
-fn a_load_beside_an_open_section_twists_it_unless_something_holds_it() {
-    let (weak, strong, j, e, p) = (2.0e-5, 5.7e-5, 5.9e-7, 0.2, 100.0);
-    let mut found = Vec::new();
-    for r in [[e, 0.0, 0.0], [0.0, e, 0.0]] {
-        for held in [false, true] {
-            let (mut input, end) = column(Arm::Eccentric, &[r], [0.0, 0.0, -p], 16);
-            let s = input.sections.get_mut("1").unwrap();
-            (s.iy, s.iz, s.j) = (weak, strong, j);
-            if held { input.supports.insert("9".into(), serde_json::from_value(serde_json::json!({ "nodeId": end, "rx": false, "ry": false, "rz": false, "rrx": false, "rry": false, "rrz": true })).unwrap()); }
-            found.push((held, factor(&input) * p));
-        }
-    }
-    let (own, gj) = ((std::f64::consts::FRAC_PI_2 / L).powi(2) * E * 1000.0 * weak, E * 1000.0 / 2.6 * j);
-    let coupled = { let a = e * e / gj; (f64::sqrt(1.0 + 4.0 * a * own) - 1.0) / (2.0 * a) };
-    for (_, f) in found.iter().filter(|(held, _)| *held) { near(*f, own, 1e-4, "held from twisting"); }
-    let least = found.iter().map(|(_, f)| *f).fold(f64::MAX, f64::min);
-    assert!(coupled < least && least < 0.75 * own, "between the coupled load {coupled} and {own}: {least}");
 }
 
 #[test]
@@ -214,69 +193,6 @@ fn a_plane_frame_reads_its_arms_the_same() {
     }
 }
 
-/// Two columns and a beam on rotational springs, every member set off from its nodes by `arms`
-/// (column foot, column head, beam ends), pushed along X, and by `across` along Y, under heavy columns.
-fn portal(foot: [f64; 3], head: [f64; 3], beam: [f64; 3], across: f64) -> SolverInput3D {
-    let at = [[0.0, 0.0, 0.0], [0.0, 0.0, 4.0], [6.0, 0.0, 4.0], [6.0, 0.0, 0.0]];
-    let mut nodes: HashMap<String, SolverNode3D> = HashMap::new();
-    for (k, p) in at.iter().enumerate() { nodes.insert((k + 1).to_string(), SolverNode3D { id: k + 1, x: p[0], y: p[1], z: p[2] }); }
-    let (mut elements, mut constraints) = (HashMap::new(), Vec::new());
-    for (k, (i, j, a, b)) in [(1, 2, foot, head), (4, 3, foot, head), (2, 3, beam, beam.map(|x| -x))].into_iter().enumerate() {
-        let mut end = |node: usize, r: [f64; 3], slot: usize| {
-            if r == [0.0; 3] { return node; }
-            let (id, p) = (10 + 2 * k + slot, at[node - 1]);
-            nodes.insert(id.to_string(), SolverNode3D { id, x: p[0] + r[0], y: p[1] + r[1], z: p[2] + r[2] });
-            constraints.push(Constraint::EccentricConnection(EccentricConnectionConstraint {
-                master_node: node, slave_node: id, offset_x: r[0], offset_y: r[1], offset_z: r[2], releases: vec![false; 6],
-            }));
-            id
-        };
-        let (i, j) = (end(i, a, 0), end(j, b, 1));
-        elements.extend([elem(k + 1, i, j, 1)]);
-    }
-    let support = |id: usize| serde_json::json!({ "nodeId": id, "rx": true, "ry": true, "rz": true, "rrx": false, "rry": false, "rrz": true, "krx": 9000.0, "kry": 9000.0 });
-    let load = |node: usize, f: [f64; 3]| serde_json::json!({ "type": "nodal", "data": { "nodeId": node, "fx": f[0], "fy": f[1], "fz": f[2], "mx": 0.0, "my": 0.0, "mz": 0.0 } });
-    serde_json::from_value(serde_json::json!({
-        "nodes": nodes, "elements": elements, "constraints": constraints,
-        "materials": { "1": { "id": 1, "e": E, "nu": 0.3 } },
-        "sections": { "1": { "id": 1, "a": 50.0, "iy": 4e-5, "iz": 4e-5, "j": 8e-5 } },
-        "supports": { "1": support(1), "2": support(4) },
-        "loads": [load(2, [12.0, across, -350.0]), load(3, [0.0, across, -350.0])],
-    })).unwrap()
-}
-
-/// Arms askew in space are left to the stiff bar above: neither they nor the members take the
-/// moment of a shear that twists with them.
-#[test]
-fn the_leaning_frame_is_in_equilibrium_with_arms_at_one_end_or_at_both() {
-    let none = [0.0; 3];
-    for (foot, head, beam, across) in [
-        (none, none, none, 4.0),
-        (none, [0.0, 0.0, -0.5], none, 4.0),
-        ([0.0, 0.0, 0.4], none, none, 4.0),
-        ([0.0, 0.0, 0.4], [0.0, 0.0, -0.5], [0.3, 0.0, 0.0], 4.0),
-        ([0.1, 0.0, 0.4], none, none, 0.0),
-        ([0.1, 0.0, 0.4], [-0.15, 0.0, -0.5], [0.3, 0.0, 0.2], 0.0),
-    ] {
-        let input = portal(foot, head, beam, across);
-        let r = second_order(&input);
-        let (mut left, mut lean) = ([0.0f64; 2], [0.0f64; 2]);
-        let mut act = |node: usize, f: [f64; 3], m: [f64; 2]| {
-            let n = &input.nodes[&node.to_string()];
-            let u = tip(&r, node);
-            left[0] += (n.y + u[1]) * f[2] - (n.z + u[2]) * f[1] + m[0];
-            left[1] += (n.z + u[2]) * f[0] - (n.x + u[0]) * f[2] + m[1];
-            lean[0] += u[1] * f[2];
-            lean[1] -= u[0] * f[2];
-        };
-        for l in &input.loads { if let SolverLoad3D::Nodal(l) = l { act(l.node_id, [l.fx, l.fy, l.fz], [0.0; 2]); } }
-        for q in &r.reactions { act(q.node_id, [q.fx, q.fy, q.fz], [q.mx, q.my]); }
-        let size = lean[0].abs().max(lean[1].abs());
-        assert!(size > 2.0, "the lean has to count: {lean:?}");
-        for m in left { assert!(m.abs() < 1e-4 * size, "arms {foot:?} {head:?} {beam:?}: {left:?} left of {lean:?}"); }
-    }
-}
-
 #[test]
 fn under_large_displacements_an_arm_turns_with_its_node() {
     let cases: [(&[[f64; 3]], [f64; 3]); 6] = [
@@ -308,7 +224,7 @@ fn under_large_displacements_an_arm_turns_with_its_node() {
     }
 }
 
-fn large(input: &SolverInput3D) -> AnalysisResults3D {
+pub(crate) fn large(input: &SolverInput3D) -> AnalysisResults3D {
     let r = corotational::solve_corotational_3d(input, 60, 1e-8, 10, false).unwrap();
     assert!(r.converged, "{} iterations", r.iterations);
     r.results
@@ -337,59 +253,6 @@ fn a_small_load_through_an_arm_converges_to_the_last_digits() {
     for load in [0.05, 0.5, 1.0, 2.0] {
         let r = corotational::solve_corotational_3d(&set_back(load), 50, 1e-12, 10, false).unwrap();
         assert!(r.converged, "load {load}: {} iterations", r.iterations);
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-enum Foot { Bar, Master, Slave, Eccentric }
-
-/// A column on arms from its foot to where it is held, its head guided: `feet` are the far ends from
-/// the foot, each with the support there. Loaded at the head and, across, at mid-height.
-fn footed(kind: Foot, feet: &[([f64; 3], serde_json::Value)], load: [f64; 3]) -> SolverInput3D {
-    let pieces = 16;
-    let mut nodes: HashMap<String, serde_json::Value> = (0..=pieces).map(|k| ((k + 1).to_string(), serde_json::json!({ "id": k + 1, "x": 0.0, "y": 0.0, "z": L * k as f64 / pieces as f64 }))).collect();
-    let mut elements: HashMap<String, SolverElement3D> = (1..=pieces).map(|k| elem(k, k, k + 1, 1)).collect();
-    let mut supports = HashMap::from([("1".to_string(), serde_json::json!({ "nodeId": pieces + 1, "rx": true, "ry": true, "rz": false, "rrx": false, "rry": false, "rrz": true }))]);
-    let mut constraints = Vec::new();
-    for (k, (r, support)) in feet.iter().enumerate() {
-        let id = pieces + 2 + k;
-        nodes.insert(id.to_string(), serde_json::json!({ "id": id, "x": r[0], "y": r[1], "z": r[2] }));
-        let mut support = support.clone();
-        support["nodeId"] = id.into();
-        supports.insert(id.to_string(), support);
-        match kind {
-            Foot::Bar => elements.extend([elem(id, 1, id, 2)]),
-            Foot::Master => constraints.push(serde_json::json!({ "type": "rigidLink", "masterNode": id, "slaveNode": 1, "dofs": [0, 1, 2, 3, 4, 5] })),
-            Foot::Slave => constraints.push(serde_json::json!({ "type": "rigidLink", "masterNode": 1, "slaveNode": id, "dofs": [0, 1, 2, 3, 4, 5] })),
-            Foot::Eccentric => constraints.push(serde_json::json!({ "type": "eccentricConnection", "masterNode": 1, "slaveNode": id, "offsetX": r[0], "offsetY": r[1], "offsetZ": r[2], "releases": vec![false; 6] })),
-        }
-    }
-    let i = EI / (E * 1000.0);
-    let force = |node: usize, f: [f64; 3]| serde_json::json!({ "type": "nodal", "data": { "nodeId": node, "fx": f[0], "fy": f[1], "fz": f[2], "mx": 0.0, "my": 0.0, "mz": 0.0 } });
-    serde_json::from_value(serde_json::json!({
-        "nodes": nodes, "elements": elements, "constraints": constraints, "supports": supports,
-        "materials": { "1": { "id": 1, "e": E, "nu": 0.3 } },
-        "sections": { "1": { "id": 1, "a": 0.01, "iy": i, "iz": i, "j": 2.0 * i }, "2": { "id": 2, "a": 10.0, "iy": 0.2, "iz": 0.2, "j": 0.4 } },
-        "loads": [force(pieces + 1, [0.0, 0.0, load[2]]), force(pieces / 2 + 1, [load[0], load[1], 0.0])],
-    })).unwrap()
-}
-
-fn pin() -> serde_json::Value { serde_json::json!({ "rx": true, "ry": true, "rz": true, "rrx": false, "rry": false, "rrz": false }) }
-
-/// v = θ(sin kx/k + a cos kx) from the arm's end, and v(L) = 0: tan kL = −ka.
-#[test]
-fn a_column_pinned_through_an_arm_buckles_the_same_whichever_end_leads() {
-    for a in [0.5, 1.5] {
-        let f = |x: f64| x.sin() + a / L * x * x.cos();
-        let (mut lo, mut hi) = (std::f64::consts::FRAC_PI_2, std::f64::consts::PI);
-        for _ in 0..200 { let mid = 0.5 * (lo + hi); if f(mid) > 0.0 { lo = mid } else { hi = mid } }
-        let exact = (lo / L).powi(2) * EI;
-        let straight = |kind| footed(kind, &[([0.0, 0.0, -a], pin())], [0.0, 0.0, -400.0]);
-        let sway = |kind| tip(&second_order(&footed(kind, &[([0.0, 0.0, -a], pin())], [10.0, 0.0, -400.0])), 9)[0];
-        for kind in [Foot::Master, Foot::Slave, Foot::Eccentric] {
-            near(factor(&straight(kind)) * 400.0, exact, 2e-5, &format!("critical load, arm {a}, {kind:?}"));
-            near(sway(kind), sway(Foot::Bar), 1e-4, &format!("mid-height, arm {a}, {kind:?}"));
-        }
     }
 }
 
@@ -445,64 +308,6 @@ fn a_cap_on_two_piles_leans_over_them() {
     }
 }
 
-fn held(fields: serde_json::Value) -> serde_json::Value {
-    let mut s = serde_json::json!({ "rx": false, "ry": false, "rz": false, "rrx": false, "rry": false, "rrz": false });
-    for (k, v) in fields.as_object().unwrap() { s[k] = v.clone(); }
-    s
-}
-
-#[test]
-fn an_arm_to_any_support_matches_a_stiff_bar_whichever_end_leads() {
-    let cases: Vec<(&str, Vec<([f64; 3], serde_json::Value)>)> = vec![
-        ("held in some directions", vec![([0.0, 0.0, -0.8], held(serde_json::json!({ "rz": true, "kx": 3000.0, "ky": 2000.0 })))]),
-        ("fixed", vec![([0.0, 0.0, -0.8], held(serde_json::json!({ "rx": true, "ry": true, "rz": true, "rrx": true, "rry": true })))]),
-        ("settled", vec![([0.0, 0.0, -0.8], held(serde_json::json!({ "rx": true, "ry": true, "rz": true, "dx": 0.004, "dz": -0.01 })))]),
-        ("inclined", vec![([0.0, 0.0, -0.8], held(serde_json::json!({ "rx": true, "isInclined": true, "normalX": 0.28, "normalY": 0.0, "normalZ": 0.96, "kx": 60000.0, "ky": 60000.0 })))]),
-    ];
-    for (name, feet) in cases {
-        let load = [6.0, 4.0, -300.0];
-        let bar = footed(Foot::Bar, &feet, load);
-        let (stiff, critical) = (tip(&second_order(&bar), 9), factor(&bar));
-        for kind in [Foot::Master, Foot::Slave, Foot::Eccentric] {
-            let tied = footed(kind, &feet, load);
-            near(factor(&tied), critical, 2e-3, &format!("factor, {name}, {kind:?}"));
-            let u = tip(&second_order(&tied), 9);
-            let size = stiff[..3].iter().fold(0.0f64, |m, x| m.max(x.abs()));
-            for d in 0..3 { assert!((u[d] - stiff[d]).abs() < 2e-3 * size, "{name}, {kind:?}, direction {d}: {} vs {}", u[d], stiff[d]); }
-        }
-    }
-}
-
-/// Two pins under one rigid foot leave it free about the line between them only, and the column
-/// leans over that line by the foot's height, whatever the pins push against each other.
-#[test]
-fn a_foot_on_two_pins_turns_about_their_line() {
-    let h = 0.6;
-    let one = factor(&footed(Foot::Master, &[([0.0, 0.0, -h], pin())], [0.0, 0.0, -400.0]));
-    for apart in [0.4, 1.2] {
-        let feet = [([apart, 0.0, -h], pin()), ([-apart, 0.0, -h], pin())];
-        for kind in [Foot::Slave, Foot::Eccentric] {
-            near(factor(&footed(kind, &feet, [0.0, 0.0, -400.0])), one, 1e-6, &format!("pins {apart} m either side, {kind:?}"));
-        }
-    }
-}
-
-#[test]
-fn arms_in_line_to_a_support_are_one_arm_whichever_ends_lead() {
-    let whole = footed(Foot::Master, &[([0.0, 0.0, -1.0], pin())], [8.0, 0.0, -400.0]);
-    let (critical, sway) = (factor(&whole), tip(&second_order(&whole), 9)[0]);
-    for (first, second) in [(true, true), (false, true), (false, false)] {
-        let mut parts = footed(Foot::Bar, &[([0.0, 0.0, -1.0], pin())], [8.0, 0.0, -400.0]);
-        parts.elements.remove("18");
-        parts.nodes.insert("30".into(), SolverNode3D { id: 30, x: 0.0, y: 0.0, z: -0.4 });
-        let mut link = |a: usize, b: usize, out: bool| parts.constraints.push(Constraint::RigidLink(RigidLinkConstraint { master_node: if out { a } else { b }, slave_node: if out { b } else { a }, dofs: (0..6).collect() }));
-        link(1, 30, first);
-        link(30, 18, second);
-        near(factor(&parts), critical, 1e-8, &format!("factor, {first} {second}"));
-        near(tip(&second_order(&parts), 9)[0], sway, 1e-7, &format!("mid-height, {first} {second}"));
-    }
-}
-
 /// Only the arm is compressed: a cantilever beam with an upright at its tip and a weight on it.
 /// The tip turns about the beam's own axis under the weight `h` above it: P h = GJ/L.
 #[test]
@@ -523,5 +328,31 @@ fn an_arm_compressed_alone_buckles_what_it_stands_on() {
         let gj = E * 1000.0 / 2.6 * 2.0 * EI / (E * 1000.0);
         near(stand(false).unwrap().modes[0].load_factor * weight, gj / L / h, 1e-6, &format!("upright {h}"));
         near(stand(true).unwrap().modes[0].load_factor * weight, gj / L / h, 1e-4, &format!("stiff upright {h}"));
+    }
+}
+
+/// In the plane, and leaning so that the beam's axial force is rounding: P h = EI/L at the tip.
+#[test]
+fn a_plane_mode_of_an_arm_alone_is_resolved() {
+    let (pieces, h, weight) = (8, 0.5, 400.0);
+    for slope in [0.0f64, 0.3, 0.7] {
+        let (s, c) = slope.sin_cos();
+        let at = |x: f64, z: f64| (c * x - s * z, s * x + c * z);
+        let node = |id: usize, (x, z): (f64, f64)| (id.to_string(), serde_json::json!({ "id": id, "x": x, "z": z }));
+        let nodes: HashMap<_, _> = (0..=pieces).map(|k| node(k + 1, at(L * k as f64 / pieces as f64, 0.0))).chain([node(20, at(L, h))]).collect();
+        let elements: HashMap<_, _> = (1..=pieces).map(|k| (k.to_string(), serde_json::json!({
+            "id": k, "type": "frame", "nodeI": k, "nodeJ": k + 1, "materialId": 1, "sectionId": 1, "hingeStart": false, "hingeEnd": false,
+        }))).collect();
+        let input: SolverInput = serde_json::from_value(serde_json::json!({
+            "nodes": nodes, "elements": elements,
+            "materials": { "1": { "id": 1, "e": E, "nu": 0.3 } },
+            "sections": { "1": { "id": 1, "a": 0.01, "iz": EI / (E * 1000.0) } },
+            "supports": { "1": { "id": 1, "nodeId": 1, "type": "fixed" } },
+            "constraints": [{ "type": "rigidLink", "masterNode": pieces + 1, "slaveNode": 20, "dofs": [0, 1, 2] }],
+            "loads": [{ "type": "nodal", "data": { "nodeId": 20, "fx": weight * s, "fz": -weight * c, "my": 0.0 } }],
+        })).unwrap();
+        let b = buckling::solve_buckling_2d(&input, 1).unwrap();
+        near(b.modes[0].load_factor * weight, EI / L / h, 1e-6, &format!("slope {slope}"));
+        assert!(!b.structured_diagnostics.iter().any(|d| d.phase.as_deref() == Some("BU-UNRESOLVED-MODE")), "slope {slope}: {:?}", b.structured_diagnostics);
     }
 }

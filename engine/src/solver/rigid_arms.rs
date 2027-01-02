@@ -3,13 +3,16 @@
 //! The constraint transform ties a slave to its master, but the force it hands over leans with the
 //! arm between them as it does with a member. A force `q` at the end of an arm `r` works, to the
 //! second order of the master's rotations `θ`, through `½[(θ·r)θ − θ²r]`: the geometric stiffness
-//! `(q·r)I − ½(r qᵀ + q rᵀ)`. Unlike the members', which comes from the axial force alone, it has to
-//! count what crosses the arm: the head of a pile group leans over arms that carry it crosswise.
-//! Rigid diaphragms are left out.
+//! `(q·r)I − ½(r qᵀ + q rᵀ)`, which large displacements take whole. Part of it turns the moment
+//! `r × q` with the arm. That is half of what couples bending and twisting, and the other half
+//! belongs to the members that take the moment, whose geometric stiffness comes from the axial force
+//! alone. One half without the other can err to either side, so P-Delta and buckling leave out both
+//! and keep `(q·r)(I − q̂q̂ᵀ)`. Rigid diaphragms are left out.
 //!
 //! What an arm carries follows from the equilibrium of the nodes it joins, whichever is the master.
 //! Where more than one of a group of arms is held by something else, equilibrium leaves a choice, and
-//! the smallest forces are taken.
+//! the smallest forces are taken, each arm counting by its length, so that several in line carry what
+//! a single one does.
 //!
 //! Under large displacements each arm turns with its master and ties its slave where it then is.
 
@@ -37,12 +40,16 @@ struct Arm {
 impl Arm {
     fn rotation(&self, u: &[f64]) -> [f64; 3] { self.rotations.map(|d| d.map_or(0.0, |d| u[d])) }
 
-    fn emit(&self, force: [f64; 3], emit: &mut dyn FnMut(usize, usize, f64)) {
-        let along = dot(&self.r, &force);
+    fn emit(&self, force: [f64; 3], part: Part, emit: &mut dyn FnMut(usize, usize, f64)) {
+        let (along, square) = (dot(&self.r, &force), dot(&force, &force));
+        if square == 0.0 { return; }
         for a in 0..3 {
             for b in 0..3 {
                 let (Some(i), Some(j)) = (self.rotations[a], self.rotations[b]) else { continue };
-                let v = if a == b { along } else { 0.0 } - 0.5 * (self.r[a] * force[b] + force[a] * self.r[b]);
+                let v = if a == b { along } else { 0.0 } - match part {
+                    Part::Lean => along * force[a] * force[b] / square,
+                    Part::Whole => 0.5 * (self.r[a] * force[b] + force[a] * self.r[b]),
+                };
                 if v != 0.0 { emit(i, j, v); }
             }
         }
@@ -93,6 +100,10 @@ fn least_squares(rows: &[Vec<(usize, f64)>], b: &[f64], unknowns: usize) -> Vec<
     x
 }
 
+/// How much of an arm's geometric stiffness: what members count of theirs, or with the turning of `r × q` too.
+#[derive(Clone, Copy)]
+pub(crate) enum Part { Lean, Whole }
+
 #[derive(Clone, Copy, PartialEq)]
 enum End { Slave, Master }
 
@@ -102,10 +113,19 @@ pub(crate) struct RigidArms {
     arms: Vec<Arm>,
     /// The arms one end settles alone, in an order that leaves that end nothing unknown.
     settled: Vec<(usize, End)>,
-    /// The rest, the DOFs whose equilibrium they have to meet, and the support frames among them.
-    shared: Vec<usize>,
+    /// The rest, and the DOFs whose equilibrium they have to meet.
+    shared: Vec<Group>,
     balanced: HashSet<usize>,
+}
+
+/// Arms joined to each other.
+#[derive(Clone)]
+struct Group {
+    arms: Vec<usize>,
+    /// The support frames of their nodes.
     frames: Vec<InclinedDofs>,
+    /// The rotations that turn as one with nothing else to hold them.
+    turning: Vec<Vec<usize>>,
 }
 
 /// What an arm carries at the linear solution.
@@ -119,9 +139,10 @@ pub(crate) struct ArmForce {
 }
 
 impl RigidArms {
+    /// Z takes the place of Y, so that the plane's rotation, which takes X to Z, is a turn about the third axis.
     pub(crate) fn plane(input: &SolverInput, dofs: &DofNumbering) -> Option<Self> {
-        let at: HashMap<usize, [f64; 3]> = crate::ordered::values(&input.nodes).map(|n| (n.id, [n.x, 0.0, n.z])).collect();
-        Self::build(&input.constraints, dofs, &at, [Some(0), None, Some(1)], [None, Some(2), None], |o| [o[0], 0.0, o[1]])
+        let at: HashMap<usize, [f64; 3]> = crate::ordered::values(&input.nodes).map(|n| (n.id, [n.x, n.z, 0.0])).collect();
+        Self::build(&input.constraints, dofs, &at, [Some(0), Some(1), None], [None, None, Some(2)], |o| [o[0], o[1], 0.0])
             .map(|arms| arms.settle(&input.constraints, dofs, inclined_dofs_2d(input, dofs), false))
     }
 
@@ -173,7 +194,7 @@ impl RigidArms {
             n
         };
         arms.sort_by_cached_key(|a| (std::cmp::Reverse(depth(a.slave)), a.slave));
-        Some(Self { arms, settled: Vec::new(), shared: Vec::new(), balanced: HashSet::new(), frames: Vec::new() })
+        Some(Self { arms, settled: Vec::new(), shared: Vec::new(), balanced: HashSet::new() })
     }
 
     fn settle(mut self, constraints: &[Constraint], dofs: &DofNumbering, frames: Vec<InclinedDofs>, space: bool) -> Self {
@@ -212,10 +233,29 @@ impl RigidArms {
             for k in (0..arms.len()).rev() { pass(k, End::Master); }
             if self.settled.len() == before { break; }
         }
-        self.shared = (0..self.arms.len()).filter(|&k| left[k]).collect();
-        let nodes: HashSet<usize> = self.shared.iter().flat_map(|&k| [self.arms[k].slave, self.arms[k].master]).collect();
-        self.balanced = nodes.iter().flat_map(|&n| (0..dofs.dofs_per_node).filter_map(move |d| open(n, d))).collect();
-        self.frames = frames.into_iter().filter(|f| nodes.contains(&f.node_id)).collect();
+        let rest: Vec<usize> = (0..self.arms.len()).filter(|&k| left[k]).collect();
+        let ends = |k: usize| [self.arms[k].slave, self.arms[k].master];
+        self.balanced = rest.iter().flat_map(|&k| ends(k)).flat_map(|n| (0..dofs.dofs_per_node).filter_map(move |d| open(n, d))).collect();
+        let mut arms_of: HashMap<usize, Vec<usize>> = HashMap::new();
+        for &k in &rest { for n in ends(k) { arms_of.entry(n).or_default().push(k); } }
+        let mut frame_of: HashMap<usize, InclinedDofs> = frames.into_iter().map(|f| (f.node_id, f)).collect();
+        let mut groups = Vec::new();
+        for &first in &rest {
+            if !std::mem::take(&mut left[first]) { continue; }
+            let mut group = Group { arms: vec![first], frames: Vec::new(), turning: Vec::new() };
+            let mut next = 0;
+            while let Some(&k) = group.arms.get(next) {
+                next += 1;
+                for n in ends(k) {
+                    group.frames.extend(frame_of.remove(&n));
+                    for &other in &arms_of[&n] { if std::mem::take(&mut left[other]) { group.arms.push(other); } }
+                }
+            }
+            group.arms.sort_unstable();
+            group.turning = self.turning(&group.arms);
+            groups.push(group);
+        }
+        self.shared = groups;
         self
     }
 
@@ -244,47 +284,66 @@ impl RigidArms {
             }
             out[k] = force;
         }
-        if !self.shared.is_empty() { self.share(&left, &mut out); }
+        for group in &self.shared { self.share(group, &left, &mut out); }
         out
     }
 
-    fn share(&self, left: &[f64], out: &mut [[f64; 3]]) {
-        let arms = || self.shared.iter().map(|&k| (k, &self.arms[k]));
-        let length = arms().map(|(_, a)| dot(&a.r, &a.r)).fold(0.0f64, f64::max).sqrt();
-        let mut rows: BTreeMap<usize, (Vec<(usize, f64)>, f64)> = BTreeMap::new();
-        let mut add = |d: Option<usize>, unknown: usize, v: f64, scale: f64| {
-            if let (Some(d), true) = (d, v != 0.0) { rows.entry(d).or_insert_with(|| (Vec::new(), -left[d] / scale)).0.push((unknown, v)); }
-        };
-        let mut unknowns = Vec::new();
-        for (k, arm) in arms() {
-            for a in 0..3 {
-                if arm.tied[a].is_some() {
-                    let mut unit = [0.0; 3];
-                    unit[a] = 1.0;
-                    let lever = cross(arm.r, unit);
-                    add(arm.tied[a], unknowns.len(), -1.0, 1.0);
-                    add(arm.translations[a], unknowns.len(), 1.0, 1.0);
-                    for b in 0..3 { add(arm.rotations[b], unknowns.len(), lever[b] / length, length); }
-                    unknowns.push(Some((k, a)));
+    fn turning(&self, arms: &[usize]) -> Vec<Vec<usize>> {
+        let mut classes: Vec<Vec<usize>> = Vec::new();
+        let mut class_of: HashMap<usize, usize> = HashMap::new();
+        for arm in arms.iter().map(|&k| &self.arms[k]) {
+            for (&own, &master) in arm.twisted.iter().zip(&arm.rotations) {
+                for d in [own, master].into_iter().flatten() {
+                    class_of.entry(d).or_insert_with(|| { classes.push(vec![d]); classes.len() - 1 });
                 }
-                if arm.twisted[a].is_some() {
-                    add(arm.twisted[a], unknowns.len(), -1.0, length);
-                    add(arm.rotations[a], unknowns.len(), 1.0, length);
-                    unknowns.push(None);
-                }
+                let Some(own) = own.map(|d| class_of[&d]) else { continue };
+                let Some(master) = master.map(|d| class_of[&d]) else { classes[own].push(usize::MAX); continue };
+                if own == master { continue; }
+                let (kept, gone) = if classes[own].len() > classes[master].len() { (own, master) } else { (master, own) };
+                let moved = std::mem::take(&mut classes[gone]);
+                for &d in &moved { class_of.insert(d, kept); }
+                classes[kept].extend(moved);
             }
         }
-        for frame in &self.frames {
+        classes.retain(|class| !class.is_empty() && class.iter().all(|d| self.balanced.contains(d)));
+        classes
+    }
+
+    fn share(&self, group: &Group, left: &[f64], out: &mut [[f64; 3]]) {
+        let mut rows: BTreeMap<usize, (Vec<(usize, f64)>, f64)> = BTreeMap::new();
+        let mut turns: Vec<(Vec<(usize, f64)>, f64)> = group.turning.iter().map(|class| (Vec::new(), -class.iter().map(|&d| left[d]).sum::<f64>())).collect();
+        let class_of: HashMap<usize, usize> = group.turning.iter().enumerate().flat_map(|(c, class)| class.iter().map(move |&d| (d, c))).collect();
+        let mut unknowns = Vec::new();
+        for &k in &group.arms {
+            let arm = &self.arms[k];
+            let share = dot(&arm.r, &arm.r).powf(-0.25);
+            for a in (0..3).filter(|&a| arm.tied[a].is_some()) {
+                let mut unit = [0.0; 3];
+                unit[a] = share;
+                for (d, v) in [(arm.tied[a], -share), (arm.translations[a], share)] {
+                    if let Some(d) = d { rows.entry(d).or_insert_with(|| (Vec::new(), -left[d])).0.push((unknowns.len(), v)); }
+                }
+                for (d, lever) in arm.rotations.iter().zip(cross(arm.r, unit)) {
+                    if let (Some(&c), true) = (d.as_ref().and_then(|d| class_of.get(d)), lever != 0.0) { turns[c].0.push((unknowns.len(), lever)); }
+                }
+                unknowns.push((k, a, share));
+            }
+        }
+        for frame in &group.frames {
             let global: Vec<_> = frame.dofs.iter().map(|d| rows.remove(d).unwrap_or((Vec::new(), -left[*d]))).collect();
             for (&d, axis) in frame.dofs.iter().zip(&frame.r) {
                 let row = global.iter().zip(axis).flat_map(|((row, _), c)| row.iter().map(move |&(j, v)| (j, c * v))).collect();
                 rows.insert(d, (row, global.iter().zip(axis).map(|((_, b), c)| c * b).sum()));
             }
         }
-        let (rows, b): (Vec<_>, Vec<_>) = rows.into_iter().filter(|(d, _)| self.balanced.contains(d)).map(|(_, row)| row).unzip();
-        for (x, unknown) in least_squares(&rows, &b, unknowns.len()).into_iter().zip(unknowns) {
-            if let Some((k, a)) = unknown { out[k][a] = x; }
+        for (row, b) in &mut turns {
+            let size = row.iter().map(|(_, v)| v * v).sum::<f64>().sqrt();
+            for (_, v) in row.iter_mut() { *v /= size; }
+            *b /= size;
         }
+        turns.retain(|(row, _)| !row.is_empty());
+        let (rows, b): (Vec<_>, Vec<_>) = rows.into_iter().filter(|(d, _)| self.balanced.contains(d)).map(|(_, row)| row).chain(turns).unzip();
+        for (x, (k, a, share)) in least_squares(&rows, &b, unknowns.len()).into_iter().zip(unknowns) { out[k][a] = share * x; }
     }
 
     /// The arms as the masters' rotations in `u` (global axes) leave them.
@@ -326,8 +385,8 @@ impl RigidArms {
 
     /// Emits the arms' geometric stiffness, both orders of every pair. `unbalanced` is what the
     /// loads and the members leave at each DOF, in global axes.
-    pub(crate) fn emit(&self, unbalanced: Vec<f64>, emit: &mut dyn FnMut(usize, usize, f64)) {
-        for (arm, force) in self.arms.iter().zip(self.forces(unbalanced)) { arm.emit(force, emit); }
+    pub(crate) fn emit(&self, unbalanced: Vec<f64>, part: Part, emit: &mut dyn FnMut(usize, usize, f64)) {
+        for (arm, force) in self.arms.iter().zip(self.forces(unbalanced)) { arm.emit(force, part, emit); }
     }
 
     /// The force in each arm at the linear solution `u` (global axes) of `K·u = f` (support frames).
@@ -353,7 +412,7 @@ impl RigidArms {
     /// The lower entries of the geometric stiffness of the arms under `forces`.
     pub(crate) fn entries(&self, forces: impl Iterator<Item = [f64; 3]>) -> Vec<(usize, usize, f64)> {
         let mut out = Vec::new();
-        for (arm, force) in self.arms.iter().zip(forces) { arm.emit(force, &mut |i, j, v| if i >= j { out.push((i, j, v)); }); }
+        for (arm, force) in self.arms.iter().zip(forces) { arm.emit(force, Part::Lean, &mut |i, j, v| if i >= j { out.push((i, j, v)); }); }
         out
     }
 }

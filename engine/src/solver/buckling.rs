@@ -67,6 +67,8 @@ pub struct BucklingSystem2D {
     pub span_axial: Vec<(usize, Vec<usize>, Vec<f64>)>,
     /// Per member, the round-off of `mean_n` that decides whether it contributes Kg (as `coupled_round_off`).
     pub axial_noise: HashMap<usize, f64>,
+    /// The lower entries of the rigid arms' Kg, in global axes.
+    pub arm_kg: Vec<(usize, usize, f64)>,
 }
 
 #[doc(hidden)]
@@ -156,7 +158,7 @@ fn buckling_system_of_linear_2d(input: &SolverInput, linear: AnalysisResults) ->
     };
     let neg_kg_csc = assemble(&[resolved]);
     let neg_kg_round_off_csc = has_round_off_member(&mean_n, &axial_noise).then(|| assemble(&[resolved, round_off]));
-    Ok(BucklingSystem2D { linear, dof_num, k_ff, neg_kg_csc, neg_kg_round_off_csc, inclined_transforms_2d, cs, mean_n, span_axial, axial_noise })
+    Ok(BucklingSystem2D { linear, dof_num, k_ff, neg_kg_csc, neg_kg_round_off_csc, inclined_transforms_2d, cs, mean_n, span_axial, axial_noise, arm_kg })
 }
 
 /// 1/λ_cr of `loads` from their linear result, without a new linear solve: the linear solve calls it.
@@ -429,7 +431,7 @@ pub fn solve_buckling_2d(
     let sec_by_id: HashMap<usize, &SolverSection> =
         crate::ordered::values(&input.sections).map(|s| (s.id, s)).collect();
 
-    let BucklingSystem2D { linear, dof_num, k_ff, neg_kg_csc, neg_kg_round_off_csc, inclined_transforms_2d, cs, mean_n, span_axial, axial_noise } = buckling_system_2d(input)?;
+    let BucklingSystem2D { linear, dof_num, k_ff, neg_kg_csc, neg_kg_round_off_csc, inclined_transforms_2d, cs, mean_n, span_axial, axial_noise, arm_kg } = buckling_system_2d(input)?;
     let nf = dof_num.n_free;
     let n = dof_num.n_total;
 
@@ -481,7 +483,8 @@ pub fn solve_buckling_2d(
             }
         }
 
-        let (work, uncertainty, drivers) = geometric_work_uncertainty(&kg_terms, &span_axial, &mean_n, &axial_noise, &u_mode);
+        let (members, uncertainty, drivers) = geometric_work_uncertainty(&kg_terms, &span_axial, &mean_n, &axial_noise, &u_mode);
+        let work = members + arm_kg.iter().map(|&(i, j, v)| if i == j { v } else { 2.0 * v } * u_mode[i] * u_mode[j]).sum::<f64>();
         if !(uncertainty <= MODE_RESOLUTION * work.abs()) {
             unresolved.push((modes.len() + 1, lambda));
             unresolved_members.extend(drivers);
