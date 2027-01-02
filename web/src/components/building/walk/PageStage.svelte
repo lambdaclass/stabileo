@@ -3,6 +3,7 @@
   import { drawPart } from '../../../lib/building/walk/page-file';
   import { cloudPath } from '../../../lib/building/walk/places';
   import { fileOf } from '../../../lib/building/walk/files';
+  import { themedContext } from '../../../lib/theme/ink';
   import type { Pt } from '../../../lib/building/walk/types';
 
   export interface Pin { id: string; n: string; at: Pt; tone: string; on: boolean; look: boolean; held: boolean; label: string }
@@ -58,7 +59,7 @@
     const wait = setTimeout(async () => {
       const c = document.createElement('canvas'); c.width = Math.round(size.w * dpr); c.height = Math.round(size.h * dpr);
       try { if (!(await drawPart(c, p.file, p.page, { wide: wide * dpr, left: -corner.x * dpr, top: -corner.y * dpr })) || k !== key || !sharp) return; } catch { return; }
-      sharp.width = c.width; sharp.height = c.height; sharp.getContext('2d')!.drawImage(c, 0, 0); sharpAt = k;
+      sharp.width = c.width; sharp.height = c.height; themedContext(sharp)!.drawImage(c, 0, 0); sharpAt = k;
     }, 180);
     return () => clearTimeout(wait);
   });
