@@ -22,9 +22,14 @@ describe('who is told that rigid arms had no second-order effect', () => {
     expect(told(column({ offset: { frame: 'local', j: { x: -0.5, y: 0, z: 0 } } }))).toBe(true);
     expect(told(column({ offset: { frame: 'global', j: { x: 0, y: 0, z: -0.5 } } }))).toBe(true);
   });
-  it('not a member set off sideways', () => {
-    expect(told(column({ offset: { frame: 'local', i: { x: 0, y: 0.2, z: 0 }, j: { x: 0, y: 0.2, z: 0 } } }))).toBe(false);
-    expect(told(column({ offset: { frame: 'global', j: { x: 0.2, y: 0, z: 0 } } }))).toBe(false);
+  it('a column set off sideways only where nothing but its load can hold it from twisting', () => {
+    const aside = { offset: { frame: 'local', i: { x: 0, y: 0.2, z: 0 }, j: { x: 0, y: 0.2, z: 0 } } };
+    expect(told(column(aside))).toBe(true);
+    expect(told(column({ offset: { frame: 'global', j: { x: 0.2, y: 0, z: 0 } } }))).toBe(true);
+    expect(told(column({ offset: { frame: 'global', i: { x: 0.2, y: 0, z: 0 } } }))).toBe(false);
+    const framed = column(aside) as unknown as { elements: unknown[] };
+    framed.elements.push([2, { id: 2, type: 'frame', nodeI: 2, nodeJ: 4, materialId: 1, sectionId: 1, offset: { frame: 'global', i: { x: 0, y: 0, z: -0.2 }, j: { x: 0, y: 0, z: -0.2 } } }]);
+    expect(told(framed as unknown as FeatureSnapshot)).toBe(false);
   });
   it('a link that holds two separate nodes, and not one between nodes at the same point', () => {
     expect(told(column({ constraints: [{ type: 'rigidLink', masterNode: 2, slaveNode: 3 }] }))).toBe(true);
@@ -34,8 +39,14 @@ describe('who is told that rigid arms had no second-order effect', () => {
   });
   it('not a building whose only links tie the slab around each column', () => {
     const tie = { type: 'rigidLink', masterNode: 2, slaveNode: 4, dofs: [0, 1, 2, 3, 4, 5] };
-    expect(told(column({ constraints: [tie] }))).toBe(false);
-    expect(told(column({ constraints: [tie, { type: 'rigidLink', masterNode: 2, slaveNode: 3 }] }))).toBe(true);
+    const slab = { quads: [[1, { id: 1, nodes: [4, 5, 6, 7] }]] };
+    expect(told({ ...column({ constraints: [tie] }), ...slab } as unknown as FeatureSnapshot)).toBe(false);
+    expect(told({ ...column({ constraints: [tie, { type: 'rigidLink', masterNode: 2, slaveNode: 3 }] }), ...slab } as unknown as FeatureSnapshot)).toBe(true);
+  });
+  it('a level link to a bracket or to a support beside the column', () => {
+    expect(told(column({ constraints: [{ type: 'rigidLink', masterNode: 2, slaveNode: 4 }] }))).toBe(true);
+    const beside = { ...column({ constraints: [{ type: 'rigidLink', masterNode: 1, slaveNode: 5 }] }), nodes: [[1, { x: 0, y: 0, z: 0 }], [2, { x: 0, y: 0, z: 3 }], [5, { x: 0.4, y: 0, z: 0 }]], supports: [[1, { id: 1, nodeId: 5, type: 'pinned3d' }]] };
+    expect(told(beside as unknown as FeatureSnapshot)).toBe(true);
   });
   it('a level link that holds a member, unless the slab mesh made it', () => {
     const beside = column({ constraints: [{ type: 'rigidLink', masterNode: 2, slaveNode: 4 }] }) as unknown as { elements: unknown[] };
