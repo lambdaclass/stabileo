@@ -359,6 +359,10 @@ invariant. The reduction $C^T(M\mathbf r)$ treats $M\mathbf r$ as the force it i
 $C^T\mathbf r$ multiplied EqualDOF participation by the number of tied nodes;
 `tests/modal_constrained_participation.rs`).
 
+With constraints each mode also carries $\omega^2M\boldsymbol\phi$ at every node (`inertia`, global axes,
+published $\boldsymbol\phi$), zero where restrained masters alone hold a DOF: the loads whose static
+solve gives the mode's reactions and member forces.
+
 Two properties a reviewer should know:
 
 - **Sum of effective masses (MD-4, DOCUMENTED-CHOICE).** Over all modes
