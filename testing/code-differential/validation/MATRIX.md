@@ -8,7 +8,7 @@ Two things are kept apart. **Numeric comparison**: the product and a second impl
 
 119 options of 19 jurisdictions: 83 with a numeric comparison, 30 experimental and pending validation, 4 reserved, 2 not implemented.
 
-The reference writes 8592 rows for the fast tier: 8578 are compared and 14 are kept for the record only. Of the 8167 comparisons of loads, steel and concrete, 7977 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 325 checks of the code a project designs to: 325 agree. 86 checks along whole routes: 73 agree.
+The reference writes 8658 rows for the fast tier: 8644 are compared and 14 are kept for the record only. Of the 8209 comparisons of loads, steel and concrete, 8019 agree, 19 are on the unsafe side, 32 gave no pass and no completed check either, 137 are on the safe side, 1 carry no safety direction and 1 had nothing to read. 349 checks of the code a project designs to: 349 agree. 86 checks along whole routes: 73 agree.
 
 Sources: 17 with clauses read against the text, 17 held and not read, 37 quoted from general knowledge of the standard.
 
@@ -18,11 +18,11 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Reference → product | Rows |
 |---|---|
-| fail → fail | 1634 |
+| fail → fail | 1648 |
 | fail → refused | 16 |
 | fail → withheld | 16 |
 | ok → fail | 18 |
-| ok → ok | 2560 |
+| ok → ok | 2574 |
 | ok → refused | 24 |
 | ok → withheld | 12 |
 | refused → refused | 17 |
@@ -144,9 +144,9 @@ What the reference expects of each verdict row and what the product answered. A 
 
 | Option | Country | Standard | Edition | In the product | Numeric comparison | Sources read | Checks | Comparisons | Unsafe | Contained | Safe side |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 8 of 18 | 733 of 735 | 1 |  | 1 |
+| `cirsoc` | AR | cirsoc-201 | 2025 | selectable | yes | 0 of 1 | 9 of 18 | 739 of 741 | 1 |  | 1 |
 | `cirsoc-2005` | AR | cirsoc-201 | 2005 | reserved | reserved | — | 0 of 18 | — |  |  |  |
-| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 8 of 18 | 733 of 735 | 1 |  | 1 |
+| `aci-aisc` | US | aci-318 | 2019 | selectable | yes | 0 of 1 | 9 of 18 | 739 of 741 | 1 |  | 1 |
 | `eurocode` | EU | en-1992-1-1 | 2004 | selectable | yes | 0 of 1 | 6 of 18 | 259 of 263 |  |  | 4 |
 | `bs-en1992-1-1` | GB | bs-en-1992-1-1 | NA 2005 | selectable | yes | 0 of 1 | 6 of 18 | 261 of 263 |  |  | 2 |
 | `ce2021-concrete` | ES | codigo-estructural-a19 | 2021 | selectable | yes | 0 of 1 | 6 of 18 | 259 of 263 |  |  | 4 |
@@ -154,12 +154,12 @@ What the reference expects of each verdict row and what the product answered. A 
 | `ts500-2000` | TR | ts-500 | 2000 | selectable | yes | 0 of 1 | 6 of 18 | 284 of 287 |  |  | 3 |
 | `is456-2000` | IN | is-456 | 2000 | selectable | yes | 1 of 1 | 5 of 18 | 569 of 571 |  |  | 2 |
 | `nbr6118-2023` | BR | nbr-6118 | 2023 | selectable | yes | 0 of 1 | 6 of 18 | 314 of 317 |  |  | 3 |
-| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 7 of 18 | 592 of 594 |  |  | 2 |
-| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 7 of 18 | 592 of 594 |  |  | 2 |
-| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 7 of 18 | 592 of 594 |  |  | 2 |
+| `nsr10-c-2010` | CO | nsr-10-c | 2010 | selectable | yes | 1 of 1 | 8 of 18 | 598 of 600 |  |  | 2 |
+| `ds60-2011` | CL | ds-60 | 2011 | selectable | yes | 0 of 1 | 8 of 18 | 598 of 600 |  |  | 2 |
+| `e060-2009` | PE | e-060 | 2009 | selectable | yes | 1 of 1 | 8 of 18 | 598 of 600 |  |  | 2 |
 | `ntc-concreto-2023` | MX | ntc-concreto | 2023 | selectable | yes | 0 of 1 | 2 of 18 | 100 of 100 |  |  |  |
-| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 7 of 18 | 592 of 594 |  |  | 2 |
-| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 7 of 18 | 592 of 594 |  |  | 2 |
+| `bnbc2020-concrete` | BD | bnbc | 2020 | selectable | yes | 0 of 1 | 8 of 18 | 598 of 600 |  |  | 2 |
+| `sni2847-2019` | ID | sni-2847 | 2019 | selectable | yes | 0 of 1 | 8 of 18 | 598 of 600 |  |  | 2 |
 
 ## steel
 
@@ -450,8 +450,8 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `sni1726-basis` | combinations.service |
 | `sni1727-wind` | wind.distribution, wind.senses |
 | `sni1726-seismic` | seismic.distribution, seismic.vertical |
-| `cirsoc` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `aci-aisc` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `cirsoc` | beam.effective-depth, beam.torsion, column.slenderness, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `aci-aisc` | beam.effective-depth, beam.torsion, column.slenderness, footings, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `eurocode` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `bs-en1992-1-1` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `ce2021-concrete` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
@@ -459,12 +459,12 @@ Each row is one case at the value the product gave when it was recorded. The sui
 | `ts500-2000` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `is456-2000` | beam.effective-depth, beam.shear, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `nbr6118-2023` | beam.effective-depth, beam.torsion, column.axial-cap, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `nsr10-c-2010` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `ds60-2011` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `e060-2009` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `nsr10-c-2010` | beam.effective-depth, beam.torsion, column.slenderness, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `ds60-2011` | beam.effective-depth, beam.torsion, column.slenderness, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `e060-2009` | beam.effective-depth, beam.torsion, column.slenderness, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `ntc-concreto-2023` | beam.effective-depth, beam.shear, beam.torsion, column.axial-flexure, column.axial-cap, column.biaxial, column.slenderness, punching, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `bnbc2020-concrete` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
-| `sni2847-2019` | beam.effective-depth, beam.torsion, column.slenderness, walls, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `bnbc2020-concrete` | beam.effective-depth, beam.torsion, column.slenderness, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
+| `sni2847-2019` | beam.effective-depth, beam.torsion, column.slenderness, footings, footings.punching, cracking, deflection, minimum-steel, detailing, seismic-provisions |
 | `cirsoc301-2018` | compression.slender-elements, torsion, deflection, connections, seismic-provisions, cold-formed |
 | `aisc360-22` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |
 | `nsr10-f2` | compression.slender-elements, torsion, slenderness-limits, deflection, connections, seismic-provisions, cold-formed |

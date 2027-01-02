@@ -1,6 +1,6 @@
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
-import { engineFlexureDesign, type checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
+import { engineFlexureDesign, type checkSheetFlexure, checkSheetShear as checkShear, checkSheetTorsion as checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
 import { beamSectionAnswers, designMoment, flexureAboutMidDepth, phiMnOf, sectionQuery } from './beam-section-query';
 export { phiMnOf, sectionQuery } from './beam-section-query';
 import type { BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
@@ -291,21 +291,52 @@ export function relievedByCombo(d: BeamDemand, c: Pick<BeamContext, 'cover'>, a:
   return (k) => relievedFaces(sectionsRead(d, k, at), web, stress, face);
 }
 
-function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, bars: Bars, face: ReadFace) {
+type StationDemand = (p: BeamStationAction, tu: number) => ConcurrentSectionDemand;
+
+/** The shear and torsion of each station, which every cage tried for the span reads again. */
+function stationDemands(): StationDemand {
+  const kept = new Map<BeamStationAction, Array<{ tu: number; demand: ConcurrentSectionDemand }>>();
+  return (p, tu) => {
+    let own = kept.get(p);
+    if (!own) { own = []; kept.set(p, own); }
+    let found = own.find((x) => Object.is(x.tu, tu));
+    if (!found) { found = { tu, demand: shearTorsion(p.shear ? p.v : 0, tu, p.n) }; own.push(found); }
+    return found.demand;
+  };
+}
+
+interface StationShear { sh: ReturnType<typeof checkShear>; tor: ReturnType<typeof checkTorsion>; original: ReturnType<typeof checkTorsion>; tu: number }
+type ShearReading = (p: BeamStationAction, st: BeamAdopted['stirrups'], depth: number, area: number) => StationShear;
+
+/** Shear and torsion at each station, kept for the cages that share stirrups, depth and tension steel; `area`, cm². */
+function stationShears(d: BeamDemand, c: BeamContext, demandOf: StationDemand): ShearReading {
+  const kept = new Map<BeamStationAction, Array<StationShear & { dia: number; legs: number; spacing: number; depth: number; area: number }>>();
+  return (p, st, depth, area) => {
+    let own = kept.get(p);
+    if (!own) { own = []; kept.set(p, own); }
+    const known = own.find((x) => x.dia === st.dia && x.legs === st.legs && x.spacing === st.spacing && x.depth === depth && x.area === area);
+    if (known) return known;
+    const params = paramsOf(d, c, st.dia), torque = p.shear ? p.t : 0;
+    const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: depth, AsTensionCm2: area }, st);
+    const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: depth } } };
+    const original = checkTorsion(params, demandOf(p, torque), EDITION, undefined, evidence, depth);
+    const tu = c.torsion === 'compatibility' ? Math.min(torque, PHI_V * original.Tcr) : torque;
+    const tor = tu === torque ? original : checkTorsion(params, demandOf(p, tu), EDITION, undefined, evidence, depth);
+    const found = { dia: st.dia, legs: st.legs, spacing: st.spacing, depth, area, sh, tor, original, tu };
+    own.push(found);
+    return found;
+  };
+}
+
+function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStationAction, bars: Bars, face: ReadFace, shear: ShearReading) {
   const sag = p.m >= 0, tension = sag ? bars.bottom : bars.top, comp = sag ? bars.top : bars.bottom;
-  const st = a.stirrups, params = paramsOf(d, c, st.dia);
+  const st = a.stirrups;
   const q = sectionQuery(c, d, tension, comp, st.dia, p.n, st, sag, face);
   const result = beamSectionAnswers([q])?.[0];
   const capacity = phiMnOf(result);
   const active = p.m !== 0 || p.n !== 0;
   const flex = active && (!result?.flexureValid || (p.m !== 0 && result.epsilonT < result.epsilonTMin - 1e-9)) ? Infinity : ratioOf(Math.abs(p.m), capacity);
-  const sh = checkShear(params, p.shear ? p.v : 0, p.n, { edition: EDITION, effectiveDepth: q.d, AsTensionCm2: face(tension, st.dia).area }, st);
-  const evidence = { evaluatedShear: { primary: { phiVc: sh.phiVc, d: q.d } } };
-  const demand = (tu: number) => shearTorsion(p.shear ? p.v : 0, tu, p.n);
-  const torque = p.shear ? p.t : 0;
-  const original = checkTorsion(params, demand(torque), EDITION, undefined, evidence, q.d);
-  const tu = c.torsion === 'compatibility' ? Math.min(torque, PHI_V * original.Tcr) : torque;
-  const tor = tu === torque ? original : checkTorsion(params, demand(tu), EDITION, undefined, evidence, q.d);
+  const { sh, tor, original, tu } = shear(p, st, q.d, face(tension, st.dia).area);
   const perLeg = Math.max(sh.AvOverSReq ?? 0, sh.AvOverSMin) / st.legs + (tor.neglect ? 0 : tor.AtOverS);
   const stir = p.shear ? Math.max(ratioOf(perLeg, barArea(st.dia) / st.spacing), sh.ratio, tor.neglect ? 0 : tor.ratio) : 0;
   const relieved = relievedFaces([{ m: p.m, n: p.n, bars }], { b: d.b, h: d.h, cover: c.cover, stirrupDia: st.dia }, pulledStress(c), face);
@@ -313,21 +344,21 @@ function stationCheck(d: BeamDemand, c: BeamContext, a: BeamAdopted, p: BeamStat
 }
 
 /** What is read of the cages tried for one span, each reading kept while its row is built. */
-interface CageReading { station: (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>; at: (a: BeamAdopted) => (x: number) => Bars; face: ReadFace }
+interface CageReading { demand: StationDemand; station: (a: BeamAdopted, p: BeamStationAction) => ReturnType<typeof stationCheck>; at: (a: BeamAdopted) => (x: number) => Bars; face: ReadFace }
 
 function cageReading(d: BeamDemand, c: BeamContext): CageReading {
-  const face = faceReader(d.b, c.cover), cages = new WeakMap<BeamAdopted, { at: (x: number) => Bars; checks: Map<BeamStationAction, ReturnType<typeof stationCheck>> }>();
+  const demand = stationDemands(), shear = stationShears(d, c, demand), face = faceReader(d.b, c.cover), cages = new WeakMap<BeamAdopted, { at: (x: number) => Bars; checks: Map<BeamStationAction, ReturnType<typeof stationCheck>> }>();
   const of = (a: BeamAdopted) => {
     let cage = cages.get(a);
     if (!cage) { cage = { at: keptByPosition((x) => barsAtX(d, a, x)), checks: new Map() }; cages.set(a, cage); }
     return cage;
   };
   return {
-    face, at: (a) => of(a).at,
+    demand, face, at: (a) => of(a).at,
     station: (a, p) => {
       const { at, checks } = of(a);
       let result = checks.get(p);
-      if (!result) { result = stationCheck(d, c, a, p, at(p.x), face); checks.set(p, result); }
+      if (!result) { result = stationCheck(d, c, a, p, at(p.x), face, shear); checks.set(p, result); }
       return result;
     },
   };
@@ -360,7 +391,7 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
     const pool = active.length ? active : actions;
     const worst = pool.reduce((w, r) => r.tor.ratio > w.tor.ratio ? r : w);
     Object.assign(t, { tor0: worst.original, tor: worst.tor, tuDesign: worst.tu, torSection: active.every(r => r.tor.status !== 'fail'), al: Math.max(0, ...active.map(r => r.tor.AlReq)),
-      alMin: Math.max(0, ...active.map(r => checkTorsion2025({ b: d.b, h: d.h, d: r.sh.d, cover: c.cover, stirrupDiaMm: sd, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy, demand: shearTorsion(r.p.v, r.tu, r.p.n) }).AlMin * 1e4)) });
+      alMin: Math.max(0, ...active.map(r => checkTorsion2025({ b: d.b, h: d.h, d: r.sh.d, cover: c.cover, stirrupDiaMm: sd, fc: c.mat.fc, fy: c.mat.fy, fyt: c.mat.fy, demand: read.demand(r.p, r.tu) }).AlMin * 1e4)) });
   }
   const neglect = t.tor.neglect;
   const held = req.held(a);
@@ -539,13 +570,14 @@ function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): Mini
   return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
 }
 
-export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+/** `known`: the span's own proposal, when `adopted` are bars its line tries; it is then not searched for again. */
+export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, known?: BeamAdopted): BeamRow {
   const context = beamContext(given);
   let route: MinimumRoute = 'ordinary';
   if (reinforcementSheets() && (d.line?.spans ?? 1) === 1 && !d.missing?.length) {
     route = adopted ? placedMinimumRoute(d, context, adopted) : 'surplus';
   }
-  const row = designBeamRow(d, given, adopted, fmt, route);
+  const row = designBeamRow(d, given, adopted, fmt, route, known);
   if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, context, row.proposed) === 'ordinary') {
     return designBeamRow(d, given, adopted, fmt, 'ordinary');
   }
@@ -555,7 +587,7 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
 const heldBy = (tieDia: (dia: number) => number): HeldRule => ({ spacingClause: '§9.7.6.4.3', diaClause: '§9.7.6.4.2', tieDia, spacing: aciHeldSpacing });
 const CIRSOC_HELD = heldBy((dia) => CIRSOC_COLUMN.tieDia(dia)), ACI_HELD = heldBy((dia) => ACI_COLUMN.tieDia(dia));
 
-function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
+function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute, known?: BeamAdopted): BeamRow {
   const c = beamContext(given.seismic ? { ...given, diameters: jointBars(given.diameters, [d], given.mat.fy) } : given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -643,7 +675,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     ...(tor.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, ACI_TORSION_GAP).need, dia: torsionBar(c, 10) } }),
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
-  let proposed = initial, iterations = 0;
+  const verified = known ? adopted : undefined;
+  let proposed = verified ? known! : initial, iterations = 0;
   if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
     const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger) * 2, d, c, cage =>
       flexChecks(c, d, cage, read.face).every(f => f.ok)
@@ -651,8 +684,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       && groupsArea(cage.bottom) >= compressionAt(cage, false));
     if (faces) proposed = faces;
   }
-  let ev = evaluate(d, c, proposed, req, read);
-  let seis = seisOf(proposed);
+  let ev = evaluate(d, c, verified ?? proposed, req, read);
+  let seis = seisOf(verified ?? proposed);
   const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok));
   const loop = () => {
     for (let k = 0; !holds() && k < MAX_ITERATIONS; k++) {
@@ -675,7 +708,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       loop();
     }
   };
-  loop();
+  if (!verified) loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const faces = searchFaces(proposed, Math.max(bottomReq, provisionalBottom), Math.max(topReq, provisionalTop), d, c, (x) => flexChecks(c, d, x, read.face).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
@@ -685,8 +718,8 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   if (!adopted) loopCombos();
   const a = adopted ?? proposed;
   const compTop = compressionAt(a, true), compBottom = compressionAt(a, false);
-  const e = adopted ? evaluate(d, c, a, req, read) : ev;
-  const seisA = adopted ? seisOf(a) : seis;
+  const e = adopted && !verified ? evaluate(d, c, a, req, read) : ev;
+  const seisA = adopted && !verified ? seisOf(a) : seis;
   const ta = e.torsion;
   const { al: alReq, alMin } = ta, sMaxA = ta.sMax;
 

@@ -19,6 +19,8 @@ interface Bars { count: number; dia_mm: number }
 interface ShapeInputs { shape: string; b_mm: number; h_mm: number; web_mm: number; flange_mm: number }
 interface BeamInputs { section?: ShapeInputs; b_mm: number; h_mm: number; bottom?: Bars[]; top?: Bars[]; stirrup: { dia_mm: number; legs?: number; spacing_mm?: number }; clear_cover_mm: number; fck_MPa: number; fyk_MPa: number; span_m: number }
 interface ColumnInputs { b_mm: number; h_mm: number; corner_dia_mm: number; face_x: Bars; face_y: Bars; tie: { dia_mm: number; spacing_mm: number }; clear_cover_mm: number; fck_MPa: number; fyk_MPa: number; clear_height_m: number }
+interface Mesh { dia_mm: number; spacing_mm: number }
+interface WallInputs { length_mm: number; thickness_mm: number; height_m: number; vertical: Mesh; horizontal: Mesh; curtains: 1 | 2; clear_cover_mm: number; fck_MPa: number; fyk_MPa: number }
 interface SlabInputs { h_mm: number; clear_cover_mm: number; mesh: { dia_mm: number; spacing_mm: number }; fck_MPa: number; fyk_MPa: number; lx_m: number; ly_m: number }
 
 /** The demand of a beam with a flange, read from the forces of its bar: a T, an inverted L, or a rectangle with slabs beside it. */
@@ -139,6 +141,19 @@ function column(code: SheetCode, c: BankCase): Observed {
   };
 }
 
+function wall(code: SheetCode, c: BankCase): Observed {
+  const i = c.inputs as unknown as WallInputs, mu = c.load.M_kNm!;
+  const demand = { key: 'wall:1:0', name: 'T1', length: i.length_mm / 1000, height: i.height_m, thickness: i.thickness_mm / 1000, combos: [{ combo: 'U', pu: c.load.N_kN!, mu, vu: 0, muV: 0, muH: 0 }] };
+  const mesh = (x: Mesh) => ({ diameter: x.dia_mm, spacing: x.spacing_mm / 1000 });
+  const ctx = { mat: { fc: i.fck_MPa, fy: i.fyk_MPa }, cover: i.clear_cover_mm / 1000, barDia: i.vertical.dia_mm, diameters: [10, 12, 16, 20, 25] };
+  const r = rulesFor(code).wallRow(demand, ctx, { vertical: mesh(i.vertical), horizontal: mesh(i.horizontal), curtains: i.curtains }, fmt);
+  const ratio = r.verifications.find((v) => v.label === 'rcSheets.v.wallPM')?.ratio;
+  return {
+    'wall.moment-capacity': ratio ? mu / ratio : null,
+    'wall.verdict': ratio === undefined ? null : passes(r.verifications.find((v) => v.label === 'rcSheets.v.wallPM')?.ok),
+  };
+}
+
 function slab(code: SheetCode, c: BankCase): Observed {
   const i = c.inputs as unknown as SlabInputs;
   const m = c.load.M_kNm_m ?? 0;
@@ -198,6 +213,7 @@ export function runConcrete(code: string, c: BankCase): Observed | { error: stri
   try {
     if (c.group.startsWith('column')) return column(code as SheetCode, c);
     if (c.group.startsWith('slab')) return slab(code as SheetCode, c);
+    if (c.group === 'wall.in-plane') return wall(code as SheetCode, c);
     if (c.group === 'punching') return punching(code as SheetCode, c);
     if (c.group === 'footing') return footing(code as SheetCode, c);
     return c.group === 'beam.anchored' ? anchoredLine(code as SheetCode, c) : beam(code as SheetCode, c);

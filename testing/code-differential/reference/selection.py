@@ -80,6 +80,12 @@ def cases():
                         hypotheses=['a slab on nine columns meshed in shells, with one shell left out beside the middle column, solved and taken to the sheets of the project\'s code',
                                     'no stress crosses an opening: the two-way shear of the column beside it has less section for it, and that of a corner column a bay away keeps its own'], load={},
                         expect=[presence('beside.punching', 'reduced', source='statics'), presence('corner.punching', 'not-reduced', source='statics')], required=['selection']))
+        out.append(dict(area='selection', code=country, tier='fast', seed=None, id='selection/beam-slabs/%s' % country, group='beam-slabs',
+                        inputs=dict(country=country, storeys=dict(span_m=6.0, bay_m=5.0, height_m=3.0, shell_m=1.0, slab_mm=150, beam_mm=[300, 600], column_mm=400)),
+                        hypotheses=['two storeys of three parallel beams on columns, with a slab over the three beams on the upper storey only, solved and taken to the sheets of the project\'s code',
+                                    'a beam has with it the slabs of its own level: both sides between two bays, one side at the edge, and none on the storey with no slab, though the slab above lies over it in plan'], load={},
+                        expect=[presence('upper-middle.slabs', 'both-sides', source='statics'), presence('upper-edge.slabs', 'not-both-sides', source='statics'), presence('lower-middle.slabs', 'not-both-sides', source='statics')],
+                        required=['selection']))
     for role, table in (('steel', STEEL_OPTIONS), ('concrete', CONCRETE_OPTIONS)):
         for option, sheet in table.items():
             for country in ('US', 'AR', 'EU'):

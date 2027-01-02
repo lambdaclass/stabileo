@@ -39,6 +39,8 @@ TOL = {
 }
 VERDICT_BAND = 4.0
 
+WALLS = ((3000, 200, 10, 12, 200, 25, 600.0), (4000, 250, 12, 16, 200, 30, -300.0))
+
 PULLED_CODES = ('aci318-19', 'cirsoc201-2025')
 PULLED_BEAMS = ((300, 500, (4, 20), (4, 20), 30, 300.0), (250, 600, (5, 16), (3, 16), 25, 120.0))
 
@@ -49,19 +51,19 @@ CHECKS = {
                  'slab.flexure', 'punching', 'walls', 'footings', 'footings.punching', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
-    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening'],
+    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding', 'member-shape', 'slab-opening', 'beam-slabs'],
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan', 'second-order-members'],
 }
 QUANTITY_CHECK = {
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure', 'flexure.every-station': 'beam.flexure', 'line.capacity': 'beam.flexure', 'flexure.faces-verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
-    'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
+    'wall.moment-capacity': 'walls', 'wall.verdict': 'walls', 'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'punching.capacity': 'punching', 'punching.perimeter': 'punching', 'punching.verdict': 'punching', 'footing.punching.capacity': 'footings.punching', 'footing.punching.perimeter': 'footings.punching', 'footing.punching.verdict': 'footings.punching', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'tapered': 'tapered-members', 'flange-bracing': 'flexure.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
-    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding', 'member-shape': 'member-shape', 'slab-opening': 'slab-opening',
+    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding', 'member-shape': 'member-shape', 'slab-opening': 'slab-opening', 'beam-slabs': 'beam-slabs',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan', 'second-order': 'second-order-members',
 }
 
@@ -538,6 +540,20 @@ def concrete_cases(seed=None, count=0):
                                                       else 'the bar is the web, its axis at mid-depth, and the slab between webs 900 mm apart is its flange',
                                                       'the same moment and the same axial force at every section', 'the flange is narrower than every limit of the standard on its effective width'],
                                           load=dict(N_kN=n, M_pos_kNm=round(m, 4) if sign > 0 else 0.0, M_neg_kNm=round(m, 4) if sign < 0 else 0.0, V_kN=0.0), expect=expect, required=['flexure']))
+        if law in ('aci19', 'aci08', 'e060'):
+            for length, t, hoop, bar, spacing, fck, n in WALLS:
+                layers = concrete.wall_layers(length, cover, hoop, bar, spacing)
+                m = concrete.moment_at(concrete.curve(code, t, length, layers, fck, fy, npts=24000), n)
+                band = VERDICT_BAND * TOL['rc.pm'][0]
+                for label, factor in (('below', 1 - band), ('above', 1 + band)):
+                    expect = [verdict('wall.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pm'), src)]
+                    if label == 'below':
+                        expect.insert(0, row('wall.moment-capacity', 'resistance', 'kN·m', m, 'rc.pm', concrete.clause(code, 'pm'), src, note='moment in the plane of the wall at N = %g kN, compression positive' % n))
+                    cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/wall-in-plane/L%d-t%d-d%d@%d-fc%d-N%g/%s/%s' % (length, t, bar, spacing, fck, n, label, code), group='wall.in-plane',
+                                      inputs=dict(length_mm=length, thickness_mm=t, height_m=3.0, vertical=dict(dia_mm=bar, spacing_mm=spacing), horizontal=dict(dia_mm=hoop, spacing_mm=200), curtains=2, clear_cover_mm=cover, fck_MPa=fck, fyk_MPa=fy),
+                                      hypotheses=['bending in the plane of the wall with its axial force at mid-length, plane strain over the whole length',
+                                                  'two curtains of vertical bars inside the horizontal ones, the end bars at their cover and the rest evenly apart at no more than the spacing stated, none added at the ends'],
+                                      load=dict(N_kN=n, M_kNm=round(m * factor, 4)), expect=expect, required=['pm']))
         if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10

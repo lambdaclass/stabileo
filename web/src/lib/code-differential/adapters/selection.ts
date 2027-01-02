@@ -11,7 +11,8 @@ import type { BankCase, Observed } from '../compare';
 
 interface Portal { shape: string; b_mm: number; h_mm: number; web_mm: number; flange_mm: number }
 interface Floor { side_m: number; shell_m: number; slab_mm: number; column_mm: number; opening_m: [number, number, number, number] }
-interface SelectionInputs { country: string; portal?: Portal; floor?: Floor; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
+interface Storeys { span_m: number; bay_m: number; height_m: number; shell_m: number; slab_mm: number; beam_mm: [number, number]; column_mm: number }
+interface SelectionInputs { country: string; portal?: Portal; floor?: Floor; storeys?: Storeys; unset?: RegulationRole[]; bind?: Partial<Record<RegulationRole, string>>; validate?: boolean }
 
 /** What the sheets do with the columns and the beam of a portal of one section. */
 function portal(p: Portal): Observed {
@@ -58,6 +59,29 @@ function floor(f: Floor): Observed {
   return { 'beside.punching': on(at[n / 2]![n / 2]!), 'corner.punching': on(at[0]![0]!) };
 }
 
+/** Whether the sheets take a beam as having a slab on both its sides, in two storeys with a slab on the upper one only. */
+function storeys(f: Storeys): Observed {
+  uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false;
+  const conc = modelStore.addMaterial({ name: 'C30', e: 30000, nu: 0.2, rho: 25, fy: 30, fc: 30 }), dead = modelStore.model.loadCases.find((k) => k.type === 'D')!.id;
+  const rect = (b: number, h: number) => modelStore.addSection({ name: `${b}x${h}`, shape: 'rect', b, h, a: b * h, iy: (b * h ** 3) / 12, iz: (h * b ** 3) / 12, j: 0.141 * b * h ** 3 } as never);
+  const beam = rect(f.beam_mm[0] / 1000, f.beam_mm[1] / 1000), column = rect(f.column_mm / 1000, f.column_mm / 1000), along = Math.round(f.span_m / f.shell_m), across = Math.round(2 * f.bay_m / f.shell_m);
+  const member = (i: number, j: number, section: number) => { const e = modelStore.addElement(i, j, 'frame'); modelStore.updateElementSection(e, section); modelStore.updateElementMaterial(e, conc); return e; };
+  const lines = [0, across / 2, across], feet = lines.map((j) => [0, along].map((i) => { const n = modelStore.addNode(i * f.shell_m, j * f.shell_m, 0); modelStore.addSupport(n, 'fixed3d'); return n; }));
+  const lower = lines.map((j, k) => { const [a, b] = [0, along].map((i) => modelStore.addNode(i * f.shell_m, j * f.shell_m, f.height_m)); member(feet[k]![0]!, a!, column); member(feet[k]![1]!, b!, column); return { a: a!, b: b!, beam: member(a!, b!, beam) }; });
+  const slab = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: across + 1 }, (_, j) => modelStore.addNode(i * f.shell_m, j * f.shell_m, 2 * f.height_m)));
+  for (let i = 0; i < along; i++) for (let j = 0; j < across; j++) modelStore.addSurfaceLoad3D(modelStore.addQuad([slab[i]![j]!, slab[i + 1]![j]!, slab[i + 1]![j + 1]!, slab[i]![j + 1]!], conc, f.slab_mm / 1000), 6, dead);
+  const upper = lines.map((j, k) => { member(lower[k]!.a, slab[0]![j]!, column); member(lower[k]!.b, slab[along]![j]!, column); return Array.from({ length: along }, (_, i) => member(slab[i]![j]!, slab[i + 1]![j]!, beam)); });
+  for (const l of lower) modelStore.addDistributedLoad3D(l.beam, 0, 0, -20, -20, undefined, undefined, dead, { frame: 'global' });
+  for (const k of [...modelStore.combinations]) modelStore.removeCombination(k.id);
+  modelStore.addCombination('U', [{ caseId: dead, factor: 1.4 }]);
+  syncDefinedLoadsForAnalysis();
+  recognizePhysicalElements();
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+  const rows = buildSheetRows().beam, of = (id: number) => { const r = rows.find((x) => (x.demand.memberKeys ?? []).includes(`e${id}`)); return !r ? 'no-row' : r.demand.perimeter === false ? 'both-sides' : 'not-both-sides'; };
+  return { 'upper-middle.slabs': of(upper[1]![0]!), 'upper-edge.slabs': of(upper[0]![0]!), 'lower-middle.slabs': of(lower[1]!.beam) };
+}
+
 export function runSelection(c: BankCase): Observed | { error: string } {
   const input = c.inputs as unknown as SelectionInputs;
   try {
@@ -75,6 +99,7 @@ export function runSelection(c: BankCase): Observed | { error: string } {
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles } as never;
     if (input.portal) return portal(input.portal);
     if (input.floor) return floor(input.floor);
+    if (input.storeys) return storeys(input.storeys);
     const errors = input.validate ? validateStack(roles).problems.filter((p) => p.severity === 'error') : [];
     return { 'stack.validation': input.validate ? (errors.length ? 'refused' : 'accepted') : null, 'stack.problems': errors.map((p) => p.key).join(', ') || null, 'loads.family': loadFamilyOfRegulations(roles), 'steel.sheet': steelSheetCode(), 'concrete.sheet': sheetCode(), 'steel.role': roles.steel.adapterId ?? null, 'concrete.role': roles.concrete.adapterId ?? null };
   } catch (err) {

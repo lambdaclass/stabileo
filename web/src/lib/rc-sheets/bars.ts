@@ -54,6 +54,12 @@ function fillRow(edgeDias: number[], pool: ReadonlyMap<number, number>, slots: n
   return [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
 }
 
+export type PlacedBar = Readonly<{ x: number; depth: number; dia: number; row: number }>;
+
+/** Faces already placed, by all that places them: a section is asked for the same few faces at every station, trial and check. */
+const placed = new Map<string, readonly PlacedBar[]>();
+const MOST_PLACED = 20_000;
+
 /**
  * Each bar of a face, row by row from the face in: across from the left side and in from the face, m.
  * The first group's two bars hold the corners; the rest fill the first row symmetrically, the largest
@@ -61,8 +67,18 @@ function fillRow(edgeDias: number[], pool: ReadonlyMap<number, number>, slots: n
  * mirrored by size with the largest left over in the middle. Only what does not fit goes to the next
  * row, so the steel sits as far from the neutral axis as it can.
  */
-export function faceBars(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): Array<{ x: number; depth: number; dia: number; row: number }> {
-  const used = groups.filter((g) => g.count > 0);
+export function faceBars(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): readonly PlacedBar[] {
+  let key = `${b}|${cover}|${stirrupDia}|${beamAggregate}|${aggregateShare}`;
+  for (const g of groups) if (g.count > 0) key += `|${g.count}x${g.dia}`;
+  const known = placed.get(key);
+  if (known) return known;
+  const bars = placeFace(groups.filter((g) => g.count > 0), b, cover, stirrupDia);
+  if (placed.size >= MOST_PLACED) placed.clear();
+  placed.set(key, bars);
+  return bars;
+}
+
+function placeFace(used: readonly BarGroup[], b: number, cover: number, stirrupDia: number): PlacedBar[] {
   if (!used.length) return [];
   const inner = b - 2 * cover - 2 * stirrupDia / 1000;
   const corner = used[0]!;
@@ -90,7 +106,7 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
     left -= inside.length;
     first = false;
   }
-  const out: Array<{ x: number; depth: number; dia: number; row: number }> = [];
+  const out: PlacedBar[] = [];
   let y = cover + stirrupDia / 1000;
   rows.forEach((row, r) => {
     const rowDia = Math.max(...row);

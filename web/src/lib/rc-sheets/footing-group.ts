@@ -1,9 +1,9 @@
 import { slabProvisions } from '../engine/codes/argentina/losas';
-import { stripField } from '../engine/foundation/pressure-field';
 import { barArea } from './bars';
+import { bandReading, type ReadBand } from './footing-band';
 import { critOf } from './criteria';
 import { tiedAction } from './footing-balance';
-import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, clearOf, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, sections, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
+import { ASSUMED_FILL_WEIGHT, LIFTS, atBase, baseWeight, factoredField, leanOf, reachesAlong, UNLOADED, worseOf, standingOf, stands, weightFactor, type BandReading, type BaseWeight, worstStanding, type StandingReading, upliftOf, type UpliftReading, bearingReading, bearingStrength, CONCRETE_WEIGHT, bandAcross, centred, serviceBearing, transverseMoment, type FootingPlan, type ServiceBearing } from './footing-mechanics';
 import { dropRect, punchingReading, type PunchingCase, type PunchingSite } from './footing-punching';
 import { hookOver, meshArea, meshSpan } from './footing-mesh';
 import { columnDowels, footingSpacing, layersOf, leverOf, MIN_D, stripReading, type FootingRowCode } from './footing-design';
@@ -138,56 +138,8 @@ export function bandsAlong(cols: readonly Placed[], dir: Axis, W: number): Array
   });
 }
 
-const SLICES = 96;
 /** A drop under a column runs no farther than this past its faces, nor nearer another column than REACH_GAP, m. */
 const MAX_REACH = 3, REACH_GAP = 0.1;
-
-/**
- * A band along `dir` as a rigid strip (GA §13–§14, §13.3.4): its own columns' loads and moments
- * on a linear pressure of their resultant, contact lost where it would pull, so the strip is in
- * equilibrium by itself (GA §7.3); the moment both signs and the shear at d from each column's faces.
- * A band whose own load leaves it is held by its weight `w`, kPa, and past that by the bands beside
- * it, leaning with the base (`stripField`).
- */
-export function bandReading(a: Pick<FootingAdopted, 'B' | 'L'>, dir: Axis, lo: number, hi: number, cols: ReadonlyArray<Placed & { N: number; w: number }>, d: number, w = 0, lean: number | null = null): { mBottom: number; mTop: number; vu: number; qMax: number } {
-  const S = dir === 'x' ? a.B : a.L, width = hi - lo, du = S / SLICES;
-  const P = cols.reduce((s, c) => s + c.N, 0);
-  if (!(width > 1e-9)) return { mBottom: 0, mTop: 0, vu: 0, qMax: 0 };
-  const M = cols.reduce((s, c) => s + c.N * (dir === 'x' ? c.x : c.y) + c.w, 0);
-  if (!(Math.abs(P) + Math.abs(M) > 1e-9)) return { mBottom: 0, mTop: 0, vu: 0, qMax: 0 };
-  const strip = stripField(S, width, P, M, w * S * width, lean);
-  if (strip.overturns) return { mBottom: 0, mTop: 0, vu: 0, qMax: Infinity };
-  const us = Array.from({ length: SLICES }, (_, i) => -S / 2 + (i + 0.5) * du);
-  const soil = us.map((u) => strip.between?.('x', u - du / 2, u + du / 2) ?? strip.at(u, 0) * du * width);
-  const span = (c: Placed) => { const s = dir === 'x' ? c.x : c.y, half = (dir === 'x' ? c.b : c.h) / 2; return [s - half, s + half] as const; };
-  const at = (s: number) => {
-    let M = 0, V = 0;
-    us.forEach((u, i) => {
-      const x0 = u - du / 2, x1 = Math.min(u + du / 2, s);
-      if (x1 <= x0) return;
-      const F = soil[i]! * (x1 - x0) / du;
-      V += F; M += F * (s - (x0 + x1) / 2);
-    });
-    for (const c of cols) {
-      const [c0, c1] = span(c), ax = dir === 'x' ? c.x : c.y;
-      const share = c1 - c0 > 1e-9 ? Math.min(1, Math.max(0, (s - c0) / (c1 - c0))) : s >= c0 ? 1 : 0;
-      if (share > 0) { const hi2 = Math.min(s, c1); M -= c.N * share * (s - (c0 + hi2) / 2); V -= c.N * share; }
-      if (s > ax) M += c.w;
-    }
-    return { M, V };
-  };
-  const closure = at(S / 2 + 1e-9).M;
-  const samples = Array.from({ length: SLICES + 1 }, (_, i) => -S / 2 + (i * S) / SLICES), breaks = cols.flatMap((c) => [...span(c), dir === 'x' ? c.x : c.y]);
-  const xs = [...sections(samples, breaks, (s) => at(s).V), ...sections(samples, breaks, (s) => at(s).V - closure / S)];
-  let mBottom = 0, mTop = 0;
-  for (const s of xs) {
-    const m = at(s).M;
-    for (const v of [m, m - closure * (s + S / 2) / S]) { if (v > mBottom) mBottom = v; if (-v > mTop) mTop = -v; }
-  }
-  let vu = 0;
-  for (const s of [...cols.flatMap((c) => [span(c)[0] - d, span(c)[1] + d]), ...(strip.net ? samples.filter(clearOf(cols.map(span), d)) : [])]) if (Math.abs(s) < S / 2 - 1e-6) vu = Math.max(vu, Math.abs(at(s).V));
-  return { mBottom, mTop, vu, qMax: strip.qMax };
-}
 
 /** Where an added band's bars lie across, m from the centroid: within its band, at most its spacing apart, and only those inside the side cover. */
 export function extraPositions(e: Pick<GroupExtra, 'dir' | 'lo' | 'hi' | 'mesh'>, a: Pick<FootingAdopted, 'B' | 'L'>, cover: number): number[] {
@@ -298,7 +250,7 @@ function groupCombos(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 
 export const groupStanding = (g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'ex' | 'ey' | 'punching'>): StandingReading | null =>
   worstStanding(groupCombos(g, a, placeMembers(g, a), groupWeight(g, a)).map((k) => k.standing));
 
-export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopted, code: FootingRowCode): GroupAnalysis {
+export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopted, code: FootingRowCode, readBand: ReadBand = bandReading): GroupAnalysis {
   const ref = g.members[0]!, cr = critOf(c);
   const lever = leverOf(ref, a.h), stub = lever - a.h;
   const layers = layersOf(a, c.cover);
@@ -327,7 +279,7 @@ export function analyseGroup(g: FootingGroup, c: FootingContext, a: FootingAdopt
     const own: (typeof comboReads)[number] = { strips: [], bands: cols.map(() => UNLOADED) };
     bands.forEach((b, i) => {
       const placed = b.cols.map((p) => { const j = cols.indexOf(p), q = acts[j]!; return { ...p, N: q.N + pulls[j]!, w: b.dir === 'x' ? q.My + lever * q.Vx : -(q.Mx - lever * q.Vy) }; });
-      const r = bandReading(a, b.dir, b.lo, b.hi, placed, dOf(b.dir), ownWeight, lean && lean[b.dir]);
+      const r = readBand(a, b.dir, b.lo, b.hi, placed, dOf(b.dir), ownWeight, lean && lean[b.dir]);
       const o = read[i]!;
       own.strips.push({ mBottom: r.mBottom, mTop: r.mTop, vu: r.vu });
       o.mBottom = Math.max(o.mBottom, r.mBottom); o.mTop = Math.max(o.mTop, r.mTop); o.vu = Math.max(o.vu, r.vu);
