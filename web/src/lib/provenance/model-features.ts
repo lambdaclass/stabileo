@@ -1247,7 +1247,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (shellsWithKeys.some(([key, sh]) => long(key, (sh as { nodes?: number[] } | undefined)?.nodes))) f.add('unifiedCoarseShellRemesh');
   }
   if ([...quads, ...values(s.plates)].some((q) => offsetMoves(q?.offset))) f.add('eccentricities');
-  if (mode === '3d' && f.has('eccentricities')) f.add('offsetsInBasic');
+  if (mode !== 'pro' && is3DWorkspace(mode) && f.has('eccentricities')) f.add('offsetsInBasic');
 
   const supports = values(s.supports);
   if (supports.some(support => support.plateSpring === true)) f.add('physicalPlateSprings');
