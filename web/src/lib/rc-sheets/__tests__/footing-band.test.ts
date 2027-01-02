@@ -39,7 +39,7 @@ describe('the strips of a base kept while its bars are tried', () => {
         expect(read(now, dir, ...edges, cols, d, weight, tilt)).toStrictEqual(bandReading(now, dir, ...edges, cols, d, weight, tilt));
       same([lo, hi], w!, lean);
       for (const k of ['x', 'y', 'b', 'h', 'N', 'w'] as const) { cols[0]![k] += 0.07; same([lo, hi], w!, lean); }
-      cols.reverse(); same([lo, hi], w!, lean);
+      (cols as Array<Args[4][number]>).reverse(); same([lo, hi], w!, lean);
       now.B += 0.5; same([lo, hi], w!, lean);
       now.L += 0.5; same([lo, hi], w!, lean);
       same([lo - 0.1, hi], w!, lean);
