@@ -99,7 +99,7 @@ defmodule StabileoSites.Sites do
     changeset =
       Site.update_changeset(%{scope.site | revision: revision}, Map.take(params, @input))
 
-    case Repo.update(changeset, stale_error_field: :revision) do
+    case Repo.update(changeset, stale_error_field: :revision, force: true) do
       {:ok, site} ->
         changed = changeset.changes |> Map.delete(:revision) |> Map.keys()
         if changed != [], do: Events.add!(scope, "site_changed", site.id, %{fields: changed})
