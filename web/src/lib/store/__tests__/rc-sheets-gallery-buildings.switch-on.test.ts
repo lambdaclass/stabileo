@@ -53,10 +53,17 @@ describe('the building between party walls in the sheets', () => {
     };
     const slab = Math.max(...rows.slab.map((r) => r.h)), walls = ghosts.filter((g) => g.family === 'wall');
     const out = new Map<string, number>();
-    let points = 0;
+    let points = 0, last = ghosts[0]!;
+    /** The points of a bar lie in the same concrete, so the last one that held a point is asked first. */
+    const held = (p: Parameters<typeof outBy>[1]): boolean => {
+      if (outBy(last, p) <= 5e-3) return true;
+      const g = ghosts.find((x) => outBy(x, p) <= 5e-3);
+      if (g) last = g;
+      return !!g;
+    };
     for (const b of bars) for (const p of bentPoints(b)) {
       points++;
-      if (ghosts.some((g) => outBy(g, p) <= 5e-3)) continue;
+      if (held(p)) continue;
       // The floor under a wall that stands on its edge is the joint of the two.
       if (b.family === 'slab' && walls.some((g) => outBy(g, p, slab) <= 5e-3)) continue;
       out.set(`${b.element} ${b.kind}`, (out.get(`${b.element} ${b.kind}`) ?? 0) + 1);
