@@ -12,6 +12,7 @@
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { whatIf } from './whatif.svelte';
+import { syncMemberSeats } from './member-seats';
 import { t } from '../i18n';
 import { expandAll, definitionsCurrent, isDefinedLoad, zoneOutlineProblem, type DefinitionModel, type Expansion, type FloorLoadDef, type ZoneData } from '../model/loads/floor-definitions';
 import type { GroupMembers, Load } from './model.svelte';
@@ -124,10 +125,11 @@ export function flushDefinedLoadsSync(): void {
 }
 
 function runPendingSync(): void {
-  if (!uiStore.is3DWorkspace || !hasDefinitions()) return;
+  if (!uiStore.is3DWorkspace) return;
   // Its own rewrite is a change of the model too; it does not schedule another.
   syncing = true;
-  try { syncDefinedLoadsForAnalysis(); } finally { syncing = false; }
+  // The seats first: a member's loads act on its length, which its offset changes.
+  try { if (!whatIf.active) syncMemberSeats(); if (hasDefinitions()) syncDefinedLoadsForAnalysis(); } finally { syncing = false; }
 }
 
 /**

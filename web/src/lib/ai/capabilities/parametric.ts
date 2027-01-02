@@ -233,6 +233,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
     roof: true,
     truss: trussOf(obj(o.truss), spanM),
     purlins: bool(o.purlins, true),
+    ...(bool(o.purlins_seated, false) ? { purlinsSeated: true } : {}),
     wallBracing: bool(bracing.walls, true),
     roofBracing: bool(bracing.roof, true),
     trussBracing: bool(bracing.between_trusses, true),

@@ -31,7 +31,7 @@ import { isPlaneRoller, isUnresolvedSupport, remapSupportElement, resolvePlaneSu
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
 import type { Element, Section, Support, Joint3D, Load, NodalLoad3D, DistributedLoad3D, PointLoadOnElement3D, ThermalLoad, PrestressLoad3D, NodeDisplacement3D, SurfaceLoad3D } from '../../store/model.svelte';
 import { carryPointLoad, carryThermal, carryPrestress, carrySurface } from '../loads/member-load-carry';
-import type { MemberOffset } from '../element-3d-metadata';
+import type { MemberOffset, MemberSeat } from '../element-3d-metadata';
 import { applyAxial, applyVector, axisPermutation, compose, dot, isReflection, isTranslation, type Affine, type Vec3 } from './affine';
 
 export type EditWarning =
@@ -141,6 +141,13 @@ export function carriedOffset(T: Affine, o: MemberOffset | undefined, sy: 1 | -1
   if (o.i) out.i = map(o.i);
   if (o.j) out.j = map(o.j);
   return out;
+}
+
+/** A seated member's side, turned with the model. */
+export function carriedSeat(T: Affine, seat: MemberSeat | undefined): MemberSeat | undefined {
+  if (!seat) return undefined;
+  const w = applyVector(T, [...seat.toward]), size = Math.hypot(w[0], w[1], w[2]);
+  return size > 0 ? { toward: [w[0] / size, w[1] / size, w[2] / size] } : undefined;
 }
 
 /** A joint mask, permuted with the global axes, or null when the transform does not map them. */

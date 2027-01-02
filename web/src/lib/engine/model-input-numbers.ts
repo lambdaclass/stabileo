@@ -340,7 +340,7 @@ const stiffnessFields = {
 const elementFields = {
   id: true, name: true, type: true, nodeI: true, nodeJ: true, materialId: true, sectionId: true,
   releaseI: true, releaseJ: true, jointI: true, jointJ: true, hingeStart: true, hingeEnd: true,
-  localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
+  localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, seat: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
   angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, coldFormed: true, composite: true, slabRib: true,
@@ -388,6 +388,11 @@ function validateElement(path: string, value: unknown): void {
   if (row.variableSection !== undefined) {
     const at = `${path}.variableSection`;
     recordNumbers(at, recordAt(at, row.variableSection), { required: ['sectionJ'], optional: ['segments'] });
+  }
+  if (row.seat !== undefined) {
+    const at = `${path}.seat.toward`, toward = recordAt(`${path}.seat`, row.seat).toward;
+    arrayOf(at, toward, numberAt, 3);
+    requireInputField(at, (toward as number[]).some((v) => v !== 0));
   }
   if (row.stiffness !== undefined) {
     const at = `${path}.stiffness`;

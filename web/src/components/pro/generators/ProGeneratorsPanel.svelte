@@ -622,6 +622,7 @@
         <TrussFields bind:p={shed.truss} shapeKey="generator.ui.roofTrussShape" part="shape" />
         <TrussFields bind:p={shed.truss} part="web" />
         <GenRow name={t('generator.ui.purlins')} check {...hint('purlinsOn')}><input type="checkbox" bind:checked={shed.purlins} aria-describedby="gen-hint-purlinsOn" /></GenRow>
+        {#if shed.purlins}<GenRow name={t('generator.ui.purlinsSeated')} check {...hint('purlinsSeated')}><input type="checkbox" bind:checked={shed.purlinsSeated} aria-describedby="gen-hint-purlinsSeated" data-testid="gen-purlins-seated" /></GenRow>{/if}
       {/if}
       <!--
         `status`, not `alert`: nothing is wrong yet and Generate stays available. It is announced

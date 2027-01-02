@@ -5,6 +5,7 @@
   import type { MemberOffset } from '../../lib/model/element-3d-metadata';
   import { unitQ } from '../../lib/store/display-units.svelte';
   import QuantityInput from '../pro/loads/QuantityInput.svelte';
+  import MemberSeatField from './MemberSeatField.svelte';
   import { modelVec, userVec } from '../../lib/axes/display';
 
   // Analytical member offset editor. Applies a single parallel offset vector to
@@ -14,6 +15,8 @@
   // `bare`: inside a card that already names it (Specifications › Members), without its own title
   // and rule, and in the app's tokens rather than the old blue of the property panel.
   let { bare = false }: { bare?: boolean } = $props();
+  let position = $state('');
+  const seated = $derived(!['', 'nodes', 'values'].includes(position));
 
   const is3D = $derived(uiStore.is3DWorkspace);
   const selectedIds = $derived([...uiStore.selectedElements]);
@@ -72,6 +75,9 @@
   <div class="mo" class:bare>
     {#if !bare}<div class="mo-title">{t('pro.memberOffset')} <span class="mo-count">({count})</span></div>{/if}
 
+    <MemberSeatField ids={selectedIds} disabled={embedBlocksOffsets} bind:chosen={position} />
+
+    {#if !seated}
     <div class="mo-row">
       <label>{t('pro.offsetFrame')}
         <select bind:value={frame}>
@@ -87,15 +93,16 @@
       <span class="mo-unit">{unitQ('length')}</span>
     </div>
 
-    {#if embedBlocksOffsets}
-      <div class="mo-warn">{bare ? '' : '⚠ '}{t('pro.offsetEmbedWarn')}</div>
-    {/if}
     <div class="mo-actions">
       <button class={bare ? 'pk-btn pk-btn-primary' : 'mo-btn'} onclick={apply} disabled={embedBlocksOffsets}>{t('pro.offsetApply')}</button>
       <button class={bare ? 'pk-btn' : 'mo-btn mo-clear'} onclick={clear} disabled={count === 1 && !current}>{t('pro.offsetClear')}</button>
     </div>
+    {/if}
+    {#if embedBlocksOffsets}
+      <div class="mo-warn">{bare ? '' : '⚠ '}{t('pro.offsetEmbedWarn')}</div>
+    {/if}
 
-    {#if current}
+    {#if current && !seated}
       <div class="mo-active">{t('pro.offsetActive')}</div>
     {/if}
     <div class="mo-warn">{bare ? '' : '⚠ '}{t('pro.offsetWarn')}</div>

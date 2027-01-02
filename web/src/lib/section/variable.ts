@@ -264,7 +264,7 @@ export function variableCutRefused(sections: ReadonlyMap<number, Section>, e: Va
     && variableCutSection(sections.get(e.sectionId), sections.get(e.variableSection.sectionJ), 0.5) === null;
 }
 
-type VariableMemberLike = { type?: string; behaviour?: string; sectionId: number; variableSection?: { sectionJ: number; segments?: number } };
+export type VariableMemberLike = { type?: string; behaviour?: string; sectionId: number; variableSection?: { sectionJ: number; segments?: number } };
 
 /** Why a member that states a section at J is solved prismatic: its sections, or what it is. */
 export type VariableRefusal = VariableProblem | 'notFrame';

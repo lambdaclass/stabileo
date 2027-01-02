@@ -101,6 +101,12 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
   pandeo, modal, espectral, armónico e historia en el tiempo resuelven el modelo con ella; grandes
   desplazamientos, pushover, etapas constructivas y líneas de influencia rechazan un modelo con
   excentricidades y lo avisan.
+- **Barra apoyada sobre lo que cruza:** una correa sobre un dintel, o una viga secundaria sobre la
+  principal. En **Especificaciones › Barras › Excentricidades**, **Posición** apoya las barras elegidas
+  sobre lo que cruzan, las cuelga debajo o las pone de un lado. La distancia entre ejes sale de las dos
+  secciones en cada extremo y las sigue cuando cambian. En cada apoyo la barra se mueve con la viga y
+  no puede volcar, y gira libre en flexión, así que la torsión de la viga no le da momento. Donde
+  sigue de largo sobre la viga, es continua. Una barra con articulaciones las conserva.
 - Con clic derecho sobre una barra: **editar** su material y su sección, abrir sus
   **Especificaciones…** o **dividirla** en N partes (de 2 a 20). Con clic derecho sobre un nodo con
   apoyo se abren las especificaciones del apoyo; **Agregar apoyo** y **Agregar carga** abren la
@@ -615,7 +621,8 @@ quedan y el plan se agrega al lado.
 - **Columna reticulada.**
 - **Nave:** luz, separación entre pórticos, cantidad de pórticos, columnas reticuladas o de alma
   llena, correas y arriostramientos de cubierta, de cercha y de muro. Las columnas de alma llena
-  pueden ser **acarteladas**, con una altura en la base y otra en la cabeza.
+  pueden ser **acarteladas**, con una altura en la base y otra en la cabeza. **Apoyadas
+  sobre los pórticos** pone cada correa a su altura real sobre el pórtico, libre de girar sobre él.
 - **Estructuras:** pórtico espacial por vanos (X, Y y pisos), pórtico plano, emparrillado, viga
   continua, reticulado espacial, viga reticulada en X o en K, cabriada Howe, diente de sierra,
   bóveda cilíndrica, viga circular y cúpula. Los vanos se escriben como "6; 7,5; 6".

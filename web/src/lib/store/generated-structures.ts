@@ -24,7 +24,7 @@ import { mapDefinitions } from '../model/edit/fragment';
 import { fragmentFromJSONModel } from '../model/edit/fragment-code';
 import { insertFragment, NodeIndex, type EditReport } from '../model/edit/transformed-copy';
 import { weldTolerance } from '../model/weld-tolerance';
-import { carriedOrientation, carriedSupport } from '../model/edit/transform-fields';
+import { carriedOrientation, carriedSeat, carriedSupport } from '../model/edit/transform-fields';
 
 export const GENERATED_KIND = 'generated';
 
@@ -69,9 +69,10 @@ export interface GeneratedData extends GeneratedMeta {
   nodes: Array<{ id: number; owned: boolean }>;
   /**
    * By generated index: the member it became, its role, and the sections the generator gave it (at
-   * end J too, for a member of variable section); null when it already existed.
+   * end J too, for a member of variable section), and whether it was the generator that rested it on
+   * what it crosses; null when it already existed.
    */
-  elements: Array<{ id: number; sectionId: number; sectionJ?: number; role?: string } | null>;
+  elements: Array<{ id: number; sectionId: number; sectionJ?: number; role?: string; seated?: true } | null>;
   /** Generated indices of the nodes the generator supported. */
   supportNodes: number[];
 }
@@ -109,7 +110,7 @@ export function insertGenerated(
     const elements = g.json.elements.map((e, k) => {
       const id = em.get(e.id);
       const el = id === undefined ? undefined : modelStore.elements.get(id)!;
-      return id === undefined ? null : { id, sectionId: el!.sectionId, ...(el!.variableSection ? { sectionJ: el!.variableSection.sectionJ } : {}), ...(roles[k] ? { role: roles[k] } : {}) };
+      return id === undefined ? null : { id, sectionId: el!.sectionId, ...(el!.variableSection ? { sectionJ: el!.variableSection.sectionJ } : {}), ...(roles[k] ? { role: roles[k] } : {}), ...(el!.seat ? { seated: true as const } : {}) };
     });
     const data: GeneratedData = {
       ...meta, transform: T, nodes, elements,
@@ -289,7 +290,7 @@ export function regenerate(groupId: number, g: GeneratedModel, meta: GeneratedMe
       const a = m && modelStore.nodes.get(m.nodeI), b = m && modelStore.nodes.get(m.nodeJ);
       return e && a && b ? [{ e, role: e.role ?? '', at: midpoint([a.x, a.y, a.z ?? 0], [b.x, b.y, b.z ?? 0]) }] : [];
     });
-    const oldMemberByKey = new Map<string, { id: number; sectionId: number; sectionJ?: number; role?: string }>();
+    const oldMemberByKey = new Map<string, NonNullable<GeneratedData['elements'][number]>>();
     for (const role of new Set(oldMembers.map((o) => o.role))) {
       const of = oldMembers.filter((o) => o.role === role);
       placeKeys(of.map((o) => o.at)).forEach((key, i) => oldMemberByKey.set(`${role}|${key}`, of[i]!.e));
@@ -337,7 +338,7 @@ export function regenerate(groupId: number, g: GeneratedModel, meta: GeneratedMe
       }
       const a = g.json.nodes[e.nodeI - 1]!, b = g.json.nodes[e.nodeJ - 1]!;
       const o = carriedOrientation(T, src, a, b, modelStore.nodes.get(i2)!, modelStore.nodes.get(j2)!, modelStore.sections.get(secOf(e.sectionId)), false);
-      const newSec = secOf(e.sectionId);
+      const newSec = secOf(e.sectionId), seat = carriedSeat(T, src.seat), seated = seat ? { seated: true as const } : {};
       // A member of variable section, its end J's section mapped the same way.
       const variableSection = src.variableSection ? { ...src.variableSection, sectionJ: secOf(src.variableSection.sectionJ) } : undefined;
       const prev = takeOld(k);
@@ -362,6 +363,8 @@ export function regenerate(groupId: number, g: GeneratedModel, meta: GeneratedMe
               nodeI: i2, nodeJ: j2, type: e.type, materialId: matOf(e.materialId),
               localYx: undefined, localYy: undefined, localYz: undefined, rollAngle: undefined, ...o.fields,
             };
+        if (seat) patch.seat = seat;
+        else if (prev.seated) Object.assign(patch, { seat: undefined, offset: undefined });
         if (unedited) {
           // The pieces it is solved in are the user's setting, not a section.
           const segments = cur.variableSection?.segments;
@@ -378,15 +381,15 @@ export function regenerate(groupId: number, g: GeneratedModel, meta: GeneratedMe
         } else out.keptSections++;
         modelStore.updateElement(prev.id, patch);
         const sectionJ = unedited ? variableSection?.sectionJ : prev.sectionJ;
-        elements.push({ id: prev.id, sectionId: unedited ? newSec : prev.sectionId, ...(sectionJ !== undefined ? { sectionJ } : {}), ...(role ? { role } : {}) });
+        elements.push({ id: prev.id, sectionId: unedited ? newSec : prev.sectionId, ...(sectionJ !== undefined ? { sectionJ } : {}), ...(role ? { role } : {}), ...seated });
         elementMap.set(e.id, prev.id);
         existingPairs.set(pairKey(i2, j2), prev.id);
         out.kept++;
         return;
       }
       const id = modelStore.addElement(i2, j2, e.type);
-      modelStore.updateElement(id, { materialId: matOf(e.materialId), sectionId: newSec, ...(variableSection ? { variableSection } : {}), ...o.fields });
-      elements.push({ id, sectionId: newSec, ...(variableSection ? { sectionJ: variableSection.sectionJ } : {}), ...(role ? { role } : {}) });
+      modelStore.updateElement(id, { materialId: matOf(e.materialId), sectionId: newSec, ...(variableSection ? { variableSection } : {}), ...(seat ? { seat } : {}), ...o.fields });
+      elements.push({ id, sectionId: newSec, ...(variableSection ? { sectionJ: variableSection.sectionJ } : {}), ...(role ? { role } : {}), ...seated });
       elementMap.set(e.id, id);
       existingPairs.set(pairKey(i2, j2), id);
       out.added++;
