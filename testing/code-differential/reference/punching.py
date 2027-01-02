@@ -1,0 +1,165 @@
+"""Independent two-way shear at a slab and a column. Units: m, kN, MPa.
+
+The control section is walked over the slab's plan: every shape a standard lets it take, closed round
+the column or carried to an edge, and the shortest. Its centroid and its polar property are summed
+over pieces of it. Nothing here reads the product.
+"""
+import math
+
+PIECES = 4000
+
+RULE = {
+    'aci19': dict(phi=0.75, clause='22.6.4.1, 22.6.5.2, 8.4.4.2'),
+    'aci08': dict(phi=0.75, clause='11.11.1.2, 11.11.2.1, 11.11.7.2'),
+    'e060': dict(phi=0.85, clause='11.12.1.2, 11.12.2.1, 11.12.6.2'),
+    'is456': dict(phi=1.0, clause='31.6.1, 31.6.2.2, 31.6.3.1'),
+    'ts500': dict(phi=1.0, clause='8.3.1'),
+    'ec2': dict(phi=1.0, clause='6.4.2'),
+    'nbr': dict(phi=1.0, clause='19.5.2.1, 19.5.2.2, 19.5.3.1, 19.5.3.2'),
+}
+
+
+def sides(c1, c2, off, slab, to_x, to_y):
+    """The straight control section, off from a column c1 by c2 at the origin, over the slab (x0, y0, x1, y1). to_x and to_y carry it to the slab's lower edges instead of closing it there."""
+    x0 = slab[0] if to_x else -c1 / 2 - off
+    y0 = slab[1] if to_y else -c2 / 2 - off
+    x1, y1 = c1 / 2 + off, c2 / 2 + off
+    out = [((x1, y0), (x1, y1)), ((x0, y1), (x1, y1))]
+    if not to_x:
+        out.append(((x0, y0), (x0, y1)))
+    if not to_y:
+        out.append(((x0, y0), (x1, y0)))
+    return out
+
+
+def length(segments):
+    return sum(math.dist(a, b) for a, b in segments)
+
+
+def critical(c1, c2, off, slab):
+    """The shortest section that lies on the slab, and how many edges it runs out to."""
+    options = []
+    for to_x in (False, True):
+        for to_y in (False, True):
+            if (not to_x and slab[0] > -c1 / 2 - off) or (not to_y and slab[1] > -c2 / 2 - off):
+                continue
+            options.append((length(sides(c1, c2, off, slab, to_x, to_y)), to_x + to_y, to_x, to_y))
+    bo, edges, to_x, to_y = min(options)
+    return bo, edges, sides(c1, c2, off, slab, to_x, to_y)
+
+
+def rounded(c1, c2, off, slab):
+    """The same with quarter circles at the corners, walked and cut by the slab's edge, or carried to it."""
+    best = None
+    for to_x in (False, True):
+        for to_y in (False, True):
+            if (not to_x and slab[0] > -c1 / 2 - off) or (not to_y and slab[1] > -c2 / 2 - off):
+                continue
+            x0 = slab[0] if to_x else -c1 / 2
+            y0 = slab[1] if to_y else -c2 / 2
+            u = (c2 / 2 - y0) + (c1 / 2 - x0) + math.pi * off / 2
+            if not to_x:
+                u += (c2 / 2 - y0) + math.pi * off / 2
+            if not to_y:
+                u += (c1 / 2 - x0) + math.pi * off / 2
+            if not to_x and not to_y:
+                u += math.pi * off / 2
+            best = u if best is None else min(best, u)
+    return best
+
+
+def solve(rows):
+    """The unknowns of a square system given as rows with their right-hand side last, by elimination."""
+    rows, n = [list(r) for r in rows], len(rows)
+    for k in range(n):
+        top = max(range(k, n), key=lambda i: abs(rows[i][k]))
+        rows[k], rows[top] = rows[top], rows[k]
+        for i in range(n):
+            if i != k:
+                f = rows[i][k] / rows[k][k]
+                rows[i] = [x - f * y for x, y in zip(rows[i], rows[k])]
+    return [rows[k][n] / rows[k][k] for k in range(n)]
+
+
+def eccentric_stress(segments, d, v, ex, ey):
+    """The largest stress at the ends of the section's sides, MPa, of v acting at (ex, ey) from the column's centre.
+
+    The stress is a plane over the fibres of the section's faces, and its three unknowns come from equilibrium written about
+    the column's centre, both directions at once: the fibres add up to v, and to v at the centroid plus the share γv of its
+    moment about it. A face along a direction also takes that moment through its depth.
+    """
+    fibres = []
+    for a, b in segments:
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES
+            for z in (-d / math.sqrt(12), d / math.sqrt(12)):
+                fibres.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z if abs(a[1] - b[1]) < 1e-12 else 0, z if abs(a[0] - b[0]) < 1e-12 else 0, math.dist(a, b) * d / PIECES / 2))
+    total = lambda f: sum(f(x, y, zx, zy) * area for x, y, zx, zy, area in fibres)
+    area = total(lambda x, y, zx, zy: 1)
+    cx, cy = total(lambda x, y, zx, zy: x) / area, total(lambda x, y, zx, zy: y) / area
+    xs = [p[0] for s in segments for p in s]
+    ys = [p[1] for s in segments for p in s]
+    b_x, b_y = max(xs) - min(xs), max(ys) - min(ys)
+    share = lambda along, across: 1 - 1 / (1 + 2 / 3 * math.sqrt(along / across))
+    a, by_x, by_y = solve([
+        (area, total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: y), v),
+        (total(lambda x, y, zx, zy: x), total(lambda x, y, zx, zy: x * x + zx * zx), total(lambda x, y, zx, zy: x * y), v * (cx + share(b_x, b_y) * (ex - cx))),
+        (total(lambda x, y, zx, zy: y), total(lambda x, y, zx, zy: x * y), total(lambda x, y, zx, zy: y * y + zy * zy), v * (cy + share(b_y, b_x) * (ey - cy))),
+    ])
+    return max(abs(a + by_x * x + by_y * y) for s in segments for x, y in s) / 1000
+
+
+def allowed(law, c1, c2, d, bo, edges, fck):
+    beta = max(c1, c2) / min(c1, c2)
+    if law == 'is456':
+        return min(1.0, 0.5 + 1 / beta) * 0.25 * math.sqrt(fck)
+    if law == 'ts500':
+        return 0.35 * math.sqrt(fck) / 1.5
+    alpha = {0: 40, 1: 30, 2: 20}[edges]
+    size = min(1.0, math.sqrt(2 / (1 + 0.004 * d * 1000))) if law == 'aci19' else 1.0
+    return RULE[law]['phi'] * size * min(0.33, 0.17 * (1 + 2 / beta), 0.083 * (2 + alpha * d / bo)) * math.sqrt(fck)
+
+
+def walk_closed(c1, c2, off):
+    """Pieces (x, y, length) of the contour off from a column c1 by c2, quarter circles at its corners."""
+    out = []
+    for a, b in (((-c1 / 2, c2 / 2 + off), (c1 / 2, c2 / 2 + off)), ((-c1 / 2, -c2 / 2 - off), (c1 / 2, -c2 / 2 - off)),
+                 ((c1 / 2 + off, -c2 / 2), (c1 / 2 + off, c2 / 2)), ((-c1 / 2 - off, -c2 / 2), (-c1 / 2 - off, c2 / 2))):
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.dist(a, b) / PIECES))
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)) if off > 0 else ():
+        for i in range(PIECES):
+            t = (i + 0.5) / PIECES * math.pi / 2
+            out.append((sx * (c1 / 2 + off * math.cos(t)), sy * (c2 / 2 + off * math.sin(t)), math.pi * off / 2 / PIECES))
+    return out
+
+
+def between(table, x):
+    if x <= table[0][0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return table[-1][1]
+
+
+def nbr_interior(c1, c2, d, fck, ex, ey):
+    """The shear an interior column's slab carries without stirrups under NBR 6118, kN, with the 2 % of steel the clause counts at most; and its contour at 2d, m. The plastic moduli are the contours' own, summed."""
+    k = ((0.5, 0.45), (1.0, 0.60), (2.0, 0.70), (3.0, 0.80))
+    loads = []
+    for off, limit in ((2 * d, 0.13 * min(2.0, 1 + math.sqrt(0.20 / d)) * (100 * 0.02 * fck) ** (1 / 3)), (0.0, 0.27 * (1 - fck / 250) * fck / 1.4)):
+        pieces = walk_closed(c1, c2, off)
+        u = sum(p[2] for p in pieces)
+        wx, wy = sum(abs(p[0]) * p[2] for p in pieces), sum(abs(p[1]) * p[2] for p in pieces)
+        loads.append(limit * 1000 * d / (1 / u + between(k, c1 / c2) * abs(ex) / wx + between(k, c2 / c1) * abs(ey) / wy))
+    return min(loads), sum(p[2] for p in walk_closed(c1, c2, 2 * d))
+
+
+def capacity(law, c1, c2, d, slab, fck, ex, ey):
+    """The shear the joint carries when it acts at (ex, ey) from the column's centre, kN, and its control section, m."""
+    bo, edges, segments = critical(c1, c2, d / 2, slab)
+    limit = allowed(law, c1, c2, d, bo, edges, fck)
+    if law == 'ts500':
+        return limit * bo * d * 1000, bo
+    return limit / eccentric_stress(segments, d, 1.0, ex, ey), bo

@@ -87,7 +87,7 @@ function perimeterPoints(c: P2, b: number, h: number, offset: number, rounded: b
 export function openingShare(row: Pick<PunchingRow, 'figure' | 'demand'>, holes: ReadonlyArray<readonly P2[]>, reach: number): number {
   const f = row.figure;
   if (!f || !holes.length) return 0;
-  const c = row.demand.joint.at;
+  const c = row.demand.joint.centre ?? row.demand.joint.at;
   const near = holes.filter((poly) => poly.length >= 3 && gapToColumn(poly, c, f.b, f.h) <= reach);
   if (!near.length) return 0;
   const pts = perimeterPoints(c, f.b, f.h, f.offset, f.rounded, 720);

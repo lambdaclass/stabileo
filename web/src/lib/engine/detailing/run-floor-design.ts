@@ -59,9 +59,10 @@ import type { WallGeometry } from './floor-transverse';
 import type { FootingAssemblyEntry } from './run-footing-design';
 import type { DetailingAssembly } from './assembly';
 import {
-  RESIDUAL_TOL, checkSlabJointPunching, slabJointPosition,
+  RESIDUAL_TOL, checkSlabJointPunching, jointPosition, withSlabEdges,
   type AdjoiningShell, type SlabColumnJoint, type SlabPunchingResult,
 } from './slab-punching';
+import { slabContour, type ContourEdge } from './slab-free-edge';
 
 // ─── What this adapter reads ─────────────────────────────────────
 
@@ -381,6 +382,13 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
       // Deterministic: the sector merge walks the caller's order.
       .sort((a, b) => a.elementId - b.elementId);
 
+  const contours = new Map<number, ContourEdge[]>();
+  const contourAt = (level: number): ContourEdge[] => {
+    const key = levelKey(level), made = contours.get(key) ?? slabContour((slabPlanByLevel.get(key) ?? []).map((s) => s.points));
+    contours.set(key, made);
+    return made;
+  };
+
   const wallPieces: WallPiece[] = [];
   for (const shell of input.shells) {
     const pts = ptsOf(shell);
@@ -473,10 +481,11 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
         .filter((j): j is SlabColumnJoint => j !== undefined)
         // Node order, so the record is deterministic under any Map iteration order.
         .sort((a, b) => a.nodeId - b.nodeId)
+        .map((joint) => withSlabEdges(joint, contourAt(cls.level), shell.thickness))
         .map((joint) => checkSlabJointPunching({
           panelId: `P${shell.id}`,
           joint,
-          position: slabJointPosition(joint.nodeId, adjoiningSlabs(joint.nodeId, cls.level)),
+          position: jointPosition(joint, adjoiningSlabs(joint.nodeId, cls.level), (shell.thickness - input.cover - averageTopBarDiameter(design) / 1000) / 2),
           thickness: shell.thickness,
           cover: input.cover,
           topBarDiameterMm: averageTopBarDiameter(design),

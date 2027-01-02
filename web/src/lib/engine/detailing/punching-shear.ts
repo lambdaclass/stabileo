@@ -47,7 +47,8 @@
  * Pure: no store, no runes. All lengths in metres, forces in kN, stresses in MPa.
  */
 
-import { criticalGeometry, designPunchingReinforcement, eccentricShear, openingReduction } from './punching-moment';
+import { perimeterAt, positionOf, type AskewEnds, type EdgeDistances } from './slab-free-edge';
+import { criticalGeometry, designPunchingReinforcement, eccentricShear, openingReduction, type SlabResultant } from './punching-moment';
 import { clause, type ClauseRef } from '../../codes/regulation';
 
 export type ColumnPosition = 'interior' | 'edge' | 'corner';
@@ -103,6 +104,7 @@ export interface CriticalSection {
 export function criticalSection(
   columnB: number, columnH: number, d: number, position: ColumnPosition,
   shape: 'rect' | 'circular' = 'rect',
+  open?: EdgeDistances,
 ): CriticalSection {
   const notes: string[] = [];
   let b = columnB;
@@ -140,6 +142,11 @@ export function criticalSection(
       enclosedArea = (bx - d / 2) * (hy - d / 2);
       notes.push('Columna de esquina: el perímetro crítico se trunca en dos bordes libres (dos lados).');
       break;
+  }
+
+  if (open && positionOf(open) === position) {
+    bo = perimeterAt(b, h, d / 2, open);
+    enclosedArea = ((open.px ?? bx / 2) + (open.nx ?? bx / 2)) * ((open.py ?? hy / 2) + (open.ny ?? hy / 2));
   }
 
   const long = Math.max(b, h);
@@ -439,13 +446,18 @@ export function checkPunchingShear(opts: {
   momentTolerance?: number;
   /** For an edge column, the axis perpendicular to its free edge (default x, along columnB). */
   edgeAxis?: 'x' | 'y';
+  /** Where the slab ends round the column, from its centre; absent, at the faces of the sides `position` frees. */
+  open?: EdgeDistances;
+  ends?: AskewEnds;
+  /** Where the slab alone brings the load, and so the sense of its moment is known (`eccentricShear`). */
+  resultant?: SlabResultant;
   /** Openings in plan about the column centre, m (§22.6.4.3), and the slab's thickness. */
   openings?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }>;
   slabH?: number;
   /** Yield strength of punching stirrups, MPa; given, a shortfall is designed for. */
   fyt?: number;
 }): PunchingCheck {
-  const critical = criticalSection(opts.columnB, opts.columnH, opts.d, opts.position, opts.shape);
+  const critical = criticalSection(opts.columnB, opts.columnH, opts.d, opts.position, opts.shape, opts.open);
   const demand = derivePunchingDemand(opts.demand, critical);
   const memo: string[] = [...critical.notes];
   const mscX = Math.abs(opts.demand.unbalancedMomentX ?? 0);
@@ -533,17 +545,18 @@ export function checkPunchingShear(opts: {
   // A circular column as the square of equal area (22.6.4.1.2), as the section above.
   const eq = opts.shape === 'circular' ? Math.sqrt(Math.PI * (opts.columnB / 2) ** 2) : 0;
   const gB = eq || opts.columnB, gH = eq || opts.columnH;
-  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis);
+  const geom = criticalGeometry(gB, gH, opts.d, opts.position, opts.edgeAxis, opts.open, opts.ends);
   const openingLoss = opts.openings?.length ? openingReduction(geom, opts.openings, opts.slabH ?? opts.d / 0.85, Math.min(opts.columnB, opts.columnH) / 2) : 0;
   if (openingLoss > 0) memo.push(`Aberturas a menos de 4h de la columna: el perímetro efectivo pierde ${openingLoss.toFixed(3)} m (22.6.4.3).`);
 
-  if (momentSignificant || openingLoss > 0) {
+  const cutByEdge = opts.open !== undefined && opts.position !== 'interior';
+  if (momentSignificant || openingLoss > 0 || cutByEdge) {
     // §8.4.4.2: the eccentric-shear model, both moments at the farthest corner.
     // An edge column whose free edge is not said: both orientations, the worse kept.
-    const axes: Array<'x' | 'y'> = opts.position === 'edge' && !opts.edgeAxis ? ['x', 'y'] : [opts.edgeAxis ?? 'x'];
+    const axes: Array<'x' | 'y'> = opts.position === 'edge' && !opts.edgeAxis && !opts.open ? ['x', 'y'] : [opts.edgeAxis ?? 'x'];
     const ecc = axes.map((edgeAxis) => eccentricShear({
-      b: gB, h: gH, d: opts.d, position: opts.position, edgeAxis,
-      Vu: demand.Vu, Mx: opts.demand.unbalancedMomentX ?? 0, My: opts.demand.unbalancedMomentY ?? 0, boReduction: openingLoss,
+      b: gB, h: gH, d: opts.d, position: opts.position, edgeAxis, ...(opts.open ? { open: opts.open } : {}), ...(opts.ends ? { ends: opts.ends } : {}),
+      Vu: demand.Vu, Mx: opts.demand.unbalancedMomentX ?? 0, My: opts.demand.unbalancedMomentY ?? 0, ...(opts.resultant ? { resultant: opts.resultant } : {}), boReduction: openingLoss,
     })).reduce((p, q) => (q.vu > p.vu ? q : p));
     const util = phiVc > 0 ? ecc.vu / phiVc : Infinity;
     memo.push(
@@ -552,7 +565,7 @@ export function checkPunchingShear(opts: {
       `vu = ${ecc.vDirect.toFixed(3)} + ${ecc.vMomentX.toFixed(3)} + ${ecc.vMomentY.toFixed(3)} = ${ecc.vu.toFixed(3)} MPa contra φvc = ${phiVc.toFixed(3)} MPa.`);
     const reinforcement = util > 1 && opts.fyt ? designPunchingReinforcement({
       vu: ecc.vu, Vu: demand.Vu, fc: opts.fc, fyt: opts.fyt, b: gB, h: gH, d: opts.d,
-      bo: Math.max(1e-9, ecc.geometry.bo - openingLoss), lambdaS: resistance.lambdaS, position: opts.position,
+      bo: Math.max(1e-9, ecc.geometry.bo - openingLoss), lambdaS: resistance.lambdaS, position: opts.position, ...(opts.open ? { open: opts.open } : {}),
     }) : undefined;
     if (reinforcement) memo.push(reinforcement.overCeiling
       ? 'vu supera 0,5√f´c: la armadura de punzonado no alcanza; hace falta más espesor, ábaco o columna mayor (22.6.6.2).'
@@ -589,7 +602,7 @@ export function checkPunchingShear(opts: {
 
   const direct = utilization > 1 && opts.fyt ? designPunchingReinforcement({
     vu, Vu: demand.Vu, fc: opts.fc, fyt: opts.fyt, b: opts.columnB, h: opts.columnH, d: opts.d,
-    bo: critical.bo, lambdaS: resistance.lambdaS, position: opts.position,
+    bo: critical.bo, lambdaS: resistance.lambdaS, position: opts.position, ...(opts.open ? { open: opts.open } : {}),
   }) : undefined;
   if (direct) memo.push(direct.overCeiling
     ? 'vu supera 0,5√f´c: la armadura de punzonado no alcanza (22.6.6.2).'
