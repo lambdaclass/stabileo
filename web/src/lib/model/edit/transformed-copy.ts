@@ -44,7 +44,7 @@ import { uiStore } from '../../store/ui.svelte';
 import type { Element, Quad, Plate } from '../../store/model.svelte';
 import { applyPoint, applyVector, isReflection, type Affine, type Vec3 } from './affine';
 import {
-  carriedJoint, carriedLoad, carriedOffset, carriedOrientation, carriedSeat, carriedSupport, type EditWarning,
+  carriedJoint, carriedLoad, carriedOffset, carriedOrientation, carriedPlace, carriedSeat, carriedSupport, type EditWarning,
 } from './transform-fields';
 import { closure, fragmentOf, mapDefinitions, type EntitySet, type Fragment } from './fragment';
 import { copyGeneratedMetadata, generatedMetadata } from './generated-metadata';
@@ -230,7 +230,7 @@ function insertInModelCoordinates(
         const o = carriedOrientation(T, e, ni, nj, ni2, nj2, sourceSection.get(e.sectionId), leftHand);
         if (!o.exact) warn('asymmetricProfile');
         signs.set(id, { sy: o.sy, sz: o.sz });
-        const { id: _id, nodeI: _i, nodeJ: _j, localYx: _x, localYy: _y, localYz: _z, rollAngle: _r, jointI, jointJ, offset, seat, arc, reinforcement: _rf, ...rest } = e;
+        const { id: _id, nodeI: _i, nodeJ: _j, localYx: _x, localYy: _y, localYz: _z, rollAngle: _r, jointI, jointJ, offset, seat, place, arc, reinforcement: _rf, ...rest } = e;
         const patch: Partial<Element> = { ...rest, ...o.fields, materialId: mat(e.materialId), sectionId: sec(e.sectionId) };
         // A member of variable section names its end J's section too.
         if (rest.variableSection) patch.variableSection = { ...rest.variableSection, sectionJ: sec(rest.variableSection.sectionJ) };
@@ -242,6 +242,8 @@ function insertInModelCoordinates(
         if (off) patch.offset = off;
         const rests = carriedSeat(T, seat);
         if (rests) patch.seat = rests;
+        const stands = carriedPlace(T, place);
+        if (stands) patch.place = stands;
         if (arc) {
           if (!arcMap.has(arc.id)) arcMap.set(arc.id, nextArc++);
           const mp = (v: { x: number; y: number; z: number }) => { const q = applyPoint(T, [v.x, v.y, v.z]); return { x: q[0], y: q[1], z: q[2] }; };

@@ -44,6 +44,17 @@ export interface ShellOffset {
  */
 export interface MemberSeat { toward: [number, number, number] }
 
+/** How high a horizontal member stands against the slab over it: tops flush, hung under it, bottoms flush (upturned), or on its mid-plane. */
+export const BEAM_LEVELS = ['flush', 'under', 'upturned', 'centred'] as const;
+export type BeamLevel = (typeof BEAM_LEVELS)[number];
+
+/**
+ * Where a horizontal member stands, said by what it lines up with: the slab over it, and the face
+ * of its columns that looks to `face` (model axes). Its `offset` is taken from both. What is left
+ * out follows the project's placement.
+ */
+export interface MemberPlace { level?: BeamLevel; face?: [number, number, number] }
+
 export interface Element3DMetadata {
   localYx?: number;
   localYy?: number;
@@ -52,7 +63,10 @@ export interface Element3DMetadata {
   /** Analytical member offset (eccentric framing). Render + solver-input only. */
   offset?: MemberOffset;
   seat?: MemberSeat;
+  place?: MemberPlace;
 }
+
+export const copyPlace = (p: MemberPlace): MemberPlace => ({ ...(p.level ? { level: p.level } : {}), ...(p.face ? { face: [...p.face] } : {}) });
 
 export function pickElement3DMetadata(source: Element3DMetadata): Element3DMetadata {
   const metadata: Element3DMetadata = {};
@@ -68,6 +82,7 @@ export function pickElement3DMetadata(source: Element3DMetadata): Element3DMetad
     };
   }
   if (source.seat !== undefined) metadata.seat = { toward: [...source.seat.toward] };
+  if (source.place !== undefined) metadata.place = copyPlace(source.place);
   return metadata;
 }
 

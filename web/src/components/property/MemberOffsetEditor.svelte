@@ -8,8 +8,7 @@
   import MemberSeatField from './MemberSeatField.svelte';
   import { modelVec, userVec } from '../../lib/axes/display';
 
-  // Analytical member offset editor. Applies a single parallel offset vector to
-  // BOTH ends (i = j) — the supported "parallel member offset" case. Works on the
+  // Analytical member offset editor: one vector for both ends, or one for each. Works on the
   // selected element(s); batch-applies to a multi-selection. 3D/PRO only.
   //
   // `bare`: inside a card that already names it (Specifications › Members), without its own title
@@ -27,6 +26,8 @@
   let ox = $state(0);
   let oy = $state(0);
   let oz = $state(0);
+  let apart = $state(false);
+  let far = $state({ x: 0, y: 0, z: 0 });
 
   // Prefill from the single selected element's offset — and RESET when the
   // selection moves to an element without one: stale fields + Apply would
@@ -34,13 +35,13 @@
   $effect(() => {
     if (count !== 1) return;
     const e = modelStore.elements.get(selectedIds[0]);
-    const vec = e?.offset?.i ?? e?.offset?.j; // editor edits the parallel (i=j) case
-    if (e?.offset && vec) {
-      frame = e.offset.frame;
-      [ox, oy, oz] = e.offset.frame === 'global' ? userVec(vec.x, vec.y, vec.z) : [vec.x, vec.y, vec.z];
-    } else {
-      ox = 0; oy = 0; oz = 0;
-    }
+    const zero = { x: 0, y: 0, z: 0 }, i = e?.offset?.i ?? zero, j = e?.offset?.j ?? zero;
+    const shown = (v: typeof zero) => (e?.offset?.frame === 'global' ? userVec(v.x, v.y, v.z) : [v.x, v.y, v.z]);
+    if (e?.offset) frame = e.offset.frame;
+    apart = (['x', 'y', 'z'] as const).some((k) => Math.abs(i[k] - j[k]) > 1e-9);
+    [ox, oy, oz] = shown(i) as [number, number, number];
+    const [x, y, z] = shown(j);
+    far = { x: x!, y: y!, z: z! };
   });
 
   const current = $derived(count === 1 ? modelStore.elements.get(selectedIds[0])?.offset : undefined);
@@ -54,12 +55,13 @@
   }));
 
   function apply() {
-    const [x, y, z] = frame === 'global' ? modelVec(ox, oy, oz) : [ox, oy, oz];
+    const own = (a: number, b: number, c: number) => { const [x, y, z] = frame === 'global' ? modelVec(a, b, c) : [a, b, c]; return { x, y, z }; };
+    const i = own(ox, oy, oz), j = apart ? own(far.x, far.y, far.z) : { ...i }, all = [...Object.values(i), ...Object.values(j)];
     // Invalid input must NOT silently coerce to 0 — all-zeros clears the
     // member's existing offset, so a parse failure would delete data.
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-    if (x === 0 && y === 0 && z === 0) { clear(); return; }
-    const offset: MemberOffset = { frame, i: { x, y, z }, j: { x, y, z } };
+    if (!all.every(Number.isFinite)) return;
+    if (all.every((v) => v === 0)) { clear(); return; }
+    const offset: MemberOffset = { frame, i, j };
     if (count === 1) modelStore.setElementOffset(selectedIds[0], offset);
     else modelStore.setElementsOffset(selectedIds, offset);
   }
@@ -67,7 +69,7 @@
   function clear() {
     if (count === 1) modelStore.setElementOffset(selectedIds[0], null);
     else modelStore.setElementsOffset(selectedIds, null);
-    ox = 0; oy = 0; oz = 0;
+    ox = 0; oy = 0; oz = 0; far = { x: 0, y: 0, z: 0 };
   }
 </script>
 
@@ -86,12 +88,21 @@
         </select>
       </label>
     </div>
+    <label class="mo-apart"><input type="checkbox" bind:checked={apart} data-testid="member-offset-apart" /> {t('pro.offsetEnds')}</label>
     <div class="mo-row mo-vec">
+      {#if apart}<span class="mo-end">{t('pro.offsetEndI')}</span>{/if}
       <label>{frame === 'local' ? 'x∥' : 'X'}<QuantityInput bind:value={ox} quantity="length" cls="mo-num" showUnit={false} /></label>
       <label>{frame === 'local' ? 'y' : 'Y'}<QuantityInput bind:value={oy} quantity="length" cls="mo-num" showUnit={false} /></label>
       <label>{frame === 'local' ? 'z↑' : 'Z'}<QuantityInput bind:value={oz} quantity="length" cls="mo-num" showUnit={false} /></label>
       <span class="mo-unit">{unitQ('length')}</span>
     </div>
+    {#if apart}
+      <div class="mo-row mo-vec" data-testid="member-offset-far">
+        <span class="mo-end">{t('pro.offsetEndJ')}</span>
+        {#each ['x', 'y', 'z'] as const as k}<label>{frame === 'local' ? { x: 'x∥', y: 'y', z: 'z↑' }[k] : k.toUpperCase()}<QuantityInput bind:value={far[k]} quantity="length" cls="mo-num" showUnit={false} /></label>{/each}
+        <span class="mo-unit">{unitQ('length')}</span>
+      </div>
+    {/if}
 
     <div class="mo-actions">
       <button class={bare ? 'pk-btn pk-btn-primary' : 'mo-btn'} onclick={apply} disabled={embedBlocksOffsets}>{t('pro.offsetApply')}</button>
@@ -118,6 +129,8 @@
   .mo-vec :global(input.mo-num) { width: 56px; padding: 3px 5px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-family: monospace; font-size: 0.72rem; }
   .mo-vec select, .mo-row select { padding: 3px 5px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text-2); font-size: 0.72rem; }
   .mo-unit { font-size: 0.68rem; color: var(--st-text-3); }
+  .mo-apart { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
+  .mo-end { font-size: 0.7rem; color: var(--st-text-2); white-space: nowrap; }
   .mo-actions { display: flex; gap: 6px; }
   .mo-btn { padding: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   .mo-btn:hover { background: #1a4a7a; color: #fff; }

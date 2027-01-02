@@ -107,6 +107,15 @@ semirrígido o liberado en parte) y abren sus condiciones de extremo en
   secciones en cada extremo y las sigue cuando cambian. En cada apoyo la barra se mueve con la viga y
   no puede volcar, y gira libre en flexión, así que la torsión de la viga no le da momento. Donde
   sigue de largo sobre la viga, es continua. Una barra con articulaciones las conserva.
+- **Viga ubicada según la losa y las columnas:** la misma lista tiene **Según la losa y las columnas**,
+  para vigas horizontales. **Altura** la pone al ras de la losa arriba, debajo de ella, invertida con el
+  fondo al ras, o centrada en ella. **En planta** pone su cara en línea con la cara de las columnas, del
+  lado que elijas. Las dos se leen de la losa, las secciones y las columnas, y las siguen cuando cambian.
+  Lo que dejás en «la del proyecto» sigue a **Especificaciones › Puntos fijos**. Fuera del eje de la losa, viga y
+  losa trabajan unidas y la losa aporta como ala, igual que en un nervio; centrada, la viga toma el
+  momento sola.
+- **Excentricidad por valores, una en cada extremo:** con **Distinta en cada extremo**, la viga pasa de
+  una a la otra a lo largo.
 - Con clic derecho sobre una barra: **editar** su material y su sección, abrir sus
   **Especificaciones…** o **dividirla** en N partes (de 2 a 20). Con clic derecho sobre un nodo con
   apoyo se abren las especificaciones del apoyo; **Agregar apoyo** y **Agregar carga** abren la

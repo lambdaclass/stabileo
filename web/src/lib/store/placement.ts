@@ -9,6 +9,7 @@ import { reinforcementSheets } from '../features';
 import { modelStore } from './model.svelte';
 import { designData, patchDesignData, storedDesignData } from './design-data';
 import { physicalPlates, setPlateOffset } from './physical-plates';
+import { at, levelSlabs, slabAt, slabOver, type P3 } from './level-slabs';
 import { plateLoops } from '../model/physical/plate';
 import { beamDrop, columnEdgeShift, columnShift, outerKind, slabDrop, type LevelReference, type Placement } from '../model/placement';
 import { stackKey, type FixedPointKind } from '../rc-sheets/fixed-points';
@@ -16,10 +17,10 @@ import { memberRoll, sectionTurn } from '../engine/local-axes-3d';
 import { planTurn } from '../engine/section-in-plan';
 import { materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+import { syncMemberPositions } from './member-positions';
 import type { MemberOffset } from '../model/element-3d-metadata';
 
 const TOL = 1e-6;
-type P3 = { x: number; y: number; z: number };
 
 export function placementData(): Placement {
   if (!reinforcementSheets()) return {};
@@ -80,7 +81,7 @@ function backOnAxes(): void {
   const p = placementData(), slabs = levelSlabs();
   const flat = (v: P3) => ({ ...v, x: 0, y: 0 });
   for (const e of [...modelStore.elements.values()]) {
-    if (e.type === 'truss' || !e.offset || e.offset.frame !== 'global') continue;
+    if (e.type === 'truss' || e.place || !e.offset || e.offset.frame !== 'global') continue;
     const d = edgeShift(e, slabs);
     if (d && atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(e.id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
   }
@@ -128,7 +129,6 @@ export function setColumnFixedPoint(stack: string | null, kind: FixedPointKind |
 
 const isSteel = (id: number | undefined) => id !== undefined && materialFamilyOf(modelStore.materials.get(id) as never, catalogueGradeFamily).family === 'steel';
 
-const at = (id: number): P3 | null => { const n = modelStore.nodes.get(id); return n ? { x: n.x, y: n.y, z: n.z ?? 0 } : null; };
 const sectionOf = (e: { sectionId: number }) => modelStore.sections.get(e.sectionId) as { b?: number; h?: number } | undefined;
 
 /** Every column stack: its storeys from the lowest up, keyed by where they stand in plan. */
@@ -143,32 +143,6 @@ export function columnStacks(): Array<{ key: string; storeys: number[] }> {
   }
   return [...by].map(([key, list]) => ({ key, storeys: list.sort((p, q) => p.z - q.z).map((s) => s.id) })).sort((p, q) => p.key.localeCompare(q.key));
 }
-
-function inside(pt: P3, poly: readonly P3[], rim = true): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i]!, b = poly[j]!;
-    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
-    const t = L2 > 0 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / L2)) : 0;
-    if (Math.hypot(a.x + t * dx - pt.x, a.y + t * dy - pt.y) < 1e-3) return rim;
-    if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
-  }
-  return hit;
-}
-
-/** The level slabs: each plate declared a slab and lying flat, its outline, openings and thickness. */
-function levelSlabs(): Array<{ id: number; z: number; outline: P3[]; holes: P3[][]; t: number; offset?: { x: number; y: number; z: number } }> {
-  return physicalPlates().flatMap((pl) => {
-    if (pl.physical.kind !== 'slab' || pl.physical.stair) return [];
-    const loops = plateLoops(pl.group), outline = loops.outer.map(at);
-    if (outline.length < 3 || outline.some((p) => !p) || outline.some((p) => Math.abs(p!.z - outline[0]!.z) > TOL)) return [];
-    const holes = loops.holes.map((h) => h.map(at)).filter((h): h is P3[] => h.length >= 3 && h.every((p) => p));
-    return [{ id: pl.id, z: outline[0]!.z, outline: outline as P3[], holes, t: pl.surface.thickness, ...(pl.surface.offset?.frame === 'global' ? { offset: pl.surface.offset } : {}) }];
-  });
-}
-
-/** Whether a slab covers a point in plan: inside its outline or on it, and not inside an opening (its rim is still slab). */
-const covers = (s: ReturnType<typeof levelSlabs>[number], p: P3) => inside(p, s.outline) && !s.holes.some((h) => inside(p, h, false));
 
 const vecOf = (o: MemberOffset | undefined, end: 'i' | 'j') => (o?.frame === 'global' ? o[end] : undefined) ?? { x: 0, y: 0, z: 0 };
 const same = (p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number }) => Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9 && Math.abs(p.z - q.z) < 1e-9;
@@ -187,9 +161,6 @@ const turned = (e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?
 /** A horizontal member's section width in plan, and its depth, with its roll. */
 const across = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
 const deep = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
-
-/** The slabs at a height containing a point in plan. */
-const slabAt = (slabs: ReturnType<typeof levelSlabs>, p: P3) => slabs.some((s) => Math.abs(s.z - p.z) < TOL && covers(s, p));
 
 /** How far the edges move a horizontal member across, m in plan: toward the slab on its one side by half its width; null with slab on both sides or none. */
 function edgeShift(e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }, slabs: ReturnType<typeof levelSlabs>): [number, number] | null {
@@ -274,6 +245,14 @@ function edgeWalls(slabs: ReturnType<typeof levelSlabs>): EdgeWall[] {
   });
 }
 
+/** Where the project's placement puts a horizontal member: how far up, and across where the edges move it, m. Null for what the placement does not read. */
+export function projectStand(e: Parameters<typeof edgeShift>[0] & { materialId: number }, slabs: ReturnType<typeof levelSlabs>, p = placementData()): { z: number | null; d: [number, number] | null } | null {
+  const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
+  if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) return null;
+  const t = slabOver(slabs, a, b)?.t ?? 0;
+  return { z: p.reference ? Math.round(beamDrop(p.reference, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0 : null, d: p.edges ? edgeShift(e, slabs) : null };
+}
+
 /**
  * Write the placement into the model: the members it owns moved to where it puts them, nothing
  * else touched. A member offset along its own axes is left alone, the placement owning global
@@ -294,14 +273,10 @@ export function applyPlacement(): number {
     changes.push(() => setPlateOffset(s.id, next.x || next.y || next.z ? next : undefined));
   }
   if (p.reference || p.edges) for (const e of [...modelStore.elements.values()]) {
-    if (e.type === 'truss' || e.seat || (e.offset && e.offset.frame !== 'global')) continue;
-    const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
-    if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) continue;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z };
-    const t = Math.max(0, ...slabs.filter((s) => Math.abs(s.z - a.z) < TOL && covers(s, mid)).map((s) => s.t));
-    const ci = vecOf(e.offset, 'i'), cj = vecOf(e.offset, 'j');
-    const z = p.reference ? Math.round(beamDrop(p.reference, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0 : null;
-    const d = p.edges ? edgeShift(e, slabs) : null;
+    if (e.type === 'truss' || e.seat || e.place || (e.offset && e.offset.frame !== 'global')) continue;
+    const stand = projectStand(e, slabs);
+    if (!stand) continue;
+    const { z, d } = stand, ci = vecOf(e.offset, 'i'), cj = vecOf(e.offset, 'j');
     const end = (c: P3): P3 => ({ x: d ? d[0] : c.x, y: d ? d[1] : c.y, z: z ?? c.z });
     writeOffset(e.id, end(ci), end(cj), queueOffset);
   }
@@ -322,6 +297,6 @@ export function applyPlacement(): number {
       writeOffset(id, { ...vecOf(e.offset, 'i'), x, y }, { ...vecOf(e.offset, 'j'), x, y }, queueOffset);
     }
   }
-  if (changes.length) modelStore.batch(() => { for (const change of changes) change(); });
+  if (changes.length) modelStore.batch(() => { for (const change of changes) change(); syncMemberPositions(); });
   return changes.length;
 }
