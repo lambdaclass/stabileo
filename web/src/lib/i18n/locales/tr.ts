@@ -13024,6 +13024,8 @@ const tr: Translations = {
   'pro.modalAuto': 'Kütlenin %90\'ına kadar',
   'pro.modalAutoReached': '{n} mod: kütle katılım oranı X\'te %{x}, Y\'de %{y}.',
   'pro.modalAutoShort': 'Modelin {n} modu var ve %90\'a ulaşmıyor: X\'te %{x}, Y\'de %{y}.',
+  "advanced.modalTautMembers": "{n} çubuk öngerilmeli: bu modlar çekmelerinin verdiği rijitliği hesaba katmaz.",
+  "advanced.modalTautMembersTip": "Modlar yüksüz modelin modlarıdır. Kablolu bir yapıda veya asma köprüde çekme rijitlik kazandırır ve gerçek periyotlar daha kısadır.",
   'spectral.xiHint': 'Modlar arası CQC birleştirmesindeki sönüm. Spektrum, yönetmeliğin %5 sönüm için verdiği spektrumdur; ξ onu yeniden ölçeklendirmez.',
   'pro.th.none': 'Yer hareketi yok',
   'pro.th.source.spectrum': 'Spektrumla uyumlu (CIRSOC 103)',

@@ -13014,6 +13014,8 @@ const de: Translations = {
   'pro.modalAuto': 'Bis 90 % der Masse',
   'pro.modalAutoReached': '{n} Eigenformen: {x} % der Masse wirken in X mit und {y} % in Y.',
   'pro.modalAutoShort': 'Das Modell hat {n} Eigenformen und erreicht nicht 90 %: {x} % in X, {y} % in Y.',
+  "advanced.modalTautMembers": "{n} Stäbe sind vorgespannt: Diese Eigenformen enthalten die Steifigkeit aus ihrer Zugkraft nicht.",
+  "advanced.modalTautMembersTip": "Die Eigenformen gelten für das unbelastete Modell. In einem Seiltragwerk oder einer Hängebrücke versteift die Zugkraft das Tragwerk, die wirklichen Perioden sind kürzer.",
   'spectral.xiHint': 'Dämpfung in der CQC-Überlagerung zwischen den Eigenformen. Das Spektrum ist das der Norm für 5 %; ξ skaliert es nicht um.',
   'pro.th.none': 'Keine Bodenbewegung',
   'pro.th.source.spectrum': 'Spektrumkompatibel (CIRSOC 103)',

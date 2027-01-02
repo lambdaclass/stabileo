@@ -12910,6 +12910,8 @@ const vi: Translations = {
   'pro.modalAuto': "Đến 90% khối lượng",
   'pro.modalAutoReached': "{n} dạng dao động: {x} % khối lượng tham gia theo X và {y} % theo Y.",
   'pro.modalAutoShort': "Mô hình có {n} dạng dao động và không đạt 90 %: {x} % theo X, {y} % theo Y.",
+  "advanced.modalTautMembers": "Có {n} thanh được căng trước: các dạng dao động này không tính độ cứng do lực căng của chúng.",
+  "advanced.modalTautMembersTip": "Đây là các dạng dao động của mô hình không tải. Với kết cấu dây cáp hoặc cầu treo, lực căng làm tăng độ cứng nên chu kỳ thực ngắn hơn.",
   'spectral.xiHint': "Cản trong tổ hợp CQC giữa các dạng dao động. Phổ là của tiêu chuẩn, cho 5 %; ξ không làm thay đổi tỷ lệ của nó.",
   'pro.th.none': "Không có chuyển động nền",
   'pro.th.source.spectrum': "Tương thích phổ (CIRSOC 103)",

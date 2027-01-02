@@ -13012,6 +13012,8 @@ const ja: Translations = {
   'pro.modalAuto': "質量の 90% まで",
   'pro.modalAutoReached': "{n} 個のモード: X 方向で質量の {x} %、Y 方向で {y} % が参加します。",
   'pro.modalAutoShort': "モデルのモードは {n} 個で、90 % に届きません: X 方向 {x} %、Y 方向 {y} %。",
+  "advanced.modalTautMembers": "初期張力のある部材が {n} 本あります。これらのモードには、その張力による剛性が含まれていません。",
+  "advanced.modalTautMembersTip": "モードは荷重のない状態のモデルのものです。ケーブル構造や吊橋では張力が剛性を与えるため、実際の周期はこれより短くなります。",
   'spectral.xiHint': "モード間の CQC 組合せでの減衰です。スペクトルは基準のもので 5 % 用であり、ξ によって縮尺は変わりません。",
   'pro.th.none': "地動なし",
   'pro.th.source.spectrum': "スペクトル適合 (CIRSOC 103)",

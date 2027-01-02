@@ -40,7 +40,19 @@ test('@smoke a frame whose beams hang below their nodes runs buckling, second or
   await openProAnalysis(page, 'modal');
   await page.getByTestId('adv-run-modal').click();
   await expect(page.getByTestId('adv-panel')).toContainText('Hz', { timeout: 30_000 });
+  await expect(page.getByTestId('modal-taut-members')).toHaveCount(0);
 
   await openProAnalysis(page, 'pushover');
   await expect(page.getByTestId('adv-panel')).toContainText('declares eccentricities');
+});
+
+test('@smoke the modes of a guyed tower say in one line that its tensioned cables are read unloaded, and why behind the tip', async ({ pro: page }) => {
+  await loadModel(page, 'pro-guyed-tower');
+  await openProAnalysis(page, 'modal');
+  await page.getByTestId('adv-run-modal').click();
+  const note = page.getByTestId('modal-taut-members');
+  await expect(note).toHaveCount(1, { timeout: 60_000 });
+  await expect(note).toContainText('9');
+  await note.getByRole('button').click();
+  await expect(page.getByRole('tooltip')).toBeVisible();
 });

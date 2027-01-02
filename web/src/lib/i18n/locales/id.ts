@@ -13012,6 +13012,8 @@ const id: Translations = {
   'pro.modalAuto': "Hingga 90% massa",
   'pro.modalAutoReached': "{n} ragam: {x} % massa berpartisipasi pada X dan {y} % pada Y.",
   'pro.modalAutoShort': "Model memiliki {n} ragam dan tidak mencapai 90 %: {x} % pada X, {y} % pada Y.",
+  "advanced.modalTautMembers": "{n} batang diberi pratarik: ragam ini tidak memperhitungkan kekakuan dari tariknya.",
+  "advanced.modalTautMembersTip": "Ragam ini milik model tanpa beban. Pada struktur kabel atau jembatan gantung, tarik menambah kekakuan, sehingga periode sebenarnya lebih pendek.",
   'spectral.xiHint': "Redaman pada kombinasi CQC antar ragam. Spektrumnya milik peraturan, untuk 5 %; ξ tidak menskalakannya kembali.",
   'pro.th.none': "Tanpa gerakan tanah",
   'pro.th.source.spectrum': "Kompatibel dengan spektrum (CIRSOC 103)",

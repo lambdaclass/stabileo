@@ -762,7 +762,8 @@ Los análisis avanzados de PRO:
   converge, el resultado no se publica como P-Delta y el panel dice por qué, con el mismo
   criterio que las combinaciones. El modal puede pedir modos **hasta el 90 % de la masa**: agrega
   modos hasta que la masa participante acumulada llega al 90 % en X y en Y, o avisa si el modelo no
-  tiene más. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
+  tiene más. Los modos son los del modelo sin cargas: no cuentan la rigidez que da la tracción, y el
+  panel lo avisa cuando hay cables pretensados. Las masas salen de la **fuente de masas** (sólo peso propio, o casos elegidos con sus
   factores). Con diafragmas y uniones entre nodos da también las razones de masa. El espectral arma el espectro de INPRES-CIRSOC 103 con la zona, la clase de sitio y sus
   parámetros (ca, cv, T1 a T3, γr, R y ξ), combina los modos por CQC (combinación cuadrática
   completa, con el ξ que se indica) o SRSS (raíz cuadrada de la suma de los cuadrados) y requiere

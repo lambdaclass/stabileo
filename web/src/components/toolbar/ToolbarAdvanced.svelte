@@ -85,6 +85,7 @@
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
+  import TautMembersNote from '../advanced/TautMembersNote.svelte';
   import { finiteSpectrumWarning, eigenRefusalText } from '../../lib/engine/finite-spectrum-warning';
   import ModalCertificate from '../advanced/ModalCertificate.svelte';
   import DynamicsCourse from '../advanced/dynamics/DynamicsCourse.svelte';
@@ -727,6 +728,7 @@
   {#if moR}
     <SelfCheckBanner results={[moR]} />
     <FiniteSpectrumWarning result={moR} />
+    <TautMembersNote />
     <div class="adv-result-row">
       <button class="adv-result-btn" class:active={resultsStore.diagramType === 'modeShape'} onclick={() => resultsStore.diagramType = 'modeShape'}>{t('advanced.dynamic')}</button>
       <button class="small-btn" data-testid="modal-mode-prev" onclick={() => { if (resultsStore.activeModeIndex > 0) resultsStore.activeModeIndex--; }} disabled={resultsStore.activeModeIndex === 0}>&#9664;</button>

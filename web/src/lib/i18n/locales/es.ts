@@ -14062,6 +14062,8 @@ const es: Record<string, string> = {
   'pro.modalAuto': "Hasta el 90 % de la masa",
   'pro.modalAutoReached': "{n} modos: participa el {x} % de la masa en X y el {y} % en Y.",
   'pro.modalAutoShort': "El modelo tiene {n} modos y no llega al 90 %: {x} % en X, {y} % en Y.",
+  "advanced.modalTautMembers": "Hay {n} barras pretensadas: estos modos no cuentan la rigidez de su tracción.",
+  "advanced.modalTautMembersTip": "Los modos son los del modelo sin cargas. En una estructura de cables o un puente colgante la tracción da rigidez, y los períodos reales son más cortos.",
   'spectral.xiHint': "Amortiguamiento de la combinación CQC entre modos. El espectro es el del reglamento, para 5 %; ξ no lo reescala.",
   'pro.th.none': "Sin movimiento",
   'pro.th.source.spectrum': "Compatible con el espectro (CIRSOC 103)",

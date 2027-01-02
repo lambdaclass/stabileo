@@ -12909,6 +12909,8 @@ const pl: Translations = {
   'pro.modalAuto': "Do 90% masy",
   'pro.modalAutoReached': "Postacie drgań: {n}; w X uczestniczy {x} % masy, a w Y {y} %.",
   'pro.modalAutoShort': "Model ma postacie drgań: {n} i nie osiąga 90 %: {x} % w X, {y} % w Y.",
+  "advanced.modalTautMembers": "Liczba prętów wstępnie napiętych: {n}. Te postacie drgań nie uwzględniają sztywności od ich naciągu.",
+  "advanced.modalTautMembersTip": "Są to postacie drgań modelu bez obciążeń. W konstrukcji cięgnowej lub moście wiszącym naciąg usztywnia, a rzeczywiste okresy są krótsze.",
   'spectral.xiHint': "Tłumienie w kombinacji CQC między postaciami drgań. Spektrum jest normowe, dla 5 %; ξ go nie przeskalowuje.",
   'pro.th.none': "Bez ruchu gruntu",
   'pro.th.source.spectrum': "Zgodny ze spektrum (CIRSOC 103)",

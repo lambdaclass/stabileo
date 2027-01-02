@@ -13014,6 +13014,8 @@ const fr: Translations = {
   'pro.modalAuto': 'Jusqu\'à 90 % de la masse',
   'pro.modalAutoReached': '{n} modes : {x} % de la masse participe en X et {y} % en Y.',
   'pro.modalAutoShort': 'Le modèle a {n} modes et n\'atteint pas 90 % : {x} % en X, {y} % en Y.',
+  "advanced.modalTautMembers": "{n} barres sont prétendues : ces modes ne comptent pas la rigidité de leur traction.",
+  "advanced.modalTautMembersTip": "Les modes sont ceux du modèle sans charges. Dans une structure à câbles ou un pont suspendu, la traction apporte de la rigidité et les périodes réelles sont plus courtes.",
   'spectral.xiHint': 'Amortissement dans la combinaison CQC entre modes. Le spectre est celui de la norme, pour 5 % ; ξ ne le met pas à l\'échelle.',
   'pro.th.none': 'Sans mouvement du sol',
   'pro.th.source.spectrum': 'Compatible avec le spectre (CIRSOC 103)',

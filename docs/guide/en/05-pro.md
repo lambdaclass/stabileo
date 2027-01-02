@@ -737,7 +737,8 @@ PRO's advanced analyses:
   convergence, the result is not published as P-Delta and the panel says why, on the same criterion
   as the combinations. Modal can ask for modes **up to 90 % of the mass**: it adds modes
   until the cumulative participating mass reaches 90 % in X and in Y, or says so when the model has
-  no more. The masses come from the **mass source** (self-weight only, or chosen cases with their
+  no more. The modes are those of the unloaded model: the stiffness that tension gives is left out,
+  and the panel says so when the model has pretensioned cables. The masses come from the **mass source** (self-weight only, or chosen cases with their
   factors). With diaphragms and node links it gives the mass ratios too. Spectral builds the INPRES-CIRSOC 103 spectrum from the zone, the site class and its
   parameters (ca, cv, T1 to T3, γr, R and ξ), combines the modes by CQC (complete quadratic
   combination, with the ξ you set) or SRSS (square root of the sum of squares), and needs a modal

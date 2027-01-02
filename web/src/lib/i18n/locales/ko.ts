@@ -13011,6 +13011,8 @@ const ko: Translations = {
   'pro.modalAuto': "질량의 90%까지",
   'pro.modalAutoReached': "모드 {n}개: 질량의 X 방향 {x} %, Y 방향 {y} %가 참여합니다.",
   'pro.modalAutoShort': "모델에 모드가 {n}개 있으나 90 %에 도달하지 못합니다. X 방향 {x} %, Y 방향 {y} %.",
+  "advanced.modalTautMembers": "초기 장력이 있는 부재가 {n}개 있습니다. 이 모드에는 그 장력의 강성이 포함되지 않습니다.",
+  "advanced.modalTautMembersTip": "모드는 하중이 없는 모델의 것입니다. 케이블 구조나 현수교에서는 장력이 강성을 더하므로 실제 주기가 더 짧습니다.",
   'spectral.xiHint': "모드 간 CQC 조합의 감쇠입니다. 스펙트럼은 기준의 5 % 값이며 ξ로 스케일을 조정하지 않습니다.",
   'pro.th.none': "지반 운동 없음",
   'pro.th.source.spectrum': "스펙트럼 적합 (CIRSOC 103)",

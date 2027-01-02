@@ -22,6 +22,7 @@
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
+  import TautMembersNote from '../advanced/TautMembersNote.svelte';
   import ModalCertificate from '../advanced/ModalCertificate.svelte';
   import HarmonicCertificate from '../advanced/HarmonicCertificate.svelte';
   import { densityRecord, modalUntilMass } from '../../lib/engine/dynamics/requests';
@@ -837,6 +838,7 @@
         <div class="adv-results">
         <ModalCertificate result={resultsStore.modalResult3D ?? modalResult} mode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : null} />
         <FiniteSpectrumWarning result={modalResult} />
+        <TautMembersNote />
         <div class="adv-inline">
           {#if modalResult.totalMass != null}{t('pro.modalMass')}: {fmtNum(modalResult.totalMass)} t — {/if}
           {tp('adv.modesCount', { n: modalResult.modes?.length ?? 0 })}{#if modalElapsed != null} — {modalElapsed >= 1000 ? (modalElapsed / 1000).toFixed(2) + ' s' : modalElapsed.toFixed(0) + ' ms'}{#if wasmAvailable} (WASM){/if}{/if}
