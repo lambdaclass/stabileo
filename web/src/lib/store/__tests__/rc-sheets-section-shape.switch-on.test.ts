@@ -163,9 +163,10 @@ describe('footings under columns that are not rectangles', () => {
 });
 
 describe('slab joints at columns that are not rectangles', () => {
-  const plate = (section: object) => {
+  const plate = (section: object, steel = false) => {
     modelStore.clear(); resultsStore.clear();
     const m = modelStore.addMaterial({ name: 'H-30', e: 27000, nu: 0.2, rho: 25, fy: 30, fc: 30 }), sec = modelStore.addSection(section as never);
+    const shaft = steel ? modelStore.addMaterial({ name: 'A500', e: 200000, nu: 0.3, rho: 78.5, fy: 315 }) : m;
     const xs = [0, 2, 4, 6, 8], at = xs.map((x) => xs.map((y) => modelStore.addNode(x, y, 3)));
     const dead = modelStore.model.loadCases.find((x) => x.type === 'D')!.id;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
@@ -174,7 +175,7 @@ describe('slab joints at columns that are not rectangles', () => {
     }
     for (const i of [0, 2, 4]) for (const j of [0, 2, 4]) {
       const foot = modelStore.addNode(xs[i]!, xs[j]!, 0), e = modelStore.addElement(foot, at[i]![j]!, 'frame');
-      modelStore.addSupport(foot, 'fixed3d'); modelStore.updateElementSection(e, sec); modelStore.updateElementMaterial(e, m);
+      modelStore.addSupport(foot, 'fixed3d'); modelStore.updateElementSection(e, sec); modelStore.updateElementMaterial(e, shaft);
     }
     modelStore.addCombination('1.4D', [{ caseId: dead, factor: 1.4 }]);
     solve();
@@ -199,11 +200,18 @@ describe('slab joints at columns that are not rectangles', () => {
       expect(rows.every((r) => r.status !== 'none'), code).toBe(true);
     }
   });
+  it('a steel tube is not a concrete column of another shape: the sheets have no joint for it', () => {
+    plate({ ...ROUND, name: 'CHS 500×12', t: 0.012, a: Math.PI * 0.012 * 0.488 }, true);
+    expect(buildSheetRows().punching).toEqual([]);
+  });
+
   it('the floor design outside the sheets leaves those joints unverified too, and only those', () => {
     const marks = (section: object) => { plate(section); return [...collectSlabColumns().values()].filter((j) => modelStore.nodes.get(j.nodeId)!.z === 3).map((j) => j.notRectangular ?? false); };
     for (const section of [ROUND, TEE, INV_L]) expect(marks(section)).toEqual(Array(9).fill(true));
     expect(marks(RECT)).toEqual(Array(9).fill(false));
-  });  it('a drop panel or a capital over a joint with no shear established is not verified, and never passes on a shear of zero', () => {
+  });
+
+  it('a drop panel or a capital over a joint with no shear established is not verified, and never passes on a shear of zero', () => {
     const punchingOf = (section: object, capital?: number, lost = false) => {
       plate(section);
       const rows = buildSheetRows(), node = [...modelStore.nodes.values()].find((n) => n.x === 4 && n.y === 4 && n.z === 3)!.id;
