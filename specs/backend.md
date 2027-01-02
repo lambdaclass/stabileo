@@ -24,6 +24,7 @@ backend/
 | `/api/v1/insights` | `StabileoInsights.Router` | `stabileo_insights` |
 | `/api/v1/assignments` | `StabileoAssignments.Router` | `stabileo_assignments` |
 | `/api/v1/exams` | `StabileoAssignments.ExamRouter` | `stabileo_assignments` |
+| `/api/v1/sites` | `StabileoSites.Router` | `stabileo_sites` |
 | `/api/v1/ai` | `StabileoAi.Router` | `stabileo_ai` |
 | `/api/v1/admin/ai` | `StabileoAi.AdminRouter` | `stabileo_ai` |
 | `/api/v1/admin/projects` | `StabileoProjects.AdminRouter` | `stabileo_projects` |
@@ -67,6 +68,11 @@ Every new table answers in its PR: does any operation on it have a concurrency i
 | `usage_events` | None: append-only, never tied to an account |
 | `assignments` | Unique `code`; at most 100 per account: `create` takes an advisory lock on the account before counting. Pinned by `attempts_concurrency_test.exs` |
 | `assignment_attempts` | One per student and assignment: unique index on `(assignment_id, account_id)`, start inserts with `ON CONFLICT DO NOTHING` and reads back. Autosave and submit lock the row. Pinned by `attempts_concurrency_test.exs` |
+| `sites` | At most 50 open per account: `create` takes an advisory lock on the account before counting. Saves carry the `revision` they started from. Pinned by `people_concurrency_test.exs` |
+| `site_parties` | At most 200 per site, and one in use is not taken out: changes take the site's row first |
+| `site_members` | An account is in a site once while active: partial unique index on `(site_id, account_id)`. Changes take the site's row and read the caller's level again. Pinned by `people_concurrency_test.exs` |
+| `site_invitations` | One pending per site and address: partial unique index. Accepting locks the row, so a link makes one member. Pinned by `people_concurrency_test.exs` |
+| `site_events` | None: append-only, in the order of `position`, written in the transaction of what they tell |
 | `feedback` | None: admins set the status, last write wins |
 | `admin_actions` | None: append-only |
 | `sessions` | One rotation per refresh token: `rotate_session/2` locks the row and refuses a revoked one. The two-connection race is not reachable under the Ecto sandbox; pinned sequentially by `sessions_test.exs` ("a second rotation of the same session fails without minting another") |
