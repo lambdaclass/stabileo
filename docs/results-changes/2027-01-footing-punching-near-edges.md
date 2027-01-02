@@ -83,5 +83,6 @@ The eleven examples of the gallery that stand on foundations were proposed befor
 - 52 change the punching they read. None that was under its strength goes over it: the largest rise is from 0.61 to 0.95 of it. Two were over it already, and read 1.9 times as much.
 - One comes out 10 cm thicker: the footing of the wall pier in the house between party walls, with a property line on every side.
 - 16 have a column off the middle and clear of the edges, and all 16 change. Of 248 with a column at an edge, 24 change: footings narrow along that edge. The other 224 keep their result. 12 of the 584 centred ones with no property line change: their footings are small for their depth.
+- Reading columns together changes 6 of the 438 foundations of five of those examples, the same two of the house between party walls in each arrangement and code. The footing that carries a column and the walls of the lift, which already failed at 3.04 times its strength, reads 3.07, and the column beside the walls goes from 0.42 to the same 3.07. In its mats that column goes from 0.03 to 0.32, and from 0.15 to 0.39 with property lines. None changes size and none that verified stops verifying.
 
 The re-check notice is shown to projects with a foundation in the sheets under CIRSOC 201 or ACI 318-19.
